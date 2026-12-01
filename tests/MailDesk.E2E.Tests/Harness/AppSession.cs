@@ -1,0 +1,287 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using FlaUI.Core.AutomationElements;
+using FlaUI.UIA3;
+
+namespace MailDesk.E2E.Tests.Harness;
+
+/// <summary>
+/// 一次真實的應用程式執行：以全新的暫存設定檔目錄啟動、透過 UI Automation 操作、截圖，最後關閉並清理。
+/// 一律以 using 包住；不論測試成功、失敗或中途丟出例外，處置後都不會留下本次啟動的行程與設定檔目錄。
+/// </summary>
+internal sealed class AppSession : IDisposable
+{
+    public static readonly TimeSpan DefaultFindTimeout = TimeSpan.FromSeconds(10);
+    public static readonly TimeSpan DefaultCloseTimeout = TimeSpan.FromSeconds(10);
+
+    // 強制結束後，系統釋放行程與檔案控制代碼所需的時間
+    private static readonly TimeSpan KillTimeout = TimeSpan.FromSeconds(10);
+
+    private readonly UIA3Automation _automation;
+    private readonly Process _process;
+    private bool _disposed;
+
+    private AppSession(UIA3Automation automation, Process process, string profileDirectory, Window mainWindow, nint mainWindowHandle)
+    {
+        _automation = automation;
+        _process = process;
+        ProfileDirectory = profileDirectory;
+        MainWindow = mainWindow;
+        MainWindowHandle = mainWindowHandle;
+    }
+
+    public int ProcessId => _process.Id;
+
+    public bool HasExited => _process.HasExited;
+
+    public string ProfileDirectory { get; }
+
+    public Window MainWindow { get; }
+
+    public nint MainWindowHandle { get; }
+
+    public static AppSession Launch(AppLaunchOptions? options = null)
+    {
+        options ??= new AppLaunchOptions();
+        DpiAwareness.Ensure();
+
+        string executable = BuildOutput.ExecutablePath;
+        if (!File.Exists(executable))
+        {
+            throw new FileNotFoundException("The MailDesk executable was not found; build the test project so that it builds the application.", executable);
+        }
+
+        string profileDirectory = Path.Combine(Path.GetTempPath(), "MailDesk.E2E", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(profileDirectory);
+
+        var startInfo = new ProcessStartInfo(executable)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(executable)!,
+        };
+        foreach (string argument in options.BuildArguments(profileDirectory))
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        var automation = new UIA3Automation();
+        Process? process = null;
+        try
+        {
+            process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException($"Process.Start returned no process for {executable}.");
+
+            var stopwatch = Stopwatch.StartNew();
+            Process started = process;
+            Window? mainWindow = Wait.Until(
+                () => FindTopLevelWindows(automation, started.Id)
+                    .FirstOrDefault(window => window.Properties.AutomationId.ValueOrDefault == options.MainWindowAutomationId),
+                options.MainWindowTimeout,
+                giveUp: () => started.HasExited);
+
+            if (mainWindow is null)
+            {
+                string reason = process.HasExited
+                    ? $"the process exited with code {process.ExitCode} after {stopwatch.Elapsed.TotalSeconds:0.0}s"
+                    : $"it did not appear within {stopwatch.Elapsed.TotalSeconds:0.0}s (timeout {options.MainWindowTimeout.TotalSeconds:0.0}s); "
+                      + $"top-level windows of the process: {DescribeTopLevelWindows(automation, process.Id)}";
+                throw new AppLaunchException(
+                    $"MailDesk (pid {process.Id}) did not show a window with automation id '{options.MainWindowAutomationId}': {reason}. "
+                    + $"Command line: \"{executable}\" {string.Join(' ', startInfo.ArgumentList)}",
+                    process.Id,
+                    profileDirectory);
+            }
+
+            return new AppSession(automation, process, profileDirectory, mainWindow, mainWindow.Properties.NativeWindowHandle.Value);
+        }
+        catch
+        {
+            if (process is not null)
+            {
+                KillProcessTree(process);
+                process.Dispose();
+            }
+
+            automation.Dispose();
+            DeleteDirectory(profileDirectory);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// 依自動化識別碼尋找元素：搜尋本行程所有最上層視窗（主視窗、對話方塊、其他視窗）本身與其子孫。
+    /// </summary>
+    public AutomationElement FindElement(string automationId, TimeSpan? timeout = null)
+    {
+        TimeSpan limit = timeout ?? DefaultFindTimeout;
+        AutomationElement? element = Wait.Until(
+            () => FindTopLevelWindows(_automation, _process.Id)
+                .Select(window => window.Properties.AutomationId.ValueOrDefault == automationId
+                    ? window
+                    : window.FindFirstDescendant(condition => condition.ByAutomationId(automationId)))
+                .FirstOrDefault(found => found is not null),
+            limit,
+            giveUp: () => _process.HasExited);
+
+        return element ?? throw new TimeoutException(
+            $"No element with automation id '{automationId}' was found in any top-level window of MailDesk (pid {_process.Id}) within {limit.TotalSeconds:0.0}s"
+            + (_process.HasExited ? $"; the process exited with code {_process.ExitCode}." : "."));
+    }
+
+    /// <summary>
+    /// 擷取主視窗，或擷取 <paramref name="element"/> 所在的最上層視窗中屬於該元素的區域，
+    /// 寫入 artifacts 下以測試類別分組的截圖目錄；同名檔案會被覆寫。回傳檔案路徑。
+    /// </summary>
+    public string CaptureScreenshot(string name, AutomationElement? element = null)
+    {
+        string path = GetScreenshotPath(name);
+        if (element is null)
+        {
+            ScreenCapture.CaptureWindow(MainWindowHandle, path);
+        }
+        else
+        {
+            ScreenCapture.CaptureWindow(GetTopLevelWindowHandle(element), path, element.BoundingRectangle);
+        }
+
+        return path;
+    }
+
+    /// <summary>
+    /// 給測試在失敗路徑呼叫：盡力擷取主視窗，本身絕不丟出例外，以免蓋掉原本的失敗原因。
+    /// 成功時回傳檔案路徑。
+    /// </summary>
+    public string? TryCaptureDiagnosticScreenshot(string name)
+    {
+        try
+        {
+            return _process.HasExited ? null : CaptureScreenshot(name + ".failure");
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 像使用者按下標題列的關閉按鈕一樣關閉主視窗，等待行程結束並回傳結束代碼。
+    /// 時限內沒有結束時，強制結束整個行程樹並丟出例外。
+    /// </summary>
+    public int Close(TimeSpan? timeout = null)
+    {
+        TimeSpan limit = timeout ?? DefaultCloseTimeout;
+        if (!_process.HasExited)
+        {
+            // 視窗可能在這之間自行關閉，送出失敗不代表關閉失敗，以行程是否結束為準
+            NativeMethods.PostMessage(MainWindowHandle, NativeMethods.WmSysCommand, NativeMethods.ScClose, 0);
+        }
+
+        if (!_process.WaitForExit(limit))
+        {
+            KillProcessTree(_process);
+            throw new TimeoutException(
+                $"MailDesk (pid {_process.Id}) did not exit within {limit.TotalSeconds:0.0}s after its main window was asked to close; the process tree was killed.");
+        }
+
+        // 無參數的等待會確保結束代碼與輸出都已就緒
+        _process.WaitForExit();
+        return _process.ExitCode;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        KillProcessTree(_process);
+        _process.Dispose();
+        _automation.Dispose();
+        DeleteDirectory(ProfileDirectory);
+    }
+
+    private static string GetScreenshotPath(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            throw new ArgumentException($"Screenshot name '{name}' is not a valid file name.", nameof(name));
+        }
+
+        string testClass = TestContext.Current.TestClass?.TestClassSimpleName ?? "Unknown";
+        return Path.Combine(BuildOutput.ScreenshotDirectory, testClass, name + ".png");
+    }
+
+    private static Window[] FindTopLevelWindows(UIA3Automation automation, int processId) =>
+        [.. automation.GetDesktop()
+            .FindAllChildren(condition => condition.ByProcessId(processId))
+            .Select(element => element.AsWindow())];
+
+    private static string DescribeTopLevelWindows(UIA3Automation automation, int processId)
+    {
+        try
+        {
+            Window[] windows = FindTopLevelWindows(automation, processId);
+            return windows.Length == 0
+                ? "none"
+                : string.Join(", ", windows.Select(window =>
+                    $"'{window.Properties.AutomationId.ValueOrDefault}' titled '{window.Properties.Name.ValueOrDefault}'"));
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            return $"unavailable ({exception.GetType().Name})";
+        }
+    }
+
+    private nint GetTopLevelWindowHandle(AutomationElement element)
+    {
+        var walker = _automation.TreeWalkerFactory.GetRawViewWalker();
+        AutomationElement desktop = _automation.GetDesktop();
+        AutomationElement topLevel = element;
+        for (AutomationElement? parent = walker.GetParent(topLevel); parent is not null && !parent.Equals(desktop); parent = walker.GetParent(topLevel))
+        {
+            topLevel = parent;
+        }
+
+        return topLevel.Properties.NativeWindowHandle.Value;
+    }
+
+    private static void KillProcessTree(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+
+            process.WaitForExit(KillTimeout);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
+        {
+            // 行程已在檢查與強制結束之間自行結束
+        }
+    }
+
+    private static void DeleteDirectory(string path)
+    {
+        // 行程剛結束時，系統可能還沒釋放它開啟的檔案，短暫重試
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                if (Directory.Exists(path))
+                {
+                    Directory.Delete(path, recursive: true);
+                }
+
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < 10)
+            {
+                Thread.Sleep(200);
+            }
+        }
+    }
+}

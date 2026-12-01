@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(MailDeskWindowsTargetFramework)</TargetFramework>
+    <!-- 原生呼叫宣告使用原始碼產生器，產生的封送程式碼需要 unsafe -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FlaUI.UIA3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      只為了讓應用程式先建置完成並取得它的輸出位置，不引用它的組件：
+      測試透過另一個行程啟動真正的執行檔，而不是在測試行程內載入 WPF。
+      不複製任何檔案到測試輸出，否則會多出一個缺少主要組件、無法執行的 MailDesk.exe。
+    -->
+    <ProjectReference Include="..\..\src\MailDesk.Desktop\MailDesk.Desktop.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false"
+                      OutputItemType="MailDeskDesktopOutput" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 截圖輸出到建置所用的 artifacts 目錄；以環境變數 ArtifactsPath 改道時，截圖跟著改道 -->
+    <AssemblyMetadata Include="MailDeskArtifactsPath" Value="$([System.IO.Path]::GetFullPath('$(ArtifactsPath)'))" />
+  </ItemGroup>
+
+  <!--
+    應用程式的輸出目錄取決於組態、ArtifactsPath 與執行階段識別碼，
+    因此在參考專案建置完成後，從它回報的主要組件路徑推得執行檔位置並寫進測試組件。
+  -->
+  <Target Name="EmbedMailDeskExecutablePath" AfterTargets="ResolveProjectReferences" BeforeTargets="GenerateAssemblyInfo">
+    <Error Condition="'@(MailDeskDesktopOutput)' == ''" Text="The MailDesk.Desktop project reference did not report its output assembly." />
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>MailDeskExecutablePath</_Parameter1>
+        <_Parameter2>@(MailDeskDesktopOutput->'%(RootDir)%(Directory)%(Filename).exe')</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
+</Project>
