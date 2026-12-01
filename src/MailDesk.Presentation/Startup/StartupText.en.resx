@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="UnknownArgument" xml:space="preserve">
+    <value>Unrecognized argument: {0}</value>
+  </data>
+  <data name="OptionRequiresValue" xml:space="preserve">
+    <value>The option {0} needs a value.</value>
+  </data>
+  <data name="OptionTakesNoValue" xml:space="preserve">
+    <value>The option {0} doesn't take a value.</value>
+  </data>
+  <data name="ThemeValueNotRecognized" xml:space="preserve">
+    <value>The option {0} doesn't accept '{1}'. Use system, light, dark or highcontrast.</value>
+  </data>
+  <data name="ProfileDirectoryInvalid" xml:space="preserve">
+    <value>The profile folder '{0}' isn't a valid path.</value>
+  </data>
+  <data name="StartupRejectedTitle" xml:space="preserve">
+    <value>MailDesk couldn't start</value>
+  </data>
+  <data name="StartupRejectedMessage" xml:space="preserve">
+    <value>MailDesk didn't start because of the problems below, and nothing was changed. Correct them and try again:
+
+{0}</value>
+  </data>
+  <data name="UnhandledErrorTitle" xml:space="preserve">
+    <value>MailDesk needs to close</value>
+  </data>
+  <data name="UnhandledErrorMessage" xml:space="preserve">
+    <value>MailDesk ran into an unexpected problem and needs to close. Details were written to the log in this folder:
+
+{0}
+
+Start MailDesk again to continue. If this keeps happening, share the log from this folder to help find the cause.</value>
+  </data>
+</root>

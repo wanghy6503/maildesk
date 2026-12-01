@@ -6,6 +6,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 在地化掃描以 C# 剖析器區分註解與字串，不以自製的文字比對猜測 -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\MailDesk.Core\MailDesk.Core.csproj" />
     <ProjectReference Include="..\..\src\MailDesk.DesignSystem\MailDesk.DesignSystem.csproj" />
     <ProjectReference Include="..\..\src\MailDesk.Desktop\MailDesk.Desktop.csproj" />

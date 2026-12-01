@@ -14,7 +14,17 @@ internal sealed class AppLaunchOptions
 {
     public const string DefaultMainWindowAutomationId = "MailDesk.MainWindow";
 
-    public AppTheme Theme { get; init; } = AppTheme.System;
+    /// <summary>以命令列指定的外觀模式；<see langword="null"/> 表示不指定，由已保存的偏好決定。</summary>
+    public AppTheme? Theme { get; init; } = AppTheme.System;
+
+    /// <summary>
+    /// 表明這是自動化執行，應用程式不會顯示等待使用者回應的錯誤視窗。
+    /// 預設開啟：沒有人會去關閉的視窗只會讓測試卡到逾時。
+    /// </summary>
+    public bool Unattended { get; init; } = true;
+
+    /// <summary>在設定檔目錄建立之後、應用程式啟動之前呼叫，參數是設定檔目錄；用來預先放入設定檔等內容。</summary>
+    public Action<string>? PrepareProfile { get; init; }
 
     /// <summary>附加在固定參數之後；應用程式會拒絕無法辨識的參數，只放它支援的參數。</summary>
     public IReadOnlyList<string> ExtraArguments { get; init; } = [];
@@ -25,7 +35,12 @@ internal sealed class AppLaunchOptions
     public TimeSpan MainWindowTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     public IReadOnlyList<string> BuildArguments(string profileDirectory) =>
-        ["--profile", profileDirectory, "--theme", ThemeArgument(Theme), .. ExtraArguments];
+    [
+        "--profile", profileDirectory,
+        .. Theme is { } theme ? ["--theme", ThemeArgument(theme)] : Array.Empty<string>(),
+        .. Unattended ? ["--unattended"] : Array.Empty<string>(),
+        .. ExtraArguments,
+    ];
 
     private static string ThemeArgument(AppTheme theme) => theme switch
     {

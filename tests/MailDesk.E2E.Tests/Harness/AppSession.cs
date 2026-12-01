@@ -53,6 +53,15 @@ internal sealed class AppSession : IDisposable
 
         string profileDirectory = Path.Combine(Path.GetTempPath(), "MailDesk.E2E", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(profileDirectory);
+        try
+        {
+            options.PrepareProfile?.Invoke(profileDirectory);
+        }
+        catch
+        {
+            DeleteDirectory(profileDirectory);
+            throw;
+        }
 
         var startInfo = new ProcessStartInfo(executable)
         {
@@ -112,6 +121,7 @@ internal sealed class AppSession : IDisposable
     /// 以指定的參數啟動應用程式並等它自己結束，回傳結束代碼與標準錯誤的內容。
     /// 用於不會開啟視窗的啟動：參數被拒絕，或同一個設定檔已有執行個體時把參數轉交後就結束。
     /// 呼叫端自行決定設定檔目錄，而且必須是暫存位置；時限內沒有結束時，強制結束整個行程樹並丟出例外。
+    /// 自動化旗標一律放在最前面，應用程式因此不會顯示等待使用者的錯誤視窗。
     /// </summary>
     public static (int ExitCode, string StandardError) RunToExit(IReadOnlyList<string> arguments, TimeSpan? timeout = null)
     {
@@ -123,7 +133,8 @@ internal sealed class AppSession : IDisposable
             WorkingDirectory = Path.GetDirectoryName(executable)!,
             RedirectStandardError = true,
         };
-        foreach (string argument in arguments)
+        string[] unattendedArguments = ["--unattended", .. arguments];
+        foreach (string argument in unattendedArguments)
         {
             startInfo.ArgumentList.Add(argument);
         }

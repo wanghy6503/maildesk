@@ -5,7 +5,10 @@ using Wpf.Ui.Controls;
 
 namespace MailDesk.Desktop.Startup;
 
-/// <summary>套用外觀模式。跟隨系統時，之後系統切換淺色或深色，視窗也跟著切換。</summary>
+/// <summary>
+/// 套用外觀模式。跟隨系統時，之後系統切換淺色或深色，視窗也跟著切換。
+/// 這裡沒有高對比的色彩資源，高對比模式暫時與跟隨系統的處理相同。
+/// </summary>
 internal static class Appearance
 {
     public static void Apply(Window window, AppThemeMode mode)

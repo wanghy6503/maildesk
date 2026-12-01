@@ -20,6 +20,9 @@ public sealed class ProfileLayout
 
     public string LogsDirectory => Path.Combine(Root, "logs");
 
+    /// <summary>使用者偏好與各功能設定的檔案，位於設定檔目錄的根。</summary>
+    public string SettingsFile => Path.Combine(Root, "settings.json");
+
     /// <summary>
     /// 由使用者指定的目錄（可為相對路徑）或預設位置決定設定檔配置。
     /// </summary>

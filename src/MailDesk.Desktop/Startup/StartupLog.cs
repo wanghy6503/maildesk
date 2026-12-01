@@ -6,8 +6,8 @@ namespace MailDesk.Desktop.Startup;
 /// <summary>啟動、結束與未處理例外的日誌訊息。訊息只含版本、路徑與代碼，不含任何郵件內容或帳號資訊。</summary>
 internal static partial class StartupLog
 {
-    [LoggerMessage(Level = LogLevel.Information, Message = "MailDesk {Version} started; profile {ProfileRoot}; theme {Theme}")]
-    public static partial void Started(ILogger logger, string version, string profileRoot, AppThemeMode theme);
+    [LoggerMessage(Level = LogLevel.Information, Message = "MailDesk {Version} started; profile {ProfileRoot}; theme {Theme}; interface culture {Culture}")]
+    public static partial void Started(ILogger logger, string version, string profileRoot, AppThemeMode theme, string culture);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "MailDesk exiting with code {ExitCode}")]
     public static partial void Exiting(ILogger logger, int exitCode);

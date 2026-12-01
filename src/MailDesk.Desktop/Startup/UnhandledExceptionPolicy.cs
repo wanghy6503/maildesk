@@ -8,14 +8,31 @@ namespace MailDesk.Desktop.Startup;
 /// </summary>
 internal static class UnhandledExceptionPolicy
 {
-    public static void Attach(Application application, ILogger logger)
+    /// <param name="application">要監看的應用程式。</param>
+    /// <param name="logger">記錄例外的日誌。</param>
+    /// <param name="logsDirectory">日誌所在的資料夾，告知使用者到哪裡取得錯誤的詳細資訊。</param>
+    /// <param name="unattended">由自動化流程執行時不顯示訊息視窗，只以結束代碼與日誌表達。</param>
+    public static void Attach(Application application, ILogger logger, string logsDirectory, bool unattended)
     {
+        bool shuttingDown = false;
         application.DispatcherUnhandledException += (_, e) =>
         {
-            StartupLog.UnhandledOnUserInterfaceThread(logger, e.Exception);
-
             // 標為已處理，改由正常的關閉流程結束：背景服務得以停止，日誌得以寫完，結束代碼也明確
             e.Handled = true;
+
+            // 訊息視窗開著時訊息迴圈仍在運作，期間再發生的例外只記錄，不再疊出第二個視窗
+            StartupLog.UnhandledOnUserInterfaceThread(logger, e.Exception);
+            if (shuttingDown)
+            {
+                return;
+            }
+
+            shuttingDown = true;
+            if (!unattended)
+            {
+                StartupDialogs.ShowUnhandledError(logsDirectory);
+            }
+
             application.Shutdown(ExitCodes.UnhandledError);
         };
 

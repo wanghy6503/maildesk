@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="UnknownArgument" xml:space="preserve">
+    <value>無法辨識的參數：{0}</value>
+  </data>
+  <data name="OptionRequiresValue" xml:space="preserve">
+    <value>選項 {0} 需要指定一個值。</value>
+  </data>
+  <data name="OptionTakesNoValue" xml:space="preserve">
+    <value>選項 {0} 不接受值。</value>
+  </data>
+  <data name="ThemeValueNotRecognized" xml:space="preserve">
+    <value>選項 {0} 不接受「{1}」，可用的值為 system、light、dark、highcontrast。</value>
+  </data>
+  <data name="ProfileDirectoryInvalid" xml:space="preserve">
+    <value>設定檔目錄「{0}」不是有效的路徑。</value>
+  </data>
+  <data name="StartupRejectedTitle" xml:space="preserve">
+    <value>MailDesk 無法啟動</value>
+  </data>
+  <data name="StartupRejectedMessage" xml:space="preserve">
+    <value>啟動參數有問題，MailDesk 沒有啟動，也沒有變更任何資料。請修正下列項目後再試一次：
+
+{0}</value>
+  </data>
+  <data name="UnhandledErrorTitle" xml:space="preserve">
+    <value>MailDesk 需要關閉</value>
+  </data>
+  <data name="UnhandledErrorMessage" xml:space="preserve">
+    <value>MailDesk 發生非預期的錯誤，必須關閉。錯誤的詳細資訊已寫入下列資料夾中的日誌：
+
+{0}
+
+重新啟動 MailDesk 即可繼續使用。如果問題一再發生，請提供這個資料夾中的日誌，以協助找出原因。</value>
+  </data>
+</root>

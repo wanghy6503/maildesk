@@ -7,6 +7,9 @@ public enum AppThemeMode
     System,
     Light,
     Dark,
+
+    /// <summary>強制使用高對比的色彩，顏色取自系統目前的系統色。</summary>
+    HighContrast,
 }
 
 /// <summary>
@@ -19,6 +22,21 @@ public sealed record StartupOptions
 
     /// <summary>本次執行的外觀模式；不會改變已保存的偏好，用於自動化截圖。</summary>
     public AppThemeMode? Theme { get; init; }
+
+    /// <summary>以內建的範例資料啟動，不讀寫任何郵件資料；用於展示、截圖與端對端測試。</summary>
+    public bool SampleData { get; init; }
+
+    /// <summary>
+    /// 介面文字改用假語系：每段文字加上標記、母音加上變音符號並加長。
+    /// 只供開發與測試使用，讓截圖一眼看出沒有經過資源檔的文字，以及版面是否容得下較長的翻譯。
+    /// </summary>
+    public bool PseudoLocalization { get; init; }
+
+    /// <summary>
+    /// 由自動化流程執行：不顯示任何等待使用者回應的視窗，只以結束代碼、標準錯誤與日誌表達結果，
+    /// 否則一個錯誤對話方塊就會讓無人看管的測試卡住直到逾時。
+    /// </summary>
+    public bool Unattended { get; init; }
 }
 
 /// <summary>命令列解析結果。有任何錯誤時應用程式不應啟動，以免自動化流程在錯誤的設定檔上執行。</summary>

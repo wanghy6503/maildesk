@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing;
 using FlaUI.Core.Definitions;
 using MailDesk.E2E.Tests.Harness;
@@ -62,13 +63,19 @@ public sealed class ApplicationHostTests
     [Theory]
     [InlineData("--bogus")]
     [InlineData("--theme=sepia")]
+    [InlineData("--sample-data=yes")]
+    [InlineData("--unattended=yes")]
     public void Unrecognised_arguments_stop_the_launch_before_anything_is_created(string argument)
     {
         string profileDirectory = Path.Combine(Path.GetTempPath(), "MailDesk.E2E", Guid.NewGuid().ToString("N"));
 
-        (int exitCode, string standardError) = AppSession.RunToExit(["--profile", profileDirectory, argument]);
+        // 自動化執行時不顯示錯誤視窗，行程必須自己立即結束，而不是等到時限被強制結束
+        var stopwatch = Stopwatch.StartNew();
+        (int exitCode, string standardError) = AppSession.RunToExit(["--profile", profileDirectory, argument], TimeSpan.FromSeconds(15));
+        stopwatch.Stop();
 
         Assert.Equal(2, exitCode);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"The rejected launch took {stopwatch.Elapsed.TotalSeconds:0.0}s to exit.");
         Assert.NotEqual(string.Empty, standardError.Trim());
         Assert.False(Directory.Exists(profileDirectory), "A rejected launch must not create the profile directory.");
     }
@@ -80,7 +87,86 @@ public sealed class ApplicationHostTests
     {
         using AppSession session = AppSession.Launch(new AppLaunchOptions { Theme = theme });
 
-        string path = session.CaptureScreenshot($"main-window-{theme.ToString().ToLowerInvariant()}");
+        AssertWindowBackground(session, $"main-window-{theme.ToString().ToLowerInvariant()}", expectLight);
+        Assert.Equal(0, session.Close());
+    }
+
+    [Theory]
+    [InlineData("Light", true)]
+    [InlineData("Dark", false)]
+    public void Saved_theme_preference_selects_the_appearance_when_no_theme_argument_is_given(string savedTheme, bool expectLight)
+    {
+        using AppSession session = AppSession.Launch(new AppLaunchOptions
+        {
+            Theme = null,
+            PrepareProfile = profile => File.WriteAllText(
+                Path.Combine(profile, "settings.json"),
+                $$"""{ "version": 1, "sections": { "appearance": { "theme": "{{savedTheme}}" } } }"""),
+        });
+
+        AssertWindowBackground(session, $"main-window-saved-{savedTheme.ToLowerInvariant()}", expectLight);
+        Assert.Equal(0, session.Close());
+    }
+
+    [Fact]
+    public void Corrupt_settings_file_is_kept_as_a_backup_and_the_application_starts_with_defaults()
+    {
+        const string Corrupt = """{ "version": 1, "sections": { "appearance": { "theme": "Da""";
+        using AppSession session = AppSession.Launch(new AppLaunchOptions
+        {
+            PrepareProfile = profile => File.WriteAllText(Path.Combine(profile, "settings.json"), Corrupt),
+        });
+
+        string backup = Assert.Single(Directory.GetFiles(session.ProfileDirectory, "settings.backup-*.json"));
+        Assert.Equal(Corrupt, File.ReadAllText(backup));
+        Assert.False(File.Exists(Path.Combine(session.ProfileDirectory, "settings.json")), "The corrupt file must be moved aside, not left in place.");
+
+        string logsDirectory = Path.Combine(session.ProfileDirectory, "logs");
+        string? entry = Wait.Until(
+            () => Directory.GetFiles(logsDirectory, "maildesk-*.log")
+                .Select(ReadWhileOpen)
+                .FirstOrDefault(content => content.Contains(Path.GetFileName(backup), StringComparison.Ordinal)),
+            AppSession.DefaultFindTimeout);
+        Assert.NotNull(entry);
+        Assert.Contains("Unreadable", entry, StringComparison.Ordinal);
+
+        Assert.Equal(0, session.Close());
+    }
+
+    [Fact]
+    public void Settings_file_that_cannot_be_opened_stops_the_launch_and_is_left_untouched()
+    {
+        const string Saved = """{ "version": 1, "sections": { "appearance": { "theme": "Dark" } } }""";
+        string profileDirectory = Path.Combine(Path.GetTempPath(), "MailDesk.E2E", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(profileDirectory);
+        string settingsFile = Path.Combine(profileDirectory, "settings.json");
+        File.WriteAllText(settingsFile, Saved);
+        try
+        {
+            int exitCode;
+
+            // 另一個程式獨佔開啟設定檔時無法讀取；以預設值繼續會在下次寫入時蓋掉使用者的設定
+            using (new FileStream(settingsFile, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                (exitCode, _) = AppSession.RunToExit(["--profile", profileDirectory], TimeSpan.FromSeconds(15));
+            }
+
+            Assert.Equal(1, exitCode);
+            Assert.Equal(Saved, File.ReadAllText(settingsFile));
+            Assert.Empty(Directory.GetFiles(profileDirectory, "settings.backup-*.json"));
+            string log = string.Concat(Directory.GetFiles(Path.Combine(profileDirectory, "logs"), "maildesk-*.log").Select(File.ReadAllText));
+            Assert.Contains("[FTL]", log, StringComparison.Ordinal);
+            Assert.Contains("Startup failed", log, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(profileDirectory, recursive: true);
+        }
+    }
+
+    private static void AssertWindowBackground(AppSession session, string screenshotName, bool expectLight)
+    {
+        string path = session.CaptureScreenshot(screenshotName);
         double luminance;
         using (var bitmap = new Bitmap(path))
         {
@@ -96,8 +182,6 @@ public sealed class ApplicationHostTests
         {
             Assert.True(luminance < 90, $"Expected a dark window background but the centre pixel has luminance {luminance:F0}.");
         }
-
-        Assert.Equal(0, session.Close());
     }
 
     private static WindowVisualState CurrentVisualState(AppSession session) =>
