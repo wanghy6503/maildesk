@@ -131,6 +131,9 @@
 | P01-11：`pwsh scripts/check.ps1 -Check Build,Format,Test` | 結束碼 0 | 全部通過（Architecture 16、Infrastructure 50、Presentation 16） | 通過 |
 | P01-09 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test` | 結束碼 0 | 全部通過（Architecture 16、Infrastructure 85、Presentation 16） | 通過 |
 | P01-09：`pwsh scripts/check.ps1 -Check Build,Format,Test,Perf`（Subagent 回報） | 結束碼 0 | 全部通過；Perf 2 分 57 秒 | 通過 |
+| P01-13：`dotnet publish src/MailDesk.Desktop -c Release --self-contained true -o artifacts/publish/maildesk` | 發行成功，鎖定檔不變 | 311 個檔案、181 MB；`git status` 沒有變更 | 通過 |
+| P01-13：執行自封式發行物 | 顯示主視窗，執行階段來自發行目錄 | 1,001 ms 取得標題為 MailDesk 的視窗；`coreclr.dll` 由發行目錄載入；同設定檔第二次啟動結束碼 0；關閉後結束碼 0 | 通過 |
+| P01-12：文件內的相對連結檢查（35 個 Markdown 檔、79 個連結） | 全部有效、沒有絕對路徑 | 77 個有效；2 個指向 P01-08 與 P01-10 尚未整合的筆記，整合後重新檢查 | 待重新檢查 |
 
 ### Errors
 | Timestamp | Error | Attempt | Resolution |
