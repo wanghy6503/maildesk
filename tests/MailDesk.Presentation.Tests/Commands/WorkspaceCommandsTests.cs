@@ -1,0 +1,125 @@
+using MailDesk.Presentation.Commands;
+
+namespace MailDesk.Presentation.Tests.Commands;
+
+public sealed class WorkspaceCommandsTests
+{
+    private const CommandScope App = CommandScope.Application;
+    private const CommandScope Win = CommandScope.Window;
+    private const CommandScope List = CommandScope.List;
+    private const CommandScope Read = CommandScope.Reading;
+
+    // 預期的命令：識別字、台灣繁體中文的標題、作用域、作用對象
+    private static readonly (string Id, string Title, CommandScope Scope, CommandTargetKind Target)[] Expected =
+    [
+        ("app.commandPalette", "命令面板", App, CommandTargetKind.None),
+        ("app.showShortcuts", "快捷鍵速查", App, CommandTargetKind.None),
+        ("view.theme.system", "外觀：跟隨系統", App, CommandTargetKind.None),
+        ("view.theme.light", "外觀：淺色", App, CommandTargetKind.None),
+        ("view.theme.dark", "外觀：深色", App, CommandTargetKind.None),
+        ("view.density.standard", "密度：標準", App, CommandTargetKind.None),
+        ("view.density.compact", "密度：緊密", App, CommandTargetKind.None),
+        ("view.fontScale.increase", "放大字級", App, CommandTargetKind.None),
+        ("view.fontScale.decrease", "縮小字級", App, CommandTargetKind.None),
+        ("view.fontScale.reset", "重設字級", App, CommandTargetKind.None),
+        ("view.readingPane.right", "閱讀窗格：右側", Win, CommandTargetKind.None),
+        ("view.readingPane.bottom", "閱讀窗格：下方", Win, CommandTargetKind.None),
+        ("view.readingPane.off", "閱讀窗格：關閉", Win, CommandTargetKind.None),
+        ("view.toggleFolderPane", "顯示或隱藏資料夾窗格", Win, CommandTargetKind.None),
+        ("workspace.focusSearch", "搜尋", Win, CommandTargetKind.None),
+        ("workspace.focusNextRegion", "下一個區域", Win, CommandTargetKind.None),
+        ("workspace.focusPreviousRegion", "上一個區域", Win, CommandTargetKind.None),
+        ("workspace.focusNavigation", "前往導覽", Win, CommandTargetKind.None),
+        ("workspace.focusList", "前往清單", Win, CommandTargetKind.None),
+        ("workspace.focusReading", "前往閱讀區", Win, CommandTargetKind.None),
+        ("workspace.escape", "取消或返回", Win, CommandTargetKind.None),
+        ("workspace.back", "返回", Win, CommandTargetKind.None),
+        ("nav.goToInbox", "前往收件匣", Win, CommandTargetKind.None),
+        ("nav.goToStarred", "前往星號", Win, CommandTargetKind.None),
+        ("nav.goToDrafts", "前往草稿", Win, CommandTargetKind.None),
+        ("nav.goToSent", "前往寄件備份", Win, CommandTargetKind.None),
+        ("list.selectNext", "下一個討論串", List, CommandTargetKind.None),
+        ("list.selectPrevious", "上一個討論串", List, CommandTargetKind.None),
+        ("list.extendNext", "向下延伸選取", List, CommandTargetKind.None),
+        ("list.extendPrevious", "向上延伸選取", List, CommandTargetKind.None),
+        ("list.moveLeadNext", "向下移動但不選取", List, CommandTargetKind.None),
+        ("list.moveLeadPrevious", "向上移動但不選取", List, CommandTargetKind.None),
+        ("list.toggleLead", "切換選取", List, CommandTargetKind.None),
+        ("list.selectFirst", "第一個", List, CommandTargetKind.None),
+        ("list.selectLast", "最後一個", List, CommandTargetKind.None),
+        ("list.pageUp", "上一頁", List, CommandTargetKind.None),
+        ("list.pageDown", "下一頁", List, CommandTargetKind.None),
+        ("list.extendToFirst", "延伸選取到第一個", List, CommandTargetKind.None),
+        ("list.extendToLast", "延伸選取到最後一個", List, CommandTargetKind.None),
+        ("list.selectAll", "全選已載入的項目", List, CommandTargetKind.None),
+        ("list.open", "開啟", List, CommandTargetKind.SingleConversation),
+        ("list.filter.all", "篩選：全部", List, CommandTargetKind.None),
+        ("list.filter.unread", "篩選：未讀", List, CommandTargetKind.None),
+        ("list.filter.starred", "篩選：星號", List, CommandTargetKind.None),
+        ("list.filter.attachments", "篩選：有附件", List, CommandTargetKind.None),
+        ("reading.nextConversation", "下一個討論串", Read, CommandTargetKind.None),
+        ("reading.previousConversation", "上一個討論串", Read, CommandTargetKind.None),
+        ("mail.compose", "新增郵件", Win, CommandTargetKind.None),
+        ("mail.sync", "立即同步", Win, CommandTargetKind.None),
+        ("mail.reply", "回覆", Win, CommandTargetKind.SingleMessage),
+        ("mail.replyAll", "全部回覆", Win, CommandTargetKind.SingleMessage),
+        ("mail.forward", "轉寄", Win, CommandTargetKind.SingleMessage),
+        ("mail.archive", "封存", Win, CommandTargetKind.SelectedConversations),
+        ("mail.delete", "刪除", Win, CommandTargetKind.SelectedConversations),
+        ("mail.markRead", "標為已讀", Win, CommandTargetKind.SelectedConversations),
+        ("mail.markUnread", "標為未讀", Win, CommandTargetKind.SelectedConversations),
+        ("mail.toggleStar", "加上或移除星號", Win, CommandTargetKind.SelectedConversations),
+        ("mail.move", "移動", Win, CommandTargetKind.SelectedConversations),
+    ];
+
+    [Fact]
+    public void Every_workspace_command_is_defined_with_its_title_scope_and_target()
+    {
+        using UiCultureScope culture = new("zh-TW");
+
+        IReadOnlyList<CommandDefinition> definitions = WorkspaceCommands.Create();
+
+        Assert.Equal(Expected.Select(row => row.Id), definitions.Select(definition => definition.Id));
+        foreach ((string id, string title, CommandScope scope, CommandTargetKind target) in Expected)
+        {
+            CommandDefinition definition = definitions.Single(candidate => candidate.Id == id);
+            Assert.Equal(title, definition.Title);
+            Assert.Equal(scope, definition.Scope);
+            Assert.Equal(target, definition.TargetKind);
+        }
+    }
+
+    [Fact]
+    public void Exactly_the_mail_commands_are_mail_operations()
+    {
+        IReadOnlyList<CommandDefinition> definitions = WorkspaceCommands.Create();
+
+        Assert.All(definitions, definition => Assert.Equal(definition.Id.StartsWith("mail.", StringComparison.Ordinal), definition.IsMailOperation));
+    }
+
+    [Fact]
+    public void Titles_within_a_category_are_distinct_so_the_palette_can_tell_commands_apart()
+    {
+        foreach (string culture in new[] { "zh-TW", "en-US" })
+        {
+            using UiCultureScope scope = new(culture);
+
+            CommandRegistry registry = new(WorkspaceCommands.Create());
+
+            Assert.All(registry.GroupByCategory(), category =>
+                Assert.Equal(category.Commands.Count, category.Commands.Select(definition => definition.Title).Distinct().Count()));
+        }
+    }
+
+    [Fact]
+    public void English_titles_and_categories_are_defined_for_every_command()
+    {
+        using UiCultureScope culture = new("en-US");
+
+        IReadOnlyList<CommandDefinition> definitions = WorkspaceCommands.Create();
+
+        Assert.Equal("Command palette", definitions[0].Title);
+        Assert.Equal("General", definitions[0].Category);
+        Assert.All(definitions, definition => Assert.DoesNotMatch(@"\p{IsCJKUnifiedIdeographs}", definition.Title + definition.Category));
+    }
+}

@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Category.General" xml:space="preserve">
+    <value>一般</value>
+  </data>
+  <data name="Category.View" xml:space="preserve">
+    <value>檢視</value>
+  </data>
+  <data name="Category.Workspace" xml:space="preserve">
+    <value>工作區</value>
+  </data>
+  <data name="Category.Navigation" xml:space="preserve">
+    <value>導覽</value>
+  </data>
+  <data name="Category.List" xml:space="preserve">
+    <value>清單</value>
+  </data>
+  <data name="Category.Reading" xml:space="preserve">
+    <value>閱讀</value>
+  </data>
+  <data name="Category.Mail" xml:space="preserve">
+    <value>郵件</value>
+  </data>
+  <data name="app.commandPalette" xml:space="preserve">
+    <value>命令面板</value>
+  </data>
+  <data name="app.showShortcuts" xml:space="preserve">
+    <value>快捷鍵速查</value>
+  </data>
+  <data name="view.theme.system" xml:space="preserve">
+    <value>外觀：跟隨系統</value>
+  </data>
+  <data name="view.theme.light" xml:space="preserve">
+    <value>外觀：淺色</value>
+  </data>
+  <data name="view.theme.dark" xml:space="preserve">
+    <value>外觀：深色</value>
+  </data>
+  <data name="view.density.standard" xml:space="preserve">
+    <value>密度：標準</value>
+  </data>
+  <data name="view.density.compact" xml:space="preserve">
+    <value>密度：緊密</value>
+  </data>
+  <data name="view.fontScale.increase" xml:space="preserve">
+    <value>放大字級</value>
+  </data>
+  <data name="view.fontScale.decrease" xml:space="preserve">
+    <value>縮小字級</value>
+  </data>
+  <data name="view.fontScale.reset" xml:space="preserve">
+    <value>重設字級</value>
+  </data>
+  <data name="view.readingPane.right" xml:space="preserve">
+    <value>閱讀窗格：右側</value>
+  </data>
+  <data name="view.readingPane.bottom" xml:space="preserve">
+    <value>閱讀窗格：下方</value>
+  </data>
+  <data name="view.readingPane.off" xml:space="preserve">
+    <value>閱讀窗格：關閉</value>
+  </data>
+  <data name="view.toggleFolderPane" xml:space="preserve">
+    <value>顯示或隱藏資料夾窗格</value>
+  </data>
+  <data name="workspace.focusSearch" xml:space="preserve">
+    <value>搜尋</value>
+  </data>
+  <data name="workspace.focusNextRegion" xml:space="preserve">
+    <value>下一個區域</value>
+  </data>
+  <data name="workspace.focusPreviousRegion" xml:space="preserve">
+    <value>上一個區域</value>
+  </data>
+  <data name="workspace.focusNavigation" xml:space="preserve">
+    <value>前往導覽</value>
+  </data>
+  <data name="workspace.focusList" xml:space="preserve">
+    <value>前往清單</value>
+  </data>
+  <data name="workspace.focusReading" xml:space="preserve">
+    <value>前往閱讀區</value>
+  </data>
+  <data name="workspace.escape" xml:space="preserve">
+    <value>取消或返回</value>
+  </data>
+  <data name="workspace.back" xml:space="preserve">
+    <value>返回</value>
+  </data>
+  <data name="nav.goToInbox" xml:space="preserve">
+    <value>前往收件匣</value>
+  </data>
+  <data name="nav.goToStarred" xml:space="preserve">
+    <value>前往星號</value>
+  </data>
+  <data name="nav.goToDrafts" xml:space="preserve">
+    <value>前往草稿</value>
+  </data>
+  <data name="nav.goToSent" xml:space="preserve">
+    <value>前往寄件備份</value>
+  </data>
+  <data name="list.selectNext" xml:space="preserve">
+    <value>下一個討論串</value>
+  </data>
+  <data name="list.selectPrevious" xml:space="preserve">
+    <value>上一個討論串</value>
+  </data>
+  <data name="list.extendNext" xml:space="preserve">
+    <value>向下延伸選取</value>
+  </data>
+  <data name="list.extendPrevious" xml:space="preserve">
+    <value>向上延伸選取</value>
+  </data>
+  <data name="list.moveLeadNext" xml:space="preserve">
+    <value>向下移動但不選取</value>
+  </data>
+  <data name="list.moveLeadPrevious" xml:space="preserve">
+    <value>向上移動但不選取</value>
+  </data>
+  <data name="list.toggleLead" xml:space="preserve">
+    <value>切換選取</value>
+  </data>
+  <data name="list.selectFirst" xml:space="preserve">
+    <value>第一個</value>
+  </data>
+  <data name="list.selectLast" xml:space="preserve">
+    <value>最後一個</value>
+  </data>
+  <data name="list.pageUp" xml:space="preserve">
+    <value>上一頁</value>
+  </data>
+  <data name="list.pageDown" xml:space="preserve">
+    <value>下一頁</value>
+  </data>
+  <data name="list.extendToFirst" xml:space="preserve">
+    <value>延伸選取到第一個</value>
+  </data>
+  <data name="list.extendToLast" xml:space="preserve">
+    <value>延伸選取到最後一個</value>
+  </data>
+  <data name="list.selectAll" xml:space="preserve">
+    <value>全選已載入的項目</value>
+  </data>
+  <data name="list.open" xml:space="preserve">
+    <value>開啟</value>
+  </data>
+  <data name="list.filter.all" xml:space="preserve">
+    <value>篩選：全部</value>
+  </data>
+  <data name="list.filter.unread" xml:space="preserve">
+    <value>篩選：未讀</value>
+  </data>
+  <data name="list.filter.starred" xml:space="preserve">
+    <value>篩選：星號</value>
+  </data>
+  <data name="list.filter.attachments" xml:space="preserve">
+    <value>篩選：有附件</value>
+  </data>
+  <data name="reading.nextConversation" xml:space="preserve">
+    <value>下一個討論串</value>
+  </data>
+  <data name="reading.previousConversation" xml:space="preserve">
+    <value>上一個討論串</value>
+  </data>
+  <data name="mail.compose" xml:space="preserve">
+    <value>新增郵件</value>
+  </data>
+  <data name="mail.sync" xml:space="preserve">
+    <value>立即同步</value>
+  </data>
+  <data name="mail.reply" xml:space="preserve">
+    <value>回覆</value>
+  </data>
+  <data name="mail.replyAll" xml:space="preserve">
+    <value>全部回覆</value>
+  </data>
+  <data name="mail.forward" xml:space="preserve">
+    <value>轉寄</value>
+  </data>
+  <data name="mail.archive" xml:space="preserve">
+    <value>封存</value>
+  </data>
+  <data name="mail.delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="mail.markRead" xml:space="preserve">
+    <value>標為已讀</value>
+  </data>
+  <data name="mail.markUnread" xml:space="preserve">
+    <value>標為未讀</value>
+  </data>
+  <data name="mail.toggleStar" xml:space="preserve">
+    <value>加上或移除星號</value>
+  </data>
+  <data name="mail.move" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Unavailable.NoAccounts" xml:space="preserve">
+    <value>尚未新增帳號</value>
+  </data>
+  <data name="Unavailable.SampleData" xml:space="preserve">
+    <value>範例資料僅供瀏覽</value>
+  </data>
+  <data name="Unavailable.SelectConversations" xml:space="preserve">
+    <value>請先選取討論串</value>
+  </data>
+  <data name="Unavailable.SelectSingleConversation" xml:space="preserve">
+    <value>請先只選取一個討論串</value>
+  </data>
+  <data name="Unavailable.SelectMessage" xml:space="preserve">
+    <value>請先選取一封郵件</value>
+  </data>
+  <data name="Unavailable.SelectFolder" xml:space="preserve">
+    <value>請先在導覽中選取資料夾</value>
+  </data>
+  <data name="Unavailable.NotProvided" xml:space="preserve">
+    <value>這個命令尚未提供</value>
+  </data>
+</root>

@@ -1,0 +1,70 @@
+namespace MailDesk.Presentation.Commands;
+
+/// <summary>命令的識別字。識別字會寫進使用者的自訂快捷鍵設定，一經發布不再改變。</summary>
+public static class CommandIds
+{
+    public const string CommandPalette = "app.commandPalette";
+    public const string ShowShortcuts = "app.showShortcuts";
+
+    public const string ThemeSystem = "view.theme.system";
+    public const string ThemeLight = "view.theme.light";
+    public const string ThemeDark = "view.theme.dark";
+    public const string DensityStandard = "view.density.standard";
+    public const string DensityCompact = "view.density.compact";
+    public const string FontScaleIncrease = "view.fontScale.increase";
+    public const string FontScaleDecrease = "view.fontScale.decrease";
+    public const string FontScaleReset = "view.fontScale.reset";
+    public const string ReadingPaneRight = "view.readingPane.right";
+    public const string ReadingPaneBottom = "view.readingPane.bottom";
+    public const string ReadingPaneOff = "view.readingPane.off";
+    public const string ToggleFolderPane = "view.toggleFolderPane";
+
+    public const string FocusSearch = "workspace.focusSearch";
+    public const string FocusNextRegion = "workspace.focusNextRegion";
+    public const string FocusPreviousRegion = "workspace.focusPreviousRegion";
+    public const string FocusNavigation = "workspace.focusNavigation";
+    public const string FocusList = "workspace.focusList";
+    public const string FocusReading = "workspace.focusReading";
+    public const string Escape = "workspace.escape";
+    public const string Back = "workspace.back";
+
+    public const string GoToInbox = "nav.goToInbox";
+    public const string GoToStarred = "nav.goToStarred";
+    public const string GoToDrafts = "nav.goToDrafts";
+    public const string GoToSent = "nav.goToSent";
+
+    public const string ListSelectNext = "list.selectNext";
+    public const string ListSelectPrevious = "list.selectPrevious";
+    public const string ListExtendNext = "list.extendNext";
+    public const string ListExtendPrevious = "list.extendPrevious";
+    public const string ListMoveLeadNext = "list.moveLeadNext";
+    public const string ListMoveLeadPrevious = "list.moveLeadPrevious";
+    public const string ListToggleLead = "list.toggleLead";
+    public const string ListSelectFirst = "list.selectFirst";
+    public const string ListSelectLast = "list.selectLast";
+    public const string ListPageUp = "list.pageUp";
+    public const string ListPageDown = "list.pageDown";
+    public const string ListExtendToFirst = "list.extendToFirst";
+    public const string ListExtendToLast = "list.extendToLast";
+    public const string ListSelectAll = "list.selectAll";
+    public const string ListOpen = "list.open";
+    public const string ListFilterAll = "list.filter.all";
+    public const string ListFilterUnread = "list.filter.unread";
+    public const string ListFilterStarred = "list.filter.starred";
+    public const string ListFilterAttachments = "list.filter.attachments";
+
+    public const string ReadingNextConversation = "reading.nextConversation";
+    public const string ReadingPreviousConversation = "reading.previousConversation";
+
+    public const string Compose = "mail.compose";
+    public const string Sync = "mail.sync";
+    public const string Reply = "mail.reply";
+    public const string ReplyAll = "mail.replyAll";
+    public const string Forward = "mail.forward";
+    public const string Archive = "mail.archive";
+    public const string Delete = "mail.delete";
+    public const string MarkRead = "mail.markRead";
+    public const string MarkUnread = "mail.markUnread";
+    public const string ToggleStar = "mail.toggleStar";
+    public const string Move = "mail.move";
+}

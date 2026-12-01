@@ -8,6 +8,7 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 
 | 元件 | 版本 | 來源 | 授權 |
 |------|------|------|------|
+| CommunityToolkit.Mvvm | 8.4.2 | <https://github.com/CommunityToolkit/dotnet> | MIT |
 | Microsoft.Data.Sqlite | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | Microsoft.Extensions.Hosting | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | Serilog | 4.4.1 | <https://github.com/serilog/serilog> | Apache-2.0 |

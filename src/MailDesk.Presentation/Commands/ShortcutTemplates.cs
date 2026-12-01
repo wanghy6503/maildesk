@@ -1,0 +1,98 @@
+using System.Collections.Immutable;
+using System.Text.Json.Serialization;
+
+namespace MailDesk.Presentation.Commands;
+
+/// <summary>預設綁定的範本。Gmail 風格包含 Outlook 風格的所有綁定，再加上單鍵的綁定。</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ShortcutTemplate>))]
+public enum ShortcutTemplate
+{
+    Outlook,
+    Gmail,
+}
+
+/// <summary>命令與綁定它的按鍵。</summary>
+public readonly record struct CommandShortcut(string CommandId, Shortcut Shortcut);
+
+public static class ShortcutTemplates
+{
+    private static readonly ImmutableArray<CommandShortcut> Outlook =
+    [
+        Bind(CommandIds.CommandPalette, "Ctrl+Shift+P"),
+        Bind(CommandIds.ShowShortcuts, "Ctrl+/"),
+        Bind(CommandIds.ToggleFolderPane, "Alt+F1"),
+        Bind(CommandIds.FocusSearch, "Ctrl+E"),
+        Bind(CommandIds.FocusNextRegion, "F6"),
+        Bind(CommandIds.FocusPreviousRegion, "Shift+F6"),
+        Bind(CommandIds.FocusNavigation, "Alt+1"),
+        Bind(CommandIds.FocusList, "Alt+2"),
+        Bind(CommandIds.FocusReading, "Alt+3"),
+        Bind(CommandIds.Escape, "Esc"),
+        Bind(CommandIds.Back, "Alt+Left"),
+        Bind(CommandIds.GoToInbox, "Ctrl+Shift+I"),
+        Bind(CommandIds.ListSelectNext, "Down"),
+        Bind(CommandIds.ListSelectPrevious, "Up"),
+        Bind(CommandIds.ListExtendNext, "Shift+Down"),
+        Bind(CommandIds.ListExtendPrevious, "Shift+Up"),
+        Bind(CommandIds.ListMoveLeadNext, "Ctrl+Down"),
+        Bind(CommandIds.ListMoveLeadPrevious, "Ctrl+Up"),
+        Bind(CommandIds.ListToggleLead, "Ctrl+Space"),
+        Bind(CommandIds.ListSelectFirst, "Home"),
+        Bind(CommandIds.ListSelectLast, "End"),
+        Bind(CommandIds.ListPageUp, "PageUp"),
+        Bind(CommandIds.ListPageDown, "PageDown"),
+        Bind(CommandIds.ListExtendToFirst, "Shift+Home"),
+        Bind(CommandIds.ListExtendToLast, "Shift+End"),
+        Bind(CommandIds.ListSelectAll, "Ctrl+A"),
+        Bind(CommandIds.ListOpen, "Enter"),
+        Bind(CommandIds.ReadingNextConversation, "Ctrl+."),
+        Bind(CommandIds.ReadingPreviousConversation, "Ctrl+,"),
+        Bind(CommandIds.Compose, "Ctrl+N"),
+        Bind(CommandIds.Sync, "F5"),
+        Bind(CommandIds.Reply, "Ctrl+R"),
+        Bind(CommandIds.ReplyAll, "Ctrl+Shift+R"),
+        Bind(CommandIds.Forward, "Ctrl+Shift+F"),
+        Bind(CommandIds.Archive, "Backspace"),
+        Bind(CommandIds.Delete, "Delete"),
+        Bind(CommandIds.MarkRead, "Ctrl+Q"),
+        Bind(CommandIds.MarkUnread, "Ctrl+U"),
+        Bind(CommandIds.ToggleStar, "Insert"),
+        Bind(CommandIds.Move, "Ctrl+Shift+V"),
+    ];
+
+    private static readonly ImmutableArray<CommandShortcut> GmailAdditions =
+    [
+        Bind(CommandIds.ShowShortcuts, "Shift+/"),
+        Bind(CommandIds.FocusSearch, "/"),
+        Bind(CommandIds.GoToInbox, "G I"),
+        Bind(CommandIds.GoToStarred, "G S"),
+        Bind(CommandIds.GoToDrafts, "G D"),
+        Bind(CommandIds.GoToSent, "G T"),
+        Bind(CommandIds.ListSelectNext, "J"),
+        Bind(CommandIds.ListSelectPrevious, "K"),
+        Bind(CommandIds.ListToggleLead, "X"),
+        Bind(CommandIds.ListOpen, "O"),
+        Bind(CommandIds.ReadingNextConversation, "J"),
+        Bind(CommandIds.ReadingPreviousConversation, "K"),
+        Bind(CommandIds.Compose, "C"),
+        Bind(CommandIds.Reply, "R"),
+        Bind(CommandIds.ReplyAll, "A"),
+        Bind(CommandIds.Forward, "F"),
+        Bind(CommandIds.Archive, "E"),
+        Bind(CommandIds.Delete, "Shift+3"),
+        Bind(CommandIds.MarkRead, "Shift+I"),
+        Bind(CommandIds.MarkUnread, "Shift+U"),
+        Bind(CommandIds.ToggleStar, "S"),
+        Bind(CommandIds.Move, "V"),
+    ];
+
+    private static readonly ImmutableArray<CommandShortcut> Gmail = [.. Outlook, .. GmailAdditions];
+
+    /// <summary>範本的所有綁定；同一個命令的綁定依 Outlook 風格在前、Gmail 風格另加的在後。</summary>
+    public static IReadOnlyList<CommandShortcut> Bindings(ShortcutTemplate template) => template == ShortcutTemplate.Gmail ? Gmail : Outlook;
+
+    /// <summary>「單鍵快捷鍵」沒有明確設定時的值：Outlook 風格預設關閉，Gmail 風格預設開啟。</summary>
+    public static bool SingleKeyShortcutsByDefault(ShortcutTemplate template) => template == ShortcutTemplate.Gmail;
+
+    private static CommandShortcut Bind(string commandId, string shortcut) => new(commandId, Shortcut.Parse(shortcut));
+}
