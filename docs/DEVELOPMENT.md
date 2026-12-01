@@ -50,6 +50,39 @@ dotnet run --project src/MailDesk.Desktop -- --profile "$env:TEMP\maildesk-dev"
 
 測試使用 Microsoft Testing Platform 執行（由 `global.json` 指定），篩選測試的選項與舊的 VSTest 不同，例如 `--filter-class`、`--filter-method`、`--filter-trait`。執行 `dotnet test --project <專案> --help` 可列出所有選項。
 
+## 品質關卡
+
+`scripts/check.ps1` 是驗證的單一入口：依序執行指定的範圍，最後印出每個範圍的結果（passed／failed／skipped）與耗時。全部通過時結束代碼為 0，否則為 1。可以在任何目錄執行，指令稿會自行切換到存放庫根目錄。
+
+```powershell
+# 預設範圍：Build、Format、Test
+pwsh scripts/check.ps1
+
+# 指定範圍（不分大小寫，列出的順序不影響執行順序）與組態
+pwsh scripts/check.ps1 -Check Build,Test,Web -Configuration Release
+
+# 把建置輸出導向別的目錄（設定本次執行的 ArtifactsPath 環境變數）
+pwsh scripts/check.ps1 -ArtifactsPath "$env:TEMP\maildesk-check"
+```
+
+| 範圍 | 執行內容 | 額外需求 |
+|------|----------|----------|
+| `Build` | `dotnet build MailDesk.slnx`，警告即錯誤 | 無 |
+| `Format` | `dotnet format MailDesk.slnx --verify-no-changes` | 無 |
+| `Test` | `tests/` 下名稱以 `.Tests` 結尾的測試專案，排除 `.Integration.Tests`、`.E2E.Tests`、`.WebView.Tests` | 無 |
+| `Web` | 在 `src/web` 執行 `npm ci` 與 `npm run check`，再執行 `tests/MailDesk.WebView.Tests` | Node.js／npm、WebView2 Runtime |
+| `Integration` | `tests/MailDesk.Integration.Tests` | Docker（Linux 容器） |
+| `E2E` | `tests/MailDesk.E2E.Tests` | 互動式桌面工作階段（會開啟真實視窗） |
+| `Perf` | `dotnet run --project tools/MailDesk.PerfLab -c Release` | 無 |
+
+行為規則：
+
+- 範圍一律依上表順序執行。
+- 未知的範圍名稱會在執行任何步驟前被拒絕。
+- 要求的範圍若找不到目標（專案或目錄不存在、沒有符合條件的測試專案）視為失敗，不會略過。
+- `Build` 失敗時其餘範圍標記為 skipped；其他範圍失敗時繼續執行，一次回報所有問題。
+- 同一次執行中 `Build` 成功後，後續範圍不再重建（`dotnet test --no-build`、`dotnet format --no-restore`）；單獨執行時各範圍會自行建置。
+
 ## 建置輸出
 
 所有專案的 `bin` 與 `obj` 集中在根目錄的 `artifacts/`，原始碼目錄內不會出現建置輸出。
