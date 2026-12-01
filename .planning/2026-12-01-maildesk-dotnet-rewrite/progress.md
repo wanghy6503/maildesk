@@ -205,9 +205,13 @@
 - 17:40 整合 P02-07：方案檔有一處衝突（兩邊各加了一個測試專案），保留兩行；重新產生鎖定檔。審查讀取契約與工作脈絡。處理它回報的規格模糊點：收合選取後錨點跟著前導項目（修改實作與測試）；參與者摘要由「等 N 人」改為「與另外 N 人」，避免被讀成總人數；輔助名稱加入「含草稿」（設計文件原本漏列）；規格補上沒有錨點的範圍選取、沒有前導項目的翻頁、局部移除時前導項目的移動、回到檢視時的載入範圍。
 - 17:41 以訊息通知 P02-04 的 Subagent：輔助名稱加入「含草稿」，並讓郵件列接受呼叫端提供的完整輔助名稱（列的 ViewModel 已經會產生，兩邊各自組成會不一致）。
 - 17:42 提交 P02-07 的整合（`ec6817b`）。
+- 17:45 等待 Wave 2 期間：把 Wave 1 各模組的公開介面與整合注意事項整理成外殼任務要用的摘要（核對過其中的名稱都存在於原始碼）；更新測試文件的專案表格、規格 2.10 的「規則→測試」對照表（確認引用的 30 個測試類別都存在）與架構文件（設定、在地化、設計系統、命令系統、工作脈絡的現況）。提交（`022d604`、`b2b7c5a`）。
+- 18:20 P02-09 的 Subagent 回報完成（約 43 分鐘）；整合無衝突。親自檢視對話框、短暫通知、通知列的截圖，發現淺色主題的對話框頁沒有拍到對話框：對話框在頁面載入後才開啟並帶有轉場，截圖輸出只等一次閒置就擷取，每個頁面的第一張因此拍到開啟之前的畫面（Subagent 檢視的是後面幾張，所以沒有發現）。在截圖輸出加入頁面載入後的等待，重新輸出後淺色的對話框頁正確。
+- 18:24 提交 P02-09 的整合（`fa6de2b`）；把它的公開介面與桌面端要做的轉接補進外殼任務的摘要。
 
 ### Files Created/Modified
 - P02-02＋P02-05：`src/MailDesk.DesignSystem/{Tokens/DesignTokens.cs,Theming,Themes,Styles,Mail,Feedback}`、`src/web/src/shared/tokens.css`、`tools/MailDesk.TokenGenerator`、`tools/MailDesk.Gallery`、`tests/MailDesk.DesignSystem.Tests`、`docs/notes/gallery.md`；Main 的整合：`Theming/RuntimeTokenValues.cs`、`src/MailDesk.Desktop/{App.xaml,Program.cs,Startup/Appearance.cs}`、契約的測試。
+- P02-09：`src/MailDesk.Presentation/Feedback`、`src/MailDesk.DesignSystem/Feedback`、`tools/MailDesk.Gallery/Pages/Feedback` 與對應的測試；Main 的修正：`tools/MailDesk.Gallery/Export/GalleryExporter.cs`。
 - P02-07：`src/MailDesk.Core/Mailbox`、`src/MailDesk.Infrastructure/SampleData`、`src/MailDesk.Presentation/{Workspace,Mailbox,Reading}`、`tests/MailDesk.Core.Tests`（新專案）與對應的測試。
 - P02-06：`src/MailDesk.Presentation/{Commands,CommandPalette,ShortcutHelp}`、`src/MailDesk.Desktop/{Input,CommandPalette,ShortcutHelp}`、對應的測試；`MailDesk.Presentation.csproj` 加入 CommunityToolkit.Mvvm；`THIRD_PARTY_NOTICES.md`。
 - 跨任務契約（Main）：`src/MailDesk.DesignSystem/Interaction/InteractionState.cs`、`Availability.cs`、`src/MailDesk.DesignSystem/Overlays/OverlayCoordinator.cs`；`docs/GLOSSARY.md`。
@@ -230,6 +234,9 @@
 | P02-02：系統層級的即時切換（對比主題、淺深色、強調色、動畫設定） | 系統設定改變時介面即時更新 | 沒有實際切換作業系統的設定（會打斷正在使用電腦的人）；強制高對比、系統色與系統強調色的套用有測試與截圖，但由系統事件觸發的更新沒有實機驗證 | 未驗證 |
 | P02-06 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test`（含 Esc 順序與覆蓋介面規則的修改） | 結束碼 0 | 全部通過：Presentation 308（命令系統 227、命令面板 15、速查 5，其餘為既有測試）；Architecture 29（在地化掃描涵蓋新的資源檔與檢視） | 通過 |
 | P02-06：桌面端轉接層（Subagent 以未提交的暫存驗證程式實測，不顯示視窗） | 按鍵對應、文字輸入判斷、作用域繼承、圖示名稱、選單、路由器 | 52 項全部通過；命令用到的 33 個圖示名稱都存在於 WPF-UI 的符號列舉。桌面專案沒有測試專案，這一層的常駐驗證在 P02-08 的端對端測試 | 通過（常駐測試待 P02-08） |
+| P02-09 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test` | 結束碼 0 | 全部通過，共 1,620 個：Architecture 29、Core 20、DesignSystem 861（回饋元件 46）、Infrastructure 161、Presentation 549（回饋服務 66） | 通過 |
+| P02-09：Gallery 輸出回饋元件的截圖並親自檢視（對話框淺色與深色、短暫通知深色、通知列淺色） | 元件符合設計規格 | 對話框：遮罩、置中的浮動表面、主要動作在右、破壞性按鈕為紅色、不再詢問的核取項目都正確。短暫通知：反相表面、動作與關閉按鈕。通知列：四種嚴重程度的圖示與底色、超過上限時收合為「還有 2 則」。淺色對話框頁第一次輸出沒有對話框，修正截圖時機後正確 | 修正後通過 |
+| P02-09：短暫通知的彈出層位置（Subagent 以不取得焦點的小程式觸發，只擷取 Gallery 視窗與彈出層） | 出現在視窗底部中央並跟隨視窗 | 水平中心與視窗相差 0.5 像素；底部間距 28 像素（16 DIP × 175%）；視窗移動與縮窄後仍在中央；最小化時隱藏、還原後重新出現；不是最上層、不取得作用中狀態 | 通過 |
 | P02-07 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test`（含三項修正） | 結束碼 0 | 全部通過，共 1,508 個：Architecture 29、Core 20、DesignSystem 815、Infrastructure 161（範例資料 56）、Presentation 483（工作脈絡 104、清單與資料夾樹 62、閱讀區 9） | 通過 |
 | P02-07：選取模型的性質測試在刻意破壞規則時會失敗（Subagent 回報） | 印出種子與步驟後失敗 | 破壞「移除後前進」的規則後以 `seed 1, step 74` 失敗；驗證後還原 | 通過 |
 | P02-07：規格 2.5 第 3 點（Tab 在區域內的停駐點之間移動） | 有測試 | 屬於 WPF 的鍵盤導覽，模型沒有對應的行為可測；留給 P02-08 的端對端測試 | 待 P02-08 |
