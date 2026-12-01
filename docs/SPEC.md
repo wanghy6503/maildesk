@@ -329,6 +329,19 @@
 
 ### 2.10 驗證
 
+測試類別在 `tests/MailDesk.Presentation.Tests` 的對應資料夾，除非另外註明。
+
 | 規則 | 測試 |
 |------|------|
-| 2.1 ～ 2.9 | 在 Phase 2 的驗收時填入對應的測試名稱 |
+| 2.1 工作區與檢視 | `MailboxViewTests`（Core）、`FocusTests.The_workspace_has_seven_regions_in_cycle_order`、`ThreadListViewModelTests`、`FolderTreeViewModelTests`、`MailboxRegistrationTests`（Infrastructure） |
+| 2.2 選取（S1 ～ S12 與第 1 ～ 4 點） | `SelectionTests`、`ReadingPaneTests`、`ReadingViewModelTests`；不變條件由 `SelectionPropertyTests` 以隨機操作序列驗證 |
+| 2.3 開啟與閱讀窗格 | `ReadingPaneTests`、`SearchAndBackTests` |
+| 2.4 清單內容變動 | `ListChangeTests`、`ViewSwitchTests`、`ThreadListViewModelTests`、`SampleMailboxQueryTests`（Infrastructure） |
+| 2.5 焦點（第 3 點除外） | `FocusTests` |
+| 2.5 第 3 點（Tab 在區域內移動） | 在 Phase 2 的驗收時填入端對端測試的名稱 |
+| 2.6 命令：定義、作用域、作用對象、可用性 | `WorkspaceCommandsTests`、`CommandRegistryTests`、`CommandScopeTests`、`CommandAvailabilityTests`、`CommandTargetTests`、`CommandMenuTests`、`CommandPaletteViewModelTests` |
+| 2.6 按鍵的解析 | `ShortcutResolverTests`、`ShortcutTextTests` |
+| 2.6 範本與自訂 | `ShortcutTemplateTests`、`ShortcutServiceTests`、`ShortcutConflictTests`、`ShortcutSettingsSerializationTests` |
+| 2.7 Esc | `EscapeHandlingTests` |
+| 2.8 回饋 | 在 Phase 2 的驗收時填入 |
+| 2.9 外觀與版面的偏好 | `PreferencesTests`、`JsonSettingsStoreTests`（Infrastructure）、`ThemeServiceTests`（DesignSystem）；端對端 `Saved_theme_preference_selects_the_appearance_when_no_theme_argument_is_given`、`Corrupt_settings_file_is_kept_as_a_backup_and_the_application_starts_with_defaults`。版面偏好與視窗位置在 Phase 2 的驗收時填入 |

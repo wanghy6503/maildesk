@@ -6,9 +6,11 @@
 
 | 專案 | 內容 | 需要的環境 | 品質關卡的範圍 |
 |------|------|------------|----------------|
-| `tests/MailDesk.Presentation.Tests` | 啟動參數、ViewModel 與命令等不需要視窗的邏輯 | 無 | `Test` |
-| `tests/MailDesk.Infrastructure.Tests` | 設定檔目錄、日誌遮罩、單一執行個體、SQLite 的能力與搜尋正確性 | 無（使用暫存檔與本機具名管道） | `Test` |
-| `tests/MailDesk.Architecture.Tests` | 產品專案的相依方向 | 無 | `Test` |
+| `tests/MailDesk.Core.Tests` | 讀取契約的模型：檢視描述的相等語意、識別碼 | 無 | `Test` |
+| `tests/MailDesk.Presentation.Tests` | 不需要視窗的邏輯：啟動參數、在地化與偏好、命令系統與快捷鍵、工作脈絡（選取、開啟、焦點區域）、清單與閱讀區的 ViewModel | 無 | `Test` |
+| `tests/MailDesk.Infrastructure.Tests` | 設定檔目錄、日誌遮罩、單一執行個體、設定儲存、範例資料、SQLite 的能力與搜尋正確性 | 無（使用暫存檔與本機具名管道） | `Test` |
+| `tests/MailDesk.DesignSystem.Tests` | 設計 tokens 的產生物與來源一致、色彩對比、系統強調色的調整、主題服務、WPF 元件的行為 | 無（WPF 的測試在同一條 STA 執行緒上執行，不顯示視窗） | `Test` |
+| `tests/MailDesk.Architecture.Tests` | 產品專案的相依方向；介面文字都經過資源檔且每個資源檔都有完整的英文版本 | 無 | `Test` |
 | `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器與可編寫行為的 SMTP 伺服器驗證協定行為 | Docker（Linux 容器） | `Integration` |
 | `tests/MailDesk.WebView.Tests` | 在真實 WebView2 內驗證閱讀沙箱與編輯器 | WebView2 Runtime、已建置的網頁資產 | `Web` |
 | `tests/MailDesk.E2E.Tests` | 啟動真正的執行檔，以 UI Automation 操作並截圖 | 互動式桌面工作階段 | `E2E` |
@@ -19,6 +21,8 @@
 | 工具 | 用途 |
 |------|------|
 | `tools/MailDesk.PerfLab` | 效能量測；由品質關卡的 `Perf` 範圍執行，報告寫到 `artifacts/perf/` |
+| `tools/MailDesk.Gallery` | 逐一展示設計系統的元件與狀態，並批次輸出截圖供審查，見 [Gallery](notes/gallery.md) |
+| `tools/MailDesk.TokenGenerator` | 由 `tokens.json` 產生 WPF 資源字典與 CSS 變數；修改 tokens 之後執行 |
 | `tools/MailDesk.UiProbe` | 介面技術堆疊的驗證；升級 .NET、WPF-UI 或 WebView2 時重新執行，見 [介面技術堆疊驗證紀錄](notes/ui-stack-verification.md) |
 
 ## 執行
