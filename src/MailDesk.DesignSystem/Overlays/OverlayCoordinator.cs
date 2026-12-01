@@ -72,13 +72,14 @@ public sealed class OverlayCoordinator
     /// </summary>
     public async Task<IDisposable> CoverAsync()
     {
-        if (_holders++ == 0)
-        {
-            _covering = Task.WhenAll(_regions.ToArray().Select(region => region.CoverAsync()));
-        }
-
+        _holders++;
         try
         {
+            if (_holders == 1)
+            {
+                _covering = Task.WhenAll(_regions.ToArray().Select(region => region.CoverAsync()));
+            }
+
             // 較晚到的要求等待同一次蓋住完成，不會在區域還沒換成靜態畫面時就返回
             await _covering;
         }

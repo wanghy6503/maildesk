@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MailDeskWindowsTargetFramework)</TargetFramework>
+    <!-- 色值以 WPF 的色彩型別表示，與執行期的主題服務共用同一套解析與格式化 -->
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <!-- 產生器不對外提供 API，不需要文件檔 -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);EnableGenerateDocumentationFile</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailDesk.DesignSystem\MailDesk.DesignSystem.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 建置輸出位置可被重新導向，因此存放庫根目錄在建置時寫入組件，執行時不依賴目前目錄 -->
+    <AssemblyMetadata Include="RepositoryRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))" />
+  </ItemGroup>
+
+</Project>

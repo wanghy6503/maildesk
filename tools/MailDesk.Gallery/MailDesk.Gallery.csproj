@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 主控台子系統：批次輸出截圖時，呼叫端可以等待結束並取得結束代碼與輸出的檔案清單 -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MailDeskWindowsTargetFramework)</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 原始碼產生的平台叫用封送處理程式碼需要 unsafe -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);EnableGenerateDocumentationFile</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 只參考設計系統；WPF-UI 經由設計系統間接取得，Gallery 看到的控制項與應用程式完全相同 -->
+    <ProjectReference Include="..\..\src\MailDesk.DesignSystem\MailDesk.DesignSystem.csproj" />
+  </ItemGroup>
+
+</Project>

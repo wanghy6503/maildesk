@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using MailDesk.Core.Settings;
+using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Startup;
 using MailDesk.Infrastructure.Logging;
 using MailDesk.Infrastructure.Profiles;
@@ -100,6 +101,8 @@ internal static class Program
             profile.SettingsFile,
             services.GetRequiredService<TimeProvider>(),
             services.GetRequiredService<ILogger<JsonSettingsStore>>()));
+        // 主題服務依附應用程式物件，第一次取用時應用程式必須已經建立並載入資源
+        builder.Services.AddSingleton(_ => new ThemeService(System.Windows.Application.Current));
         builder.Services.AddSingleton<MainWindow>();
 
         using IHost host = builder.Build();
@@ -122,8 +125,10 @@ internal static class Program
         host.Start();
 
         AppThemeMode theme = appearance.ResolveThemeMode(options.Theme);
+        ThemeService themeService = host.Services.GetRequiredService<ThemeService>();
+        themeService.Apply(Appearance.ToSettings(appearance, options.Theme));
         MainWindow window = host.Services.GetRequiredService<MainWindow>();
-        Appearance.Apply(window, theme);
+        themeService.Attach(window);
 
         using CancellationTokenSource stopListening = new();
         Task listening = instance.ListenAsync(

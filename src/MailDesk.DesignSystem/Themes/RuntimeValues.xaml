@@ -1,0 +1,5 @@
+<!--
+  執行期才知道的值：調整後的系統強調色（Md.Color 與 Md.Brush）以及乘上字級倍率的字階尺寸與行高。
+  內容由主題服務依外觀設定建立並替換這個位置；沒有主題服務時這裡是空的，字階使用倍率 1.0 的值。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" />

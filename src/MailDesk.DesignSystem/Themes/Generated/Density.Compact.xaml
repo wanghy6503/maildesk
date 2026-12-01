@@ -1,0 +1,13 @@
+<!-- 由設計 tokens 的來源檔產生，不要手動修改；修改來源檔後執行 token 產生器重新產生。 -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+  <sys:Double x:Key="Md.Density.ControlHeight">28</sys:Double>
+  <sys:Double x:Key="Md.Density.NavItemHeight">30</sys:Double>
+  <sys:Double x:Key="Md.Density.MailRowHeight">52</sys:Double>
+  <sys:Double x:Key="Md.Density.MailRowWideHeight">36</sys:Double>
+  <sys:Double x:Key="Md.Density.MailRowPaddingVertical">6</sys:Double>
+  <sys:Double x:Key="Md.Density.MailRowPaddingHorizontal">12</sys:Double>
+  <sys:Double x:Key="Md.Density.ListGroupHeaderHeight">26</sys:Double>
+  <sys:Double x:Key="Md.Density.MenuItemHeight">28</sys:Double>
+</ResourceDictionary>

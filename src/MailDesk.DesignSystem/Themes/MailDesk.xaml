@@ -1,0 +1,32 @@
+<!--
+  設計系統的單一入口。應用程式與 Gallery 只合併這一個字典，視窗與畫面不得再定義同名的鍵。
+  順序固定，後面的字典可以覆寫前面的鍵。標示「主題服務替換」的項目在執行期依外觀設定換成對應的字典，
+  這裡列出的是沒有主題服務時的預設值（淺色、標準密度）。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <ResourceDictionary.MergedDictionaries>
+    <!-- 1. WPF-UI 的主題字典與控制項字典。主題字典由 WPF-UI 的主題管理員替換，必須直接放在這一層 -->
+    <ui:ThemesDictionary Theme="Light" />
+    <ui:ControlsDictionary />
+
+    <!-- 2. 色彩 tokens：淺色、深色或高對比三選一（主題服務替換） -->
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Themes/Generated/Colors.Light.xaml" />
+
+    <!-- 3. 非色彩 tokens 與 Md.Text 樣式、目前密度的尺寸（主題服務替換），以及只在執行期才知道的值（主題服務替換） -->
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Themes/Generated/Tokens.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Themes/Generated/Density.Standard.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Themes/RuntimeValues.xaml" />
+
+    <!-- 4. 對 WPF-UI 調色盤的橋接（主題服務替換） -->
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Themes/WpfUiBridge.xaml" />
+
+    <!-- 5. 基礎控制項的樣式 -->
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Controls.xaml" />
+
+    <!-- 6. 郵件專用元件與回饋元件的樣式 -->
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/MailComponents.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Feedback/Feedback.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

@@ -1,0 +1,158 @@
+<!-- 由設計 tokens 的來源檔產生，不要手動修改；修改來源檔後執行 token 產生器重新產生。 -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:theming="clr-namespace:MailDesk.DesignSystem.Theming">
+
+  <!-- 字族 -->
+  <FontFamily x:Key="Md.Font.Family.Ui">Segoe UI Variable Text, Segoe UI, Microsoft JhengHei UI</FontFamily>
+  <FontFamily x:Key="Md.Font.Family.Mono">Cascadia Mono, Consolas, Microsoft JhengHei UI</FontFamily>
+
+  <!-- 字階：字級倍率 1.0 的尺寸與行高，主題服務依字級倍率覆寫 -->
+  <sys:Double x:Key="Md.Font.Caption.Size">12</sys:Double>
+  <sys:Double x:Key="Md.Font.Caption.LineHeight">16</sys:Double>
+  <FontWeight x:Key="Md.Font.Caption.Weight">Normal</FontWeight>
+  <sys:Double x:Key="Md.Font.BodySmall.Size">13</sys:Double>
+  <sys:Double x:Key="Md.Font.BodySmall.LineHeight">18</sys:Double>
+  <FontWeight x:Key="Md.Font.BodySmall.Weight">Normal</FontWeight>
+  <sys:Double x:Key="Md.Font.Body.Size">14</sys:Double>
+  <sys:Double x:Key="Md.Font.Body.LineHeight">20</sys:Double>
+  <FontWeight x:Key="Md.Font.Body.Weight">Normal</FontWeight>
+  <sys:Double x:Key="Md.Font.BodyStrong.Size">14</sys:Double>
+  <sys:Double x:Key="Md.Font.BodyStrong.LineHeight">20</sys:Double>
+  <FontWeight x:Key="Md.Font.BodyStrong.Weight">SemiBold</FontWeight>
+  <sys:Double x:Key="Md.Font.Subtitle.Size">16</sys:Double>
+  <sys:Double x:Key="Md.Font.Subtitle.LineHeight">22</sys:Double>
+  <FontWeight x:Key="Md.Font.Subtitle.Weight">SemiBold</FontWeight>
+  <sys:Double x:Key="Md.Font.Title.Size">20</sys:Double>
+  <sys:Double x:Key="Md.Font.Title.LineHeight">28</sys:Double>
+  <FontWeight x:Key="Md.Font.Title.Weight">SemiBold</FontWeight>
+  <sys:Double x:Key="Md.Font.TitleLarge.Size">28</sys:Double>
+  <sys:Double x:Key="Md.Font.TitleLarge.LineHeight">36</sys:Double>
+  <FontWeight x:Key="Md.Font.TitleLarge.Weight">SemiBold</FontWeight>
+
+  <!-- 間距：Md.Space 是長度，Md.Inset 是四邊相同的內距 -->
+  <sys:Double x:Key="Md.Space.2">2</sys:Double>
+  <sys:Double x:Key="Md.Space.4">4</sys:Double>
+  <sys:Double x:Key="Md.Space.8">8</sys:Double>
+  <sys:Double x:Key="Md.Space.12">12</sys:Double>
+  <sys:Double x:Key="Md.Space.16">16</sys:Double>
+  <sys:Double x:Key="Md.Space.20">20</sys:Double>
+  <sys:Double x:Key="Md.Space.24">24</sys:Double>
+  <sys:Double x:Key="Md.Space.32">32</sys:Double>
+  <sys:Double x:Key="Md.Space.48">48</sys:Double>
+  <Thickness x:Key="Md.Inset.2">2</Thickness>
+  <Thickness x:Key="Md.Inset.4">4</Thickness>
+  <Thickness x:Key="Md.Inset.8">8</Thickness>
+  <Thickness x:Key="Md.Inset.12">12</Thickness>
+  <Thickness x:Key="Md.Inset.16">16</Thickness>
+  <Thickness x:Key="Md.Inset.20">20</Thickness>
+  <Thickness x:Key="Md.Inset.24">24</Thickness>
+  <Thickness x:Key="Md.Inset.32">32</Thickness>
+  <Thickness x:Key="Md.Inset.48">48</Thickness>
+
+  <!-- 圓角 -->
+  <CornerRadius x:Key="Md.Radius.Small">2</CornerRadius>
+  <CornerRadius x:Key="Md.Radius.Control">4</CornerRadius>
+  <CornerRadius x:Key="Md.Radius.Surface">8</CornerRadius>
+  <CornerRadius x:Key="Md.Radius.Pill">999</CornerRadius>
+
+  <!-- 線條、圖示與頭像 -->
+  <sys:Double x:Key="Md.Stroke.Hairline">1</sys:Double>
+  <sys:Double x:Key="Md.Stroke.Focus">2</sys:Double>
+  <sys:Double x:Key="Md.Icon.Small">16</sys:Double>
+  <sys:Double x:Key="Md.Icon.Medium">20</sys:Double>
+  <sys:Double x:Key="Md.Icon.Large">24</sys:Double>
+  <sys:Double x:Key="Md.Avatar.Small">24</sys:Double>
+  <sys:Double x:Key="Md.Avatar.Medium">32</sys:Double>
+  <sys:Double x:Key="Md.Avatar.Large">40</sys:Double>
+
+  <!-- 動態 -->
+  <Duration x:Key="Md.Motion.Fast">0:0:0.083</Duration>
+  <Duration x:Key="Md.Motion.Normal">0:0:0.167</Duration>
+  <Duration x:Key="Md.Motion.Slow">0:0:0.25</Duration>
+  <theming:CubicBezierEasing x:Key="Md.Motion.Ease.Enter" X1="0" Y1="0" X2="0" Y2="1" />
+  <theming:CubicBezierEasing x:Key="Md.Motion.Ease.Exit" X1="1" Y1="0" X2="1" Y2="1" />
+  <theming:CubicBezierEasing x:Key="Md.Motion.Ease.Standard" X1="0.8" Y1="0" X2="0.2" Y2="1" />
+
+  <!-- 版面 -->
+  <sys:Double x:Key="Md.Layout.TitleBarHeight">48</sys:Double>
+  <sys:Double x:Key="Md.Layout.CommandBarHeight">48</sys:Double>
+  <sys:Double x:Key="Md.Layout.StatusBarHeight">28</sys:Double>
+  <sys:Double x:Key="Md.Layout.NavRailWidth">48</sys:Double>
+  <sys:Double x:Key="Md.Layout.FolderPane.Default">240</sys:Double>
+  <sys:Double x:Key="Md.Layout.FolderPane.Min">200</sys:Double>
+  <sys:Double x:Key="Md.Layout.FolderPane.Max">320</sys:Double>
+  <sys:Double x:Key="Md.Layout.ListPane.Default">380</sys:Double>
+  <sys:Double x:Key="Md.Layout.ListPane.Min">320</sys:Double>
+  <sys:Double x:Key="Md.Layout.ListPane.Max">560</sys:Double>
+  <sys:Double x:Key="Md.Layout.ReadingPaneMinWidth">400</sys:Double>
+  <sys:Double x:Key="Md.Layout.ReadingPaneMinHeight">240</sys:Double>
+  <sys:Double x:Key="Md.Layout.ListPaneMinHeight">200</sys:Double>
+  <sys:Double x:Key="Md.Layout.AssistantPane.Default">360</sys:Double>
+  <sys:Double x:Key="Md.Layout.AssistantPane.Min">320</sys:Double>
+  <sys:Double x:Key="Md.Layout.AssistantPane.Max">420</sys:Double>
+  <sys:Double x:Key="Md.Layout.SplitterHitTarget">8</sys:Double>
+  <sys:Double x:Key="Md.Layout.SplitterKeyboardStep">16</sys:Double>
+  <sys:Double x:Key="Md.Layout.WindowMinWidth">620</sys:Double>
+  <sys:Double x:Key="Md.Layout.WindowMinHeight">480</sys:Double>
+  <sys:Double x:Key="Md.Layout.Breakpoint.Wide">1200</sys:Double>
+  <sys:Double x:Key="Md.Layout.Breakpoint.Medium">900</sys:Double>
+  <sys:Double x:Key="Md.Layout.MailRowWideLayoutMinWidth">560</sys:Double>
+  <sys:Double x:Key="Md.Layout.SearchBox.Min">240</sys:Double>
+  <sys:Double x:Key="Md.Layout.SearchBox.Max">640</sys:Double>
+  <sys:Double x:Key="Md.Layout.DialogWidth.Min">360</sys:Double>
+  <sys:Double x:Key="Md.Layout.DialogWidth.Max">560</sys:Double>
+  <sys:Double x:Key="Md.Layout.ReadingContentMaxWidth">880</sys:Double>
+
+  <!-- 文字樣式：只設定字族、尺寸、字重與行高，文字色由所在位置決定 -->
+  <Style x:Key="Md.Text.Caption" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Caption.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Caption.Weight}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Md.Font.Caption.LineHeight}" />
+    <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+  </Style>
+  <Style x:Key="Md.Text.BodySmall" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.BodySmall.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.BodySmall.Weight}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Md.Font.BodySmall.LineHeight}" />
+    <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+  </Style>
+  <Style x:Key="Md.Text.Body" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Md.Font.Body.LineHeight}" />
+    <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+  </Style>
+  <Style x:Key="Md.Text.BodyStrong" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.BodyStrong.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.BodyStrong.Weight}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Md.Font.BodyStrong.LineHeight}" />
+    <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+  </Style>
+  <Style x:Key="Md.Text.Subtitle" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Subtitle.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Subtitle.Weight}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Md.Font.Subtitle.LineHeight}" />
+    <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+  </Style>
+  <Style x:Key="Md.Text.Title" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Title.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Title.Weight}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Md.Font.Title.LineHeight}" />
+    <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+  </Style>
+  <Style x:Key="Md.Text.TitleLarge" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.TitleLarge.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.TitleLarge.Weight}" />
+    <Setter Property="LineHeight" Value="{DynamicResource Md.Font.TitleLarge.LineHeight}" />
+    <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+  </Style>
+</ResourceDictionary>

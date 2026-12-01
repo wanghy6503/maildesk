@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(MailDeskWindowsTargetFramework)</TargetFramework>
+    <!-- 主題服務與字型的測試在專屬 STA 執行緒上建立 WPF 應用程式物件與資源字典，不建立任何可見視窗 -->
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailDesk.DesignSystem\MailDesk.DesignSystem.csproj" />
+    <ProjectReference Include="..\..\tools\MailDesk.TokenGenerator\MailDesk.TokenGenerator.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 使用 WPF 時 SDK 不會自動匯入這個命名空間 -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 建置輸出位置可被重新導向，因此存放庫根目錄在建置時寫入組件，用來讀取來源檔與簽入的產生物 -->
+    <AssemblyMetadata Include="RepositoryRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))" />
+  </ItemGroup>
+
+</Project>

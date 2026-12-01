@@ -9,4 +9,9 @@
     <PackageReference Include="WPF-UI" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 來源檔隨組件提供：執行期的強調色調整、對比計算與 CSS 變數都直接讀它，與產生出來的資源字典同源 -->
+    <EmbeddedResource Include="Tokens\tokens.json" LogicalName="MailDesk.DesignSystem.Tokens.tokens.json" />
+  </ItemGroup>
+
 </Project>

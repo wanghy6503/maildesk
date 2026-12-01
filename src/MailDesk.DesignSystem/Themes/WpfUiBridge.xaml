@@ -1,0 +1,6 @@
+<!--
+  對 WPF-UI 調色盤的橋接：把 WPF-UI 的強調色、文字色、選取色與焦點色的鍵指向 MailDesk 的色彩 token。
+  WPF-UI 的色彩鍵無法以動態參考指向另一個鍵，因此內容由主題服務依目前的實際色值建立並替換這個位置；
+  橋接哪些鍵定義在主題服務的橋接表。沒有主題服務時這裡是空的，WPF-UI 控制項使用它自己的顏色。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" />

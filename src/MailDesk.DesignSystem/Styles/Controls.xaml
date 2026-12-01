@@ -1,0 +1,2 @@
+<!-- 基礎控制項的樣式。各控制項的樣式放在同一個資料夾的個別字典，再由這裡依序合併 -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" />
