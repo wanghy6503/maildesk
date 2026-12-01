@@ -193,8 +193,18 @@
 - 17:00 在設計系統加入 Wave 2 需要的三個跨任務契約（尚未提交，測試等 P02-02 建立設計系統的測試專案後補上）：`Interaction/InteractionState`（樣式以它判斷滑過、按下、鍵盤焦點，Gallery 可強制顯示狀態供靜態截圖）、`Interaction/Availability`（命令不可用的原因；只負責外觀與說明，不攔截輸入，啟動時由命令系統回應）、`Overlays/OverlayCoordinator`（強制回應介面開啟前蓋住視窗內的網頁區，巢狀計數）。設計系統專案建置零警告。
 - 17:08 P02-10 的 Subagent 回報完成（耗時約 18 分鐘）。提交共用契約與用語表（`71aeebe`）後，以 `git merge --squash` 整合，沒有衝突。審查 `Program.cs`、`JsonSettingsStore`、偏好型別與啟動對話框的程式碼。
 - 17:12 審查時補上一個缺口：設定檔在啟動時被其他程式鎖住會讓程序在主視窗出現前直接當掉，而且若以預設值繼續，之後的寫入會蓋掉使用者的設定。改為記錄後告知使用者並以結束代碼 1 結束，加上端對端測試。提交整合結果（`a2170a7`）；把 `--pseudo-locale`、`--unattended`、錯誤訊息視窗、啟動失敗與設定檔的規則補進規格第 1 章與 2.9。
+- 17:14 審查 P02-10 的在地化完整性掃描測試（以語法樹區分程式文字與註解、掃描 XAML 的屬性與元素文字），沒有需要修改的地方。
+- 17:27 P02-02＋P02-05 的 Subagent 回報完成（約 37 分鐘）；`git merge --squash` 無衝突。審查主題服務與入口字典；輸出 Gallery 三種主題的截圖並親自檢視（基礎控制項一覽的淺色、深色、高對比，以及色彩頁）：橋接字典生效，主要按鈕、核取方塊、切換開關、選取指示都是 MailDesk 藍（深色為淺藍），色彩頁的對比表與設計文件一致。
+- 17:29 補上回報中未實作的一項：系統關閉動畫效果時動態時間歸零。把執行期的 token 值抽成可測試的 `RuntimeTokenValues`，CSS 變數同樣歸零。為 Main 的三個契約補上 29 個測試；測試發現覆蓋層協調者在區域同步丟出例外時會殘留持有計數，已修正。
+- 17:31 桌面應用程式改用主題服務（`App.xaml` 只合併入口字典、`Appearance` 改為把偏好轉成外觀設定、`--theme highcontrast` 生效）。提交（`60bfce6`）。
+- 17:33 P02-06 的 Subagent 回報完成（約 37 分鐘）；整合無衝突，重新產生套件鎖定檔。依它指出的問題修正規格：Esc 第 6、7 項對調為後進入的先退出，並修改實作與測試；另加一條規則「覆蓋介面開啟期間只解析取消用的命令」並實作（解析器加上對應的輸入、路由器加上參數、9 個測試案例）。提交（`72ae3b7`）。
+- 17:37 把 Subagent 回報的整合注意事項補進 Wave 2 的任務說明：共同規則加上設計系統現有的介面與已知限制；網頁區的說明加上「瀏覽器擁有焦點時要把加速鍵轉給呼叫端」。
+- 17:38 更新計畫檔的指令稿在進度檔的比對失敗（先前以雙引號字串寫入的反引號在檔案中是單一個，這次的比對字串寫成兩個），計畫檔已寫入但尚未重新 attest，hook 回報內容與 attestation 不一致。改以編輯工具逐段更新後重新 attest。
+- 17:36 P02-07 的 Subagent 回報完成（約 46 分鐘）。
 
 ### Files Created/Modified
+- P02-02＋P02-05：`src/MailDesk.DesignSystem/{Tokens/DesignTokens.cs,Theming,Themes,Styles,Mail,Feedback}`、`src/web/src/shared/tokens.css`、`tools/MailDesk.TokenGenerator`、`tools/MailDesk.Gallery`、`tests/MailDesk.DesignSystem.Tests`、`docs/notes/gallery.md`；Main 的整合：`Theming/RuntimeTokenValues.cs`、`src/MailDesk.Desktop/{App.xaml,Program.cs,Startup/Appearance.cs}`、契約的測試。
+- P02-06：`src/MailDesk.Presentation/{Commands,CommandPalette,ShortcutHelp}`、`src/MailDesk.Desktop/{Input,CommandPalette,ShortcutHelp}`、對應的測試；`MailDesk.Presentation.csproj` 加入 CommunityToolkit.Mvvm；`THIRD_PARTY_NOTICES.md`。
 - 跨任務契約（Main）：`src/MailDesk.DesignSystem/Interaction/InteractionState.cs`、`Availability.cs`、`src/MailDesk.DesignSystem/Overlays/OverlayCoordinator.cs`；`docs/GLOSSARY.md`。
 - P02-10：`src/MailDesk.Core/Settings`、`src/MailDesk.Infrastructure/Settings`、`src/MailDesk.Presentation/{Localization,Settings,Startup}`、`src/MailDesk.Desktop/{Program.cs,Startup,Localization}`、對應的測試與 `tests/MailDesk.Architecture.Tests/LocalizationCompletenessTests.cs`；`Directory.Packages.props` 新增 `Microsoft.CodeAnalysis.CSharp` 5.12.0（只用在完整性掃描測試）。
 - P02-01：`docs/design/DESIGN_SYSTEM.md`、`docs/adr/0013-workspace-interaction-model.md`、`docs/SPEC.md`（第 2 章與啟動參數 `--sample-data`、`--theme highcontrast`）、`docs/adr/README.md`、`docs/adr/0012-web-content-hosting-and-overlays.md`（決策第 5 點註明元件屬於設計系統）、`src/MailDesk.DesignSystem/Tokens/tokens.json`、`src/MailDesk.Presentation/Localization/StringTable.cs`。
@@ -208,6 +218,13 @@
 | P02-01：文件相對連結檢查（`docs`、`README.md`、`CHANGELOG.md`、`handoffs`） | 全部有效、沒有絕對路徑 | 29 個檔案、113 個連結、0 個問題 | 通過 |
 | `check-complete.ps1 -Validate` | 計畫格式有效 | `Plan format valid (19 phases).` | 通過 |
 | P02-10 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E` | 結束碼 0 | 全部通過：建置零警告；Architecture 29（含在地化完整性掃描）、Infrastructure 105（設定儲存 20）、Presentation 61；E2E 21（含設定檔損壞時改名備份、保存的主題偏好會套用、設定檔被鎖住時以結束代碼 1 結束且原檔不變） | 通過 |
+| P02-02＋P02-05 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E`（含桌面應用程式改用主題服務） | 結束碼 0 | 全部通過：建置零警告；Architecture 29、DesignSystem 815（產生物一致性、290 組對比、系統強調色 372 組、主題服務、橋接、字族、契約 29）、Infrastructure 105、Presentation 61；E2E 21（淺色、深色與保存的主題偏好的視窗底色測試照常通過） | 通過 |
+| P02-05：`dotnet run --project tools/MailDesk.Gallery -- --export artifacts/gallery-main --theme light,dark,high-contrast` | 結束碼 0，每頁每個主題一張 PNG | 18 張（6 頁 × 3 種主題），結束碼 0；親自檢視 4 張 | 通過 |
+| P02-02：產生物與來源不一致時測試會失敗（Subagent 回報） | 改動來源但不重新產生時失敗 | 把 `Surface.Window` 改成 `#EEF1F6`：`Colors.Light.xaml` 與 `tokens.css` 兩項測試失敗並附上重新產生的指令；驗證後逐位元組還原 | 通過 |
+| P02-02：字族驗證（Subagent 回報，已寫成測試） | 字重 400 與 600 可分辨；中文退回正黑體 | `Segoe UI Variable Text` 在 WPF 有真正的半粗體，600 的墨色量約為 400 的 1.34 倍；中文字形與 Microsoft JhengHei UI 逐像素相同 | 通過 |
+| P02-02：系統層級的即時切換（對比主題、淺深色、強調色、動畫設定） | 系統設定改變時介面即時更新 | 沒有實際切換作業系統的設定（會打斷正在使用電腦的人）；強制高對比、系統色與系統強調色的套用有測試與截圖，但由系統事件觸發的更新沒有實機驗證 | 未驗證 |
+| P02-06 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test`（含 Esc 順序與覆蓋介面規則的修改） | 結束碼 0 | 全部通過：Presentation 308（命令系統 227、命令面板 15、速查 5，其餘為既有測試）；Architecture 29（在地化掃描涵蓋新的資源檔與檢視） | 通過 |
+| P02-06：桌面端轉接層（Subagent 以未提交的暫存驗證程式實測，不顯示視窗） | 按鍵對應、文字輸入判斷、作用域繼承、圖示名稱、選單、路由器 | 52 項全部通過；命令用到的 33 個圖示名稱都存在於 WPF-UI 的符號列舉。桌面專案沒有測試專案，這一層的常駐驗證在 P02-08 的端對端測試 | 通過（常駐測試待 P02-08） |
 | P02-10：在地化完整性測試在刻意違規時會失敗（Subagent 回報） | 寫死的中文與不一致的預留位置都被擋下 | 加入 `.cs` 的中文字串、XAML 屬性與元素文字的中文、英文資源檔的預留位置改號，四個違規全部被列出；驗證後還原 | 通過 |
 | P02-10：不帶 `--unattended` 的訊息視窗（Subagent 以程式找到視窗讀取文字後關閉，未截圖、未搶前景） | 顯示在地化的錯誤內容 | 參數錯誤的視窗列出三個錯誤，結束代碼 2、設定檔目錄未建立（這台電腦的顯示語言是 en-US，所以是英文）；語言偏好設為繁體中文時，未處理例外的視窗是中文，結束代碼 1 | 通過（中文的參數錯誤視窗在這台機器無法驗證） |
 
@@ -216,6 +233,8 @@
 |-----------|-------|---------|------------|
 | 16:30 | 以 pwsh 讀取 WPF-UI 的資源字典兩次失敗：`$rd.Source = …` 被當成新增字典項目；泛型的 `Enumerable.ToArray` 找不到多載 | 3 | 改用 `Application.LoadComponent` 載入並以字典的列舉器逐筆讀出 |
 | 16:32 | 檢視匯出結果時分組用的規則運算式寫錯，一次輸出了三百多行 | 1 | 之後先把結果寫到暫存檔，只輸出篩選後的部分 |
+| 17:29 | 覆蓋層協調者的測試第一版在介面執行緒上同步等待尚未完成的工作，後續動作排在同一條執行緒上而等不到；另一處以 `.Wait()` 等待被 xunit 的分析器擋下 | 2 | 把工作帶出介面執行緒後以 `await` 等待 |
+| 17:38 | 更新 Planning Files 的指令稿中途失敗：計畫檔已寫入、進度檔與發現檔沒有寫入，也沒有重新 attest，hook 回報計畫檔被更動 | 1 | 以編輯工具逐段補上後重新 attest；之後 Planning Files 的修改不再放進會中途失敗的長指令稿 |
 | 16:51 | 進度檔的時間又以估計值填寫（寫成 17:35 ～ 17:42，實際是 16:44 ～ 16:50） | 2 | 以提交時間與檔案時間戳校正；之後寫入時間前先取系統時間 |
 
 ## 5-Question Reboot Check

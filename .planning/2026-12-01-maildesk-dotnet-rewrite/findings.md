@@ -273,6 +273,25 @@
 - `Resources/Typography`：`Caption`、`Body`、`BodyStrong`、`Subtitle`、`Title`、`TitleLarge`、`Display` 七個 `TextBlock` 樣式。
 - PowerShell 對 `IDictionary` 的成員存取會被當成索引（`$rd.Source = …` 是新增一筆名為 `Source` 的項目），讀 WPF 字典要用 `Application.LoadComponent` 與列舉器。
 
+### WPF 與 WPF-UI 在執行期切換資源時的行為（P02-02 實測）
+
+- 以 `Source` 載入的字典，替換它的子字典不會通知應用程式，介面停在舊值。替換後要把該字典在應用程式資源中原地放回一次才會重新查詢；因此應用程式的 `Resources` 必須是行內字典再合併入口字典，不能本身以 `Source` 載入。
+- WPF-UI 只有在應用程式最上層合併了它自己的字典時才操作應用程式的資源，否則改用一份私有字典，主題切換對畫面沒有效果。WPF-UI 的字典放在入口字典之內時，要指定 `UiApplication.Current.Resources = application.Resources`。
+- `ApplicationThemeManager.Apply(..., updateAccent: true)` 會把強調色寫進應用程式最上層，蓋過後面合併的字典；`SystemThemeWatcher` 不理會應用程式自己的主題設定。兩者都不使用。
+- `Segoe UI Variable Text` 在 WPF 中有真正的半粗體（600 的墨色量約為 400 的 1.34 倍）；中文退回 `Microsoft JhengHei UI`。
+- WPF-UI 控制項的文字大小（`ControlContentThemeFontSize`）不隨我們的字級倍率改變；它的 `ListViewItem` 滑過與選取共用同一個鍵；系統沒有開啟對比主題時強制高對比，WPF-UI 使用 `HCWhite` 字典，控制項底色帶米色。
+
+### 命令系統整合時要注意的事（P02-06 回報）
+
+- WebView2 擁有焦點時，按鍵不會進到 WPF 的 `PreviewKeyDown`；網頁區要把加速鍵轉給命令系統。
+- 符號鍵依美式配置的實體位置對應，斜線位置不同的鍵盤配置不會重新對應。
+- 文字輸入中 Ctrl 加 Alt 的組合會被解析；歐洲語系以 AltGr 輸入字元時可能被 Ctrl 加 Alt 的綁定攔下。預設範本沒有這類綁定。
+- 「每個帳號都能執行該操作」目前只模型化整體的帳號狀態（沒有帳號、範例資料、可操作），帳號加入後要擴充為逐一帳號的判斷。
+
+### 在介面執行緒上測試非同步程式
+
+- 在介面執行緒上同步等待（`.GetAwaiter().GetResult()`）一個尚未完成、後續動作又排在同一條執行緒上的工作會永遠等不到。測試要把工作帶出介面執行緒再 `await`。xunit 的分析器（xUnit1031）也不允許在測試方法中以 `.Wait()`、`.Result` 等待。
+
 ### 架構守門對設計系統的限制
 
 - `MailDesk.DesignSystem` 不得參考任何產品專案，套件不限；`MailDesk.Presentation` 不得出現任何 WPF、WPF-UI、WebView2 的組件或套件。命令、選取、主題設定這類模型要放在 Presentation，WPF 的套用放在 DesignSystem 或 Desktop。
