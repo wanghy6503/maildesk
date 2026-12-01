@@ -189,6 +189,40 @@
 
 注意：MailKit 5、Microsoft.Extensions.AI 11、Anthropic SDK 13 等都在知識截止日之後發布，實作時必須以套件內附文件與官方文件為準，不得憑舊版記憶撰寫 API 呼叫。
 
+## Phase 1 的發現（2026-12-01）
+
+細節與數據在 `docs/notes/`；這裡只留會影響後續工作方式的結論。
+
+### 工具鏈
+
+- .NET SDK 11.0.100 以 winget 安裝成功。`dotnet new sln` 產生的是 `.slnx`；`dotnet sln add` 一次加多個專案並指定方案資料夾時會產生空的方案檔，方案檔直接手寫。
+- xunit.v3 4.0.3 只支援 Microsoft Testing Platform v2。`global.json` 要有 `"test": { "runner": "Microsoft.Testing.Platform" }`；指令是 `dotnet test --project <路徑>` 或 `--solution`，篩選用 `--filter-class` 等。沒有任何測試的專案會以非零結束碼結束。
+- `dotnet test` 從**目前目錄**找 `global.json`；在存放庫外執行會悄悄退回舊的 VSTest 模式並因不認得 `--project` 而失敗。`scripts/check.ps1` 會先切到存放庫根目錄。
+- xunit.v3 4.x 的 `CollectionBehavior(DisableTestParallelization=…)` 已過時，在警告視為錯誤的設定下會讓建置失敗；改用 `Xunit.v3.ParallelizationAttribute(Mode = ParallelMode.None)`。
+- `UseArtifactsOutput` 的預設輸出根目錄取最近的 `Directory.Build.props` 所在位置，所以根目錄的檔案要明確指定 `ArtifactsPath`。以環境變數 `ArtifactsPath` 可把輸出導向別處。
+- WPF 專案的隱含 using 不含 `System.IO`。
+- `dotnet format --verify-no-changes` 有違規時結束碼是 2。
+- 工具 shell 裡的 `python` 是 Microsoft Store 別名，執行會卡住；改用 Node、pwsh 或實體路徑的 Python。
+
+### 平行作業
+
+- Subagent 一律在各自的 git worktree 作業（位置在 `.claude/worktrees/`，已加入 `.gitignore`），完成後各自 commit，由 Main 以 `git merge --squash` 整合。方案檔是唯一會衝突的共用檔，衝突時保留兩邊的專案行即可。
+- 整合時相依的步驟要分開執行：曾把「寫入解決衝突後的檔案」與「提交」放在同一批，寫入失敗後仍提交了帶衝突標記的方案檔，事後以 amend 修正。
+
+### 介面堆疊（`docs/notes/ui-stack-verification.md`、ADR-0003、ADR-0012）
+
+- WPF-UI 4.3.0 在 .NET 11 上可用（建置零警告）。
+- **`WebView2CompositionControl` 不採用**：靜態頁面載入後 7 次有 4 次在 5 秒內沒有出現在畫面上；主機改變頁面後畫面可能停在舊內容。上游有尚未修正的問題回報。改用標準 `WebView2` 控制項，覆蓋層以彈出層與「以快照取代網頁區」解決。
+- 這台顯示器有色彩管理：網頁內容的 `#00C000` 在畫面上是 `#69BD35`，WPF 內容不受影響。設計 tokens 跨 WPF 與網頁時顏色會不一致，Phase 2 要處理。
+- WPF-UI 的通知沒有公開的關閉方法；對話框需要 `ContentDialogHost`；導覽頁要設 `NavigationCacheMode="Required"` 才會保留頁面與網頁控制項。
+
+### 在有人使用的桌面上做介面自動化
+
+- 使用者工作時，其他應用程式隨時會取得前景，也會把擋路的測試視窗最小化。依賴前景或螢幕像素的檢查必須先確認條件成立，否則標為未驗證。
+- **不得從螢幕擷取畫面**：會擷取到使用者其他視窗的內容。一律只擷取受測視窗自己的畫面（`PrintWindow` 加完整內容旗標），診斷紀錄也不記錄其他應用程式的視窗標題或程序名稱。
+- 模擬按鍵輸入文字會被使用者啟用中的中文輸入法攔截；要輸入文字時以字元（Unicode 輸入事件）送出。
+- 顏色比對不能比確切數值（色彩管理），比色相即可；黑與白不受影響。
+
 ## Technical Decisions
 
 （規劃完成時彙整；正式決策以 `docs/adr/` 為準。）

@@ -8,7 +8,7 @@
 
 ## Next Step
 
-Phase 1 進行中：P01-01、P01-02 已完成並提交。啟動 Wave 1（P01-03 ～ P01-06，各自在 git worktree 內作業），Main 同時進行 P01-07 UI 堆疊驗證。
+Phase 1 進行中：P01-01 ～ 04、06、07 已完成並提交。P01-05、P01-09、P01-10 的 Subagent 執行中；Main 進行 P01-11（主機與外殼）。P01-05 完成後啟動 P01-08。
 
 ## Current Phase
 
@@ -105,19 +105,19 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 - [x] **P01-02 存放庫與方案骨架**（Main｜`medium`｜依賴：P01-01）
   - 內容：`.gitignore`（含工具索引與 Planning 執行期狀態檔）、`.gitattributes`、`.editorconfig`、`global.json`、`Directory.Build.props`（可為 Null 參考型別、分析規則、警告視為錯誤）、集中套件版本與 lock file、方案檔、五個產品專案與測試／工具專案骨架、`LICENSE`、`README.md`、`CHANGELOG.md`、`THIRD_PARTY_NOTICES` 骨架。
   - AC：`dotnet build` 零警告零錯誤；`dotnet format --verify-no-changes` 通過；所有套件釘選確切版本且 lock file 已產生。
-- [ ] **P01-03 品質關卡指令稿**（Sub·W1｜`medium`｜依賴：P01-02）
+- [x] **P01-03 品質關卡指令稿**（Sub·W1｜`medium`｜依賴：P01-02）
   - 內容：`scripts/check.ps1`，以參數選擇 Build、Format、Test、Web、Integration、E2E、Perf，輸出摘要並以結束碼表示成敗。
   - AC：在乾淨的工作目錄一次跑完 Build、Format、Test；刻意加入警告、格式錯誤、失敗測試各一次，指令稿都回報失敗。
-- [ ] **P01-04 架構守門測試**（Sub·W1｜`medium`｜依賴：P01-02）
+- [x] **P01-04 架構守門測試**（Sub·W1｜`medium`｜依賴：P01-02）
   - 內容：以測試檢查各組件的實際參考符合 ADR-0004 的相依表。
   - AC：暫時讓 Core 參考 Infrastructure 時測試失敗，還原後通過。
 - [ ] **P01-05 協定測試基礎設施**（Sub·W1｜`xhigh`｜依賴：P01-02）
   - 內容：以容器啟動真實 IMAP 測試伺服器（具備 CONDSTORE、QRESYNC、IDLE、MOVE、UIDPLUS、SPECIAL-USE）與測試帳號；可在指定協定節點切斷或延遲的 TCP 代理；可編寫行為的行程內 SMTP 伺服器；協定對話重播工具；信箱灌資料的輔助函式。
   - AC：範例整合測試經代理完成登入、附加、抓取；代理可在指定指令後切斷連線；SMTP 伺服器可模擬接受、拒收、資料傳送後斷線；`check.ps1 -Check Integration` 通過。
-- [ ] **P01-06 UI 自動化與截圖基礎設施**（Sub·W1｜`high`｜依賴：P01-02）
+- [x] **P01-06 UI 自動化與截圖基礎設施**（Sub·W1｜`high`｜依賴：P01-02）
   - 內容：端對端測試專案，以 UI Automation 啟動應用程式（隔離設定檔）、尋找視窗與元素、擷取截圖、關閉；提供以啟動參數切換主題的輔助。
   - AC：煙霧測試通過並產出可檢視的 PNG 截圖。
-- [ ] **P01-07 驗證：UI 堆疊**（Main｜`xhigh`｜依賴：P01-02）
+- [x] **P01-07 驗證：UI 堆疊**（Main｜`xhigh`｜依賴：P01-02）
   - 內容：依 ADR-0003 的驗證清單實作最小外殼：Mica 視窗、標題列內嵌搜尋框、導覽、`WebView2CompositionControl`、原生彈出層覆蓋網頁內容、焦點移動、175% 縮放、主題切換、冷啟動量測。
   - AC：驗證清單逐項附截圖或量測數據；ADR-0003 更新為已採納，或改用退路方案並記錄原因。
 - [ ] **P01-08 驗證：MailKit 5 行為**（Sub·W2｜`xhigh`｜依賴：P01-05）
@@ -966,6 +966,9 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 | 不讀取 `../mailspring.codex` 的原始碼 | 未被指定為輸入；本專案只依據 Legacy 與 `../docs` |
 | Phase 內的 commit 落在 `feat/maildesk-rewrite` 分支；規劃階段的檔案留待 Phase 1 一併提交 | 依使用者的 Git 規範：改動超過三個檔案開分支、只在要求時 commit |
 | Legacy 的識別碼公式不需相容 | 該公式是為了對上 Mailspring 雲端 metadata，本專案不使用該雲端 |
+| Subagent 一律在各自的 git worktree 作業，Phase 內分次提交 | 部分任務的驗收需要刻意破壞建置再還原，共用工作目錄會互相干擾；worktree 需要先有 commit |
+| 網頁內容改用標準 `WebView2` 控制項；覆蓋層以彈出層與快照取代解決 | ADR-0012：`WebView2CompositionControl` 實測會讓靜態頁面停在空白或舊畫面 |
+| 介面自動化只擷取受測視窗自己的畫面，不從螢幕擷取 | 螢幕擷取會拍到使用者其他視窗的內容，也受遮擋影響 |
 
 ## Errors Encountered
 
@@ -974,6 +977,9 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 | 讀取大型文件時單次輸出被截斷 | 1 | 以 offset／limit 分段讀完 |
 | 聚合搜尋的次要供應者回報沒有可用金鑰 | 1 | 主要供應者的結果已足夠，改以官方網域限定查證 |
 | 進度檔的時間原以估計值填寫 | 1 | 以檔案時間戳與系統時間校正為實際時間 |
+| 把相依的工具呼叫放在同一批：寫入失敗後仍執行了提交，方案檔帶著衝突標記進了 commit | 1 | 立即修正檔案並 amend；之後相依的步驟一律分開執行 |
+| UI 探測工具從螢幕擷取畫面，拍到使用者其他視窗的內容，且結果受遮擋影響而誤判 | 2 | 刪除所有螢幕擷取的檔案；改為只擷取受測視窗自己的畫面，診斷紀錄不含其他應用程式的資訊 |
+| UI 探測的顏色比對條件過嚴，在有色彩管理的螢幕上誤判為影格遺失 | 1 | 以標準控制項做對照實驗發現同樣失敗，改為比較色相；撤回該項對合成控制項的指控並重測 |
 
 ## Notes
 

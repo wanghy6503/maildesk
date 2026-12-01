@@ -81,7 +81,19 @@
 - 10:04–10:10 P01-02：建立存放庫設定檔、方案檔、五個產品專案、兩個測試專案與文件骨架；加入設定檔目錄配置（`ProfileLayout`）與啟動參數解析（`StartupOptionsParser`）作為第一批有測試的程式碼。
 - 10:11 決定 Subagent 一律在各自的 git worktree 作業：P01-03 與 P01-04 的驗收需要刻意破壞建置再還原，在共用工作目錄會干擾其他任務。因此本 Phase 會在功能分支上分次提交（規劃文件、骨架、各 Wave 的整合），而不是只在 Phase 結束時提交一次。
 
+- 10:13 提交規劃文件與骨架（`1125b58`、`5da7e3f`）；啟動 Wave 1 的 4 個 Subagent（P01-03 ～ 06），各自在 git worktree。
+- 10:14–11:15 P01-07：建立 `tools/MailDesk.UiProbe`，以自動化檢查驗證 WPF-UI 外殼與兩種 WebView2 控制項。過程中修正了探測方法的兩個問題（螢幕擷取拍到其他視窗、顏色比對在有色彩管理的螢幕上誤判），最終以「只擷取受測視窗自己的畫面＋標註視窗實際顯示比例」取得可信的對照數據。
+- 10:20 P01-04 完成並整合（`b8c5f40`）：16 個架構測試。
+- 10:22 P01-03 完成並整合（`d83468a`）：`scripts/check.ps1`。
+- 10:36 P01-06 完成並整合（`e526dd7`）：端對端測試基礎設施，7 個測試。
+- 10:38 啟動 P01-09（SQLite 與中文搜尋）與 P01-10（閱讀沙箱與編輯器）的 Subagent。
+- 11:14 決定網頁內容改用標準 `WebView2` 控制項，建立 ADR-0012；ADR-0003 改為已採納；提交（`59f18c1`）。
+
 ### Files Created/Modified
+- P01-03：`scripts/check.ps1`、`docs/DEVELOPMENT.md` 的「品質關卡」一節。
+- P01-04：`tests/MailDesk.Architecture.Tests`。
+- P01-06：`tests/MailDesk.E2E.Tests`。
+- P01-07：`tools/MailDesk.UiProbe`、`docs/notes/ui-stack-verification.md`、`docs/notes/ui-stack/`（9 張截圖）、`docs/adr/0012-web-content-hosting-and-overlays.md`；修改 ADR-0003、ADR-0007 與索引。
 - 存放庫設定：`.gitignore`、`.gitattributes`、`.editorconfig`、`global.json`、`nuget.config`、`Directory.Build.props`、`Directory.Packages.props`、`MailDesk.slnx`。
 - 產品專案：`src/MailDesk.Core`、`src/MailDesk.Infrastructure`（`Profiles/ProfileLayout.cs`）、`src/MailDesk.Presentation`（`Startup/`）、`src/MailDesk.DesignSystem`、`src/MailDesk.Desktop`（空白主視窗與應用程式資訊清單）。
 - 測試：`tests/Directory.Build.props`、`tests/MailDesk.Infrastructure.Tests`、`tests/MailDesk.Presentation.Tests`。
@@ -98,6 +110,15 @@
 | 以環境變數 `ArtifactsPath` 改變輸出目錄 | 輸出落在指定目錄 | `artifacts/probe-x/bin/MailDesk.Core/...` | 通過 |
 | 啟動骨架應用程式 | 出現標題為 MailDesk 的視窗並可正常關閉 | 1,066 ms 內取得視窗，關閉後結束碼 0 | 通過 |
 | `LICENSE` 內容 | 官方 GPL-3.0 全文 | SHA-256 `3972dc97…`，674 行 | 通過 |
+| P01-04：`dotnet test --project tests/MailDesk.Architecture.Tests`（整合後） | 全部通過 | 16 個測試通過 | 通過 |
+| P01-04：五種刻意違規（Subagent 回報） | 守門測試失敗並指出違規 | 四種由測試擋下並指出專案、相依與規則；Core 參考 Infrastructure 形成循環，在還原階段就被建置擋下（MSB4006） | 通過 |
+| P01-03：`pwsh scripts/check.ps1 -Check Build,Test`（整合後） | 結束碼 0 | Build passed、Test passed | 通過 |
+| P01-03：刻意加入警告、格式錯誤、失敗測試（Subagent 回報） | 各自回報失敗 | 三種都以結束碼 1 回報；未知範圍名稱與缺少目標的範圍也回報失敗 | 通過 |
+| P01-06：`pwsh scripts/check.ps1 -Check Build,E2E`（整合後） | 結束碼 0 | 7 個端對端測試通過，9.0 秒 | 通過 |
+| P01-07：探測工具，標準控制項完整驗證 | 除同視窗覆蓋層外全部通過 | 39 項通過、4 項失敗；失敗為三項同視窗覆蓋層（控制項既有限制）與快照一致性門檻（後已調整，亮度 29／227） | 通過（限制以 ADR-0012 的做法處理） |
+| P01-07：探測工具，合成控制項 | 畫面更新可靠 | 靜態頁面 7 次有 4 次 5 秒內未出現；主機變更 4 輪為 10/10、8/10、7/10、9/10 | 不通過，改用標準控制項 |
+| P01-07：啟動時間（Release，10 次） | 有量測紀錄 | 外殼可操作中位數 1,075 ms、最大 1,518 ms；網頁就緒中位數 1,588 ms、最大 2,129 ms | 已記錄 |
+| P01-07 整合：`pwsh scripts/check.ps1 -Check Build,Format,Test` | 結束碼 0 | Build passed、Test passed（39 個測試）；Format 第一次因一處縮排失敗，修正後 `dotnet format --verify-no-changes` 結束碼 0 | 通過 |
 
 ### Errors
 | Timestamp | Error | Attempt | Resolution |
@@ -105,6 +126,10 @@
 | 10:01 | 在工具 shell 執行 `python` 時卡住（解析到 Microsoft Store 別名） | 1 | 中止該指令；改用 Edit、sed 與 Node，不再呼叫 `python` |
 | 10:05 | `dotnet sln add` 一次加入多個專案並指定方案資料夾時行為異常，產生空的方案檔 | 1 | 直接手寫 `MailDesk.slnx`（格式單純） |
 | 10:07 | 測試專案的建置輸出落在 `tests/artifacts`：輸出根目錄預設取最近的 `Directory.Build.props` 所在位置 | 1 | 在根目錄的 `Directory.Build.props` 明確指定 `ArtifactsPath`（仍可由環境變數覆寫） |
+| 10:36 | 整合 P01-06 時把「寫入解決衝突後的方案檔」與「提交」放在同一批執行；寫入因檔案已變動而失敗，提交了帶衝突標記的方案檔 | 1 | 重寫方案檔並 amend 該 commit（`e526dd7`）；之後相依的步驟分開執行 |
+| 10:25–10:50 | 探測工具的輸入模擬與畫面檢查結果不穩定 | 3 | 逐步查出三個原因：其他測試視窗與使用者的應用程式搶走前景；使用者把擋路的探測視窗最小化；模擬按鍵被中文輸入法攔截。改為送出前確認前景、記錄視窗狀態變化、以字元送出文字 |
+| 10:50 | 探測工具從螢幕擷取畫面，拍到使用者其他視窗的內容；診斷紀錄也寫入了前景視窗的標題 | 1 | 刪除 `artifacts/ui-probe` 下所有相關檔案（未曾提交）；改為只擷取受測視窗自己的畫面；診斷紀錄不再讀取或記錄其他應用程式的任何資訊 |
+| 11:00 | 「主機變更後畫面是否跟上」的檢查在兩種控制項都固定失敗一半 | 1 | 對照實驗顯示是檢查本身的問題：螢幕有色彩管理，綠色的數值與樣式表不同。改為比較色相後重測，撤回先前據此對合成控制項的判斷 |
 
 ## 5-Question Reboot Check
 
