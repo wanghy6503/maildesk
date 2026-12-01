@@ -8,7 +8,7 @@
 
 ## Next Step
 
-Wave 1 全部整合完成。Wave 2：P02-09（回饋元件）已整合（`fa6de2b`）；P02-03（基礎控制項）、P02-04（郵件元件）、P02-13（網頁區）的 Subagent 執行中。回報後逐一以 `git merge --squash` 整合、在整合後的分支跑 `check.ps1`、親自檢視 Gallery 截圖。全部整合後啟動 Wave 3 的 P02-08（外殼）：啟動前把各模組的公開介面摘要與整合注意事項補進它的說明（暫存目錄 `briefs/p02-08-shell.md`），並告知使用者其中一組端對端測試需要前景與模擬鍵盤輸入。
+**工作階段因用量上限中斷，從這裡接續。** Wave 2 的四個 Subagent 都已回報。P02-09 與 P02-13 已整合並提交；P02-13 還差三件事才能打勾：Main 親自檢視 `artifacts/gallery-main/web-region_*.png`、把色彩管理的結論（預設 `--force-color-profile=srgb`）回寫 ADR-0012 與 `docs/notes/gallery.md`（多狀態輸出的介面 `IGalleryExportStates`）、查明 `check.ps1 -Check Web` 第一次執行時 1 個失敗的測試是哪一個（之後連跑 5 次都通過，名稱沒有留下）。**P02-03 與 P02-04 尚未整合**，成果在分支 `worktree-agent-ad16dbb03c83289a3`（基礎控制項）與 `worktree-agent-a719c4c7a5875f141`（郵件元件），兩者的基準都是 `713e0fe`；先整合 P02-03（它改了 `InteractionStateTests.cs` 一行，並讓隱含樣式作用到既有畫面，整合後要跑 E2E），再整合 P02-04。兩者的回報摘要在 `progress.md`。回報後逐一以 `git merge --squash` 整合、在整合後的分支跑 `check.ps1`、親自檢視 Gallery 截圖。全部整合後啟動 Wave 3 的 P02-08（外殼）：啟動前把各模組的公開介面摘要與整合注意事項補進它的說明（暫存目錄 `briefs/p02-08-shell.md`），並告知使用者其中一組端對端測試需要前景與模擬鍵盤輸入。
 
 ## Current Phase
 

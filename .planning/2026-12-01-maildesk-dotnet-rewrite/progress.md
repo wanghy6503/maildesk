@@ -208,6 +208,11 @@
 - 17:45 等待 Wave 2 期間：把 Wave 1 各模組的公開介面與整合注意事項整理成外殼任務要用的摘要（核對過其中的名稱都存在於原始碼）；更新測試文件的專案表格、規格 2.10 的「規則→測試」對照表（確認引用的 30 個測試類別都存在）與架構文件（設定、在地化、設計系統、命令系統、工作脈絡的現況）。提交（`022d604`、`b2b7c5a`）。
 - 18:20 P02-09 的 Subagent 回報完成（約 43 分鐘）；整合無衝突。親自檢視對話框、短暫通知、通知列的截圖，發現淺色主題的對話框頁沒有拍到對話框：對話框在頁面載入後才開啟並帶有轉場，截圖輸出只等一次閒置就擷取，每個頁面的第一張因此拍到開啟之前的畫面（Subagent 檢視的是後面幾張，所以沒有發現）。在截圖輸出加入頁面載入後的等待，重新輸出後淺色的對話框頁正確。
 - 18:24 提交 P02-09 的整合（`fa6de2b`）；把它的公開介面與桌面端要做的轉接補進外殼任務的摘要。
+- 18:26 P02-13 的 Subagent 回報完成（約 47 分鐘）。整合時 `GalleryExporter.cs` 有一處衝突（Main 的載入後等待與它的多狀態輸出），兩者都保留。整合後單元測試 1,622 個通過；`check.ps1 -Check Build,Web` 第一次有 1 個 WebView 測試失敗（名稱沒有留下），之後單獨連跑 5 次都是 170 通過、1 個依設計略過。已輸出 `web-region` 頁的四張截圖，Main 尚未檢視。
+- P02-13 回報的要點：網頁區預設以 `--force-color-profile=srgb` 讓網頁、WPF 與快照的像素相同（代價是廣色域圖片被限制在 sRGB）；瀏覽器有焦點時加速鍵仍會進到視窗的 `PreviewKeyDown`，但這時 WPF 的 `Keyboard.Modifiers` 不準，要直接讀按鍵狀態；需要真實焦點的一項測試標為明確執行。**它的探查有兩次把測試視窗變成前景各數秒，另有一次觸發了瀏覽器的列印對話框**，事後確認沒有殘留程序。
+- P02-03 的 Subagent 回報完成（約 59 分鐘），分支 `worktree-agent-ad16dbb03c83289a3`，**尚未整合**。要點：15 個 Gallery 頁面、DesignSystem 測試 899 個；按鈕以鍵套用變體（`Md.Button.Primary` 等）、多數控制項有隱含樣式（會影響命令面板與 Gallery 外框，整合後要檢視並跑 E2E）；改了範圍外的 `InteractionStateTests.cs` 一行（Button 樣式預設追蹤互動狀態）；高對比還有五處不足（焦點框用 Highlight、陰影仍在、隱約按鈕沒有外框、選取指示條與底色同色、設定卡片的切換開關融入底色）；繫結路徑中段的附加屬性每一段都要加括號。
+- P02-04 的 Subagent 回報完成（約 63 分鐘），分支 `worktree-agent-a719c4c7a5875f141`，**尚未整合**。要點：13 個元件、119 個測試、14 個 Gallery 頁面；`MailRow` 有 `AccessibleName` 可由呼叫端提供；前導列才是 Tab 停駐點，外殼要把郵件列當成焦點目標；WPF-UI 4.3 不顯示 U+FFFF 以上的符號（例如 `MailInbox48`），命令登錄表的圖示要檢查；單行版型的門檻 560 沒有乘字級倍率；未驗證：篩選列的方向鍵、拖放停留自動展開的計時、真實的螢幕助讀程式與系統高對比。
+- 18:40 工作階段因用量上限中斷。提交 P02-13 的整合並把接續點寫進 `task_plan.md` 的 Next Step。
 
 ### Files Created/Modified
 - P02-02＋P02-05：`src/MailDesk.DesignSystem/{Tokens/DesignTokens.cs,Theming,Themes,Styles,Mail,Feedback}`、`src/web/src/shared/tokens.css`、`tools/MailDesk.TokenGenerator`、`tools/MailDesk.Gallery`、`tests/MailDesk.DesignSystem.Tests`、`docs/notes/gallery.md`；Main 的整合：`Theming/RuntimeTokenValues.cs`、`src/MailDesk.Desktop/{App.xaml,Program.cs,Startup/Appearance.cs}`、契約的測試。
