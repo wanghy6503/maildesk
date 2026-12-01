@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MailDeskTargetFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- 量測工具不對外提供 API，不需要文件檔 -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);EnableGenerateDocumentationFile</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 經由產品的基礎設施專案取得 SQLite，量測的就是產品實際內附的原生版本 -->
+    <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 報告寫到建置的 artifacts 目錄；路徑在建置時寫入組件，執行時不依賴目前目錄 -->
+    <AssemblyMetadata Include="ArtifactsPath" Value="$(ArtifactsPath)" />
+  </ItemGroup>
+
+</Project>
