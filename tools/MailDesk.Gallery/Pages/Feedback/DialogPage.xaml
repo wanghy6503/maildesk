@@ -1,0 +1,26 @@
+<UserControl x:Class="MailDesk.Gallery.Pages.Feedback.DialogPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fb="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem">
+  <!--
+    確認對話框的靜態預覽：每個預覽是一個對話框主機，包住一塊示意的內容，載入後立即開啟對話框。
+    實際使用時對話框主機包住整個視窗；這裡縮小範圍，讓三種變體能並排截圖。
+  -->
+  <StackPanel>
+    <TextBlock Style="{DynamicResource Md.Text.Title}" Foreground="{DynamicResource Md.Brush.Text.Primary}" Text="確認對話框" />
+    <TextBlock Margin="0,4,0,24"
+               Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+               Style="{DynamicResource Md.Text.Body}"
+               Text="置中的浮動表面加遮罩；最多三個按鈕，主要動作在右。破壞性的確認以取消為預設按鈕（開啟時焦點在取消）。開啟前先把視窗內的網頁區換成靜態畫面，關閉後換回。"
+               TextWrapping="Wrap" />
+
+    <TextBlock Margin="0,0,0,12" Style="{DynamicResource Md.Text.Subtitle}" Foreground="{DynamicResource Md.Brush.Text.Primary}" Text="一般的確認" />
+    <fb:DialogHost x:Name="Standard" MinHeight="320" />
+
+    <TextBlock Margin="0,24,0,12" Style="{DynamicResource Md.Text.Subtitle}" Foreground="{DynamicResource Md.Brush.Text.Primary}" Text="破壞性的確認，含第三個動作與「不再詢問」" />
+    <fb:DialogHost x:Name="Destructive" MinHeight="360" />
+
+    <TextBlock Margin="0,24,0,12" Style="{DynamicResource Md.Text.Subtitle}" Foreground="{DynamicResource Md.Brush.Text.Primary}" Text="較長的標題與內容" />
+    <fb:DialogHost x:Name="Long" MinHeight="400" />
+  </StackPanel>
+</UserControl>

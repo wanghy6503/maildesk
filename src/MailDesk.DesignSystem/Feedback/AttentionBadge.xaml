@@ -1,0 +1,85 @@
+<!--
+  「需要處理」的標記：圖示加上強調變體的數量徽章。滑過、按下與鍵盤焦點依互動狀態呈現，
+  所以 Gallery 能以強制顯示的狀態截圖。數量為零時不佔位置。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:fb="clr-namespace:MailDesk.DesignSystem.Feedback"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <Style TargetType="{x:Type fb:AttentionBadge}">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="MinWidth" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="AutomationProperties.AutomationId" Value="AttentionBadge" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type fb:AttentionBadge}">
+          <Grid>
+            <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Md.Radius.Control}" />
+            <Border x:Name="StateLayer" Background="Transparent" CornerRadius="{DynamicResource Md.Radius.Control}" />
+            <StackPanel Margin="{TemplateBinding Padding}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal">
+              <ui:SymbolIcon x:Name="Icon"
+                             VerticalAlignment="Center"
+                             FontSize="{DynamicResource Md.Icon.Medium}"
+                             Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                             Symbol="AlertUrgent20" />
+              <Border MinWidth="{DynamicResource Md.Icon.Small}"
+                      Margin="4,0,0,0"
+                      Padding="4,0"
+                      VerticalAlignment="Center"
+                      Background="{DynamicResource Md.Brush.Status.Danger.Fill}"
+                      BorderBrush="{DynamicResource Md.Brush.Text.OnAccent}"
+                      BorderThickness="1"
+                      CornerRadius="{DynamicResource Md.Radius.Pill}">
+                <TextBlock HorizontalAlignment="Center"
+                           Foreground="{DynamicResource Md.Brush.Text.OnAccent}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{TemplateBinding CountText}" />
+              </Border>
+            </StackPanel>
+
+            <!-- 鍵盤焦點框：外圈 2 DIP 的強調色，內側 1 DIP 的視窗底色（標題列畫在視窗底色上） -->
+            <Border x:Name="FocusRing"
+                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderThickness="2"
+                    CornerRadius="{DynamicResource Md.Radius.Control}"
+                    SnapsToDevicePixels="True"
+                    Visibility="Collapsed">
+              <Border BorderBrush="{DynamicResource Md.Brush.Surface.Window}" BorderThickness="1" CornerRadius="{DynamicResource Md.Radius.Small}" />
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <!--
+              高對比主題的滑過與按下圖層是 Highlight 底色，圖示改用選取底色上的文字色才看得見；
+              徽章的外框讓它在同色的圖層上仍有邊界
+            -->
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="Count" Value="0">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+</ResourceDictionary>

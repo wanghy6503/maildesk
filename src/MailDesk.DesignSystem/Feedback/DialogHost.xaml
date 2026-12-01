@@ -1,0 +1,102 @@
+<!--
+  對話框主機：包住視窗的全部內容，開啟時在上面蓋一層遮罩與置中的浮動表面。
+  按鈕由左至右是第三個動作、取消、主要動作；破壞性的主要動作使用破壞性的底色。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:fb="clr-namespace:MailDesk.DesignSystem.Feedback"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <Style TargetType="{x:Type fb:DialogHost}">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type fb:DialogHost}">
+          <Grid>
+            <ContentPresenter />
+
+            <Grid x:Name="PART_Overlay" Visibility="Collapsed">
+              <!-- 遮罩攔下所有滑鼠操作，背後的內容在對話框關閉前無法操作 -->
+              <Border Background="{DynamicResource Md.Brush.Surface.Scrim}" />
+              <Border x:Name="Surface"
+                      MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
+                      MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
+                      Margin="24"
+                      Padding="24"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      AutomationProperties.AutomationId="Dialog"
+                      AutomationProperties.Name="{Binding Dialog.Title, RelativeSource={RelativeSource TemplatedParent}}"
+                      Background="{DynamicResource Md.Brush.Surface.Raised}"
+                      BorderBrush="{DynamicResource Md.Brush.Border.Default}"
+                      BorderThickness="1"
+                      CornerRadius="{DynamicResource Md.Radius.Surface}"
+                      KeyboardNavigation.ControlTabNavigation="Cycle"
+                      KeyboardNavigation.DirectionalNavigation="Contained"
+                      KeyboardNavigation.TabNavigation="Cycle">
+                <StackPanel>
+                  <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                             Style="{DynamicResource Md.Text.Subtitle}"
+                             Text="{Binding Dialog.Title, RelativeSource={RelativeSource TemplatedParent}}"
+                             TextWrapping="Wrap" />
+                  <TextBlock Margin="0,12,0,0"
+                             Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                             Style="{DynamicResource Md.Text.Body}"
+                             Text="{Binding Dialog.Message, RelativeSource={RelativeSource TemplatedParent}}"
+                             TextWrapping="Wrap" />
+                  <CheckBox x:Name="PART_CheckBox"
+                            Margin="0,16,0,0"
+                            AutomationProperties.AutomationId="Dialog.CheckBox"
+                            Content="{Binding Dialog.CheckBoxText, RelativeSource={RelativeSource TemplatedParent}}"
+                            FocusVisualStyle="{DynamicResource Md.Feedback.FocusVisual.Raised}" />
+                  <WrapPanel Margin="0,24,0,0" HorizontalAlignment="Right">
+                    <ui:Button x:Name="PART_Secondary"
+                               Margin="8,0,0,0"
+                               AutomationProperties.AutomationId="Dialog.Secondary"
+                               Content="{Binding Dialog.SecondaryText, RelativeSource={RelativeSource TemplatedParent}}"
+                               FocusVisualStyle="{DynamicResource Md.Feedback.FocusVisual.Raised}" />
+                    <ui:Button x:Name="PART_Cancel"
+                               Margin="8,0,0,0"
+                               AutomationProperties.AutomationId="Dialog.Cancel"
+                               Content="{Binding Dialog.CancelText, RelativeSource={RelativeSource TemplatedParent}}"
+                               FocusVisualStyle="{DynamicResource Md.Feedback.FocusVisual.Raised}" />
+                    <ui:Button x:Name="PART_Primary"
+                               Margin="8,0,0,0"
+                               AutomationProperties.AutomationId="Dialog.Primary"
+                               Appearance="Primary"
+                               Content="{Binding Dialog.PrimaryText, RelativeSource={RelativeSource TemplatedParent}}"
+                               FocusVisualStyle="{DynamicResource Md.Feedback.FocusVisual.Raised}" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding Dialog.SecondaryText, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+              <Setter TargetName="PART_Secondary" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Dialog.SecondaryText, RelativeSource={RelativeSource Self}}" Value="">
+              <Setter TargetName="PART_Secondary" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Dialog.CheckBoxText, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+              <Setter TargetName="PART_CheckBox" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Dialog.CheckBoxText, RelativeSource={RelativeSource Self}}" Value="">
+              <Setter TargetName="PART_CheckBox" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Dialog.IsDestructive, RelativeSource={RelativeSource Self}}" Value="True">
+              <Setter TargetName="PART_Primary" Property="Background" Value="{DynamicResource Md.Brush.Status.Danger.Fill}" />
+              <Setter TargetName="PART_Primary" Property="BorderBrush" Value="{DynamicResource Md.Brush.Status.Danger.Fill}" />
+              <Setter TargetName="PART_Primary" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+              <Setter TargetName="PART_Primary" Property="MouseOverBackground" Value="{DynamicResource Md.Brush.Status.Danger.Fill}" />
+              <Setter TargetName="PART_Primary" Property="MouseOverBorderBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+              <Setter TargetName="PART_Primary" Property="PressedBackground" Value="{DynamicResource Md.Brush.Status.Danger.Fill}" />
+              <Setter TargetName="PART_Primary" Property="PressedForeground" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+            </DataTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

@@ -1,0 +1,57 @@
+<!--
+  回饋元件內按鈕的鍵盤焦點框：外圈 2 DIP（焦點框的線寬）、內側 1 DIP（一般線寬）的所在表面底色，
+  讓焦點框在任何底色上都看得見。只在焦點由鍵盤移入時顯示。依按鈕所在的表面分成三種。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- 內容表面上的按鈕 -->
+  <Style x:Key="Md.Feedback.FocusVisual">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Border BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                  BorderThickness="2"
+                  CornerRadius="{DynamicResource Md.Radius.Control}"
+                  SnapsToDevicePixels="True">
+            <Border BorderBrush="{DynamicResource Md.Brush.Surface.Content}" BorderThickness="1" CornerRadius="{DynamicResource Md.Radius.Small}" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- 浮動表面（對話框、活動面板）上的按鈕 -->
+  <Style x:Key="Md.Feedback.FocusVisual.Raised">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Border BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                  BorderThickness="2"
+                  CornerRadius="{DynamicResource Md.Radius.Control}"
+                  SnapsToDevicePixels="True">
+            <Border BorderBrush="{DynamicResource Md.Brush.Surface.Raised}" BorderThickness="1" CornerRadius="{DynamicResource Md.Radius.Small}" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    反相表面（短暫通知）上的按鈕。強調色在反相表面上的對比不足以辨識，外圈改用反相表面上的文字色。
+  -->
+  <Style x:Key="Md.Feedback.FocusVisual.Inverse">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Border BorderBrush="{DynamicResource Md.Brush.Text.Inverse}"
+                  BorderThickness="2"
+                  CornerRadius="{DynamicResource Md.Radius.Control}"
+                  SnapsToDevicePixels="True">
+            <Border BorderBrush="{DynamicResource Md.Brush.Surface.Inverse}" BorderThickness="1" CornerRadius="{DynamicResource Md.Radius.Small}" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

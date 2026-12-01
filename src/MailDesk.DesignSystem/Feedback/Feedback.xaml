@@ -1,2 +1,11 @@
 <!-- 回饋元件的樣式。各元件的樣式放在同一個資料夾的個別字典，再由這裡依序合併 -->
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" />
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Feedback/FocusVisuals.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Feedback/Toast.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Feedback/NotificationBar.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Feedback/DialogHost.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Feedback/ShellStatusBar.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Feedback/AttentionBadge.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

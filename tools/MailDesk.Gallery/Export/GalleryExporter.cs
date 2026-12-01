@@ -44,6 +44,10 @@ internal sealed class GalleryExporter(MainWindow window, ThemeService theme, IRe
                     continue;
                 }
 
+                // 有些頁面在載入之後才開啟要展示的內容（例如對話框），而且帶有進場的轉場。
+                // 等它們完成，第一張截圖才不會拍到開啟之前或轉場到一半的畫面
+                await Settle(waitForComposition: true);
+
                 foreach (AppearanceSettings settings in combinations)
                 {
                     string file = Path.Combine(options.Directory, ExportOptions.FileName(page.Id, settings));
@@ -90,13 +94,13 @@ internal sealed class GalleryExporter(MainWindow window, ThemeService theme, IRe
         return failures.Count == 0 ? 0 : 1;
     }
 
-    /// <summary>等版面與繪製完成；擷取視窗時再多等系統合成器畫出新的畫面。</summary>
+    /// <summary>等版面與繪製完成；擷取視窗或頁面剛載入時，再多等轉場結束與系統合成器畫出新的畫面。</summary>
     private static async Task Settle(bool waitForComposition)
     {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         if (waitForComposition)
         {
-            await Task.Delay(250);
+            await Task.Delay(400);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         }
     }
