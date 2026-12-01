@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant-TW" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>MailDesk UI Probe</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1b1b1b; --muted: #5c5c5c; --accent: #0f6cbd; --card: #f5f5f5; --border: #d1d1d1;
+  }
+  :root[data-theme="dark"] {
+    --bg: #1f1f1f; --fg: #ffffff; --muted: #c7c7c7; --accent: #62abf5; --card: #2b2b2b; --border: #4a4a4a;
+  }
+  :root[data-theme="high-contrast"] {
+    --bg: #000000; --fg: #ffffff; --muted: #ffffff; --accent: #ffff00; --card: #000000; --border: #ffffff;
+  }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body {
+    padding: 48px 16px 16px 16px;
+    font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  /* 條紋圖樣的位置與大小在 175% 縮放下都落在整數的實體像素上，才能逐像素比對 */
+  #pattern { position: absolute; left: 16px; top: 16px; width: 160px; height: 16px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px 0; }
+  .meta { color: var(--muted); font-size: 12px; margin: 0 0 16px 0; }
+  .small { font-size: 12px; }
+  a { color: var(--accent); }
+  input, button {
+    font: inherit; color: var(--fg); background: var(--card);
+    border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px;
+  }
+  #editor {
+    min-height: 64px; margin: 12px 0; padding: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 4px;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<canvas id="pattern"></canvas>
+
+<h1>設計審查會議紀錄與後續事項</h1>
+<p class="meta">林怡君 &lt;yichun.lin@example.com&gt;　寄給 我　2026/12/01 上午 09:30</p>
+
+<p>各位好，以下是今天設計審查的重點：閱讀窗格的字級與行距已經定案，深色模式下的引文顏色需要再調整對比。請在週五前回覆各自負責的項目。</p>
+<p class="small">小字測試（12px）：繁體中文、English、1234567890、標點符號「」，。！？在 175% 縮放下應該清晰且不被截斷。</p>
+
+<p>
+  <input id="first" placeholder="在網頁內容中輸入">
+  <a id="link" href="https://example.com/">外部連結</a>
+</p>
+<div id="editor" contenteditable="true" aria-label="編輯區"></div>
+<p><button id="last" type="button">網頁內的按鈕</button></p>
+
+<div id="filler"></div>
+<div id="nudge" style="position: fixed; right: 0; bottom: 0; width: 2px; height: 2px;"></div>
+
+<script>
+  const pattern = document.getElementById('pattern');
+  const scale = window.devicePixelRatio;
+  pattern.width = Math.round(160 * scale);
+  pattern.height = Math.round(16 * scale);
+  const context = pattern.getContext('2d');
+  for (let x = 0; x < pattern.width; x++) {
+    context.fillStyle = x % 2 === 0 ? '#000000' : '#ffffff';
+    context.fillRect(x, 0, 1, pattern.height);
+  }
+
+  const filler = document.getElementById('filler');
+  for (let i = 1; i <= 80; i++) {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = `第 ${i} 段：這是用來測試捲動的內容，確認滑鼠滾輪的輸入能正確傳到網頁內容。`;
+    filler.appendChild(paragraph);
+  }
+
+  window.probe = {
+    compositionEvents: [],
+    clicks: [],
+    // 連續幾個影格改變一個兩像素的角落，強迫瀏覽器送出新的畫面
+    repaint() {
+      const nudge = document.getElementById('nudge');
+      let frame = 0;
+      const tick = () => {
+        nudge.style.background = frame % 2 === 0 ? '#808080' : '#7f7f7f';
+        if (++frame < 20) { requestAnimationFrame(tick); }
+      };
+      requestAnimationFrame(tick);
+    },
+  };
+  const editor = document.getElementById('editor');
+  for (const type of ['compositionstart', 'compositionupdate', 'compositionend']) {
+    editor.addEventListener(type, event => window.probe.compositionEvents.push(`${type}:${event.data}`));
+  }
+  document.addEventListener('click', event => {
+    window.probe.clicks.push(event.target.id || event.target.tagName);
+    if (event.target.id === 'link') { event.preventDefault(); }
+  });
+</script>
+</body>
+</html>

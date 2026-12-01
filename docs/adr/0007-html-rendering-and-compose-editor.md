@@ -13,7 +13,7 @@ HTML 郵件是不可信內容，郵件閱讀是整個產品最大的攻擊面。
 
 ### 共通
 
-1. HTML 內容一律以 **WebView2** 呈現，WPF 端使用 `WebView2CompositionControl`，讓原生彈出層可以蓋在網頁內容上。
+1. HTML 內容一律以 **WebView2** 呈現。承載用的控制項與「原生介面如何蓋在網頁內容上」的做法見 [ADR-0012](0012-web-content-hosting-and-overlays.md)（原先選擇的 `WebView2CompositionControl` 經 Phase 1 實測不採用）。
 2. **閱讀與撰寫是兩個信任區**，使用不同的設定檔與政策，彼此不共用儲存、Cookie 與橋接介面。
 3. 網頁資產全部在建置期打包並由應用程式的虛擬主機提供，執行期不載入任何 CDN 資源。
 

@@ -17,7 +17,7 @@
 |------|------|------|
 | [0001](0001-rewrite-strategy-and-scope.md) | 重寫策略、行為基準與範圍原則 | 已採納 |
 | [0002](0002-runtime-and-target-framework.md) | 執行平台、目標框架與版本策略 | 已採納 |
-| [0003](0003-ui-framework-and-design-system.md) | 桌面 UI 框架與設計系統基礎 | 提議 |
+| [0003](0003-ui-framework-and-design-system.md) | 桌面 UI 框架與設計系統基礎 | 已採納 |
 | [0004](0004-solution-structure-and-dependency-rules.md) | 方案結構、相依方向與呈現模式 | 已採納 |
 | [0005](0005-local-storage-and-reactive-data.md) | 本機儲存與反應式資料流 | 已採納 |
 | [0006](0006-mail-protocols-and-sync-engine.md) | 郵件協定、Provider 模型與同步引擎 | 已採納 |
@@ -26,6 +26,7 @@
 | [0009](0009-secrets-oauth-and-security-boundaries.md) | 機密保存、OAuth 與安全邊界 | 已採納 |
 | [0010](0010-testing-and-verification-strategy.md) | 測試與驗證策略 | 已採納 |
 | [0011](0011-licensing-and-third-party-assets.md) | 授權與第三方素材 | 已採納 |
+| [0012](0012-web-content-hosting-and-overlays.md) | 網頁內容的承載方式與覆蓋層策略 | 已採納 |
 
 ## 撰寫格式
 

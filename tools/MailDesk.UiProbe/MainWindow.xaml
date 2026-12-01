@@ -1,0 +1,66 @@
+<ui:FluentWindow x:Class="MailDesk.UiProbe.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:local="clr-namespace:MailDesk.UiProbe"
+                 Title="MailDesk UI Probe"
+                 Width="1280"
+                 Height="800"
+                 MinWidth="620"
+                 MinHeight="480"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterScreen">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <ui:TitleBar x:Name="WindowTitleBar" Grid.Row="0" Title="MailDesk UI Probe">
+      <ui:TitleBar.CenterContent>
+        <ui:TextBox x:Name="SearchBox"
+                    Width="420"
+                    Margin="0,6"
+                    VerticalAlignment="Center"
+                    PlaceholderText="搜尋郵件、寄件者或主旨" />
+      </ui:TitleBar.CenterContent>
+    </ui:TitleBar>
+
+    <ui:NavigationView x:Name="Navigation"
+                       Grid.Row="1"
+                       IsBackButtonVisible="Collapsed"
+                       IsPaneToggleVisible="False"
+                       PaneDisplayMode="LeftFluent">
+      <ui:NavigationView.MenuItems>
+        <ui:NavigationViewItem Content="郵件" NavigationCacheMode="Required" TargetPageType="{x:Type local:MailPage}">
+          <ui:NavigationViewItem.Icon>
+            <ui:SymbolIcon Symbol="Mail24" />
+          </ui:NavigationViewItem.Icon>
+        </ui:NavigationViewItem>
+        <ui:NavigationViewItem Content="聯絡人" TargetPageType="{x:Type local:PlaceholderPage}">
+          <ui:NavigationViewItem.Icon>
+            <ui:SymbolIcon Symbol="People24" />
+          </ui:NavigationViewItem.Icon>
+        </ui:NavigationViewItem>
+      </ui:NavigationView.MenuItems>
+      <ui:NavigationView.FooterMenuItems>
+        <ui:NavigationViewItem Content="設定" TargetPageType="{x:Type local:PlaceholderPage}">
+          <ui:NavigationViewItem.Icon>
+            <ui:SymbolIcon Symbol="Settings24" />
+          </ui:NavigationViewItem.Icon>
+        </ui:NavigationViewItem>
+      </ui:NavigationView.FooterMenuItems>
+    </ui:NavigationView>
+
+    <!-- 通知與對話框都畫在視窗自己的視覺樹內，必須能蓋在網頁內容之上 -->
+    <ui:SnackbarPresenter x:Name="Snackbars" Grid.Row="1" />
+    <ui:ContentDialogHost x:Name="Dialogs" Grid.Row="0" Grid.RowSpan="3" />
+
+    <Border Grid.Row="2" Padding="12,4">
+      <TextBlock x:Name="StatusText" FontSize="12" Text="準備中" />
+    </Border>
+  </Grid>
+</ui:FluentWindow>

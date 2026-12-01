@@ -1,0 +1,92 @@
+<Page x:Class="MailDesk.UiProbe.MailPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <Grid Margin="12,0,12,8">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="320" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <!-- 命令列放在網頁內容正上方，下拉清單展開時會蓋住網頁內容 -->
+    <StackPanel Grid.Row="0"
+                Grid.Column="1"
+                Margin="12,0,0,8"
+                Orientation="Horizontal">
+      <ui:Button x:Name="ArchiveButton" Appearance="Primary" Content="封存">
+        <ui:Button.Icon>
+          <ui:SymbolIcon Symbol="Archive24" />
+        </ui:Button.Icon>
+      </ui:Button>
+      <ComboBox x:Name="MoveCombo"
+                Width="240"
+                Margin="8,0,0,0"
+                SelectedIndex="0">
+        <ComboBoxItem Content="移動到：收件匣" />
+        <ComboBoxItem Content="移動到：專案／設計審查" />
+        <ComboBoxItem Content="移動到：專案／發行" />
+        <ComboBoxItem Content="移動到：帳單與收據" />
+        <ComboBoxItem Content="移動到：旅行" />
+        <ComboBoxItem Content="移動到：稍後處理" />
+        <ComboBoxItem Content="移動到：封存" />
+        <ComboBoxItem Content="移動到：垃圾桶" />
+      </ComboBox>
+    </StackPanel>
+
+    <ListBox x:Name="ThreadList"
+             Grid.Row="1"
+             Grid.Column="0"
+             SelectedIndex="0">
+      <ListBoxItem Content="林怡君　設計審查會議紀錄與後續事項" />
+      <ListBoxItem Content="陳柏翰　Re: 第四季發行時程確認" />
+      <ListBoxItem Content="王雅婷　發票已開立：十一月份服務費" />
+      <ListBoxItem Content="張志明　週五午餐聚會地點" />
+    </ListBox>
+
+    <Border Grid.Row="1"
+            Grid.Column="1"
+            Margin="12,0,0,0">
+      <ContentControl x:Name="WebHost" Focusable="False" IsTabStop="False" />
+    </Border>
+
+    <!-- 網頁內容的靜態快照：需要在網頁區上方畫東西時，暫時以這張影像取代獨立子視窗形式的網頁控制項 -->
+    <Image x:Name="WebSnapshot"
+           Grid.Row="1"
+           Grid.Column="1"
+           Margin="12,0,0,0"
+           Stretch="Fill"
+           Visibility="Collapsed" />
+
+    <!-- 視窗內覆蓋層：與網頁內容位於同一格，只靠 Z 順序疊在上方 -->
+    <Border x:Name="Overlay"
+            Grid.Row="1"
+            Grid.Column="1"
+            Margin="12,0,0,0"
+            Background="#99000000"
+            Visibility="Collapsed">
+      <Border x:Name="OverlayCard"
+              Width="360"
+              Height="160"
+              Background="#D13438"
+              CornerRadius="8">
+        <TextBlock HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   FontSize="20"
+                   Foreground="White"
+                   Text="視窗內覆蓋層" />
+      </Border>
+    </Border>
+
+    <ui:Button x:Name="ReplyButton"
+               Grid.Row="2"
+               Grid.Column="1"
+               Margin="0,8,0,0"
+               HorizontalAlignment="Right"
+               Content="回覆" />
+  </Grid>
+</Page>

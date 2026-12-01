@@ -1,0 +1,12 @@
+<Page x:Class="MailDesk.UiProbe.PlaceholderPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <StackPanel Margin="24" VerticalAlignment="Center">
+    <ui:TextBlock HorizontalAlignment="Center" FontTypography="Title" Text="其他頁面" />
+    <ui:TextBlock Margin="0,8,0,0"
+                  HorizontalAlignment="Center"
+                  Appearance="Secondary"
+                  Text="用來確認切換頁面後，郵件頁與其中的網頁內容仍然存在。" />
+  </StackPanel>
+</Page>
