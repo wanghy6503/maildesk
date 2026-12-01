@@ -38,3 +38,7 @@ client_secret*.json
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# 平行作業用的 git worktree 與個人層級的工具設定
+.claude/worktrees/
+.claude/settings.local.json

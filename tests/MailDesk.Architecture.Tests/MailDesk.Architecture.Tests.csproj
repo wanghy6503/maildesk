@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 必須是 Windows 框架才能參考 DesignSystem 與 Desktop，讓它們的組件複製到輸出目錄供測試載入 -->
+    <TargetFramework>$(MailDeskWindowsTargetFramework)</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailDesk.Core\MailDesk.Core.csproj" />
+    <ProjectReference Include="..\..\src\MailDesk.DesignSystem\MailDesk.DesignSystem.csproj" />
+    <ProjectReference Include="..\..\src\MailDesk.Desktop\MailDesk.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\MailDesk.Presentation\MailDesk.Presentation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 建置輸出位置可被重新導向，因此存放庫根目錄在建置時寫入組件，而不是從輸出目錄往上尋找 -->
+    <AssemblyMetadata Include="RepositoryRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))" />
+  </ItemGroup>
+
+</Project>
