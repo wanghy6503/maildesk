@@ -109,6 +109,25 @@ dotnet build MailDesk.slnx
 
 參數可寫成 `--name value` 或 `--name=value`。無法辨識的參數會讓應用程式拒絕啟動。
 
+## 網頁資產
+
+閱讀頁與編輯器的原始碼在 `src/web/`，以 TypeScript 撰寫，建置結果在 `src/web/dist/`（不進存放庫）。
+
+```powershell
+cd src/web
+npm ci            # 依鎖定檔安裝
+npm run check     # 型別檢查、靜態檢查、單元測試、建置
+npm run build     # 只建置
+```
+
+- 相依套件一律寫確切版本，連同 `package-lock.json` 一起提交。
+- `tests/MailDesk.WebView.Tests` 會載入 `src/web/dist` 的建置結果；找不到時測試會失敗並說明要先建置。品質關卡的 `Web` 範圍會依序執行安裝、檢查與這些測試。
+
+## 已知的環境狀況
+
+- **`PATH` 很長的機器。** npm 在 Windows 上預設以 `cmd.exe` 執行指令稿，而 `cmd.exe` 對環境變數有長度上限；`PATH` 接近 8,000 個字元時會找不到 `node_modules` 內的工具（例如 `'tsc' is not recognized`）。`src/web/.npmrc` 因此指定以 PowerShell 執行指令稿，不需要另外處理。
+- **同時裝有 Java 版 Testcontainers 的機器。** Java 版寫入使用者家目錄的 `.testcontainers.properties` 格式與 .NET 版不相容，會讓 .NET 版在啟動容器前就失敗。協定測試的基礎設施已在測試程序內處理，不需要修改那個檔案。
+
 ## 程式碼規範
 
 - 格式與命名規則定義在 `.editorconfig`，建置時即檢查。

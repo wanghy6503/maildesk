@@ -216,6 +216,32 @@
 - 這台顯示器有色彩管理：網頁內容的 `#00C000` 在畫面上是 `#69BD35`，WPF 內容不受影響。設計 tokens 跨 WPF 與網頁時顏色會不一致，Phase 2 要處理。
 - WPF-UI 的通知沒有公開的關閉方法；對話框需要 `ContentDialogHost`；導覽頁要設 `NavigationCacheMode="Required"` 才會保留頁面與網頁控制項。
 
+### 協定測試基礎設施（`docs/notes/protocol-testing.md`）
+
+- Dovecot 2.4.5 容器宣告的 capability 涵蓋 CONDSTORE、QRESYNC、IDLE、MOVE、UIDPLUS、SPECIAL-USE 等；映像以標籤與摘要釘選。
+- 這台機器的 `~/.testcontainers.properties` 是 Java 版寫的，.NET 版讀到會失敗；基礎設施在測試程序內以 `DOCKER_HOST` 繞過，不修改使用者的檔案。
+- Testcontainers 的 tmpfs 掛載預設只有 root 可寫，Dovecot 以 `vmail` 執行，要以 `mode=1777` 掛載。
+- MailKit 5 的幾個行為（由基礎設施的測試觀察到，P01-08 會完整驗證）：capability 是集合；`Send`、`MoveTo`、`Expunge`、`AddFlags` 是擴充方法；被拒絕的收件者預設仍丟出例外；隱藏 MOVE 後搬移變成 `UID COPY`、`UID STORE`、`UID EXPUNGE`，不會送出一般的 `EXPUNGE`。
+
+### SQLite 與中文全文搜尋（`docs/notes/sqlite-fts-verification.md`、ADR-0005）
+
+- `Microsoft.Data.Sqlite` 11.0.0 內附 SQLite 3.53.4，有 FTS5、trigram 與可刪除的無內容表；沒有 ICU 分詞器。
+- trigram 對一到二字的查詢一律沒有結果；全表掃描補查在十萬封時 0.5 到 1 秒。定案為兩個無內容索引依查詢分流。
+- 內附建置預設 `synchronous=FULL`，連線設定必須明確指定；雙引號不被當成字串。
+- 歷史同步每個交易約 50 封最合適；持續有讀取時 WAL 會長到數百 MB，要由寫入者主動做截斷式檢查點。
+- 全文索引的識別碼必須與收信時間同向排序，否則搜尋第一頁要走慢一百倍的路徑；留給 Phase 3 的資料模型設計。
+
+### 閱讀沙箱與編輯器（`docs/notes/web-content-verification.md`、ADR-0007）
+
+- 25 個攻擊樣本在瀏覽器端的防護下（沒有消毒器）都無法執行指令碼、送出表單或送出 HTTP 請求。
+- **預先連線擋不住**：`preconnect`、巢狀框架、連結按下時的預先連線會在沒有請求的情況下向遠端主機建立連線，沙箱、CSP、請求攔截都看不到。定案為閱讀區的瀏覽器沒有對外網路，遠端圖片由主機取得。
+- **執行階段預設把沙箱框架放在獨立程序，其請求不經過主機的處理常式。** 原型以關閉 `IsolateSandboxedIframes` 解決，代價是失去程序邊界；是否改為保留隔離並內嵌資源，留給 Phase 5 以實測定案。
+- 框架高度可以用 `frame-sizing: content-height` 在完全不執行指令碼的情況下自動調整。
+- 模擬注音組字的正確順序是逐步 `Input.imeSetComposition`，再以 `Input.insertText` 確認。
+- 依 schema 貼上會讓表格擠成一個段落、Word 清單變成文字符號，Phase 7 要補轉換規則。
+- TypeScript 用 6.0.3 而不是最新的 7.x，因為 typescript-eslint 還不支援。
+- **`PATH` 很長時 npm 指令稿找不到工具**（`cmd.exe` 的環境變數長度上限）；以 `src/web/.npmrc` 的 `script-shell=pwsh` 解決。
+
 ### 在有人使用的桌面上做介面自動化
 
 - 使用者工作時，其他應用程式隨時會取得前景，也會把擋路的測試視窗最小化。依賴前景或螢幕像素的檢查必須先確認條件成立，否則標為未驗證。

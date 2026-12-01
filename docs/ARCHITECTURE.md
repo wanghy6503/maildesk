@@ -87,7 +87,7 @@ flowchart TD
 
 - **外殼**使用 WPF 與 WPF-UI（Mica 視窗、標題列、導覽等元件），外觀可跟隨系統或由 `--theme` 指定。設計系統（語意 tokens、郵件專用元件、Gallery）在下一個階段建立，見 [ADR-0003](adr/0003-ui-framework-and-design-system.md)。
 - **網頁內容**（郵件閱讀區與撰寫編輯器）使用標準的 WebView2 控制項。它是獨立的子視窗，同一個視窗內的 WPF 元素無法畫在它上面；需要出現在上方的介面以彈出層呈現，或在開啟前把網頁區換成快照。見 [ADR-0012](adr/0012-web-content-hosting-and-overlays.md)。
-- **閱讀與撰寫是兩個信任區**：閱讀區承載不可信的郵件 HTML，以沙箱框架、內容安全政策與請求層攔截三層隔離；編輯器只載入應用程式自己的資產。見 [ADR-0007](adr/0007-html-rendering-and-compose-editor.md)。網頁資產以 TypeScript 撰寫，放在 `src/web/`，建置期打包，執行期不載入任何外部資源。
+- **閱讀與撰寫是兩個信任區**：閱讀區承載不可信的郵件 HTML，以沙箱框架與內容安全政策隔離，而且閱讀區的瀏覽器沒有對外網路，它需要的資源都由主機提供；編輯器只載入應用程式自己的資產。見 [ADR-0007](adr/0007-html-rendering-and-compose-editor.md)。網頁資產以 TypeScript 撰寫，放在 `src/web/`，建置期打包，執行期不載入任何外部資源。
 
 ## 尚未實作的部分
 

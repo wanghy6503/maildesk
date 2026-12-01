@@ -21,7 +21,7 @@
 | [0004](0004-solution-structure-and-dependency-rules.md) | 方案結構、相依方向與呈現模式 | 已採納 |
 | [0005](0005-local-storage-and-reactive-data.md) | 本機儲存與反應式資料流 | 已採納 |
 | [0006](0006-mail-protocols-and-sync-engine.md) | 郵件協定、Provider 模型與同步引擎 | 已採納 |
-| [0007](0007-html-rendering-and-compose-editor.md) | HTML 閱讀與撰寫的呈現架構 | 提議 |
+| [0007](0007-html-rendering-and-compose-editor.md) | HTML 閱讀與撰寫的呈現架構 | 已採納 |
 | [0008](0008-ai-architecture-and-trust-boundaries.md) | AI 架構與信任邊界 | 已採納 |
 | [0009](0009-secrets-oauth-and-security-boundaries.md) | 機密保存、OAuth 與安全邊界 | 已採納 |
 | [0010](0010-testing-and-verification-strategy.md) | 測試與驗證策略 | 已採納 |

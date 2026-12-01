@@ -17,6 +17,16 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 | SQLite 原生程式庫（由 SQLitePCLRaw 帶入的預先建置檔） | 3.53.4 | <https://sqlite.org/> | 公有領域 |
 | WPF-UI | 4.3.0 | <https://github.com/lepoco/wpfui> | MIT |
 
+### 打包進網頁資產的元件
+
+閱讀頁與編輯器的網頁資產在建置期打包，下列元件的程式碼包含在打包結果中。版本以 [src/web/package-lock.json](src/web/package-lock.json) 為準。
+
+| 元件 | 版本 | 來源 | 授權 |
+|------|------|------|------|
+| Tiptap：`@tiptap/core`、`@tiptap/pm`、`@tiptap/extensions`，以及 blockquote、bold、document、hard-break、italic、link、list、paragraph、text 擴充套件 | 3.35.1 | <https://github.com/ueberdosis/tiptap> | MIT |
+| ProseMirror 各套件（由 `@tiptap/pm` 帶入） | 由 Tiptap 鎖定 | <https://github.com/ProseMirror> | MIT |
+| linkifyjs（由 Tiptap 的連結擴充套件帶入） | 4.4.0 | <https://github.com/nfrasser/linkifyjs> | MIT |
+
 ## 僅用於開發與測試的元件
 
 這些元件不隨產品散布。
@@ -28,6 +38,11 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 | Microsoft.Web.WebView2 | 1.0.4370.26 | <https://aka.ms/webview> | BSD-3-Clause | 探測工具與網頁內容測試（之後也會成為產品相依） |
 | Testcontainers | 4.17.0 | <https://github.com/testcontainers/testcontainers-dotnet> | MIT | 啟動測試用的 IMAP 伺服器容器 |
 | xunit.v3 | 4.0.3 | <https://github.com/xunit/xunit> | Apache-2.0 | 測試框架 |
+| TypeScript | 6.0.3 | <https://github.com/microsoft/TypeScript> | Apache-2.0 | 網頁資產的型別檢查 |
+| Vite | 8.4.0 | <https://github.com/vitejs/vite> | MIT（內含的 Lightning CSS 為 MPL-2.0） | 網頁資產的打包 |
+| Vitest | 5.1.2 | <https://github.com/vitest-dev/vitest> | MIT | 網頁資產的單元測試 |
+| ESLint、`@eslint/js` | 10.16.0、10.0.1 | <https://github.com/eslint/eslint> | MIT | 網頁資產的靜態檢查 |
+| typescript-eslint | 8.74.0 | <https://github.com/typescript-eslint/typescript-eslint> | MIT | 網頁資產的靜態檢查 |
 | Dovecot 容器映像 | 2.4.5 | <https://hub.docker.com/r/dovecot/dovecot> | MIT 與 LGPL-2.1 | 測試執行時拉取的 IMAP 伺服器，不包含在存放庫或產品中 |
 
 ## 隨附的原生元件
