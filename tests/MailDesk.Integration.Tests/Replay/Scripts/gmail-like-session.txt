@@ -1,0 +1,50 @@
+# Gmail 風格的 IMAP 對話：歡迎訊息不帶能力清單，CAPABILITY 含 X-GM-EXT-1，以 LOGIN 登入，
+# 資料夾以 SPECIAL-USE 標示「全部郵件」「垃圾桶」「垃圾郵件」，抓取時回傳 X-GM-MSGID、X-GM-THRID 與 X-GM-LABELS。
+# 帳號、位址與識別碼都是虛構的。
+S: * OK Gimap ready for requests from 192.0.2.10 h7mb1234567abc
+C: <tag> CAPABILITY
+S: * CAPABILITY IMAP4rev1 UNSELECT IDLE NAMESPACE QUOTA ID XLIST CHILDREN X-GM-EXT-1 XYZZY SASL-IR AUTH=XOAUTH2 AUTH=PLAIN AUTH=PLAIN-CLIENTTOKEN AUTH=OAUTHBEARER
+S: <tag> OK Thats all she wrote! h7mb1234567abc
+C: <tag> LOGIN alice@example.com <any>
+S: * CAPABILITY IMAP4rev1 UNSELECT IDLE NAMESPACE QUOTA ID XLIST CHILDREN X-GM-EXT-1 UIDPLUS COMPRESS=DEFLATE ENABLE MOVE CONDSTORE ESEARCH UTF8=ACCEPT LIST-EXTENDED LIST-STATUS LITERAL- SPECIAL-USE APPENDLIMIT=35651584
+S: <tag> OK alice@example.com authenticated (Success)
+
+# MailKit 登入後依序查詢命名空間、收件匣與特殊用途資料夾，再查詢特殊用途資料夾的上層資料夾
+C: <tag> NAMESPACE
+S: * NAMESPACE (("" "/")) NIL NIL
+S: <tag> OK Success
+C: <tag> LIST "" "INBOX" RETURN (SUBSCRIBED CHILDREN)
+S: * LIST (\HasNoChildren \Subscribed) "/" "INBOX"
+S: <tag> OK Success
+C: <tag> LIST (SPECIAL-USE) "" "*" RETURN (SUBSCRIBED CHILDREN)
+S: * LIST (\All \HasNoChildren \Subscribed) "/" "[Gmail]/All Mail"
+S: * LIST (\Drafts \HasNoChildren \Subscribed) "/" "[Gmail]/Drafts"
+S: * LIST (\HasNoChildren \Important \Subscribed) "/" "[Gmail]/Important"
+S: * LIST (\HasNoChildren \Sent \Subscribed) "/" "[Gmail]/Sent Mail"
+S: * LIST (\HasNoChildren \Junk \Subscribed) "/" "[Gmail]/Spam"
+S: * LIST (\Flagged \HasNoChildren \Subscribed) "/" "[Gmail]/Starred"
+S: * LIST (\HasNoChildren \Subscribed \Trash) "/" "[Gmail]/Trash"
+S: <tag> OK Success
+C: <tag> LIST "" "[Gmail]" RETURN (SUBSCRIBED CHILDREN)
+S: * LIST (\HasChildren \Noselect) "/" "[Gmail]"
+S: <tag> OK Success
+
+C: <tag> EXAMINE "[Gmail]/All Mail" (CONDSTORE)
+S: * FLAGS (\Answered \Flagged \Draft \Deleted \Seen $NotPhishing $Phishing)
+S: * OK [PERMANENTFLAGS ()] Flags permitted.
+S: * OK [UIDVALIDITY 11] UIDs valid.
+S: * 2 EXISTS
+S: * 0 RECENT
+S: * OK [UIDNEXT 3] Predicted next UID.
+S: * OK [HIGHESTMODSEQ 4242]
+S: <tag> OK [READ-ONLY] [Gmail]/All Mail selected. (Success)
+
+# 兩封信屬於同一個討論串；標籤名稱以 modified UTF-7 編碼，"&XAhoSA-" 是「專案」
+C: <tag> UID FETCH 1:2 (UID X-GM-MSGID X-GM-THRID X-GM-LABELS)
+S: * 1 FETCH (X-GM-THRID 1802345678901234567 X-GM-MSGID 1802345678901234567 X-GM-LABELS (\Inbox \Important "&XAhoSA-") UID 1)
+S: * 2 FETCH (X-GM-THRID 1802345678901234567 X-GM-MSGID 1802345699000000001 X-GM-LABELS (Receipts) UID 2)
+S: <tag> OK Success
+
+C: <tag> LOGOUT
+S: * BYE LOGOUT Requested
+S: <tag> OK 73 good day (Success)

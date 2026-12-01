@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(MailDeskTargetFramework)</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Imap\dovecot.conf" LogicalName="MailDesk.ProtocolTesting.Imap.dovecot.conf" />
+  </ItemGroup>
+
+</Project>
