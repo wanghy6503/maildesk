@@ -184,11 +184,19 @@
 ### Actions Taken
 - 16:22 新的工作階段：以 planning-with-files 恢復狀態（計畫、進度、發現、Phase 1 Handoff 全文）；工作目錄乾淨，`feat/maildesk-rewrite` 在 `22e61bc`，沒有殘留的 worktree。
 - 16:25 使用者指示「繼續後續開發」，視為 Phase 2 的授權。Phase 2 設為 `in_progress`、重新 attest（SHA-256 `1bd96a06…`）、寫入 ledger（tick 8）。
-- 16:27–16:50 P02-01 的準備：重讀 ADR-0003、0004、0012、UI/UX 建議書第 4 ～ 10 章、Legacy 工作區分析的選取模型、命令表與結論；以 pwsh 載入 WPF-UI 4.3.0 的組件，讀出各主題字典的資源鍵與色值（結論在 `findings.md`）。
-- 16:50–17:35 P02-01：撰寫 `tokens.json`（44 個色彩 token、字階、間距、密度、版面尺寸與 290 組對比配對），以指令稿計算對比並調整 3 個未達標的色值；撰寫 ADR-0013、設計系統文件、規格第 2 章；加入在地化的共用入口 `StringTable`。
-- 17:35 重新編排 Phase 2 的 Wave 並新增 P02-13（原因見 `task_plan.md` 的 Decisions Made）。
+- 16:26–16:33 P02-01 的準備：重讀 ADR-0003、0004、0012、UI/UX 建議書第 4 ～ 10 章、Legacy 工作區分析的選取模型、命令表與結論；以 pwsh 載入 WPF-UI 4.3.0 的組件，讀出各主題字典的資源鍵與色值（結論在 `findings.md`）。
+- 16:33–16:44 P02-01：撰寫 `tokens.json`（44 個色彩 token、字階、間距、密度、版面尺寸與 290 組對比配對），以指令稿計算對比並調整 3 個未達標的色值；撰寫 ADR-0013、設計系統文件、規格第 2 章；加入在地化的共用入口 `StringTable`。
+- 16:44 重新編排 Phase 2 的 Wave 並新增 P02-13（原因見 `task_plan.md` 的 Decisions Made）。
+- 16:46 提交 P02-01（`27acfc9`）作為 Subagent 的基準。
+- 16:50 啟動 Wave 1 的四個 Subagent，各自在獨立的 git worktree：P02-02＋P02-05（tokens、主題服務、Gallery；`high`）、P02-06（命令系統；`xhigh`）、P02-07（工作脈絡與讀取契約；`xhigh`）、P02-10（在地化與設定；`medium`）。任務說明包含獨佔範圍、與其他任務的邊界、驗收需要的實際證據與回報格式。`Program.cs` 與 `Startup` 在這一波由 P02-10 獨佔；桌面應用程式改用主題服務留到整合時由 Main 處理。
+- 16:56 等待 Wave 1 期間：在用語表加入工作區互動與設計系統的用語；預先寫好 Wave 2 四個任務（P02-03、P02-04、P02-09、P02-13）的說明與共同規則，放在工作階段的暫存目錄。Wave 3（P02-08 外殼）的說明也已寫好。
+- 17:00 在設計系統加入 Wave 2 需要的三個跨任務契約（尚未提交，測試等 P02-02 建立設計系統的測試專案後補上）：`Interaction/InteractionState`（樣式以它判斷滑過、按下、鍵盤焦點，Gallery 可強制顯示狀態供靜態截圖）、`Interaction/Availability`（命令不可用的原因；只負責外觀與說明，不攔截輸入，啟動時由命令系統回應）、`Overlays/OverlayCoordinator`（強制回應介面開啟前蓋住視窗內的網頁區，巢狀計數）。設計系統專案建置零警告。
+- 17:08 P02-10 的 Subagent 回報完成（耗時約 18 分鐘）。提交共用契約與用語表（`71aeebe`）後，以 `git merge --squash` 整合，沒有衝突。審查 `Program.cs`、`JsonSettingsStore`、偏好型別與啟動對話框的程式碼。
+- 17:12 審查時補上一個缺口：設定檔在啟動時被其他程式鎖住會讓程序在主視窗出現前直接當掉，而且若以預設值繼續，之後的寫入會蓋掉使用者的設定。改為記錄後告知使用者並以結束代碼 1 結束，加上端對端測試。提交整合結果（`a2170a7`）；把 `--pseudo-locale`、`--unattended`、錯誤訊息視窗、啟動失敗與設定檔的規則補進規格第 1 章與 2.9。
 
 ### Files Created/Modified
+- 跨任務契約（Main）：`src/MailDesk.DesignSystem/Interaction/InteractionState.cs`、`Availability.cs`、`src/MailDesk.DesignSystem/Overlays/OverlayCoordinator.cs`；`docs/GLOSSARY.md`。
+- P02-10：`src/MailDesk.Core/Settings`、`src/MailDesk.Infrastructure/Settings`、`src/MailDesk.Presentation/{Localization,Settings,Startup}`、`src/MailDesk.Desktop/{Program.cs,Startup,Localization}`、對應的測試與 `tests/MailDesk.Architecture.Tests/LocalizationCompletenessTests.cs`；`Directory.Packages.props` 新增 `Microsoft.CodeAnalysis.CSharp` 5.12.0（只用在完整性掃描測試）。
 - P02-01：`docs/design/DESIGN_SYSTEM.md`、`docs/adr/0013-workspace-interaction-model.md`、`docs/SPEC.md`（第 2 章與啟動參數 `--sample-data`、`--theme highcontrast`）、`docs/adr/README.md`、`docs/adr/0012-web-content-hosting-and-overlays.md`（決策第 5 點註明元件屬於設計系統）、`src/MailDesk.DesignSystem/Tokens/tokens.json`、`src/MailDesk.Presentation/Localization/StringTable.cs`。
 
 ### Test Results
@@ -199,12 +207,16 @@
 | P02-01：`pwsh scripts/check.ps1 -Check Build,Format` | 結束碼 0 | Build passed（零警告）、Format passed | 通過 |
 | P02-01：文件相對連結檢查（`docs`、`README.md`、`CHANGELOG.md`、`handoffs`） | 全部有效、沒有絕對路徑 | 29 個檔案、113 個連結、0 個問題 | 通過 |
 | `check-complete.ps1 -Validate` | 計畫格式有效 | `Plan format valid (19 phases).` | 通過 |
+| P02-10 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E` | 結束碼 0 | 全部通過：建置零警告；Architecture 29（含在地化完整性掃描）、Infrastructure 105（設定儲存 20）、Presentation 61；E2E 21（含設定檔損壞時改名備份、保存的主題偏好會套用、設定檔被鎖住時以結束代碼 1 結束且原檔不變） | 通過 |
+| P02-10：在地化完整性測試在刻意違規時會失敗（Subagent 回報） | 寫死的中文與不一致的預留位置都被擋下 | 加入 `.cs` 的中文字串、XAML 屬性與元素文字的中文、英文資源檔的預留位置改號，四個違規全部被列出；驗證後還原 | 通過 |
+| P02-10：不帶 `--unattended` 的訊息視窗（Subagent 以程式找到視窗讀取文字後關閉，未截圖、未搶前景） | 顯示在地化的錯誤內容 | 參數錯誤的視窗列出三個錯誤，結束代碼 2、設定檔目錄未建立（這台電腦的顯示語言是 en-US，所以是英文）；語言偏好設為繁體中文時，未處理例外的視窗是中文，結束代碼 1 | 通過（中文的參數錯誤視窗在這台機器無法驗證） |
 
 ### Errors
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|
-| 16:40 | 以 pwsh 讀取 WPF-UI 的資源字典兩次失敗：`$rd.Source = …` 被當成新增字典項目；泛型的 `Enumerable.ToArray` 找不到多載 | 3 | 改用 `Application.LoadComponent` 載入並以字典的列舉器逐筆讀出 |
-| 16:44 | 檢視匯出結果時分組用的規則運算式寫錯，一次輸出了三百多行 | 1 | 之後先把結果寫到暫存檔，只輸出篩選後的部分 |
+| 16:30 | 以 pwsh 讀取 WPF-UI 的資源字典兩次失敗：`$rd.Source = …` 被當成新增字典項目；泛型的 `Enumerable.ToArray` 找不到多載 | 3 | 改用 `Application.LoadComponent` 載入並以字典的列舉器逐筆讀出 |
+| 16:32 | 檢視匯出結果時分組用的規則運算式寫錯，一次輸出了三百多行 | 1 | 之後先把結果寫到暫存檔，只輸出篩選後的部分 |
+| 16:51 | 進度檔的時間又以估計值填寫（寫成 17:35 ～ 17:42，實際是 16:44 ～ 16:50） | 2 | 以提交時間與檔案時間戳校正；之後寫入時間前先取系統時間 |
 
 ## 5-Question Reboot Check
 
