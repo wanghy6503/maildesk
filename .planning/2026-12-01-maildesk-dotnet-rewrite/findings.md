@@ -242,6 +242,17 @@
 - TypeScript 用 6.0.3 而不是最新的 7.x，因為 typescript-eslint 還不支援。
 - **`PATH` 很長時 npm 指令稿找不到工具**（`cmd.exe` 的環境變數長度上限）；以 `src/web/.npmrc` 的 `script-shell=pwsh` 解決。
 
+### MailKit 5 行為（`docs/notes/mailkit5-usage.md`、ADR-0006）
+
+- 170 個整合測試（MailKit 5.0.0、MimeKit.Core 5.0.0、Dovecot 2.4.5），整合後整個 Integration 範圍 227 個測試通過。
+- **沒有 UIDPLUS 時 `ExpungeAsync(uids)`、沒有 MOVE 時 `MoveToAsync` 會送出一般 EXPUNGE**（暫時取消其他郵件的 `\Deleted`），測試重現了其他用戶端剛標記刪除的郵件被永久清除。退回路徑必須自己組成。
+- **單一標頭超過 16 KB（`ParserOptions.MaxHeaderLength`）時整段標頭靜默消失**；Big5、GB18030 必須在 MimeKit 第一次用到字元集前登錄字碼頁。兩者都要在程式啟動時設定。
+- **IDLE 期間連線失效 MailKit 察覺不到**，`Timeout` 不適用；`ImapIdleSession` 被取消後不一定結束。改用 `IdleAsync` 加兩個期限。
+- Dovecot 第一次以 CONDSTORE 開啟只被 APPEND 過的信箱時不回傳 HIGHESTMODSEQ，MailKit 回報 0 並在該次開啟拒絕 `CHANGEDSINCE`。
+- 凍結的 MIME 只有規範形式會原樣送出；否則 MailKit 會直接改寫傳入的 `MimeMessage`。
+- EHLO 與自動產生的 Message-ID 預設帶本機電腦名稱；OAUTHBEARER 送出 `port=-1`，改用 XOAUTH2。
+- IMAP 的「送出前斷線」與「已生效但回覆遺失」擲出相同例外；`HEADER` 搜尋是子字串比對，以 Message-ID 查證時要再以 ENVELOPE 核對。
+
 ### 在有人使用的桌面上做介面自動化
 
 - 使用者工作時，其他應用程式隨時會取得前景，也會把擋路的測試視窗最小化。依賴前景或螢幕像素的檢查必須先確認條件成立，否則標為未驗證。

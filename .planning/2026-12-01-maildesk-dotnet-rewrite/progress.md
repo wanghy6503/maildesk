@@ -7,7 +7,7 @@
 | 階段 | 開始 | 完成 | 耗時 | 狀態 |
 |------|------|------|------|------|
 | 規劃（Phase 開始前） | 2026-12-01 08:57 | 2026-12-01 09:51 | 54 分鐘 | 完成 |
-| Phase 1 基礎建設與技術風險驗證 | 2026-12-01 09:58 | — | — | 進行中 |
+| Phase 1 基礎建設與技術風險驗證 | 2026-12-01 09:58 | 2026-12-01 15:31 | 5 小時 33 分鐘（含約 2 小時 34 分鐘閒置） | 完成 |
 
 ## Session: 2026-12-01
 
@@ -69,8 +69,9 @@
 ## Phase 1：基礎建設與技術風險驗證
 
 ### Current Status
-- **Phase:** 1（進行中）
+- **Phase:** 1（完成，等待 Phase 2 的授權）
 - **Started:** 2026-12-01 09:58
+- **Completed:** 2026-12-01 15:31
 
 ### Actions Taken
 - 09:57 使用者授權 Phase 1，三個 Key Questions 都依建議：.NET 11、WPF＋WPF-UI＋自有設計系統、行事曆與通訊錄同步排在 Phase 17 ～ 19。
@@ -96,6 +97,12 @@
 - 11:55–12:00 等待 Subagent 期間：在整合後的分支確認 `Integration` 範圍、Release 組態的建置與單元測試、主視窗截圖審查、協定代理的程式碼抽查、撰寫 Handoff 草稿。
 - 12:08 P01-10 完成並整合（`62010b0`）：網頁資產建置流程、閱讀沙箱與編輯器驗證，155 個 WebView2 測試。在一般環境重跑時發現 npm 指令稿因 `PATH` 過長而失敗，以 `src/web/.npmrc` 修正後通過。
 - 12:15 依 P01-10 的發現修訂 ADR-0007 並改為已採納（`12fbd3b`）：閱讀區沒有對外網路；郵件框架的程序配置留待 Phase 5 定案並寫入 P05-01、P05-04。
+- 12:49 P01-08 以 `git merge --squash` 整合（`dcdd6bc`）：170 個 MailKit 5 整合測試與實作者使用指南。之後到 15:23 沒有活動，Planning Files 停在 12:15 的狀態。
+- 15:23 新的工作階段：以 planning-with-files 恢復狀態；確認 `dcdd6bc` 與 Subagent 分支的內容完全一致；在合併後的分支跑 `Build,Integration` 通過。
+- 15:24 依 MailKit 的發現補充 ADR-0006 的決策第 1、2、8、11、18、21、23 點並加入驗證結果；在 P04-04、P04-07、P06-04、P08-02、P08-04 註明對應的規則。
+- 15:25 P01-12 完成：連結重新檢查全部有效；ADR-0001 ～ 0012 皆已定案。更新 CHANGELOG、`findings.md`、Handoff。
+- 15:25–15:29 P01-13：完整檢查全部通過；重跑自封式發行的煙霧測試（P01-10 整合後第一次）；移除 P01-08 的 worktree 與分支。
+- 15:31 Phase 1 設為 complete、重新 attest、提交。
 
 ### Files Created/Modified
 - P01-03：`scripts/check.ps1`、`docs/DEVELOPMENT.md` 的「品質關卡」一節。
@@ -144,6 +151,10 @@
 | P01-10：`dotnet test --project tests/MailDesk.WebView.Tests`（Subagent 回報，連跑三次） | 全部通過且穩定 | 155/155，三次各約 1 分 53 秒；沒有殘留的瀏覽器程序與暫存資料夾 | 通過 |
 | P01-10 整合後：`pwsh scripts/check.ps1 -Check Build,Web`（一般環境，未縮短 `PATH`） | 結束碼 0 | 第一次失敗：`'tsc' is not recognized`（`PATH` 7,675 個字元，超過 `cmd.exe` 的上限）；加入 `src/web/.npmrc` 後通過：43 個網頁單元測試、兩個建置、155 個 WebView2 測試，共 2 分 21 秒 | 修正後通過 |
 | P01-12：連結檢查（P01-10 整合後，37 個 Markdown 檔、95 個連結） | 全部有效 | 94 個有效；1 個指向 P01-08 尚未整合的筆記 | 待重新檢查 |
+| P01-08 整合後：`pwsh scripts/check.ps1 -Check Build,Integration` | 結束碼 0 | 227 個整合測試通過（其中 MailKit 170），23 秒 | 通過 |
+| P01-12：連結檢查（P01-08 整合後，38 個 Markdown 檔、102 個連結） | 全部有效、沒有絕對路徑 | 102 個有效 | 通過 |
+| **Phase 驗收：`pwsh scripts/check.ps1 -Check Build,Format,Test,Web,Integration,E2E`** | 結束碼 0 | 全部通過，共約 4 分鐘：Build、Format；Test（Architecture 16、Infrastructure 85、Presentation 17）；Web（43 個網頁單元測試、兩個建置、155 個 WebView2 測試，2 分 36 秒）；Integration 227；E2E 14 | 通過 |
+| **Phase 驗收：自封式發行（重跑）** | 顯示主視窗，執行階段來自發行目錄 | 311 個檔案、181 MB；1,552 ms 取得標題為 MailDesk 的視窗；`coreclr.dll` 由發行目錄載入；同設定檔第二次啟動結束碼 0；關閉後結束碼 0；`git status` 沒有因發行而變動 | 通過 |
 
 ### Errors
 | Timestamp | Error | Attempt | Resolution |
