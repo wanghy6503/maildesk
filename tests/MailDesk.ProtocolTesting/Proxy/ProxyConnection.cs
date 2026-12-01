@@ -505,6 +505,16 @@ internal sealed class ProxyConnection : IDisposable
                 await RelayToClientAsync(segments, cancellationToken);
                 return true;
             case ProxyEffect.Stall:
+                if (action.ReplyLines > 0)
+                {
+                    await RelayToClientAsync(segments, cancellationToken);
+                    gate.Relayed++;
+                    if (!replyEnd && gate.Relayed < action.ReplyLines)
+                    {
+                        return true;
+                    }
+                }
+
                 lock (_lock)
                 {
                     _stalled = true;

@@ -174,6 +174,33 @@ public sealed class ImapFaultProxyTests(DovecotFixture fixture)
         Assert.Matches(@"^\* \d+ FETCH ", relayed.Text);
     }
 
+    [Fact]
+    public async Task Stall_after_reply_lines_relays_the_first_part_of_the_reply_then_withholds_the_rest()
+    {
+        ImapTestAccount account = fixture.CreateAccount();
+        IReadOnlyList<UniqueId> uids;
+        await using (ImapSeeder seeder = await ImapSeeder.ConnectAsync(account, _cancellationToken))
+        {
+            uids = await seeder.AppendAsync("INBOX", 3, 1, _cancellationToken);
+        }
+
+        await using FaultProxy proxy = StartProxy();
+        ProxyRule rule = proxy.AddRule(new ProxyRule("UID FETCH", ProxyAction.StallAfterReplyLines(1)));
+        using ImapClient client = await account.ConnectAsync(proxy.Host, proxy.Port, _cancellationToken);
+        await client.Inbox.OpenAsync(FolderAccess.ReadOnly, _cancellationToken);
+        client.Timeout = 1000;
+
+        Exception? exception = await Record.ExceptionAsync(() => client.Inbox.FetchAsync([.. uids], MessageSummaryItems.Flags, _cancellationToken));
+        await rule.Fired;
+
+        // 用戶端只收到第一行 FETCH，其餘的回覆被扣住，最後因逾時放棄；之後送出的資料也不再轉送給伺服器
+        Assert.IsType<TimeoutException>(exception);
+        TranscriptEntry[] entries = [.. proxy.Transcript.Entries];
+        int fetch = Array.FindIndex(entries, e => e.Command?.StartsWith("UID FETCH", StringComparison.Ordinal) == true);
+        TranscriptEntry relayed = Assert.Single(entries.Skip(fetch + 1), e => e.Direction == TranscriptDirection.ServerToClient);
+        Assert.Matches(@"^\* \d+ FETCH ", relayed.Text);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

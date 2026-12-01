@@ -39,10 +39,10 @@ public sealed class ScriptedSmtpServerTests
     }
 
     [Theory]
-    [InlineData("PLAIN")]
-    [InlineData("LOGIN")]
-    [InlineData("XOAUTH2")]
-    public async Task Authentication_mechanism_and_user_are_captured(string mechanism)
+    [InlineData("PLAIN", "\0carol@example.net\0secret")]
+    [InlineData("LOGIN", "carol@example.net\0secret")]
+    [InlineData("XOAUTH2", "user=carol@example.net\u0001auth=Bearer fictional-access-token\u0001\u0001")]
+    public async Task Authentication_mechanism_user_and_decoded_response_are_captured(string mechanism, string expectedResponse)
     {
         await using ScriptedSmtpServer server = ScriptedSmtpServer.Start();
         using SmtpClient client = await ConnectAsync(server, authenticate: false);
@@ -59,6 +59,7 @@ public sealed class ScriptedSmtpServerTests
         ReceivedSmtpMessage received = Assert.Single(server.Messages);
         Assert.Equal(mechanism, received.AuthenticationMechanism);
         Assert.Equal("carol@example.net", received.AuthenticatedUser);
+        Assert.Equal(expectedResponse, received.AuthenticationResponse);
     }
 
     [Fact]

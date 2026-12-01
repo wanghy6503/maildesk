@@ -48,6 +48,7 @@ public sealed class MyTests(DovecotFixture fixture)
 
 - 映像檔：`dovecot/dovecot:2.4.5@sha256:6b9904b24238f93539a54e409a0b93afe19fe03775844102a17b45a79e2d4ff5`（Dovecot 2.4.5，常數 `DovecotServer.Image`）。
 - 設定檔是 [`Imap/dovecot.conf`](../../tests/MailDesk.ProtocolTesting/Imap/dovecot.conf)，以 Dovecot 2.4 的語法撰寫，啟動時取代映像檔內建的整份設定：只開 IMAP、不啟用 TLS、允許純文字登入（PLAIN 與 LOGIN），固定密碼 `maildesk-test`（常數 `DovecotServer.Password`）。
+- 登入失敗不延遲回覆（`auth_failure_delay = 0`），所有來源都列為受信任網路（`login_trusted_networks`），因此不套用同一個 IP 的遞增懲罰延遲。所有測試連線都來自同一個 IP，否則一個驗證失敗的測試會讓同時執行的其他測試每次登入都多等好幾秒。
 - 每個帳號自動擁有 Drafts、Sent、Trash、Junk、Archive，LIST 會帶出對應的 SPECIAL-USE 屬性。
 - 郵件存放在容器內的 tmpfs（`/srv/vmail`），不寫入主機，也不會留下 volume。
 - 登入後伺服器宣告的能力（2.4.5 實測）：
@@ -104,6 +105,7 @@ await rule.Fired;
 | `ProxyAction.DelayReply(t)` | 回覆的第一行到達後延遲 t 才開始轉送 |
 | `ProxyAction.StallBeforeCommand` | 命令不送出，連線保持開啟但兩個方向都不再轉送，用來演練用戶端逾時 |
 | `ProxyAction.StallBeforeReply` | 命令照常送達，從回覆的第一行起兩個方向都不再轉送 |
+| `ProxyAction.StallAfterReplyLines(n)` | 轉送回覆的前 n 行後兩個方向都不再轉送（回覆不足 n 行時轉送完整回覆後停止）；對 IDLE 設為 1 就是「進入 IDLE 後連線悄悄失效」 |
 
 斷線時代理會同時關閉用戶端與伺服器兩端的 socket，用戶端看到的是對方關閉連線。
 
@@ -128,6 +130,8 @@ proxy.HideCapabilities("QRESYNC", "CONDSTORE", "MOVE", "UIDPLUS");
 ```
 
 從歡迎訊息、`* CAPABILITY` 回應與 `[CAPABILITY ...]` 回應碼中移除這些能力，讓用戶端對同一台真實伺服器走退回路徑。例如隱藏 MOVE 後，MailKit 的搬移改用 `UID COPY`、`UID STORE` 與 `UID EXPUNGE`；隱藏 `LITERAL+` 會讓用戶端改用同步 literal。只支援 IMAP。
+
+隱藏的只是宣告，伺服器本身的行為不變：例如隱藏 UIDPLUS 後 Dovecot 仍會回傳 `[COPYUID ...]`（MailKit 在沒有宣告時忽略它）。要演練「伺服器真的不送這些回應碼」，請改用重播腳本。
 
 ### 逐字稿
 
@@ -159,13 +163,13 @@ SmtpStage stage = await smtp.ConnectionDropped;               // 依設定斷線
 ```
 
 - 預設接受任何帳號密碼與任何郵件。`SmtpServerOptions` 決定 EHLO 宣告的 `SIZE`、`8BITMIME`、`PIPELINING` 與 AUTH 機制（PLAIN、LOGIN、XOAUTH2）。
-- `ReceivedSmtpMessage` 保存信封寄件者、被接受的收件者、`Data`（DATA 與結尾 `.` 之間的內容，已還原行首的點）、驗證機制與使用者，以及結果（接受、拒絕、回覆前斷線）。
+- `ReceivedSmtpMessage` 保存信封寄件者、被接受的收件者、`Data`（DATA 與結尾 `.` 之間的內容，已還原行首的點）、驗證機制與使用者、`AuthenticationResponse`（base64 解碼後的 SASL 回應，例如 XOAUTH2 的 `user=…^Aauth=Bearer …^A^A`；LOGIN 的帳號與密碼以 NUL 連接），以及結果（接受、拒絕、回覆前斷線）。
 - `RejectAt(stage, code, text)`：在 `Greeting`（421、554 歡迎訊息）、`Ehlo`（EHLO 與 HELO）、`Auth`、`MailFrom`、`RcptTo`（所有收件者）、`Data`、`EndOfData`（內容收齊後，例如 554、452）拒絕。`RejectRecipient` 只拒絕指定收件者。
 - `DropAt(stage)`：在該節點的回覆送出之前斷線；`Greeting` 表示連線後不送歡迎訊息就關閉，`EndOfData` 表示內容完整收到但不送最終回覆。`DropInBody(n)`：收到至少 n 個位元組的內容（尚未結尾）時斷線。
 - `DelayReply(stage, t)`：該節點的回覆延遲 t 才送出。
 - 設定對之後的每一條連線都有效，請在用戶端連線前設定好；要不同的行為就啟動另一台伺服器。
 
-MailKit 5 的行為：個別收件者被拒時，預設的 `SendAsync` 擲出 `SmtpCommandException`（`ErrorCode` 為 `RecipientNotAccepted`）；改用覆寫 `OnRecipientNotAccepted` 的 `SmtpSendRequest` 子類別時，郵件寄給其餘收件者，被拒的收件者列在 `SendResult.RejectedRecipients`。
+MailKit 5 的行為：個別收件者被拒時，預設的 `SendAsync` 擲出 `SmtpCommandException`（`ErrorCode` 為 `RecipientNotAccepted`）；改用覆寫 `OnRecipientNotAccepted` 的 `SmtpSendRequest` 子類別時，郵件寄給其餘收件者，被拒的收件者列在 `SendResult.RejectedRecipients`。MailKit 5 的完整實測行為與寫法見 [MailKit 5 使用指南](mailkit5-usage.md)。
 
 ## 重播腳本
 

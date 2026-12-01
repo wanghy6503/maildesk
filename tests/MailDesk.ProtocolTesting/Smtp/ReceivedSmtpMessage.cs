@@ -23,4 +23,12 @@ public sealed record ReceivedSmtpMessage(
     ReadOnlyMemory<byte> Data,
     string? AuthenticationMechanism,
     string? AuthenticatedUser,
-    SmtpMessageOutcome Outcome);
+    SmtpMessageOutcome Outcome)
+{
+    /// <summary>
+    /// 這條連線驗證成功時用戶端送出的 SASL 回應，base64 解碼後的文字，用來核對驗證資料的實際格式
+    /// （例如 XOAUTH2 的 <c>user=…^Aauth=Bearer …^A^A</c>）。LOGIN 的帳號與密碼兩個回應以 NUL 連接；未驗證時為 <see langword="null"/>。
+    /// 內容包含密碼或權杖，只能用於虛構的測試資料。
+    /// </summary>
+    public string? AuthenticationResponse { get; init; }
+}

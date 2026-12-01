@@ -49,6 +49,17 @@ public sealed class ProxyAction
         return new(false, ProxyEffect.Cut, lines, TimeSpan.Zero, $"cut after {lines} reply line(s)");
     }
 
+    /// <summary>
+    /// 轉送伺服器回覆的前 <paramref name="lines"/> 行後停止轉送：連線保持開啟，但兩個方向都不再轉送任何資料。
+    /// 回覆不足這麼多行時，轉送完整回覆後停止。例如對 IDLE 設為 1：用戶端收到「+ idling」進入 IDLE，
+    /// 之後伺服器的通知與用戶端的 DONE 都不再送達，用來演練「IDLE 中連線悄悄失效」。
+    /// </summary>
+    public static ProxyAction StallAfterReplyLines(int lines)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(lines);
+        return new(false, ProxyEffect.Stall, lines, TimeSpan.Zero, $"stall after {lines} reply line(s)");
+    }
+
     /// <summary>延遲指定的時間後才把命令送到伺服器。</summary>
     public static ProxyAction DelayCommand(TimeSpan delay)
     {

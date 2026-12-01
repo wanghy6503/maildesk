@@ -321,10 +321,12 @@ public sealed class ScriptedSmtpServer : IAsyncDisposable
 
         // LOGIN 先問帳號再問密碼（挑戰是 "Username:" 與 "Password:" 的 base64），其他機制只有一個回應
         string? response = await ReadSaslResponseAsync(session, initial, mechanism == "LOGIN" ? "VXNlcm5hbWU6" : string.Empty, cancellationToken);
-        if (response is not null && mechanism == "LOGIN"
-            && await ReadSaslResponseAsync(session, null, "UGFzc3dvcmQ6", cancellationToken) is null)
+        string? loginUser = null;
+        if (response is not null && mechanism == "LOGIN")
         {
-            response = null;
+            loginUser = response;
+            string? password = await ReadSaslResponseAsync(session, null, "UGFzc3dvcmQ6", cancellationToken);
+            response = password is null ? null : $"{loginUser}\0{password}";
         }
 
         if (response is null)
@@ -336,7 +338,7 @@ public sealed class ScriptedSmtpServer : IAsyncDisposable
         {
             // authzid NUL authcid NUL passwd
             "PLAIN" => response.Split('\0') is [_, string authcid, _] ? authcid : null,
-            "LOGIN" => response,
+            "LOGIN" => loginUser,
 
             // user=帳號 ^A auth=Bearer 權杖 ^A ^A
             _ => response.Split('\u0001').FirstOrDefault(p => p.StartsWith("user=", StringComparison.Ordinal))?["user=".Length..],
@@ -352,6 +354,7 @@ public sealed class ScriptedSmtpServer : IAsyncDisposable
         {
             session.AuthenticationMechanism = mechanism;
             session.AuthenticatedUser = user;
+            session.AuthenticationResponse = response;
         }
 
         return outcome;
@@ -488,7 +491,10 @@ public sealed class ScriptedSmtpServer : IAsyncDisposable
             data.ToArray(),
             session.AuthenticationMechanism,
             session.AuthenticatedUser,
-            messageOutcome);
+            messageOutcome)
+        {
+            AuthenticationResponse = session.AuthenticationResponse,
+        };
         int number;
         lock (_lock)
         {
@@ -605,6 +611,8 @@ public sealed class ScriptedSmtpServer : IAsyncDisposable
         public string? AuthenticationMechanism { get; set; }
 
         public string? AuthenticatedUser { get; set; }
+
+        public string? AuthenticationResponse { get; set; }
 
         public void Reset()
         {
