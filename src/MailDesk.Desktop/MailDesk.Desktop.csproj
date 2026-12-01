@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(MailDeskWindowsTargetFramework)</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- 產品只在 Windows x64 驗收；固定執行階段識別碼讓套件鎖定檔涵蓋發行時的原生相依 -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AssemblyName>MailDesk</AssemblyName>
+    <RootNamespace>MailDesk.Desktop</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MailDesk.Core\MailDesk.Core.csproj" />
+    <ProjectReference Include="..\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+    <ProjectReference Include="..\MailDesk.Presentation\MailDesk.Presentation.csproj" />
+    <ProjectReference Include="..\MailDesk.DesignSystem\MailDesk.DesignSystem.csproj" />
+  </ItemGroup>
+
+</Project>

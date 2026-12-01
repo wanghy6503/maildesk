@@ -1,0 +1,40 @@
+# 建置輸出（所有專案的 bin 與 obj 都集中在 artifacts）
+artifacts/
+bin/
+obj/
+TestResults/
+*.binlog
+
+# IDE 與使用者層級設定
+.vs/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Node 相依與網頁資產的建置輸出
+node_modules/
+dist/
+*.tsbuildinfo
+
+# 程式碼索引工具的本機快取
+.codegraph/
+.codebase-memory/
+
+# Planning 的執行期狀態：每台機器各自產生，不屬於計畫內容
+.planning/**/.nonce
+.planning/**/.attestation
+.planning/**/.stop_blocks
+.planning/**/.pwf-locks/
+
+# 機密：OAuth 用戶端註冊、金鑰與本機環境設定一律不進存放庫
+client_secret*.json
+*.pfx
+*.snk
+.env
+.env.*
+
+# 作業系統雜項
+Thumbs.db
+Desktop.ini
+.DS_Store

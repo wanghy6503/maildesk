@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MailDesk.Core/MailDesk.Core.csproj" />
+    <Project Path="src/MailDesk.DesignSystem/MailDesk.DesignSystem.csproj" />
+    <Project Path="src/MailDesk.Desktop/MailDesk.Desktop.csproj" />
+    <Project Path="src/MailDesk.Infrastructure/MailDesk.Infrastructure.csproj" />
+    <Project Path="src/MailDesk.Presentation/MailDesk.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MailDesk.Infrastructure.Tests/MailDesk.Infrastructure.Tests.csproj" />
+    <Project Path="tests/MailDesk.Presentation.Tests/MailDesk.Presentation.Tests.csproj" />
+  </Folder>
+</Solution>

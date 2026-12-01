@@ -1,0 +1,27 @@
+# 文字檔在存放庫與工作目錄都使用 LF，避免不同工具產生的行尾差異造成格式檢查失敗
+* text=auto eol=lf
+
+# Windows 批次檔必須是 CRLF 才能被命令直譯器正確解析
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# 二進位檔
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.zip binary
+*.dll binary
+*.exe binary
+*.eml binary
+
+# 套件鎖定檔由工具產生，合併時不逐行比對
+packages.lock.json linguist-generated=true
+package-lock.json linguist-generated=true

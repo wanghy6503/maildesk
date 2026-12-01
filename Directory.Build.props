@@ -1,0 +1,35 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- 目標框架集中在這裡定義：不含介面的專案用跨平台框架，WPF 與 Windows 整合的專案用 Windows 專屬框架 -->
+    <MailDeskTargetFramework>net11.0</MailDeskTargetFramework>
+    <MailDeskWindowsTargetFramework>net11.0-windows10.0.19041.0</MailDeskWindowsTargetFramework>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- 建置時要偵測未使用的 using，編譯器必須產生文件檔；缺少文件註解的警告已在 .editorconfig 關閉 -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- 所有專案的 bin 與 obj 集中在單一 artifacts 目錄；平行作業時以環境變數 ArtifactsPath 指向各自的目錄即可互不鎖檔 -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath Condition="'$(ArtifactsPath)' == ''">$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <!-- 每個專案產生套件鎖定檔，確保同一個 commit 還原出相同的相依樹 -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Product>MailDesk</Product>
+    <Version>0.1.0</Version>
+    <Copyright>Copyright © 2026 MailDesk contributors. Licensed under GPL-3.0-or-later.</Copyright>
+    <NeutralLanguage>zh-TW</NeutralLanguage>
+  </PropertyGroup>
+
+</Project>
