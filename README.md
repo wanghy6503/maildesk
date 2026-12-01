@@ -36,8 +36,8 @@ MailDesk 是以 .NET 重新設計並重寫的 Windows 桌面郵件用戶端，�
 | `src/MailDesk.Presentation` | ViewModel、命令與工作脈絡，不含任何 WPF 型別 |
 | `src/MailDesk.DesignSystem` | 設計 tokens、樣式與共用的 WPF 元件 |
 | `src/MailDesk.Desktop` | 視窗與畫面、WebView2 承載、Windows 整合與啟動組裝 |
-| `tests/` | 測試專案 |
 | `src/web` | 閱讀頁與編輯器的網頁資產（TypeScript） |
+| `tests/` | 測試專案 |
 | `scripts/` | 品質關卡等指令稿 |
 | `tools/` | 開發與驗證用的工具程式 |
 | `docs/` | 規格、架構決策與開發文件 |
@@ -51,7 +51,7 @@ MailDesk 是以 .NET 重新設計並重寫的 Windows 桌面郵件用戶端，�
 pwsh scripts/check.ps1
 
 # 以隔離的設定檔目錄啟動應用程式
-dotnet run --project src/MailDesk.Desktop -- --profile "$env:TEMPmaildesk-dev"
+dotnet run --project src/MailDesk.Desktop -- --profile "$env:TEMP\maildesk-dev"
 ```
 
 ## 授權
