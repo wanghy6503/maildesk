@@ -7,6 +7,7 @@ namespace MailDesk.E2E.Tests.Harness;
 internal static class Wait
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
+    private static readonly object Satisfied = new();
 
     /// <summary>
     /// 反覆執行 <paramref name="probe"/> 直到取得結果、逾時，或 <paramref name="giveUp"/> 成立。
@@ -27,6 +28,10 @@ internal static class Wait
             Thread.Sleep(PollInterval);
         }
     }
+
+    /// <summary>反覆檢查 <paramref name="condition"/> 直到成立或逾時，回傳是否成立。</summary>
+    public static bool UntilTrue(Func<bool> condition, TimeSpan timeout) =>
+        Until(() => condition() ? Satisfied : null, timeout) is not null;
 
     private static T? TryProbe<T>(Func<T?> probe)
         where T : class

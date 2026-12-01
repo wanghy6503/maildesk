@@ -109,6 +109,41 @@ internal sealed class AppSession : IDisposable
     }
 
     /// <summary>
+    /// 以指定的參數啟動應用程式並等它自己結束，回傳結束代碼與標準錯誤的內容。
+    /// 用於不會開啟視窗的啟動：參數被拒絕，或同一個設定檔已有執行個體時把參數轉交後就結束。
+    /// 呼叫端自行決定設定檔目錄，而且必須是暫存位置；時限內沒有結束時，強制結束整個行程樹並丟出例外。
+    /// </summary>
+    public static (int ExitCode, string StandardError) RunToExit(IReadOnlyList<string> arguments, TimeSpan? timeout = null)
+    {
+        TimeSpan limit = timeout ?? DefaultCloseTimeout + DefaultCloseTimeout;
+        string executable = BuildOutput.ExecutablePath;
+        var startInfo = new ProcessStartInfo(executable)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(executable)!,
+            RedirectStandardError = true,
+        };
+        foreach (string argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        using Process process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException($"Process.Start returned no process for {executable}.");
+        Task<string> standardError = process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(limit))
+        {
+            KillProcessTree(process);
+            throw new TimeoutException(
+                $"MailDesk (pid {process.Id}) was expected to exit on its own but was still running after {limit.TotalSeconds:0.0}s; the process tree was killed. "
+                + $"Arguments: {string.Join(' ', arguments)}");
+        }
+
+        process.WaitForExit();
+        return (process.ExitCode, standardError.GetAwaiter().GetResult());
+    }
+
+    /// <summary>
     /// 依自動化識別碼尋找元素：搜尋本行程所有最上層視窗（主視窗、對話方塊、其他視窗）本身與其子孫。
     /// </summary>
     public AutomationElement FindElement(string automationId, TimeSpan? timeout = null)

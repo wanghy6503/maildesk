@@ -1,0 +1,26 @@
+using MailDesk.Presentation.Startup;
+using Microsoft.Extensions.Logging;
+
+namespace MailDesk.Desktop.Startup;
+
+/// <summary>啟動、結束與未處理例外的日誌訊息。訊息只含版本、路徑與代碼，不含任何郵件內容或帳號資訊。</summary>
+internal static partial class StartupLog
+{
+    [LoggerMessage(Level = LogLevel.Information, Message = "MailDesk {Version} started; profile {ProfileRoot}; theme {Theme}")]
+    public static partial void Started(ILogger logger, string version, string profileRoot, AppThemeMode theme);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "MailDesk exiting with code {ExitCode}")]
+    public static partial void Exiting(ILogger logger, int exitCode);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Another launch handed over {ArgumentCount} argument(s); bringing the main window to the front")]
+    public static partial void ActivatedByAnotherLaunch(ILogger logger, int argumentCount);
+
+    [LoggerMessage(Level = LogLevel.Critical, Message = "Unhandled exception on the user interface thread; shutting down")]
+    public static partial void UnhandledOnUserInterfaceThread(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Critical, Message = "Unhandled exception on a background thread; the process is terminating")]
+    public static partial void UnhandledOnBackgroundThread(ILogger logger, Exception? exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A background task failed and its failure was never observed")]
+    public static partial void UnobservedTaskFailure(ILogger logger, Exception exception);
+}
