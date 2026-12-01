@@ -1,6 +1,6 @@
 # ADR-0006：郵件協定、Provider 模型與同步引擎
 
-- 狀態：已採納（2026-12-01，使用者授權 Phase 1 時確認；函式庫行為於 Phase 1 與 Phase 4 驗證）
+- 狀態：已採納（2026-12-01，使用者授權 Phase 1 時確認；2026-12-01 依 Phase 1 對 MailKit 5 的實測補充決策第 1、2、8、11、18、21、23 點；真實供應者的行為於 Phase 4 與 Phase 8 驗證）
 - 日期：2026-12-01
 
 ## 背景
@@ -13,8 +13,8 @@ Legacy 的同步引擎以 IMAP／SMTP 為主（Gmail 與 Microsoft 帳號也走 
 
 ### 協定與函式庫
 
-1. 收信使用 IMAP，寄信使用 SMTP submission，協定與 MIME 由 **MailKit／MimeKit 5** 處理；同步策略、操作日誌、衝突處理與狀態機由本專案負責。
-2. Gmail 與 Microsoft 帳號同樣走 IMAP／SMTP 搭配 OAuth 2.0。**Microsoft Graph 郵件配接器列為條件式擴充**：只有在實際要使用的 Microsoft 帳號不允許 IMAP／SMTP 時才納入，屆時另立 ADR。
+1. 收信使用 IMAP，寄信使用 SMTP submission，協定與 MIME 由 **MailKit／MimeKit 5** 處理；同步策略、操作日誌、衝突處理與狀態機由本專案負責。程式啟動時、建立任何用戶端之前，先登錄 `CodePagesEncodingProvider`（否則 Big5、GB18030 被當成 Latin-1 解碼）並放寬 `ParserOptions.Default.MaxHeaderLength`（預設 16 KB，超過時整段標頭靜默消失，長討論串的 `References` 會因此讓歸併失效）。
+2. Gmail 與 Microsoft 帳號同樣走 IMAP／SMTP 搭配 OAuth 2.0，驗證機制使用 XOAUTH2（MailKit 的 OAUTHBEARER 送出 `port=-1`）。**Microsoft Graph 郵件配接器列為條件式擴充**：只有在實際要使用的 Microsoft 帳號不允許 IMAP／SMTP 時才納入，屆時另立 ADR。
 3. POP3、Exchange 私有協定、JMAP 不在範圍內。
 
 ### Provider 模型
@@ -26,13 +26,13 @@ Legacy 的同步引擎以 IMAP／SMTP 為主（Gmail 與 Microsoft 帳號也走 
 
 ### 連線與執行
 
-8. 每個帳號一個序列化的同步執行者，以有界佇列接收命令；介面不直接使用 IMAP 連線。連線配置為一條命令連線加一條收件匣 IDLE 連線，搜尋與按需下載可再開一條。
+8. 每個帳號一個序列化的同步執行者，以有界佇列接收命令；介面不直接使用 IMAP 連線。連線配置為一條命令連線加一條收件匣 IDLE 連線，搜尋與按需下載可再開一條。IDLE 期間連線悄悄失效時 MailKit 察覺不到（`Timeout` 不適用），因此 IDLE 以 `IdleAsync` 搭配兩個期限實作：先到期的正常送出 `DONE` 以重新整理，稍晚到期的中斷連線並重新連線。不使用 `ImapIdleSession`，它在失效連線上被取消後不一定會結束。
 9. 帳號狀態是明確的狀態機（連線中、同步中、閒置、離線、需要重新授權、錯誤暫停）。錯誤以結構化分類回報（驗證、網路、政策、伺服器、協定、資料），以指數退避加抖動重試；驗證失敗有限次重試後停止並要求重新授權。任何錯誤都不結束程序。
 10. 睡眠喚醒與網路切換後重設退避並重新連線。
 
 ### 同步演算法
 
-11. 同步節奏沿用 Legacy 驗證過的起始值（新信即時、淺掃、深掃、缺漏掃描、初次回掃分塊），並可調整。有 QRESYNC 時走增量與 VANISHED；只有 CONDSTORE 時另做刪除核對；兩者皆無時用 UID 範圍比對。
+11. 同步節奏沿用 Legacy 驗證過的起始值（新信即時、淺掃、深掃、缺漏掃描、初次回掃分塊），並可調整。有 QRESYNC 時走增量與 VANISHED；只有 CONDSTORE 時另做刪除核對；兩者皆無時用 UID 範圍比對。開啟資料夾回報的 `HighestModSeq` 為 0 時視為沒有基準，該次開啟改走完整比對（Dovecot 對只被 APPEND 過的信箱不回傳 HIGHESTMODSEQ，MailKit 隨後拒絕 `CHANGEDSINCE`）。
 12. UIDVALIDITY 改變時，舊 epoch 的副本與待辦操作全部失效並重新對應；伺服器只回部分結果時，不把未回的 UID 視為已刪除。
 13. 內文採**按部分下載**：先取結構，只預抓近期郵件的文字部分與必要的內嵌資源；附件與完整原始內容按需下載。抓取失敗會以退避重試，不留下永久失效的佔位。
 14. 同步的旗標包含已讀、星號、草稿、已回覆、已轉寄與 Gmail 標籤。
@@ -42,15 +42,15 @@ Legacy 的同步引擎以 IMAP／SMTP 為主（Gmail 與 Microsoft 帳號也走 
 
 16. 使用者操作先以**明確意圖**寫入本機日誌並立即反映在介面，再由同步執行者送往伺服器。意圖帶有前置條件（目標副本與其 epoch）、相依關係、嘗試次數與結果。
 17. 已有待辦意圖的副本，在意圖完成前不被掃描結果覆寫；新出現的副本仍照常記錄。
-18. 搬移優先使用 MOVE；否則依序執行複製、標記刪除、只清除指定 UID。**不得以一般 EXPUNGE 作為退回方案。**回覆遺失時先核對再決定是否重做。只有使用者明確執行「清空資料夾」時才清除整個資料夾。
+18. 搬移優先使用 MOVE；否則依序執行複製、標記刪除、只清除指定 UID（需要 UIDPLUS；沒有時標記刪除後即停止）。**不得以一般 EXPUNGE 作為退回方案。**MailKit 的 `MoveToAsync` 在沒有 MOVE、`ExpungeAsync(uids)` 在沒有 UIDPLUS 時都會自行退回一般 EXPUNGE（實測可永久清除其他用戶端剛標記刪除的郵件），所以這兩個 API 只在對應能力存在時呼叫，退回路徑由本專案自行組成。回覆遺失時先核對再決定是否重做；IMAP 的「命令送出前斷線」與「命令已生效但回覆遺失」擲出相同的例外，一律視為結果不明。只有使用者明確執行「清空資料夾」時才清除整個資料夾。
 19. 復原以反向意圖實作；搬移的復原依實際移動的副本清單把每一份送回原資料夾。永久刪除與結果不明的操作不提供復原。
 
 ### 草稿與寄送
 
 20. 草稿以本機為主並保存修訂；在背景同步到伺服器的草稿資料夾，偵測到其他用戶端修改時保留衝突副本。
-21. 寄送前凍結 MIME、信封收件者、寄件身分與設定版本，之後的提交只使用這份快照。
+21. 寄送前凍結 MIME、信封收件者、寄件身分與設定版本，之後的提交只使用這份快照。凍結的 MIME 必須是規範形式（CRLF、以換行結尾、所有部分為 quoted-printable 或 base64、每行不超過 998 位元組、沒有 Bcc 標頭）；否則 MailKit 會依伺服器能力改寫內容，送出與附加的位元組就和快照不同。
 22. **提交狀態與寄件副本狀態分開管理。**提交進行中當機，重啟後進入「結果待確認」，不自動重送。寄件副本依供應者政策決定：Gmail 不額外保存；其他先查詢伺服器是否已自動保存，沒有才附加，並在短時間內清除伺服器晚到的重複副本。副本的任何修復都不得觸發再次提交。
-23. 回覆的 References 使用完整鏈（父信的 References 加上父信的 Message-ID）；Message-ID 使用寄件者網域。
+23. 回覆的 References 使用完整鏈（父信的 References 加上父信的 Message-ID）；Message-ID 使用寄件者網域。MailKit 與 MimeKit 的預設值會在 EHLO 與自動產生的 Message-ID 中送出本機電腦名稱，因此一律設定 `SmtpClient.LocalDomain` 並自行產生 Message-ID。
 24. 帳號驗證只做登入檢查，不寄送測試信。
 
 ### 排程
@@ -79,5 +79,23 @@ Legacy 的同步引擎以 IMAP／SMTP 為主（Gmail 與 Microsoft 帳號也走 
 
 ## 驗證方式
 
-- Phase 1：對本機測試伺服器驗證 MailKit 5 的 QRESYNC、IDLE、MOVE、按部分下載與取消行為。
+- Phase 1（已完成）：對本機測試伺服器驗證 MailKit 5 的 QRESYNC、IDLE、MOVE、按部分下載與取消行為。結果見下方。
 - Phase 4、6、8：重寫建議書列出的郵件高風險情境逐項以整合測試驗證，並在驗證文件中對應到測試名稱。
+
+## 驗證結果（2026-12-01）
+
+完整的規則、寫法與限制見 [MailKit 5 使用指南](../notes/mailkit5-usage.md)。測試對 Dovecot 2.4.5 容器、故障注入代理、行程內 SMTP 伺服器與 IMAP 重播伺服器執行，由 `tests/MailDesk.Integration.Tests/MailKit` 的 170 個測試重現；版本為 MailKit 5.0.0 與 MimeKit.Core 5.0.0。
+
+| 項目 | 結果 |
+|------|------|
+| capability 與 ENABLE | 登入後能力集合被取代；`ENABLE` 必須在開啟資料夾之前，伺服器沒宣告時不送命令並擲出例外；停用能力只改變 MailKit 的行為 |
+| QRESYNC、CONDSTORE、兩者皆無 | 三條同步路徑都可正確取得新信、旗標變更與刪除；`HighestModSeq` 為 0 的特例見決策第 11 點 |
+| 按部分下載 | 先取結構再依部分下載，可只取文字部分與內嵌資源；Big5、GB18030 與超長標頭的處理見決策第 1 點 |
+| IDLE | 可收到新信、旗標變更與刪除；失效連線只能靠呼叫端的期限察覺，見決策第 8 點 |
+| MOVE、COPY、只清除指定 UID | 有能力時行為正確並回傳新 UID；沒有 MOVE 或 UIDPLUS 時 MailKit 會送出一般 EXPUNGE，見決策第 18 點 |
+| APPEND | 回傳新 UID；回覆遺失時以 Message-ID 搜尋並以 ENVELOPE 核對（`HEADER` 搜尋是子字串比對） |
+| 取消與失敗 | 命令進行中取消一定中斷連線；斷線、逾時、NO、BAD、BYE 的例外型別與連線是否可用都有對照表 |
+| SMTP | 寄送回傳結果物件；任一收件者被拒就在 DATA 之前中止；內容傳送後斷線屬於結果不明，不自動重送 |
+| 凍結的 MIME | 只有規範形式會原樣送出與附加，見決策第 21 點 |
+
+尚未驗證：TLS 與憑證驗證、真實 OAuth 權杖與供應者實際接受的格式、真實供應者的特例（Gmail 標籤、Microsoft 365、iCloud 等）、IDLE 的長時間行為與 NAT 切斷、SMTP 的 SIZE、CHUNKING、SMTPUTF8 與 DSN。這些在 Phase 4 與 Phase 8 以真實帳號驗證。
