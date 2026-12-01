@@ -260,6 +260,23 @@
 - 模擬按鍵輸入文字會被使用者啟用中的中文輸入法攔截；要輸入文字時以字元（Unicode 輸入事件）送出。
 - 顏色比對不能比確切數值（色彩管理），比色相即可；黑與白不受影響。
 
+## Phase 2 的發現（2026-12-01）
+
+### WPF-UI 4.3.0 的主題資源（以 pwsh 載入組件、`Application.LoadComponent` 讀出字典實測）
+
+- 每個主題字典（`Resources/Theme/Light`、`Dark`）有 443 個鍵：88 個 `Color` 加對應的 `…Brush`，命名沿用 WinUI 2（`TextFillColorPrimary`、`ControlFillColorDefault`、`SolidBackgroundFillColorBase`、`LayerFillColorAlt`、`SystemFillColorCritical` …），另有逐控制項的筆刷（`ButtonBackground`、`ListViewItemBackgroundPointerOver`、`NavigationViewItemBackgroundSelected`、`InfoBar…`、`ContentDialog…`、`SnackBar…`、`ToolTip…`）。
+- 中性色大多是帶透明度的黑或白（例如淺色主文字 `#E4000000`、控制項底色 `#B3FFFFFF`），會隨底下的表面色變化，所以自訂表面色不會讓基礎控制項走色；但文字對比也因此取決於底色，無法只看色碼計算。
+- 高對比字典（`HCBlack`、`HCWhite`、`HC1`、`HC2`）有 459 個鍵：多數調色盤色被填成 `#FFFF0000`（刻意標示不該使用），另外提供 `SystemColorWindowColor`、`WindowTextColor`、`HighlightColor`、`HighlightTextColor`、`ButtonFaceColor`、`ButtonTextColor`、`GrayTextColor`、`HotlightColor` 八組系統色。
+- `Resources/Accent`：`SystemAccentColor`（預設 `#0078D4`）與 `Primary`／`Secondary`／`Tertiary`，以及 `AccentFillColor*Brush`、`AccentTextFillColor*Brush`。
+- `Resources/Variables`：`ControlCornerRadius` 4、`PopupCornerRadius` 8、`ControlContentThemeFontSize` 14、`ListViewItemMinHeight` 32、`TextControlThemePadding` `10,8,10,7`。
+- `Resources/Fonts`：`ContentControlThemeFontFamily` 是 `Segoe Ui`；圖示字型內附 Fluent System Icons 的 Regular 與 Filled 兩套（不依賴系統安裝的字型），另有 `Segoe Fluent Icons`。
+- `Resources/Typography`：`Caption`、`Body`、`BodyStrong`、`Subtitle`、`Title`、`TitleLarge`、`Display` 七個 `TextBlock` 樣式。
+- PowerShell 對 `IDictionary` 的成員存取會被當成索引（`$rd.Source = …` 是新增一筆名為 `Source` 的項目），讀 WPF 字典要用 `Application.LoadComponent` 與列舉器。
+
+### 架構守門對設計系統的限制
+
+- `MailDesk.DesignSystem` 不得參考任何產品專案，套件不限；`MailDesk.Presentation` 不得出現任何 WPF、WPF-UI、WebView2 的組件或套件。命令、選取、主題設定這類模型要放在 Presentation，WPF 的套用放在 DesignSystem 或 Desktop。
+
 ## Technical Decisions
 
 （規劃完成時彙整；正式決策以 `docs/adr/` 為準。）

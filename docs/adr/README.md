@@ -27,6 +27,7 @@
 | [0010](0010-testing-and-verification-strategy.md) | 測試與驗證策略 | 已採納 |
 | [0011](0011-licensing-and-third-party-assets.md) | 授權與第三方素材 | 已採納 |
 | [0012](0012-web-content-hosting-and-overlays.md) | 網頁內容的承載方式與覆蓋層策略 | 已採納 |
+| [0013](0013-workspace-interaction-model.md) | 工作區互動模型：選取、開啟、焦點區域與命令作用域 | 已採納 |
 
 ## 撰寫格式
 

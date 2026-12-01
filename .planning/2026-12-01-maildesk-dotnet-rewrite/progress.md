@@ -8,6 +8,7 @@
 |------|------|------|------|------|
 | 規劃（Phase 開始前） | 2026-12-01 08:57 | 2026-12-01 09:51 | 54 分鐘 | 完成 |
 | Phase 1 基礎建設與技術風險驗證 | 2026-12-01 09:58 | 2026-12-01 15:31 | 5 小時 33 分鐘（含約 2 小時 34 分鐘閒置） | 完成 |
+| Phase 2 設計系統與應用程式外殼 | 2026-12-01 16:25 | — | — | 進行中 |
 
 ## Session: 2026-12-01
 
@@ -173,6 +174,37 @@
 | 11:44 | 整合 P01-09 時方案檔被自動合併出兩個同名的方案資料夾，還原失敗；四個套件鎖定檔衝突 | 1 | 手動合併方案資料夾；鎖定檔取本地版本後以 `dotnet restore --force-evaluate` 重新產生 |
 | 11:49 | 以指令稿修改 README 時反斜線被跳脫吃掉，範例路徑少了分隔字元 | 1 | 以編輯工具直接修正 |
 | 12:10 | `check.ps1 -Check Web` 在一般環境失敗：npm 以 `cmd.exe` 執行指令稿，`PATH` 過長時找不到 `node_modules` 內的工具。Subagent 是在縮短的 `PATH` 下通過的 | 1 | `src/web/.npmrc` 指定以 PowerShell 執行指令稿；在未縮短 `PATH` 的環境重跑通過 |
+
+## Phase 2：設計系統與應用程式外殼
+
+### Current Status
+- **Phase:** 2（進行中）
+- **Started:** 2026-12-01 16:25
+
+### Actions Taken
+- 16:22 新的工作階段：以 planning-with-files 恢復狀態（計畫、進度、發現、Phase 1 Handoff 全文）；工作目錄乾淨，`feat/maildesk-rewrite` 在 `22e61bc`，沒有殘留的 worktree。
+- 16:25 使用者指示「繼續後續開發」，視為 Phase 2 的授權。Phase 2 設為 `in_progress`、重新 attest（SHA-256 `1bd96a06…`）、寫入 ledger（tick 8）。
+- 16:27–16:50 P02-01 的準備：重讀 ADR-0003、0004、0012、UI/UX 建議書第 4 ～ 10 章、Legacy 工作區分析的選取模型、命令表與結論；以 pwsh 載入 WPF-UI 4.3.0 的組件，讀出各主題字典的資源鍵與色值（結論在 `findings.md`）。
+- 16:50–17:35 P02-01：撰寫 `tokens.json`（44 個色彩 token、字階、間距、密度、版面尺寸與 290 組對比配對），以指令稿計算對比並調整 3 個未達標的色值；撰寫 ADR-0013、設計系統文件、規格第 2 章；加入在地化的共用入口 `StringTable`。
+- 17:35 重新編排 Phase 2 的 Wave 並新增 P02-13（原因見 `task_plan.md` 的 Decisions Made）。
+
+### Files Created/Modified
+- P02-01：`docs/design/DESIGN_SYSTEM.md`、`docs/adr/0013-workspace-interaction-model.md`、`docs/SPEC.md`（第 2 章與啟動參數 `--sample-data`、`--theme highcontrast`）、`docs/adr/README.md`、`docs/adr/0012-web-content-hosting-and-overlays.md`（決策第 5 點註明元件屬於設計系統）、`src/MailDesk.DesignSystem/Tokens/tokens.json`、`src/MailDesk.Presentation/Localization/StringTable.cs`。
+
+### Test Results
+| Test | Expected | Actual | Status |
+|------|----------|--------|--------|
+| P02-01：以指令稿依 W3C 公式計算 `tokens.json` 的 `contrast.pairs`（帶透明度的圖層先合成） | 淺色與深色主題的每一組都達到門檻（文字 4.5、非文字 3） | 第一次 290 組中 6 組未達標（輔助文字在按下圖層與選取滑過上、控制項外框在滑過圖層上）；調整 `Text.Tertiary`、`Border.Control` 後 290 組全部達標，最低值為淺色 `Text.Tertiary` 4.81、`Border.Control` 3.28 | 通過 |
+| P02-01：互動模型對照 J01 ～ J08 | 沒有矛盾 | 八個旅程逐一對照，結果在 ADR-0013；與參考文件不同的四點（討論串為單位、自動標已讀、Enter 的意義、Ctrl+R）列為明確的決定 | 通過 |
+| P02-01：`pwsh scripts/check.ps1 -Check Build,Format` | 結束碼 0 | Build passed（零警告）、Format passed | 通過 |
+| P02-01：文件相對連結檢查（`docs`、`README.md`、`CHANGELOG.md`、`handoffs`） | 全部有效、沒有絕對路徑 | 29 個檔案、113 個連結、0 個問題 | 通過 |
+| `check-complete.ps1 -Validate` | 計畫格式有效 | `Plan format valid (19 phases).` | 通過 |
+
+### Errors
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
+| 16:40 | 以 pwsh 讀取 WPF-UI 的資源字典兩次失敗：`$rd.Source = …` 被當成新增字典項目；泛型的 `Enumerable.ToArray` 找不到多載 | 3 | 改用 `Application.LoadComponent` 載入並以字典的列舉器逐筆讀出 |
+| 16:44 | 檢視匯出結果時分組用的規則運算式寫錯，一次輸出了三百多行 | 1 | 之後先把結果寫到暫存檔，只輸出篩選後的部分 |
 
 ## 5-Question Reboot Check
 
