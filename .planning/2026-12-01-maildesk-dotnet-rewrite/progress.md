@@ -92,6 +92,10 @@
 - 11:17–11:42 P01-11：機密遮罩、檔案日誌、單一執行個體、進入點與主機、未處理例外、主題化主視窗；端對端測試 14 個；提交（`310b41b`）。
 - 11:44 P01-09 完成並整合（`1fd14e2`）：SQLite 與中文全文搜尋驗證。量測結果推翻「trigram 加短詞補查」，改採兩個索引分流；另把連線設定、交易批次與檢查點策略寫進 ADR-0005（`9c4d9a2`）。
 - 11:45–11:50 P01-12：撰寫 `docs/SPEC.md`（第 1 章定稿）、`docs/ARCHITECTURE.md`、`docs/TESTING.md`、`docs/GLOSSARY.md`，更新 `THIRD_PARTY_NOTICES.md`、README、CHANGELOG；提交（`261df37`）。
+- 11:52 自封式發行的煙霧測試；移除五個已整合的 worktree 與分支。
+- 11:55–12:00 等待 Subagent 期間：在整合後的分支確認 `Integration` 範圍、Release 組態的建置與單元測試、主視窗截圖審查、協定代理的程式碼抽查、撰寫 Handoff 草稿。
+- 12:08 P01-10 完成並整合（`62010b0`）：網頁資產建置流程、閱讀沙箱與編輯器驗證，155 個 WebView2 測試。在一般環境重跑時發現 npm 指令稿因 `PATH` 過長而失敗，以 `src/web/.npmrc` 修正後通過。
+- 12:15 依 P01-10 的發現修訂 ADR-0007 並改為已採納（`12fbd3b`）：閱讀區沒有對外網路；郵件框架的程序配置留待 Phase 5 定案並寫入 P05-01、P05-04。
 
 ### Files Created/Modified
 - P01-03：`scripts/check.ps1`、`docs/DEVELOPMENT.md` 的「品質關卡」一節。
@@ -134,6 +138,12 @@
 | P01-13：`dotnet publish src/MailDesk.Desktop -c Release --self-contained true -o artifacts/publish/maildesk` | 發行成功，鎖定檔不變 | 311 個檔案、181 MB；`git status` 沒有變更 | 通過 |
 | P01-13：執行自封式發行物 | 顯示主視窗，執行階段來自發行目錄 | 1,001 ms 取得標題為 MailDesk 的視窗；`coreclr.dll` 由發行目錄載入；同設定檔第二次啟動結束碼 0；關閉後結束碼 0 | 通過 |
 | P01-12：文件內的相對連結檢查（35 個 Markdown 檔、79 個連結） | 全部有效、沒有絕對路徑 | 77 個有效；2 個指向 P01-08 與 P01-10 尚未整合的筆記，整合後重新檢查 | 待重新檢查 |
+| P01-05 整合後：`pwsh scripts/check.ps1 -Check Build,Integration` | 結束碼 0 | 56 個整合測試通過，8.2 秒 | 通過 |
+| `pwsh scripts/check.ps1 -Check Build,Test -Configuration Release` | 結束碼 0 | 建置零警告；Architecture 16、Infrastructure 85、Presentation 17 全數通過 | 通過 |
+| 主視窗截圖審查（淺色、深色） | 標題列、視窗按鈕、背景正確，沒有截字 | 兩張截圖都符合 | 通過 |
+| P01-10：`dotnet test --project tests/MailDesk.WebView.Tests`（Subagent 回報，連跑三次） | 全部通過且穩定 | 155/155，三次各約 1 分 53 秒；沒有殘留的瀏覽器程序與暫存資料夾 | 通過 |
+| P01-10 整合後：`pwsh scripts/check.ps1 -Check Build,Web`（一般環境，未縮短 `PATH`） | 結束碼 0 | 第一次失敗：`'tsc' is not recognized`（`PATH` 7,675 個字元，超過 `cmd.exe` 的上限）；加入 `src/web/.npmrc` 後通過：43 個網頁單元測試、兩個建置、155 個 WebView2 測試，共 2 分 21 秒 | 修正後通過 |
+| P01-12：連結檢查（P01-10 整合後，37 個 Markdown 檔、95 個連結） | 全部有效 | 94 個有效；1 個指向 P01-08 尚未整合的筆記 | 待重新檢查 |
 
 ### Errors
 | Timestamp | Error | Attempt | Resolution |
@@ -151,6 +161,7 @@
 | 11:20 | 寫入失敗後仍執行相依的建置（第二次發生同類錯誤） | 2 | 相依的步驟不再放在同一批工具呼叫 |
 | 11:44 | 整合 P01-09 時方案檔被自動合併出兩個同名的方案資料夾，還原失敗；四個套件鎖定檔衝突 | 1 | 手動合併方案資料夾；鎖定檔取本地版本後以 `dotnet restore --force-evaluate` 重新產生 |
 | 11:49 | 以指令稿修改 README 時反斜線被跳脫吃掉，範例路徑少了分隔字元 | 1 | 以編輯工具直接修正 |
+| 12:10 | `check.ps1 -Check Web` 在一般環境失敗：npm 以 `cmd.exe` 執行指令稿，`PATH` 過長時找不到 `node_modules` 內的工具。Subagent 是在縮短的 `PATH` 下通過的 | 1 | `src/web/.npmrc` 指定以 PowerShell 執行指令稿；在未縮短 `PATH` 的環境重跑通過 |
 
 ## 5-Question Reboot Check
 
