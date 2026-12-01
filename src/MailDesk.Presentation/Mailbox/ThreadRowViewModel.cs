@@ -1,0 +1,157 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using MailDesk.Core.Mailbox;
+
+namespace MailDesk.Presentation.Mailbox;
+
+/// <summary>產生郵件列文字時需要的環境：現在的時間、時區、帳號與是否顯示帳號標記。</summary>
+internal sealed record ThreadRowContext(
+    DateTimeOffset Now,
+    TimeZoneInfo Zone,
+    DayOfWeek FirstDayOfWeek,
+    Account? Account,
+    bool ShowsAccount);
+
+/// <summary>
+/// 郵件列的投影：一個討論串在清單上要顯示的所有資訊。列的外觀完全由這些屬性決定，
+/// 清單控制項回收容器時不需要保存任何狀態。
+/// </summary>
+public sealed class ThreadRowViewModel : ObservableObject
+{
+    private bool _isSelected;
+    private bool _isLead;
+
+    internal ThreadRowViewModel(ThreadSummary summary, ThreadRowContext context)
+    {
+        Id = summary.Id;
+        Update(summary, context);
+    }
+
+    public ThreadId Id { get; }
+
+    public ThreadSummary Summary { get; private set; } = null!;
+
+    /// <summary>寄件者摘要。</summary>
+    public string Participants { get; private set; } = string.Empty;
+
+    /// <summary>主旨；沒有主旨時是「（沒有主旨）」，並以 <see cref="HasSubject"/> 區分樣式。</summary>
+    public string Subject { get; private set; } = string.Empty;
+
+    public bool HasSubject => Summary.Subject.Length > 0;
+
+    /// <summary>摘要；內文尚未下載時為 <see langword="null"/>，畫面不顯示摘要也不以其他文字代替。</summary>
+    public string? Snippet => Summary.Snippet;
+
+    public string TimeText { get; private set; } = string.Empty;
+
+    /// <summary>完整的日期與時間，供工具提示使用。</summary>
+    public string FullTimeText { get; private set; } = string.Empty;
+
+    public int MessageCount => Summary.MessageCount;
+
+    public bool ShowsMessageCount => Summary.MessageCount > 1;
+
+    public bool IsUnread => Summary.IsUnread;
+
+    public bool IsStarred => Summary.IsStarred;
+
+    public bool HasAttachments => Summary.HasAttachments;
+
+    public bool HasDraft => Summary.HasDraft;
+
+    public bool IsPendingSync => Summary.IsPendingSync;
+
+    public bool NeedsAttention => Summary.NeedsAttention;
+
+    public string? AccountName { get; private set; }
+
+    /// <summary>帳號的識別色索引，1 到 8；找不到帳號時為 0。</summary>
+    public int AccountColor { get; private set; }
+
+    /// <summary>檢視包含多個帳號時顯示帳號標記。</summary>
+    public bool ShowsAccount { get; private set; }
+
+    public DateGroup DateGroup { get; private set; }
+
+    public string DateGroupTitle => DateGroup.Title;
+
+    /// <summary>輔助技術讀出的完整名稱，只包含成立的項目。</summary>
+    public string AutomationName { get; private set; } = string.Empty;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        internal set => SetProperty(ref _isSelected, value);
+    }
+
+    public bool IsLead
+    {
+        get => _isLead;
+        internal set => SetProperty(ref _isLead, value);
+    }
+
+    internal void Update(ThreadSummary summary, ThreadRowContext context)
+    {
+        Summary = summary;
+        Participants = ThreadRowText.Participants(summary);
+        Subject = summary.Subject.Length > 0 ? summary.Subject : MailboxStrings.Table["NoSubject"];
+        TimeText = ThreadRowText.Time(summary.LastActivity, context.Now, context.Zone);
+        FullTimeText = ThreadRowText.FullTime(summary.LastActivity, context.Zone);
+        AccountName = context.Account?.Name;
+        AccountColor = context.Account?.IdentityColor ?? 0;
+        ShowsAccount = context.ShowsAccount && context.Account is not null;
+        DateGroup = DateGroup.For(summary.LastActivity, context.Now, context.Zone, context.FirstDayOfWeek);
+        AutomationName = BuildAutomationName();
+
+        // 整列一起換內容：以空白的屬性名稱通知所有欄位，不逐一通知
+        OnPropertyChanged(string.Empty);
+    }
+
+    private string BuildAutomationName()
+    {
+        var parts = new List<string>();
+        if (IsUnread)
+        {
+            parts.Add(MailboxStrings.Table["AutomationUnread"]);
+        }
+
+        parts.Add(Participants);
+        parts.Add(Subject);
+        parts.Add(FullTimeText);
+        if (ShowsMessageCount)
+        {
+            parts.Add(MailboxStrings.Table.Format("AutomationMessageCount", MessageCount));
+        }
+
+        if (HasDraft)
+        {
+            parts.Add(MailboxStrings.Table["AutomationDraft"]);
+        }
+
+        if (HasAttachments)
+        {
+            parts.Add(MailboxStrings.Table["AutomationAttachments"]);
+        }
+
+        if (IsStarred)
+        {
+            parts.Add(MailboxStrings.Table["AutomationStarred"]);
+        }
+
+        if (IsPendingSync)
+        {
+            parts.Add(MailboxStrings.Table["AutomationPendingSync"]);
+        }
+
+        if (NeedsAttention)
+        {
+            parts.Add(MailboxStrings.Table["AutomationNeedsAttention"]);
+        }
+
+        if (ShowsAccount && AccountName is not null)
+        {
+            parts.Add(AccountName);
+        }
+
+        return string.Join(MailboxStrings.Table["AutomationSeparator"], parts);
+    }
+}

@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MailDesk.Architecture.Tests/MailDesk.Architecture.Tests.csproj" />
+    <Project Path="tests/MailDesk.Core.Tests/MailDesk.Core.Tests.csproj" />
     <Project Path="tests/MailDesk.DesignSystem.Tests/MailDesk.DesignSystem.Tests.csproj" />
     <Project Path="tests/MailDesk.E2E.Tests/MailDesk.E2E.Tests.csproj" />
     <Project Path="tests/MailDesk.Infrastructure.Tests/MailDesk.Infrastructure.Tests.csproj" />

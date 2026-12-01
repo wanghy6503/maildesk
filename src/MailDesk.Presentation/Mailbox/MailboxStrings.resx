@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NavUnifiedInbox" xml:space="preserve">
+    <value>統一收件匣</value>
+  </data>
+  <data name="NavStarred" xml:space="preserve">
+    <value>星號</value>
+  </data>
+  <data name="NavDrafts" xml:space="preserve">
+    <value>草稿</value>
+  </data>
+  <data name="NavSent" xml:space="preserve">
+    <value>寄件備份</value>
+  </data>
+  <data name="NavAllMail" xml:space="preserve">
+    <value>所有郵件</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>（沒有主旨）</value>
+  </data>
+  <data name="NoRecipients" xml:space="preserve">
+    <value>（沒有收件者）</value>
+  </data>
+  <data name="ParticipantsTwo" xml:space="preserve">
+    <value>{0}、{1}</value>
+    <comment>兩位參與者的名稱。</comment>
+  </data>
+  <data name="ParticipantsMany" xml:space="preserve">
+    <value>{0}、{1} 與另外 {2} 人</value>
+    <comment>前兩位參與者的名稱；{2} 是其餘的人數。</comment>
+  </data>
+  <data name="ParticipantsRecipients" xml:space="preserve">
+    <value>收件者：{0}</value>
+    <comment>討論串只有自己寄出的郵件時，改為顯示收件者。</comment>
+  </data>
+  <data name="DateGroupToday" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="DateGroupYesterday" xml:space="preserve">
+    <value>昨天</value>
+  </data>
+  <data name="DateGroupThisWeek" xml:space="preserve">
+    <value>本週</value>
+  </data>
+  <data name="DateGroupLastWeek" xml:space="preserve">
+    <value>上週</value>
+  </data>
+  <data name="DateGroupThisMonth" xml:space="preserve">
+    <value>本月</value>
+  </data>
+  <data name="AutomationSeparator" xml:space="preserve">
+    <value>，</value>
+    <comment>輔助技術朗讀郵件列時，各項資訊之間的分隔。</comment>
+  </data>
+  <data name="AutomationUnread" xml:space="preserve">
+    <value>未讀</value>
+  </data>
+  <data name="AutomationMessageCount" xml:space="preserve">
+    <value>{0} 封郵件</value>
+  </data>
+  <data name="AutomationDraft" xml:space="preserve">
+    <value>含草稿</value>
+  </data>
+  <data name="AutomationAttachments" xml:space="preserve">
+    <value>有附件</value>
+  </data>
+  <data name="AutomationStarred" xml:space="preserve">
+    <value>已加星號</value>
+  </data>
+  <data name="AutomationPendingSync" xml:space="preserve">
+    <value>待同步</value>
+  </data>
+  <data name="AutomationNeedsAttention" xml:space="preserve">
+    <value>需要處理</value>
+  </data>
+  <data name="EmptyNoAccountsTitle" xml:space="preserve">
+    <value>尚未新增帳號</value>
+  </data>
+  <data name="EmptyNoAccountsDescription" xml:space="preserve">
+    <value>新增帳號之後，郵件會顯示在這裡。</value>
+  </data>
+  <data name="EmptyNoThreadsTitle" xml:space="preserve">
+    <value>這裡沒有郵件</value>
+  </data>
+  <data name="EmptyNoThreadsDescription" xml:space="preserve">
+    <value>新的郵件會出現在這裡。</value>
+  </data>
+  <data name="EmptyNoSearchResultsTitle" xml:space="preserve">
+    <value>找不到符合「{0}」的郵件</value>
+    <comment>{0} 是搜尋文字。</comment>
+  </data>
+  <data name="EmptyNoSearchResultsDescription" xml:space="preserve">
+    <value>請改用其他關鍵字，或縮短搜尋文字。</value>
+  </data>
+  <data name="EmptyNoFilterResultsTitle" xml:space="preserve">
+    <value>沒有符合篩選條件的郵件</value>
+  </data>
+  <data name="EmptyNoFilterResultsDescription" xml:space="preserve">
+    <value>改選「全部」可以看到這個檢視的所有郵件。</value>
+  </data>
+</root>

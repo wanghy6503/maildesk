@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NavUnifiedInbox" xml:space="preserve">
+    <value>Unified Inbox</value>
+  </data>
+  <data name="NavStarred" xml:space="preserve">
+    <value>Starred</value>
+  </data>
+  <data name="NavDrafts" xml:space="preserve">
+    <value>Drafts</value>
+  </data>
+  <data name="NavSent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="NavAllMail" xml:space="preserve">
+    <value>All Mail</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>(No subject)</value>
+  </data>
+  <data name="NoRecipients" xml:space="preserve">
+    <value>(No recipients)</value>
+  </data>
+  <data name="ParticipantsTwo" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="ParticipantsMany" xml:space="preserve">
+    <value>{0}, {1} and {2} more</value>
+  </data>
+  <data name="ParticipantsRecipients" xml:space="preserve">
+    <value>To: {0}</value>
+  </data>
+  <data name="DateGroupToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="DateGroupYesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="DateGroupThisWeek" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="DateGroupLastWeek" xml:space="preserve">
+    <value>Last week</value>
+  </data>
+  <data name="DateGroupThisMonth" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="AutomationSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="AutomationUnread" xml:space="preserve">
+    <value>Unread</value>
+  </data>
+  <data name="AutomationMessageCount" xml:space="preserve">
+    <value>{0} messages</value>
+  </data>
+  <data name="AutomationDraft" xml:space="preserve">
+    <value>Has a draft</value>
+  </data>
+  <data name="AutomationAttachments" xml:space="preserve">
+    <value>Has attachments</value>
+  </data>
+  <data name="AutomationStarred" xml:space="preserve">
+    <value>Starred</value>
+  </data>
+  <data name="AutomationPendingSync" xml:space="preserve">
+    <value>Waiting to sync</value>
+  </data>
+  <data name="AutomationNeedsAttention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="EmptyNoAccountsTitle" xml:space="preserve">
+    <value>No accounts yet</value>
+  </data>
+  <data name="EmptyNoAccountsDescription" xml:space="preserve">
+    <value>Add an account and your mail will appear here.</value>
+  </data>
+  <data name="EmptyNoThreadsTitle" xml:space="preserve">
+    <value>Nothing here</value>
+  </data>
+  <data name="EmptyNoThreadsDescription" xml:space="preserve">
+    <value>New mail will show up here.</value>
+  </data>
+  <data name="EmptyNoSearchResultsTitle" xml:space="preserve">
+    <value>No mail matches "{0}"</value>
+  </data>
+  <data name="EmptyNoSearchResultsDescription" xml:space="preserve">
+    <value>Try different keywords or a shorter search.</value>
+  </data>
+  <data name="EmptyNoFilterResultsTitle" xml:space="preserve">
+    <value>No mail matches this filter</value>
+  </data>
+  <data name="EmptyNoFilterResultsDescription" xml:space="preserve">
+    <value>Choose All to see everything in this view.</value>
+  </data>
+</root>

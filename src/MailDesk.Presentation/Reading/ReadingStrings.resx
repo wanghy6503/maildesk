@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EmptyTitle" xml:space="preserve">
+    <value>沒有選取討論串</value>
+  </data>
+  <data name="EmptyDescription" xml:space="preserve">
+    <value>從清單選取一個討論串，內容會顯示在這裡。</value>
+  </data>
+  <data name="NoAccountsTitle" xml:space="preserve">
+    <value>尚未新增帳號</value>
+  </data>
+  <data name="NoAccountsDescription" xml:space="preserve">
+    <value>新增帳號之後，就可以在這裡閱讀郵件。</value>
+  </data>
+  <data name="RetainedNotice" xml:space="preserve">
+    <value>這封郵件已不在目前的檢視</value>
+  </data>
+  <data name="BatchTitle" xml:space="preserve">
+    <value>已選取 {0} 個討論串</value>
+  </data>
+  <data name="BatchAccountsOne" xml:space="preserve">
+    <value>來自 1 個帳號</value>
+  </data>
+  <data name="BatchAccountsMany" xml:space="preserve">
+    <value>來自 {0} 個帳號</value>
+  </data>
+  <data name="BatchScopeLoaded" xml:space="preserve">
+    <value>只包含已載入的 {0} 個討論串</value>
+    <comment>全選時的範圍說明：全選只選取已載入的項目。</comment>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>（沒有主旨）</value>
+  </data>
+  <data name="MessageRecipients" xml:space="preserve">
+    <value>收件者：{0}</value>
+  </data>
+  <data name="RecipientSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="BodyNotDownloaded" xml:space="preserve">
+    <value>內文尚未下載</value>
+  </data>
+</root>

@@ -1,0 +1,132 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using MailDesk.Core.Mailbox;
+
+namespace MailDesk.Presentation.Mailbox;
+
+/// <summary>導覽中可以前往的項目：跨帳號的檢視、資料夾或標籤。</summary>
+public abstract class NavigationItemViewModel : ObservableObject
+{
+    private string _name;
+    private FolderCounts _counts;
+    private bool _isCurrent;
+
+    private protected NavigationItemViewModel(MailboxView view, string name)
+    {
+        View = view;
+        _name = name;
+    }
+
+    /// <summary>前往這個項目時切換到的檢視（篩選為全部、不是搜尋結果）。</summary>
+    public MailboxView View { get; }
+
+    public string Name
+    {
+        get => _name;
+        internal set => SetProperty(ref _name, value);
+    }
+
+    public int UnreadCount => _counts.Unread;
+
+    public int TotalCount => _counts.Total;
+
+    /// <summary>目前所在的項目：目前檢視的位置就是這個項目（不論篩選與搜尋）。</summary>
+    public bool IsCurrent
+    {
+        get => _isCurrent;
+        internal set => SetProperty(ref _isCurrent, value);
+    }
+
+    internal void SetCounts(FolderCounts counts)
+    {
+        if (_counts != counts)
+        {
+            _counts = counts;
+            OnPropertyChanged(nameof(UnreadCount));
+            OnPropertyChanged(nameof(TotalCount));
+        }
+    }
+}
+
+/// <summary>跨帳號的檢視：統一收件匣、星號、草稿、寄件備份、所有郵件。</summary>
+public sealed class CrossAccountItemViewModel : NavigationItemViewModel
+{
+    internal CrossAccountItemViewModel(MailboxViewKind kind, string name)
+        : base(new MailboxView(kind), name)
+    {
+    }
+
+    public MailboxViewKind Kind => View.Kind;
+}
+
+/// <summary>帳號的資料夾或標籤。</summary>
+public sealed class FolderNodeViewModel : NavigationItemViewModel
+{
+    private bool _isExpanded;
+    private FolderRole _role;
+
+    internal FolderNodeViewModel(AccountId account, MailFolder folder)
+        : base(new MailboxView(folder.IsLabel ? MailboxViewKind.Label : MailboxViewKind.Folder, account, folder.Id), folder.Name)
+    {
+        Id = folder.Id;
+        _role = folder.Role;
+    }
+
+    public FolderId Id { get; }
+
+    public FolderRole Role
+    {
+        get => _role;
+        internal set => SetProperty(ref _role, value);
+    }
+
+    public bool IsLabel => View.Kind == MailboxViewKind.Label;
+
+    public ObservableCollection<FolderNodeViewModel> Children { get; } = [];
+
+    /// <summary>子資料夾是否展開；資料重新整理時保留。</summary>
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set => SetProperty(ref _isExpanded, value);
+    }
+}
+
+/// <summary>一個帳號與它的資料夾樹。</summary>
+public sealed class AccountNodeViewModel : ObservableObject
+{
+    private Account _account;
+    private bool _isExpanded = true;
+
+    internal AccountNodeViewModel(Account account)
+    {
+        _account = account;
+    }
+
+    public AccountId Id => _account.Id;
+
+    public string Name => _account.Name;
+
+    public string Address => _account.Address;
+
+    /// <summary>識別色的索引，1 到 8。</summary>
+    public int IdentityColor => _account.IdentityColor;
+
+    public ObservableCollection<FolderNodeViewModel> Folders { get; } = [];
+
+    /// <summary>資料夾樹是否展開；預設展開，資料重新整理時保留。</summary>
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set => SetProperty(ref _isExpanded, value);
+    }
+
+    internal void SetAccount(Account account)
+    {
+        if (_account != account)
+        {
+            _account = account;
+            OnPropertyChanged(string.Empty);
+        }
+    }
+}

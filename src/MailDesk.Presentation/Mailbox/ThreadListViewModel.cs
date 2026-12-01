@@ -1,0 +1,400 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Workspace;
+
+namespace MailDesk.Presentation.Mailbox;
+
+/// <summary>清單為什麼是空的；各有不同的說明文字。</summary>
+public enum ThreadListEmptyKind
+{
+    NoAccounts,
+    NoThreads,
+    NoSearchResults,
+    NoFilterResults,
+}
+
+/// <summary>
+/// 討論串清單：訂閱目前檢視的即時查詢，以增量的方式套用變動，並把已載入的項目交給工作脈絡。
+/// 每一列是否被選取、是否為前導項目都取自工作脈絡。
+/// </summary>
+/// <remarks>
+/// 讀取介面的通知可能來自任何執行緒；這裡一律經由建構時指定的同步內容轉到介面執行緒再套用。
+/// 其他成員都必須在介面執行緒上呼叫。
+/// </remarks>
+public sealed class ThreadListViewModel : ObservableObject, IDisposable
+{
+    private readonly WorkspaceContext _workspace;
+    private readonly IThreadListSource _source;
+    private readonly IMailboxDirectory _directory;
+    private readonly TimeProvider _timeProvider;
+    private readonly SynchronizationContext _uiContext;
+    private readonly int _pageSize;
+    private readonly Dictionary<ThreadId, ThreadRowViewModel> _rowsById = [];
+    private Dictionary<AccountId, Account> _accounts = [];
+    private IThreadListQuery? _query;
+    private CancellationTokenSource _loadCancellation = new();
+    private bool _activated;
+    private bool _accountsLoaded;
+    private bool _isLoading;
+    private bool _isLoadingMore;
+    private bool _hasMore;
+    private ThreadListEmptyKind? _emptyKind;
+
+    /// <param name="workspace">工作脈絡。</param>
+    /// <param name="source">討論串清單的讀取介面。</param>
+    /// <param name="directory">帳號的讀取介面，用來顯示帳號標記與判斷是否沒有帳號。</param>
+    /// <param name="timeProvider">時間來源；時間文字與日期群組以它的「現在」與時區為準。</param>
+    /// <param name="uiContext">讀取介面的通知要轉送到的同步內容，通常是介面執行緒的同步內容。</param>
+    /// <param name="pageSize">每次載入的討論串數量。</param>
+    public ThreadListViewModel(
+        WorkspaceContext workspace,
+        IThreadListSource source,
+        IMailboxDirectory directory,
+        TimeProvider timeProvider,
+        SynchronizationContext uiContext,
+        int pageSize = 50)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(directory);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(uiContext);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
+        _workspace = workspace;
+        _source = source;
+        _directory = directory;
+        _timeProvider = timeProvider;
+        _uiContext = uiContext;
+        _pageSize = pageSize;
+        _workspace.ViewChanged += OnViewChanged;
+        _workspace.SelectionChanged += OnSelectionChanged;
+        _directory.Changed += OnDirectoryChanged;
+    }
+
+    /// <summary>已載入的列，依清單順序排列。只以插入、移除、移動與列內更新改變，不整批重建。</summary>
+    public ObservableCollection<ThreadRowViewModel> Rows { get; } = [];
+
+    /// <summary>正在載入檢視的第一批項目。</summary>
+    public bool IsLoading
+    {
+        get => _isLoading;
+        private set => SetProperty(ref _isLoading, value);
+    }
+
+    public bool IsLoadingMore
+    {
+        get => _isLoadingMore;
+        private set => SetProperty(ref _isLoadingMore, value);
+    }
+
+    /// <summary>已載入的範圍之後還有討論串，可以載入更多。</summary>
+    public bool HasMore
+    {
+        get => _hasMore;
+        private set => SetProperty(ref _hasMore, value);
+    }
+
+    public bool HasAccounts => _accounts.Count > 0;
+
+    /// <summary>清單是空的原因；不是空的或仍在載入時為 <see langword="null"/>。</summary>
+    public ThreadListEmptyKind? EmptyKind
+    {
+        get => _emptyKind;
+        private set
+        {
+            if (SetProperty(ref _emptyKind, value))
+            {
+                OnPropertyChanged(nameof(EmptyTitle));
+                OnPropertyChanged(nameof(EmptyDescription));
+            }
+        }
+    }
+
+    public string? EmptyTitle => EmptyKind switch
+    {
+        ThreadListEmptyKind.NoAccounts => MailboxStrings.Table["EmptyNoAccountsTitle"],
+        ThreadListEmptyKind.NoThreads => MailboxStrings.Table["EmptyNoThreadsTitle"],
+        ThreadListEmptyKind.NoSearchResults => MailboxStrings.Table.Format("EmptyNoSearchResultsTitle", _workspace.CurrentView.SearchText),
+        ThreadListEmptyKind.NoFilterResults => MailboxStrings.Table["EmptyNoFilterResultsTitle"],
+        _ => null,
+    };
+
+    public string? EmptyDescription => EmptyKind switch
+    {
+        ThreadListEmptyKind.NoAccounts => MailboxStrings.Table["EmptyNoAccountsDescription"],
+        ThreadListEmptyKind.NoThreads => MailboxStrings.Table["EmptyNoThreadsDescription"],
+        ThreadListEmptyKind.NoSearchResults => MailboxStrings.Table["EmptyNoSearchResultsDescription"],
+        ThreadListEmptyKind.NoFilterResults => MailboxStrings.Table["EmptyNoFilterResultsDescription"],
+        _ => null,
+    };
+
+    /// <summary>目前檢視的第一次載入；供呼叫端等待或觀察失敗。</summary>
+    public Task CurrentLoad { get; private set; } = Task.CompletedTask;
+
+    /// <summary>讀取帳號並載入目前的檢視；之後檢視改變時自動重新載入。</summary>
+    public Task ActivateAsync(CancellationToken cancellationToken)
+    {
+        CurrentLoad = ActivateCoreAsync(cancellationToken);
+        return CurrentLoad;
+    }
+
+    /// <summary>把已載入的範圍向後延伸一頁；沒有更多項目或正在載入時不做任何事。</summary>
+    public async Task LoadMoreAsync(CancellationToken cancellationToken)
+    {
+        if (_query is not { } query || IsLoading || IsLoadingMore || !HasMore)
+        {
+            return;
+        }
+
+        IsLoadingMore = true;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _loadCancellation.Token);
+        try
+        {
+            ThreadListPage page = await query.LoadMoreAsync(_pageSize, linked.Token);
+            if (IsCurrent(page.Generation))
+            {
+                Append(page.Items);
+                HasMore = page.HasMore;
+                _workspace.SetItems(ItemIds(), []);
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // 檢視已經切換，舊檢視的結果不再需要
+        }
+        finally
+        {
+            if (_query == query)
+            {
+                IsLoadingMore = false;
+            }
+        }
+    }
+
+    /// <summary>以新的「現在」重新產生時間文字與日期群組；外殼在時間跨過分鐘或日期時呼叫。</summary>
+    public void RefreshTimes()
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        foreach (ThreadRowViewModel row in Rows)
+        {
+            row.Update(row.Summary, ContextFor(row.Summary, now));
+        }
+    }
+
+    /// <summary>已載入的討論串摘要；不在已載入的範圍時為 <see langword="null"/>。</summary>
+    public ThreadSummary? FindThread(ThreadId thread) => _rowsById.GetValueOrDefault(thread)?.Summary;
+
+    public void Dispose()
+    {
+        _workspace.ViewChanged -= OnViewChanged;
+        _workspace.SelectionChanged -= OnSelectionChanged;
+        _directory.Changed -= OnDirectoryChanged;
+        _loadCancellation.Cancel();
+        _loadCancellation.Dispose();
+        CloseQuery();
+    }
+
+    private async Task ActivateCoreAsync(CancellationToken cancellationToken)
+    {
+        await LoadAccountsAsync(cancellationToken);
+        _activated = true;
+        await Reopen();
+    }
+
+    private void OnViewChanged(object? sender, EventArgs e)
+    {
+        if (_activated)
+        {
+            CurrentLoad = Reopen();
+        }
+    }
+
+    // 關閉舊檢視的查詢、清空列，開啟新檢視的查詢並開始載入第一批項目
+    private Task Reopen()
+    {
+        _loadCancellation.Cancel();
+        _loadCancellation.Dispose();
+        _loadCancellation = new CancellationTokenSource();
+        CloseQuery();
+        Rows.Clear();
+        _rowsById.Clear();
+
+        IThreadListQuery query = _source.Open(_workspace.CurrentView);
+        query.Changed += OnQueryChanged;
+        _query = query;
+        HasMore = false;
+        IsLoadingMore = false;
+        IsLoading = true;
+        UpdateEmptyState();
+
+        // 回到先前的檢視時至少載入離開時的數量，還原的選取才不會因為尚未載入而被去掉
+        int count = Math.Max(_pageSize, _workspace.RestoredLoadedCount);
+        return LoadFirstPageAsync(query, count, _loadCancellation.Token);
+    }
+
+    private async Task LoadFirstPageAsync(IThreadListQuery query, int count, CancellationToken cancellationToken)
+    {
+        try
+        {
+            ThreadListPage page = await query.LoadMoreAsync(count, cancellationToken);
+            if (IsCurrent(page.Generation))
+            {
+                Append(page.Items);
+                HasMore = page.HasMore;
+                _workspace.SetItems(ItemIds(), []);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // 檢視已經切換，舊檢視的結果不再需要
+        }
+        finally
+        {
+            if (_query == query)
+            {
+                IsLoading = false;
+                UpdateEmptyState();
+            }
+        }
+    }
+
+    private void OnQueryChanged(object? sender, ThreadListChange change) => _uiContext.Post(_ => Apply(change), null);
+
+    private void Apply(ThreadListChange change)
+    {
+        // 檢視描述改變之後才送達的舊結果直接丟棄
+        if (!IsCurrent(change.Generation))
+        {
+            return;
+        }
+
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        foreach (ThreadSummary summary in change.Updated)
+        {
+            if (_rowsById.TryGetValue(summary.Id, out ThreadRowViewModel? row))
+            {
+                row.Update(summary, ContextFor(summary, now));
+            }
+        }
+
+        HashSet<ThreadId> keep = [.. change.Order];
+        for (int i = Rows.Count - 1; i >= 0; i--)
+        {
+            if (!keep.Contains(Rows[i].Id))
+            {
+                _rowsById.Remove(Rows[i].Id);
+                Rows.RemoveAt(i);
+            }
+        }
+
+        Dictionary<ThreadId, ThreadSummary> added = change.Added.ToDictionary(summary => summary.Id);
+        int index = 0;
+        foreach (ThreadId id in change.Order)
+        {
+            if (_rowsById.TryGetValue(id, out ThreadRowViewModel? row))
+            {
+                if (Rows[index] != row)
+                {
+                    Rows.Move(Rows.IndexOf(row), index);
+                }
+            }
+            else if (added.TryGetValue(id, out ThreadSummary? summary))
+            {
+                Rows.Insert(index, CreateRow(summary, now));
+            }
+            else
+            {
+                continue;
+            }
+
+            index++;
+        }
+
+        HasMore = change.HasMore;
+        _workspace.SetItems(ItemIds(), change.Removed);
+        UpdateEmptyState();
+    }
+
+    private void Append(IReadOnlyList<ThreadSummary> items)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        foreach (ThreadSummary summary in items)
+        {
+            if (!_rowsById.ContainsKey(summary.Id))
+            {
+                Rows.Add(CreateRow(summary, now));
+            }
+        }
+    }
+
+    private ThreadRowViewModel CreateRow(ThreadSummary summary, DateTimeOffset now)
+    {
+        var row = new ThreadRowViewModel(summary, ContextFor(summary, now))
+        {
+            IsSelected = _workspace.IsSelected(summary.Id),
+            IsLead = _workspace.Lead == summary.Id,
+        };
+        _rowsById[summary.Id] = row;
+        return row;
+    }
+
+    private ThreadRowContext ContextFor(ThreadSummary summary, DateTimeOffset now) => new(
+        now,
+        _timeProvider.LocalTimeZone,
+        CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek,
+        _accounts.GetValueOrDefault(summary.Account),
+        ShowsAccount: _workspace.CurrentView.Account is null && _accounts.Count > 1);
+
+    private void OnSelectionChanged(object? sender, EventArgs e)
+    {
+        ThreadId? lead = _workspace.Lead;
+        foreach (ThreadRowViewModel row in Rows)
+        {
+            row.IsSelected = _workspace.IsSelected(row.Id);
+            row.IsLead = row.Id == lead;
+        }
+    }
+
+    private void OnDirectoryChanged(object? sender, EventArgs e) =>
+        _uiContext.Post(_ => _ = LoadAccountsAsync(CancellationToken.None), null);
+
+    private async Task LoadAccountsAsync(CancellationToken cancellationToken)
+    {
+        MailboxDirectory directory = await _directory.GetAsync(cancellationToken);
+        _accounts = directory.Accounts.ToDictionary(entry => entry.Account.Id, entry => entry.Account);
+        _accountsLoaded = true;
+        OnPropertyChanged(nameof(HasAccounts));
+        RefreshTimes();
+        UpdateEmptyState();
+    }
+
+    private void UpdateEmptyState()
+    {
+        MailboxView view = _workspace.CurrentView;
+        EmptyKind = Rows.Count > 0 ? null
+            : _accountsLoaded && !HasAccounts ? ThreadListEmptyKind.NoAccounts
+            : IsLoading || !_accountsLoaded ? null
+            : view.IsSearch ? ThreadListEmptyKind.NoSearchResults
+            : view.Filter != ThreadFilter.All ? ThreadListEmptyKind.NoFilterResults
+            : ThreadListEmptyKind.NoThreads;
+
+        // 搜尋文字不同時標題也不同，即使種類相同
+        OnPropertyChanged(nameof(EmptyTitle));
+    }
+
+    private bool IsCurrent(long generation) => _query is not null && _query.Generation == generation;
+
+    private List<ThreadId> ItemIds() => [.. Rows.Select(row => row.Id)];
+
+    private void CloseQuery()
+    {
+        if (_query is not null)
+        {
+            _query.Changed -= OnQueryChanged;
+            _query.Dispose();
+            _query = null;
+        }
+    }
+}

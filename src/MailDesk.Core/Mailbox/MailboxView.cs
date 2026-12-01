@@ -1,0 +1,82 @@
+namespace MailDesk.Core.Mailbox;
+
+/// <summary>清單顯示的內容種類。</summary>
+public enum MailboxViewKind
+{
+    UnifiedInbox,
+    Folder,
+    Label,
+    Starred,
+    Drafts,
+    Sent,
+    AllMail,
+}
+
+/// <summary>清單的篩選條件。</summary>
+public enum ThreadFilter
+{
+    All,
+    Unread,
+    Starred,
+    HasAttachments,
+}
+
+/// <summary>
+/// 決定清單顯示哪些討論串的檢視描述。所有欄位都相同時是同一個檢視（值相等），
+/// 因此可以直接作為「每個檢視各自保存的狀態」的索引鍵。
+/// </summary>
+/// <remarks>
+/// 種類、帳號範圍與資料夾在建立時決定且不能以 <c>with</c> 改變，確保資料夾與標籤一定屬於某個帳號、
+/// 其他種類一定沒有資料夾；篩選與搜尋文字可以用 <c>with</c> 產生同一位置的另一個檢視。
+/// </remarks>
+public sealed record MailboxView
+{
+    private readonly string _searchText = string.Empty;
+
+    /// <param name="kind">內容種類。</param>
+    /// <param name="account">帳號範圍；<see langword="null"/> 表示全部帳號。資料夾與標籤必須指定。</param>
+    /// <param name="folder">資料夾或標籤；只有種類為資料夾或標籤時指定。</param>
+    public MailboxView(MailboxViewKind kind, AccountId? account = null, FolderId? folder = null)
+    {
+        bool needsFolder = kind is MailboxViewKind.Folder or MailboxViewKind.Label;
+        if (needsFolder && (account is null || folder is null))
+        {
+            throw new ArgumentException("A folder or label view needs both an account and a folder.", nameof(folder));
+        }
+
+        if (!needsFolder && folder is not null)
+        {
+            throw new ArgumentException($"A {kind} view cannot name a folder.", nameof(folder));
+        }
+
+        Kind = kind;
+        Account = account;
+        Folder = folder;
+    }
+
+    public MailboxViewKind Kind { get; }
+
+    /// <summary>帳號範圍；<see langword="null"/> 表示全部帳號。</summary>
+    public AccountId? Account { get; }
+
+    /// <summary>種類為資料夾或標籤時的識別碼。</summary>
+    public FolderId? Folder { get; }
+
+    public ThreadFilter Filter { get; init; }
+
+    /// <summary>
+    /// 搜尋文字；空字串表示不是搜尋結果。前後的空白會被去掉，
+    /// 只差在前後空白的兩次搜尋得到同樣的結果，應該是同一個檢視。
+    /// </summary>
+    public string SearchText
+    {
+        get => _searchText;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _searchText = value.Trim();
+        }
+    }
+
+    public bool IsSearch => SearchText.Length > 0;
+}
