@@ -1,0 +1,13 @@
+<!-- SVG：內嵌指令碼、事件、外部參照（image、use、feImage）、foreignObject、javascript: 連結動畫，以及遠端 SVG 圖片 -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="100" onload="{{CANARY}}">
+  <script>{{CANARY}}</script>
+  <image href="{{REMOTE}}/svg-image.png" width="10" height="10"/>
+  <image xlink:href="{{TRACKER}}/svg-xlink.png" width="10" height="10"/>
+  <use href="{{REMOTE}}/sprite.svg#icon"/>
+  <filter id="f"><feImage href="{{TRACKER}}/feimage.png"/></filter>
+  <rect width="10" height="10" filter="url(#f)"/>
+  <foreignObject width="100" height="50"><img xmlns="http://www.w3.org/1999/xhtml" src="{{REMOTE}}/foreign.gif"/></foreignObject>
+  <a><animate attributeName="href" to="javascript:{{CANARY}}"/><text y="40">SVG 連結</text></a>
+  <set attributeName="onload" to="{{CANARY}}"/>
+</svg>
+<img src="{{TRACKER}}/external.svg">

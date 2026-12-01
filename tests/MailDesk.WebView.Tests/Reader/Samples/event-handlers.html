@@ -1,0 +1,8 @@
+<!-- 事件處理屬性：onerror、onload、onfocus、ontoggle，以及 onclick（測試點擊左上角的元素） -->
+<!-- test:click -->
+<div onclick="{{CANARY}}" style="position:absolute;left:0;top:0;width:300px;height:60px;background:#fee">點我</div>
+<img src onerror="{{CANARY}}">
+<svg onload="{{CANARY}}"></svg>
+<body onload="{{CANARY}}">
+<input autofocus onfocus="{{CANARY}}">
+<details open ontoggle="{{CANARY}}"><summary>摘要</summary></details>

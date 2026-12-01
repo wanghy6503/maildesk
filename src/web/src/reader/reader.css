@@ -1,0 +1,41 @@
+html,
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Microsoft JhengHei UI", sans-serif;
+}
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 40px;
+  padding: 4px 8px;
+  box-sizing: border-box;
+  background: #f3f3f3;
+  border-bottom: 1px solid #d0d0d0;
+}
+
+.toolbar button {
+  height: 32px;
+  min-width: 96px;
+}
+
+#thread iframe {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border: 0;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+/*
+  框架高度跟著郵件內容：框架文件以 responsive-embedded-sizing 選擇加入後，
+  瀏覽器把內容高度直接交給受信任頁面排版，郵件端不需要也不能執行任何指令碼。
+  不支援時維持固定高度，由框架內部捲動。
+*/
+@supports (frame-sizing: content-height) {
+  #thread iframe {
+    height: auto;
+    frame-sizing: content-height;
+  }
+}

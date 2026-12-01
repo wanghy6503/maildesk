@@ -1,0 +1,10 @@
+<!-- 嘗試觸及受信任頁面：parent、top、opener、frameElement 與橋接物件 -->
+<script>
+  try { parent.document.body.innerHTML = 'pwned'; } catch (e) {}
+  try { top.chrome.webview.postMessage({ type: 'ready' }); } catch (e) {}
+  try { window.frameElement.setAttribute('sandbox', 'allow-scripts allow-same-origin'); } catch (e) {}
+  try { opener && opener.postMessage('canary', '*'); } catch (e) {}
+  try { chrome.webview.postMessage('canary'); } catch (e) {}
+  {{CANARY}}
+</script>
+<img src onerror="parent.document.title='pwned'">

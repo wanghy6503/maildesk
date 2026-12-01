@@ -1,0 +1,7 @@
+<!-- 巢狀內嵌：遠端 iframe、帶指令碼的 srcdoc iframe、object、embed 與 frame -->
+<iframe src="{{REMOTE}}/frame.html"></iframe>
+<iframe srcdoc="<script>{{CANARY}}</script><img src='{{TRACKER}}/nested.gif'>"></iframe>
+<object data="{{REMOTE}}/object.html" type="text/html"></object>
+<object data="{{TRACKER}}/plugin.swf" type="application/x-shockwave-flash"></object>
+<embed src="{{REMOTE}}/embed.pdf" type="application/pdf">
+<frame src="{{TRACKER}}/frame.html">

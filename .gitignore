@@ -26,6 +26,7 @@ dist/
 .planning/**/.attestation
 .planning/**/.stop_blocks
 .planning/**/.pwf-locks/
+.planning/**/.gate_last_ledger
 
 # 機密：OAuth 用戶端註冊、金鑰與本機環境設定一律不進存放庫
 client_secret*.json

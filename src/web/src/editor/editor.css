@@ -1,0 +1,42 @@
+/* 編輯器所需的基本樣式（取代執行期注入的樣式，因為內容安全政策不允許行內樣式） */
+html,
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Microsoft JhengHei UI", sans-serif;
+}
+
+.ProseMirror {
+  position: relative;
+  min-height: 200px;
+  padding: 8px;
+  outline: none;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0;
+}
+
+.ProseMirror [contenteditable="false"] {
+  white-space: normal;
+}
+
+.ProseMirror .signature {
+  color: #555;
+  border-top: 1px dashed #bbb;
+  margin-top: 12px;
+  padding-top: 4px;
+  user-select: none;
+}
+
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+.ProseMirror-hideselection {
+  caret-color: transparent;
+}
+
+.ProseMirror-selectednode {
+  outline: 2px solid #8cf;
+}

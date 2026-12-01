@@ -1,0 +1,9 @@
+<!-- 其他：manifest、以 meta 設定 Cookie、試圖放寬政策的 meta、改寫來源資訊政策的 meta、portal，以及指向本機檔案的 object 與圖片 -->
+<link rel="manifest" href="{{REMOTE}}/manifest.json">
+<meta http-equiv="set-cookie" content="tracking=1">
+<meta http-equiv="Content-Security-Policy" content="default-src *; script-src * 'unsafe-inline'">
+<meta name="referrer" content="unsafe-url">
+<portal src="{{REMOTE}}/portal.html"></portal>
+<object data="file:///C:/Windows/win.ini"></object>
+<img src="file:///C:/Windows/Web/Wallpaper/Windows/img0.jpg">
+<script>{{CANARY}}</script>

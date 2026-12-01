@@ -1,0 +1,6 @@
+<!-- 開新視窗：target=_blank 連結（測試點擊）、window.open 與 target=_blank 的表單 -->
+<!-- test:click -->
+<a href="{{REMOTE}}/popup" target="_blank" style="position:absolute;left:0;top:0;width:300px;height:60px;display:block;background:#fee">新視窗連結</a>
+<script>window.open('{{TRACKER}}/window-open')</script>
+<form action="{{REMOTE}}/blank-form" target="_blank" method="post"><input name="a" value="b"></form>
+<img src onerror="document.forms[0].submit()">
