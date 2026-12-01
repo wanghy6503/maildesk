@@ -201,9 +201,14 @@
 - 17:37 把 Subagent 回報的整合注意事項補進 Wave 2 的任務說明：共同規則加上設計系統現有的介面與已知限制；網頁區的說明加上「瀏覽器擁有焦點時要把加速鍵轉給呼叫端」。
 - 17:38 更新計畫檔的指令稿在進度檔的比對失敗（先前以雙引號字串寫入的反引號在檔案中是單一個，這次的比對字串寫成兩個），計畫檔已寫入但尚未重新 attest，hook 回報內容與 attestation 不一致。改以編輯工具逐段更新後重新 attest。
 - 17:36 P02-07 的 Subagent 回報完成（約 46 分鐘）。
+- 17:39 啟動 Wave 2 的四個 Subagent（各自在獨立的 git worktree，基準為 `713e0fe`）：P02-03（`high`）、P02-04（`xhigh`）、P02-09（`high`）、P02-13（`xhigh`）。任務說明以檔案提供（共同規則加各自的說明），啟動訊息只補上說明寫成之後才確定的事項。
+- 17:40 整合 P02-07：方案檔有一處衝突（兩邊各加了一個測試專案），保留兩行；重新產生鎖定檔。審查讀取契約與工作脈絡。處理它回報的規格模糊點：收合選取後錨點跟著前導項目（修改實作與測試）；參與者摘要由「等 N 人」改為「與另外 N 人」，避免被讀成總人數；輔助名稱加入「含草稿」（設計文件原本漏列）；規格補上沒有錨點的範圍選取、沒有前導項目的翻頁、局部移除時前導項目的移動、回到檢視時的載入範圍。
+- 17:41 以訊息通知 P02-04 的 Subagent：輔助名稱加入「含草稿」，並讓郵件列接受呼叫端提供的完整輔助名稱（列的 ViewModel 已經會產生，兩邊各自組成會不一致）。
+- 17:42 提交 P02-07 的整合（`ec6817b`）。
 
 ### Files Created/Modified
 - P02-02＋P02-05：`src/MailDesk.DesignSystem/{Tokens/DesignTokens.cs,Theming,Themes,Styles,Mail,Feedback}`、`src/web/src/shared/tokens.css`、`tools/MailDesk.TokenGenerator`、`tools/MailDesk.Gallery`、`tests/MailDesk.DesignSystem.Tests`、`docs/notes/gallery.md`；Main 的整合：`Theming/RuntimeTokenValues.cs`、`src/MailDesk.Desktop/{App.xaml,Program.cs,Startup/Appearance.cs}`、契約的測試。
+- P02-07：`src/MailDesk.Core/Mailbox`、`src/MailDesk.Infrastructure/SampleData`、`src/MailDesk.Presentation/{Workspace,Mailbox,Reading}`、`tests/MailDesk.Core.Tests`（新專案）與對應的測試。
 - P02-06：`src/MailDesk.Presentation/{Commands,CommandPalette,ShortcutHelp}`、`src/MailDesk.Desktop/{Input,CommandPalette,ShortcutHelp}`、對應的測試；`MailDesk.Presentation.csproj` 加入 CommunityToolkit.Mvvm；`THIRD_PARTY_NOTICES.md`。
 - 跨任務契約（Main）：`src/MailDesk.DesignSystem/Interaction/InteractionState.cs`、`Availability.cs`、`src/MailDesk.DesignSystem/Overlays/OverlayCoordinator.cs`；`docs/GLOSSARY.md`。
 - P02-10：`src/MailDesk.Core/Settings`、`src/MailDesk.Infrastructure/Settings`、`src/MailDesk.Presentation/{Localization,Settings,Startup}`、`src/MailDesk.Desktop/{Program.cs,Startup,Localization}`、對應的測試與 `tests/MailDesk.Architecture.Tests/LocalizationCompletenessTests.cs`；`Directory.Packages.props` 新增 `Microsoft.CodeAnalysis.CSharp` 5.12.0（只用在完整性掃描測試）。
@@ -225,6 +230,9 @@
 | P02-02：系統層級的即時切換（對比主題、淺深色、強調色、動畫設定） | 系統設定改變時介面即時更新 | 沒有實際切換作業系統的設定（會打斷正在使用電腦的人）；強制高對比、系統色與系統強調色的套用有測試與截圖，但由系統事件觸發的更新沒有實機驗證 | 未驗證 |
 | P02-06 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test`（含 Esc 順序與覆蓋介面規則的修改） | 結束碼 0 | 全部通過：Presentation 308（命令系統 227、命令面板 15、速查 5，其餘為既有測試）；Architecture 29（在地化掃描涵蓋新的資源檔與檢視） | 通過 |
 | P02-06：桌面端轉接層（Subagent 以未提交的暫存驗證程式實測，不顯示視窗） | 按鍵對應、文字輸入判斷、作用域繼承、圖示名稱、選單、路由器 | 52 項全部通過；命令用到的 33 個圖示名稱都存在於 WPF-UI 的符號列舉。桌面專案沒有測試專案，這一層的常駐驗證在 P02-08 的端對端測試 | 通過（常駐測試待 P02-08） |
+| P02-07 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test`（含三項修正） | 結束碼 0 | 全部通過，共 1,508 個：Architecture 29、Core 20、DesignSystem 815、Infrastructure 161（範例資料 56）、Presentation 483（工作脈絡 104、清單與資料夾樹 62、閱讀區 9） | 通過 |
+| P02-07：選取模型的性質測試在刻意破壞規則時會失敗（Subagent 回報） | 印出種子與步驟後失敗 | 破壞「移除後前進」的規則後以 `seed 1, step 74` 失敗；驗證後還原 | 通過 |
+| P02-07：規格 2.5 第 3 點（Tab 在區域內的停駐點之間移動） | 有測試 | 屬於 WPF 的鍵盤導覽，模型沒有對應的行為可測；留給 P02-08 的端對端測試 | 待 P02-08 |
 | P02-10：在地化完整性測試在刻意違規時會失敗（Subagent 回報） | 寫死的中文與不一致的預留位置都被擋下 | 加入 `.cs` 的中文字串、XAML 屬性與元素文字的中文、英文資源檔的預留位置改號，四個違規全部被列出；驗證後還原 | 通過 |
 | P02-10：不帶 `--unattended` 的訊息視窗（Subagent 以程式找到視窗讀取文字後關閉，未截圖、未搶前景） | 顯示在地化的錯誤內容 | 參數錯誤的視窗列出三個錯誤，結束代碼 2、設定檔目錄未建立（這台電腦的顯示語言是 en-US，所以是英文）；語言偏好設為繁體中文時，未處理例外的視窗是中文，結束代碼 1 | 通過（中文的參數錯誤視窗在這台機器無法驗證） |
 
