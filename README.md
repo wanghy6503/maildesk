@@ -15,6 +15,18 @@ MailDesk 是以 .NET 重新設計並重寫的 Windows 桌面郵件用戶端，�
 
 每一項選擇的背景、理由與替代方案記錄在 [架構決策紀錄](docs/adr/README.md)。
 
+## 文件
+
+| 文件 | 內容 |
+|------|------|
+| [規格](docs/SPEC.md) | 行為、不變條件與可測試的規則 |
+| [架構](docs/ARCHITECTURE.md) | 目前的程式結構、啟動流程與相依方向 |
+| [架構決策紀錄](docs/adr/README.md) | 每一項設計選擇的背景、理由與替代方案 |
+| [功能取捨矩陣](docs/FEATURE_MATRIX.md) | 做哪些功能、不做哪些，以及理由 |
+| [開發指南](docs/DEVELOPMENT.md) | 前置需求、指令與品質關卡 |
+| [測試與驗證](docs/TESTING.md) | 測試專案、撰寫規則與高風險情境對照表 |
+| [用語表](docs/GLOSSARY.md) | 文件與程式碼共用的用語 |
+
 ## 目錄結構
 
 | 路徑 | 內容 |
@@ -25,6 +37,8 @@ MailDesk 是以 .NET 重新設計並重寫的 Windows 桌面郵件用戶端，�
 | `src/MailDesk.DesignSystem` | 設計 tokens、樣式與共用的 WPF 元件 |
 | `src/MailDesk.Desktop` | 視窗與畫面、WebView2 承載、Windows 整合與啟動組裝 |
 | `tests/` | 測試專案 |
+| `src/web` | 閱讀頁與編輯器的網頁資產（TypeScript） |
+| `scripts/` | 品質關卡等指令稿 |
 | `tools/` | 開發與驗證用的工具程式 |
 | `docs/` | 規格、架構決策與開發文件 |
 
@@ -33,9 +47,11 @@ MailDesk 是以 .NET 重新設計並重寫的 Windows 桌面郵件用戶端，�
 前置需求與詳細說明見 [開發指南](docs/DEVELOPMENT.md)。
 
 ```powershell
-dotnet build MailDesk.slnx
-dotnet test --solution MailDesk.slnx
-dotnet format MailDesk.slnx --verify-no-changes
+# 建置、格式檢查與單元測試
+pwsh scripts/check.ps1
+
+# 以隔離的設定檔目錄啟動應用程式
+dotnet run --project src/MailDesk.Desktop -- --profile "$env:TEMPmaildesk-dev"
 ```
 
 ## 授權

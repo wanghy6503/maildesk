@@ -81,6 +81,16 @@ public sealed class StartupOptionsParserTests
     }
 
     [Fact]
+    public void Repeated_option_takes_its_last_value()
+    {
+        StartupOptionsParseResult result = StartupOptionsParser.Parse(["--theme=light", "--profile", "first", "--theme", "dark", "--profile=second"]);
+
+        Assert.True(result.IsValid);
+        Assert.Equal("second", result.Options.ProfileDirectory);
+        Assert.Equal(AppThemeMode.Dark, result.Options.Theme);
+    }
+
+    [Fact]
     public void Options_combine_and_all_errors_are_reported()
     {
         StartupOptionsParseResult valid = StartupOptionsParser.Parse(["--theme=dark", "--profile", "p"]);
