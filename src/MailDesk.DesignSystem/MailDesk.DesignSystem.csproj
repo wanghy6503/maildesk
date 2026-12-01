@@ -3,10 +3,13 @@
   <PropertyGroup>
     <TargetFramework>$(MailDeskWindowsTargetFramework)</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- 原始碼產生的平台叫用封送處理程式碼需要 unsafe -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="WPF-UI" />
+    <PackageReference Include="Microsoft.Web.WebView2" />
   </ItemGroup>
 
   <ItemGroup>

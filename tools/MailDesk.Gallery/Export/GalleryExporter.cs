@@ -48,12 +48,19 @@ internal sealed class GalleryExporter(MainWindow window, ThemeService theme, IRe
                 // 等它們完成，第一張截圖才不會拍到開啟之前或轉場到一半的畫面
                 await Settle(waitForComposition: true);
 
-                foreach (AppearanceSettings settings in combinations)
+                IGalleryExportStates? stateful = window.PageHost.Child as IGalleryExportStates;
+                string?[] states = stateful is null ? [null] : [.. stateful.ExportStates];
+                foreach ((AppearanceSettings settings, string? state) in combinations.SelectMany(settings => states.Select(state => (settings, state))))
                 {
-                    string file = Path.Combine(options.Directory, ExportOptions.FileName(page.Id, settings));
+                    string file = Path.Combine(options.Directory, ExportOptions.FileName(page.Id, settings, state == states[0] ? null : state));
                     try
                     {
                         theme.Apply(settings);
+                        if (stateful is not null && state is not null)
+                        {
+                            await stateful.ShowExportStateAsync(state);
+                        }
+
                         await Settle(page.Attribute.CaptureFromWindow);
                         if (_dispatcherError is { } error)
                         {

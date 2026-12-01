@@ -2,12 +2,21 @@
 
   <PropertyGroup>
     <TargetFramework>$(MailDeskWindowsTargetFramework)</TargetFramework>
-    <!-- 只用 WPF 的 Dispatcher 與 HwndSource 在專屬 STA 執行緒上提供訊息迴圈與隱藏的父視窗，不建立任何可見視窗 -->
+    <!--
+      信任區的測試只用 WPF 的 Dispatcher 與 HwndSource 在專屬 STA 執行緒上提供訊息迴圈與隱藏的父視窗；
+      網頁區的測試需要畫面像素，會顯示不取得焦點的視窗，並只擷取那個視窗自己的畫面
+    -->
     <UseWPF>true</UseWPF>
+    <!-- 原始碼產生的平台叫用封送處理程式碼需要 unsafe -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailDesk.DesignSystem\MailDesk.DesignSystem.csproj" />
   </ItemGroup>
 
   <ItemGroup>

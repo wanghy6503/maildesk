@@ -74,14 +74,15 @@ internal sealed record ExportOptions(
             values.TryGetValue("--page", out string? pages) ? Split(pages) : null);
     }
 
-    /// <summary>檔名：頁面識別字、主題、密度、字級百分比，使用系統強調色時再加上標示。</summary>
-    public static string FileName(string pageId, AppearanceSettings settings) => string.Join('_', new[]
+    /// <summary>檔名：頁面識別字、主題、密度、字級百分比，使用系統強調色時再加上標示，頁面的額外狀態放在最後。</summary>
+    public static string FileName(string pageId, AppearanceSettings settings, string? state = null) => string.Join('_', new[]
     {
         pageId,
         ThemeNames.Single(pair => pair.Value == settings.Theme).Key,
         DensityNames.Single(pair => pair.Value == settings.Density).Key,
         FontScaleNames().Single(pair => pair.Value == settings.FontScale).Key,
         settings.Accent == AccentSource.System ? "system-accent" : null,
+        state,
     }.OfType<string>()) + ".png";
 
     private static Dictionary<string, FontScale> FontScaleNames() => Enum.GetValues<FontScale>().ToDictionary(
