@@ -1,0 +1,139 @@
+<!-- 附件項目：類型圖示、檔名、大小與狀態、動作按鈕，以及危險檔案類型的警示 -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <Style TargetType="mail:AttachmentItem">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="mail:AttachmentItem">
+          <Border Padding="{DynamicResource Md.Inset.8}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource Md.Radius.Control}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+
+              <ui:SymbolIcon x:Name="KindIcon"
+                             Margin="4,0,12,0"
+                             VerticalAlignment="Center"
+                             FontSize="{DynamicResource Md.Icon.Large}"
+                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                             Symbol="{Binding KindIcon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static mail:SymbolNameConverter.Instance}}" />
+
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <!-- 檔名：空間不足時截斷主檔名，副檔名永遠完整，效果是中間省略並保留副檔名 -->
+                <mail:LeadingTrimPanel HorizontalAlignment="Left" ToolTip="{TemplateBinding FileName}">
+                  <TextBlock x:Name="FileStem"
+                             Style="{DynamicResource Md.Text.Body}"
+                             Text="{TemplateBinding FileStem}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="FileExtension" Style="{DynamicResource Md.Text.Body}" Text="{TemplateBinding FileExtension}" />
+                </mail:LeadingTrimPanel>
+                <!-- 大小與狀態：寬度不足時截斷狀態文字（完整內容在輔助名稱） -->
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Margin="0,0,8,0"
+                             Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                             Style="{DynamicResource Md.Text.Caption}"
+                             Text="{TemplateBinding SizeText}" />
+                  <ui:SymbolIcon x:Name="FailedIcon"
+                                 Grid.Column="1"
+                                 Margin="0,0,4,0"
+                                 VerticalAlignment="Center"
+                                 Filled="True"
+                                 FontSize="{DynamicResource Md.Icon.Small}"
+                                 Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                                 Symbol="ErrorCircle16"
+                                 Visibility="Collapsed" />
+                  <TextBlock x:Name="Status"
+                             Grid.Column="2"
+                             Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                             Style="{DynamicResource Md.Text.Caption}"
+                             Text="{TemplateBinding StatusText}"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip="{TemplateBinding StatusText}" />
+                </Grid>
+                <ProgressBar x:Name="ProgressBar"
+                             Margin="0,4,0,0"
+                             Maximum="100"
+                             Minimum="0"
+                             Value="{TemplateBinding Progress}"
+                             Visibility="Collapsed" />
+              </StackPanel>
+
+              <ItemsControl x:Name="Actions"
+                            Grid.Column="2"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            Focusable="False"
+                            Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                            ItemTemplate="{DynamicResource Md.Mail.CommandIconTemplate}"
+                            ItemsSource="{TemplateBinding Actions}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+
+              <!-- 危險的檔案類型：警示圖示加說明，不只靠顏色 -->
+              <Grid x:Name="Danger"
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Grid.ColumnSpan="2"
+                    Margin="0,8,0,0"
+                    Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Margin="0,0,4,0"
+                               VerticalAlignment="Top"
+                               Filled="True"
+                               FontSize="{DynamicResource Md.Icon.Small}"
+                               Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                               Symbol="ShieldError16" />
+                <TextBlock Grid.Column="1"
+                           Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{x:Static mail:MailStrings.AttachmentDangerous}"
+                           TextWrapping="Wrap" />
+              </Grid>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="State" Value="Downloading">
+              <Setter TargetName="ProgressBar" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="State" Value="Failed">
+              <Setter TargetName="FailedIcon" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+            </Trigger>
+            <Trigger Property="IsDangerous" Value="True">
+              <Setter TargetName="Danger" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

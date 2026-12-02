@@ -1,0 +1,130 @@
+<!--
+  郵件元件共用的小零件：只含圖示的按鈕，以及把呼叫端提供的動作項目（CommandItem）畫成按鈕的資料範本。
+  這些按鈕是元件內部的版面，整合時會改用基礎控制項的樣式；目前以 token 自行完成狀態與鍵盤焦點框。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <!-- 只含圖示的方形按鈕。Content 是圖示名稱；名稱與工具提示來自 AutomationProperties.Name -->
+  <Style x:Key="Md.Mail.IconButton" TargetType="Button">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="mail:HighContrastMode.IsHighContrast" Value="{Binding IsActive, Source={x:Static mail:HighContrastMode.Current}}" />
+    <Setter Property="Width" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="Height" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid>
+            <Border x:Name="Surface" Background="Transparent" CornerRadius="{DynamicResource Md.Radius.Control}" />
+            <ui:SymbolIcon x:Name="Icon"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="{DynamicResource Md.Icon.Small}"
+                           Foreground="{TemplateBinding Foreground}"
+                           Symbol="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static mail:SymbolNameConverter.Instance}}" />
+            <!-- 焦點框畫在按鈕外側 3 DIP（2 DIP 外圈加 1 DIP 內圈），不壓到圖示 -->
+            <Border x:Name="FocusRing"
+                    Margin="-3"
+                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderThickness="{DynamicResource Md.Inset.2}"
+                    CornerRadius="{DynamicResource Md.Radius.Surface}"
+                    Visibility="Collapsed">
+              <Border BorderBrush="{DynamicResource Md.Brush.Surface.Content}" BorderThickness="1" CornerRadius="{DynamicResource Md.Radius.Control}" />
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <!-- 高對比：滑過的底色是 Highlight，圖示改用 HighlightText；焦點框在按鈕外側的表面上，一律用 WindowText -->
+            <Trigger Property="mail:HighContrastMode.IsHighContrast" Value="True">
+              <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="mail:HighContrastMode.IsHighContrast" Value="True" />
+                <Condition Property="interaction:InteractionState.IsHovered" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+            <!-- 不可用與停用：文字色改為停用色，不回應滑過 -->
+            <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+              <Setter TargetName="Surface" Property="Background" Value="Transparent" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Surface" Property="Background" Value="Transparent" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <!-- 不可用時工具提示說明原因 -->
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter Property="ToolTip" Value="{Binding (interaction:Availability.Reason), RelativeSource={RelativeSource Self}}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- 放在郵件列內的較小圖示按鈕：可點擊範圍維持 24 × 24，滑過時出現也不撐高列 -->
+  <Style x:Key="Md.Mail.RowIconButton" TargetType="Button" BasedOn="{StaticResource Md.Mail.IconButton}">
+    <Setter Property="Width" Value="{DynamicResource Md.Icon.Large}" />
+    <Setter Property="Height" Value="{DynamicResource Md.Icon.Large}" />
+  </Style>
+
+  <!-- 動作項目畫成只含圖示的按鈕（附件的動作） -->
+  <DataTemplate x:Key="Md.Mail.CommandIconTemplate" DataType="{x:Type mail:CommandItem}">
+    <Button AutomationProperties.AutomationId="{Binding Id, Mode=OneTime}"
+            AutomationProperties.Name="{Binding Label, Mode=OneTime}"
+            Command="{Binding Command, Mode=OneTime}"
+            Content="{Binding Icon, Mode=OneTime}"
+            Style="{DynamicResource Md.Mail.IconButton}"
+            interaction:Availability.Reason="{Binding UnavailableReason, Mode=OneTime}" />
+  </DataTemplate>
+
+  <!-- 郵件列的快速動作：只在滑過時出現；鍵盤使用者由命令與右鍵選單取得相同的功能，所以不是 Tab 鍵的停駐點 -->
+  <DataTemplate x:Key="Md.Mail.RowCommandIconTemplate" DataType="{x:Type mail:CommandItem}">
+    <Button AutomationProperties.AutomationId="{Binding Id, Mode=OneTime}"
+            AutomationProperties.Name="{Binding Label, Mode=OneTime}"
+            Command="{Binding Command, Mode=OneTime}"
+            Content="{Binding Icon, Mode=OneTime}"
+            Focusable="False"
+            Style="{DynamicResource Md.Mail.RowIconButton}"
+            interaction:Availability.Reason="{Binding UnavailableReason, Mode=OneTime}" />
+  </DataTemplate>
+
+  <!-- 動作項目畫成圖示加文字的按鈕（批次命令、空狀態、行內通知） -->
+  <DataTemplate x:Key="Md.Mail.CommandButtonTemplate" DataType="{x:Type mail:CommandItem}">
+    <ui:Button x:Name="Button"
+               AutomationProperties.AutomationId="{Binding Id, Mode=OneTime}"
+               Command="{Binding Command, Mode=OneTime}"
+               Content="{Binding Label, Mode=OneTime}"
+               interaction:Availability.Reason="{Binding UnavailableReason, Mode=OneTime}">
+      <ui:Button.Icon>
+        <ui:SymbolIcon Symbol="{Binding Icon, Mode=OneTime, Converter={x:Static mail:SymbolNameConverter.Instance}}" />
+      </ui:Button.Icon>
+    </ui:Button>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Icon, Mode=OneTime}" Value="{x:Null}">
+        <Setter TargetName="Button" Property="Icon" Value="{x:Null}" />
+      </DataTrigger>
+      <Trigger SourceName="Button" Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter TargetName="Button" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter TargetName="Button" Property="ToolTip" Value="{Binding UnavailableReason, Mode=OneTime}" />
+      </Trigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+</ResourceDictionary>

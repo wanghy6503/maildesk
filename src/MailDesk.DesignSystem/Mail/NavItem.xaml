@@ -1,0 +1,191 @@
+<!-- 導覽項目：目前所在的項目是選取底色加左側指示條與實心圖示；拖放目標顯示強調色外框 -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <Style TargetType="mail:NavItem">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="mail:HighContrastMode.IsHighContrast" Value="{Binding IsActive, Source={x:Static mail:HighContrastMode.Current}}" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.NavItemHeight}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="mail:NavItem">
+          <!-- 選取底色帶圓角，左右各留 4 DIP -->
+          <Grid Margin="4,0" Background="Transparent">
+            <Border x:Name="Surface" Background="Transparent" CornerRadius="{DynamicResource Md.Radius.Control}" />
+            <Grid Margin="8,2">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Border Width="{TemplateBinding Indent}" />
+              <!-- 展開箭頭：滑鼠的捷徑；鍵盤以左右方向鍵展開與收合。項目本身的互動狀態不傳給它 -->
+              <Button x:Name="PART_Expander"
+                      Grid.Column="1"
+                      Margin="0,0,4,0"
+                      VerticalAlignment="Center"
+                      interaction:InteractionState.Preview="None"
+                      AutomationProperties.AutomationId="Expander"
+                      AutomationProperties.Name="{x:Static mail:MailStrings.Expand}"
+                      Content="ChevronRight12"
+                      Focusable="False"
+                      Foreground="{TemplateBinding Foreground}"
+                      Style="{DynamicResource Md.Mail.RowIconButton}"
+                      Visibility="Hidden" />
+              <ui:SymbolIcon x:Name="Icon"
+                             Grid.Column="2"
+                             Margin="0,0,12,0"
+                             VerticalAlignment="Center"
+                             FontSize="{DynamicResource Md.Icon.Medium}"
+                             Foreground="{TemplateBinding Foreground}"
+                             Symbol="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static mail:SymbolNameConverter.Instance}}" />
+              <TextBlock Grid.Column="3"
+                         VerticalAlignment="Center"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{TemplateBinding Label}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{TemplateBinding Label}" />
+              <TextBlock x:Name="Count"
+                         Grid.Column="4"
+                         Margin="8,0,0,0"
+                         VerticalAlignment="Center"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{TemplateBinding CountText}" />
+              <!-- 需要注意的數量：強調變體的徽章 -->
+              <Border x:Name="AttentionBadge"
+                      Grid.Column="4"
+                      Margin="8,0,0,0"
+                      Padding="8,0"
+                      VerticalAlignment="Center"
+                      Background="{DynamicResource Md.Brush.Accent.Fill}"
+                      CornerRadius="{DynamicResource Md.Radius.Pill}"
+                      Visibility="Collapsed">
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.OnAccent}" Style="{DynamicResource Md.Text.Caption}" Text="{TemplateBinding CountText}" />
+              </Border>
+            </Grid>
+            <Rectangle x:Name="CurrentIndicator"
+                       Width="3"
+                       Margin="0,8"
+                       HorizontalAlignment="Left"
+                       Fill="{DynamicResource Md.Brush.Accent.Fill}"
+                       RadiusX="1.5"
+                       RadiusY="1.5"
+                       Visibility="Collapsed" />
+            <Border x:Name="DropOutline"
+                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderThickness="{DynamicResource Md.Inset.2}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}"
+                    Visibility="Collapsed" />
+            <Border x:Name="FocusRing"
+                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderThickness="{DynamicResource Md.Inset.2}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}"
+                    Visibility="Collapsed">
+              <Border BorderBrush="{DynamicResource Md.Brush.Surface.Content}" BorderThickness="1" CornerRadius="{DynamicResource Md.Radius.Small}" />
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <!-- 資料夾樹中沒有子資料夾的項目保留展開箭頭的位置，同一層的圖示才會對齊；最上層不可展開的檢視不保留 -->
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsExpandable" Value="False" />
+                <Condition Property="Level" Value="0" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="PART_Expander" Property="Visibility" Value="Collapsed" />
+            </MultiTrigger>
+            <Trigger Property="IsExpandable" Value="True">
+              <Setter TargetName="PART_Expander" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsExpanded" Value="True">
+              <Setter TargetName="PART_Expander" Property="Content" Value="ChevronDown12" />
+              <Setter TargetName="PART_Expander" Property="AutomationProperties.Name" Value="{x:Static mail:MailStrings.Collapse}" />
+            </Trigger>
+            <Trigger Property="CountText" Value="">
+              <Setter TargetName="Count" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsCountAttention" Value="True">
+              <Setter TargetName="Count" Property="Visibility" Value="Collapsed" />
+              <Setter TargetName="AttentionBadge" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsCountAttention" Value="True" />
+                <Condition Property="CountText" Value="" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="AttentionBadge" Property="Visibility" Value="Collapsed" />
+            </MultiTrigger>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="IsCurrent" Value="True">
+              <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Md.Brush.Surface.Selected}" />
+              <Setter TargetName="CurrentIndicator" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Icon" Property="Filled" Value="True" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsCurrent" Value="True" />
+                <Condition Property="interaction:InteractionState.IsHovered" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Md.Brush.Surface.SelectedHover}" />
+            </MultiTrigger>
+            <Trigger Property="IsDropTarget" Value="True">
+              <Setter TargetName="DropOutline" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="mail:HighContrastMode.IsHighContrast" Value="True">
+              <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+              <Setter TargetName="DropOutline" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+            </Trigger>
+            <!-- 高對比：目前所在與滑過的底色是 Highlight，數量、指示條、外框改用 HighlightText -->
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="mail:HighContrastMode.IsHighContrast" Value="True" />
+                <Condition Property="IsCurrent" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Count" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="CurrentIndicator" Property="Fill" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="DropOutline" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="mail:HighContrastMode.IsHighContrast" Value="True" />
+                <Condition Property="interaction:InteractionState.IsHovered" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Count" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="DropOutline" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsCurrent" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="mail:HighContrastMode.IsHighContrast" Value="True" />
+          <Condition Property="interaction:InteractionState.IsHovered" Value="True" />
+        </MultiTrigger.Conditions>
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </MultiTrigger>
+    </Style.Triggers>
+  </Style>
+</ResourceDictionary>

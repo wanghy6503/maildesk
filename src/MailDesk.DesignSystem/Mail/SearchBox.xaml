@@ -1,0 +1,282 @@
+<!--
+  搜尋欄。文字輸入使用沒有外框的文字框，外框、焦點狀態與預留位置文字由搜尋欄自己繪製，
+  讓範圍標記與條件標記可以和文字放在同一個框內。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <Style x:Key="Md.Mail.BareTextBox" TargetType="TextBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TextBox">
+          <ScrollViewer x:Name="PART_ContentHost"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                        Focusable="False"
+                        HorizontalScrollBarVisibility="Hidden"
+                        VerticalScrollBarVisibility="Hidden" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- 範圍標記：可點擊的膠囊，點擊時由搜尋欄通知呼叫端 -->
+  <Style x:Key="Md.Mail.SearchScopeButton" TargetType="Button">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="mail:HighContrastMode.IsHighContrast" Value="{Binding IsActive, Source={x:Static mail:HighContrastMode.Current}}" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Accent.Text}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid>
+            <Border Background="{DynamicResource Md.Brush.Accent.Subtle}" CornerRadius="{DynamicResource Md.Radius.Pill}">
+              <Border x:Name="Overlay" Padding="8,0,4,0" Background="Transparent" CornerRadius="{DynamicResource Md.Radius.Pill}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock VerticalAlignment="Center" Style="{DynamicResource Md.Text.Caption}" Text="{TemplateBinding Content}" />
+                  <ui:SymbolIcon Margin="4,0,0,0"
+                                 VerticalAlignment="Center"
+                                 FontSize="{DynamicResource Md.Icon.Small}"
+                                 Foreground="{TemplateBinding Foreground}"
+                                 Symbol="ChevronDown12" />
+                </StackPanel>
+              </Border>
+            </Border>
+            <!-- 焦點框畫在外側 3 DIP（2 DIP 外圈加 1 DIP 內圈），不壓到文字 -->
+            <Border x:Name="FocusRing"
+                    Margin="-3"
+                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderThickness="{DynamicResource Md.Inset.2}"
+                    CornerRadius="{DynamicResource Md.Radius.Pill}"
+                    Visibility="Collapsed">
+              <Border BorderBrush="{DynamicResource Md.Brush.Surface.Content}" BorderThickness="1" CornerRadius="{DynamicResource Md.Radius.Pill}" />
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="Overlay" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="Overlay" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="mail:HighContrastMode.IsHighContrast" Value="True">
+              <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="mail:HighContrastMode.IsHighContrast" Value="True" />
+          <Condition Property="interaction:InteractionState.IsHovered" Value="True" />
+        </MultiTrigger.Conditions>
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </MultiTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- 建議清單：彈出層中的清單。沿用清單控制項的樣式，只指定浮動表面的底色與外框 -->
+  <Style x:Key="Md.Mail.SearchSuggestionList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Raised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="AutomationProperties.Name" Value="{x:Static mail:MailStrings.SearchSuggestions}" />
+    <Setter Property="ItemTemplate">
+      <Setter.Value>
+        <DataTemplate>
+          <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="mail:MailSearchBox">
+    <!-- 追蹤互動狀態只為了讓靜態截圖能以 InteractionState.Preview 呈現取得焦點的樣子；實際的焦點以 IsKeyboardFocusWithin 判斷 -->
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="mail:HighContrastMode.IsHighContrast" Value="{Binding IsActive, Source={x:Static mail:HighContrastMode.Current}}" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Control}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="mail:MailSearchBox">
+          <Grid>
+            <Border x:Name="Frame"
+                    Padding="8,2,4,2"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource Md.Radius.Control}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Margin="0,0,8,0"
+                               VerticalAlignment="Center"
+                               FontSize="{DynamicResource Md.Icon.Small}"
+                               Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                               Symbol="Search16" />
+                <Button x:Name="PART_Scope"
+                        Grid.Column="1"
+                        Margin="0,0,4,0"
+                        VerticalAlignment="Center"
+                        interaction:InteractionState.Preview="None"
+                        AutomationProperties.AutomationId="SearchScope"
+                        Content="{TemplateBinding ScopeText}"
+                        Style="{DynamicResource Md.Mail.SearchScopeButton}" />
+                <ItemsControl Grid.Column="2"
+                              VerticalAlignment="Center"
+                              interaction:InteractionState.Preview="None"
+                              Focusable="False"
+                              ItemsSource="{TemplateBinding Conditions}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <!-- 條件標記：以退格鍵（文字游標在最前面時）或關閉按鈕移除 -->
+                      <Border Margin="0,0,4,0"
+                              Padding="8,0,0,0"
+                              Background="{DynamicResource Md.Brush.Surface.SelectedInactive}"
+                              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                              BorderThickness="1"
+                              CornerRadius="{DynamicResource Md.Radius.Pill}">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock VerticalAlignment="Center"
+                                     Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                                     Style="{DynamicResource Md.Text.Caption}"
+                                     Text="{Binding}" />
+                          <Button x:Name="RemoveCondition"
+                                  AutomationProperties.AutomationId="RemoveCondition"
+                                  AutomationProperties.Name="{x:Static mail:MailStrings.Remove}"
+                                  Content="Dismiss12"
+                                  Focusable="False"
+                                  Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                  Style="{DynamicResource Md.Mail.RowIconButton}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid Grid.Column="3">
+                  <TextBlock x:Name="Placeholder"
+                             VerticalAlignment="Center"
+                             Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                             IsHitTestVisible="False"
+                             Style="{DynamicResource Md.Text.Body}"
+                             Text="{TemplateBinding PlaceholderText}"
+                             TextTrimming="CharacterEllipsis"
+                             Visibility="Collapsed" />
+                  <TextBox x:Name="PART_Input"
+                           AutomationProperties.AutomationId="SearchInput"
+                           AutomationProperties.HelpText="{TemplateBinding PlaceholderText}"
+                           AutomationProperties.Name="{x:Static mail:MailStrings.SearchInput}"
+                           Style="{DynamicResource Md.Mail.BareTextBox}" />
+                </Grid>
+                <ui:ProgressRing x:Name="Busy"
+                                 Grid.Column="4"
+                                 Width="{DynamicResource Md.Icon.Small}"
+                                 Height="{DynamicResource Md.Icon.Small}"
+                                 Margin="4,0"
+                                 AutomationProperties.Name="{x:Static mail:MailStrings.SearchBusy}"
+                                 IsIndeterminate="{TemplateBinding IsBusy}"
+                                 Visibility="Collapsed" />
+                <Button x:Name="PART_Clear"
+                        Grid.Column="5"
+                        VerticalAlignment="Center"
+                        interaction:InteractionState.Preview="None"
+                        AutomationProperties.AutomationId="SearchClear"
+                        AutomationProperties.Name="{x:Static mail:MailStrings.SearchClear}"
+                        Content="Dismiss16"
+                        Focusable="False"
+                        Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                        Style="{DynamicResource Md.Mail.RowIconButton}"
+                        Visibility="Collapsed" />
+              </Grid>
+            </Border>
+            <Popup x:Name="Popup"
+                   MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                   IsOpen="{Binding IsSuggestionListOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                   Placement="Bottom"
+                   PlacementTarget="{Binding ElementName=Frame}"
+                   StaysOpen="False">
+              <ListBox x:Name="PART_Suggestions"
+                       ItemsSource="{Binding Suggestions, RelativeSource={RelativeSource TemplatedParent}}"
+                       Style="{DynamicResource Md.Mail.SearchSuggestionList}" />
+            </Popup>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger SourceName="PART_Input" Property="Text" Value="">
+              <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="ScopeText" Value="{x:Null}">
+              <Setter TargetName="PART_Scope" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="ScopeText" Value="">
+              <Setter TargetName="PART_Scope" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="HasText" Value="True">
+              <Setter TargetName="PART_Clear" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsBusy" Value="True">
+              <Setter TargetName="Busy" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <!-- 取得焦點時底色變為內容表面、外框變為強調色 -->
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+              <Setter TargetName="Frame" Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="Frame" Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsKeyboardFocusWithin" Value="True" />
+                <Condition Property="mail:HighContrastMode.IsHighContrast" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+              <Setter TargetName="Frame" Property="BorderThickness" Value="{DynamicResource Md.Inset.2}" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="interaction:InteractionState.IsFocusVisible" Value="True" />
+                <Condition Property="mail:HighContrastMode.IsHighContrast" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+              <Setter TargetName="Frame" Property="BorderThickness" Value="{DynamicResource Md.Inset.2}" />
+            </MultiTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

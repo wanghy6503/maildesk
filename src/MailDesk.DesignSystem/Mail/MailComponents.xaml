@@ -1,2 +1,20 @@
-<!-- 郵件專用元件的樣式。各元件的樣式放在同一個資料夾的個別字典，再由這裡依序合併 -->
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" />
+<!--
+  郵件專用元件的樣式。各元件的樣式放在同一個資料夾的個別字典，再由這裡依序合併；
+  共用零件在最前面，其餘字典以動態資源參考它們。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/Shared.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/Identity.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/StatusTag.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/MailRow.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/MailList.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/SearchBox.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/Batch.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/Attachment.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/Recipient.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/EmptyState.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/InlineNotice.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/NavItem.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

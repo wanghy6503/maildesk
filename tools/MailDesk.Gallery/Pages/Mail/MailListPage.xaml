@@ -1,0 +1,67 @@
+<UserControl x:Class="MailDesk.Gallery.Pages.Mail.MailListPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction;assembly=MailDesk.DesignSystem"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem">
+  <UserControl.Resources>
+    <!-- 清單項目的容器不畫任何外觀：選取、滑過與焦點都由郵件列自己呈現 -->
+    <Style x:Key="BareItem" TargetType="ListBoxItem">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <ContentPresenter />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <DataTemplate x:Key="RowTemplate">
+      <mail:MailRow AccountIdentity="{Binding AccountIdentity}"
+                    AccountName="{Binding AccountName}"
+                    AvatarAddress="{Binding Address}"
+                    AvatarIdentity="{Binding AvatarIdentity}"
+                    AvatarName="{Binding Sender}"
+                    HasAttachment="{Binding HasAttachment}"
+                    HasDraft="{Binding HasDraft}"
+                    IsLead="{Binding IsLead}"
+                    IsPendingSync="{Binding IsPendingSync}"
+                    IsRegionFocused="True"
+                    IsSelected="{Binding IsSelected}"
+                    IsStarred="{Binding IsStarred}"
+                    IsUnread="{Binding IsUnread}"
+                    NeedsAttention="{Binding NeedsAttention}"
+                    Preview="{Binding Preview}"
+                    QuickActions="{Binding QuickActions}"
+                    Sender="{Binding Sender}"
+                    ShowCheckBox="{Binding ShowCheckBox}"
+                    Subject="{Binding Subject}"
+                    ThreadCount="{Binding ThreadCount}"
+                    TimeFullText="{Binding TimeFull}"
+                    TimeText="{Binding Time}"
+                    interaction:InteractionState.Preview="{Binding Interaction}" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="GroupHeader">
+      <mail:DateGroupHeader Title="{Binding Name}" />
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}" Style="{DynamicResource Md.Text.Title}" Text="郵件清單組合" />
+    <TextBlock Margin="0,4,0,24"
+               Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+               Style="{DynamicResource Md.Text.Body}"
+               Text="啟用虛擬化與容器回收的清單，40 列涵蓋各種狀態組合。上方是篩選條件列，郵件依日期分組。同一份資料分別放在 380 與 720 寬的清單：前者是複合版型，後者是單行版型。"
+               TextWrapping="Wrap" />
+
+    <TextBlock Margin="0,0,0,8" Foreground="{DynamicResource Md.Brush.Text.Primary}" Style="{DynamicResource Md.Text.Subtitle}" Text="清單寬 380（兩列已選取，顯示勾選方塊）" />
+    <Border x:Name="NarrowPane" />
+
+    <TextBlock Margin="0,24,0,8" Foreground="{DynamicResource Md.Brush.Text.Primary}" Style="{DynamicResource Md.Text.Subtitle}" Text="清單寬 720" />
+    <Border x:Name="WidePane" />
+  </StackPanel>
+</UserControl>

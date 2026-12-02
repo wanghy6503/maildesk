@@ -1,0 +1,136 @@
+<!-- 行內通知：四種嚴重程度各有圖示與底色；狀態以圖示加文字表達，顏色只是輔助 -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <Style TargetType="mail:InlineNotice">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="mail:HighContrastMode.IsHighContrast" Value="{Binding IsActive, Source={x:Static mail:HighContrastMode.Current}}" />
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Accent.Subtle}" />
+
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="mail:InlineNotice">
+          <Grid>
+            <Border Padding="{DynamicResource Md.Inset.12}"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource Md.Radius.Surface}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon x:Name="Icon"
+                               Margin="0,0,12,0"
+                               VerticalAlignment="Top"
+                               Filled="True"
+                               FontSize="{DynamicResource Md.Icon.Medium}"
+                               Foreground="{DynamicResource Md.Brush.Accent.Text}"
+                               Symbol="Info20" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock x:Name="Title"
+                             Style="{DynamicResource Md.Text.BodyStrong}"
+                             Text="{TemplateBinding Title}"
+                             TextWrapping="Wrap" />
+                  <TextBlock x:Name="Message"
+                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                             Style="{DynamicResource Md.Text.Body}"
+                             Text="{TemplateBinding Message}"
+                             TextWrapping="Wrap" />
+                  <ItemsControl x:Name="Actions"
+                                Margin="0,8,0,0"
+                                interaction:InteractionState.Preview="None"
+                                Focusable="False"
+                                ItemTemplate="{DynamicResource Md.Mail.CommandButtonTemplate}"
+                                ItemsSource="{TemplateBinding Actions}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                      <Style TargetType="ContentPresenter">
+                        <Setter Property="Margin" Value="0,0,8,0" />
+                      </Style>
+                    </ItemsControl.ItemContainerStyle>
+                  </ItemsControl>
+                </StackPanel>
+                <Button x:Name="Dismiss"
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Top"
+                        interaction:InteractionState.Preview="None"
+                        AutomationProperties.AutomationId="DismissNotice"
+                        AutomationProperties.Name="{x:Static mail:MailStrings.NoticeDismiss}"
+                        Command="{TemplateBinding DismissCommand}"
+                        Content="Dismiss16"
+                        Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                        Style="{DynamicResource Md.Mail.IconButton}" />
+              </Grid>
+            </Border>
+            <!-- 焦點框畫在外側 3 DIP（2 DIP 外圈加 1 DIP 內圈），與通知自己的外框區分 -->
+            <Border x:Name="FocusRing"
+                    Margin="-3"
+                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderThickness="{DynamicResource Md.Inset.2}"
+                    CornerRadius="{DynamicResource Md.Radius.Surface}"
+                    Visibility="Collapsed">
+              <Border BorderBrush="{DynamicResource Md.Brush.Surface.Content}" BorderThickness="1" CornerRadius="{DynamicResource Md.Radius.Surface}" />
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Severity" Value="Success">
+              <Setter TargetName="Icon" Property="Symbol" Value="CheckmarkCircle20" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Success.Text}" />
+            </Trigger>
+            <Trigger Property="Severity" Value="Warning">
+              <Setter TargetName="Icon" Property="Symbol" Value="Warning20" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Warning.Text}" />
+            </Trigger>
+            <Trigger Property="Severity" Value="Error">
+              <Setter TargetName="Icon" Property="Symbol" Value="ErrorCircle20" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+            </Trigger>
+            <Trigger Property="Title" Value="{x:Null}">
+              <Setter TargetName="Title" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Message" Value="{x:Null}">
+              <Setter TargetName="Message" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Actions" Value="{x:Null}">
+              <Setter TargetName="Actions" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="DismissCommand" Value="{x:Null}">
+              <Setter TargetName="Dismiss" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="mail:HighContrastMode.IsHighContrast" Value="True">
+              <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="Severity" Value="Success">
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Status.Success.Surface}" />
+      </Trigger>
+      <Trigger Property="Severity" Value="Warning">
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Status.Warning.Surface}" />
+      </Trigger>
+      <Trigger Property="Severity" Value="Error">
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Status.Danger.Surface}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+</ResourceDictionary>

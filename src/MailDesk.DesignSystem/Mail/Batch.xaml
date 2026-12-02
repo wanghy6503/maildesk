@@ -1,0 +1,116 @@
+<!-- 批次命令列與批次面板：多選時作用於選取的命令 -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <!-- 命令列上的按鈕是隱約的樣式（透明底），保留文字標籤 -->
+  <Style TargetType="mail:BatchCommandBar">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+    <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="ItemTemplate">
+      <Setter.Value>
+        <DataTemplate DataType="{x:Type mail:CommandItem}">
+          <ui:Button x:Name="Button"
+                     Margin="0,0,4,0"
+                     Appearance="Transparent"
+                     AutomationProperties.AutomationId="{Binding Id, Mode=OneTime}"
+                     Command="{Binding Command, Mode=OneTime}"
+                     Content="{Binding Label, Mode=OneTime}"
+                     interaction:Availability.Reason="{Binding UnavailableReason, Mode=OneTime}">
+            <ui:Button.Icon>
+              <ui:SymbolIcon Symbol="{Binding Icon, Mode=OneTime, Converter={x:Static mail:SymbolNameConverter.Instance}}" />
+            </ui:Button.Icon>
+          </ui:Button>
+          <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Icon, Mode=OneTime}" Value="{x:Null}">
+              <Setter TargetName="Button" Property="Icon" Value="{x:Null}" />
+            </DataTrigger>
+            <Trigger SourceName="Button" Property="interaction:Availability.IsUnavailable" Value="True">
+              <Setter TargetName="Button" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="Button" Property="ToolTip" Value="{Binding UnavailableReason, Mode=OneTime}" />
+            </Trigger>
+          </DataTemplate.Triggers>
+        </DataTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="mail:BatchPanel">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="MaxWidth" Value="{DynamicResource Md.Layout.DialogWidth.Max}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="mail:BatchPanel">
+          <StackPanel Margin="{DynamicResource Md.Inset.24}">
+            <TextBlock Style="{DynamicResource Md.Text.Title}" Text="{TemplateBinding Heading}" TextWrapping="Wrap" />
+            <TextBlock x:Name="AccountSummary"
+                       Margin="0,4,0,0"
+                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{TemplateBinding AccountSummary}"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="ScopeDescription"
+                       Margin="0,4,0,0"
+                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{TemplateBinding ScopeDescription}"
+                       TextWrapping="Wrap" />
+            <ItemsControl Margin="0,24,0,0"
+                          Focusable="False"
+                          ItemsSource="{TemplateBinding Commands}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type mail:CommandItem}">
+                  <!-- 命令對部分選取項目不可用時，按鈕旁說明會處理與略過的數量 -->
+                  <StackPanel Margin="0,0,0,8" Orientation="Horizontal">
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource Md.Mail.CommandButtonTemplate}" />
+                    <TextBlock x:Name="Detail"
+                               Margin="12,0,0,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                               Style="{DynamicResource Md.Text.Caption}"
+                               Text="{Binding Detail, Mode=OneTime}" />
+                  </StackPanel>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Detail, Mode=OneTime}" Value="{x:Null}">
+                      <Setter TargetName="Detail" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ui:Button Margin="0,8,0,0"
+                       Appearance="Transparent"
+                       AutomationProperties.AutomationId="ClearSelection"
+                       Command="{TemplateBinding ClearSelectionCommand}"
+                       Content="{x:Static mail:MailStrings.ClearSelection}">
+              <ui:Button.Icon>
+                <ui:SymbolIcon Symbol="Dismiss16" />
+              </ui:Button.Icon>
+            </ui:Button>
+          </StackPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="AccountSummary" Value="{x:Null}">
+              <Setter TargetName="AccountSummary" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="ScopeDescription" Value="{x:Null}">
+              <Setter TargetName="ScopeDescription" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>
