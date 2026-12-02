@@ -230,6 +230,7 @@
 - 19:00 修正後 WebView 測試專案連跑五輪（P02-08 的 Subagent 同時在建置與測試）全部通過，每輪 171 通過、1 個依設計略過；`check.ps1 -Check Build,Format` 通過、設計系統的網頁區單元測試 2 個通過。提交（`b6fe6c0`），P02-13 打勾。等待期間整理 P02-11 的修正方向到 `findings.md`：高對比下「滑過與選取無法區分」是照規格 3.6 實作的結果，修正要同時改規格（選取指示條在高對比下改用 HighlightText）。
 - 19:05 移除已整合的 Wave 2 worktree（P02-03、P02-04、P02-13）與 `flaky-web` 的工作目錄，分支保留。盤點 P02-11 要改的高對比樣式位置並記入 `findings.md`。
 - 23:21 P02-08 的 Subagent 因用量上限中斷（工作階段同時中斷），worktree 中還沒有 commit：已修改 12 個檔案並新增 `Desktop/Shell`、`Desktop/Views`、`Presentation/Shell`。上限重設後以訊息讓它從中斷處繼續，並要求每完成一個可建置的段落就提交一次。
+- 23:27 等待期間在主線跑完整檢查作為整合外殼前的基準（`check.ps1 -Check Build,Format,Test,E2E`）：建置、格式、E2E 21 通過；單元測試有 1 個失敗——`JsonSettingsStoreTests` 的並行寫入測試在取代設定檔時得到「拒絕存取」。寫入已由行程內的鎖序列化，佔用來自行程外（防毒、索引、同步工具短暫開著剛寫好的檔案），使用者的電腦上同樣會發生。新增測試以另一個控制代碼短暫開著設定檔 50 毫秒，修正前穩定失敗；取代被拒絕時以 25～400 毫秒遞增的間隔重試（合計不到一秒），持續佔用的既有測試仍然得到失敗且內容不變。設定存放區 21 個測試連跑三次、Infrastructure 162 個連跑五次全部通過，格式通過；規格 2.9 補上重試的規則。提交（`0798b21`）。
 
 ### Files Created/Modified
 - P02-02＋P02-05：`src/MailDesk.DesignSystem/{Tokens/DesignTokens.cs,Theming,Themes,Styles,Mail,Feedback}`、`src/web/src/shared/tokens.css`、`tools/MailDesk.TokenGenerator`、`tools/MailDesk.Gallery`、`tests/MailDesk.DesignSystem.Tests`、`docs/notes/gallery.md`；Main 的整合：`Theming/RuntimeTokenValues.cs`、`src/MailDesk.Desktop/{App.xaml,Program.cs,Startup/Appearance.cs}`、契約的測試。
@@ -268,6 +269,7 @@
 | P02-13：`WebRegionCoverTests` 在負載下（背景五輪，與其他建置同時執行） | 每一輪都通過 | 第 3、4 輪各 1 個失敗：遮罩顯示表面色而不是快照（快照擷取回傳空值後的退回行為） | 失敗（產品問題，修正中） |
 | P02-13 修正後：新的回歸測試（扣住圖片請求，頁面已顯示但載入未完成時蓋住） | 快照是頁面內容 | 修正前穩定失敗（快照 `#FFFFFF`、頁面 `#2257D6`）；修正後通過 | 通過 |
 | P02-13 修正後：WebView 測試專案連跑五輪（同時有 P02-08 的建置） | 每一輪都通過 | 五輪都是 171 通過、1 個依設計略過 | 通過 |
+| 外殼整合前的基準：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E`（主線 `1ec47c8`） | 結束碼 0 | 1 個失敗：設定存放區的並行寫入在負載下取代設定檔被拒絕（行程外的短暫佔用）；修正後 Infrastructure 162 個連跑五次通過 | 修正後通過 |
 | P02-03 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E` | 結束碼 0 | 全部通過：Architecture 29、Core 20、DesignSystem 947、Infrastructure 161、Presentation 549、E2E 21 | 通過 |
 | P02-04 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E` | 結束碼 0 | 第一次 DesignSystem 1 個失敗（測試間共用主題的競態），修正測試後 DesignSystem 1,066 通過；其餘專案與 E2E 21 通過 | 修正後通過 |
 
@@ -282,6 +284,7 @@
 | 12-02 18:29 | P02-03 的整合提交誤含進度檔 | 1 | `git reset --soft HEAD~1`、取消暫存進度檔、以 `git commit -C ORIG_HEAD` 重新提交 |
 | 12-02 18:31 | `MailRowTests` 在整合後失敗：預期值與實際值來自不同主題 | 1 | 測試類別平行執行時共用主題；預期的 token 值改在套用主題的同一次 `Invoke` 中讀取，規則補進 Subagent 的共同規則 |
 | 12-02 18:33 | `StatusAndAttentionTests` 偶發失敗一次，之後 5 次都通過 | 1 | 未重現，推測是彈出層在有人使用的桌面上失去滑鼠擷取而關閉；記錄在案 |
+| 12-02 23:27 | 設定存放區的並行寫入測試偶發「拒絕存取」 | 1 | 行程外的程式短暫開著剛寫好的設定檔；取代改為短暫重試，以短暫佔用檔案的測試穩定重現並驗證 |
 
 ## 5-Question Reboot Check
 

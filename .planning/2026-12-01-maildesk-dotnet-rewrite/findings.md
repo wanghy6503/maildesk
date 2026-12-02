@@ -321,6 +321,8 @@
 
 - 規格 3.6 寫「高對比下滑過與選取都改為 `Highlight` 底色與 `HighlightText` 文字」，所以兩者無法區分是照規格實作的結果，問題在規格。11.1 另要求選取「有一個不靠顏色的指示（指示條、勾選、實心圖示）」，而 P02-03 回報高對比下選取指示條與底色同色——修正方向：高對比的選取指示條改用 `HighlightText`（在 `Highlight` 底色上可見），滑過只有底色、選取是底色加指示條，滿足 13 節第 3 點「選取、滑過、焦點同時出現仍可分辨」。規格 3.6 要同步補一句。
 - 3.6 也要求所有可互動的控制項在高對比下有 1 像素 `ButtonText` 或 `WindowText` 外框、焦點框用 `WindowText`（選取底色上用 `HighlightText`）、不使用陰影——對應 P02-03 回報的「焦點框用 Highlight、陰影仍在、隱約按鈕沒有外框」。
+- 需要改的地方（2026-12-02 盤點）：焦點框 `Styles/Focus.xaml` 的 `Md.FocusRing`、`.Inset`、`Md.FocusVisual` 都以 `Accent.Fill` 為框色（高對比下是 Highlight）；清單與樹狀的選取指示條 `Styles/Lists.xaml` 的 `Md.List.SelectionIndicator`（`Accent.Fill`），分段控制的指示 `Styles/Buttons.xaml` 的 `Indicator`；郵件列 `Mail/MailRow.xaml` 的 `SelectionBar` 在高對比的滑過／選取觸發中已改用 `Text.OnSelected`，要在截圖中確認滑過與選取是否仍分不出來；郵件元件另有自己的焦點框（`MailList.xaml`、`NavItem.xaml` 等以 `HighContrastMode` 觸發改色）。陰影只有一個資源 `Styles/Popups.xaml` 的 `Md.Shadow.Floating`（3 處使用）。
+- 傾向的做法：在 `tokens.json` 新增兩個語意 token（焦點框色：淺深色為強調色、高對比為 WindowText；選取指示：淺深色為強調色、高對比為 HighlightText），由產生器輸出，樣式只參考 token，郵件元件各自的 `HighContrastMode` 改色觸發就可以拿掉；陰影改為主題相依的資源（高對比時沒有效果）。新增 token 要補對比配對（焦點框對各表面、指示條對選取底色，非文字 3:1）。
 
 ## Technical Decisions
 
