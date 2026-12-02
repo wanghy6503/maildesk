@@ -1,0 +1,112 @@
+<!--
+  分段控制：一條 Surface.Subtle 的軌道，選取的一段是 Surface.Content 加 Border.Control 的外框，
+  文字改為 BodyStrong；選取不只靠顏色，外框與字重都會改變。整組只有一個 Tab 停駐點，焦點框畫在目前的那一段外圍。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction">
+
+  <Style TargetType="md:SegmentedControl">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="2" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="md:SegmentedControl">
+          <Border Padding="{TemplateBinding Padding}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{DynamicResource Md.Radius.Control}">
+            <ItemsPresenter />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style TargetType="md:SegmentedItem">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="12,2" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="md:SegmentedItem">
+          <Grid>
+            <Border x:Name="Segment"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}">
+              <Border x:Name="StateLayer" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource Md.Radius.Control}">
+                <ContentPresenter x:Name="Label"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  Focusable="False" />
+              </Border>
+            </Border>
+            <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <!-- 高對比主題中滑過與按下的圖層是 Highlight，文字改用 Text.OnSelected；選取的一段不疊圖層，文字恢復 Text.Primary -->
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+              <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+              <Setter TargetName="Segment" Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+              <Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Control}" />
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="Label" Property="TextElement.FontWeight" Value="{DynamicResource Md.Font.BodyStrong.Weight}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="Segment" Property="BorderBrush" Value="Transparent" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+</ResourceDictionary>

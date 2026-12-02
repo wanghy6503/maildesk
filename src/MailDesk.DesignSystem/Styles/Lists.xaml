@@ -1,0 +1,365 @@
+<!--
+  清單（ListBox、ListView、ui:ListView 的項目）與樹狀（TreeView）的基礎樣式。
+  - 列的選取底色帶 Control 圓角，左右各留 4 DIP；選取的列左側另有強調色的指示條，選取不只靠顏色。
+  - 選取底色分兩種：所在區域有鍵盤焦點時是 Surface.Selected，沒有時是 Surface.SelectedInactive；
+    已選取的列被指到時改用 Surface.SelectedHover，不與滑過圖層疊加。項目本身顯示鍵盤焦點時一定是區域有焦點的狀態。
+  - 鍵盤焦點框畫在列的內側，不會被相鄰的列遮住。
+  - 清單與樹狀都以虛擬化面板排列並由內部的捲動檢視捲動；不要把它們放進另一個捲動檢視或無限高度的面板，否則虛擬化會失效。
+  - ListView 使用 GridView 時，項目以欄位排列內容，其餘外觀相同。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <md:TreeIndentConverter x:Key="Md.TreeIndent" Step="16" />
+
+  <Style x:Key="Md.List.SelectionIndicator" TargetType="Border">
+    <Setter Property="Width" Value="{DynamicResource Md.Stroke.Focus}" />
+    <Setter Property="Height" Value="{DynamicResource Md.Icon.Small}" />
+    <!-- 離開列的左緣，焦點框畫在列的內側時不會蓋住它 -->
+    <Setter Property="Margin" Value="4,0,0,0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Md.Radius.Small}" />
+    <Setter Property="Visibility" Value="Collapsed" />
+  </Style>
+
+  <!-- 字型直接設在項目上：ui:ListView 的容器使用 WPF-UI 固定的字級，項目才會隨字級倍率改變 -->
+  <Style x:Key="Md.ListItem" TargetType="ListBoxItem">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Grid>
+            <Border x:Name="Row"
+                    Margin="4,1"
+                    Background="{TemplateBinding Background}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}">
+              <Grid>
+                <Border x:Name="StateLayer" CornerRadius="{DynamicResource Md.Radius.Control}" />
+                <ContentPresenter x:Name="Content"
+                                  Margin="{TemplateBinding Padding}"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                <GridViewRowPresenter x:Name="Cells"
+                                      Margin="{TemplateBinding Padding}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Columns="{TemplateBinding GridView.ColumnCollection}"
+                                      Content="{TemplateBinding Content}" />
+                <Border x:Name="Indicator" Style="{StaticResource Md.List.SelectionIndicator}" />
+              </Grid>
+            </Border>
+            <Border x:Name="FocusRing" Margin="4,1" Style="{DynamicResource Md.FocusRing.Inset}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="GridView.ColumnCollection" Value="{x:Null}">
+              <Setter TargetName="Cells" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger SourceName="Cells" Property="Visibility" Value="Visible">
+              <Setter TargetName="Content" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <!-- 高對比主題中滑過與按下的圖層是 Highlight，文字改用 Text.OnSelected（其他主題中與 Text.Primary 相同） -->
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.SelectedInactive}" />
+              <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsSelected" Value="True" />
+                <Condition Property="Selector.IsSelectionActive" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.Selected}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsSelected" Value="True" />
+                <Condition Property="interaction:InteractionState.IsFocusVisible" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.Selected}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsSelected" Value="True" />
+                <Condition Property="interaction:InteractionState.IsHovered" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.SelectedHover}" />
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="Indicator" Property="Background" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style BasedOn="{StaticResource Md.ListItem}" TargetType="ListBoxItem" />
+  <Style BasedOn="{StaticResource Md.ListItem}" TargetType="ListViewItem" />
+  <Style BasedOn="{StaticResource Md.ListItem}" TargetType="ui:ListViewItem" />
+
+  <Style TargetType="ListBox">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+    <Setter Property="ScrollViewer.PanningMode" Value="VerticalOnly" />
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBox">
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}">
+            <ScrollViewer Padding="{TemplateBinding Padding}"
+                          CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                          Focusable="False"
+                          HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                          VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+              <ItemsPresenter />
+            </ScrollViewer>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsGrouping" Value="True">
+              <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- 樹狀項目的展開箭頭：不取得焦點，展開與收合以鍵盤的左右方向鍵操作樹狀項目本身 -->
+  <Style x:Key="Md.TreeView.Expander" TargetType="ToggleButton">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Tertiary}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border Width="{DynamicResource Md.Icon.Small}" Height="{DynamicResource Md.Icon.Small}" Background="Transparent">
+            <ui:SymbolIcon x:Name="Chevron"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="{DynamicResource Md.Icon.Small}"
+                           Symbol="ChevronRight24" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Chevron" Property="Symbol" Value="ChevronDown24" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    樹狀項目：整列橫跨樹狀的寬度，依層級在列內縮排（每層 16 DIP），選取底色因此左右對齊。
+    滑過與按下以列本身判斷，指到子項目時上層項目的列不會跟著變色。
+  -->
+  <Style TargetType="TreeViewItem">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="8,4,12,4" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.NavItemHeight}" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TreeViewItem">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid MinHeight="{TemplateBinding MinHeight}">
+              <Border x:Name="Row"
+                      Margin="4,1"
+                      interaction:InteractionState.Track="True"
+                      Background="{TemplateBinding Background}"
+                      CornerRadius="{DynamicResource Md.Radius.Control}">
+                <Grid>
+                  <Border x:Name="StateLayer" CornerRadius="{DynamicResource Md.Radius.Control}" />
+                  <StackPanel Margin="{TemplateBinding Padding}" Orientation="Horizontal">
+                    <ToggleButton x:Name="Expander"
+                                  Margin="{Binding RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Md.TreeIndent}}"
+                                  VerticalAlignment="Center"
+                                  ClickMode="Press"
+                                  IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                  Style="{StaticResource Md.TreeView.Expander}" />
+                    <ContentPresenter x:Name="PART_Header"
+                                      Margin="8,0,0,0"
+                                      VerticalAlignment="Center"
+                                      ContentSource="Header" />
+                  </StackPanel>
+                  <Border x:Name="Indicator" Style="{StaticResource Md.List.SelectionIndicator}" />
+                </Grid>
+              </Border>
+              <Border x:Name="FocusRing" Margin="4,1" Style="{DynamicResource Md.FocusRing.Inset}" />
+            </Grid>
+            <ItemsPresenter x:Name="ItemsHost" Grid.Row="1" Visibility="Collapsed" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsExpanded" Value="True">
+              <Setter TargetName="ItemsHost" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="HasItems" Value="False">
+              <Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
+            </Trigger>
+            <!-- 高對比主題中滑過與按下的圖層是 Highlight，這一列的文字與箭頭改用 Text.OnSelected -->
+            <Trigger SourceName="Row" Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter TargetName="PART_Header" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="Expander" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger SourceName="Row" Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+              <Setter TargetName="PART_Header" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="Expander" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.SelectedInactive}" />
+              <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+              <Setter TargetName="PART_Header" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="Expander" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsSelected" Value="True" />
+                <Condition Property="Selector.IsSelectionActive" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.Selected}" />
+              <Setter TargetName="PART_Header" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsSelected" Value="True" />
+                <Condition Property="interaction:InteractionState.IsFocusVisible" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.Selected}" />
+              <Setter TargetName="PART_Header" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsSelected" Value="True" />
+                <Condition SourceName="Row" Property="interaction:InteractionState.IsHovered" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.SelectedHover}" />
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="PART_Header" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="PART_Header" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="TreeView">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TreeView">
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}">
+            <ScrollViewer Padding="{TemplateBinding Padding}"
+                          CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                          Focusable="False"
+                          HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                          VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+              <ItemsPresenter />
+            </ScrollViewer>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+</ResourceDictionary>

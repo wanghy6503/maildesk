@@ -1,0 +1,281 @@
+<!--
+  選單與右鍵選單。
+  - 選單本身是浮動表面；項目依序是勾選、圖示、文字、右側的快捷鍵（Text.Tertiary）與子選單箭頭，
+    同一個選單內的各欄以共用尺寸對齊。沒有任何項目使用的欄不佔寬度。
+  - 以鍵盤或指標指到的項目疊上 State.Hover；以鍵盤移入時另外在項目內側畫焦點框。
+  - 不可用的項目（Availability.Reason 有值）是停用的外觀但仍可取得焦點，工具提示與輔助說明是原因；
+    執行它時由命令系統回應並說明原因。
+  - 選單列（Menu）中的最上層項目使用較精簡的樣板，子選單從下方展開。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <!-- 子選單與右鍵選單中的項目 -->
+  <ControlTemplate x:Key="Md.MenuItem.SubmenuTemplate" TargetType="MenuItem">
+    <Grid>
+      <Border x:Name="Row"
+              MinHeight="{DynamicResource Md.Density.MenuItemHeight}"
+              Padding="{TemplateBinding Padding}"
+              Background="{TemplateBinding Background}"
+              CornerRadius="{DynamicResource Md.Radius.Control}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="MdMenuCheck" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="MdMenuIcon" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="MdMenuGesture" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="MdMenuArrow" />
+          </Grid.ColumnDefinitions>
+          <ui:SymbolIcon x:Name="Check"
+                         Margin="0,0,12,0"
+                         VerticalAlignment="Center"
+                         FontSize="{DynamicResource Md.Icon.Small}"
+                         Symbol="Checkmark24"
+                         Visibility="Collapsed" />
+          <ContentPresenter x:Name="IconHost"
+                            Grid.Column="1"
+                            Width="{DynamicResource Md.Icon.Small}"
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Icon}"
+                            Focusable="False"
+                            TextElement.FontSize="{DynamicResource Md.Icon.Small}" />
+          <ContentPresenter Grid.Column="2"
+                            Margin="0,4"
+                            VerticalAlignment="Center"
+                            ContentSource="Header"
+                            Focusable="False"
+                            RecognizesAccessKey="True">
+            <!-- 選單被限制寬度時，文字以省略號截斷而不是直接被裁掉 -->
+            <ContentPresenter.Resources>
+              <Style TargetType="TextBlock">
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+              </Style>
+            </ContentPresenter.Resources>
+          </ContentPresenter>
+          <TextBlock x:Name="Gesture"
+                     Grid.Column="3"
+                     Margin="24,0,0,0"
+                     VerticalAlignment="Center"
+                     Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                     Text="{TemplateBinding InputGestureText}" />
+          <ui:SymbolIcon x:Name="Arrow"
+                         Grid.Column="4"
+                         Margin="12,0,0,0"
+                         VerticalAlignment="Center"
+                         FontSize="{DynamicResource Md.Icon.Small}"
+                         Symbol="ChevronRight24"
+                         Visibility="Collapsed" />
+        </Grid>
+      </Border>
+      <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing.Inset}" />
+      <Popup x:Name="PART_Popup"
+             AllowsTransparency="True"
+             Focusable="False"
+             HorizontalOffset="-4"
+             IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+             Placement="Right"
+             PopupAnimation="None"
+             VerticalOffset="-8">
+        <Border Style="{DynamicResource Md.FloatingSurface}">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsPresenter Grid.IsSharedSizeScope="True"
+                            KeyboardNavigation.DirectionalNavigation="Cycle"
+                            KeyboardNavigation.TabNavigation="Cycle" />
+          </ScrollViewer>
+        </Border>
+      </Popup>
+    </Grid>
+    <ControlTemplate.Triggers>
+      <!-- 高對比主題中反白與按下的圖層是 Highlight，文字改用 Text.OnSelected（其他主題中與 Text.Primary 相同）；停用與不可用的規則在後面，優先於它們 -->
+      <Trigger Property="Icon" Value="{x:Null}">
+        <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+      </Trigger>
+      <Trigger Property="InputGestureText" Value="">
+        <Setter TargetName="Gesture" Property="Visibility" Value="Collapsed" />
+      </Trigger>
+      <Trigger Property="IsCheckable" Value="True">
+        <Setter TargetName="Check" Property="Visibility" Value="Hidden" />
+      </Trigger>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="Role" Value="SubmenuHeader">
+        <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="IsHighlighted" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="IsSubmenuOpen" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+        <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Row" Property="Background" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <!-- 選單列中的最上層項目 -->
+  <ControlTemplate x:Key="Md.MenuItem.TopLevelTemplate" TargetType="MenuItem">
+    <Grid>
+      <Border x:Name="Row"
+              MinHeight="{DynamicResource Md.Density.ControlHeight}"
+              Padding="{TemplateBinding Padding}"
+              Background="{TemplateBinding Background}"
+              CornerRadius="{DynamicResource Md.Radius.Control}">
+        <StackPanel Orientation="Horizontal">
+          <ContentPresenter x:Name="IconHost"
+                            Margin="0,0,8,0"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Icon}"
+                            Focusable="False"
+                            TextElement.FontSize="{DynamicResource Md.Icon.Small}" />
+          <ContentPresenter VerticalAlignment="Center" ContentSource="Header" Focusable="False" RecognizesAccessKey="True" />
+        </StackPanel>
+      </Border>
+      <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing}" />
+      <Popup x:Name="PART_Popup"
+             AllowsTransparency="True"
+             Focusable="False"
+             HorizontalOffset="-8"
+             IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+             Placement="Bottom"
+             PopupAnimation="None">
+        <Border Style="{DynamicResource Md.FloatingSurface}">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsPresenter Grid.IsSharedSizeScope="True"
+                            KeyboardNavigation.DirectionalNavigation="Cycle"
+                            KeyboardNavigation.TabNavigation="Cycle" />
+          </ScrollViewer>
+        </Border>
+      </Popup>
+    </Grid>
+    <ControlTemplate.Triggers>
+      <Trigger Property="Icon" Value="{x:Null}">
+        <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+      </Trigger>
+      <Trigger Property="IsHighlighted" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="IsSubmenuOpen" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+        <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Row" Property="Background" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <Style TargetType="MenuItem">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="Template" Value="{StaticResource Md.MenuItem.SubmenuTemplate}" />
+    <Style.Triggers>
+      <Trigger Property="Role" Value="TopLevelHeader">
+        <Setter Property="Template" Value="{StaticResource Md.MenuItem.TopLevelTemplate}" />
+      </Trigger>
+      <Trigger Property="Role" Value="TopLevelItem">
+        <Setter Property="Template" Value="{StaticResource Md.MenuItem.TopLevelTemplate}" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter Property="ToolTip" Value="{Binding Path=(interaction:Availability.Reason), RelativeSource={RelativeSource Self}}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style BasedOn="{StaticResource {x:Type MenuItem}}" TargetType="ui:MenuItem" />
+
+  <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Margin" Value="0,4" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Separator">
+          <Border Height="{DynamicResource Md.Stroke.Hairline}" Background="{DynamicResource Md.Brush.Border.Subtle}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="ContextMenu">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="HasDropShadow" Value="False" />
+    <Setter Property="Grid.IsSharedSizeScope" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="MinWidth" Value="160" />
+    <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle" />
+    <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContextMenu">
+          <Border Style="{DynamicResource Md.FloatingSurface}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <ItemsPresenter />
+            </ScrollViewer>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+</ResourceDictionary>

@@ -1,0 +1,263 @@
+<!--
+  核取方塊（含不確定的第三態）、選項按鈕與切換開關（ui:ToggleSwitch）。
+  開啟的狀態使用 Accent.Fill，並且都有不靠顏色的記號：勾號、橫線、實心圓點、滑塊的位置。
+  標籤是 Content；控制項最小高度是目前密度的控制項高度，標籤可以換行並把控制項撐高。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <Style x:Key="Md.Toggle.Base" TargetType="ToggleButton">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Style.Triggers>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style BasedOn="{StaticResource Md.Toggle.Base}" TargetType="CheckBox">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Grid Background="{TemplateBinding Background}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid Width="{DynamicResource Md.Icon.Medium}" Height="{DynamicResource Md.Icon.Medium}" VerticalAlignment="Center">
+              <Border x:Name="Box"
+                      Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                      BorderBrush="{DynamicResource Md.Brush.Border.Control}"
+                      BorderThickness="1"
+                      CornerRadius="{DynamicResource Md.Radius.Control}" />
+              <Border x:Name="StateLayer" CornerRadius="{DynamicResource Md.Radius.Control}" />
+              <ui:SymbolIcon x:Name="Glyph"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             FontSize="{DynamicResource Md.Icon.Small}"
+                             Foreground="{DynamicResource Md.Brush.Text.OnAccent}"
+                             Symbol="Checkmark24"
+                             Visibility="Collapsed" />
+            </Grid>
+            <ContentPresenter x:Name="Label"
+                              Grid.Column="1"
+                              Margin="8,4,4,4"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Focusable="False"
+                              RecognizesAccessKey="True" />
+            <Border x:Name="FocusRing" Grid.ColumnSpan="2" Style="{DynamicResource Md.FocusRing}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Content" Value="{x:Null}">
+              <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+              <Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="{x:Null}">
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+              <Setter TargetName="Glyph" Property="Symbol" Value="Subtract24" />
+              <Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsEnabled" Value="False" />
+                <Condition Property="IsChecked" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Md.Brush.Surface.Content}" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsEnabled" Value="False" />
+                <Condition Property="IsChecked" Value="{x:Null}" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Md.Brush.Surface.Content}" />
+            </MultiTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style BasedOn="{StaticResource Md.Toggle.Base}" TargetType="RadioButton">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Grid Background="{TemplateBinding Background}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid Width="{DynamicResource Md.Icon.Medium}" Height="{DynamicResource Md.Icon.Medium}" VerticalAlignment="Center">
+              <Ellipse x:Name="Ring"
+                       Fill="{DynamicResource Md.Brush.Surface.Subtle}"
+                       Stroke="{DynamicResource Md.Brush.Border.Control}"
+                       StrokeThickness="1" />
+              <Ellipse x:Name="StateLayer" />
+              <Ellipse x:Name="Dot"
+                       Width="{DynamicResource Md.Space.8}"
+                       Height="{DynamicResource Md.Space.8}"
+                       Fill="{DynamicResource Md.Brush.Text.OnAccent}"
+                       Visibility="Collapsed" />
+            </Grid>
+            <ContentPresenter x:Name="Label"
+                              Grid.Column="1"
+                              Margin="8,4,4,4"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Focusable="False"
+                              RecognizesAccessKey="True" />
+            <Border x:Name="FocusRing" Grid.ColumnSpan="2" Style="{DynamicResource Md.FocusRing}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Content" Value="{x:Null}">
+              <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Fill" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Fill" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Ring" Property="Fill" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+              <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+              <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Fill" Value="{x:Null}" />
+              <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsEnabled" Value="False" />
+                <Condition Property="IsChecked" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Ring" Property="Fill" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Md.Brush.Surface.Content}" />
+            </MultiTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    切換開關：關閉時滑塊在左、Text.Secondary；開啟時滑塊在右，軌道是 Accent.Fill。標籤（Content）在開關右側。
+    軌道尺寸為兩個中型圖示寬、一個中型圖示高。
+  -->
+  <Style BasedOn="{StaticResource Md.Toggle.Base}" TargetType="ui:ToggleSwitch">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ui:ToggleSwitch">
+          <Grid Background="{TemplateBinding Background}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid Grid.ColumnSpan="2" Height="{DynamicResource Md.Icon.Medium}" VerticalAlignment="Center">
+              <Border x:Name="Track"
+                      Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                      BorderBrush="{DynamicResource Md.Brush.Border.Control}"
+                      BorderThickness="1"
+                      Style="{DynamicResource Md.Pill}" />
+              <Border x:Name="StateLayer" Style="{DynamicResource Md.Pill}" />
+              <Ellipse x:Name="Knob"
+                       Width="{DynamicResource Md.Space.12}"
+                       Height="{DynamicResource Md.Space.12}"
+                       Margin="4,0"
+                       HorizontalAlignment="Left"
+                       Fill="{DynamicResource Md.Brush.Text.Secondary}" />
+            </Grid>
+            <!-- 兩欄各一個中型圖示寬，構成軌道的寬度 -->
+            <Border Width="{DynamicResource Md.Icon.Medium}" />
+            <Border Grid.Column="1" Width="{DynamicResource Md.Icon.Medium}" />
+            <ContentPresenter x:Name="Label"
+                              Grid.Column="2"
+                              Margin="12,4,4,4"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Focusable="False"
+                              RecognizesAccessKey="True" />
+            <Border x:Name="FocusRing" Grid.ColumnSpan="3" Style="{DynamicResource Md.FocusRing}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Content" Value="{x:Null}">
+              <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Track" Property="Background" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+              <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+              <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+              <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsEnabled" Value="False" />
+                <Condition Property="IsChecked" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Track" Property="Background" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource Md.Brush.Surface.Content}" />
+            </MultiTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+</ResourceDictionary>

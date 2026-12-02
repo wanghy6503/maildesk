@@ -1,0 +1,80 @@
+<!--
+  工具提示：反相表面（Surface.Inverse 與 Text.Inverse），延遲後出現。
+  內容可以是一段說明文字，或 md:ShortcutToolTip（命令名稱加快捷鍵，快捷鍵以等寬字顯示在名稱右側）。
+  附著的控制項不可用（Availability.Reason 有值）時，不論原本的內容是什麼都改為顯示原因。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction">
+
+  <DataTemplate DataType="{x:Type md:ShortcutToolTip}">
+    <StackPanel Orientation="Horizontal">
+      <TextBlock Style="{DynamicResource Md.Text.BodySmall}" Text="{Binding Label}" />
+      <TextBlock x:Name="Shortcut"
+                 Margin="12,0,0,0"
+                 FontFamily="{DynamicResource Md.Font.Family.Mono}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding Shortcut}" />
+    </StackPanel>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Shortcut}" Value="{x:Null}">
+        <Setter TargetName="Shortcut" Property="Visibility" Value="Collapsed" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <!--
+    工具提示的外觀。以 ContentControl 為目標，讓 Gallery 能把同一個外觀直接畫在頁面上
+    （ToolTip 本身只能是彈出視窗的根元素）；不可用時顯示原因的規則只對 ToolTip 有作用。
+  -->
+  <Style x:Key="Md.ToolTip" TargetType="ContentControl">
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.BodySmall.Size}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Inverse}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Inverse}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Surface.Inverse}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="MaxWidth" Value="320" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContentControl">
+          <Border Margin="4,0,4,8"
+                  Padding="{TemplateBinding Padding}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{DynamicResource Md.Radius.Control}"
+                  Effect="{DynamicResource Md.Shadow.Floating}">
+            <ContentPresenter>
+              <ContentPresenter.Resources>
+                <Style TargetType="TextBlock">
+                  <Setter Property="TextWrapping" Value="Wrap" />
+                </Style>
+              </ContentPresenter.Resources>
+            </ContentPresenter>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style BasedOn="{StaticResource Md.ToolTip}" TargetType="ToolTip">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="HasDropShadow" Value="False" />
+    <Style.Triggers>
+      <!-- 附著的控制項不可用：以顯示原因的範本取代原本內容的呈現方式。路徑的每一段都寫成括號形式，附加屬性才會在載入時解析 -->
+      <DataTrigger Binding="{Binding Path=(ToolTip.PlacementTarget).(interaction:Availability.IsUnavailable), RelativeSource={RelativeSource Self}}" Value="True">
+        <Setter Property="ContentTemplate">
+          <Setter.Value>
+            <DataTemplate>
+              <TextBlock Text="{Binding Path=(ToolTip.PlacementTarget).(interaction:Availability.Reason), RelativeSource={RelativeSource AncestorType=ToolTip}}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </Setter.Value>
+        </Setter>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+</ResourceDictionary>

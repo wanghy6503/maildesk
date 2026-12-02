@@ -1,0 +1,217 @@
+<!--
+  設定卡片（md:SettingsCard）與可展開的設定卡片（md:SettingsExpander）。
+  卡片是 Surface.Raised 加 Border.Default 外框、Surface 圓角，沒有陰影。左側是圖示（中型）、標題（Body）與說明（BodySmall、Text.Secondary），
+  右側是控制項。標題與說明會換行，最大字級時卡片隨內容長高。
+  可展開的卡片整個標題列是展開按鈕（輔助名稱是標題），右側可以另外放一個控制項（HeaderContent），展開後下方以分隔線隔開內容。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <Style x:Key="Md.SettingsCard.WrappingText" TargetType="TextBlock">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style TargetType="md:SettingsCard">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Raised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="md:SettingsCard">
+          <Border Padding="{TemplateBinding Padding}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{DynamicResource Md.Radius.Surface}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ContentPresenter x:Name="IconHost"
+                                Margin="0,0,16,0"
+                                VerticalAlignment="Center"
+                                Content="{TemplateBinding Icon}"
+                                TextElement.FontSize="{DynamicResource Md.Icon.Medium}" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <ContentPresenter ContentSource="Header" RecognizesAccessKey="True">
+                  <ContentPresenter.Resources>
+                    <Style BasedOn="{StaticResource Md.SettingsCard.WrappingText}" TargetType="TextBlock" />
+                  </ContentPresenter.Resources>
+                </ContentPresenter>
+                <ContentPresenter x:Name="DescriptionHost"
+                                  Content="{TemplateBinding Description}"
+                                  TextElement.FontSize="{DynamicResource Md.Font.BodySmall.Size}"
+                                  TextElement.Foreground="{DynamicResource Md.Brush.Text.Secondary}">
+                  <ContentPresenter.Resources>
+                    <Style BasedOn="{StaticResource Md.SettingsCard.WrappingText}" TargetType="TextBlock" />
+                  </ContentPresenter.Resources>
+                </ContentPresenter>
+              </StackPanel>
+              <ContentPresenter Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Icon" Value="{x:Null}">
+              <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Description" Value="{x:Null}">
+              <Setter TargetName="DescriptionHost" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="DescriptionHost" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- 可展開卡片的標題列：一整片的展開按鈕，內容由卡片的樣板疊在上面 -->
+  <Style x:Key="Md.SettingsExpander.HeaderToggle" TargetType="ToggleButton">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Grid Background="Transparent">
+            <Border x:Name="StateLayer" CornerRadius="{DynamicResource Md.Radius.Surface}" />
+            <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing.Inset}" CornerRadius="{DynamicResource Md.Radius.Surface}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="md:SettingsExpander">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Raised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="md:SettingsExpander">
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{DynamicResource Md.Radius.Surface}">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <Grid x:Name="HeaderRow">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ToggleButton x:Name="HeaderToggle"
+                              Grid.ColumnSpan="4"
+                              AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
+                              IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                              Style="{StaticResource Md.SettingsExpander.HeaderToggle}" />
+                <ContentPresenter x:Name="IconHost"
+                                  Margin="16,12,0,12"
+                                  VerticalAlignment="Center"
+                                  Content="{TemplateBinding Icon}"
+                                  IsHitTestVisible="False"
+                                  TextElement.FontSize="{DynamicResource Md.Icon.Medium}" />
+                <StackPanel Grid.Column="1" Margin="16,12" VerticalAlignment="Center" IsHitTestVisible="False">
+                  <ContentPresenter ContentSource="Header" RecognizesAccessKey="True">
+                    <ContentPresenter.Resources>
+                      <Style BasedOn="{StaticResource Md.SettingsCard.WrappingText}" TargetType="TextBlock" />
+                    </ContentPresenter.Resources>
+                  </ContentPresenter>
+                  <ContentPresenter x:Name="DescriptionHost"
+                                    Content="{TemplateBinding Description}"
+                                    TextElement.FontSize="{DynamicResource Md.Font.BodySmall.Size}"
+                                    TextElement.Foreground="{DynamicResource Md.Brush.Text.Secondary}">
+                    <ContentPresenter.Resources>
+                      <Style BasedOn="{StaticResource Md.SettingsCard.WrappingText}" TargetType="TextBlock" />
+                    </ContentPresenter.Resources>
+                  </ContentPresenter>
+                </StackPanel>
+                <ContentPresenter Grid.Column="2" VerticalAlignment="Center" Content="{TemplateBinding HeaderContent}" />
+                <ui:SymbolIcon x:Name="Chevron"
+                               Grid.Column="3"
+                               Margin="16,0"
+                               VerticalAlignment="Center"
+                               FontSize="{DynamicResource Md.Icon.Small}"
+                               IsHitTestVisible="False"
+                               Symbol="ChevronDown24" />
+              </Grid>
+              <Border x:Name="Body"
+                      Grid.Row="1"
+                      Padding="{TemplateBinding Padding}"
+                      BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                      BorderThickness="0,1,0,0"
+                      Visibility="Collapsed">
+                <ContentPresenter />
+              </Border>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <!-- 高對比主題中標題列的滑過圖層是 Highlight，標題列的文字與圖示改用 Text.OnSelected -->
+            <Trigger SourceName="HeaderToggle" Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="HeaderRow" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="DescriptionHost" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger SourceName="HeaderToggle" Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="HeaderRow" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+              <Setter TargetName="DescriptionHost" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="IsExpanded" Value="True">
+              <Setter TargetName="Body" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Chevron" Property="Symbol" Value="ChevronUp24" />
+            </Trigger>
+            <Trigger Property="Icon" Value="{x:Null}">
+              <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Description" Value="{x:Null}">
+              <Setter TargetName="DescriptionHost" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="DescriptionHost" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+</ResourceDictionary>

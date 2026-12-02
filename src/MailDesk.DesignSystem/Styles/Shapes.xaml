@@ -1,0 +1,20 @@
+<!--
+  共用的形狀。Md.Pill 讓 Border 成為兩端半圓的膠囊（Pill 圓角）：圓角是短邊的一半，
+  不論元素多寬都不會變成橢圓。直接寫 CornerRadius 為 Md.Radius.Pill 在非正方形的元素上會被 WPF 縮成橢圓角。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls">
+
+  <Style x:Key="Md.Pill" TargetType="Border">
+    <Setter Property="CornerRadius">
+      <Setter.Value>
+        <MultiBinding Converter="{x:Static md:PillCornerRadiusConverter.Instance}">
+          <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
+          <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
+        </MultiBinding>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+</ResourceDictionary>

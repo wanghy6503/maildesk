@@ -1,0 +1,561 @@
+<!--
+  按鈕家族：主要、標準、隱約、只含圖示、破壞性；切換按鈕、分割按鈕、下拉按鈕。
+  全部使用自己的樣板，滑過、按下與鍵盤焦點以 InteractionState 判斷，Gallery 才能逐狀態呈現。
+
+  停用（IsEnabled=False）與不可用（Availability.Reason 有值）的外觀相同：文字與圖示使用 Text.Disabled，
+  不呈現滑過與按下。不可用的按鈕仍然可以取得焦點，沒有自己的工具提示時以原因作為工具提示；
+  已經有工具提示時，工具提示的樣式改為顯示原因。
+
+  標準按鈕是 Button 與 md:Button 的預設樣式；其他變體以 Style="{StaticResource Md.Button.Primary}" 這類鍵套用。
+  需要忙碌狀態時使用 md:Button 並繫結 IsBusy。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <!--
+    疊加圖層的按鈕樣板：底色由 Background 決定，滑過與按下疊上 State.Hover 與 State.Pressed，所以同一組狀態適用於任何底色。
+    忙碌時內容改為透明（仍參與量測，按鈕寬度不變），中央顯示進度環。
+  -->
+  <ControlTemplate x:Key="Md.Button.Template" TargetType="Button">
+    <Grid>
+      <Border x:Name="Chrome"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{DynamicResource Md.Radius.Control}"
+              SnapsToDevicePixels="True">
+        <Border x:Name="StateLayer" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource Md.Radius.Control}">
+          <Grid>
+            <ContentPresenter x:Name="ContentHost"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Focusable="False"
+                              RecognizesAccessKey="True" />
+            <ui:ProgressRing x:Name="BusyRing"
+                             Width="{DynamicResource Md.Icon.Small}"
+                             Height="{DynamicResource Md.Icon.Small}"
+                             Foreground="{TemplateBinding Foreground}"
+                             IsIndeterminate="True"
+                             Visibility="Collapsed" />
+          </Grid>
+        </Border>
+      </Border>
+      <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing}" />
+    </Grid>
+    <ControlTemplate.Triggers>
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+        <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+        <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+      </Trigger>
+      <Trigger Property="md:Button.IsBusy" Value="True">
+        <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+        <Setter TargetName="ContentHost" Property="Opacity" Value="0" />
+        <Setter TargetName="BusyRing" Property="Visibility" Value="Visible" />
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <!-- 主要按鈕的樣板：滑過與按下改變強調色本身（Accent.FillHover、Accent.FillPressed），不疊加圖層 -->
+  <ControlTemplate x:Key="Md.Button.AccentTemplate" TargetType="Button">
+    <Grid>
+      <Border x:Name="Chrome"
+              Padding="{TemplateBinding Padding}"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{DynamicResource Md.Radius.Control}"
+              SnapsToDevicePixels="True">
+        <Grid>
+          <ContentPresenter x:Name="ContentHost"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Focusable="False"
+                            RecognizesAccessKey="True" />
+          <ui:ProgressRing x:Name="BusyRing"
+                           Width="{DynamicResource Md.Icon.Small}"
+                           Height="{DynamicResource Md.Icon.Small}"
+                           Foreground="{TemplateBinding Foreground}"
+                           IsIndeterminate="True"
+                           Visibility="Collapsed" />
+        </Grid>
+      </Border>
+      <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing}" />
+    </Grid>
+    <ControlTemplate.Triggers>
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Md.Brush.Accent.FillHover}" />
+        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.FillHover}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Md.Brush.Accent.FillPressed}" />
+        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.FillPressed}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+        <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+      </Trigger>
+      <Trigger Property="md:Button.IsBusy" Value="True">
+        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+        <Setter TargetName="ContentHost" Property="Opacity" Value="0" />
+        <Setter TargetName="BusyRing" Property="Visibility" Value="Visible" />
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <!-- 所有按鈕共用的設定，以及停用與不可用的外觀 -->
+  <Style x:Key="Md.Button.Base" TargetType="Button">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template" Value="{StaticResource Md.Button.Template}" />
+    <Style.Triggers>
+      <!-- 高對比主題中滑過與按下的圖層是 Highlight，文字改用 Text.OnSelected（其他主題中與 Text.Primary 相同） -->
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter Property="ToolTip" Value="{Binding Path=(interaction:Availability.Reason), RelativeSource={RelativeSource Self}}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="Md.Button.Standard" BasedOn="{StaticResource Md.Button.Base}" TargetType="Button">
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+  </Style>
+
+  <!-- 一個畫面最多一個主要按鈕 -->
+  <Style x:Key="Md.Button.Primary" BasedOn="{StaticResource Md.Button.Base}" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="Template" Value="{StaticResource Md.Button.AccentTemplate}" />
+    <Style.Triggers>
+      <!-- 填色的按鈕不使用滑過圖層的文字色，停用與不可用的規則要在它之後才會優先 -->
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>    </Style.Triggers>
+  </Style>
+
+  <!-- 透明底，用在命令列與清單列內 -->
+  <Style x:Key="Md.Button.Subtle" BasedOn="{StaticResource Md.Button.Base}" TargetType="Button" />
+
+  <!-- 只含圖示的方形按鈕。必須提供工具提示與相同文字的輔助名稱；圖示不隨字級倍率改變 -->
+  <Style x:Key="Md.Button.Icon" BasedOn="{StaticResource Md.Button.Base}" TargetType="Button">
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="MinWidth" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Icon.Medium}" />
+  </Style>
+
+  <!-- 破壞性操作，只用在確認對話框 -->
+  <Style x:Key="Md.Button.Danger" BasedOn="{StaticResource Md.Button.Base}" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Status.Danger.Fill}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Status.Danger.Fill}" />
+    <Style.Triggers>
+      <!-- 填色的按鈕不使用滑過圖層的文字色，停用與不可用的規則要在它之後才會優先 -->
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style BasedOn="{StaticResource Md.Button.Standard}" TargetType="Button" />
+  <Style BasedOn="{StaticResource Md.Button.Standard}" TargetType="md:Button" />
+
+  <!--
+    切換按鈕：開啟時是 Accent.Subtle 底與 Accent.Text，外框改為強調色，底部有一條指示條，開關不只靠顏色區分。
+  -->
+  <Style TargetType="ToggleButton">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Grid>
+            <Border x:Name="Chrome"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}"
+                    SnapsToDevicePixels="True">
+              <Border x:Name="StateLayer" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource Md.Radius.Control}">
+                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  Focusable="False"
+                                  RecognizesAccessKey="True" />
+              </Border>
+            </Border>
+            <Border x:Name="Indicator"
+                    Width="{DynamicResource Md.Space.16}"
+                    Height="{DynamicResource Md.Stroke.Focus}"
+                    Margin="0,0,0,2"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom"
+                    Background="{DynamicResource Md.Brush.Accent.Fill}"
+                    CornerRadius="{DynamicResource Md.Radius.Small}"
+                    Visibility="Collapsed" />
+            <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="Indicator" Property="Background" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+            <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="Indicator" Property="Background" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Accent.Text}" />
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Accent.Subtle}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+      </Trigger>
+      <!-- 滑過與按下的圖層在高對比主題中是 Highlight：文字改用 Text.OnSelected（其他主題中與 Text.Primary 相同） -->
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+        <Setter Property="ToolTip" Value="{Binding Path=(interaction:Availability.Reason), RelativeSource={RelativeSource Self}}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- 分割按鈕右側的展開部分：自己的滑過、按下與焦點框 -->
+  <Style x:Key="Md.SplitButton.Toggle" TargetType="ToggleButton">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="AutomationProperties.Name" Value="{x:Static md:ControlStrings.MoreOptions}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Grid>
+            <Border x:Name="StateLayer" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="0,4,4,0">
+              <ui:SymbolIcon FontSize="{DynamicResource Md.Icon.Small}" Symbol="ChevronDown24" />
+            </Border>
+            <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing.Inset}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Background" Value="Transparent" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    分割按鈕：左側是主要動作，右側展開選單（Flyout 放一個 ContextMenu）。兩個部分各自有滑過與按下狀態，
+    左側的滑過只在指標不在右側時成立。展開部分是獨立的 Tab 停駐點，有自己的輔助名稱。
+  -->
+  <Style TargetType="ui:SplitButton">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ui:SplitButton">
+          <Grid>
+            <Border Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}"
+                    SnapsToDevicePixels="True">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="PrimaryLayer" Padding="{TemplateBinding Padding}" CornerRadius="4,0,0,4">
+                  <ContentPresenter x:Name="PrimaryContent"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Focusable="False"
+                                    RecognizesAccessKey="True" />
+                </Border>
+                <Border Grid.Column="1" Width="{DynamicResource Md.Stroke.Hairline}" Background="{TemplateBinding BorderBrush}" />
+                <!-- 不繼承外層強制顯示的狀態：兩個部分的狀態各自獨立 -->
+                <ToggleButton x:Name="PART_ToggleButton"
+                              Grid.Column="2"
+                              interaction:InteractionState.Preview="None"
+                              IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                              IsEnabled="{TemplateBinding IsEnabled}"
+                              Style="{StaticResource Md.SplitButton.Toggle}" />
+              </Grid>
+            </Border>
+            <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="interaction:InteractionState.IsHovered" Value="True" />
+                <Condition SourceName="PART_ToggleButton" Property="interaction:InteractionState.IsHovered" Value="False" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="PrimaryLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter TargetName="PrimaryContent" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </MultiTrigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="PrimaryLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+              <Setter TargetName="PrimaryContent" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="PrimaryLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="PrimaryContent" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+            <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+              <Setter TargetName="PrimaryLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="PrimaryContent" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter Property="ToolTip" Value="{Binding Path=(interaction:Availability.Reason), RelativeSource={RelativeSource Self}}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- 下拉按鈕：按下時開啟 Flyout 中的選單，內容右側有向下的箭頭 -->
+  <Style TargetType="ui:DropDownButton">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="12,4,8,4" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.ControlHeight}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ui:DropDownButton">
+          <Grid>
+            <Border Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}"
+                    SnapsToDevicePixels="True">
+              <Border x:Name="StateLayer" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource Md.Radius.Control}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Focusable="False"
+                                    RecognizesAccessKey="True" />
+                  <ui:SymbolIcon Grid.Column="1"
+                                 Margin="8,0,0,0"
+                                 VerticalAlignment="Center"
+                                 FontSize="{DynamicResource Md.Icon.Small}"
+                                 Symbol="ChevronDown24" />
+                </Grid>
+              </Border>
+            </Border>
+            <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+            </Trigger>
+            <Trigger Property="IsDropDownOpen" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+            </Trigger>
+            <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>      <Trigger Property="IsDropDownOpen" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+      <Trigger Property="interaction:Availability.IsUnavailable" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter Property="ToolTip" Value="{Binding Path=(interaction:Availability.Reason), RelativeSource={RelativeSource Self}}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+</ResourceDictionary>

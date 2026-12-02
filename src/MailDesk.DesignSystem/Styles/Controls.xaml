@@ -1,2 +1,24 @@
-<!-- 基礎控制項的樣式。各控制項的樣式放在同一個資料夾的個別字典，再由這裡依序合併 -->
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" />
+<!--
+  基礎控制項的樣式。各控制項的樣式放在同一個資料夾的個別字典，再由這裡依序合併。
+  跨字典的參考（形狀、焦點框、浮動表面、文字樣式與所有 token）一律是動態資源，因此每個字典也能單獨載入。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Shapes.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Focus.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Popups.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Buttons.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/TextInputs.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/ComboBoxes.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Toggles.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Segmented.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Menus.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/ToolTips.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/ScrollBars.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Lists.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Progress.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/Badges.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/SettingsCards.xaml" />
+    <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Styles/PaneSplitter.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

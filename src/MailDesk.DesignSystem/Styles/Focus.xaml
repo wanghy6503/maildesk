@@ -1,0 +1,67 @@
+<!--
+  鍵盤焦點框：外圈 2 DIP 的強調色，與控制項之間留 1 DIP 的空隙，空隙露出的就是控制項所在的表面，
+  所以焦點框在任何底色上（包含選取底色與強調色按鈕）都看得見。
+
+  兩種用法：
+  - 在自己的控制項樣板裡放一個 Border 並套用 Md.FocusRing（或 Md.FocusRing.Inset），
+    以 InteractionState.IsFocusVisible 觸發把它顯示出來。Gallery 可以用 InteractionState.Preview 強制顯示。
+  - 沿用其他樣板的控制項把 FocusVisualStyle 設為 Md.FocusVisual（或 Md.FocusVisual.Inset）。
+    WPF 只在鍵盤操作時顯示 FocusVisualStyle。這個字典也把系統與 WPF-UI 預設的焦點樣式換成 Md.FocusVisual。
+
+  .Inset 變體畫在元素的內側，給清單與樹狀的列使用，不會被相鄰的列遮住；內側直接就是列本身的底色。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- 向外擴張焦點框的線寬（2）加上與控制項之間的空隙（1） -->
+  <Style x:Key="Md.FocusRing" TargetType="Border">
+    <Setter Property="Margin" Value="-3" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Md.Radius.Surface}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="Visibility" Value="Collapsed" />
+  </Style>
+
+  <Style x:Key="Md.FocusRing.Inset" TargetType="Border">
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Md.Radius.Control}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="Visibility" Value="Collapsed" />
+  </Style>
+
+  <Style x:Key="Md.FocusVisual">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Border Margin="-3"
+                  BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                  BorderThickness="2"
+                  CornerRadius="{DynamicResource Md.Radius.Surface}"
+                  SnapsToDevicePixels="True" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Md.FocusVisual.Inset">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Border BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                  BorderThickness="2"
+                  CornerRadius="{DynamicResource Md.Radius.Control}"
+                  SnapsToDevicePixels="True" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- 沒有自己焦點樣式的控制項（系統預設）與 WPF-UI 的控制項都改用同一個焦點框 -->
+  <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}" BasedOn="{StaticResource Md.FocusVisual}" />
+  <Style x:Key="DefaultControlFocusVisualStyle" BasedOn="{StaticResource Md.FocusVisual}" />
+
+</ResourceDictionary>

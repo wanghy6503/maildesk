@@ -1,0 +1,73 @@
+<!--
+  窗格分隔線：視覺上是置中的 1 DIP Border.Default 細線，可操作的範圍是 8 DIP（Md.Layout.SplitterHitTarget）；
+  滑過或拖曳時細線改為 Border.ControlHover。鍵盤焦點框畫在可操作範圍的內側，不蓋到相鄰的窗格。
+  方向鍵的步距是 Md.Layout.SplitterKeyboardStep。使用處把它疊在兩個窗格的接縫上（例如以負邊距置中），細線就是窗格的邊界。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction">
+
+  <Style x:Key="Md.PaneSplitter.Thumb" TargetType="Thumb">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Thumb">
+          <Border Background="Transparent" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="md:PaneSplitter">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="SmallChange" Value="{DynamicResource Md.Layout.SplitterKeyboardStep}" />
+    <Setter Property="LargeChange" Value="{DynamicResource Md.Layout.SplitterKeyboardStep}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="Width" Value="{DynamicResource Md.Layout.SplitterHitTarget}" />
+    <Setter Property="Cursor" Value="SizeWE" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="md:PaneSplitter">
+          <Grid Background="Transparent">
+            <Border x:Name="Line"
+                    Width="{DynamicResource Md.Stroke.Hairline}"
+                    HorizontalAlignment="Center"
+                    Background="{TemplateBinding Foreground}" />
+            <Thumb x:Name="PART_Thumb" Style="{StaticResource Md.PaneSplitter.Thumb}" />
+            <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing.Inset}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+              <Setter TargetName="Line" Property="Width" Value="Auto" />
+              <Setter TargetName="Line" Property="Height" Value="{DynamicResource Md.Stroke.Hairline}" />
+              <Setter TargetName="Line" Property="HorizontalAlignment" Value="Stretch" />
+              <Setter TargetName="Line" Property="VerticalAlignment" Value="Center" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="Line" Property="Background" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
+            </Trigger>
+            <Trigger SourceName="PART_Thumb" Property="IsDragging" Value="True">
+              <Setter TargetName="Line" Property="Background" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="Orientation" Value="Horizontal">
+        <Setter Property="Width" Value="Auto" />
+        <Setter Property="Height" Value="{DynamicResource Md.Layout.SplitterHitTarget}" />
+        <Setter Property="Cursor" Value="SizeNS" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+</ResourceDictionary>

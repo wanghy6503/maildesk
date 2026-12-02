@@ -1,0 +1,376 @@
+<!--
+  文字框（ui:TextBox）、密碼框（ui:PasswordBox）與多行文字框（Md.TextBox.Multiline）。
+  沿用 WPF-UI 控制項的行為（預留位置文字、清除按鈕、顯示密碼），樣板是自己的：
+  - 靜止時 Surface.Subtle 底、Border.Control 外框；滑過時外框是 Border.ControlHover。
+  - 取得焦點時（不論滑鼠或鍵盤）底色變為 Surface.Content，並畫上 2 DIP 的 Accent.Fill 外框；插入點本身就說明了焦點所在，
+    不另外畫外圈的焦點框。Gallery 以 InteractionState.Preview 的 Focus 強制呈現同一個外觀。
+  - FieldInfo.Description 顯示在欄位下方；FieldInfo.Error 有值時外框改為 Status.Danger.Text，
+    欄位下方以錯誤圖示加錯誤訊息取代說明文字。
+  - 唯讀時沒有控制項外框（Border.Default），仍然可以取得焦點與選取文字。
+  欄位本身的最小高度是目前密度的控制項高度；說明文字在欄位之外，會把整個控制項撐高。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <!-- 欄位內的小按鈕（清除、顯示密碼）：透明底，滑過與按下疊加圖層 -->
+  <Style x:Key="Md.TextBox.InnerButton" TargetType="Button">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="Margin" Value="0,0,4,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Icon.Small}" />
+    <Setter Property="Cursor" Value="Arrow" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid>
+            <Border x:Name="StateLayer"
+                    Padding="{TemplateBinding Padding}"
+                    Background="{TemplateBinding Background}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" />
+            </Border>
+            <Border x:Name="FocusRing" Style="{DynamicResource Md.FocusRing.Inset}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <!-- 高對比主題中滑過與按下的圖層是 Highlight，圖示改用 Text.OnSelected -->
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
+              <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
+              <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- 欄位下方的說明文字或錯誤訊息；兩者都沒有時不佔空間 -->
+  <Style x:Key="Md.Field.Message" TargetType="DockPanel">
+    <Setter Property="Margin" Value="0,4,0,0" />
+  </Style>
+
+  <!-- 文字框與密碼框共用的設定 -->
+  <Style x:Key="Md.TextInput.Base" TargetType="ui:TextBox">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Control}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="ClearButtonEnabled" Value="True" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+    <Setter Property="KeyboardNavigation.TabNavigation" Value="Local" />
+    <Style.Triggers>
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
+      </Trigger>
+      <Trigger Property="IsReadOnly" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+      </Trigger>
+      <Trigger Property="md:FieldInfo.HasError" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style BasedOn="{StaticResource Md.TextInput.Base}" TargetType="ui:TextBox">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ui:TextBox">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border x:Name="Field"
+                    MinHeight="{DynamicResource Md.Density.ControlHeight}"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ContentPresenter x:Name="IconHost"
+                                  Margin="12,0,0,0"
+                                  VerticalAlignment="Center"
+                                  Content="{TemplateBinding Icon}"
+                                  Focusable="False"
+                                  TextElement.FontSize="{DynamicResource Md.Icon.Small}"
+                                  TextElement.Foreground="{DynamicResource Md.Brush.Text.Tertiary}" />
+                <!-- 文字框本身把 Padding 套用在 PART_ContentHost 內的文字上，預留位置文字以同樣的邊距對齊 -->
+                <Grid Grid.Column="1">
+                  <TextBlock x:Name="Placeholder"
+                             Margin="{TemplateBinding Padding}"
+                             VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                             Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                             IsHitTestVisible="False"
+                             Padding="2,0"
+                             Text="{TemplateBinding PlaceholderText}"
+                             TextTrimming="CharacterEllipsis" />
+                  <ScrollViewer x:Name="PART_ContentHost"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Focusable="False"
+                                HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}" />
+                </Grid>
+                <Button x:Name="ClearButton"
+                        Grid.Column="2"
+                        AutomationProperties.Name="{x:Static md:ControlStrings.Clear}"
+                        Command="{Binding TemplateButtonCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                        CommandParameter="clear"
+                        interaction:InteractionState.Preview="None"
+                        Focusable="False"
+                        IsTabStop="False"
+                        Style="{StaticResource Md.TextBox.InnerButton}"
+                        Visibility="Collapsed">
+                  <ui:SymbolIcon Symbol="Dismiss24" />
+                </Button>
+              </Grid>
+            </Border>
+            <Border x:Name="FocusBorder"
+                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderThickness="2"
+                    CornerRadius="{DynamicResource Md.Radius.Control}"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed" />
+            <DockPanel x:Name="MessageRow" Grid.Row="1" Style="{StaticResource Md.Field.Message}">
+              <ui:SymbolIcon x:Name="ErrorIcon"
+                             Margin="0,0,4,0"
+                             VerticalAlignment="Top"
+                             FontSize="{DynamicResource Md.Icon.Small}"
+                             Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                             Symbol="ErrorCircle24"
+                             Visibility="Collapsed" />
+              <TextBlock x:Name="Message"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding Path=(md:FieldInfo.Message), RelativeSource={RelativeSource TemplatedParent}}"
+                         TextWrapping="Wrap" />
+            </DockPanel>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Icon" Value="{x:Null}">
+              <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="CurrentPlaceholderEnabled" Value="False">
+              <Setter TargetName="Placeholder" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="ClearButtonEnabled" Value="True" />
+                <Condition Property="ShowClearButton" Value="True" />
+                <Condition Property="IsReadOnly" Value="False" />
+                <Condition Property="IsEnabled" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="ClearButton" Property="Visibility" Value="Visible" />
+            </MultiTrigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+              <Setter TargetName="Field" Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+              <Setter TargetName="FocusBorder" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="Field" Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+              <Setter TargetName="FocusBorder" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="md:FieldInfo.Message" Value="{x:Null}">
+              <Setter TargetName="MessageRow" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="md:FieldInfo.HasError" Value="True">
+              <Setter TargetName="ErrorIcon" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Message" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Placeholder" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="IconHost" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="Message" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- 多行文字框：內容從上方開始、自動換行，至少三行高，超過時出現垂直捲軸 -->
+  <Style x:Key="Md.TextBox.Multiline" BasedOn="{StaticResource {x:Type ui:TextBox}}" TargetType="ui:TextBox">
+    <Setter Property="AcceptsReturn" Value="True" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="MinLines" Value="3" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+    <Setter Property="ClearButtonEnabled" Value="False" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+  </Style>
+
+  <!-- 密碼框：與文字框相同，右側另有顯示密碼的按鈕，可以用 Tab 到達 -->
+  <Style BasedOn="{StaticResource Md.TextInput.Base}" TargetType="ui:PasswordBox">
+    <Setter Property="ClearButtonEnabled" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ui:PasswordBox">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border x:Name="Field"
+                    MinHeight="{DynamicResource Md.Density.ControlHeight}"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ContentPresenter x:Name="IconHost"
+                                  Margin="12,0,0,0"
+                                  VerticalAlignment="Center"
+                                  Content="{TemplateBinding Icon}"
+                                  Focusable="False"
+                                  TextElement.FontSize="{DynamicResource Md.Icon.Small}"
+                                  TextElement.Foreground="{DynamicResource Md.Brush.Text.Tertiary}" />
+                <!-- 文字框本身把 Padding 套用在 PART_ContentHost 內的文字上，預留位置文字以同樣的邊距對齊 -->
+                <Grid Grid.Column="1">
+                  <TextBlock x:Name="Placeholder"
+                             Margin="{TemplateBinding Padding}"
+                             VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                             Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                             IsHitTestVisible="False"
+                             Padding="2,0"
+                             Text="{TemplateBinding PlaceholderText}"
+                             TextTrimming="CharacterEllipsis" />
+                  <ScrollViewer x:Name="PART_ContentHost"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Focusable="False"
+                                HorizontalScrollBarVisibility="Hidden"
+                                VerticalScrollBarVisibility="Hidden" />
+                </Grid>
+                <Button x:Name="ClearButton"
+                        Grid.Column="2"
+                        AutomationProperties.Name="{x:Static md:ControlStrings.Clear}"
+                        Command="{Binding TemplateButtonCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                        CommandParameter="clear"
+                        interaction:InteractionState.Preview="None"
+                        Focusable="False"
+                        IsTabStop="False"
+                        Style="{StaticResource Md.TextBox.InnerButton}"
+                        Visibility="Collapsed">
+                  <ui:SymbolIcon Symbol="Dismiss24" />
+                </Button>
+                <Button x:Name="RevealButton"
+                        Grid.Column="3"
+                        AutomationProperties.Name="{x:Static md:ControlStrings.RevealPassword}"
+                        Command="{Binding TemplateButtonCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                        CommandParameter="reveal"
+                        interaction:InteractionState.Preview="None"
+                        Style="{StaticResource Md.TextBox.InnerButton}">
+                  <ui:SymbolIcon x:Name="RevealIcon" Symbol="Eye24" />
+                </Button>
+              </Grid>
+            </Border>
+            <Border x:Name="FocusBorder"
+                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderThickness="2"
+                    CornerRadius="{DynamicResource Md.Radius.Control}"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed" />
+            <DockPanel x:Name="MessageRow" Grid.Row="1" Style="{StaticResource Md.Field.Message}">
+              <ui:SymbolIcon x:Name="ErrorIcon"
+                             Margin="0,0,4,0"
+                             VerticalAlignment="Top"
+                             FontSize="{DynamicResource Md.Icon.Small}"
+                             Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                             Symbol="ErrorCircle24"
+                             Visibility="Collapsed" />
+              <TextBlock x:Name="Message"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding Path=(md:FieldInfo.Message), RelativeSource={RelativeSource TemplatedParent}}"
+                         TextWrapping="Wrap" />
+            </DockPanel>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Icon" Value="{x:Null}">
+              <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="CurrentPlaceholderEnabled" Value="False">
+              <Setter TargetName="Placeholder" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="ClearButtonEnabled" Value="True" />
+                <Condition Property="ShowClearButton" Value="True" />
+                <Condition Property="IsEnabled" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="ClearButton" Property="Visibility" Value="Visible" />
+            </MultiTrigger>
+            <Trigger Property="RevealButtonEnabled" Value="False">
+              <Setter TargetName="RevealButton" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsPasswordRevealed" Value="True">
+              <Setter TargetName="RevealIcon" Property="Symbol" Value="EyeOff24" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+              <Setter TargetName="Field" Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+              <Setter TargetName="FocusBorder" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="Field" Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+              <Setter TargetName="FocusBorder" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="md:FieldInfo.Message" Value="{x:Null}">
+              <Setter TargetName="MessageRow" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="md:FieldInfo.HasError" Value="True">
+              <Setter TargetName="ErrorIcon" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Message" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Placeholder" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="IconHost" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="Message" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+              <Setter TargetName="RevealButton" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+</ResourceDictionary>

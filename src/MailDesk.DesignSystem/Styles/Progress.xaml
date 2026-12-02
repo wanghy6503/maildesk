@@ -1,0 +1,99 @@
+<!--
+  進度與骨架。
+  - 進度條：確定的進度是 Accent.Fill 的指示條；不確定的進度是一段在軌道上反覆移動的指示條（由 ProgressBar 本身驅動）。
+    軌道是 1 DIP 的 Border.Default 細線。
+  - 進度環沿用 WPF-UI 的 ui:ProgressRing（顏色經由橋接字典是 Accent.Fill），尺寸由使用處決定，線寬隨尺寸等比例。
+  - 骨架：Md.SkeletonBlock 是一塊靜止的佔位色塊；Md.SkeletonRow 是清單載入時的一列（頭像加兩行文字的位置）。
+    骨架沒有閃動動畫，也不出現在輔助技術中；清單本身負責告訴輔助技術正在載入。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style TargetType="ProgressBar">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="Height" Value="{DynamicResource Md.Space.4}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ProgressBar">
+          <Grid>
+            <Border x:Name="PART_Track"
+                    Height="{DynamicResource Md.Stroke.Hairline}"
+                    VerticalAlignment="Center"
+                    Background="{TemplateBinding Background}" />
+            <Border x:Name="PART_Indicator"
+                    HorizontalAlignment="Left"
+                    Background="{TemplateBinding Foreground}"
+                    CornerRadius="{DynamicResource Md.Radius.Small}" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsIndeterminate" Value="True">
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ProgressBar">
+              <Grid ClipToBounds="True">
+                <Border x:Name="PART_Track"
+                        Height="{DynamicResource Md.Stroke.Hairline}"
+                        VerticalAlignment="Center"
+                        Background="{TemplateBinding Background}" />
+                <!-- 不確定時指示區佔滿軌道，其中的 PART_GlowRect 由 ProgressBar 以邊距動畫反覆移動 -->
+                <Border x:Name="PART_Indicator" HorizontalAlignment="Left">
+                  <Border x:Name="PART_GlowRect"
+                          Width="{DynamicResource Md.Space.48}"
+                          HorizontalAlignment="Left"
+                          Background="{TemplateBinding Foreground}"
+                          CornerRadius="{DynamicResource Md.Radius.Small}" />
+                </Border>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="Md.SkeletonBlock" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Border.Subtle}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Md.Radius.Small}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+
+  <Style x:Key="Md.SkeletonRow" TargetType="Control">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="MinHeight" Value="{DynamicResource Md.Density.MailRowWideHeight}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Control">
+          <Grid Margin="{TemplateBinding Padding}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="3*" />
+              <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="{DynamicResource Md.Avatar.Small}"
+                    Height="{DynamicResource Md.Avatar.Small}"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    CornerRadius="{DynamicResource Md.Radius.Pill}"
+                    Style="{StaticResource Md.SkeletonBlock}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <Border Height="{DynamicResource Md.Space.12}" Style="{StaticResource Md.SkeletonBlock}" />
+              <Border Height="{DynamicResource Md.Space.8}" Margin="0,8,0,0" Style="{StaticResource Md.SkeletonBlock}" />
+            </StackPanel>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+</ResourceDictionary>

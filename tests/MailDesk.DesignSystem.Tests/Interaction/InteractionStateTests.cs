@@ -49,6 +49,9 @@ public sealed class InteractionStateTests
             var trackedButton = new Button();
             var untrackedButton = new Button();
             InteractionState.SetTrack(trackedButton, true);
+
+            // 設計系統的按鈕樣式預設會追蹤；這裡明確關閉，代表一個沒有追蹤的元素
+            InteractionState.SetTrack(untrackedButton, false);
             var panel = new StackPanel { Children = { trackedButton, untrackedButton } };
 
             InteractionState.SetPreview(panel, InteractionPreview.Hover | InteractionPreview.Pressed);

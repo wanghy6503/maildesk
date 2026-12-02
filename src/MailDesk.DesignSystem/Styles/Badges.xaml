@@ -1,0 +1,62 @@
+<!--
+  徽章：Pill 圓角、Caption 字級。
+  - Count：Surface.Subtle 底、Border.Default 外框、Text.Secondary 文字。
+  - Attention：Accent.Fill 底與 Text.OnAccent 文字，用在需要處理的數量。
+  - Dot：只有一個 8 DIP 的 Accent.Fill 圓點。
+  沒有東西可顯示時（IsEmpty）徽章收合，不佔版面。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls">
+
+  <Style TargetType="md:Badge">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="md:Badge">
+          <Border MinWidth="{DynamicResource Md.Icon.Medium}"
+                  Padding="{TemplateBinding Padding}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  Style="{DynamicResource Md.Pill}">
+            <TextBlock HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}"
+                       Style="{DynamicResource Md.Text.Caption}"
+                       Text="{TemplateBinding Text}" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="Kind" Value="Attention">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnAccent}" />
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+      </Trigger>
+      <Trigger Property="Kind" Value="Dot">
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="md:Badge">
+              <Ellipse Width="{DynamicResource Md.Space.8}" Height="{DynamicResource Md.Space.8}" Fill="{DynamicResource Md.Brush.Accent.Fill}" />
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Trigger>
+      <Trigger Property="IsEmpty" Value="True">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+</ResourceDictionary>

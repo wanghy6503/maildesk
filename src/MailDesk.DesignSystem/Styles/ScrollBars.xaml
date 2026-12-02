@@ -1,0 +1,119 @@
+<!--
+  捲軸：靜止時是貼在邊緣的 2 DIP 細線，指標進入捲軸的 12 DIP 感應範圍時展開為 8 DIP 的滑塊並顯示軌道。
+  沒有上下箭頭；點擊軌道翻頁。捲動檢視（沿用 WPF-UI 的樣式）讓內容延伸到捲軸下方，捲軸不佔用內容寬度。
+  展開與收合沒有動畫：這是狀態變化，不是元素的出現與消失。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction">
+
+  <Style x:Key="Md.ScrollBar.Page" TargetType="RepeatButton">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RepeatButton">
+          <Border Background="Transparent" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Md.ScrollBar.Thumb" TargetType="Thumb">
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Text.Tertiary}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Thumb">
+          <Border Background="{TemplateBinding Background}" Style="{DynamicResource Md.Pill}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsDragging" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style TargetType="ScrollBar">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Width" Value="{DynamicResource Md.Space.12}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ScrollBar">
+          <Grid Background="Transparent">
+            <Border x:Name="Rail" Margin="2" Style="{DynamicResource Md.Pill}" />
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.DecreaseRepeatButton>
+                <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource Md.ScrollBar.Page}" />
+              </Track.DecreaseRepeatButton>
+              <Track.IncreaseRepeatButton>
+                <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource Md.ScrollBar.Page}" />
+              </Track.IncreaseRepeatButton>
+              <Track.Thumb>
+                <Thumb x:Name="Thumb"
+                       Width="{DynamicResource Md.Space.2}"
+                       Margin="0,2,2,2"
+                       HorizontalAlignment="Right"
+                       Style="{StaticResource Md.ScrollBar.Thumb}" />
+              </Track.Thumb>
+            </Track>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+              <Setter TargetName="Rail" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter TargetName="Thumb" Property="Width" Value="{DynamicResource Md.Space.8}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="Orientation" Value="Horizontal">
+        <Setter Property="Width" Value="Auto" />
+        <Setter Property="Height" Value="{DynamicResource Md.Space.12}" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ScrollBar">
+              <Grid Background="Transparent">
+                <Border x:Name="Rail" Margin="2" Style="{DynamicResource Md.Pill}" />
+                <Track x:Name="PART_Track">
+                  <Track.DecreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageLeftCommand" Style="{StaticResource Md.ScrollBar.Page}" />
+                  </Track.DecreaseRepeatButton>
+                  <Track.IncreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageRightCommand" Style="{StaticResource Md.ScrollBar.Page}" />
+                  </Track.IncreaseRepeatButton>
+                  <Track.Thumb>
+                    <Thumb x:Name="Thumb"
+                           Height="{DynamicResource Md.Space.2}"
+                           Margin="2,0,2,2"
+                           VerticalAlignment="Bottom"
+                           Style="{StaticResource Md.ScrollBar.Thumb}" />
+                  </Track.Thumb>
+                </Track>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+                  <Setter TargetName="Rail" Property="Background" Value="{DynamicResource Md.Brush.State.Hover}" />
+                  <Setter TargetName="Thumb" Property="Height" Value="{DynamicResource Md.Space.8}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+</ResourceDictionary>
