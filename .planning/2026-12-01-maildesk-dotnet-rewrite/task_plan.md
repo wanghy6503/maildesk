@@ -8,7 +8,7 @@
 
 ## Next Step
 
-Wave 2 全部整合（P02-03 `72ce4e5`、P02-04 `925b9f9`）。**Wave 3 的 P02-08（外殼）由 Subagent 在獨立 worktree 執行**，說明是暫存目錄 `briefs/` 的 `common.md`、`p02-08-shell.md`、`p02-08-apis.md`（工作階段中斷時，暫存目錄可能還在上一個工作階段的路徑下）。P02-13 已完成（網頁區遮罩的偶發問題修正於 `b6fe6c0`）。等待期間可以準備 P02-11 的修正方向（記在 `findings.md` 的「P02-11 視覺審查的準備」），但不要修改設計系統的樣式，避免與 P02-08 的小修正衝突。P02-08 回報後以 `git merge --squash` 整合、跑 `check.ps1 -Check Build,Format,Test,Web,E2E`、親自檢視外殼截圖（三種寬度 × 兩種主題）。之後 P02-11（視覺審查，含 P02-03、P02-04 移過來的高對比不足）與 P02-12（Phase 驗收與 Handoff），完成後暫停等使用者檢視外觀。檢查都通過後移除已整合的 worktree（三個 Wave 2 的 agent worktree 與 `.claude/worktrees/flaky-web`）。
+Wave 2 全部整合（P02-03 `72ce4e5`、P02-04 `925b9f9`）。**Wave 3 的 P02-08（外殼）由 Subagent 在獨立 worktree 執行**，說明是暫存目錄 `briefs/` 的 `common.md`、`p02-08-shell.md`、`p02-08-apis.md`（工作階段中斷時，暫存目錄可能還在上一個工作階段的路徑下）。P02-08 的 worktree 是 `.claude/worktrees/agent-a6e7fbeb5879e26b9`（分支 `worktree-agent-a6e7fbeb5879e26b9`，基準 `9335794`）；它曾因用量上限中斷一次並已恢復。若工作階段再次中斷而 Subagent 無法恢復，先檢視該 worktree 的提交與未提交的變更，再決定由新的 Subagent 接手或由 Main 完成。P02-13 已完成（網頁區遮罩的偶發問題修正於 `b6fe6c0`）。等待期間可以準備 P02-11 的修正方向（記在 `findings.md` 的「P02-11 視覺審查的準備」），但不要修改設計系統的樣式，避免與 P02-08 的小修正衝突。P02-08 回報後以 `git merge --squash` 整合、跑 `check.ps1 -Check Build,Format,Test,Web,E2E`、親自檢視外殼截圖（三種寬度 × 兩種主題）。之後 P02-11（視覺審查，含 P02-03、P02-04 移過來的高對比不足）與 P02-12（Phase 驗收與 Handoff），完成後暫停等使用者檢視外觀。檢查都通過後移除已整合的 worktree（三個 Wave 2 的 agent worktree 與 `.claude/worktrees/flaky-web`）。
 
 ## Current Phase
 

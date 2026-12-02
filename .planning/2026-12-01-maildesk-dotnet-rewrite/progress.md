@@ -228,6 +228,8 @@
 - 18:43 提交規劃檔（`9335794`）。告知使用者外殼任務有一組需要前景與模擬按鍵的端對端測試（標為明確執行、每個按鍵前確認前景），啟動 P02-08 的 Subagent（獨立 worktree、`xhigh`，說明為 `common.md`＋`p02-08-shell.md`＋`p02-08-apis.md`，補充：該測試組標為明確執行、Main 同時修改網頁區、`BareItem` 可移進設計系統）。
 - 18:47 網頁區遮罩退回底色的原因查明：網頁區以第一次 `NavigationCompleted` 判斷「已有內容」，但它要等圖片等資源都結束才觸發，頁面早已畫出；負載下這個事件晚到，蓋住時就只顯示底色。新增測試以攔截並扣住頁面中的圖片請求，讓頁面已顯示但載入未完成，修正前穩定失敗（快照是底色 `#FFFFFF`、頁面是強調色 `#2257D6`）。改為以 `DOMContentLoaded` 判斷（與套用 tokens 同一個處理常式、先於套用），快照測試 6 個全部通過；「十輪」測試的第一頁改以 tokens 著色，讓「畫面已出現」的前置條件與網頁區的判斷有確定的先後。網頁區說明同步更新。在背景連跑 WebView 測試專案五輪驗證。
 - 19:00 修正後 WebView 測試專案連跑五輪（P02-08 的 Subagent 同時在建置與測試）全部通過，每輪 171 通過、1 個依設計略過；`check.ps1 -Check Build,Format` 通過、設計系統的網頁區單元測試 2 個通過。提交（`b6fe6c0`），P02-13 打勾。等待期間整理 P02-11 的修正方向到 `findings.md`：高對比下「滑過與選取無法區分」是照規格 3.6 實作的結果，修正要同時改規格（選取指示條在高對比下改用 HighlightText）。
+- 19:05 移除已整合的 Wave 2 worktree（P02-03、P02-04、P02-13）與 `flaky-web` 的工作目錄，分支保留。盤點 P02-11 要改的高對比樣式位置並記入 `findings.md`。
+- 23:21 P02-08 的 Subagent 因用量上限中斷（工作階段同時中斷），worktree 中還沒有 commit：已修改 12 個檔案並新增 `Desktop/Shell`、`Desktop/Views`、`Presentation/Shell`。上限重設後以訊息讓它從中斷處繼續，並要求每完成一個可建置的段落就提交一次。
 
 ### Files Created/Modified
 - P02-02＋P02-05：`src/MailDesk.DesignSystem/{Tokens/DesignTokens.cs,Theming,Themes,Styles,Mail,Feedback}`、`src/web/src/shared/tokens.css`、`tools/MailDesk.TokenGenerator`、`tools/MailDesk.Gallery`、`tests/MailDesk.DesignSystem.Tests`、`docs/notes/gallery.md`；Main 的整合：`Theming/RuntimeTokenValues.cs`、`src/MailDesk.Desktop/{App.xaml,Program.cs,Startup/Appearance.cs}`、契約的測試。
