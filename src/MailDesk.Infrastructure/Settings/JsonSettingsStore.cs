@@ -25,6 +25,12 @@ public sealed partial class JsonSettingsStore : ISettingsStore
     /// </summary>
     private static readonly Action<JsonObject>[] Upgrades = [];
 
+    /// <summary>取代設定檔被拒絕時的重試間隔，合計不到一秒。</summary>
+    private static readonly TimeSpan[] ReplaceRetryDelays =
+    [
+        TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(400),
+    ];
+
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -207,7 +213,27 @@ public sealed partial class JsonSettingsStore : ISettingsStore
             stream.Flush(flushToDisk: true);
         }
 
-        File.Move(temporary, _path, overwrite: true);
+        Replace(temporary, _path);
+    }
+
+    /// <summary>
+    /// 以暫存檔取代設定檔。防毒軟體、搜尋索引或同步工具會在剛寫好的檔案上短暫開著不允許刪除的控制代碼，
+    /// 這時取代會被拒絕；這種佔用很快就結束，所以短暫重試，持續被佔用才把失敗交給呼叫端。
+    /// </summary>
+    private static void Replace(string temporary, string path)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                File.Move(temporary, path, overwrite: true);
+                return;
+            }
+            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) && attempt < ReplaceRetryDelays.Length)
+            {
+                Thread.Sleep(ReplaceRetryDelays[attempt]);
+            }
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Settings section {Section} could not be read as {Type}; using its default value")]

@@ -126,6 +126,28 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Write_waits_out_another_program_briefly_holding_the_file()
+    {
+        JsonSettingsStore store = Open();
+        store.Write("sample", new Sample(1, "original"));
+
+        // 防毒軟體、搜尋索引或同步工具會短暫開著剛寫好的檔案，期間無法取代它
+        var hold = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Task release = Task.Run(
+            async () =>
+            {
+                await Task.Delay(50, TestContext.Current.CancellationToken);
+                await hold.DisposeAsync();
+            },
+            TestContext.Current.CancellationToken);
+
+        store.Write("sample", new Sample(2, "saved"));
+        await release;
+
+        Assert.Equal(new Sample(2, "saved"), Open().Read("sample", new Sample(0, "")));
+    }
+
+    [Fact]
     public void Write_that_cannot_create_the_temporary_file_leaves_the_file_unchanged()
     {
         JsonSettingsStore store = Open();
