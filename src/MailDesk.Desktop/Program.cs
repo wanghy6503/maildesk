@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Startup;
 using MailDesk.Infrastructure.Logging;
 using MailDesk.Infrastructure.Profiles;
@@ -104,6 +105,7 @@ internal static class Program
         // 主題服務依附應用程式物件，第一次取用時應用程式必須已經建立並載入資源
         builder.Services.AddSingleton(_ => new ThemeService(System.Windows.Application.Current));
         builder.Services.AddSingleton<MainWindow>();
+        builder.Services.AddShell(options);
 
         using IHost host = builder.Build();
         Microsoft.Extensions.Logging.ILogger logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("MailDesk.Startup");
@@ -129,6 +131,7 @@ internal static class Program
         themeService.Apply(Appearance.ToSettings(appearance, options.Theme));
         MainWindow window = host.Services.GetRequiredService<MainWindow>();
         themeService.Attach(window);
+        window.Attach(host.Services.GetRequiredService<ShellContext>());
 
         using CancellationTokenSource stopListening = new();
         Task listening = instance.ListenAsync(

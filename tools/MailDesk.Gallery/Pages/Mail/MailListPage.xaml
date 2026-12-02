@@ -4,21 +4,6 @@
              xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction;assembly=MailDesk.DesignSystem"
              xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem">
   <UserControl.Resources>
-    <!-- 清單項目的容器不畫任何外觀：選取、滑過與焦點都由郵件列自己呈現 -->
-    <Style x:Key="BareItem" TargetType="ListBoxItem">
-      <Setter Property="Focusable" Value="False" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ListBoxItem">
-            <ContentPresenter />
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <DataTemplate x:Key="RowTemplate">
       <mail:MailRow AccountIdentity="{Binding AccountIdentity}"
                     AccountName="{Binding AccountName}"

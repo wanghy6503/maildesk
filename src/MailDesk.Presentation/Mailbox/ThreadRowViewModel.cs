@@ -33,6 +33,9 @@ public sealed class ThreadRowViewModel : ObservableObject
     /// <summary>寄件者摘要。</summary>
     public string Participants { get; private set; } = string.Empty;
 
+    /// <summary>頭像代表的地址：第一位參與者；沒有參與者時為 <see langword="null"/>。</summary>
+    public string? AvatarAddress { get; private set; }
+
     /// <summary>主旨；沒有主旨時是「（沒有主旨）」，並以 <see cref="HasSubject"/> 區分樣式。</summary>
     public string Subject { get; private set; } = string.Empty;
 
@@ -93,6 +96,7 @@ public sealed class ThreadRowViewModel : ObservableObject
     {
         Summary = summary;
         Participants = ThreadRowText.Participants(summary);
+        AvatarAddress = (summary.Senders.Count > 0 ? summary.Senders : summary.Recipients) is [{ Address: var address }, ..] ? address : null;
         Subject = summary.Subject.Length > 0 ? summary.Subject : MailboxStrings.Table["NoSubject"];
         TimeText = ThreadRowText.Time(summary.LastActivity, context.Now, context.Zone);
         FullTimeText = ThreadRowText.FullTime(summary.LastActivity, context.Zone);

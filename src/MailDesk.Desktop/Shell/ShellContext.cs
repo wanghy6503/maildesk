@@ -1,0 +1,322 @@
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using MailDesk.Core.Settings;
+using MailDesk.DesignSystem.Theming;
+using MailDesk.DesignSystem.Web;
+using MailDesk.Presentation.CommandPalette;
+using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Shell;
+using MailDesk.Presentation.ShortcutHelp;
+using MailDesk.Presentation.Startup;
+using MailDesk.Presentation.Workspace;
+using Microsoft.Extensions.Logging;
+using AppearanceMapping = MailDesk.Desktop.Startup.Appearance;
+
+namespace MailDesk.Desktop.Shell;
+
+/// <summary>
+/// 主視窗繫結的根物件：把各模組的 ViewModel 與服務集合在一起，並在啟動時把命令、外觀與回饋接起來。
+/// </summary>
+internal sealed class ShellContext : ObservableObject, IDisposable
+{
+    private readonly ISettingsStore _settings;
+    private readonly ThemeService _theme;
+    private readonly ShortcutResolver _resolver;
+    private readonly ILogger<ShellContext> _logger;
+    private readonly CancellationTokenSource _closing = new();
+    private readonly TaskWatcher _folderLoad;
+    private readonly TaskWatcher _listLoad;
+    private readonly TaskWatcher _readingLoad;
+    private readonly DispatcherTimer _clock;
+    private string _statusCounts = string.Empty;
+    private bool _disposed;
+
+    public ShellContext(
+        StartupOptions options,
+        ISettingsStore settings,
+        ThemeService theme,
+        ShellViewModel shell,
+        WorkspaceContext workspace,
+        FolderTreeViewModel folders,
+        ThreadListViewModel list,
+        ReadingViewModel reading,
+        AppearanceController appearance,
+        ShortcutService shortcuts,
+        CommandDispatcher commands,
+        ShortcutResolver resolver,
+        CommandPaletteViewModel palette,
+        ShortcutHelpViewModel shortcutHelp,
+        ToastService toasts,
+        NotificationBarService notifications,
+        StatusBarService status,
+        AttentionService attention,
+        ConfirmationService confirmations,
+        WebRegionEnvironmentOptions webEnvironment,
+        ILogger<ShellContext> logger)
+    {
+        Options = options;
+        WebEnvironment = webEnvironment;
+        _settings = settings;
+        _theme = theme;
+        _resolver = resolver;
+        _logger = logger;
+        Shell = shell;
+        Workspace = workspace;
+        Folders = folders;
+        List = list;
+        Reading = reading;
+        Appearance = appearance;
+        Shortcuts = shortcuts;
+        Commands = commands;
+        Palette = palette;
+        ShortcutHelp = shortcutHelp;
+        Toasts = toasts;
+        Notifications = notifications;
+        Status = status;
+        Attention = attention;
+        Confirmations = confirmations;
+
+        Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+        _folderLoad = new TaskWatcher(dispatcher, ReportLoadFailure);
+        _listLoad = new TaskWatcher(dispatcher, ReportLoadFailure);
+        _readingLoad = new TaskWatcher(dispatcher, ReportLoadFailure);
+
+        // 郵件列的時間是相對的（今天顯示時刻、昨天以前顯示日期），每分鐘重算一次才不會停在開啟當下
+        _clock = new DispatcherTimer(TimeSpan.FromMinutes(1), DispatcherPriority.Background, (_, _) => List.RefreshTimes(), dispatcher);
+    }
+
+    public StartupOptions Options { get; }
+
+    /// <summary>網頁區的瀏覽器環境。</summary>
+    public WebRegionEnvironmentOptions WebEnvironment { get; }
+
+    /// <summary>設定的讀寫；視窗位置也保存在其中。</summary>
+    public ISettingsStore Settings => _settings;
+
+    /// <summary>主題服務；網頁區以它取得目前的 CSS 變數。</summary>
+    public ThemeService Theme => _theme;
+
+    public ShellViewModel Shell { get; }
+
+    public WorkspaceContext Workspace { get; }
+
+    public FolderTreeViewModel Folders { get; }
+
+    public ThreadListViewModel List { get; }
+
+    public ReadingViewModel Reading { get; }
+
+    public AppearanceController Appearance { get; }
+
+    public ShortcutService Shortcuts { get; }
+
+    public CommandDispatcher Commands { get; }
+
+    public CommandPaletteViewModel Palette { get; }
+
+    public ShortcutHelpViewModel ShortcutHelp { get; }
+
+    public ToastService Toasts { get; }
+
+    public NotificationBarService Notifications { get; }
+
+    public StatusBarService Status { get; }
+
+    public AttentionService Attention { get; }
+
+    public ConfirmationService Confirmations { get; }
+
+    public ShortcutResolver Resolver => _resolver;
+
+    /// <summary>目前檢視的名稱：導覽中所在的項目，搜尋結果則是搜尋文字。</summary>
+    public string ViewTitle => Workspace.CurrentView.IsSearch
+        ? ShellStrings.Table.Format("SearchResultsTitle", Workspace.CurrentView.SearchText)
+        : LocationName;
+
+    /// <summary>搜尋的範圍：目前所在的位置，與是否已經在搜尋結果中無關。</summary>
+    public string LocationName => CurrentItemName() ?? ShellStrings.Table["WorkspaceMail"];
+
+    public string SearchText => Workspace.CurrentView.SearchText;
+
+    /// <summary>多選時郵件列固定顯示勾選方塊。</summary>
+    public bool IsMultiSelect => Workspace.SelectionCount > 1;
+
+    /// <summary>狀態列右側：目前檢視已載入的項目數與選取數。</summary>
+    public string StatusCounts
+    {
+        get => _statusCounts;
+        private set => SetProperty(ref _statusCounts, value);
+    }
+
+    public CancellationToken Closing => _closing.Token;
+
+    /// <summary>綁定命令、接上外觀與回饋，並開始載入。只呼叫一次。</summary>
+    public void Start()
+    {
+        Shell.BindCommands(Commands.Registry);
+        Appearance.BindCommands(Commands.Registry);
+        WorkspaceCommandBindings.Bind(Commands.Registry, Workspace, Shell);
+        Palette.BindCommand();
+        ShortcutHelp.BindCommand();
+
+        VerifyCommandsAreComplete();
+        LogIgnoredShortcuts();
+
+        Shell.TextScale = Appearance.TextScale;
+        Appearance.Changed += (_, _) =>
+        {
+            _theme.Apply(AppearanceMapping.ToSettings(Appearance.Preferences, Appearance.ThemeOverride));
+            Shell.TextScale = Appearance.TextScale;
+        };
+
+        Status.IdleText = ShellStrings.Table[Options.SampleData ? "StatusSampleData" : "StatusNoAccounts"];
+        Workspace.ViewChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(ViewTitle));
+            OnPropertyChanged(nameof(LocationName));
+            OnPropertyChanged(nameof(SearchText));
+            WatchCurrentLoads();
+        };
+        Workspace.SelectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsMultiSelect));
+            UpdateStatusCounts();
+            _readingLoad.Watch(Reading.CurrentLoad);
+        };
+        List.Rows.CollectionChanged += (_, _) => UpdateStatusCounts();
+        UpdateStatusCounts();
+
+        ReportSettingsRecovery();
+
+        _folderLoad.Watch(Folders.ActivateAsync(Closing));
+        _listLoad.Watch(List.ActivateAsync(Closing));
+        _clock.Start();
+    }
+
+    /// <summary>執行命令；不可用時以浮動訊息說明原因。</summary>
+    public void Execute(string commandId)
+    {
+        CommandAvailability result = Commands.Execute(commandId);
+        if (!result.IsAvailable)
+        {
+            ShowUnavailableReason(result.Reason);
+        }
+    }
+
+    public void ShowUnavailableReason(string reason) => Toasts.Show(new Toast(reason));
+
+    /// <summary>清單接近底部時向後延伸一頁。</summary>
+    public void LoadMore() => _listLoad.Watch(List.LoadMoreAsync(Closing));
+
+    /// <summary>清單自己載入更多之後，讓失敗同樣被觀察到。</summary>
+    public void WatchCurrentLoads()
+    {
+        _folderLoad.Watch(Folders.CurrentLoad);
+        _listLoad.Watch(List.CurrentLoad);
+        _readingLoad.Watch(Reading.CurrentLoad);
+    }
+
+    /// <summary>
+    /// 停止所有進行中的載入。視窗關閉時呼叫，相依注入容器結束時會再呼叫一次，因此只作用一次；
+    /// 各 ViewModel 由容器建立，也由容器處置，這裡不重複處置。
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _clock.Stop();
+        _closing.Cancel();
+        _closing.Dispose();
+    }
+
+    /// <summary>
+    /// 每個命令都要有執行者，或是會自行說明不可用原因的郵件操作。偵錯建置直接失敗，
+    /// 讓缺漏在開發與端對端測試中就暴露出來。
+    /// </summary>
+    private void VerifyCommandsAreComplete()
+    {
+        IReadOnlyList<CommandDefinition> incomplete = Commands.Registry.FindIncompleteCommands();
+        if (incomplete.Count == 0)
+        {
+            return;
+        }
+
+        string ids = string.Join(", ", incomplete.Select(definition => definition.Id));
+#if DEBUG
+        throw new InvalidOperationException($"These commands have no executor: {ids}.");
+#else
+        ShellLog.IncompleteCommands(_logger, ids);
+#endif
+    }
+
+    private void LogIgnoredShortcuts()
+    {
+        foreach (IgnoredCustomBinding ignored in Shortcuts.IgnoredBindings)
+        {
+            ShellLog.IgnoredShortcut(_logger, ignored.Shortcut, ignored.CommandId, ignored.Reason);
+        }
+    }
+
+    private void UpdateStatusCounts() => StatusCounts = Workspace.SelectionCount > 0
+        ? ShellStrings.Table.Format("StatusCountsSelected", List.Rows.Count, Workspace.SelectionCount)
+        : ShellStrings.Table.Format("StatusCounts", List.Rows.Count);
+
+    private void ReportSettingsRecovery()
+    {
+        if (_settings.Recovery is not { } recovery)
+        {
+            return;
+        }
+
+        string key = recovery.Reason == SettingsRecoveryReason.NewerVersion
+            ? "SettingsRecoveryNewerVersion"
+            : "SettingsRecoveryUnreadable";
+        Notifications.Publish(new Notification(
+            "settings.recovery",
+            NotificationSeverity.Warning,
+            ShellStrings.Table["SettingsRecoveryTitle"],
+            ShellStrings.Table.Format(key, recovery.BackupPath)));
+    }
+
+    private void ReportLoadFailure(Exception exception)
+    {
+        ShellLog.LoadFailed(_logger, exception);
+        Notifications.Publish(new Notification(
+            "mail.loadFailed",
+            NotificationSeverity.Error,
+            ShellStrings.Table["LoadFailedTitle"],
+            ShellStrings.Table["LoadFailedMessage"])
+        {
+            Actions =
+            [
+                new FeedbackAction(
+                    ShellStrings.Table["Retry"],
+                    () => List.ActivateAsync(Closing),
+                    failure => ShellLog.RetryFailed(_logger, failure)),
+            ],
+        });
+    }
+
+    private string? CurrentItemName()
+    {
+        foreach (CrossAccountItemViewModel item in Folders.CrossAccountItems)
+        {
+            if (item.IsCurrent)
+            {
+                return item.Name;
+            }
+        }
+
+        return Folders.Accounts.SelectMany(account => Flatten(account.Folders)).FirstOrDefault(node => node.IsCurrent)?.Name;
+    }
+
+    private static IEnumerable<FolderNodeViewModel> Flatten(IEnumerable<FolderNodeViewModel> nodes) =>
+        nodes.SelectMany(node => Flatten(node.Children).Prepend(node));
+}

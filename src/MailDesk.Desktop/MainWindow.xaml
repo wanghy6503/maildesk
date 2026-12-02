@@ -1,23 +1,233 @@
 <ui:FluentWindow x:Class="MailDesk.Desktop.MainWindow"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+                 xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
+                 xmlns:input="clr-namespace:MailDesk.Desktop.Input"
+                 xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+                 xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+                 xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="MailDesk"
+                 xmlns:views="clr-namespace:MailDesk.Desktop.Views"
+                 Title="{loc:Text {x:Type shell:ShellStrings}, AppName}"
                  AutomationProperties.AutomationId="MailDesk.MainWindow"
                  Width="1280"
                  Height="800"
-                 MinWidth="620"
-                 MinHeight="480"
+                 MinWidth="{DynamicResource Md.Layout.WindowMinWidth}"
+                 MinHeight="{DynamicResource Md.Layout.WindowMinHeight}"
+                 Background="{DynamicResource Md.Brush.Surface.Window}"
                  ExtendsContentIntoTitleBar="True"
-                 WindowBackdropType="Mica"
-                 WindowCornerPreference="Round"
-                 WindowStartupLocation="CenterScreen">
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
+                 WindowCornerPreference="Round">
+  <ui:FluentWindow.Resources>
+    <!-- 標題列右側三個視窗按鈕佔用的寬度。標題列沒有把它公開為可以參考的值，
+         又不屬於設計系統的間距階梯，因此在這裡具名一次，不散落在各處 -->
+    <Thickness x:Key="MailDesk.TitleBarButtonsInset">0,0,138,0</Thickness>
+    <!-- 搜尋欄的可用範圍：左側比右側多讓出視窗按鈕的寬度，範圍就以整個視窗的中線為中心；
+         兩側再各留 48，名稱與需要處理的數量不會被搜尋欄蓋住。搜尋欄在範圍內伸展到最大寬度並置中 -->
+    <Thickness x:Key="MailDesk.TitleBarSearchInset">186,0,48,0</Thickness>
+  </ui:FluentWindow.Resources>
 
-    <ui:TitleBar Grid.Row="0" Title="MailDesk" />
-  </Grid>
+  <feedback:DialogHost x:Name="Dialogs">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!-- 標題列只提供視窗按鈕與拖曳區；內容自己排，才能讓搜尋欄對齊整個視窗的中線。
+           標題列的內容槽依序排列，放在其中的搜尋欄只會擠在名稱旁邊 -->
+      <ui:TitleBar x:Name="TitleBar"
+                   Grid.Row="0"
+                   Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                   ShowMaximize="True"
+                   ShowMinimize="True" />
+
+      <!-- 右側讓出視窗按鈕的寬度。沒有底色的版面元素不參與點擊測試，標題列照常可以拖曳 -->
+      <Grid Grid.Row="0" Margin="{StaticResource MailDesk.TitleBarButtonsInset}">
+        <TextBlock Margin="12,0,0,0"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Style="{DynamicResource Md.Text.BodySmall}"
+                   Text="{loc:Text {x:Type shell:ShellStrings}, AppName}" />
+
+        <mail:MailSearchBox x:Name="Search"
+                            Margin="{StaticResource MailDesk.TitleBarSearchInset}"
+                            VerticalAlignment="Center"
+                            MinWidth="{DynamicResource Md.Layout.SearchBox.Min}"
+                            MaxWidth="{DynamicResource Md.Layout.SearchBox.Max}"
+                            AutomationProperties.AutomationId="MailDesk.Search"
+                            AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, SearchName}"
+                            PlaceholderText="{loc:Text {x:Type shell:ShellStrings}, SearchPlaceholder}"
+                            ScopeText="{Binding LocationName}"
+                            WindowChrome.IsHitTestVisibleInChrome="True" />
+
+        <feedback:AttentionBadge x:Name="Attention"
+                                 Margin="0,0,8,0"
+                                 HorizontalAlignment="Right"
+                                 VerticalAlignment="Center"
+                                 AutomationProperties.AutomationId="MailDesk.Attention"
+                                 AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, AttentionName}"
+                                 Count="{Binding Attention.Count}"
+                                 Visibility="{Binding Attention.IsVisible, Converter={StaticResource MailDesk.BooleanToVisibility}}"
+                                 WindowChrome.IsHitTestVisibleInChrome="True" />
+      </Grid>
+
+      <!-- 命令列 -->
+      <Border x:Name="CommandBarRegion"
+              Grid.Row="1"
+              Padding="8,4"
+              MinHeight="{DynamicResource Md.Layout.CommandBarHeight}"
+              AutomationProperties.AutomationId="MailDesk.CommandBar"
+              AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, RegionCommandBar}"
+              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="0,0,0,1">
+        <shell:CommandBarPanel x:Name="CommandBar" />
+      </Border>
+
+      <feedback:NotificationBar x:Name="Notifications"
+                                Grid.Row="2"
+                                AutomationProperties.AutomationId="MailDesk.Notifications" />
+
+      <!-- 窗格 -->
+      <Grid x:Name="Panes" Grid.Row="3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition x:Name="FolderColumn" Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 導覽：工作區的功能軌與資料夾窗格，同屬一個區域 -->
+        <DockPanel x:Name="NavRail"
+                   Grid.Column="0"
+                   Width="{DynamicResource Md.Layout.NavRailWidth}"
+                   AutomationProperties.AutomationId="MailDesk.NavRail"
+                   AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, RegionNavigation}"
+                   Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                   input:KeyboardScope.Scope="Navigation">
+          <controls:Button x:Name="SettingsButton"
+                           DockPanel.Dock="Bottom"
+                           Margin="4"
+                           AutomationProperties.AutomationId="MailDesk.NavRail.Settings"
+                           AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, SettingsTitle}"
+                           Click="OnSettingsClick"
+                           Style="{DynamicResource Md.Button.Icon}">
+            <ui:SymbolIcon Symbol="Settings24" />
+          </controls:Button>
+          <controls:Button x:Name="MailWorkspaceButton"
+                           Margin="4"
+                           VerticalAlignment="Top"
+                           AutomationProperties.AutomationId="MailDesk.NavRail.Mail"
+                           AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, WorkspaceMail}"
+                           Click="OnMailWorkspaceClick"
+                           Style="{DynamicResource Md.Button.Icon}">
+            <ui:SymbolIcon Symbol="Mail24" />
+          </controls:Button>
+        </DockPanel>
+
+        <views:FolderPaneView x:Name="FolderPane"
+                              Grid.Column="1"
+                              input:KeyboardScope.Scope="Navigation" />
+
+        <controls:PaneSplitter x:Name="FolderSplitter"
+                               Grid.Column="2"
+                               AutomationProperties.AutomationId="MailDesk.FolderSplitter"
+                               AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, FolderPaneSplitter}"
+                               Orientation="Vertical" />
+
+        <!-- 清單與閱讀：位置改變時只換格線的位置，網頁區不重新建立 -->
+        <Grid x:Name="ContentPanes" Grid.Column="3">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="ListColumn" Width="*" />
+            <ColumnDefinition x:Name="ReadingSplitterColumn" Width="Auto" />
+            <ColumnDefinition x:Name="ReadingColumn" Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition x:Name="ReadingSplitterRow" Height="Auto" />
+            <RowDefinition x:Name="ReadingRow" Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <views:ListPaneView x:Name="ListPane"
+                              Grid.Row="0"
+                              Grid.Column="0"
+                              AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, RegionList}"
+                              input:KeyboardScope.Scope="List" />
+
+          <controls:PaneSplitter x:Name="ListSplitter"
+                                 Grid.Row="0"
+                                 Grid.Column="1"
+                                 AutomationProperties.AutomationId="MailDesk.ListSplitter"
+                                 AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, ListPaneSplitter}"
+                                 IsPaneAfter="False"
+                                 Orientation="Vertical" />
+
+          <controls:PaneSplitter x:Name="ReadingSplitter"
+                                 Grid.Row="1"
+                                 Grid.Column="0"
+                                 Grid.ColumnSpan="3"
+                                 AutomationProperties.AutomationId="MailDesk.ReadingSplitter"
+                                 AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, ReadingPaneSplitter}"
+                                 IsPaneAfter="True"
+                                 Orientation="Horizontal" />
+
+          <views:ReadingPaneView x:Name="ReadingPane"
+                                 Grid.Row="0"
+                                 Grid.Column="2"
+                                 AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, RegionReading}"
+                                 input:KeyboardScope.Scope="Reading" />
+        </Grid>
+      </Grid>
+
+      <!-- 狀態列 -->
+      <feedback:ShellStatusBar x:Name="StatusBar"
+                               Grid.Row="4"
+                               MinHeight="{DynamicResource Md.Layout.StatusBarHeight}"
+                               ActivityPanelEmptyText="{Binding Status.ActivityPanelEmptyText}"
+                               ActivityPanelTitle="{Binding Status.ActivityPanelTitle}"
+                               AutomationProperties.AutomationId="MailDesk.StatusBar"
+                               AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, RegionStatusBar}"
+                               DetailText="{Binding StatusCounts}"
+                               StatusText="{Binding Status.StatusText}" />
+
+      <!-- 覆蓋介面：命令面板與快捷鍵速查 -->
+      <Grid x:Name="Overlays"
+            Grid.Row="0"
+            Grid.RowSpan="5"
+            KeyboardNavigation.TabNavigation="Cycle"
+            Background="{DynamicResource Md.Brush.Surface.Scrim}"
+            Visibility="Collapsed" />
+
+      <feedback:ToastHost x:Name="Toasts" Grid.Row="0" Grid.RowSpan="5">
+        <feedback:Toast x:Name="Toast" AutomationProperties.AutomationId="MailDesk.Toast" />
+      </feedback:ToastHost>
+
+      <controls:Flyout x:Name="SettingsFlyout"
+                       Grid.Row="3"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Bottom"
+                       Placement="Right"
+                       PlacementTarget="{Binding ElementName=SettingsButton}">
+        <views:SettingsFlyoutView x:Name="Settings" />
+      </controls:Flyout>
+
+      <!-- 視窗太窄而自動收合資料夾窗格時，由導覽軌的按鈕以浮動面板開啟同一份內容 -->
+      <controls:Flyout x:Name="FolderFlyout"
+                       Grid.Row="3"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Top"
+                       Placement="Right"
+                       PlacementTarget="{Binding ElementName=MailWorkspaceButton}">
+        <views:FolderPaneView x:Name="FloatingFolders"
+                              Width="{DynamicResource Md.Layout.FolderPane.Default}"
+                              MaxHeight="560"
+                              AutomationProperties.AutomationId="MailDesk.FolderFlyout"
+                              input:KeyboardScope.Scope="Navigation" />
+      </controls:Flyout>
+    </Grid>
+  </feedback:DialogHost>
 </ui:FluentWindow>

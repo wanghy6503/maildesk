@@ -1,11 +1,585 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using MailDesk.DesignSystem.Controls;
+using MailDesk.DesignSystem.Feedback;
+using MailDesk.DesignSystem.Overlays;
+using MailDesk.Desktop.CommandPalette;
+using MailDesk.Desktop.Input;
+using MailDesk.Desktop.Shell;
+using MailDesk.Desktop.ShortcutHelp;
+using MailDesk.Presentation.CommandPalette;
+using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Shell;
+using MailDesk.Presentation.ShortcutHelp;
+using MailDesk.Presentation.Workspace;
 using Wpf.Ui.Controls;
+using Notification = MailDesk.Presentation.Feedback.Notification;
+using Toast = MailDesk.Presentation.Feedback.Toast;
 
 namespace MailDesk.Desktop;
 
-public partial class MainWindow : FluentWindow
+/// <summary>
+/// 主視窗：把各區域放進版面、把焦點與按鍵接到命令系統，並把回饋服務接到設計系統的元件。
+/// </summary>
+public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, IConfirmationPresenter, IEscapeContext
 {
+    // 分隔線停下來之後才把尺寸寫回偏好：拖曳時每一個像素都寫入設定會變成大量的檔案寫入
+    private static readonly TimeSpan SplitterCommitDelay = TimeSpan.FromMilliseconds(300);
+
+    private readonly List<(FrameworkElement Element, FocusRegion Region)> _regions = [];
+    private readonly DispatcherTimer _splitterCommit;
+    private ShellContext? _context;
+    private CommandBarBuilder? _commandBar;
+    private OverlayViewModel? _overlay;
+    private FocusTarget? _overlayReturn;
+    private IDisposable? _overlayCoverage;
+    private bool _applyingLayout;
+    private bool _placementRestored;
+
     public MainWindow()
     {
         InitializeComponent();
+        _splitterCommit = new DispatcherTimer { Interval = SplitterCommitDelay };
+        _splitterCommit.Tick += (_, _) =>
+        {
+            _splitterCommit.Stop();
+            CommitSplitters();
+        };
+    }
+
+    /// <summary>把外殼接上視窗；啟動時呼叫一次。</summary>
+    internal void Attach(ShellContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        _context = context;
+        DataContext = context;
+
+        _regions.AddRange(
+        [
+            (Search, FocusRegion.TitleSearch),
+            (CommandBarRegion, FocusRegion.CommandBar),
+            (NavRail, FocusRegion.Navigation),
+            (FolderPane, FocusRegion.Navigation),
+            (FloatingFolders, FocusRegion.Navigation),
+            (ListPane, FocusRegion.List),
+            (ReadingPane, FocusRegion.Reading),
+            (StatusBar, FocusRegion.StatusBar),
+        ]);
+
+        _commandBar = new CommandBarBuilder(CommandBar, context);
+        CommandBar.OverflowChanged += (_, _) => _commandBar.Refresh();
+
+        EscapeHandling.Bind(context.Commands.Registry, this);
+        ShortcutRouter.Attach(this, context.Resolver, () => HasModalOverlay, context.ShowUnavailableReason);
+        ShortcutRouter.Attach(ReadingPane.Page, context.Resolver, () => HasModalOverlay, context.ShowUnavailableReason);
+
+        AttachFeedback(context);
+        AttachSearch(context);
+        AttachSplitters(context);
+        AttachFocus(context);
+
+        context.Shell.PropertyChanged += (_, _) => ApplyLayout();
+        context.Workspace.PropertyChanged += OnWorkspaceChanged;
+
+        // 從浮動的資料夾面板切換檢視之後把面板收起來，使用者才看得到結果
+        context.Workspace.ViewChanged += (_, _) => FolderFlyout.IsOpen = false;
+        Panes.SizeChanged += (_, _) => UpdateContentSize();
+
+        context.Start();
+        ApplyLayout();
+        _commandBar.Refresh();
+    }
+
+    private ShellContext Context => _context ?? throw new InvalidOperationException("The shell is not attached yet.");
+
+    /// <inheritdoc/>
+    public void Announce(string text) => FeedbackAnnouncer.Announce(this, text);
+
+    /// <inheritdoc/>
+    public void Show(OverlayViewModel overlay)
+    {
+        ArgumentNullException.ThrowIfNull(overlay);
+        _ = ShowOverlayAsync(overlay);
+    }
+
+    /// <inheritdoc/>
+    public async Task<ConfirmationResult> ShowAsync(ConfirmationDialog dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        DialogOutcome outcome = await Dialogs.ShowAsync(new ConfirmationContent(
+            dialog.Title,
+            dialog.Message,
+            dialog.PrimaryText,
+            dialog.CancelText)
+        {
+            IsDestructive = dialog.IsDestructive,
+            SecondaryText = dialog.SecondaryText,
+            CheckBoxText = dialog.DontAskAgainText,
+            DefaultButton = dialog.DefaultChoice switch
+            {
+                ConfirmationChoice.Primary => DialogButton.Primary,
+                ConfirmationChoice.Secondary => DialogButton.Secondary,
+                _ => DialogButton.Cancel,
+            },
+        });
+
+        return new ConfirmationResult(
+            outcome.Button switch
+            {
+                DialogButton.Primary => ConfirmationChoice.Primary,
+                DialogButton.Secondary => ConfirmationChoice.Secondary,
+                _ => ConfirmationChoice.Cancel,
+            },
+            outcome.IsChecked);
+    }
+
+    /// <inheritdoc/>
+    public bool HasOpenPopup => SettingsFlyout.IsOpen || StatusBar.IsActivityPanelOpen;
+
+    /// <inheritdoc/>
+    public bool HasModalOverlay => Dialogs.IsOpen || _overlay is not null;
+
+    /// <inheritdoc/>
+    public SearchBoxState SearchBox => !Search.IsKeyboardFocusWithin ? SearchBoxState.NotFocused
+        : Search.HasText ? SearchBoxState.FocusedWithText
+        : SearchBoxState.FocusedEmpty;
+
+    /// <inheritdoc/>
+    public bool FocusedControlHasTransientState => false;
+
+    /// <inheritdoc/>
+    public int SelectionCount => Context.Workspace.SelectionCount;
+
+    /// <inheritdoc/>
+    public bool IsSearchResult => Context.Workspace.CurrentView.IsSearch;
+
+    /// <inheritdoc/>
+    public bool IsReadingViewInListPosition => Context.Workspace.IsReadingViewOverList;
+
+    /// <inheritdoc/>
+    public void CloseTopmostPopup()
+    {
+        if (SettingsFlyout.IsOpen)
+        {
+            SettingsFlyout.IsOpen = false;
+            return;
+        }
+
+        StatusBar.IsActivityPanelOpen = false;
+    }
+
+    /// <inheritdoc/>
+    public void CancelModalOverlay()
+    {
+        if (Dialogs.IsOpen)
+        {
+            Dialogs.Cancel();
+            return;
+        }
+
+        _overlay?.Close();
+    }
+
+    /// <inheritdoc/>
+    public void ClearSearchText() => Search.Clear();
+
+    /// <inheritdoc/>
+    public void ReturnFocusToContentRegion() => Context.Workspace.Focus.MoveToLastContentRegion();
+
+    /// <inheritdoc/>
+    public void CancelTransientState()
+    {
+    }
+
+    /// <inheritdoc/>
+    public void CollapseSelection() => Context.Workspace.CollapseSelection();
+
+    /// <inheritdoc/>
+    public void LeaveSearch() => Context.Workspace.Search(string.Empty);
+
+    /// <inheritdoc/>
+    public void ReturnToList() => Context.Workspace.GoBack();
+
+    /// <summary>還原視窗位置；視窗的來源建立之後、顯示之前。</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        if (_context is { } context && !_placementRestored)
+        {
+            _placementRestored = true;
+            WindowPlacementStore.Restore(this, context.Settings);
+        }
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (_context is { } context)
+        {
+            WindowPlacementStore.Save(this, context.Settings);
+            context.Dispose();
+        }
+
+        base.OnClosing(e);
+    }
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        Settings.Refresh();
+        SettingsFlyout.IsOpen = !SettingsFlyout.IsOpen;
+    }
+
+    /// <summary>
+    /// 資料夾窗格顯示在版面中時，導覽軌的工作區按鈕只是把焦點帶過去；
+    /// 窗格因為視窗太窄而收起來時，改以浮動面板開啟同一份內容。
+    /// </summary>
+    private void OnMailWorkspaceClick(object sender, RoutedEventArgs e)
+    {
+        if (Context.Shell.IsFolderPaneVisible)
+        {
+            Context.Workspace.Focus.MoveTo(FocusRegion.Navigation);
+            return;
+        }
+
+        FolderFlyout.IsOpen = !FolderFlyout.IsOpen;
+    }
+
+    private async Task ShowOverlayAsync(OverlayViewModel overlay)
+    {
+        UserControl view = overlay switch
+        {
+            CommandPaletteViewModel => new CommandPaletteView(),
+            ShortcutHelpViewModel => new ShortcutHelpView(),
+            _ => throw new NotSupportedException($"No view is registered for {overlay.GetType().Name}."),
+        };
+
+        _overlay = overlay;
+        _overlayReturn = Context.Workspace.Focus.Capture();
+        view.DataContext = overlay;
+        overlay.PropertyChanged += OnOverlayChanged;
+
+        // 遮罩整個視窗之前先把網頁區換成靜態畫面，否則瀏覽器的子視窗會蓋在覆蓋介面上面
+        _overlayCoverage = await OverlayCoordinator.For(this).CoverAsync();
+        if (!overlay.IsOpen)
+        {
+            CloseOverlay(overlay);
+            return;
+        }
+
+        Overlays.Children.Add(view);
+        Overlays.Visibility = Visibility.Visible;
+    }
+
+    private void OnOverlayChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is OverlayViewModel { IsOpen: false } overlay)
+        {
+            CloseOverlay(overlay);
+        }
+    }
+
+    private void CloseOverlay(OverlayViewModel overlay)
+    {
+        overlay.PropertyChanged -= OnOverlayChanged;
+        Overlays.Children.Clear();
+        Overlays.Visibility = Visibility.Collapsed;
+        _overlayCoverage?.Dispose();
+        _overlayCoverage = null;
+        _overlay = null;
+
+        if (_overlayReturn is { } target)
+        {
+            _overlayReturn = null;
+            Context.Workspace.Focus.Restore(target);
+        }
+    }
+
+    private void AttachFeedback(ShellContext context)
+    {
+        context.Notifications.PropertyChanged += (_, _) => UpdateNotifications();
+        Notifications.ActionInvoked += (_, e) => _ = context.Notifications.InvokeActionAsync(e.Item.Id, e.ActionIndex);
+        Notifications.DismissRequested += (_, e) => context.Notifications.Dismiss(e.Item.Id);
+        UpdateNotifications();
+
+        context.Toasts.PropertyChanged += (_, _) => UpdateToast();
+        Toast.ActionClick += (_, _) => _ = context.Toasts.InvokeActionAsync();
+        Toast.CancelClick += (_, _) => context.Toasts.CurrentCountdown?.Cancel();
+        Toast.CloseClick += (_, _) => context.Toasts.Dismiss();
+        Toasts.InteractionChanged += (_, _) =>
+        {
+            if (Toasts.IsInteracting)
+            {
+                context.Toasts.Pause();
+            }
+            else
+            {
+                context.Toasts.Resume();
+            }
+        };
+        UpdateToast();
+
+        context.Status.PropertyChanged += (_, _) => UpdateStatus();
+        UpdateStatus();
+    }
+
+    private void UpdateNotifications()
+    {
+        NotificationBarService service = Context.Notifications;
+        Notifications.ItemsSource = service.VisibleItems.Select(ToBarItem).ToArray();
+        Notifications.IsExpanded = service.IsExpanded;
+        Notifications.Visibility = service.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static NotificationBarItem ToBarItem(Notification notification) => new()
+    {
+        Id = notification.Id,
+        Kind = notification.Severity switch
+        {
+            NotificationSeverity.Success => NotificationKind.Success,
+            NotificationSeverity.Warning => NotificationKind.Warning,
+            NotificationSeverity.Error => NotificationKind.Error,
+            _ => NotificationKind.Info,
+        },
+        Title = notification.Title,
+        Message = notification.Message,
+        PrimaryActionText = notification.Actions.Count > 0 ? notification.Actions[0].Label : null,
+        SecondaryActionText = notification.Actions.Count > 1 ? notification.Actions[1].Label : null,
+        IsDismissible = notification.IsDismissible,
+    };
+
+    private void UpdateToast()
+    {
+        ToastService service = Context.Toasts;
+        if (service.CurrentCountdown is { } countdown)
+        {
+            Toast.Message = countdown.Message;
+            Toast.ActionText = countdown.RunNowLabel;
+            Toast.CancelText = countdown.CancelLabel;
+            Toast.Detail = countdown.RemainingText;
+            Toast.Progress = countdown.Progress;
+            Toast.IsCountdown = true;
+            Toasts.IsOpen = true;
+            return;
+        }
+
+        if (service.CurrentToast is { } toast)
+        {
+            Toast.Message = toast.Message;
+            Toast.ActionText = toast.Action?.Label;
+            Toast.CancelText = null;
+            Toast.Detail = null;
+            Toast.IsCountdown = false;
+            Toasts.IsOpen = true;
+            return;
+        }
+
+        Toasts.IsOpen = false;
+    }
+
+    private void UpdateStatus()
+    {
+        StatusBarService service = Context.Status;
+        StatusBar.Activities = service.Activities;
+        StatusBar.Indicator = service.Kind switch
+        {
+            StatusKind.Busy => StatusIndicator.Busy,
+            StatusKind.Attention => StatusIndicator.Attention,
+            _ => StatusIndicator.None,
+        };
+    }
+
+    private void AttachSearch(ShellContext context)
+    {
+        Search.QuerySubmitted += (_, _) => context.Workspace.Search(Search.Text);
+        context.Workspace.ViewChanged += (_, _) =>
+        {
+            if (Search.Text != context.Workspace.CurrentView.SearchText)
+            {
+                Search.Text = context.Workspace.CurrentView.SearchText;
+            }
+        };
+    }
+
+    private void AttachSplitters(ShellContext context)
+    {
+        PaneLimits limits = context.Shell.Limits;
+        double step = LayoutTokens.Get("Md.Layout.SplitterKeyboardStep");
+        Configure(FolderSplitter, limits.FolderMinWidth, limits.FolderMaxWidth, limits.FolderDefaultWidth);
+        Configure(ListSplitter, limits.ListMinWidth, limits.ListMaxWidth, limits.ListDefaultWidth);
+        Configure(ReadingSplitter, limits.ReadingMinHeight, limits.ReadingMinHeight, limits.ReadingMinHeight);
+
+        FolderSplitter.ValueChanged += (_, _) => OnSplitterChanged(() => FolderColumn.Width = new GridLength(FolderSplitter.Value));
+        ListSplitter.ValueChanged += (_, _) => OnSplitterChanged(() => ListColumn.Width = new GridLength(ListSplitter.Value));
+        ReadingSplitter.ValueChanged += (_, _) => OnSplitterChanged(() => ReadingRow.Height = new GridLength(ReadingSplitter.Value));
+
+        void Configure(PaneSplitter splitter, double minimum, double maximum, double standard)
+        {
+            splitter.Minimum = minimum;
+            splitter.Maximum = maximum;
+            splitter.DefaultValue = standard;
+            splitter.SmallChange = step;
+        }
+    }
+
+    private void OnSplitterChanged(Action apply)
+    {
+        if (_applyingLayout)
+        {
+            return;
+        }
+
+        apply();
+        _splitterCommit.Stop();
+        _splitterCommit.Start();
+    }
+
+    private void CommitSplitters()
+    {
+        ShellViewModel shell = Context.Shell;
+        shell.FolderPaneWidth = FolderSplitter.Value;
+        shell.ListPaneWidth = ListSplitter.Value;
+        if (shell.EffectiveReadingPane == ReadingPanePosition.Bottom)
+        {
+            shell.ReadingPaneHeight = ReadingSplitter.Value;
+        }
+    }
+
+    private void AttachFocus(ShellContext context)
+    {
+        context.Workspace.Focus.FocusRequested += (_, target) => MoveFocus(target);
+        AddHandler(GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnGotKeyboardFocus), handledEventsToo: true);
+    }
+
+    private void OnGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (e.NewFocus is not DependencyObject focused || _context is not { } context)
+        {
+            return;
+        }
+
+        foreach ((FrameworkElement element, FocusRegion region) in _regions)
+        {
+            if (IsAncestorOf(element, focused))
+            {
+                context.Workspace.Focus.NotifyFocused(region, e.NewFocus);
+                return;
+            }
+        }
+    }
+
+    private static bool IsAncestorOf(DependencyObject ancestor, DependencyObject? node)
+    {
+        while (node is not null)
+        {
+            if (ReferenceEquals(node, ancestor))
+            {
+                return true;
+            }
+
+            node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node);
+        }
+
+        return false;
+    }
+
+    private void MoveFocus(FocusTarget target)
+    {
+        if (target.Element is UIElement { IsVisible: true } element && element.Focus())
+        {
+            return;
+        }
+
+        bool moved = target.Region switch
+        {
+            FocusRegion.TitleSearch => Search.Focus(),
+            FocusRegion.CommandBar => CommandBarRegion.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)),
+            FocusRegion.Navigation => FolderPane.IsVisible ? FolderPane.FocusDefault() : MailWorkspaceButton.Focus(),
+            FocusRegion.List => ListPane.FocusDefault(),
+            FocusRegion.Reading => ReadingPane.FocusDefault(),
+            FocusRegion.StatusBar => StatusBar.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)),
+            _ => false,
+        };
+
+        if (!moved)
+        {
+            Focus();
+        }
+    }
+
+    private void OnWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(WorkspaceContext.IsReadingViewOverList) or nameof(WorkspaceContext.IsSingleColumnLayout) or null or "")
+        {
+            ApplyLayout();
+        }
+    }
+
+    private void UpdateContentSize()
+    {
+        Context.Shell.ContentWidth = Panes.ActualWidth;
+        Context.Shell.ContentHeight = Panes.ActualHeight;
+    }
+
+    /// <summary>
+    /// 把生效的版面套到格線上。閱讀窗格換位置時只改變它在格線中的位置，不重新建立，
+    /// 網頁區的瀏覽器因此不會重新載入。
+    /// </summary>
+    private void ApplyLayout()
+    {
+        if (_context is not { } context)
+        {
+            return;
+        }
+
+        _applyingLayout = true;
+        try
+        {
+            ShellViewModel shell = context.Shell;
+            bool folderVisible = shell.IsFolderPaneVisible;
+            FolderPane.Visibility = folderVisible ? Visibility.Visible : Visibility.Collapsed;
+            FolderSplitter.Visibility = folderVisible ? Visibility.Visible : Visibility.Collapsed;
+            FolderColumn.Width = folderVisible ? new GridLength(shell.FolderPaneWidth) : new GridLength(0);
+            FolderSplitter.Value = shell.FolderPaneWidth;
+            if (folderVisible)
+            {
+                FolderFlyout.IsOpen = false;
+            }
+
+            bool readingOverList = context.Workspace.IsReadingViewOverList;
+            ReadingPanePosition position = readingOverList ? ReadingPanePosition.Right : shell.EffectiveReadingPane;
+            bool bottom = !readingOverList && position == ReadingPanePosition.Bottom;
+            bool side = !readingOverList && position == ReadingPanePosition.Right;
+
+            ListPane.Visibility = readingOverList ? Visibility.Collapsed : Visibility.Visible;
+            ReadingPane.Visibility = readingOverList || position != ReadingPanePosition.Off ? Visibility.Visible : Visibility.Collapsed;
+            ListSplitter.Visibility = side ? Visibility.Visible : Visibility.Collapsed;
+            ReadingSplitter.Visibility = bottom ? Visibility.Visible : Visibility.Collapsed;
+
+            Grid.SetRow(ReadingPane, bottom ? 2 : 0);
+            Grid.SetColumn(ReadingPane, side ? 2 : 0);
+            Grid.SetColumnSpan(ReadingPane, side ? 1 : 3);
+
+            ListColumn.Width = side ? new GridLength(shell.ListPaneWidth) : new GridLength(1, GridUnitType.Star);
+            ReadingSplitterColumn.Width = side ? GridLength.Auto : new GridLength(0);
+            ReadingColumn.Width = side ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            ReadingSplitterRow.Height = bottom ? GridLength.Auto : new GridLength(0);
+            ReadingRow.Height = bottom ? new GridLength(shell.ReadingPaneHeight) : new GridLength(0);
+
+            ListSplitter.Value = shell.ListPaneWidth;
+            ReadingSplitter.Maximum = Math.Max(shell.Limits.ReadingMinHeight, Panes.ActualHeight - shell.Limits.ListMinHeight);
+            ReadingSplitter.Value = shell.ReadingPaneHeight;
+
+            context.Workspace.Focus.SetAvailable(FocusRegion.Navigation, true);
+            context.Workspace.Focus.SetAvailable(FocusRegion.Reading, ReadingPane.Visibility == Visibility.Visible);
+            context.Workspace.Focus.SetAvailable(FocusRegion.List, ListPane.Visibility == Visibility.Visible);
+        }
+        finally
+        {
+            _applyingLayout = false;
+        }
     }
 }

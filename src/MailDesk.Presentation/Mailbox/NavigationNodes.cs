@@ -65,14 +65,18 @@ public sealed class FolderNodeViewModel : NavigationItemViewModel
     private bool _isExpanded;
     private FolderRole _role;
 
-    internal FolderNodeViewModel(AccountId account, MailFolder folder)
+    internal FolderNodeViewModel(AccountId account, MailFolder folder, int level)
         : base(new MailboxView(folder.IsLabel ? MailboxViewKind.Label : MailboxViewKind.Folder, account, folder.Id), folder.Name)
     {
         Id = folder.Id;
         _role = folder.Role;
+        Level = level;
     }
 
     public FolderId Id { get; }
+
+    /// <summary>在資料夾樹中的深度，最上層是 0；導覽項目以它決定縮排。</summary>
+    public int Level { get; }
 
     public FolderRole Role
     {

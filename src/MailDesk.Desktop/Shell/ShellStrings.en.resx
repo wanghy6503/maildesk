@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>MailDesk</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Search mail</value>
+  </data>
+  <data name="SearchName" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="AttentionName" xml:space="preserve">
+    <value>Items needing attention</value>
+  </data>
+  <data name="RegionTitleBar" xml:space="preserve">
+    <value>Title bar</value>
+  </data>
+  <data name="RegionCommandBar" xml:space="preserve">
+    <value>Command bar</value>
+  </data>
+  <data name="RegionNavigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="RegionList" xml:space="preserve">
+    <value>Message list</value>
+  </data>
+  <data name="RegionReading" xml:space="preserve">
+    <value>Reading</value>
+  </data>
+  <data name="RegionStatusBar" xml:space="preserve">
+    <value>Status bar</value>
+  </data>
+  <data name="ViewOptions" xml:space="preserve">
+    <value>View options</value>
+  </data>
+  <data name="MoreCommands" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="WorkspaceMail" xml:space="preserve">
+    <value>Mail</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="ThemeLabel" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeDescription" xml:space="preserve">
+    <value>High contrast is always used while the system contrast theme is on.</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="AccentLabel" xml:space="preserve">
+    <value>Accent color</value>
+  </data>
+  <data name="AccentMailDesk" xml:space="preserve">
+    <value>MailDesk blue</value>
+  </data>
+  <data name="AccentSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="DensityLabel" xml:space="preserve">
+    <value>Density</value>
+  </data>
+  <data name="DensityStandard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="DensityCompact" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="TextSizeLabel" xml:space="preserve">
+    <value>Text size</value>
+  </data>
+  <data name="TextSizeSmall" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="TextSizeStandard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="TextSizeLarge" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="TextSizeExtraLarge" xml:space="preserve">
+    <value>Extra large</value>
+  </data>
+  <data name="TextSizeLargest" xml:space="preserve">
+    <value>Largest</value>
+  </data>
+  <data name="ReadingPaneLabel" xml:space="preserve">
+    <value>Reading pane</value>
+  </data>
+  <data name="ReadingPaneRight" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="ReadingPaneBottom" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
+  <data name="ReadingPaneOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="ShortcutTemplateLabel" xml:space="preserve">
+    <value>Shortcut template</value>
+  </data>
+  <data name="ShortcutTemplateOutlook" xml:space="preserve">
+    <value>Outlook</value>
+  </data>
+  <data name="ShortcutTemplateGmail" xml:space="preserve">
+    <value>Gmail</value>
+  </data>
+  <data name="SingleKeyShortcutsLabel" xml:space="preserve">
+    <value>Single-key shortcuts</value>
+  </data>
+  <data name="SingleKeyShortcutsDescription" xml:space="preserve">
+    <value>When off, keys without Ctrl or Alt are always left to typing.</value>
+  </data>
+  <data name="ShortcutConflictTitle" xml:space="preserve">
+    <value>Shortcut conflict</value>
+  </data>
+  <data name="ShortcutConflictMessage" xml:space="preserve">
+    <value>This template conflicts with the current custom bindings, so nothing was changed.</value>
+  </data>
+  <data name="StatusSampleData" xml:space="preserve">
+    <value>Sample data</value>
+  </data>
+  <data name="StatusNoAccounts" xml:space="preserve">
+    <value>No account yet</value>
+  </data>
+  <data name="SettingsRecoveryTitle" xml:space="preserve">
+    <value>Settings were reset</value>
+  </data>
+  <data name="SettingsRecoveryUnreadable" xml:space="preserve">
+    <value>The settings file could not be read, so this run started with the defaults. The original content is kept at {0}.</value>
+  </data>
+  <data name="SettingsRecoveryNewerVersion" xml:space="preserve">
+    <value>The settings file was written by a newer version, so this run started with the defaults. The original content is kept at {0}.</value>
+  </data>
+  <data name="LoadFailedTitle" xml:space="preserve">
+    <value>Mail could not be loaded</value>
+  </data>
+  <data name="LoadFailedMessage" xml:space="preserve">
+    <value>Something went wrong while reading, so what you see may be incomplete.</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="FolderPaneSplitter" xml:space="preserve">
+    <value>Resize the folder pane</value>
+  </data>
+  <data name="ListPaneSplitter" xml:space="preserve">
+    <value>Resize the list pane</value>
+  </data>
+  <data name="ReadingPaneSplitter" xml:space="preserve">
+    <value>Resize the reading pane</value>
+  </data>
+  <data name="FilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="FilterUnread" xml:space="preserve">
+    <value>Unread</value>
+  </data>
+  <data name="FilterStarred" xml:space="preserve">
+    <value>Starred</value>
+  </data>
+  <data name="FilterAttachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="SearchResultsTitle" xml:space="preserve">
+    <value>Search: {0}</value>
+  </data>
+  <data name="SelectRow" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="StatusCounts" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="StatusCountsSelected" xml:space="preserve">
+    <value>{0} items, {1} selected</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+</root>

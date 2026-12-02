@@ -5,6 +5,7 @@ public enum AppTheme
     System,
     Light,
     Dark,
+    HighContrast,
 }
 
 /// <summary>
@@ -47,6 +48,7 @@ internal sealed class AppLaunchOptions
         AppTheme.System => "system",
         AppTheme.Light => "light",
         AppTheme.Dark => "dark",
+        AppTheme.HighContrast => "highcontrast",
         _ => throw new ArgumentOutOfRangeException(nameof(theme), theme, "Unknown theme."),
     };
 }

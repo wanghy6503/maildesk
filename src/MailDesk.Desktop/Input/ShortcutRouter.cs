@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using MailDesk.DesignSystem.Web;
 using MailDesk.Presentation.Commands;
 
 namespace MailDesk.Desktop.Input;
@@ -33,6 +34,39 @@ internal static class ShortcutRouter
                 focused is null ? CommandScope.Window : KeyboardScope.GetScope(focused),
                 KeyboardScope.IsTextInput(focused),
                 composing,
+                isModalOverlayOpen()));
+
+            if (resolution.Kind == KeyResolutionKind.Unavailable)
+            {
+                showUnavailableReason(resolution.Reason!);
+            }
+
+            if (resolution.IsHandled)
+            {
+                e.Handled = true;
+            }
+        };
+    }
+
+    /// <summary>
+    /// 焦點在網頁內容中時 WPF 收不到按鍵，改由網頁區轉送過來解析。網頁內容視為文字輸入：
+    /// 帶 Ctrl 或 Alt 的組合、功能鍵與 Esc 由命令系統處理，其餘的按鍵留給頁面。
+    /// </summary>
+    public static void Attach(WebRegion region, ShortcutResolver resolver, Func<bool> isModalOverlayOpen, Action<string> showUnavailableReason)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        region.AcceleratorKeyPressed += (_, e) =>
+        {
+            if (KeyChordConverter.ToChord(e.Key, e.Modifiers) is not { } chord)
+            {
+                return;
+            }
+
+            KeyResolution resolution = resolver.Resolve(new KeyInput(
+                chord,
+                KeyboardScope.GetScope(region),
+                IsTextInput: true,
+                IsComposing: false,
                 isModalOverlayOpen()));
 
             if (resolution.Kind == KeyResolutionKind.Unavailable)

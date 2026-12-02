@@ -1,0 +1,73 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace MailDesk.E2E.Tests.Harness;
+
+/// <summary>
+/// 啟動前寫進設定檔目錄的設定，以及執行結束後讀回來的內容。
+/// 測試不引用應用程式的組件，因此區段的內容以匿名物件表示；屬性名稱與保存的格式一樣是首字小寫。
+/// </summary>
+internal sealed class ProfileSettings
+{
+    public const string WindowSection = "window";
+    public const string LayoutSection = "layout";
+    public const string AppearanceSection = "appearance";
+    public const string ShortcutsSection = "shortcuts";
+    public const string LanguageSection = "language";
+
+    /// <summary>閱讀窗格位置在設定檔中的數值；沒有字串轉換器的列舉以序數保存。</summary>
+    public const int ReadingPaneRight = 0;
+    public const int ReadingPaneBottom = 1;
+    public const int ReadingPaneOff = 2;
+
+    private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    private readonly Dictionary<string, object> _sections = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 介面固定使用台灣繁體中文。端對端測試比對的是介面文字，不應該隨執行機器的系統語言而變；
+    /// 截圖也因此總是呈現產品的主要語言。
+    /// </summary>
+    public static ProfileSettings InChinese() =>
+        new ProfileSettings().With(LanguageSection, new { language = "TraditionalChinese" });
+
+    public ProfileSettings With(string section, object value)
+    {
+        _sections[section] = value;
+        return this;
+    }
+
+    /// <summary>視窗位置與大小，單位與 WPF 相同（與螢幕縮放無關的裝置獨立單位）。</summary>
+    public ProfileSettings Window(double left, double top, double width, double height) =>
+        With(WindowSection, new { left, top, width, height, isMaximized = false });
+
+    /// <summary>直接交給啟動選項的 <see cref="AppLaunchOptions.PrepareProfile"/>。</summary>
+    public Action<string> Prepare => WriteTo;
+
+    public void WriteTo(string profileDirectory)
+    {
+        JsonObject sections = [];
+        foreach ((string name, object value) in _sections)
+        {
+            sections[name] = JsonSerializer.SerializeToNode(value, Options);
+        }
+
+        var root = new JsonObject { ["version"] = 1, ["sections"] = sections };
+        File.WriteAllText(SettingsFile(profileDirectory), root.ToJsonString());
+    }
+
+    /// <summary>讀回一個區段；區段不存在時回傳 <see langword="null"/>。</summary>
+    public static JsonObject? Read(string profileDirectory, string section)
+    {
+        string path = SettingsFile(profileDirectory);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        JsonNode? root = JsonNode.Parse(File.ReadAllText(path));
+        return root?["sections"]?[section] as JsonObject;
+    }
+
+    private static string SettingsFile(string profileDirectory) => Path.Combine(profileDirectory, "settings.json");
+}

@@ -95,7 +95,7 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
             }
 
             node.SetAccount(entry.Account);
-            Sync(node.Folders, Nodes(entry.Account.Id, entry.Folders, seen));
+            Sync(node.Folders, Nodes(entry.Account.Id, entry.Folders, seen, level: 0));
             accounts.Add(node);
         }
 
@@ -120,14 +120,14 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
         UpdateCurrent();
     }
 
-    private List<FolderNodeViewModel> Nodes(AccountId account, IReadOnlyList<MailFolder> folders, HashSet<FolderId> seen)
+    private List<FolderNodeViewModel> Nodes(AccountId account, IReadOnlyList<MailFolder> folders, HashSet<FolderId> seen, int level)
     {
         var nodes = new List<FolderNodeViewModel>(folders.Count);
         foreach (MailFolder folder in folders)
         {
             if (!_folderNodes.TryGetValue(folder.Id, out FolderNodeViewModel? node))
             {
-                node = new FolderNodeViewModel(account, folder);
+                node = new FolderNodeViewModel(account, folder, level);
                 _folderNodes[folder.Id] = node;
             }
 
@@ -135,7 +135,7 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
             node.Name = folder.Name;
             node.Role = folder.Role;
             node.SetCounts(folder.Counts);
-            Sync(node.Children, Nodes(account, folder.Children, seen));
+            Sync(node.Children, Nodes(account, folder.Children, seen, level + 1));
             nodes.Add(node);
         }
 

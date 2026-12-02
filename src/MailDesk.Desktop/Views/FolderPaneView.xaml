@@ -1,0 +1,61 @@
+<UserControl x:Class="MailDesk.Desktop.Views.FolderPaneView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:mailbox="clr-namespace:MailDesk.Presentation.Mailbox;assembly=MailDesk.Presentation"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             AutomationProperties.AutomationId="MailDesk.FolderPane">
+  <UserControl.Resources>
+    <!-- 資料夾樹：同一個範本套用在子資料夾上，縮排由導覽項目的層級決定 -->
+    <DataTemplate x:Key="MailDesk.FolderNode" DataType="{x:Type mailbox:FolderNodeViewModel}">
+      <StackPanel>
+        <mail:NavItem Count="{Binding UnreadCount}"
+                      Icon="{Binding Converter={x:Static shell:MailIconConverter.Instance}}"
+                      IsCurrent="{Binding IsCurrent}"
+                      IsExpandable="{Binding Children.Count, Converter={x:Static shell:HasItemsConverter.Instance}}"
+                      IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
+                      Label="{Binding Name}"
+                      Level="{Binding Level}" />
+        <ItemsControl ItemTemplate="{DynamicResource MailDesk.FolderNode}"
+                      ItemsSource="{Binding Children}"
+                      Visibility="{Binding IsExpanded, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer x:Name="Scroller"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,8">
+      <!-- 上方是跨帳號的檢視 -->
+      <ItemsControl x:Name="CrossAccountItems" ItemsSource="{Binding Folders.CrossAccountItems}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type mailbox:CrossAccountItemViewModel}">
+            <mail:NavItem Count="{Binding UnreadCount}"
+                          Icon="{Binding Kind, Converter={x:Static shell:MailIconConverter.Instance}}"
+                          IsCurrent="{Binding IsCurrent}"
+                          Label="{Binding Name}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- 下方是各帳號的資料夾樹 -->
+      <ItemsControl x:Name="AccountItems" ItemsSource="{Binding Folders.Accounts}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type mailbox:AccountNodeViewModel}">
+            <StackPanel Margin="0,8,0,0">
+              <mail:NavItem Icon="Person24"
+                            IsExpandable="True"
+                            IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
+                            Label="{Binding Name}" />
+              <ItemsControl ItemTemplate="{DynamicResource MailDesk.FolderNode}"
+                            ItemsSource="{Binding Folders}"
+                            Visibility="{Binding IsExpanded, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

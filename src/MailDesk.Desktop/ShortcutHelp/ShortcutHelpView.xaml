@@ -4,23 +4,44 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:help="clr-namespace:MailDesk.Presentation.ShortcutHelp;assembly=MailDesk.Presentation"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=help:ShortcutHelpViewModel}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Center"
+             Margin="{DynamicResource Md.Inset.48}"
+             MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
+             MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
+             MaxHeight="560"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}"
              AutomationProperties.AutomationId="MailDesk.ShortcutHelp"
              AutomationProperties.Name="{Binding Title}">
-  <Border MaxWidth="720"
-          MaxHeight="560"
-          Padding="16"
-          CornerRadius="8"
-          BorderThickness="1"
-          Background="{DynamicResource ApplicationBackgroundBrush}"
-          BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+  <Border Padding="{DynamicResource Md.Inset.20}"
+          Margin="0"
+          Style="{DynamicResource Md.FloatingSurface}">
     <DockPanel>
-      <TextBlock DockPanel.Dock="Top"
-                 Margin="0,0,0,12"
-                 FontWeight="SemiBold"
-                 Text="{Binding Title}" />
+      <!-- 以指標操作的使用者也要關得掉，不是只有 Esc -->
+      <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock VerticalAlignment="Center"
+                   Style="{DynamicResource Md.Text.Subtitle}"
+                   Text="{Binding Title}" />
+        <controls:Button Grid.Column="1"
+                         AutomationProperties.AutomationId="MailDesk.ShortcutHelp.Close"
+                         AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, Close}"
+                         Command="{Binding CloseCommand}"
+                         Style="{DynamicResource Md.Button.Icon}"
+                         ToolTip="{loc:Text {x:Type shell:ShellStrings}, Close}">
+          <ui:SymbolIcon Symbol="Dismiss24" />
+        </controls:Button>
+      </Grid>
 
       <!-- 可取得焦點，開啟後可以直接用方向鍵與翻頁鍵捲動 -->
       <ScrollViewer x:Name="Scroller"
@@ -32,7 +53,8 @@
             <DataTemplate DataType="{x:Type help:ShortcutHelpGroup}">
               <StackPanel Margin="0,0,0,16">
                 <TextBlock Margin="0,0,0,4"
-                           FontWeight="SemiBold"
+                           Style="{DynamicResource Md.Text.BodyStrong}"
+                           Foreground="{DynamicResource Md.Brush.Accent.Text}"
                            Text="{Binding Category}" />
                 <ItemsControl ItemsSource="{Binding Entries}">
                   <ItemsControl.ItemTemplate>
@@ -42,8 +64,13 @@
                           <ColumnDefinition Width="*" />
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
-                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Shortcuts}">
+                        <TextBlock VerticalAlignment="Center"
+                                   Style="{DynamicResource Md.Text.Body}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Text="{Binding Title}" />
+                        <ItemsControl Grid.Column="1"
+                                      Margin="16,0,0,0"
+                                      ItemsSource="{Binding Shortcuts}">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                               <StackPanel Orientation="Horizontal" />
@@ -52,12 +79,15 @@
                           <ItemsControl.ItemTemplate>
                             <DataTemplate>
                               <Border Margin="4,0,0,0"
-                                      Padding="6,1"
-                                      CornerRadius="4"
+                                      Padding="8,2"
+                                      CornerRadius="{DynamicResource Md.Radius.Control}"
                                       BorderThickness="1"
-                                      Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                      BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-                                <TextBlock Text="{Binding}" />
+                                      Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                                      BorderBrush="{DynamicResource Md.Brush.Border.Control}">
+                                <TextBlock Style="{DynamicResource Md.Text.Caption}"
+                                           FontFamily="{DynamicResource Md.Font.Family.Mono}"
+                                           Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                                           Text="{Binding}" />
                               </Border>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>

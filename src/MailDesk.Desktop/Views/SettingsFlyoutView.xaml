@@ -1,0 +1,92 @@
+<UserControl x:Class="MailDesk.Desktop.Views.SettingsFlyoutView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             AutomationProperties.AutomationId="MailDesk.Settings"
+             MaxHeight="560"
+             Width="560">
+  <UserControl.Resources>
+    <!-- 卡片之間留一點空隙，相鄰的外框才不會疊成一條粗線 -->
+    <Style BasedOn="{StaticResource {x:Type controls:SettingsCard}}" TargetType="controls:SettingsCard">
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+  </UserControl.Resources>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="{StaticResource Md.Inset.16}">
+      <TextBlock Margin="0,0,0,12"
+                 Style="{DynamicResource Md.Text.Subtitle}"
+                 Text="{loc:Text {x:Type shell:ShellStrings}, SettingsTitle}" />
+
+      <controls:SettingsCard x:Name="ThemeCard"
+                             Description="{loc:Text {x:Type shell:ShellStrings}, ThemeDescription}"
+                             Header="{loc:Text {x:Type shell:ShellStrings}, ThemeLabel}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="DarkTheme24" />
+        </controls:SettingsCard.Icon>
+        <controls:SegmentedControl x:Name="ThemeChoice"
+                                   AutomationProperties.AutomationId="MailDesk.Settings.Theme"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=ThemeCard}" />
+      </controls:SettingsCard>
+
+      <controls:SettingsCard x:Name="AccentCard" Header="{loc:Text {x:Type shell:ShellStrings}, AccentLabel}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="Color24" />
+        </controls:SettingsCard.Icon>
+        <controls:SegmentedControl x:Name="AccentChoice"
+                                   AutomationProperties.AutomationId="MailDesk.Settings.Accent"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=AccentCard}" />
+      </controls:SettingsCard>
+
+      <controls:SettingsCard x:Name="DensityCard" Header="{loc:Text {x:Type shell:ShellStrings}, DensityLabel}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="AutoFitHeight24" />
+        </controls:SettingsCard.Icon>
+        <controls:SegmentedControl x:Name="DensityChoice"
+                                   AutomationProperties.AutomationId="MailDesk.Settings.Density"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=DensityCard}" />
+      </controls:SettingsCard>
+
+      <controls:SettingsCard x:Name="TextSizeCard" Header="{loc:Text {x:Type shell:ShellStrings}, TextSizeLabel}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="TextFont24" />
+        </controls:SettingsCard.Icon>
+        <controls:SegmentedControl x:Name="TextSizeChoice"
+                                   AutomationProperties.AutomationId="MailDesk.Settings.TextSize"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=TextSizeCard}" />
+      </controls:SettingsCard>
+
+      <controls:SettingsCard x:Name="ReadingPaneCard" Header="{loc:Text {x:Type shell:ShellStrings}, ReadingPaneLabel}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="PanelRight24" />
+        </controls:SettingsCard.Icon>
+        <controls:SegmentedControl x:Name="ReadingPaneChoice"
+                                   AutomationProperties.AutomationId="MailDesk.Settings.ReadingPane"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=ReadingPaneCard}" />
+      </controls:SettingsCard>
+
+      <controls:SettingsCard x:Name="TemplateCard" Header="{loc:Text {x:Type shell:ShellStrings}, ShortcutTemplateLabel}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="Keyboard24" />
+        </controls:SettingsCard.Icon>
+        <controls:SegmentedControl x:Name="TemplateChoice"
+                                   AutomationProperties.AutomationId="MailDesk.Settings.ShortcutTemplate"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=TemplateCard}" />
+      </controls:SettingsCard>
+
+      <controls:SettingsCard x:Name="SingleKeyCard"
+                             Description="{loc:Text {x:Type shell:ShellStrings}, SingleKeyShortcutsDescription}"
+                             Header="{loc:Text {x:Type shell:ShellStrings}, SingleKeyShortcutsLabel}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="KeyboardShift24" />
+        </controls:SettingsCard.Icon>
+        <ui:ToggleSwitch x:Name="SingleKeySwitch"
+                         AutomationProperties.AutomationId="MailDesk.Settings.SingleKeyShortcuts"
+                         AutomationProperties.LabeledBy="{Binding ElementName=SingleKeyCard}" />
+      </controls:SettingsCard>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

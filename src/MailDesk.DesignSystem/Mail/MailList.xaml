@@ -5,6 +5,24 @@
                     xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
+  <!--
+    郵件列的清單項目容器：不畫任何外觀。郵件列自己已經有選取、滑過與焦點的外觀，
+    容器再畫一層就會疊成兩層。焦點放在郵件列本身，所以容器不可取得焦點。
+  -->
+  <Style x:Key="Md.Mail.RowContainer" TargetType="ListBoxItem">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <ContentPresenter />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style TargetType="mail:DateGroupHeader">
     <Setter Property="Focusable" Value="False" />
     <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />

@@ -35,7 +35,7 @@ internal static class CommandMenuItems
         AutomationProperties.SetAutomationId(menuItem, command.CommandId);
         if (!command.IsAvailable)
         {
-            menuItem.SetResourceReference(Control.ForegroundProperty, "TextFillColorDisabledBrush");
+            menuItem.SetResourceReference(Control.ForegroundProperty, "Md.Brush.Text.Disabled");
             menuItem.ToolTip = command.UnavailableReason;
             AutomationProperties.SetHelpText(menuItem, command.UnavailableReason);
         }

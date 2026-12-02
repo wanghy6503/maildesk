@@ -1,0 +1,104 @@
+<UserControl x:Class="MailDesk.Desktop.Views.ListPaneView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:mailbox="clr-namespace:MailDesk.Presentation.Mailbox;assembly=MailDesk.Presentation"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             AutomationProperties.AutomationId="MailDesk.ListPane"
+             Background="{DynamicResource Md.Brush.Surface.Content}">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Grid.Row="0" Margin="{StaticResource Md.Inset.12}">
+      <TextBlock AutomationProperties.AutomationId="MailDesk.ListPane.Title"
+                 Style="{DynamicResource Md.Text.Subtitle}"
+                 Text="{Binding ViewTitle}"
+                 TextTrimming="CharacterEllipsis" />
+      <mail:FilterBar x:Name="Filters" Margin="0,8,0,0">
+        <mail:FilterChip x:Name="FilterAll"
+                         AutomationProperties.AutomationId="list.filter.all"
+                         Content="{loc:Text {x:Type shell:ShellStrings}, FilterAll}" />
+        <mail:FilterChip x:Name="FilterUnread"
+                         AutomationProperties.AutomationId="list.filter.unread"
+                         Content="{loc:Text {x:Type shell:ShellStrings}, FilterUnread}" />
+        <mail:FilterChip x:Name="FilterStarred"
+                         AutomationProperties.AutomationId="list.filter.starred"
+                         Content="{loc:Text {x:Type shell:ShellStrings}, FilterStarred}" />
+        <mail:FilterChip x:Name="FilterAttachments"
+                         AutomationProperties.AutomationId="list.filter.attachments"
+                         Content="{loc:Text {x:Type shell:ShellStrings}, FilterAttachments}" />
+      </mail:FilterBar>
+    </StackPanel>
+
+    <ListBox x:Name="Rows"
+             Grid.Row="1"
+             AutomationProperties.AutomationId="MailDesk.ListPane.Rows"
+             Background="Transparent"
+             BorderThickness="0"
+             ItemContainerStyle="{DynamicResource Md.Mail.RowContainer}"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+             ScrollViewer.VerticalScrollBarVisibility="Auto"
+             VirtualizingPanel.IsVirtualizing="True"
+             VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+             VirtualizingPanel.ScrollUnit="Pixel"
+             VirtualizingPanel.VirtualizationMode="Recycling">
+      <ListBox.ItemTemplate>
+        <DataTemplate DataType="{x:Type mailbox:ThreadRowViewModel}">
+          <mail:MailRow x:Name="Row"
+                        AccessibleName="{Binding AutomationName}"
+                        AccountIdentity="{Binding AccountColor, Converter={x:Static shell:IdentityColorConverter.Instance}}"
+                        AccountName="{Binding AccountName}"
+                        AvatarAddress="{Binding AvatarAddress}"
+                        AvatarIdentity="{Binding AvatarAddress, Converter={x:Static shell:AvatarIdentityConverter.Instance}}"
+                        AvatarName="{Binding Participants}"
+                        HasAttachment="{Binding HasAttachments}"
+                        HasDraft="{Binding HasDraft}"
+                        IsLead="{Binding IsLead}"
+                        IsPendingSync="{Binding IsPendingSync}"
+                        IsRegionFocused="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                        IsSelected="{Binding IsSelected}"
+                        IsStarred="{Binding IsStarred}"
+                        IsTabStop="{Binding IsLead}"
+                        IsUnread="{Binding IsUnread}"
+                        NeedsAttention="{Binding NeedsAttention}"
+                        Preview="{Binding Snippet}"
+                        Sender="{Binding Participants}"
+                        ShowCheckBox="{Binding DataContext.IsMultiSelect, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        Subject="{Binding Subject}"
+                        ThreadCount="{Binding MessageCount}"
+                        TimeFullText="{Binding FullTimeText}"
+                        TimeText="{Binding TimeText}"
+                        ContextMenuOpening="OnRowContextMenu"
+                        PreviewMouseLeftButtonDown="OnRowMouseDown" />
+          <DataTemplate.Triggers>
+            <!-- 只有一個帳號的檢視不顯示帳號標記 -->
+            <DataTrigger Binding="{Binding ShowsAccount}" Value="False">
+              <Setter TargetName="Row" Property="AccountName" Value="{x:Null}" />
+            </DataTrigger>
+          </DataTemplate.Triggers>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+      <ListBox.GroupStyle>
+        <GroupStyle>
+          <GroupStyle.HeaderTemplate>
+            <DataTemplate>
+              <mail:DateGroupHeader Title="{Binding Name.Title}" />
+            </DataTemplate>
+          </GroupStyle.HeaderTemplate>
+        </GroupStyle>
+      </ListBox.GroupStyle>
+    </ListBox>
+
+    <mail:EmptyState Grid.Row="1"
+                     AutomationProperties.AutomationId="MailDesk.ListPane.Empty"
+                     Description="{Binding List.EmptyDescription}"
+                     Icon="Mail48"
+                     Title="{Binding List.EmptyTitle}"
+                     Visibility="{Binding List.EmptyKind, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+  </Grid>
+</UserControl>

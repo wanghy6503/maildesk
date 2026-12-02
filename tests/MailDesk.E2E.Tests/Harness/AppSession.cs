@@ -1,6 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Exceptions;
 using FlaUI.UIA3;
 
 namespace MailDesk.E2E.Tests.Harness;
@@ -20,6 +23,7 @@ internal sealed class AppSession : IDisposable
     private readonly UIA3Automation _automation;
     private readonly Process _process;
     private bool _disposed;
+    private bool _ownsProfile = true;
 
     private AppSession(UIA3Automation automation, Process process, string profileDirectory, Window mainWindow, nint mainWindowHandle)
     {
@@ -45,12 +49,6 @@ internal sealed class AppSession : IDisposable
         options ??= new AppLaunchOptions();
         DpiAwareness.Ensure();
 
-        string executable = BuildOutput.ExecutablePath;
-        if (!File.Exists(executable))
-        {
-            throw new FileNotFoundException("The MailDesk executable was not found; build the test project so that it builds the application.", executable);
-        }
-
         string profileDirectory = Path.Combine(Path.GetTempPath(), "MailDesk.E2E", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(profileDirectory);
         try
@@ -61,6 +59,33 @@ internal sealed class AppSession : IDisposable
         {
             DeleteDirectory(profileDirectory);
             throw;
+        }
+
+        return Start(options, profileDirectory);
+    }
+
+    /// <summary>
+    /// 以同一個設定檔目錄再啟動一次，用來驗證保存的設定在重新啟動後生效。
+    /// 呼叫前這個執行個體的行程必須已經結束；設定檔目錄的清理轉交給新的執行個體。
+    /// </summary>
+    public AppSession Relaunch(AppLaunchOptions? options = null)
+    {
+        if (!_process.HasExited)
+        {
+            throw new InvalidOperationException("Close the running instance before relaunching with the same profile directory.");
+        }
+
+        _ownsProfile = false;
+        return Start(options ?? new AppLaunchOptions(), ProfileDirectory);
+    }
+
+    private static AppSession Start(AppLaunchOptions options, string profileDirectory)
+    {
+        DpiAwareness.Ensure();
+        string executable = BuildOutput.ExecutablePath;
+        if (!File.Exists(executable))
+        {
+            throw new FileNotFoundException("The MailDesk executable was not found; build the test project so that it builds the application.", executable);
         }
 
         var startInfo = new ProcessStartInfo(executable)
@@ -160,19 +185,45 @@ internal sealed class AppSession : IDisposable
     public AutomationElement FindElement(string automationId, TimeSpan? timeout = null)
     {
         TimeSpan limit = timeout ?? DefaultFindTimeout;
-        AutomationElement? element = Wait.Until(
+        return TryFindElement(automationId, limit) ?? throw new TimeoutException(
+            $"No element with automation id '{automationId}' was found in any top-level window of MailDesk (pid {_process.Id}) within {limit.TotalSeconds:0.0}s"
+            + (_process.HasExited ? $"; the process exited with code {_process.ExitCode}." : "."));
+    }
+
+    /// <summary>目前擁有鍵盤焦點的元素；桌面上沒有任何元素擁有焦點時為 <see langword="null"/>。</summary>
+    public AutomationElement? FocusedElement()
+    {
+        try
+        {
+            return _automation.FocusedElement();
+        }
+        catch (Exception exception) when (exception is COMException or ElementNotAvailableException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>從一個元素往上走到最上層視窗的所有祖先，由近而遠。</summary>
+    public IEnumerable<AutomationElement> AncestorsOf(AutomationElement element)
+    {
+        ITreeWalker walker = _automation.TreeWalkerFactory.GetRawViewWalker();
+        AutomationElement desktop = _automation.GetDesktop();
+        for (AutomationElement? node = element; node is not null && !node.Equals(desktop); node = walker.GetParent(node))
+        {
+            yield return node;
+        }
+    }
+
+    /// <summary>同 <see cref="FindElement"/>，但找不到時回傳 <see langword="null"/>，用於「不應該存在」的檢查。</summary>
+    public AutomationElement? TryFindElement(string automationId, TimeSpan? timeout = null) =>
+        Wait.Until(
             () => FindTopLevelWindows(_automation, _process.Id)
                 .Select(window => window.Properties.AutomationId.ValueOrDefault == automationId
                     ? window
                     : window.FindFirstDescendant(condition => condition.ByAutomationId(automationId)))
                 .FirstOrDefault(found => found is not null),
-            limit,
+            timeout ?? DefaultFindTimeout,
             giveUp: () => _process.HasExited);
-
-        return element ?? throw new TimeoutException(
-            $"No element with automation id '{automationId}' was found in any top-level window of MailDesk (pid {_process.Id}) within {limit.TotalSeconds:0.0}s"
-            + (_process.HasExited ? $"; the process exited with code {_process.ExitCode}." : "."));
-    }
 
     /// <summary>
     /// 擷取主視窗，或擷取 <paramref name="element"/> 所在的最上層視窗中屬於該元素的區域，
@@ -187,7 +238,7 @@ internal sealed class AppSession : IDisposable
         }
         else
         {
-            ScreenCapture.CaptureWindow(GetTopLevelWindowHandle(element), path, element.BoundingRectangle);
+            ScreenCapture.CaptureWindow(GetHostWindowHandle(element), path, element.BoundingRectangle);
         }
 
         return path;
@@ -245,7 +296,10 @@ internal sealed class AppSession : IDisposable
         KillProcessTree(_process);
         _process.Dispose();
         _automation.Dispose();
-        DeleteDirectory(ProfileDirectory);
+        if (_ownsProfile)
+        {
+            DeleteDirectory(ProfileDirectory);
+        }
     }
 
     private static string GetScreenshotPath(string name)
@@ -280,17 +334,23 @@ internal sealed class AppSession : IDisposable
         }
     }
 
-    private nint GetTopLevelWindowHandle(AutomationElement element)
+    /// <summary>
+    /// 繪製這個元素的視窗。飛出面板與選單有自己的視窗，但在自動化的樹中仍然掛在主視窗底下，
+    /// 因此取最近的、自己就是一個視窗的祖先，而不是最上層的那一個。
+    /// </summary>
+    private nint GetHostWindowHandle(AutomationElement element)
     {
         var walker = _automation.TreeWalkerFactory.GetRawViewWalker();
         AutomationElement desktop = _automation.GetDesktop();
-        AutomationElement topLevel = element;
-        for (AutomationElement? parent = walker.GetParent(topLevel); parent is not null && !parent.Equals(desktop); parent = walker.GetParent(topLevel))
+        for (AutomationElement? node = element; node is not null && !node.Equals(desktop); node = walker.GetParent(node))
         {
-            topLevel = parent;
+            if (node.Properties.NativeWindowHandle.ValueOrDefault is { } handle && handle != 0)
+            {
+                return handle;
+            }
         }
 
-        return topLevel.Properties.NativeWindowHandle.Value;
+        return MainWindowHandle;
     }
 
     private static void KillProcessTree(Process process)

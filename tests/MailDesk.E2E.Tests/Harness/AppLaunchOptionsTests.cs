@@ -16,6 +16,7 @@ public sealed class AppLaunchOptionsTests
     [InlineData(AppTheme.System, "system")]
     [InlineData(AppTheme.Light, "light")]
     [InlineData(AppTheme.Dark, "dark")]
+    [InlineData(AppTheme.HighContrast, "highcontrast")]
     public void Theme_is_passed_as_its_lowercase_argument_value(AppTheme theme, string expected)
     {
         IReadOnlyList<string> arguments = new AppLaunchOptions { Theme = theme }.BuildArguments(Profile);

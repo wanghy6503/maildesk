@@ -93,7 +93,7 @@ public partial class MailListPage
             Height = 560,
             ItemsSource = view,
             ItemTemplate = (DataTemplate)FindResource("RowTemplate"),
-            ItemContainerStyle = (Style)FindResource("BareItem"),
+            ItemContainerStyle = (Style)FindResource("Md.Mail.RowContainer"),
             Background = null,
             BorderThickness = new Thickness(0),
             Padding = new Thickness(0),

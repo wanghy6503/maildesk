@@ -4,19 +4,37 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:palette="clr-namespace:MailDesk.Presentation.CommandPalette;assembly=MailDesk.Presentation"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=palette:CommandPaletteViewModel}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Top"
+             Margin="{DynamicResource Md.Inset.48}"
+             MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
+             MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}"
              AutomationProperties.AutomationId="MailDesk.CommandPalette"
              AutomationProperties.Name="{Binding Title}">
-  <Border MaxWidth="640"
-          Padding="8"
-          CornerRadius="8"
-          BorderThickness="1"
-          Background="{DynamicResource ApplicationBackgroundBrush}"
-          BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+  <Border Padding="{DynamicResource Md.Inset.8}"
+          Margin="0"
+          Style="{DynamicResource Md.FloatingSurface}">
     <DockPanel>
+      <!-- 以指標操作的使用者也要關得掉，不是只有 Esc -->
+      <controls:Button DockPanel.Dock="Top"
+                       Margin="0,0,0,4"
+                       HorizontalAlignment="Right"
+                       AutomationProperties.AutomationId="MailDesk.CommandPalette.Close"
+                       AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, Close}"
+                       Command="{Binding CloseCommand}"
+                       Style="{DynamicResource Md.Button.Icon}"
+                       ToolTip="{loc:Text {x:Type shell:ShellStrings}, Close}">
+        <ui:SymbolIcon Symbol="Dismiss24" />
+      </controls:Button>
+
       <!-- 篩選框擁有焦點時，上下鍵移動選取、Enter 執行；文字輸入中這些按鍵不會被快捷鍵攔下 -->
       <ui:TextBox x:Name="FilterBox"
                   DockPanel.Dock="Top"
@@ -32,16 +50,20 @@
       </ui:TextBox>
 
       <!-- 選到不可用的命令時在這裡顯示原因 -->
-      <TextBlock DockPanel.Dock="Bottom"
-                 Margin="4,8,4,0"
+      <TextBlock x:Name="Reason"
+                 DockPanel.Dock="Bottom"
+                 Margin="8,8,8,4"
                  TextWrapping="Wrap"
+                 Style="{DynamicResource Md.Text.Caption}"
                  AutomationProperties.AutomationId="MailDesk.CommandPalette.Reason"
-                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                  Text="{Binding SelectedItem.UnavailableReason}" />
 
       <Grid Margin="0,8,0,0">
         <ListBox x:Name="CommandList"
                  MaxHeight="420"
+                 Background="Transparent"
+                 BorderThickness="0"
                  AutomationProperties.AutomationId="MailDesk.CommandPalette.Commands"
                  AutomationProperties.Name="{Binding Title}"
                  ItemsSource="{Binding Items}"
@@ -57,30 +79,37 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel>
-                  <TextBlock Text="{Binding Title}" />
-                  <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Category}" />
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Style="{DynamicResource Md.Text.Body}"
+                             TextTrimming="CharacterEllipsis"
+                             Text="{Binding Title}" />
+                  <TextBlock Style="{DynamicResource Md.Text.Caption}"
+                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                             TextTrimming="CharacterEllipsis"
+                             Text="{Binding Category}" />
                 </StackPanel>
                 <TextBlock Grid.Column="1"
                            Margin="16,0,0,0"
                            VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                            Text="{Binding ShortcutText}" />
               </Grid>
               <DataTemplate.Triggers>
+                <!-- 不可用的命令仍然列出，以次要文字色與原因說明區分 -->
                 <DataTrigger Binding="{Binding IsAvailable}" Value="False">
-                  <Setter TargetName="Row" Property="Opacity" Value="0.55" />
+                  <Setter TargetName="Row" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
                 </DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock Margin="4,8"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+        <TextBlock Margin="8,8,8,8"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                    Text="{Binding NoResultsText}">
           <TextBlock.Style>
-            <Style TargetType="TextBlock">
+            <Style BasedOn="{StaticResource Md.Text.Body}" TargetType="TextBlock">
               <Setter Property="Visibility" Value="Collapsed" />
               <Style.Triggers>
                 <DataTrigger Binding="{Binding HasItems, ElementName=CommandList}" Value="False">

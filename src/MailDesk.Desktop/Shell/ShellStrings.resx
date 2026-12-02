@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>MailDesk</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>搜尋郵件</value>
+  </data>
+  <data name="SearchName" xml:space="preserve">
+    <value>搜尋</value>
+  </data>
+  <data name="AttentionName" xml:space="preserve">
+    <value>需要處理的項目</value>
+  </data>
+  <data name="RegionTitleBar" xml:space="preserve">
+    <value>標題列</value>
+  </data>
+  <data name="RegionCommandBar" xml:space="preserve">
+    <value>命令列</value>
+  </data>
+  <data name="RegionNavigation" xml:space="preserve">
+    <value>導覽</value>
+  </data>
+  <data name="RegionList" xml:space="preserve">
+    <value>郵件清單</value>
+  </data>
+  <data name="RegionReading" xml:space="preserve">
+    <value>閱讀</value>
+  </data>
+  <data name="RegionStatusBar" xml:space="preserve">
+    <value>狀態列</value>
+  </data>
+  <data name="ViewOptions" xml:space="preserve">
+    <value>檢視選項</value>
+  </data>
+  <data name="MoreCommands" xml:space="preserve">
+    <value>更多</value>
+  </data>
+  <data name="WorkspaceMail" xml:space="preserve">
+    <value>郵件</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="ThemeLabel" xml:space="preserve">
+    <value>主題</value>
+  </data>
+  <data name="ThemeDescription" xml:space="preserve">
+    <value>系統開啟對比主題時一律使用高對比。</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>跟隨系統</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>淺色</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="AccentLabel" xml:space="preserve">
+    <value>強調色</value>
+  </data>
+  <data name="AccentMailDesk" xml:space="preserve">
+    <value>MailDesk 藍</value>
+  </data>
+  <data name="AccentSystem" xml:space="preserve">
+    <value>系統</value>
+  </data>
+  <data name="DensityLabel" xml:space="preserve">
+    <value>密度</value>
+  </data>
+  <data name="DensityStandard" xml:space="preserve">
+    <value>標準</value>
+  </data>
+  <data name="DensityCompact" xml:space="preserve">
+    <value>緊密</value>
+  </data>
+  <data name="TextSizeLabel" xml:space="preserve">
+    <value>文字大小</value>
+  </data>
+  <data name="TextSizeSmall" xml:space="preserve">
+    <value>小</value>
+  </data>
+  <data name="TextSizeStandard" xml:space="preserve">
+    <value>標準</value>
+  </data>
+  <data name="TextSizeLarge" xml:space="preserve">
+    <value>大</value>
+  </data>
+  <data name="TextSizeExtraLarge" xml:space="preserve">
+    <value>特大</value>
+  </data>
+  <data name="TextSizeLargest" xml:space="preserve">
+    <value>最大</value>
+  </data>
+  <data name="ReadingPaneLabel" xml:space="preserve">
+    <value>閱讀窗格</value>
+  </data>
+  <data name="ReadingPaneRight" xml:space="preserve">
+    <value>右側</value>
+  </data>
+  <data name="ReadingPaneBottom" xml:space="preserve">
+    <value>下方</value>
+  </data>
+  <data name="ReadingPaneOff" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="ShortcutTemplateLabel" xml:space="preserve">
+    <value>快捷鍵範本</value>
+  </data>
+  <data name="ShortcutTemplateOutlook" xml:space="preserve">
+    <value>Outlook</value>
+  </data>
+  <data name="ShortcutTemplateGmail" xml:space="preserve">
+    <value>Gmail</value>
+  </data>
+  <data name="SingleKeyShortcutsLabel" xml:space="preserve">
+    <value>單鍵快捷鍵</value>
+  </data>
+  <data name="SingleKeyShortcutsDescription" xml:space="preserve">
+    <value>關閉後，不含 Ctrl 或 Alt 的按鍵一律留給輸入。</value>
+  </data>
+  <data name="ShortcutConflictTitle" xml:space="preserve">
+    <value>快捷鍵衝突</value>
+  </data>
+  <data name="ShortcutConflictMessage" xml:space="preserve">
+    <value>這個範本與目前的自訂綁定衝突，設定未變更。</value>
+  </data>
+  <data name="StatusSampleData" xml:space="preserve">
+    <value>範例資料</value>
+  </data>
+  <data name="StatusNoAccounts" xml:space="preserve">
+    <value>尚未新增帳號</value>
+  </data>
+  <data name="SettingsRecoveryTitle" xml:space="preserve">
+    <value>設定已重設</value>
+  </data>
+  <data name="SettingsRecoveryUnreadable" xml:space="preserve">
+    <value>設定檔無法讀取，這次以預設值啟動。原本的內容保留在 {0}。</value>
+  </data>
+  <data name="SettingsRecoveryNewerVersion" xml:space="preserve">
+    <value>設定檔由較新的版本建立，這次以預設值啟動。原本的內容保留在 {0}。</value>
+  </data>
+  <data name="LoadFailedTitle" xml:space="preserve">
+    <value>無法載入郵件</value>
+  </data>
+  <data name="LoadFailedMessage" xml:space="preserve">
+    <value>讀取時發生問題，顯示的內容可能不完整。</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>重試</value>
+  </data>
+  <data name="FolderPaneSplitter" xml:space="preserve">
+    <value>調整資料夾窗格寬度</value>
+  </data>
+  <data name="ListPaneSplitter" xml:space="preserve">
+    <value>調整清單窗格寬度</value>
+  </data>
+  <data name="ReadingPaneSplitter" xml:space="preserve">
+    <value>調整閱讀窗格高度</value>
+  </data>
+  <data name="FilterAll" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="FilterUnread" xml:space="preserve">
+    <value>未讀</value>
+  </data>
+  <data name="FilterStarred" xml:space="preserve">
+    <value>星號</value>
+  </data>
+  <data name="FilterAttachments" xml:space="preserve">
+    <value>附件</value>
+  </data>
+  <data name="SearchResultsTitle" xml:space="preserve">
+    <value>搜尋：{0}</value>
+  </data>
+  <data name="SelectRow" xml:space="preserve">
+    <value>選取</value>
+  </data>
+  <data name="StatusCounts" xml:space="preserve">
+    <value>{0} 個項目</value>
+  </data>
+  <data name="StatusCountsSelected" xml:space="preserve">
+    <value>{0} 個項目，已選取 {1}</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+</root>

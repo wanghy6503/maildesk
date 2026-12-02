@@ -8,6 +8,9 @@
         <!-- 只合併設計系統的入口字典；視窗與畫面不得再定義同名的鍵 -->
         <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Themes/MailDesk.xaml" />
       </ResourceDictionary.MergedDictionaries>
+
+      <!-- 外殼自己的轉換器；名稱加上前綴，不會與設計系統的鍵重疊 -->
+      <BooleanToVisibilityConverter x:Key="MailDesk.BooleanToVisibility" />
     </ResourceDictionary>
   </Application.Resources>
 </Application>
