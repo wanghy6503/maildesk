@@ -304,8 +304,13 @@ public sealed class WebRegion : FrameworkElement, ICoverableRegion
         }
 
         CoreWebView2 core = webView.CoreWebView2;
-        core.DOMContentLoaded += (_, _) => ApplyDesignTokens();
-        core.NavigationCompleted += (_, _) => _hasContent = true;
+        // 文件解析完成時頁面已經會畫出來；整個載入完成（圖片等資源都結束）可能晚很多，
+        // 在那之前被蓋住若只顯示底色，使用者看得到的內容會在遮罩下消失
+        core.DOMContentLoaded += (_, _) =>
+        {
+            _hasContent = true;
+            ApplyDesignTokens();
+        };
         CoreWebView2Initialized?.Invoke(this, EventArgs.Empty);
         _navigate?.Invoke(core);
     }

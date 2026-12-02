@@ -3,6 +3,7 @@ using System.Windows.Media;
 using MailDesk.DesignSystem.Overlays;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.WebView.Tests.Harness;
+using Microsoft.Web.WebView2.Core;
 
 namespace MailDesk.WebView.Tests.WebRegion;
 
@@ -132,13 +133,52 @@ public sealed class WebRegionCoverTests
     });
 
     [Fact]
+    public Task Covering_a_page_that_is_shown_but_still_loading_shows_its_snapshot() => RegionWindow.RunAsync(async (theme, w) =>
+    {
+        w.Region.Theme = theme;
+        await w.ShowAsync();
+        await RegionWindow.WaitUntilAsync(() => Task.FromResult(w.Region.CoreWebView2 is not null), "the browser is created");
+
+        // 頁面中的圖片一直沒有回應：文件已經畫在畫面上，但整個載入要等圖片結束才算完成
+        CoreWebView2 core = w.Region.CoreWebView2!;
+        CoreWebView2Deferral? held = null;
+        bool completed = false;
+        core.AddWebResourceRequestedFilter("https://held.test/*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+        core.WebResourceRequested += (_, args) => held ??= args.GetDeferral();
+        core.NavigationCompleted += (_, _) => completed = true;
+        try
+        {
+            await w.LoadAsync(RegionWindow.Page("<img src=\"https://held.test/image.png\" width=\"1\" height=\"1\">", "body{background:var(--md-accent-fill)}"));
+            Color accent = RegionWindow.Token("Accent.Fill");
+            await w.CaptureUntilAsync(pixels => RegionWindow.Same(pixels.At(w.Region, 300, 200), accent), "the page is drawn");
+            Assert.NotNull(held);
+            Assert.False(completed, "The page finished loading although its image was held back.");
+
+            WindowPixels covered;
+            using (await OverlayCoordinator.For(w.Window).CoverAsync())
+            {
+                covered = await w.CaptureAsync();
+            }
+
+            // 使用者看得到的內容就要出現在快照中，而不是一塊底色
+            Assert.Equal(accent, covered.At(w.Region, 300, 200));
+            EvidenceFile.Append(Evidence, new { check = "cover while loading", accent = RegionWindow.Hex(accent), covered = RegionWindow.Hex(covered.At(w.Region, 300, 200)), loadCompleted = completed });
+        }
+        finally
+        {
+            held?.Complete();
+        }
+    });
+
+    [Fact]
     public Task Ten_rounds_of_cover_release_and_change_always_show_the_live_content() => RegionWindow.RunAsync(async (theme, w) =>
     {
         w.Region.Theme = theme;
         await w.ShowAsync();
-        await w.LoadAsync(RegionWindow.Page(string.Empty, "body{background:#808080}"));
+        // 第一頁以 tokens 著色：tokens 在網頁區處理完文件解析後才套用，畫面出現這個顏色時，第一次蓋住一定擷取得到快照
+        await w.LoadAsync(RegionWindow.Page(string.Empty, "body{background:var(--md-accent-fill)}"));
         Color scrim = RegionWindow.Token("Surface.Scrim");
-        Color current = Color.FromRgb(0x80, 0x80, 0x80);
+        Color current = RegionWindow.Token("Accent.Fill");
         await w.CaptureUntilAsync(pixels => RegionWindow.Same(pixels.At(w.Region, 300, 200), current), "the first page is drawn");
 
         List<object> rounds = [];
