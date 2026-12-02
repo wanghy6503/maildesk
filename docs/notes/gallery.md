@@ -30,6 +30,29 @@ public partial class MailRowPage
 | `Order` | 排序。同一分類的頁面依 `Order` 排列；分類之間依該分類中最小的 `Order` 排列。各分類使用不重疊的區間（例如基礎 100 起、基礎控制項 200 起、郵件元件 300 起、回饋元件 400 起） |
 | `CaptureFromWindow` | 截圖時擷取整個 Gallery 視窗，而不是離屏繪製頁面。含網頁內容（WebView2 是獨立的子視窗，離屏繪製看不到）的頁面必須設為 `true` |
 
+### 多個截圖狀態
+
+頁面需要在多個畫面狀態下各截一張圖（例如遮罩開啟前後），或截圖前要等非同步工作完成（例如網頁內容載入），就實作 `IGalleryExportStates`：
+
+```csharp
+public partial class WebRegionPage : IGalleryExportStates
+{
+    public IReadOnlyList<string> ExportStates { get; } = ["normal", "overlay"];
+
+    public async Task ShowExportStateAsync(string state)
+    {
+        // 切換到指定的狀態；回傳的工作完成時畫面已經可以截圖。不要移動鍵盤焦點，否則 Gallery 視窗會取得焦點
+    }
+}
+```
+
+完整的例子是 `tools/MailDesk.Gallery/Pages/Web/WebRegionPage.xaml.cs`。
+
+- 每組外觀設定套用之後，輸出流程依序以每個狀態呼叫 `ShowExportStateAsync`，工作完成後才截圖。
+- 第一個狀態的檔名與一般頁面相同，其餘狀態在檔名最後加上 `_狀態名稱`，例如 `web-region_dark_standard_100_overlay.png`。
+- 狀態名稱只能是小寫英文字母、數字與連字號。
+- 互動式使用時不會呼叫這個介面。
+
 規則：
 
 - 頁面必須是非抽象、有公開無參數建構函式的 `UserControl`。設定錯誤（型別不對、識別字格式不對或重複）時 Gallery 直接無法啟動並列出問題。
