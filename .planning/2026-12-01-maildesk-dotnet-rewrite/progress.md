@@ -225,6 +225,9 @@
 - 18:38 提交 P02-04 的整合（`925b9f9`）。
 - 18:34 偶發失敗的測試查明：背景的五輪中第 3、4 輪各有 1 個 `WebRegionCoverTests` 失敗（「十輪遮罩、放開、換內容」的第 1 輪遮罩顯示 `#9FA3A9` 而不是快照；「遮罩期間改變大小」的遮罩顯示表面色 `#1A1F27` 而不是快照的 `#8BB5FF`）。兩者都是 `CaptureAsync` 回傳空值後退回以表面色填滿，在負載下才出現。這是產品行為的問題（遮罩期間使用者會看到一塊底色而不是凍結的內容），在 P02-08 執行期間由 Main 查明並修正。
 - 18:41 把郵件元件的公開介面與整合注意事項補進外殼任務的摘要；共同規則更新為三個彙整字典都已完成、已知限制改為目前的狀況，並加入測試隔離的規則（套用主題與讀取預期值在同一次 `Invoke`）。
+- 18:43 提交規劃檔（`9335794`）。告知使用者外殼任務有一組需要前景與模擬按鍵的端對端測試（標為明確執行、每個按鍵前確認前景），啟動 P02-08 的 Subagent（獨立 worktree、`xhigh`，說明為 `common.md`＋`p02-08-shell.md`＋`p02-08-apis.md`，補充：該測試組標為明確執行、Main 同時修改網頁區、`BareItem` 可移進設計系統）。
+- 18:47 網頁區遮罩退回底色的原因查明：網頁區以第一次 `NavigationCompleted` 判斷「已有內容」，但它要等圖片等資源都結束才觸發，頁面早已畫出；負載下這個事件晚到，蓋住時就只顯示底色。新增測試以攔截並扣住頁面中的圖片請求，讓頁面已顯示但載入未完成，修正前穩定失敗（快照是底色 `#FFFFFF`、頁面是強調色 `#2257D6`）。改為以 `DOMContentLoaded` 判斷（與套用 tokens 同一個處理常式、先於套用），快照測試 6 個全部通過；「十輪」測試的第一頁改以 tokens 著色，讓「畫面已出現」的前置條件與網頁區的判斷有確定的先後。網頁區說明同步更新。在背景連跑 WebView 測試專案五輪驗證。
+- 19:00 修正後 WebView 測試專案連跑五輪（P02-08 的 Subagent 同時在建置與測試）全部通過，每輪 171 通過、1 個依設計略過；`check.ps1 -Check Build,Format` 通過、設計系統的網頁區單元測試 2 個通過。提交（`b6fe6c0`），P02-13 打勾。等待期間整理 P02-11 的修正方向到 `findings.md`：高對比下「滑過與選取無法區分」是照規格 3.6 實作的結果，修正要同時改規格（選取指示條在高對比下改用 HighlightText）。
 
 ### Files Created/Modified
 - P02-02＋P02-05：`src/MailDesk.DesignSystem/{Tokens/DesignTokens.cs,Theming,Themes,Styles,Mail,Feedback}`、`src/web/src/shared/tokens.css`、`tools/MailDesk.TokenGenerator`、`tools/MailDesk.Gallery`、`tests/MailDesk.DesignSystem.Tests`、`docs/notes/gallery.md`；Main 的整合：`Theming/RuntimeTokenValues.cs`、`src/MailDesk.Desktop/{App.xaml,Program.cs,Startup/Appearance.cs}`、契約的測試。
@@ -261,6 +264,8 @@
 | P02-10：不帶 `--unattended` 的訊息視窗（Subagent 以程式找到視窗讀取文字後關閉，未截圖、未搶前景） | 顯示在地化的錯誤內容 | 參數錯誤的視窗列出三個錯誤，結束代碼 2、設定檔目錄未建立（這台電腦的顯示語言是 en-US，所以是英文）；語言偏好設為繁體中文時，未處理例外的視窗是中文，結束代碼 1 | 通過（中文的參數錯誤視窗在這台機器無法驗證） |
 | P02-13：`web-region` 頁的四張截圖（淺色、深色 × 一般、遮罩開啟）與接縫兩邊的像素 | 遮罩蓋住網頁區；主題切換後網頁區跟著改變；同一個表面色在兩邊相同 | 全部成立；接縫兩邊的色值完全相同，只有底部色條在網頁那側少 1 像素高（175% 縮放下子視窗位置的取整） | 通過 |
 | P02-13：`WebRegionCoverTests` 在負載下（背景五輪，與其他建置同時執行） | 每一輪都通過 | 第 3、4 輪各 1 個失敗：遮罩顯示表面色而不是快照（快照擷取回傳空值後的退回行為） | 失敗（產品問題，修正中） |
+| P02-13 修正後：新的回歸測試（扣住圖片請求，頁面已顯示但載入未完成時蓋住） | 快照是頁面內容 | 修正前穩定失敗（快照 `#FFFFFF`、頁面 `#2257D6`）；修正後通過 | 通過 |
+| P02-13 修正後：WebView 測試專案連跑五輪（同時有 P02-08 的建置） | 每一輪都通過 | 五輪都是 171 通過、1 個依設計略過 | 通過 |
 | P02-03 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E` | 結束碼 0 | 全部通過：Architecture 29、Core 20、DesignSystem 947、Infrastructure 161、Presentation 549、E2E 21 | 通過 |
 | P02-04 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E` | 結束碼 0 | 第一次 DesignSystem 1 個失敗（測試間共用主題的競態），修正測試後 DesignSystem 1,066 通過；其餘專案與 E2E 21 通過 | 修正後通過 |
 
