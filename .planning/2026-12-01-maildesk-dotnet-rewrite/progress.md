@@ -213,6 +213,18 @@
 - P02-03 的 Subagent 回報完成（約 59 分鐘），分支 `worktree-agent-ad16dbb03c83289a3`，**尚未整合**。要點：15 個 Gallery 頁面、DesignSystem 測試 899 個；按鈕以鍵套用變體（`Md.Button.Primary` 等）、多數控制項有隱含樣式（會影響命令面板與 Gallery 外框，整合後要檢視並跑 E2E）；改了範圍外的 `InteractionStateTests.cs` 一行（Button 樣式預設追蹤互動狀態）；高對比還有五處不足（焦點框用 Highlight、陰影仍在、隱約按鈕沒有外框、選取指示條與底色同色、設定卡片的切換開關融入底色）；繫結路徑中段的附加屬性每一段都要加括號。
 - P02-04 的 Subagent 回報完成（約 63 分鐘），分支 `worktree-agent-a719c4c7a5875f141`，**尚未整合**。要點：13 個元件、119 個測試、14 個 Gallery 頁面；`MailRow` 有 `AccessibleName` 可由呼叫端提供；前導列才是 Tab 停駐點，外殼要把郵件列當成焦點目標；WPF-UI 4.3 不顯示 U+FFFF 以上的符號（例如 `MailInbox48`），命令登錄表的圖示要檢查；單行版型的門檻 560 沒有乘字級倍率；未驗證：篩選列的方向鍵、拖放停留自動展開的計時、真實的螢幕助讀程式與系統高對比。
 - 18:40 工作階段因用量上限中斷。提交 P02-13 的整合並把接續點寫進 `task_plan.md` 的 Next Step。
+- 2026-12-02 18:05 新的工作階段：以 planning-with-files 恢復狀態。工作目錄乾淨，`feat/maildesk-rewrite` 在 `592ef27`；三個 Subagent 的 worktree 仍在（P02-13 的已整合）。上一個工作階段的暫存目錄還在，把 Wave 2／3 的任務說明（`briefs/`）複製到這個工作階段的暫存目錄。
+- 18:12 P02-13 收尾：親自檢視 `web-region` 的四張截圖（淺色、深色 × 一般、遮罩開啟）。主題切換後網頁區跟著改變；遮罩開啟時網頁區是變暗的快照，對話框正確蓋在上面。以程式讀取接縫兩邊的像素：顏色完全相同，但底部強調色條在網頁那側少 1 像素高（WPF 14 px、網頁 13 px，175% 縮放下子視窗位置的取整），屬於版面取整不是色彩差異，示範頁以外不會有跨接縫的色帶，不處理。
+- 18:18 把色彩管理的結論回寫 ADR-0012（決策第 7 點與「影響」的實測依據、代價、驗證範圍），Gallery 說明加入 `IGalleryExportStates` 的用法。提交（`0b3b8ca`）。
+- 18:16 為了找出那個偶發失敗的測試，在獨立的 detached worktree（`.claude/worktrees/flaky-web`，`592ef27`）背景執行 `check.ps1 -Check Build,Web` 一次加 `dotnet test --project tests/MailDesk.WebView.Tests --no-build` 四次，每一輪的完整輸出各自保存。
+- 18:20 以 `git merge --squash` 整合 P02-03，與主線及 P02-04 都沒有重疊的檔案。背景執行 `check.ps1 -Check Build,Format,Test,E2E`。
+- 18:27 P02-03 整合後的檢查全部通過（DesignSystem 947、E2E 21，隱含樣式沒有破壞既有畫面）。輸出 Gallery 的基礎控制項頁並親自檢視淺色、深色、高對比各數張：按鈕家族、文字輸入、清單與樹狀、選單、設定卡片符合規格；記下留給 P02-11 的問題：高對比下清單列的滑過、按下、選取都是 Highlight 底色而無法區分；設定卡片滑過時切換開關與底色同色；長清單的捲軸拇指縮成圓點；深色主題的文字輸入滑過外觀太淡；對話框示範頁的文字前後不連貫（只影響 Gallery）。
+- 18:29 提交 P02-03 的整合（`72ce4e5`；第一次提交誤含進度檔，以 `git reset --soft` 拆開後重新提交）。
+- 18:31 整合 P02-04，沒有衝突。檢查時 `MailRowTests` 有 1 個失敗：預期值是高對比的 `#0078D7`、實際是淺色的 `#DCE8FC`。原因是主題由整個測試組件共用、測試類別平行執行，測試在兩次 `Invoke` 之間被其他測試換掉主題。改為在套用主題的同一次 `Invoke` 中讀取預期的 token 值；修正後 DesignSystem 1,066 個通過。重跑時 `StatusAndAttentionTests` 的「按下狀態開啟活動面板」偶發失敗一次（6.7 秒），之後連跑 5 次都通過；推測是 `StaysOpen=False` 的彈出層在有人使用的桌面上失去滑鼠擷取而關閉，記錄在案，不處理。
+- 18:36 輸出郵件元件的 Gallery 截圖並親自檢視：郵件列的標準與緊密、未讀、選取、焦點、待同步、草稿與討論串數量都可分辨；導覽項目、搜尋欄、批次面板、空狀態符合規格。同樣記下給 P02-11 的問題：高對比下郵件列的滑過與選取無法區分；單行版型門檻沒有乘字級倍率；郵件元件自己的圖示按鈕樣式、焦點框與高對比判斷與基礎控制項重複。Gallery 的郵件清單頁以不畫任何外觀的清單項目容器承載郵件列，否則基礎控制項的清單列樣式會疊上第二層選取外觀。
+- 18:38 提交 P02-04 的整合（`925b9f9`）。
+- 18:34 偶發失敗的測試查明：背景的五輪中第 3、4 輪各有 1 個 `WebRegionCoverTests` 失敗（「十輪遮罩、放開、換內容」的第 1 輪遮罩顯示 `#9FA3A9` 而不是快照；「遮罩期間改變大小」的遮罩顯示表面色 `#1A1F27` 而不是快照的 `#8BB5FF`）。兩者都是 `CaptureAsync` 回傳空值後退回以表面色填滿，在負載下才出現。這是產品行為的問題（遮罩期間使用者會看到一塊底色而不是凍結的內容），在 P02-08 執行期間由 Main 查明並修正。
+- 18:41 把郵件元件的公開介面與整合注意事項補進外殼任務的摘要；共同規則更新為三個彙整字典都已完成、已知限制改為目前的狀況，並加入測試隔離的規則（套用主題與讀取預期值在同一次 `Invoke`）。
 
 ### Files Created/Modified
 - P02-02＋P02-05：`src/MailDesk.DesignSystem/{Tokens/DesignTokens.cs,Theming,Themes,Styles,Mail,Feedback}`、`src/web/src/shared/tokens.css`、`tools/MailDesk.TokenGenerator`、`tools/MailDesk.Gallery`、`tests/MailDesk.DesignSystem.Tests`、`docs/notes/gallery.md`；Main 的整合：`Theming/RuntimeTokenValues.cs`、`src/MailDesk.Desktop/{App.xaml,Program.cs,Startup/Appearance.cs}`、契約的測試。
@@ -247,6 +259,10 @@
 | P02-07：規格 2.5 第 3 點（Tab 在區域內的停駐點之間移動） | 有測試 | 屬於 WPF 的鍵盤導覽，模型沒有對應的行為可測；留給 P02-08 的端對端測試 | 待 P02-08 |
 | P02-10：在地化完整性測試在刻意違規時會失敗（Subagent 回報） | 寫死的中文與不一致的預留位置都被擋下 | 加入 `.cs` 的中文字串、XAML 屬性與元素文字的中文、英文資源檔的預留位置改號，四個違規全部被列出；驗證後還原 | 通過 |
 | P02-10：不帶 `--unattended` 的訊息視窗（Subagent 以程式找到視窗讀取文字後關閉，未截圖、未搶前景） | 顯示在地化的錯誤內容 | 參數錯誤的視窗列出三個錯誤，結束代碼 2、設定檔目錄未建立（這台電腦的顯示語言是 en-US，所以是英文）；語言偏好設為繁體中文時，未處理例外的視窗是中文，結束代碼 1 | 通過（中文的參數錯誤視窗在這台機器無法驗證） |
+| P02-13：`web-region` 頁的四張截圖（淺色、深色 × 一般、遮罩開啟）與接縫兩邊的像素 | 遮罩蓋住網頁區；主題切換後網頁區跟著改變；同一個表面色在兩邊相同 | 全部成立；接縫兩邊的色值完全相同，只有底部色條在網頁那側少 1 像素高（175% 縮放下子視窗位置的取整） | 通過 |
+| P02-13：`WebRegionCoverTests` 在負載下（背景五輪，與其他建置同時執行） | 每一輪都通過 | 第 3、4 輪各 1 個失敗：遮罩顯示表面色而不是快照（快照擷取回傳空值後的退回行為） | 失敗（產品問題，修正中） |
+| P02-03 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E` | 結束碼 0 | 全部通過：Architecture 29、Core 20、DesignSystem 947、Infrastructure 161、Presentation 549、E2E 21 | 通過 |
+| P02-04 整合後：`pwsh scripts/check.ps1 -Check Build,Format,Test,E2E` | 結束碼 0 | 第一次 DesignSystem 1 個失敗（測試間共用主題的競態），修正測試後 DesignSystem 1,066 通過；其餘專案與 E2E 21 通過 | 修正後通過 |
 
 ### Errors
 | Timestamp | Error | Attempt | Resolution |
@@ -256,6 +272,9 @@
 | 17:29 | 覆蓋層協調者的測試第一版在介面執行緒上同步等待尚未完成的工作，後續動作排在同一條執行緒上而等不到；另一處以 `.Wait()` 等待被 xunit 的分析器擋下 | 2 | 把工作帶出介面執行緒後以 `await` 等待 |
 | 17:38 | 更新 Planning Files 的指令稿中途失敗：計畫檔已寫入、進度檔與發現檔沒有寫入，也沒有重新 attest，hook 回報計畫檔被更動 | 1 | 以編輯工具逐段補上後重新 attest；之後 Planning Files 的修改不再放進會中途失敗的長指令稿 |
 | 16:51 | 進度檔的時間又以估計值填寫（寫成 17:35 ～ 17:42，實際是 16:44 ～ 16:50） | 2 | 以提交時間與檔案時間戳校正；之後寫入時間前先取系統時間 |
+| 12-02 18:29 | P02-03 的整合提交誤含進度檔 | 1 | `git reset --soft HEAD~1`、取消暫存進度檔、以 `git commit -C ORIG_HEAD` 重新提交 |
+| 12-02 18:31 | `MailRowTests` 在整合後失敗：預期值與實際值來自不同主題 | 1 | 測試類別平行執行時共用主題；預期的 token 值改在套用主題的同一次 `Invoke` 中讀取，規則補進 Subagent 的共同規則 |
+| 12-02 18:33 | `StatusAndAttentionTests` 偶發失敗一次，之後 5 次都通過 | 1 | 未重現，推測是彈出層在有人使用的桌面上失去滑鼠擷取而關閉；記錄在案 |
 
 ## 5-Question Reboot Check
 
