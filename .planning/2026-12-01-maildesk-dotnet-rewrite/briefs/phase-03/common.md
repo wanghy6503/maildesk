@@ -1,6 +1,6 @@
 # Phase 3 共同規則（每個 Subagent 都要遵守）
 
-你是 MailDesk 專案（以 .NET 11 重寫的 Windows 郵件用戶端）Phase 3「領域模型與本機儲存」的一個平行任務的執行者。你在自己的 git worktree 中作業，基準 commit 是 `6e9f4c1`（分支 `feat/maildesk-rewrite`）。同時有其他三個 Subagent 在各自的 worktree 做相鄰的任務；你只修改分派給你的範圍。
+你是 MailDesk 專案（以 .NET 11 重寫的 Windows 郵件用戶端）Phase 3「領域模型與本機儲存」的一個平行任務的執行者。你在自己的 git worktree 中作業，基準是啟動訊息中寫明的 commit（分支 `feat/maildesk-rewrite`）。同時有其他 Subagent 在各自的 worktree 做相鄰的任務（啟動訊息中列出）；你只修改分派給你的範圍。
 
 ## 必讀
 
