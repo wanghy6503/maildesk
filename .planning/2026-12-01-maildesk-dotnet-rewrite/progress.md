@@ -407,8 +407,13 @@
 - 15:18 啟動 P04-06（`xhigh`，基準 `876232f`），要求分段提交。
 - 15:20–15:30 起草 Wave 3 的說明（尚未提交，等 P04-06 的 API 再定稿）：`p04-09-content-download.md`（預抓、按需、副本選擇、分段下載與解碼、失敗退避、匯出原始郵件與 M17、把讀取與全文索引的字元集解碼統一為 `BodyTextDecoder`；範圍 `Infrastructure/Downloads`、`Core/Content`）、`p04-10-account-use-cases.md`（登入檢查與憑證放行、新增與重新連線、停用、移除與 M19、重新授權、機密清理、狀態投影、`tools/MailDesk.SyncCli`；範圍 `Core/Accounts`、`Infrastructure/Accounts` 的新檔案、工具專案與方案檔的一行）。兩者的範圍不重疊，可以平行；Wave 2 的 API 附錄 `w3-wave2-api.md` 在 P04-06 整合後撰寫。
 - 約 16:28 P04-06 回報（4 個 commit，最後 `582c80e`；在它的 worktree 中 Integration 318 個連跑兩次、Infrastructure 1,371、Core 369、Architecture 35 都通過）。
-- 16:30–16:40 整合 P04-06：範圍都在說明允許之內（Storage 測試的修改是 `PurgeOrphans` 簽章改變所致）；`git merge --squash`；檢查寫入（每個步驟的最後一批與檢查點同一個交易、標籤目錄複製後交易成功才採用）與孤兒清除（依 `OrphanSweep` 的界線、背景優先級分批）。`Build,Format` 通過；因為改到郵件儲存，跑完整的單元測試範圍：Architecture 35、Core 369、DesignSystem 1,067、Infrastructure 1,366（5 個量測略過）、Presentation 586，全部通過；Integration 的 `Sync` 命名空間 22 個（Dovecot）通過。規格 4.21 填入測試類別、4.8 第 6 點補上暫時無法服務與連線數上限在資料夾步驟中也升級為帳號離線、4.12 補上未經請求的旗標變更；`ARCHITECTURE.md` 的關閉流程改寫孤兒清除的位置。`findings.md` 記錄 P04-06 的發現（BYE、`[LIMIT]`、MESSAGELIMIT、世代重設、去抖動、Gmail 端到端）。
-- 16:40–16:50 撰寫 `w3-wave2-api.md`（狀態與控制、`AddMailSync`、下載入口與世代比對、`SyncVerifier`、儲存的變更、限制、測試輔助）；定稿 P04-09（下載經 `RunDownloadAsync`，以 `ContentStore.WriteAsync(Stream)` 寫入而不修改它，既有的 `SearchIndex`／`StorageThreadReader` 呼叫端不必修改，預抓由背景服務驅動）與 P04-10（各用例對應的 `IMailSyncService` 方法、移除的順序、`sync --until-idle` 的結束條件、工具專案依 `SyntheticMail` 的樣式並允許整合測試專案參考它、`SingleInstanceGuard`）；`common.md` 加 Wave 3 的分工。
+- 16:28–16:34 整合 P04-06：範圍都在說明允許之內（Storage 測試的修改是 `PurgeOrphans` 簽章改變所致）；`git merge --squash`；檢查寫入（每個步驟的最後一批與檢查點同一個交易、標籤目錄複製後交易成功才採用）與孤兒清除（依 `OrphanSweep` 的界線、背景優先級分批）。`Build,Format` 通過；因為改到郵件儲存，跑完整的單元測試範圍：Architecture 35、Core 369、DesignSystem 1,067、Infrastructure 1,366（5 個量測略過）、Presentation 586，全部通過；Integration 的 `Sync` 命名空間 22 個（Dovecot）通過。規格 4.21 填入測試類別、4.8 第 6 點補上暫時無法服務與連線數上限在資料夾步驟中也升級為帳號離線、4.12 補上未經請求的旗標變更；`ARCHITECTURE.md` 的關閉流程改寫孤兒清除的位置。`findings.md` 記錄 P04-06 的發現（BYE、`[LIMIT]`、MESSAGELIMIT、世代重設、去抖動、Gmail 端到端）。
+- 16:30–16:35（測試在背景執行時）撰寫 `w3-wave2-api.md`（狀態與控制、`AddMailSync`、下載入口與世代比對、`SyncVerifier`、儲存的變更、限制、測試輔助）；定稿 P04-09（下載經 `RunDownloadAsync`，以 `ContentStore.WriteAsync(Stream)` 寫入而不修改它，既有的 `SearchIndex`／`StorageThreadReader` 呼叫端不必修改，預抓由背景服務驅動）與 P04-10（各用例對應的 `IMailSyncService` 方法、移除的順序、`sync --until-idle` 的結束條件、工具專案依 `SyntheticMail` 的樣式並允許整合測試專案參考它、`SingleInstanceGuard`）；`common.md` 加 Wave 3 的分工。
+- 16:36 提交 P04-06 的整合（`c2ae297`）與 Wave 3 的說明（`23728af`）；16:37 以 `23728af` 為基準，在兩個獨立的 worktree 同時啟動 P04-09 與 P04-10（皆 `high`）。
+- 約 17:13 P04-09 回報（3 個 commit，最後 `67335f5`）、約 17:15 P04-10 回報（3 個 commit，最後 `e251e52`）。
+- 17:15–17:18 整合 P04-09：範圍內（`SearchIndex.cs` 加選擇性的解碼器參數是範圍外的最小修改，理由成立）；`git merge --squash` 後 `Build,Format` 通過。審查發現兩個問題，交回 P04-09 修正：（1）下載連線的驗證、政策類錯誤被當成單一郵件的失敗，預抓會對每封候選郵件各建立一次連線，使用者在網頁改密碼後可能連續送出幾千次錯誤的登入、讓供應者鎖住帳號，郵件也被錯誤地退避；（2）`ContentPrefetcherTests` 的停用情境有競爭（內容寫入觸發的重新檢查可能在停用之後才執行），迴圈也沒有在步驟之間確認帳號仍在同步。它回報的那次無法辨識的失敗很可能就是（2）。
+- 17:18–17:20 P04-09 的合併以 `git stash push --staged` 暫存，先整合 P04-10：範圍內（`MailDesk.slnx`、整合測試專案檔各一行與鎖定檔；工具專案參考的 Hosting 與 Serilog 套件版本已在 `Directory.Packages.props`）；審查新增、移除、重新授權、放行憑證的流程與機密的處理。規格 4.3 第 5 點（找不到收件匣的原因）、4.4 第 5 點（放行前先以指紋重新檢查）、4.7 第 5 點（需要應用程式密碼與未授予範圍的動作）、4.21（P04-10 的測試類別）；`ARCHITECTURE.md` 的資料夾表補上 Infrastructure 的 `Sync`（P04-06 整合時漏了）與帳號用例。`findings.md` 記錄 P04-10 的發現。
+- 17:21 P04-10 的檢查通過：`Build,Format`、Architecture 35、Core 403、Infrastructure 1,392（5 個量測略過）、Integration 的 Accounts 與 SyncCli 18 個。提交 P04-10 的整合。
 
 ### Files Created/Modified
 - `docs/SPEC.md`（第 4 章、章節狀態、3 章開頭與 3.16）、`docs/adr/0014-oauth-implementation.md`（新）、`docs/adr/0006-mail-protocols-and-sync-engine.md`、`docs/adr/README.md`、`docs/GLOSSARY.md`、`docs/FEATURE_MATRIX.md`、`docs/ARCHITECTURE.md`
@@ -427,6 +432,7 @@
 | 14:02 | Infrastructure 測試以 `--filter-namespace` 加 `--filter-class` 篩選只選到 2 個 | 1 | 兩種篩選取交集；改為只用 `--filter-class`（189 個） |
 | 14:17 | 整合 P04-04 後 Architecture 的 `Product_code_and_xaml_contain_no_CJK_text_outside_comments` 失敗（資料夾名稱表） | 1 | 名稱表移到只放它的檔案並加入測試的例外清單；之後的任務說明要求 Subagent 跑 Architecture 測試 |
 | 14:52 | pwsh 指令稿中的輔助函式 `R` 被內建別名 `Invoke-History` 蓋過，規格的替換全部沒有生效 | 1 | 改名為 `Set-SpecText`；pwsh 的輔助函式一律用 Verb-Noun 命名 |
+| 16:37 | 整合 P04-06 時進度檔與計畫的時間又以估計值填寫（寫成 16:40 ～ 16:50，實際整合在 16:28 ～ 16:36） | 2 | 依 `date` 的輸出更正；寫入時間之前一律先執行 `date` |
 
 ## 5-Question Reboot Check
 

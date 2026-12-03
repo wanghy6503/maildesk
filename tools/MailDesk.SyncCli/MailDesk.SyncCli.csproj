@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 命令列診斷，同時是整合測試引用的類別庫 -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MailDeskTargetFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 以與桌面程式相同的相依注入容器、註冊方法與檔案日誌組合元件 -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 只經由產品的儲存、連線、同步與帳號的用例操作，結果與應用程式的完全相同 -->
+    <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

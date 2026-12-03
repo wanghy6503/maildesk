@@ -21,6 +21,7 @@
   <Folder Name="/tools/">
     <Project Path="tools/MailDesk.Gallery/MailDesk.Gallery.csproj" />
     <Project Path="tools/MailDesk.PerfLab/MailDesk.PerfLab.csproj" />
+    <Project Path="tools/MailDesk.SyncCli/MailDesk.SyncCli.csproj" />
     <Project Path="tools/MailDesk.SyntheticMail/MailDesk.SyntheticMail.csproj" />
     <Project Path="tools/MailDesk.TokenGenerator/MailDesk.TokenGenerator.csproj" />
     <Project Path="tools/MailDesk.UiProbe/MailDesk.UiProbe.csproj" />

@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**啟動 Wave 3（P04-09、P04-10 平行）：** Wave 1、Wave 2 全部整合（P04-02 `11e9fdd`、03 `a0205bd`、04 `6ce328f`、08 `bb7d869`、07 `dde0fbb`、05 `876232f`、06 見下一個 commit）。Wave 3 的說明是 `common.md`、`w2-wave1-api.md`、`w3-wave2-api.md` 加 `p04-09-content-download.md`、`p04-10-account-use-cases.md`，提交後以兩個獨立的 worktree 同時啟動（皆 `high`）。兩者回報後各自整合（範圍、共用檔、`Build,Format`、相關單元與整合測試、Architecture），之後由 Main 接上桌面程式（`DpapiSecretStore`、`AddOAuth`、`AddMailProtocols`、`AddMailSync`、下載服務、移轉後啟動監督者、機密清理、從睡眠恢復時 `SystemResumed`），再進行 P04-11 實帳驗證。
+**P04-09 修正中（17:16 交回）：** P04-10 已整合（見下一個 commit）。P04-09 審查發現下載連線的驗證錯誤會讓預抓大量送出錯誤的登入、預抓測試有競爭，交回它在原 worktree 修正；它的合併以 `git stash push --staged` 暫存（`p04-09 squash (pending fix)`）。修正回報後 `git stash pop`，套用修正的差異，跑完整的單元測試範圍與 Downloads、Sync 的整合測試，提交。之後由 Main 接上桌面程式（`DpapiSecretStore`、`AddOAuth`、`AddMailProtocols`、`AddMailSync`、下載服務、移轉後啟動監督者、機密清理、從睡眠恢復時 `SystemResumed`），再進行 P04-11 實帳驗證。
 
 ## Current Phase
 
-Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:40 整合；Wave 3 待啟動）
+Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:36 整合；Wave 3 於 16:37 啟動；P04-10 於 17:21 整合，P04-09 修正中）
 
 ## 計畫讀法
 
@@ -298,7 +298,7 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 - [x] **P04-06 同步執行者**（Sub·W2｜`xhigh`｜依賴：P04-04、P04-05、P03-03）
   - 內容：規格 4.7、4.8、4.13：每帳號的序列化執行迴圈、三條連線、依計畫執行並與檢查點同交易寫入、交易大小以時間調整、IDLE 與輪詢、喚醒與睡眠與網路變化、退避與驗證失敗的重試、資料夾的退避、狀態與進度的發布、孤兒清除、帳號監督者。
   - AC：整合測試：初次同步、其他用戶端造成的新信／旗標變更／刪除／搬移都正確反映；IDLE 期間可插入命令（M05）；停用 capability 後的退回路徑正確（M06）；重建信箱造成世代改變（M02）；整個同步期間逐字稿沒有寫入類命令。
-  - 結果（約 16:28 回報、16:40 整合）：Core 的 `AccountSyncStatus`（8 個狀態、進度、錯誤、正在退避的資料夾）與 `IMailSyncService`（訂閱、啟動與停止帳號、立即同步、重試、設定改變、從睡眠恢復）；`Infrastructure/Sync`（`AccountSyncActor`、`MailSyncSupervisor`（含給 P04-09 的 `RunDownloadAsync`）、`SyncCheckpointStore`、`FolderSyncWriter`、`LabelDirectory`、`SyncVerifier`（唯讀比對伺服器與資料庫，給 P04-10 的 `verify`）、交易大小、退避、驗證失敗的重試與狀態轉換的純規則、`AddMailSync()`）。`MailStore.PurgeOrphans` 改為依帳號與時間界線，`StorageMaintenance` 不再清除孤兒。Dovecot 整合測試 22 個（初次同步 1,648 封與比對、其他用戶端的變化、M05、M06、M02、斷線與停滯、密碼被拒的重試序列、資料夾持續失敗時孤兒保留、中途停止後收件者歷史不重複）都檢查逐字稿只有讀取命令；單元測試涵蓋交易大小、退避、重試序列、每個錯誤原因的狀態轉換、標籤對應、監督者的重新啟動間隔。整合時完整的單元測試範圍（Architecture 35、Core 369、DesignSystem 1,067、Infrastructure 1,366 加 5 個略過、Presentation 586）與同步的整合測試都通過。規格 4.8 第 6 點補上帳號層級的伺服器狀況、4.12 補上未經請求的旗標變更、4.21 填入測試類別；架構文件更新孤兒清除的位置。限制（BYE 只在閒置連線上立即重連、連線數上限只認得 `[LIMIT]`、Gmail 沒有執行者層級的端到端測試）記在 `findings.md`，留給 P04-11。
+  - 結果（約 16:28 回報、16:36 整合）：Core 的 `AccountSyncStatus`（8 個狀態、進度、錯誤、正在退避的資料夾）與 `IMailSyncService`（訂閱、啟動與停止帳號、立即同步、重試、設定改變、從睡眠恢復）；`Infrastructure/Sync`（`AccountSyncActor`、`MailSyncSupervisor`（含給 P04-09 的 `RunDownloadAsync`）、`SyncCheckpointStore`、`FolderSyncWriter`、`LabelDirectory`、`SyncVerifier`（唯讀比對伺服器與資料庫，給 P04-10 的 `verify`）、交易大小、退避、驗證失敗的重試與狀態轉換的純規則、`AddMailSync()`）。`MailStore.PurgeOrphans` 改為依帳號與時間界線，`StorageMaintenance` 不再清除孤兒。Dovecot 整合測試 22 個（初次同步 1,648 封與比對、其他用戶端的變化、M05、M06、M02、斷線與停滯、密碼被拒的重試序列、資料夾持續失敗時孤兒保留、中途停止後收件者歷史不重複）都檢查逐字稿只有讀取命令；單元測試涵蓋交易大小、退避、重試序列、每個錯誤原因的狀態轉換、標籤對應、監督者的重新啟動間隔。整合時完整的單元測試範圍（Architecture 35、Core 369、DesignSystem 1,067、Infrastructure 1,366 加 5 個略過、Presentation 586）與同步的整合測試都通過。規格 4.8 第 6 點補上帳號層級的伺服器狀況、4.12 補上未經請求的旗標變更、4.21 填入測試類別；架構文件更新孤兒清除的位置。限制（BYE 只在閒置連線上立即重連、連線數上限只認得 `[LIMIT]`、Gmail 沒有執行者層級的端到端測試）記在 `findings.md`，留給 P04-11。
 - [x] **P04-07 MIME 解析與郵件建模**（Sub·W2｜`xhigh`｜依賴：P03-04）
   - 內容：規格 4.14 第 1、6 點與 4.13 第 6、7 點：部分的角色判定（內文版本選擇、內嵌、附件）、字元集處理（含 Big5、GB18030、錯誤宣告；啟動時登錄字碼頁並放寬標頭長度上限）、摘要、附件中繼資料、退訂標頭的保存（`IncomingMessage` 與寫入加上兩個欄位）、單一郵件的資料問題不影響其他郵件。重要度標頭沒有讀取的用途，不處理。
   - AC：樣本集的快照測試（編碼標頭、巢狀 multipart、錯誤字元集），對應 O07 的解碼部分。
@@ -310,9 +310,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 - [ ] **P04-09 內文與附件下載服務**（Sub·W3｜`high`｜依賴：P04-06、P04-07）
   - 內容：規格 4.14：背景預抓政策、開啟討論串時的優先下載、副本的選擇、附件按需下載（進度與取消、分段寫入暫存檔）、完整原始內容下載、記憶體中的失敗退避。
   - AC：整合測試；含 50 MB 附件的郵件只下載內文仍可閱讀，完整性狀態正確，離線匯出原始檔時列出缺少的部分（M17）。
-- [ ] **P04-10 帳號用例與狀態投影**（Sub·W3｜`high`｜依賴：P04-02、P04-03、P04-06）
+- [x] **P04-10 帳號用例與狀態投影**（Sub·W3｜`high`｜依賴：P04-02、P04-03、P04-06）
   - 內容：規格 4.3 第 5 點、4.6、4.7 第 8 點、4.17：登入檢查的編排與憑證放行、新增（含重新連線）、停用、移除、重新授權的用例；機密的清理；同步狀態與錯誤轉為可行動的狀態；命令列診斷 `tools/MailDesk.SyncCli`。
   - AC：登入檢查不寄送任何郵件（SMTP 測試伺服器沒有收到 MAIL 命令）；移除帳號 A 不影響帳號 B 的資料與共用設定（M19）；錯誤狀態可由測試觸發並恢復；`verify` 對測試伺服器回報一致。
+  - 結果（約 17:15 回報、17:21 整合）：Core 的 `IAccountUseCases`（密碼與 OAuth 的新增含重新連線、停用與啟用、移除、兩種重新授權、放行憑證）、`ISignInCheck`、`ISecretReferenceSource`、`AccountStatusProjection`（狀態轉成說明的資源鍵、可執行的動作與需要的資料）；Infrastructure 的 `Accounts/`（`AccountUseCases`、`MailSignInCheck`、`SecretCleanup` 與背景服務、兩個參照來源、`AddAccountUseCases()`）；`tools/MailDesk.SyncCli`（`accounts`、`import-client`、`add-password`、`add-oauth`、`sync [--until-idle]`、`verify`、`--protocol-log`，共用執行個體鎖）。登入檢查的 SMTP 逐字稿只有 EHLO、AUTH、QUIT；M19 以逐表比對證明另一個帳號完全不變；錯誤狀態（密碼被拒、機密無法解密、不受信任的憑證、連線中斷）都可觸發並恢復；命令列對 Dovecot 的 `verify` 一致時 0、有差異時 1。整合時 `Build,Format`、Architecture 35、Core 403、Infrastructure 1,392（5 個略過）、Integration 的 Accounts 與 SyncCli 18 個都通過。規格 4.3 第 5 點、4.4 第 5 點（放行前先以指紋重新檢查，通過才寫入）、4.7 第 5 點（需要應用程式密碼與未授予範圍改為重新登入）、4.21 更新；限制記在 `findings.md`。
 - [ ] **P04-11 實帳驗證**（Main｜`xhigh`｜依賴：P04-02 ～ P04-10）
   - 內容：以使用者的 Google OAuth 用戶端完成登入、權杖刷新、初次與增量同步、標籤對應；條件允許時驗證 Microsoft 帳號；建立 `docs/PROVIDER_MATRIX.md`。
   - AC：驗證結果與證據記錄在案；無法驗證的項目標為待環境驗證並說明原因。

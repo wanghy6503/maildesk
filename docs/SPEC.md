@@ -690,7 +690,7 @@
 3. 主機或連接埠改變時，清除該伺服器的放行憑證。
 4. 寄信的 EHLO 名稱使用固定值 `[127.0.0.1]`，不送出電腦名稱（ADR-0006 第 23 點）；第 8 章沿用。
 5. **登入檢查**只確認可以登入，不寄送任何郵件（ADR-0006 第 24 點）：
-   - 收信：連線、TLS 驗證（4.4）、驗證、列出資料夾並確認有收件匣（使用標籤的帳號另確認有所有郵件），然後登出。
+   - 收信：連線、TLS 驗證（4.4）、驗證、列出資料夾並確認有收件匣（使用標籤的帳號另確認有所有郵件），然後登出。找不到時以「資料夾不存在」失敗，診斷代碼是 `inbox` 或 `all-mail`。
    - 寄信：連線、TLS 驗證、EHLO、驗證，然後結束連線；不送出 MAIL、RCPT、DATA。
    - 兩者分別回報結果。失敗時回報錯誤的類別與原因（4.8）；憑證不受信任時附上憑證資訊，供使用者檢視後放行。
    - 每個步驟的逾時 30 秒。
@@ -701,7 +701,7 @@
 2. 加密方式是 STARTTLS 時，伺服器不支援 STARTTLS 就連線失敗，不退回不加密。
 3. 驗證失敗時，只有在該伺服器有放行憑證、而且伺服器憑證（leaf）以 DER 編碼的 SHA-256 等於它時才接受連線；其他情形以「憑證不受信任」失敗，並附上憑證資訊：主體、簽發者、有效期間、SHA-256 指紋與驗證錯誤的種類。
 4. 指紋以 64 個小寫十六進位字元保存，比對是精確相等。
-5. 使用者只在登入檢查的結果中檢視並放行憑證（4.3 第 5 點）。同步執行者遇到不受信任的憑證時，帳號進入需要處理的狀態（4.7），由使用者重新檢查並放行，不自動放行。
+5. 使用者只在登入檢查的結果中檢視並放行憑證（4.3 第 5 點）。放行時先以含該指紋的設定重新檢查，伺服器出示的確實是這個憑證才寫入設定；否則不寫入任何東西，以免存下錯誤的指紋。同步執行者遇到不受信任的憑證時，帳號進入需要處理的狀態（4.7），由使用者重新檢查並放行，不自動放行。
 
 ### 4.5 OAuth
 
@@ -755,7 +755,7 @@
 | 已停用 | 使用者停用；沒有任何連線，郵件仍顯示 | 啟用 |
 | 需要設定 | 連線設定無法使用（3.16 第 1 點）、參照的機密不存在，或 OAuth 用戶端登錄無效 | 重新設定 |
 | 需要重新授權 | 密碼或權杖重試後仍被拒、refresh token 失效、機密無法解密 | 重新登入 |
-| 需要處理 | 憑證不受信任、供應者或組織不允許（政策），或伺服器與協定錯誤超過重試上限 | 依原因：檢視憑證、查看說明、重試 |
+| 需要處理 | 憑證不受信任、供應者或組織不允許（政策），或伺服器與協定錯誤超過重試上限 | 依原因：檢視憑證、查看說明、重試；需要應用程式密碼與未授予範圍是查看說明與重新登入（要以新的應用程式密碼或重新同意修正，重試沒有用） |
 | 連線中 | 正在建立連線 | — |
 | 同步中 | 正在執行同步步驟 | — |
 | 已同步 | 已連線，沒有待做的同步工作 | 立即同步 |
@@ -1016,11 +1016,11 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 |------|--------------------|
 | 4.2 供應者描述與自動帶入 | P04-02：描述表與網域比對的表格化測試 |
 | 4.3 第 1 點 連線設定第 2 版；D17 | P04-01：Core 的 `Accounts/AccountConnectionSettingsTests`、`Accounts/OAuthClientRegistrationTests`；Infrastructure 的 `Accounts/AccountSettingsStoreTests` |
-| 4.3 第 5 點 登入檢查不寄信 | P04-10：對 Dovecot 與 SMTP 測試伺服器檢查，SMTP 伺服器沒有收到 MAIL 命令 |
+| 4.3 第 5 點 登入檢查不寄信 | Integration 的 `Accounts/SignInCheckTests`（Dovecot 與 SMTP 測試伺服器：SMTP 只有 EHLO、AUTH、QUIT，IMAP 沒有 SELECT 與 EXAMINE；錯誤的密碼、不受信任的憑證與放行後重新檢查、步驟逾時） |
 | 4.4 TLS 與憑證放行 | Integration 的 `Protocols/TlsCertificateTests`（自簽憑證的 TLS 測試伺服器：IMAP 與 SMTP 的未放行、放行正確與錯誤的指紋、STARTTLS 不退回明文） |
 | 4.5 OAuth（M14 的邏輯部分） | Infrastructure 的 `OAuth/OAuthSignInTests`（以假的授權伺服器：完整流程、PKCE、state 不符、錯誤路徑、使用者拒絕、逾時、取消、異常連線、未授予範圍、位址不符）、`OAuth/OAuthTokenManagerTests`（刷新、輪替、取代失敗、單一刷新請求、錯誤分類、Microsoft 錯誤代碼）、`OAuth/OAuthClientRegistryTests`、`OAuth/OAuthProviderDescriptorTests`、`OAuth/OAuthSecretContainmentTests`（日誌、例外與結果不含授權碼、verifier、權杖、密鑰）、`Accounts/MailCredentialSourceTests` |
-| 4.6 帳號的新增、停用、移除（M19）、重新授權、機密的清理 | P04-10 |
-| 4.7、4.8 同步執行者、狀態與錯誤（M05、M14） | P04-01：Core 的 `Accounts/MailErrorTests`（原因與類別的對應、憑證不含機密）；Infrastructure 的 `Sync/SyncFailurePolicyTests`（每個錯誤原因的帳號狀態與重試）、`Sync/CredentialRetryPolicyTests`（驗證失敗的重試序列）、`Sync/SyncPolicyTests`（帳號與資料夾的退避）、`Sync/MailSyncSupervisorTests`（重新啟動的間隔、停止）、`Sync/AccountSyncActorStartupTests`（啟動時需要設定、需要重新授權）、`Sync/MailSyncCompositionTests`；Integration 的 `Sync/SyncActorConnectionTests`（M05：IDLE 期間立即同步與 IDLE 通知在命令連線上依序執行；沒有 IDLE 時輪詢；抓取途中斷線、命令連線停滯、IDLE 的 DONE 停滯、沒有網路、使用者重試、閒置超過 60 秒的連線立即重連；密碼被拒依 30 秒、120 秒重試後需要重新授權並在改正後恢復；結束時以 DONE 結束 IDLE 並登出）、`Sync/SyncActorDownloadTests`（下載連線的優先級、連線數上限時改用命令連線、閒置 5 分鐘關閉）、`Sync/SyncActorFolderFailureTests`（資料夾的退避、協定錯誤換連線重試一次）；P04-10：錯誤狀態由用例觸發與恢復 |
+| 4.6 帳號的新增、停用、移除（M19）、重新授權、機密的清理 | Infrastructure 的 `Accounts/AccountUseCasesTests`（密碼與 OAuth 的新增、檢查失敗與取消時刪除新機密、重新連線、停用與啟用、重新授權的位址不符與取代無法解密的機密、放行憑證、移除時先停止同步）、`Accounts/SecretCleanupTests`、`Accounts/AccountCompositionTests`；Integration 的 `Accounts/AccountRemovalTests`（M19：逐表比對另一個帳號的資料前後完全相同，機密、OAuth 用戶端登錄與共用的內容檔案保留） |
+| 4.7、4.8 同步執行者、狀態與錯誤（M05、M14） | P04-01：Core 的 `Accounts/MailErrorTests`（原因與類別的對應、憑證不含機密）；Infrastructure 的 `Sync/SyncFailurePolicyTests`（每個錯誤原因的帳號狀態與重試）、`Sync/CredentialRetryPolicyTests`（驗證失敗的重試序列）、`Sync/SyncPolicyTests`（帳號與資料夾的退避）、`Sync/MailSyncSupervisorTests`（重新啟動的間隔、停止）、`Sync/AccountSyncActorStartupTests`（啟動時需要設定、需要重新授權）、`Sync/MailSyncCompositionTests`；Integration 的 `Sync/SyncActorConnectionTests`（M05：IDLE 期間立即同步與 IDLE 通知在命令連線上依序執行；沒有 IDLE 時輪詢；抓取途中斷線、命令連線停滯、IDLE 的 DONE 停滯、沒有網路、使用者重試、閒置超過 60 秒的連線立即重連；密碼被拒依 30 秒、120 秒重試後需要重新授權並在改正後恢復；結束時以 DONE 結束 IDLE 並登出）、`Sync/SyncActorDownloadTests`（下載連線的優先級、連線數上限時改用命令連線、閒置 5 分鐘關閉）、`Sync/SyncActorFolderFailureTests`（資料夾的退避、協定錯誤換連線重試一次）；Core 的 `Accounts/AccountStatusProjectionTests`（每個狀態與原因的說明鍵與動作）；Integration 的 `Accounts/AccountRecoveryTests`（密碼被拒、機密無法解密、不受信任的憑證、連線中斷各自進入對應的狀態，經重新授權、放行或重試後恢復；停用與啟用） |
 | 4.1 第 3 點 同步不改變伺服器 | Integration 的 `Sync/` 每個測試都檢查所有連線的逐字稿：沒有寫入類命令、內容只用 `BODY.PEEK`、UID 範圍不使用 `*` |
 | 4.9、4.10 資料夾、角色、Gmail | Infrastructure 的 `Protocols/FolderClassifierTests`（角色名稱表、Gmail 的資料夾與標籤分類）、`Sync/LabelMappingTests`（標籤名稱到集合、不認得的標籤新增集合並排定列出資料夾）；Integration 的 `Protocols/ImapSessionDovecotTests`、`Protocols/ImapGmailReplayTests` |
 | 4.11、4.12 檢查點與規劃（M01、M02、M06）；D14、D15 | Core 的 `Sync/SyncPlannerPlanTests`、`Sync/FolderRoundApplyTests`、`Sync/SyncRoundScheduleTests`（每一點與特例的單元測試）、`Sync/SyncPlannerModelTests`（模型伺服器的隨機變異：40 個能力組合 × 12 個種子，新信、刪除、旗標、世代改變、稀疏的 UID、中途斷線與當機；每一步檢查不誤刪、D14、D15，停止變異後與伺服器一致）；Infrastructure 的 `Sync/SyncCheckpointStoreTests`；Integration 的 `Sync/SyncActorDovecotTests`（初次同步超過一段回補並以 `SyncVerifier` 比對；其他用戶端的新信、旗標、刪除、搬移；M06：隱藏 QRESYNC、再隱藏 CONDSTORE；M02：重建資料夾使世代改變，郵件識別碼與已下載的內容不變；中途停止後從檢查點繼續） |
@@ -1028,6 +1028,6 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 | 4.14 內文與附件（M17） | Infrastructure 的 `Mime/MimeSnapshotTests`（O07 的解碼部分：編碼標頭、RFC 2231 檔名、巢狀 multipart、錯誤的字元集宣告）、`Mime/IncomingMessageMapperTests`、`Mime/BodyTextDecoderTests`、`Mime/TransferDecodingTests`、`Mime/MessageSnippetTests`、`Storage/Mail/PartTransferEncodingTests`、`Storage/Mail/UnsubscribeHeaderTests`；Integration 的 `Mime/MimeDovecotTests`（真實 BODYSTRUCTURE 的部分編號與下載內容）、`Mime/LongHeaderStartupTests`；P04-09（50 MB 附件只下載內文） |
 | 4.15 收件者歷史；D16 | Infrastructure 的 `Storage/Recipients/RecipientHistoryTests`（計數、不計的郵件、重複計算、回補順序、D16）、`RecipientExclusionTests`、`RecipientRankingTests`、`RecipientHistoryCompositionTests` |
 | 4.16 伺服器特例 | Infrastructure 的 `Protocols/GmailLabelAndQuirkTests`（判定）；Integration 的 `Protocols/ImapQuirkReplayTests`（處理）。配接器只送唯讀命令：`Protocols/ImapReadOnlyTests` |
-| 4.17 命令列診斷 | P04-10；Phase 驗收以 `verify` 比對測試伺服器與真實 Gmail 帳號 |
+| 4.17 命令列診斷 | Integration 的 `SyncCli/SyncCliTests`（對 Dovecot 執行 `add-password`、`sync --until-idle`、`accounts`、`verify` 一致與有差異、協定紀錄不含密碼、同步失敗與參數錯誤的結束代碼、設定檔正被使用時不執行）；Phase 驗收以 `verify` 比對測試伺服器與真實 Gmail 帳號 |
 | 真實供應者 | P04-11：`docs/PROVIDER_MATRIX.md` |
 | 4.18 移轉 | P04-01：Infrastructure 的 `Storage/StorageSchemaTests`（移轉連續、套用到空資料庫）與 `Storage/Sync/SyncSchemaTests`（檢查條件、串聯刪除、第 1 版資料庫升級後保留既有的帳號與郵件） |

@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
     <ProjectReference Include="..\MailDesk.ProtocolTesting\MailDesk.ProtocolTesting.csproj" />
+    <ProjectReference Include="..\..\tools\MailDesk.SyncCli\MailDesk.SyncCli.csproj" />
   </ItemGroup>
 
   <ItemGroup>

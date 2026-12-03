@@ -38,8 +38,8 @@ flowchart TD
 
 | 專案 | 資料夾 |
 |------|--------|
-| Core | `Mailbox`（讀取契約）、`Mail`（郵件識別碼的配置、識別鍵、參照取樣）、`Accounts`（帳號連線設定與 OAuth 用戶端、機密與連線憑證的介面、錯誤分類、OAuth 登入與用戶端登錄的介面；`Providers` 供應者描述與自動帶入）、`Sync`（同步的契約型別與同步規劃器）、`Settings` |
-| Infrastructure | `Profiles`、`Logging`、`SingleInstance`、`Settings`、`SampleData`、`Storage`（`Core` 儲存核心、`Mail` 郵件儲存、`Content` 內容檔案區、`Search` 全文索引、`Recipients` 收件者歷史、`Migrations` 移轉指令稿）、`Accounts`（帳號設定與連線憑證的來源）、`Secrets`、`OAuth`（授權碼流程、轉址接收器、權杖管理、用戶端登錄）、`Protocols`（IMAP 配接器與 IMAP、SMTP 的連線建立）、`Mime`（摘要到寫入模型的對應、部分的角色、解碼與摘要） |
+| Core | `Mailbox`（讀取契約）、`Mail`（郵件識別碼的配置、識別鍵、參照取樣）、`Accounts`（帳號連線設定與 OAuth 用戶端、機密與連線憑證的介面、錯誤分類、OAuth 登入與用戶端登錄的介面、帳號用例與登入檢查的介面、帳號狀態的投影；`Providers` 供應者描述與自動帶入）、`Sync`（同步的契約型別、同步規劃器、帳號同步的狀態與控制介面）、`Settings` |
+| Infrastructure | `Profiles`、`Logging`、`SingleInstance`、`Settings`、`SampleData`、`Storage`（`Core` 儲存核心、`Mail` 郵件儲存、`Content` 內容檔案區、`Search` 全文索引、`Recipients` 收件者歷史、`Migrations` 移轉指令稿）、`Accounts`（帳號設定與連線憑證的來源、帳號用例、登入檢查、機密清理）、`Secrets`、`OAuth`（授權碼流程、轉址接收器、權杖管理、用戶端登錄）、`Protocols`（IMAP 配接器與 IMAP、SMTP 的連線建立）、`Mime`（摘要到寫入模型的對應、部分的角色、解碼與摘要）、`Sync`（同步執行者、帳號監督者、同步檢查點的讀寫、伺服器與資料庫的比對） |
 | Presentation | `Startup`、`Localization`、`Settings`、`Commands`、`CommandPalette`、`ShortcutHelp`、`Workspace`、`Mailbox`、`Reading` |
 | DesignSystem | `Tokens`、`Theming`、`Themes`、`Interaction`、`Overlays`，以及各類元件的樣式 |
 | Desktop | `Startup`、`Localization`、`Input`、`CommandPalette`、`ShortcutHelp` |
