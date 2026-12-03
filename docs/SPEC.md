@@ -648,4 +648,4 @@
 | 3.12、3.13 變更集與即時查詢 | `ChangeSetTests`、`LiveQueryTests` |
 | 3.14 內容檔案區；D11 | `Content/ContentStoreTests`、`Content/ContentHashTests`、`Content/CrashConsistencyTests` |
 | 3.15 全文索引骨架；D12 | `SearchIndexTests` |
-| 3.16 帳號設定與機密；D13 | `Accounts/AccountSettingsStoreTests`、`Secrets/SecretStoreTests`、`Secrets/SecretContainmentTests`（D13，Infrastructure 測試專案的根目錄下）；Core 的 `Accounts/SecretIdTests`、`Accounts/AccountConnectionSettingsTests` |
+| 3.16 帳號設定與機密；D13 | `Accounts/AccountSettingsStoreTests`、`Secrets/SecretStoreTests`、`Secrets/SecretContainmentTests`（D13）——這三個資料夾在 Infrastructure 測試專案的根目錄，不在 `Storage` 之下；Core 的 `Accounts/SecretIdTests`、`Accounts/AccountConnectionSettingsTests` |
