@@ -1,0 +1,11 @@
+<!-- 保留 @media（含深色），其他規則移除 -->
+<style>
+@media (prefers-color-scheme: dark) { body { background: #000 url({{REMOTE}}/dark.png) } p { color: #eee } }
+@media screen and (max-width: 600px) { .col { width: 100% !important } }
+@supports (display: grid) { .g { display: grid } }
+@keyframes spin { from { transform: rotate(0) } to { transform: rotate(360deg) } }
+@font-face { font-family: Evil; src: url({{TRACKER}}/font.woff) }
+@layer base { p { color: red } }
+@container (min-width: 1px) { p { color: blue } }
+</style>
+<p class="col">段落</p>

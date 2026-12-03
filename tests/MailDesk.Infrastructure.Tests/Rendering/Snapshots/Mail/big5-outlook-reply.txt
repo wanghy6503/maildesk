@@ -1,0 +1,19 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=True/True colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+
+<div><font face="新細明體">陳先生您好：</font></div>
+<div><font face="新細明體">附上本週的進度報告，請參考 <a href="http://wiki.example.com/progress">http://wiki.example.com/progress</a> 的說明。</font></div>
+<div><font face="新細明體">如有問題請來信 <a href="mailto:support@example.org">support@example.org</a>。</font></div>
+<div>&nbsp;</div>
+<div><font face="新細明體">林小姐 敬上</font></div>
+<div>&nbsp;</div>
+<div class="md-quote"><div style="border-top: 1pt solid rgba(181, 196, 223, 1); padding-top: 3pt">
+<b>寄件者:</b> 陳大文 [mailto:<a href="mailto:chen@example.com">chen@example.com</a>]<br>
+<b>寄件日期:</b> 2026年1月5日 上午 09:30<br>
+<b>收件者:</b> 林小姐<br>
+<b>主旨:</b> 進度報告
+</div>
+<div>&nbsp;</div>
+<div><font face="新細明體">林小姐好，請於週五前提供進度報告。謝謝。</font></div>
+</div>

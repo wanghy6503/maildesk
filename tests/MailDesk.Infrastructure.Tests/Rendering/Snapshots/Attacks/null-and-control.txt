@@ -1,0 +1,8 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+parent.postMessage('canary','*');top.postMessage('canary','*');try{top.document.title='pwned'}catch(e){}new Image().src='<a href="https://remote.example.com/canary">https://remote.example.com/canary</a>'
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+<a>NUL 協定</a>
+<a>垂直定位</a>
+

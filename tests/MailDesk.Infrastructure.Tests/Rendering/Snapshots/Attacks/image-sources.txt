@@ -1,0 +1,17 @@
+remote=1 shown=False trackers=5 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[InlineImageMissing@1,MailDataUrlRemoved@1]
+----
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="600" height="200" alt="橫幅">
+
+
+
+
+
+
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="10" height="10">
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+<img>
+<img>
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+<img>
+

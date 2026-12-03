@@ -1,0 +1,5 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div style="overflow-wrap: break-word">Please pay this one.<div><br><div><br><blockquote type="cite"><div>Begin forwarded message:</div><br class="Apple-interchange-newline"><div style="margin: 0"><span style="font-family: -apple-system, Helvetica, Arial, sans-serif"><b>From: </b></span><span>Billing &lt;<a href="mailto:billing@example.net">billing@example.net</a>&gt;<br></span></div><div style="margin: 0"><span><b>Subject: </b></span><span><b>Invoice 1042</b><br></span></div><div style="margin: 0"><span><b>Date: </b></span><span>January 16, 2026 at 5:00:00 PM GMT<br></span></div><div style="margin: 0"><span><b>To: </b></span><span>Olivia Example &lt;<a href="mailto:olivia@example.com">olivia@example.com</a>&gt;<br></span></div><br><div><div>Invoice 1042 is due on January 31.</div></div></blockquote></div><br></div>
+</div>

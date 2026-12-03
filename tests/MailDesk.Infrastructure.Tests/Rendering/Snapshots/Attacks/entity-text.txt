@@ -1,0 +1,7 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<p>&lt;script&gt;parent.postMessage('canary','*');top.postMessage('canary','*');try{top.document.title='pwned'}catch(e){}new Image().src='<a href="https://remote.example.com/canary">https://remote.example.com/canary</a>'&lt;/script&gt;</p>
+<p>&lt;img src=x onerror=parent.postMessage('canary','*');top.postMessage('canary','*');try{top.document.title='pwned'}catch(e){}new Image().src='<a href="https://remote.example.com/canary">https://remote.example.com/canary</a>'&gt;</p>
+<p title="&lt;/p&gt;&lt;script&gt;parent.postMessage('canary','*');top.postMessage('canary','*');try{top.document.title='pwned'}catch(e){}new Image().src='https://remote.example.com/canary'&lt;/script&gt;">屬性中的標記</p>
+

@@ -1,0 +1,10 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=OriginalOnPaper truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div>運算式</div>
+<div>註解拆開</div>
+<div>跳脫</div>
+<div>全形</div>
+<style>p { background-color: rgba(255, 0, 0, 1) }</style>
+<p>段落</p>
+

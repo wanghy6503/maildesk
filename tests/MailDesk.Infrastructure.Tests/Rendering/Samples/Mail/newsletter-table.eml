@@ -1,0 +1,70 @@
+From: Example Weekly <news@news.example.com>
+To: reader@example.org
+Subject: This week at Example
+Date: Tue, 06 Jan 2026 08:00:00 +0000
+Message-ID: <newsletter-1@news.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt"
+
+--alt
+Content-Type: text/plain; charset=utf-8
+
+This week at Example. View online: https://news.example.com/w/1
+
+--alt
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html lang=3D"en">
+<head>
+<meta charset=3D"utf-8">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width, initial-scale=3D1">
+<title>This week at Example</title>
+<style type=3D"text/css">
+  body { margin: 0; padding: 0; -webkit-text-size-adjust: 100%; }
+  table { border-collapse: collapse; mso-table-lspace: 0pt; }
+  .container { width: 600px; }
+  .btn a { background-color: #0b5fff; color: #ffffff; padding: 12px 24px; border-radius: 4px; text-decoration: none; }
+  @media only screen and (max-width: 620px) {
+    .container { width: 100% !important; }
+    .hero { background-image: url("https://cdn.example.com/hero-mobile.jpg") !important; }
+  }
+</style>
+<!--[if mso]><style>.fallback { font-family: Arial, sans-serif; }</style><![endif]-->
+</head>
+<body bgcolor=3D"#f4f4f7" style=3D"margin:0;padding:0;">
+<span style=3D"display:none;font-size:1px;color:#f4f4f7;max-height:0;overflow:hidden;">Preview text for the inbox list</span>
+<table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspacing=3D"0" bgcolor=3D"#f4f4f7">
+  <tr>
+    <td align=3D"center" style=3D"padding: 24px 0;">
+      <table class=3D"container" role=3D"presentation" width=3D"600" cellpadding=3D"0" cellspacing=3D"0" bgcolor=3D"#ffffff">
+        <tr>
+          <td class=3D"hero" background=3D"https://cdn.example.com/hero.jpg" bgcolor=3D"#0b2340" height=3D"200" style=3D"background: url('https://cdn.example.com/hero.jpg') center / cover no-repeat #0b2340; color: #ffffff; padding: 40px;">
+            <h1 style=3D"margin:0;font-family:Arial,sans-serif;font-size:28px;">This week at Example</h1>
+          </td>
+        </tr>
+        <tr>
+          <td style=3D"padding: 24px; font-family: Arial, sans-serif; font-size: 16px; color: #333333;">
+            <p>Hello reader,</p>
+            <p>Here are the highlights. Read the full story at <a href=3D"https://click.example.net/r/abc123?u=3D1" style=3D"color:#0b5fff">www.example.com/stories</a>.</p>
+            <img src=3D"https://cdn.example.com/product.png" width=3D"552" height=3D"300" alt=3D"Product photo" style=3D"display:block;border:0;">
+            <table role=3D"presentation" cellpadding=3D"0" cellspacing=3D"0"><tr><td class=3D"btn" align=3D"center"><a href=3D"https://click.example.net/r/def456" target=3D"_blank">Shop now</a></td></tr></table>
+          </td>
+        </tr>
+        <tr>
+          <td style=3D"padding: 16px 24px; font-family: Arial, sans-serif; font-size: 12px; color: #888888;" align=3D"center">
+            You received this because you subscribed. <a href=3D"https://news.example.com/unsubscribe?id=3D9" style=3D"color:#888888">Unsubscribe</a><br>
+            Example Inc., 1 Example Road
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+<img src=3D"https://news.example.com/open/9f8e7d.gif" width=3D"1" height=3D"1" alt=3D"" style=3D"display:block">
+<img src=3D"https://example.list-manage.com/track/open.php?u=3Dabc&amp;id=3Ddef" alt=3D"">
+</body>
+</html>
+
+--alt--

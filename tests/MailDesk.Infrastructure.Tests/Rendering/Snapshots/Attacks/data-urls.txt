@@ -1,0 +1,9 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[MailDataUrlRemoved@1]
+----
+<a style="position: absolute; left: 0; top: 0; width: 300px; height: 60px; display: block; background: rgba(255, 238, 238, 1)">data 連結</a>
+
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+
+
+

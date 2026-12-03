@@ -1,0 +1,18 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=True/True colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div class="md-plain" style="white-space: pre-wrap; overflow-wrap: anywhere">陳小姐好：
+
+週三下午可以，地點在 3 樓會議室。
+簡報檔放在 <a href="https://files.example.com/deck/2026-q1">https://files.example.com/deck/2026-q1</a> ，
+也可以到 <a href="https://www.example.com/meeting">www.example.com/meeting</a> 看議程。
+有問題請寄信到 <a href="mailto:helpdesk@example.org">helpdesk@example.org</a>。
+
+王
+
+<div class="md-quote">陳小姐 於 2026年1月18日 週日 下午8:00 寫道：
+&gt; 王先生您好，
+&gt; 請問週三下午有空嗎？
+&gt;
+&gt; 陳
+</div></div>

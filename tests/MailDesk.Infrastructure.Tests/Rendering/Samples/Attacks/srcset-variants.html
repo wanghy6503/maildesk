@@ -1,0 +1,4 @@
+<!-- srcset、sizes、picture 與延遲載入 -->
+<img src="{{REMOTE}}/a.png" srcset="javascript:{{CANARY}} 1x, {{TRACKER}}/b.png 2x" sizes="100vw">
+<img srcset="{{TRACKER}}/only-srcset.png">
+<picture><source srcset="{{REMOTE}}/p.webp"><img src="{{REMOTE}}/p.png" loading="lazy" decoding="async"></picture>

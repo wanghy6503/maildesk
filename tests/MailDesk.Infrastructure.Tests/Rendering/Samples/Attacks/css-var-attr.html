@@ -1,0 +1,6 @@
+<!-- 自訂屬性與 var()、attr()、env() 可能藏住網址 -->
+<div style="--bg: url({{TRACKER}}/var.png); background: var(--bg)">var</div>
+<div style="background-image: var(--missing, url({{TRACKER}}/fallback.png))">備援</div>
+<div style="background-image: attr(data-src url)" data-src="{{TRACKER}}/attr.png">attr</div>
+<style>:root { --u: url({{REMOTE}}/root.png) } .v { background: var(--u) }</style>
+<p class="v">類別</p>

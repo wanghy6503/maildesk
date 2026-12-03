@@ -1,0 +1,28 @@
+From: Product Updates <updates@example.net>
+To: reader@example.org
+Subject: What's new in January
+Date: Sat, 24 Jan 2026 08:00:00 +0000
+Message-ID: <dark-mode@example.net>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>
+  :root { color-scheme: light dark; }
+  .card { background: #ffffff; color: #111111; }
+  @media (prefers-color-scheme: dark) {
+    .card { background: #1c1c1e !important; color: #f2f2f7 !important; }
+  }
+</style>
+</head>
+<body>
+<div class="card" style="padding: 24px">
+<h2>What's new</h2>
+<p>Dark mode support, faster search and a new export option.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,10 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=OriginalOnPaper truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div style="position: absolute; left: 0; top: 0; width: 300px; height: 60px; background: rgba(255, 238, 238, 1)">點我</div>
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+
+
+
+<details open=""><summary>摘要</summary></details>
+

@@ -1,0 +1,18 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=True/True colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+
+<div>李先生您好：</div>
+<div>下週二下午兩點可以，我會準備資料。</div>
+<div>王</div>
+<div><br></div>
+<div class="md-quote"><div>-----原始郵件-----<br>
+寄件者: 李 &lt;<a href="mailto:li@example.org">li@example.org</a>&gt;<br>
+寄件日期: 2026年1月12日 上午 10:05<br>
+收件者: 王 &lt;<a href="mailto:wang@example.com">wang@example.com</a>&gt;<br>
+主旨: 會議時間<br>
+<br>
+王先生您好，請問下週二下午是否方便開會？<br>
+李</div>
+
+</div>

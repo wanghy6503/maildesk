@@ -1,0 +1,41 @@
+remote=4 shown=False trackers=2 deceptive=1 quote=False/False colors=OriginalOnPaper truncated=False
+pending=[] attachments=[] problems=[]
+----
+<style>body { margin: 0; padding: 0; -webkit-text-size-adjust: 100% }
+table { border-collapse: collapse; mso-table-lspace: 0pt }
+.container { width: 600px }
+.btn a { background-color: rgba(11, 95, 255, 1); color: rgba(255, 255, 255, 1); padding: 12px 24px; border-radius: 4px; text-decoration: none }
+@media only screen and (max-width: 620px) { .container { width: 100% !important } .hero { } }</style><div lang="en" style="background-color: rgba(244, 244, 247, 1); margin: 0; padding: 0">
+<span style="display: none; font-size: 1px; color: rgba(244, 244, 247, 1); max-height: 0; overflow: hidden">Preview text for the inbox list</span>
+<table width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f4f7">
+  <tbody><tr>
+    <td align="center" style="padding: 24px 0">
+      <table class="container" width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff">
+        <tbody><tr>
+          <td class="hero" bgcolor="#0b2340" height="200" style="background: center / cover no-repeat rgba(11, 35, 64, 1); color: rgba(255, 255, 255, 1); padding: 40px">
+            <h1 style="margin: 0; font-family: Arial, sans-serif; font-size: 28px">This week at Example</h1>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 24px; font-family: Arial, sans-serif; font-size: 16px; color: rgba(51, 51, 51, 1)">
+            <p>Hello reader,</p>
+            <p>Here are the highlights. Read the full story at <a href="https://click.example.net/r/abc123?u=1" style="color: rgba(11, 95, 255, 1)">www.example.com/stories</a>.</p>
+            <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="552" height="300" alt="Product photo" style="display: block; border: 0">
+            <table cellpadding="0" cellspacing="0"><tbody><tr><td class="btn" align="center"><a href="https://click.example.net/r/def456">Shop now</a></td></tr></tbody></table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding: 16px 24px; font-family: Arial, sans-serif; font-size: 12px; color: rgba(136, 136, 136, 1)">
+            You received this because you subscribed. <a href="https://news.example.com/unsubscribe?id=9" style="color: rgba(136, 136, 136, 1)">Unsubscribe</a><br>
+            Example Inc., 1 Example Road
+          </td>
+        </tr>
+      </tbody></table>
+    </td>
+  </tr>
+</tbody></table>
+
+
+
+
+</div>

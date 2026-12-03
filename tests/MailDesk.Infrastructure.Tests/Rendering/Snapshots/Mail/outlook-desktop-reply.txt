@@ -1,0 +1,24 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=True/True colors=OriginalOnPaper truncated=False
+pending=[] attachments=[] problems=[]
+----
+<style>p.MsoNormal, li.MsoNormal, div.MsoNormal { margin: 0; font-size: 11pt; font-family: "Calibri", sans-serif }
+a:link, span.MsoHyperlink { mso-style-priority: 99; color: rgba(5, 99, 193, 1); text-decoration: underline }
+span.EmailStyle18 { mso-style-type: personal-reply; font-family: "Calibri", sans-serif; color: rgba(0, 0, 0, 1) }
+div.WordSection1 { page: WordSection1 }</style><div lang="EN-US" style="word-wrap: break-word">
+<div class="WordSection1">
+<p class="MsoNormal">Hi Bob,</p>
+<p class="MsoNormal">&nbsp;</p>
+<p class="MsoNormal">The numbers look right to me. I updated the second tab.</p>
+<p class="MsoNormal">&nbsp;</p>
+<p class="MsoNormal">Alice</p>
+<p class="MsoNormal">&nbsp;</p>
+</div></div><div class="md-quote"><div lang="EN-US" style="word-wrap: break-word"><div class="WordSection1"><div style="border-top: 1pt solid rgba(225, 225, 225, 1); border-right: none; border-bottom: none; border-left: none; padding: 3pt 0 0">
+<p class="MsoNormal"><b>From:</b> Bob Example &lt;<a href="mailto:bob@example.org">bob@example.org</a>&gt; <br><b>Sent:</b> Tuesday, January 6, 2026 5:02 PM<br><b>To:</b> Alice Example &lt;<a href="mailto:alice@example.com">alice@example.com</a>&gt;<br><b>Subject:</b> Quarterly numbers</p>
+</div>
+<p class="MsoNormal">&nbsp;</p>
+<p class="MsoNormal">Alice, could you check the attached numbers before Friday?</p>
+<p class="MsoNormal">Thanks, Bob</p>
+</div>
+
+
+</div></div>

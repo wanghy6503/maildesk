@@ -1,0 +1,7 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<details open=""><summary>摘要</summary>內容</details>
+<details open="open"><summary>第二個</summary></details>
+<p>段落上的 open</p>
+

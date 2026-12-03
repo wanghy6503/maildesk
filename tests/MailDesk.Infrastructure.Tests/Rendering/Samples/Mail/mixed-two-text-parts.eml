@@ -1,0 +1,25 @@
+From: List Owner <owner@lists.example.org>
+To: members@lists.example.org
+Subject: Re: [members] Agenda
+Date: Mon, 26 Jan 2026 10:00:00 +0000
+Message-ID: <mixed-two@lists.example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mixed"
+
+--mixed
+Content-Type: text/plain; charset=utf-8
+
+Agreed, let's add the budget item.
+
+On Sun, Jan 25, 2026 at 8:00 PM Dee <dee@example.com> wrote:
+> Should we add the budget to the agenda?
+
+--mixed
+Content-Type: text/plain; charset=utf-8
+Content-Disposition: inline
+
+_______________________________________________
+members mailing list -- members@lists.example.org
+Unsubscribe: https://lists.example.org/unsubscribe/members
+
+--mixed--

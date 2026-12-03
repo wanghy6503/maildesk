@@ -1,0 +1,10 @@
+remote=3 shown=False trackers=0 deceptive=0 quote=False/False colors=OriginalOnPaper truncated=False
+pending=[] attachments=[] problems=[MailDataUrlRemoved@1,InlineImageMissing@1]
+----
+<table bgcolor="#eeeeee"><tbody><tr><td>儲存格</td></tr></tbody></table>
+<div style="background: no-repeat rgba(250, 250, 250, 1)">div</div>
+<div>多個</div>
+<style>.hero { background: center / cover }
+.x { }</style>
+<div class="hero x">英雄區</div>
+

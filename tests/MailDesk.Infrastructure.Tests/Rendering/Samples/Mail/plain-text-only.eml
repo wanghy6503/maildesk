@@ -1,0 +1,21 @@
+From: Trent Example <trent@example.com>
+To: Victor Example <victor@example.org>
+Subject: Server maintenance window
+Date: Tue, 20 Jan 2026 06:00:00 +0000
+Message-ID: <plain-only@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+
+Hi Victor,
+
+The maintenance window is Saturday 02:00-04:00 UTC.
+Status page: https://status.example.com/incidents/77 (bookmark it).
+Runbook: www.example.net/runbooks/db-failover.
+Questions: ops@example.com, or the chat channel.
+
+    Indented block:   spacing    is   kept.
+<b>This is not bold</b> & neither is <i>this</i>.
+
+Not a URL: ftp://files.example.com/a.txt or javascript:alert(1)
+
+Trent

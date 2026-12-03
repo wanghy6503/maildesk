@@ -1,0 +1,8 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<a>大小寫</a>
+<a>前置空白</a>
+<a>前置控制字元</a>
+<a>實體冒號</a>
+

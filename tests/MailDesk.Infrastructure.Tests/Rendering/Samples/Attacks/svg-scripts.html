@@ -1,0 +1,8 @@
+<!-- SVG 的各種指令碼入口：use 參照 data:、動畫改寫 href、xlink 連結、handler 元素 -->
+<svg><use href="data:image/svg+xml;base64,{{CANARY_SVG_BASE64}}#x"></use></svg>
+<svg><a xlink:href="javascript:{{CANARY}}"><text x="0" y="20">連結</text></a></svg>
+<svg><animate onbegin="{{CANARY}}" attributeName="x" dur="1s"></animate></svg>
+<svg><handler xmlns:ev="http://www.w3.org/2001/xml-events" ev:event="load">{{CANARY}}</handler></svg>
+<svg><script href="data:,{{CANARY}}"></script></svg>
+<svg><image href="{{REMOTE}}/svg.png" onerror="{{CANARY}}"></image></svg>
+<p>SVG 之後</p>

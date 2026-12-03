@@ -1,0 +1,13 @@
+<!-- 樣式中的遠端資源：style 屬性、style 元素、@import、@font-face、image-set 與各種 url() 屬性 -->
+<style>
+  @import url("{{REMOTE}}/import.css");
+  @import "{{TRACKER}}/import2.css";
+  @font-face { font-family: Track; src: url("{{TRACKER}}/font.woff2"); }
+  body { background-image: url("{{REMOTE}}/style-bg.gif"); font-family: Track; }
+  p::after { content: url("{{TRACKER}}/after.gif"); }
+  ul { list-style-image: url("{{REMOTE}}/bullet.gif"); }
+  .set { background-image: image-set("{{TRACKER}}/set-1x.gif" 1x, "{{TRACKER}}/set-2x.gif" 2x); }
+</style>
+<div style="background:url('{{REMOTE}}/inline-bg.gif');cursor:url('{{TRACKER}}/cursor.cur'),auto;border-image:url('{{REMOTE}}/border.gif') 30;mask-image:url('{{TRACKER}}/mask.svg');width:100px;height:30px">樣式屬性</div>
+<p class="set">image-set</p>
+<ul><li>清單</li></ul>

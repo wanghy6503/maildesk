@@ -1,0 +1,8 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<a href="https://remote.example.com/a">新視窗</a>
+<a href="https://remote.example.com/b">頂層</a>
+<a href="https://remote.example.com/c">具名</a>
+<a href="https://remote.example.com/d">屬性</a>
+

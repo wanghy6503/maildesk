@@ -1,0 +1,5 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=True/True colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div style="overflow-wrap: break-word; -webkit-nbsp-mode: space">Sounds good, see you at seven.<div><br></div><div>Mallory<br id="lineBreakAtBeginningOfMessage"></div></div><div class="md-quote"><div style="overflow-wrap: break-word; -webkit-nbsp-mode: space"><div><div><br><blockquote type="cite"><div>On Jan 16, 2026, at 10:00 AM, Niaj Example &lt;<a href="mailto:niaj@example.org">niaj@example.org</a>&gt; wrote:</div><br class="Apple-interchange-newline"><div><div>Dinner at seven on Saturday?</div><div><br></div><div>Niaj</div></div></blockquote></div><br></div>
+</div></div>

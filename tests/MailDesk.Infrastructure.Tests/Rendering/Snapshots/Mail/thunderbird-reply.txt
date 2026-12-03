@@ -1,0 +1,17 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=True/True colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+
+    <p>I added two items to the list. Looks ready otherwise.</p>
+    <div class="moz-signature">-- <br>
+      Rupert</div>
+    <div class="md-quote"><div class="moz-cite-prefix">On 2026-01-18 09:12, Sybil Example wrote:<br>
+    </div>
+    <blockquote type="cite">
+      <p>Draft release notes are in the shared folder.</p>
+      <p>Sybil</p>
+    </blockquote>
+    <br>
+  
+
+</div>

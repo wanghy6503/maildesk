@@ -1,0 +1,5 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div dir="ltr"><div style="color: rgba(34, 34, 34, 1)">Notes from today:</div><ul><li><font color="#000000">Ship the beta on Monday</font></li><li><span style="color: rgba(0, 0, 0, 1)">Write the migration guide</span></li><li>Book the room for the retro</li></ul><div>Bea</div></div>
+

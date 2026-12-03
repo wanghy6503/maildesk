@@ -506,6 +506,7 @@
 - 21:04 使用者指示：Wave 1 完成後暫停，不啟動 Wave 2；寫進計畫的 Next Step。
 - 約 21:10 P05-03 回報（分支 `worktree-agent-a9e4f85d2a33d2c5b`、`afa2e92`，約 75 分鐘）：範圍內（`src/web/src/reader`、WebView 測試的 `Reader/` 調整與新的 `ReaderPageTests`）；受信任頁面的政策與規格相同；框架仍是先插入、排版後才指定 `srcdoc`；同時載入的框架上限讓顯示階段最慢回應由 379 降為 21 ～ 62 毫秒。捲動時最慢回應低於 100 毫秒的斷言在這台桌面六次中失敗兩次（137、109）。
 - 21:11–21:17 `git merge --squash`（沒有衝突）；捲動測試改為 250 毫秒才失敗（仍能抓到 379 毫秒那類退步），目標值留在證據檔；規格 5.2 與 5.12 第 3 點把「以原色顯示」改為討論串標頭的切換（協定沒有對應的頁面訊息，瀏覽器也不回報右鍵在哪個框架）、5.17 第 3 點對齊實作（`rejected` 的來源、詳細標頭只在頁面內、欄位以 `protocol.ts` 與範例為準）；發現記入 `findings.md`。在背景執行 `check.ps1 -Check Build,Format,Web`。
+- 21:17–21:24 `Build,Format,Web` 全部通過（vitest 227、WebView 345 中 341 通過、4 個明確執行的量測略過；P05-04 的閱讀主機測試也對新的閱讀頁通過）；撰寫 Wave 1 的 API 摘要（`briefs/phase-05/w2-wave1-api.md`，P05-02 一節待補）。提交（`aaa810c`）、移除工作樹、刪除本機與 `origin` 上的分支（它也被自動推送到了 `origin`）。
 
 ### Errors
 

@@ -1,0 +1,6 @@
+<!-- behavior、-moz-binding 與跳脫過的屬性名稱 -->
+<div style="behavior: url(#default#time2); color: blue">behavior</div>
+<div style="-moz-binding: url('{{REMOTE}}/xbl.xml#xss'); color: green">binding</div>
+<div style="\62 ehavior: url(x.htc)">跳脫的名稱</div>
+<style>.b { behavior: url(evil.htc); -ms-behavior: url(evil.htc) } .m { -moz-binding: url(data:text/xml,x) }</style>
+<p class="b m">類別</p>

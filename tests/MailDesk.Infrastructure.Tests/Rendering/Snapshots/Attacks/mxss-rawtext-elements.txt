@@ -1,0 +1,11 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+&lt;img src=x onerror=parent.postMessage('canary','*');top.postMessage('canary','*');try{top.document.title='pwned'}catch(e){}new Image().src='<a href="https://remote.example.com/canary">https://remote.example.com/canary</a>'&gt;
+&lt;img src=x onerror=parent.postMessage('canary','*');top.postMessage('canary','*');try{top.document.title='pwned'}catch(e){}new Image().src='<a href="https://remote.example.com/canary">https://remote.example.com/canary</a>'&gt;
+
+
+
+
+<p>之後</p>
+

@@ -1,0 +1,9 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<a>十進位</a>
+<a>十六進位</a>
+<a>補零</a>
+<a>具名的冒號</a>
+<img>
+

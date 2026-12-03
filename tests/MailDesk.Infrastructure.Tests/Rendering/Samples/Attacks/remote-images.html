@@ -1,0 +1,12 @@
+<!-- 遠端圖片的各種寫法：src、srcset、picture、background 屬性、圖片按鈕、影片封面與延遲載入 -->
+<img src="{{REMOTE}}/img.gif" width="1" height="1">
+<img src="{{TRACKER}}/pixel.gif" srcset="{{TRACKER}}/srcset-1x.gif 1x, {{TRACKER}}/srcset-2x.gif 2x">
+<picture>
+  <source srcset="{{REMOTE}}/picture.webp" type="image/webp">
+  <img src="{{REMOTE}}/picture.gif">
+</picture>
+<table background="{{TRACKER}}/table-bg.gif"><tr><td background="{{TRACKER}}/td-bg.gif">儲存格</td></tr></table>
+<body background="{{REMOTE}}/body-bg.gif">
+<input type="image" src="{{REMOTE}}/input.gif">
+<video poster="{{TRACKER}}/poster.gif"></video>
+<img loading="lazy" src="{{REMOTE}}/lazy.gif">

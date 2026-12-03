@@ -1,0 +1,18 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=True/True colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<style style="display: none">P { margin-top: 0; margin-bottom: 0 }</style><div dir="ltr">
+<div style="font-family: Aptos, Calibri, Helvetica, sans-serif; font-size: 12pt; color: rgba(0, 0, 0, 1)">Thursday works. Let's meet at noon.</div>
+<div id="appendonsend"></div>
+</div><div class="md-quote"><div dir="ltr"><hr style="display: inline-block; width: 98%">
+<div id="divRplyFwdMsg" dir="ltr"><font face="Calibri, sans-serif" color="#000000" style="font-size: 11pt"><b>From:</b> Dan Example &lt;<a href="mailto:dan@example.com">dan@example.com</a>&gt;<br><b>Sent:</b> Wednesday, January 7, 2026 4:12 PM<br><b>To:</b> Carol Example &lt;<a href="mailto:carol@example.net">carol@example.net</a>&gt;<br><b>Subject:</b> Lunch on Thursday</font>
+<div>&nbsp;</div>
+</div>
+<div class="BodyFragment"><font size="2"><span style="font-size: 11pt">
+<div class="PlainText">Are you free for lunch on Thursday?<br>
+<br>
+Dan</div>
+</span></font></div>
+
+
+</div></div>

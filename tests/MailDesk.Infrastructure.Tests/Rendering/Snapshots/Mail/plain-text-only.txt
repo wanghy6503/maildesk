@@ -1,0 +1,17 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div class="md-plain" style="white-space: pre-wrap; overflow-wrap: anywhere">Hi Victor,
+
+The maintenance window is Saturday 02:00-04:00 UTC.
+Status page: <a href="https://status.example.com/incidents/77">https://status.example.com/incidents/77</a> (bookmark it).
+Runbook: <a href="https://www.example.net/runbooks/db-failover">www.example.net/runbooks/db-failover</a>.
+Questions: <a href="mailto:ops@example.com">ops@example.com</a>, or the chat channel.
+
+    Indented block:   spacing    is   kept.
+&lt;b&gt;This is not bold&lt;/b&gt; &amp; neither is &lt;i&gt;this&lt;/i&gt;.
+
+Not a URL: ftp://files.example.com/a.txt or javascript:alert(1)
+
+Trent
+</div>

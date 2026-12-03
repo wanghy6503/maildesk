@@ -1,0 +1,14 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<a>相對</a>
+<a>根目錄相對</a>
+<a>協定相對</a>
+<a>只有查詢</a>
+<a href="#section-2">片段</a>
+<a name="section-2">錨點</a>
+<a href="https://ok.example.com/path?x=1#y">允許</a>
+<a href="mailto:someone@example.com?subject=hi">mailto</a>
+<a href="HTTPS://UPPER.EXAMPLE.COM/">大寫協定</a>
+<a>沒有主機</a>
+

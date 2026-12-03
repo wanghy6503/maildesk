@@ -1,0 +1,5 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div dir="ltr">Answers inline.</div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Tue, Jan 13, 2026 at 6:00 PM Judy Example &lt;<a href="mailto:judy@example.org">judy@example.org</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin: 0 0 0 0.8ex; border-left: 1px solid rgba(204, 204, 204, 1); padding-left: 1ex">1. Is the deadline still Friday?</blockquote><div>Yes, Friday.</div><blockquote class="gmail_quote" style="margin: 0 0 0 0.8ex; border-left: 1px solid rgba(204, 204, 204, 1); padding-left: 1ex">2. Who reviews the second chapter?</blockquote><div>I will review it.</div></div>
+

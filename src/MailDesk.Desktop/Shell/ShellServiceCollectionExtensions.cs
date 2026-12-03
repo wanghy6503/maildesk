@@ -11,6 +11,7 @@ using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
+using MailDesk.Infrastructure.Rendering;
 using MailDesk.Infrastructure.SampleData;
 using MailDesk.Infrastructure.Secrets;
 using MailDesk.Infrastructure.Storage;
@@ -104,6 +105,7 @@ internal static class ShellServiceCollectionExtensions
         // 閱讀區：瀏覽器政策、閱讀頁的訊息通道、連結確認與遠端圖片的代取
         services.AddRemoteImages();
         services.AddReaderHost();
+        services.AddMessageRendering();
         services.AddSingleton<ShellContext>();
         return services;
     }

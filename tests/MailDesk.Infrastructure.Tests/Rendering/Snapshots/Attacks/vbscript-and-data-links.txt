@@ -1,0 +1,14 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<a>vbscript</a>
+<a>VBScript</a>
+<a>data html</a>
+<a>data svg</a>
+<a>file</a>
+<a>ftp</a>
+<a>tel</a>
+<a>sms</a>
+<a>應用程式協定</a>
+<a>系統協定</a>
+

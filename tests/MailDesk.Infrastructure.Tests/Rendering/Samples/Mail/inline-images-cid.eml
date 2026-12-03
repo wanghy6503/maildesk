@@ -1,0 +1,78 @@
+From: Walter Example <walter@example.com>
+To: Yolanda Example <yolanda@example.org>
+Subject: Floor plan
+Date: Wed, 21 Jan 2026 10:00:00 +0000
+Message-ID: <inline-cid@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mixed"
+
+--mixed
+Content-Type: multipart/related; boundary="related"; type="text/html"
+
+--related
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<p>Here is the floor plan:</p>
+<p><img src="cid:plan@example.com" width="1" height="1" alt="Floor plan" style="width:300px;height:200px"></p>
+<p>And the logo (angle brackets and percent-encoding in the reference):</p>
+<p><img src="CID:%3Clogo%40example.com%3E" alt="Logo"></p>
+<p>A bitmap that cannot be shown inline:</p>
+<p><img src="cid:diagram@example.com" width="120" height="80" alt="Diagram"></p>
+<p>A picture that is still downloading:</p>
+<p><img src="cid:photo@example.com" width="640" height="480" alt="Photo"></p>
+<table background="cid:plan@example.com"><tr><td>Table with an inline background</td></tr></table>
+<p>A reference to a part that does not exist: <img src="cid:missing@example.com" alt="Missing"></p>
+</body></html>
+
+--related
+Content-Type: image/png; name="plan.png"
+Content-ID: <plan@example.com>
+Content-Disposition: inline; filename="plan.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==
+
+--related
+Content-Type: image/jpeg; name="logo.jpg"
+Content-ID: <logo@example.com>
+Content-Disposition: inline; filename="logo.jpg"
+Content-Transfer-Encoding: base64
+
+R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==
+
+--related
+Content-Type: image/bmp; name="diagram.bmp"
+Content-ID: <diagram@example.com>
+Content-Disposition: inline; filename="diagram.bmp"
+Content-Transfer-Encoding: base64
+
+Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAATCwAAEwsAAAAAAAAAAAAAAAD/AA==
+
+--related
+Content-Type: image/jpeg; name="photo.jpg"
+Content-ID: <photo@example.com>
+Content-Disposition: inline; filename="photo.jpg"
+X-Test-Not-Downloaded: yes
+Content-Transfer-Encoding: base64
+
+/9j/4AAQSkZJRgAB
+
+--related
+Content-Type: image/png; name="unused.png"
+Content-ID: <unused@example.com>
+Content-Disposition: inline; filename="unused.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==
+
+--related--
+
+--mixed
+Content-Type: image/jpeg; name="scan.jpg"
+Content-Disposition: inline; filename="scan.jpg"
+Content-Transfer-Encoding: base64
+
+/9j/4AAQSkZJRgAB
+
+--mixed--

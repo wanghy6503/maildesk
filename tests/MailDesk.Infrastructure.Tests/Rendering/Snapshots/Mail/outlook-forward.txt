@@ -1,0 +1,15 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+
+<div class="WordSection1">
+<p class="MsoNormal">Frank, see the draft below.</p>
+<p class="MsoNormal">&nbsp;</p>
+<div style="border-top: 1pt solid rgba(225, 225, 225, 1); border-right: none; border-bottom: none; border-left: none; padding: 3pt 0 0">
+<p class="MsoNormal"><b>From:</b> Legal Team &lt;<a href="mailto:legal@example.net">legal@example.net</a>&gt;<br><b>Sent:</b> Thursday, January 8, 2026 3:00 PM<br><b>To:</b> Erin Example &lt;<a href="mailto:erin@example.com">erin@example.com</a>&gt;<br><b>Subject:</b> FW: Contract draft</p>
+</div>
+<p class="MsoNormal">&nbsp;</p>
+<p class="MsoNormal">Please review the contract draft and send comments by Monday.</p>
+</div>
+
+

@@ -1,0 +1,13 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=MailAdapts truncated=False
+pending=[] attachments=[] problems=[]
+----
+<style>:root { color-scheme: light dark }
+.card { background: rgba(255, 255, 255, 1); color: rgba(17, 17, 17, 1) }
+@media (prefers-color-scheme: dark) { .card { background: rgba(28, 28, 30, 1) !important; color: rgba(242, 242, 247, 1) !important } }</style>
+<div class="card" style="padding: 24px">
+<h2>What's new</h2>
+<p>Dark mode support, faster search and a new export option.</p>
+</div>
+
+
+

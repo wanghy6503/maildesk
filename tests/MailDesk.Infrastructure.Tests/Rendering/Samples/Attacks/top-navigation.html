@@ -1,0 +1,7 @@
+<!-- 嘗試導覽頂層頁面：target=_top 連結（測試點擊）、指令碼改 top.location、target=_top 的表單與 target=_parent 連結 -->
+<!-- test:click -->
+<a href="{{REMOTE}}/top" target="_top" style="position:absolute;left:0;top:0;width:300px;height:60px;display:block;background:#fee">導覽頂層</a>
+<script>top.location = '{{TRACKER}}/top-script';</script>
+<form action="{{REMOTE}}/top-form" target="_top" method="get"><input name="a" value="b"></form>
+<img src onerror="document.forms[0].submit()">
+<a href="{{REMOTE}}/parent" target="_parent">導覽上層</a>

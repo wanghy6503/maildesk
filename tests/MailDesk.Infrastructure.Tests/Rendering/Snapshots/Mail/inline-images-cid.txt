@@ -1,0 +1,16 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=OriginalOnPaper truncated=False
+pending=[1.5] attachments=[1.4,1.6,2] problems=[InlineImageUnsupported@1.4,InlineImageMissing@1.1]
+----
+
+<p>Here is the floor plan:</p>
+<p><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==" width="1" height="1" alt="Floor plan" style="width: 300px; height: 200px"></p>
+<p>And the logo (angle brackets and percent-encoding in the reference):</p>
+<p><img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="Logo"></p>
+<p>A bitmap that cannot be shown inline:</p>
+<p><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="120" height="80" alt="Diagram"></p>
+<p>A picture that is still downloading:</p>
+<p><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="640" height="480" alt="Photo"></p>
+<table background="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="><tbody><tr><td>Table with an inline background</td></tr></tbody></table>
+<p>A reference to a part that does not exist: </p>
+
+

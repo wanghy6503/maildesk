@@ -1116,13 +1116,14 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 
 以維護中的 HTML 解析器與消毒器套用 allowlist；不在清單中的一律移除。
 
-1. **保留的元素**：`a`、`abbr`、`address`、`b`、`bdi`、`bdo`、`big`、`blockquote`、`br`、`caption`、`center`、`cite`、`code`、`col`、`colgroup`、`dd`、`del`、`details`、`dfn`、`div`、`dl`、`dt`、`em`、`figcaption`、`figure`、`font`、`h1` ～ `h6`、`hr`、`i`、`img`、`ins`、`kbd`、`li`、`mark`、`ol`、`p`、`pre`、`q`、`s`、`samp`、`small`、`span`、`strike`、`strong`、`style`（內容經 CSS 消毒）、`sub`、`summary`、`sup`、`table`、`tbody`、`td`、`tfoot`、`th`、`thead`、`time`、`tr`、`tt`、`u`、`ul`、`var`、`wbr`。`html`、`head`、`body` 的內容保留、元素本身不保留。
+1. **保留的元素**：`a`、`abbr`、`address`、`b`、`bdi`、`bdo`、`big`、`blockquote`、`br`、`caption`、`center`、`cite`、`code`、`col`、`colgroup`、`dd`、`del`、`details`、`dfn`、`div`、`dl`、`dt`、`em`、`figcaption`、`figure`、`font`、`h1` ～ `h6`、`hr`、`i`、`img`、`ins`、`kbd`、`li`、`mark`、`ol`、`p`、`pre`、`q`、`s`、`samp`、`small`、`span`、`strike`、`strong`、`style`（內容經 CSS 消毒）、`sub`、`summary`、`sup`、`table`、`tbody`、`td`、`tfoot`、`th`、`thead`、`time`、`tr`、`tt`、`u`、`ul`、`var`、`wbr`。`html`、`head`、`body` 的內容保留、元素本身不保留；`body` 的背景、文字色、樣式、方向與語言改由一個包住全部內容的 `div` 以樣式表達。
 2. **移除元素與它的內容**：`script`、`template`、`iframe`、`frame`、`frameset`、`object`、`embed`、`applet`、`portal`、`link`、`meta`、`base`、`title`、`svg`、`math`、`audio`、`video`、`source`、`track`、`canvas`、`picture`、`select`、`textarea`、`datalist`、`dialog`、`output`、`progress`、`meter`、`keygen`、`map`、`area`、`noembed`。
 3. **只保留內容、移除元素本身**：`form`、`fieldset`、`legend`、`label`、`button`（其中的文字保留為一般文字）、`noscript`、`menu`、其他不認得的元素。`input` 移除；`type` 為 `submit`、`button`、`reset` 時以它的 `value` 文字取代。郵件內因此沒有任何可以送出資料的元素（S1）。
-4. **保留的屬性**：`align`、`alt`、`bgcolor`、`border`、`cellpadding`、`cellspacing`、`class`、`color`、`colspan`、`dir`、`face`、`height`、`hspace`、`id`、`lang`、`name`（只在 `a`）、`nowrap`、`reversed`、`rowspan`、`scope`、`size`、`span`、`start`、`style`（經 CSS 消毒）、`summary`、`title`、`type`（只在 `ol`、`ul`、`li`）、`valign`、`vspace`、`width`、`headers`、`abbr`、`datetime`、`open`（只在 `details`），以及經過 5.8 改寫的 `href`（只在 `a`）、`src`（只在 `img`）與 `background`（只在 `body`、`table`、`td`、`th`）。其餘一律移除，特別是所有 `on*` 事件屬性、`target`、`ping`、`download`、`action`、`formaction`、`srcset`、`poster`、`lowsrc`、`longdesc`、`usemap`、`cite`、`xmlns`、`data-*`、`aria-*`、`role`、`tabindex`、`accesskey`、`contenteditable`、`autofocus`、`popover`。
+4. **保留的屬性**：`align`、`alt`、`bgcolor`、`border`、`cellpadding`、`cellspacing`、`class`、`color`、`colspan`、`dir`、`face`、`height`、`hspace`、`id`、`lang`、`name`（只在 `a`）、`nowrap`、`reversed`、`rowspan`、`scope`、`size`、`span`、`start`、`style`（經 CSS 消毒）、`summary`、`title`、`type`（只在 `ol`、`ul`、`li`；`blockquote` 只保留值為 `cite` 的，供引文偵測）、`valign`、`vspace`、`width`、`headers`、`abbr`、`datetime`、`open`（只在 `details`），以及經過 5.8 改寫的 `href`（只在 `a`）、`src`（只在 `img`）與 `background`（只在 `body`、`table`、`td`、`th`）。其餘一律移除，特別是所有 `on*` 事件屬性、`target`、`ping`、`download`、`action`、`formaction`、`srcset`、`poster`、`lowsrc`、`longdesc`、`usemap`、`cite`、`xmlns`、`data-*`、`aria-*`、`role`、`tabindex`、`accesskey`、`contenteditable`、`autofocus`、`popover`。
 5. **連結的網址**：`href` 只允許 `http`、`https`、`mailto` 與只有片段的 `#名稱`；其他（`javascript:`、`data:`、`vbscript:`、`file:`、`ftp:`、`tel:`、`sms:`、相對網址、任何自訂協定）的連結元素保留文字、移除 `href`。
 6. **CSS**（`style` 屬性與 `style` 元素）以 CSS 解析器處理：
-   - 移除 `@import`、`@font-face`、`@namespace`、`@charset`、`@page`；保留 `@media`（包含 `prefers-color-scheme`）與其中通過消毒的規則。
+   - 只保留一般的樣式規則與 `@media`（包含 `prefers-color-scheme`）中通過消毒的規則；`@import`、`@font-face`、`@namespace`、`@charset`、`@page`、`@supports`、`@keyframes` 與其他規則一律移除。
+   - 屬性名稱不設白名單，但移除自訂屬性（`--*`）、`behavior`、`-moz-binding`，以及值中含有 `var(`、`attr(`、`env(`、`image(`、`src(`、`image-set(` 或 `expression` 的宣告。
    - 移除 `behavior`、`-moz-binding`、任何含 `expression(` 的值、`position: fixed`（改為 `absolute`）。
    - 任何 `url(...)` 只在 `background`、`background-image` 中保留，並依 5.8 改寫；其他屬性（`list-style-image`、`cursor`、`content`、`border-image`、`mask`、`filter` 等）中的 `url(...)` 讓整個宣告移除。`image-set(...)` 與 `-webkit-image-set(...)` 讓整個宣告移除。
 7. 消毒在解析後的文件樹上進行；序列化之後不再以字串比對修改內容。
@@ -1159,10 +1160,10 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
    - 元素：`.gmail_quote`、`blockquote[type=cite]`、`.yahoo_quoted`、`#divRplyFwdMsg` 之後的內容、`.moz-cite-prefix` 之後的 `blockquote`；
    - 分隔行：一行文字為「-----Original Message-----」「-----原始郵件-----」「-----原始邮件-----」「-----Ursprüngliche Nachricht-----」，或含「Forwarded message」「轉寄的郵件」的分隔行；
    - 標頭區塊：一個區塊的文字以「From:」「寄件者:」「寄件人:」「发件人:」「Von:」「De:」「差出人:」開頭（全形與半形冒號皆可），而且之後 6 行內出現寄件日期、收件者、主旨三類標籤中的至少兩類（各語言的對應詞列在程式內建的表中）；
-   - 歸屬行：緊接在上述引文之前、符合「On … wrote:」「於 … 寫道：」「在 … 写道：」「Am … schrieb …:」「Le … a écrit :」的一行，與引文一起摺疊。
+   - 歸屬行：緊接在上述引文之前、符合「On … wrote:」「於 … 寫道：」「在 … 写道：」「于 … 写道：」「Am … schrieb …:」「Le … a écrit :」的一行，與引文一起摺疊。
 2. **只摺疊末端的引文**：引文之後還有非空白的非引文內容（行內回覆）時，這段引文不摺疊。
 3. 整封都是引文（引文之前沒有非空白的內容）時不摺疊。
-4. 轉寄的內容（分隔行為轉寄的那一種，或引文區塊以轉寄的標頭開始）不摺疊。
+4. 轉寄的內容（分隔行為轉寄的那一種，引文區塊以轉寄的標頭開始，或標頭區塊的主旨以 `Fwd`、`FW`、`轉寄`、`转发` 等前綴開始）不摺疊。
 5. **純文字**：末端連續以「>」開頭的行（加上它前面的歸屬行）是引文。
 6. 摺疊的引文在卡片內文的末端以「⋯」按鈕切換；切換由受信任頁面重建該封郵件的框架文件完成，不經過主機。
 
@@ -1202,6 +1203,7 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 1. HTML 內文超過 1,000,000 個字元時只處理前段，截斷在元素的邊界；卡片顯示「這封郵件很大，只顯示部分內容」與「顯示完整內容」，後者在獨立閱讀視窗中以不截斷的方式顯示（政策相同，第 2、3 點仍適用）。純文字以同樣的字元數截斷。
 2. 解析後巢狀深度超過 256 層的子樹，以它的文字內容取代並記錄資料問題。
 3. 元素超過 50,000 個時，之後的元素以第 1 點的方式截斷。
+4. 單一部分的解析最多 3 秒；超過時該部分以「無法顯示這段內容」取代（資料問題 `PartFailed`，結果可以快取）。實測在字元數上限之內就有讓解析器耗盡資源的結構：極深的區塊巢狀（解析器的深度設定不限制開啟中元素的堆疊，20 萬個 `div` 要好幾分鐘），以及屬性各不相同而沒有結束的格式元素（每段文字都要重建它們，44 KB 就產生 200 萬個元素）。
 
 ### 5.14 附件
 

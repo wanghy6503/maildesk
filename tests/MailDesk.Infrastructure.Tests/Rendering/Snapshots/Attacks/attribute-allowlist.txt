@@ -1,0 +1,12 @@
+remote=3 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[MailDataUrlRemoved@1]
+----
+<div>屬性</div>
+<blockquote type="cite">引文</blockquote>
+<blockquote>不是引文標記</blockquote>
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+<q>短引</q>
+<ol type="a" start="3" reversed=""><li type="i">項目</li></ol>
+<p>段落上的屬性</p>
+<table><tbody><tr><th>標題</th><td>儲存格</td></tr></tbody></table>
+

@@ -1,0 +1,7 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div>偽裝的引文</div>
+<div class="intro">偽裝的純文字</div>
+<p class="MD-QUOTE keep">大小寫不同的類別保留</p>
+

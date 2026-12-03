@@ -1,0 +1,5 @@
+<!-- image-set 與 -webkit-image-set 讓整個宣告移除 -->
+<div style="background-image: image-set('{{TRACKER}}/a.png' 1x, '{{TRACKER}}/b.png' 2x); color: red">image-set</div>
+<div style="background-image: -webkit-image-set(url({{TRACKER}}/c.png) 1x)">webkit</div>
+<style>.i { background: image-set("{{REMOTE}}/d.png" 1x) no-repeat; color: blue }</style>
+<p class="i">類別</p>

@@ -1,0 +1,8 @@
+remote=1 shown=False trackers=0 deceptive=0 quote=False/False colors=OriginalOnPaper truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div dir="rtl" lang="he" style="background-color: rgba(0, 0, 0, 1); background-image: none; color: rgba(255, 255, 255, 1); position: absolute; margin: 0">
+<p>內文</p>
+
+
+</div>

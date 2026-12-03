@@ -1,0 +1,11 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div class="md-plain" style="white-space: pre-wrap; overflow-wrap: anywhere">Agreed, let's add the budget item.
+
+On Sun, Jan 25, 2026 at 8:00 PM Dee &lt;<a href="mailto:dee@example.com">dee@example.com</a>&gt; wrote:
+&gt; Should we add the budget to the agenda?
+</div><div class="md-plain" style="white-space: pre-wrap; overflow-wrap: anywhere">_______________________________________________
+members mailing list -- <a href="mailto:members@lists.example.org">members@lists.example.org</a>
+Unsubscribe: <a href="https://lists.example.org/unsubscribe/members">https://lists.example.org/unsubscribe/members</a>
+</div>

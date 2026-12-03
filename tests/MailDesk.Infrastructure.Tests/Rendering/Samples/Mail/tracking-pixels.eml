@@ -1,0 +1,20 @@
+From: Shop Example <deals@shop.example.com>
+To: customer@example.org
+Subject: Your weekly deals
+Date: Thu, 22 Jan 2026 07:00:00 +0000
+Message-ID: <tracking@shop.example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><head><style>.deal { border: 1px solid #ddd; padding: 8px; }</style></head>
+<body>
+<img src="https://open.shop.example.com/o.gif?id=1" width="1" height="1" border="0" alt="">
+<div class="deal"><img src="https://img.shop.example.com/deal-1.jpg" width="200" height="150" alt="Deal 1"><br>Deal 1: <a href="https://shop.example.com/d/1">see it</a></div>
+<div class="deal"><img src="https://img.shop.example.com/deal-2.jpg" width="200" height="150" alt="Deal 2"><br>Deal 2: <a href="https://shop.example.com/d/2">see it</a></div>
+<img src="https://shop.example.com/pixel.png" style="width:1px!important;height:1px!important;border:0" alt="">
+<img src="https://shop.example.com/spacer.gif" style="visibility:hidden" width="50" height="50">
+<img src="https://u123.ct.sendgrid.net/wf/open?upn=abc" alt="" width="10" height="10">
+<img src="https://shop.example.com/beacon.gif" width="2" height="2">
+<img src="https://shop.example.com/not-a-pixel.gif" width="3" height="1">
+<p>Unsubscribe: <a href="https://shop.example.com/u">here</a></p>
+</body></html>

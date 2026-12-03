@@ -1,0 +1,9 @@
+From: Bea Example <bea@example.com>
+To: Carl Example <carl@example.org>
+Subject: Meeting notes
+Date: Sun, 25 Jan 2026 13:00:00 +0000
+Message-ID: <simple-html@example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<div dir="ltr"><div style="color:rgb(34,34,34)">Notes from today:</div><ul><li><font color="#000000">Ship the beta on Monday</font></li><li><span style="color:black">Write the migration guide</span></li><li>Book the room for the retro</li></ul><div>Bea</div></div>

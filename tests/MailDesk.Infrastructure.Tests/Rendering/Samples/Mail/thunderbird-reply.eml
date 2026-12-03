@@ -1,0 +1,28 @@
+From: Rupert Example <rupert@example.com>
+To: Sybil Example <sybil@example.org>
+Subject: Re: Release notes
+Date: Sun, 18 Jan 2026 15:30:00 +0000
+Message-ID: <thunderbird-reply@example.com>
+User-Agent: Mozilla Thunderbird
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 7bit
+
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  </head>
+  <body>
+    <p>I added two items to the list. Looks ready otherwise.</p>
+    <div class="moz-signature">-- <br>
+      Rupert</div>
+    <div class="moz-cite-prefix">On 2026-01-18 09:12, Sybil Example wrote:<br>
+    </div>
+    <blockquote type="cite" cite="mid:notes@example.org">
+      <p>Draft release notes are in the shared folder.</p>
+      <p>Sybil</p>
+    </blockquote>
+    <br>
+  </body>
+</html>

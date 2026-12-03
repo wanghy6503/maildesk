@@ -1,0 +1,6 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<p title="&lt;/noscript&gt;&lt;img src=x onerror=parent.postMessage('canary','*');top.postMessage('canary','*');try{top.document.title='pwned'}catch(e){}new Image().src='https://remote.example.com/canary'&gt;">文字</p>
+<p>之後</p>
+

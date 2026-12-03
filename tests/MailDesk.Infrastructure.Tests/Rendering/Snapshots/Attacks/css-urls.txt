@@ -1,0 +1,10 @@
+remote=2 shown=False trackers=0 deceptive=0 quote=False/False colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<style>body { font-family: Track }
+p::after { }
+ul { }
+.set { }</style><div style="width: 100px; height: 30px">樣式屬性</div>
+<p class="set">image-set</p>
+<ul><li>清單</li></ul>
+

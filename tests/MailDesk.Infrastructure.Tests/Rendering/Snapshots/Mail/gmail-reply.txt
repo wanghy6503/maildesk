@@ -1,0 +1,6 @@
+remote=0 shown=False trackers=0 deceptive=0 quote=True/True colors=Theme truncated=False
+pending=[] attachments=[] problems=[]
+----
+<div dir="ltr">Thanks! The photos look great.<div><br></div><div>Grace</div></div><br><div class="md-quote"><div class="gmail_quote gmail_quote_container"><div dir="ltr" class="gmail_attr">On Tue, Jan 13, 2026 at 9:00 AM Heidi Example &lt;<a href="mailto:heidi@example.org">heidi@example.org</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin: 0 0 0 0.8ex; border-left: 1px solid rgba(204, 204, 204, 1); padding-left: 1ex"><div dir="ltr">Here are the photos from the trip: <a href="https://photos.example.org/album/42">https://photos.example.org/album/42</a></div>
+</blockquote></div>
+</div>

