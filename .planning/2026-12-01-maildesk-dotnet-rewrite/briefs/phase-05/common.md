@@ -22,6 +22,17 @@
 
 閱讀窗格的整合（P05-07）、資料夾窗格與清單的接線（P05-06）在 Wave 2，由其他 Subagent 以你們的公開 API 實作。所以你的公開 API 要讓「不讀你的實作就能正確使用」：型別與方法的文件註解寫清楚前置條件、回傳的意義與失敗的方式。
 
+## Wave 2 的分工
+
+Wave 1 已全部整合，API 摘要在 `briefs/phase-05/w2-wave1-api.md`（Wave 2 的任務必讀）。
+
+| 項目 | 範圍 | 與你的關係 |
+|------|------|------------|
+| P05-06 側欄與清單接線 | `Presentation/Mailbox`、`Presentation/Status`（新）、`Desktop/Views/FolderPaneView`、`ListPaneView`、狀態列；Gmail「重要郵件」的辨識 | 不碰閱讀窗格 |
+| P05-07 閱讀窗格 | `Core/Reading` 的規則、`Infrastructure/Storage/Reading` 與 `SampleData` 的讀取端、`Presentation/Reading`、`Desktop/Views/ReadingPaneView`、`Desktop/Reading` 的新檔案 | 不碰資料夾窗格與清單 |
+
+兩者都可能需要修改 `ShellServiceCollectionExtensions`、命令登錄表或資源檔中屬於外殼的部分：只加入必要的幾行，並在回報中逐一列出，由 Main 整合時解決衝突。
+
 ## 不可違反
 
 - **共用檔案由 Main 維護，你不修改**：`MailDesk.slnx`、`Directory.Packages.props`、`Directory.Build.props`、`.editorconfig`、`global.json`、所有 `*.csproj` 與 `packages.lock.json`、`src/web/package.json` 與 `package-lock.json`、`docs/` 下的任何文件、`.planning/` 下的任何檔案、相依注入的註冊（`src/MailDesk.Desktop/Shell/ShellServiceCollectionExtensions.cs` 與各專案的 `*ServiceCollectionExtensions.cs` 中不屬於你範圍的部分）、上面列出的契約檔、`Migrations/` 下的移轉指令稿。需要變更時在回報中提出（說明原因與建議的內容）；若不改就完全無法進行，做最小的修改並在回報中醒目標示。你自己範圍內的新服務，請在你的範圍內提供 `Add…()` 註冊方法，由 Main 接到桌面程式。

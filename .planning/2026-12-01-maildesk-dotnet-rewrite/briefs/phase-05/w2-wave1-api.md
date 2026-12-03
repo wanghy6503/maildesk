@@ -8,9 +8,14 @@ Wave 1 的四個項目已整合到 `feat/maildesk-rewrite`。本文件只摘要 
 - `Core/Reading/ReadingSources.cs`：`IMessageBodySource.ReadBodiesAsync(message) → BodyReadResult(State, Bodies, InlineParts)`（`Available`、`NotDownloaded`、`Missing`、`NotFound`）、`IThreadContentWatcher.Watch(thread, changed)`。**尚未實作**，由 P05-07 在 Infrastructure 的讀取端實作並註冊。
 - `Infrastructure/Reading/MessagePartContent.cs`：`IMessagePartContent.OpenAsync(message, section) → OpenedPart?`。
 
-## P05-02 內容管線
+## P05-02 內容管線（`src/MailDesk.Infrastructure/Rendering`）
 
-（整合後補上。）
+- 已註冊在外殼：`AddMessageRendering()`（單一實例的 `MessageRenderer`；以 `TryAddSingleton` 註冊 `IMessagePartContent`）。它需要郵件儲存（`IStorageReader`、`ContentStore`）與 `IRemoteImageFetcher`；**範例資料模式沒有郵件儲存**，P05-07 要在範例資料模式註冊一個不提供任何部分的 `IMessagePartContent`（或範例資料自己的實作），否則解析 `IMessageRenderer` 會失敗。
+- `IMessageRenderer.RenderAsync(MessageRenderRequest, ct) → RenderedMessage`：解析在執行緒集區上做，可以從介面執行緒呼叫；只有取消會擲出例外。已放行而且不在垃圾郵件中時會等遠端圖片取得完成（或逾時）才傳回。`MessageRenderer.PipelineVersion`（1）、`MessageRenderer.FrameContentSecurityPolicy`。
+- `RenderedMessage` 對應到閱讀頁卡片的 `body`：`FrameContent` → `frameContent`、`FrameCsp` → `frameCsp`、`HasQuote` → `hasQuote`、`QuoteFoldedByDefault` → `quoteCollapsed`、`Colors`（`Theme`／`OriginalOnPaper`／`MailAdapts`）→ `colorMode`（`theme`／`originalOnPaper`／`mailAdapts`）。`RemoteResourceCount`、`RemoteContentShown`、`TrackersRemoved` 決定 `remoteContent` 通知；`DeceptiveLinkCount` 是 5.11 第 4 點的一項；`Truncated` 決定 `truncated` 通知；`Problems` 決定 `dataProblem` 通知；`PendingInlineSections` 要求下載後重新產生；`InlineSectionsForAttachments` 加入附件列。
+- 框架內容的約定：只有 body 的內容；可摺疊的末端引文包在 `div.md-quote`；純文字包在 `div.md-plain`（自帶 `white-space: pre-wrap`）；郵件自己寫的這兩個類別被移除；佔位圖片是保留寬高的 1×1 透明 GIF；失敗的部分是一個內容為在地化文字的 `div`。
+- `ImageFormats.MaxImageBytes`（5 MB）、`MaxMessageImageBytes`（25 MB）；格式判斷一律用 `Reading/ImageSignature.Detect`。
+- 已知：深色主題的色彩判斷把連結色也當成指定的文字色（Outlook 的回覆以紙面顯示），留給 P05-09 的視覺審查決定。
 
 ## P05-03 閱讀頁（`src/web/src/reader`）
 

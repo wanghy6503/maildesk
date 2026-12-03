@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 5 進行中（2026-12-03 19:12 開始）：Wave 1 收尾中。** P05-01、P05-04、P05-05 已完成；P05-02（內容管線）與 P05-03（閱讀頁）仍在執行。兩者回報後逐一審查、整合、刪除它們的分支，撰寫 Wave 1 的 API 摘要（`briefs/phase-05/w2-wave1-api.md`）與 P05-07 的任務說明。**使用者指示（21:04）：Wave 1 完成後暫停，不啟動 Wave 2（P05-06、P05-07），等待使用者的下一個指令。**
+**Phase 5 進行中：Wave 1 已全部完成（21:48），依使用者指示暫停，等待使用者授權 Wave 2。** P05-01 ～ P05-05 都已整合（`ec4ba0b`、`b6f8f73`、`aaa810c`、`f11f28f`）。Wave 2 的準備已就緒：API 摘要 `briefs/phase-05/w2-wave1-api.md`、任務說明 `p05-06-sidebar-list.md` 與 `p05-07-reading-pane.md`、共同規則的 Wave 2 分工。授權後以最新的 commit 為基準同時啟動 P05-06（`high`）與 P05-07（`xhigh`）。`worktree-agent-*` 分支已全部清除（備份在 `artifacts/branch-backups/`），之後的任務分支在整合後一併刪除本機與 `origin` 上的分支。
 
 ## Current Phase
 
@@ -342,9 +342,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：閱讀窗格規格（討論串標頭、郵件卡片、展開規則、引文摺疊、附件、行內通知）、內容管線各步驟與順序、橋接協定、`docs/THREAT_BOUNDARIES.md` 第一版；以實測定案郵件框架的程序配置（保留瀏覽器的程序隔離並把資源內嵌在框架文件，或關閉隔離由主機提供每個請求），並更新 ADR-0007。
   - AC：Legacy 內容管線報告的安全缺口 S1 ～ S8 逐項有對策。
   - 產出（19:05 ～ 19:58）：規格第 5 章（5.1 ～ 5.22，S1 ～ S8 的對策在 5.20）；`docs/THREAT_BOUNDARIES.md`（7 個信任區、8 條邊界、16 項威脅）；程序配置以 Subagent 的實測定案為保留隔離、圖片以 `data:` 寫進框架文件（`docs/notes/reader-process-model.md`、`ReaderProcessModelTests` 43 個與 3 個明確執行的量測，整合為 `3d02fba`），ADR-0007 第 5、7、8 點修訂；實測另外找到三件與配置無關的事並寫進規格：`frame-src 'none'` 讓點擊連結時郵件被錯誤頁取代（改為 `http: https:`）、框架導覽事件不能重複訂閱、圖片上的右鍵不回報來源（不提供圖片動作）。Wave 1 的基準（`be77283`）：AngleSharp、AngleSharp.Css、HtmlSanitizer；建置時打包閱讀頁；契約 `IMessagePartContent`（含 4 個測試）、`Core/Reading/MessageRendering.cs`（`IMessageRenderer` 等）、`IRemoteImageFetcher`。
-- [ ] **P05-02 內容消毒與轉換管線**（Sub·W1｜`max`｜依賴：P05-01、P04-07）
+- [x] **P05-02 內容消毒與轉換管線**（Sub·W1｜`max`｜依賴：P05-01、P04-07）
   - 內容：消毒 allowlist、資源改寫與遠端內容佔位、追蹤像素移除、引文偵測（多語標記）、自動連結、深色模式調整、衍生內容快取、顯示轉換的掛點。
   - AC：攻擊樣本集全部被中和（快照測試）；真實郵件樣本集呈現正確；引文偵測規則測試通過；原始內容雜湊在處理前後不變。
+  - 結果（約 21:38 回報、21:48 整合為 `f11f28f`）：`Infrastructure/Rendering`（`MessageRenderer`：HtmlSanitizer 的預設清單清空後依規格逐項設定、CSS 消毒、`cid:` 與已放行的遠端圖片以 `data:` 寫入、追蹤像素、多語引文、自動連結、色彩判斷、上限、記憶體快取、失敗隔離）。攻擊樣本 68 個（三種情況下以規則斷言）、真實郵件樣本 20 封（含 Big5）、Rendering 共 791 個測試；原始內容雜湊不變；1 MB 電子報中位數 89 毫秒、五千層巢狀 151 毫秒。它找到解析器在字元數上限內的兩種資源耗盡結構，加上每部分 3 秒的解析時間上限（規格 5.13 第 4 點）。整合時把重複的圖片格式判斷合併到 `ImageSignature`、在外殼註冊 `AddMessageRendering()`；規格 5.7、5.9、5.13 依實作補充。架構 35、Infrastructure 2,352（5 個明確執行的量測略過）通過。
 - [x] **P05-03 閱讀頁（網頁資產）**（Sub·W1｜`xhigh`｜依賴：P05-01、P01-10）
   - 內容：受信任的閱讀頁：郵件卡片、沙箱 iframe、高度自適應、展開與摺疊、引文切換、遠端內容提示、附件卡片、選取與複製、鍵盤導覽、右鍵選單橋接、設計 tokens。
   - AC：橋接契約測試；一百封的長討論串可流暢捲動；郵件框架內無法執行指令碼。
