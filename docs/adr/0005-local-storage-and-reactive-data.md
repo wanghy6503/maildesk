@@ -89,4 +89,4 @@ Legacy 的做法提供正反兩面的經驗：
 ## 驗證方式
 
 - Phase 1（已完成）：`Microsoft.Data.Sqlite` 11.0.0 內附 SQLite 3.53.4，含 FTS5、trigram（`case_sensitive`、`remove_diacritics`）與可刪除的無內容表；一萬與十萬封合成資料下量測了全文 trigram、短詞補查掃描、unigram 與非中日韓 trigram 的建置、體積、增量更新、查詢延遲與結果正確性，以及 WAL 單一寫入者的寫入量與並行讀取延遲，結果見 [SQLite 與中文全文搜尋驗證](../notes/sqlite-fts-verification.md)。`tests/MailDesk.Infrastructure.Tests/Storage` 固定版本下限、FTS5 能力與上述搜尋做法的正確性案例。
-- Phase 3：關鍵寫入點強制終止程序後重啟，資料庫與內容檔案一致；一萬封合成資料下清單開啟與捲動的查詢時間有量測紀錄。
+- Phase 3（已完成，2026-12-03）：規則見 [規格第 3 章](../SPEC.md#3-領域模型資料不變條件與儲存)。`tests/MailDesk.Infrastructure.Tests/Storage/Crash` 在交易工作中途、交易參與者執行後提交前、提交後發布變更集期間、內容檔已寫入而參照未提交、移轉交易中途真的強制終止寫入程序，重啟後完整性檢查通過、郵件與討論串的衍生資料等於從頭計算、參照的內容檔都存在、全文索引與郵件一致。郵件儲存以 200 個種子的隨機操作逐步與獨立的從頭計算比對。一萬封資料下清單第一頁與後續頁的 p95 在 2 毫秒內（`Storage/Lists/ThreadListBenchmark`，明確執行）；PerfLab 的 `storage-read-model` 情境以合成資料量測資料夾窗格與清單，結果在 Phase 3 的交接文件。量測也顯示：加上全文索引後每 50 封的同步交易中位數約 185 毫秒，歷史同步的批次大小在 Phase 4 改以交易時間為準（決策第 5 點）。

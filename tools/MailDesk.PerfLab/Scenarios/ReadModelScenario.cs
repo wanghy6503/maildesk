@@ -1,6 +1,10 @@
 using System.Diagnostics;
 using MailDesk.Core.Mailbox;
-using MailDesk.Infrastructure.SampleData;
+using MailDesk.Infrastructure.Profiles;
+using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Storage.Lists;
+using MailDesk.Infrastructure.Storage.Reading;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MailDesk.PerfLab.Scenarios;
 
@@ -117,15 +121,36 @@ internal static class ReadModelScenario
     }
 }
 
-/// <summary>以範例資料實作的讀取模型：只用來確認情境本身可以執行，不讀取合成設定檔。</summary>
-internal static class SampleReadModel
+/// <summary>
+/// 產品的讀取模型：資料夾窗格與討論串清單的 SQLite 實作，經由唯讀的讀取端讀取合成設定檔。
+/// 寫入者只用來提供變更集的訂閱，量測期間沒有任何寫入。
+/// </summary>
+internal static class StorageReadModel
 {
     public static ReadModelUnderTest Open(string profileDirectory)
     {
-        var mailbox = new SampleMailbox(TimeProvider.System);
+        ProfileLayout layout = ProfileLayout.Resolve(profileDirectory);
+        var connections = new StorageConnectionFactory(layout.DatabaseFile);
+        new MigrationRunner(connections, layout.BackupsDirectory, StorageSchema.Migrations, TimeProvider.System, NullLogger<MigrationRunner>.Instance).Migrate();
+        var writer = new StorageWriter(connections, [], TimeProvider.System, NullLogger<StorageWriter>.Instance);
+        var reader = new StorageReader(connections);
+        var directory = new StorageMailboxDirectory(reader, writer, TimeProvider.System, NullLogger<StorageMailboxDirectory>.Instance);
+        var lists = new ThreadListSource(reader, writer, TimeProvider.System, NullLogger<ThreadListSource>.Instance);
         return new ReadModelUnderTest(
-            "sample data read model (in-memory fixed content; the generated profile is NOT read, so these numbers say nothing about SQLite)",
-            mailbox,
-            mailbox);
+            "SQLite read model (StorageMailboxDirectory and ThreadListSource through StorageReader on the generated profile)",
+            directory,
+            lists,
+            new Resources(directory, reader, writer));
+    }
+
+    private sealed class Resources(params IDisposable[] items) : IDisposable
+    {
+        public void Dispose()
+        {
+            foreach (IDisposable item in items)
+            {
+                item.Dispose();
+            }
+        }
     }
 }

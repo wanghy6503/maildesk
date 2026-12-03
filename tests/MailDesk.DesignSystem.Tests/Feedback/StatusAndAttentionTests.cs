@@ -86,9 +86,13 @@ public sealed class StatusAndAttentionTests
             try
             {
                 var button = (ButtonBase)status.Template.FindName("PART_StatusButton", status);
+                var popup = (Popup)status.Template.FindName("ActivityPanel", status);
+
+                // 面板在視窗失去作用中狀態時收起；測試視窗在有人使用的桌面上不一定是作用中視窗，
+                // 這裡要驗證的是按下會開啟並列出活動，所以讓它保持開啟，結果才不受桌面上其他程式影響
+                popup.StaysOpen = true;
                 button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                 Pump();
-                var popup = (Popup)status.Template.FindName("ActivityPanel", status);
                 popup.Child.UpdateLayout();
                 int listed = FindAll<TextBlock>(popup.Child, text => text.Text is "Syncing Inbox" or "Sending 1 message").Count();
                 Visibility emptyText = Find<TextBlock>(popup.Child, text => text.Text == "No tasks in progress").Visibility;

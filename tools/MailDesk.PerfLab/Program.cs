@@ -16,7 +16,7 @@ Scenario[] scenarios =
     new("storage-synthetic-write", "Product storage write throughput with synthetic profiles", SyntheticWriteScenario.Run),
 
     // 讀取模型的實作由工廠決定；換成 SQLite 的實作時只改這一行
-    new("storage-read-model", "Read model: folder pane counts and thread list pages", (c, s) => ReadModelScenario.Run(c, s, SampleReadModel.Open)),
+    new("storage-read-model", "Read model: folder pane counts and thread list pages", (c, s) => ReadModelScenario.Run(c, s, StorageReadModel.Open)),
 ];
 
 LabOptions options;
