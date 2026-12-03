@@ -487,6 +487,15 @@
 - 19:01 以合成資料的設定檔目錄實際啟動桌面程式並要求關閉主視窗：30 秒後仍在執行，日誌沒有任何關閉的紀錄。以安裝在工作階段暫存區的 `dotnet-stack` 取得堆疊：主執行緒停在 `Program.Run` 的 `host.StopAsync().GetAwaiter().GetResult()`，其他執行緒都閒置。
 - 19:03 原因：主視窗出現前裝上了介面執行緒的同步內容（Phase 3 為了資料庫讀取的接續動作），關閉時訊息迴圈已經停止；Phase 4 的同步監督者與預抓在 `StopAsync` 中有真正讓出的 `await`，接續動作被排回不再處理訊息的介面執行緒而死結。組成測試沒有同步內容，所以看不出來。修正：`Program.Run` 改在執行緒集區上停止主機（`Task.Run(() => host.StopAsync())`）。重新建置後同一個重現 0.2 秒結束、結束代碼 0。
 - 19:04 在背景執行 `check.ps1 -Check Build,Format,E2E`。
+- 19:05 啟動郵件框架程序配置的實測（Subagent、獨立工作樹，`general-purpose`）：比較「關閉隔離、主機以權杖網址提供資源」與「保留隔離、資源以 `data:` 內嵌」，並檢查 `blob:` 的可行性；端對端測試結束前不執行 WebView 測試。
+- 19:05–19:10 撰寫規格第 5 章初稿（5.1 ～ 5.22；5.16 第 2 點的程序配置待實測）。
+- 19:12 修正後的 `Build,Format,E2E` 全部通過（端對端 50 個通過、3 個需要前景的鍵盤測試依設計略過）；提交修正（`d152f4b`）。Phase 5 標為進行中（19:12 開始）、更新 Next Step、重新 attest。
+- 19:13–19:16 撰寫 `docs/THREAT_BOUNDARIES.md` 第一版（要保護的事物、7 個信任區、8 條邊界、16 項威脅與對策、剩餘風險）與 Phase 5 的共同規則、P05-05 的任務說明；提交（`d5fb0b5`）後以它為基準啟動 P05-05（帳號新增精靈，`high`，獨立工作樹）。
+- 19:16–19:20 Wave 1 的基準：`Directory.Packages.props` 加入 AngleSharp 1.11.0、AngleSharp.Css 1.6.0、HtmlSanitizer 11.0.74（皆 MIT，依 nuspec 確認），Infrastructure 參考 AngleSharp 與 HtmlSanitizer，`restore --force-evaluate` 更新鎖定檔；`THIRD_PARTY_NOTICES.md` 加入三者，並把 MailKit 與 MimeKit.Core 移到隨產品散布的表（Phase 4 起已是產品相依，原本仍列在開發用）。桌面程式的專案檔加入網頁資產的打包：網頁原始碼改變時執行 `npm run build`（`node_modules` 不存在時先 `npm ci`），把 `dist\reader` 複製到輸出目錄的 `web\reader`；第一版在目標中以未限定的 `%(RecursiveDir)` 對既有的 `None` 項目批次處理，把 `app.manifest` 複製到錯的位置，改用限定的項目中繼資料後正確。撰寫 P05-03 的任務說明（受信任頁面的 `img-src` 待實測）。
+- 19:21–19:27 契約 `Infrastructure/Reading/MessagePartContent.cs`（`IMessagePartContent.OpenAsync`，依郵件與部分編號開啟已下載的部分；孤兒、未下載、內容檔案遺失時為 null）與 4 個測試；第一次建置以 CA1711 失敗（型別名稱以 Stream 結尾），改名為 `OpenedPart`。Dapper 沒有開啟底線名稱對應，查詢以別名對應屬性。
+- 約 19:47 程序配置的實測回報（2 個 commit）：建議保留隔離、圖片以 `data:` 寫進框架文件；`blob:` 不可行；另外三個與配置無關的發現（`frame-src 'none'`、導覽事件重複訂閱、右鍵選單）。它修改了 `src/web/src/reader/main.ts`（先插入、排版後才指定 `srcdoc`），審查後接受。整個 WebView 測試專案 218 個中 214 個通過、4 個略過；`Build,Format` 通過。結論記在 `findings.md`。
+- 19:48–19:52 `Build,Format` 與架構測試 35 個通過後提交基準（`be77283`）；`git merge --squash` 實測的分支並提交（`3d02fba`），移除它的工作樹。
+- 19:52–19:58 定案：ADR-0007 第 8 點改寫為保留隔離與 `data:` 圖片（第 5、7 點的權杖網址一併改寫）；規格 5.6 第 2 點、5.8 第 1、5、7、8 點（只寫入 PNG／GIF／JPEG／WebP、單張 5 MB、每封 25 MB、郵件自己的 `data:` 移除）、5.16 第 2、4、6、7、8 點（`img-src 'self' data:`、`frame-src http: https:`、只在瀏覽器層級處理框架導覽、右鍵選單的設定）、5.17 第 4 點（不提供圖片動作），第 5 章標為已定稿。契約 `Core/Reading/MessageRendering.cs`（`IMessageRenderer`、`MessageRenderRequest`、`RenderedMessage` 等）與 `Infrastructure/Reading/RemoteImages.cs`（`IRemoteImageFetcher`）；建置通過。撰寫 P05-02、P05-04 的任務說明，P05-03 補上程序配置一節；P05-04 移除「列印用文件」（第 13 章）；P05-05 改為 W1。計畫的 P05-01 標為完成、加入 5 列決策、更新 Next Step。
 
 ### Errors
 

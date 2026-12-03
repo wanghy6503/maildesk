@@ -17,7 +17,7 @@
 |------|------|------------|
 | P05-02 內容消毒與轉換管線 | `src/MailDesk.Infrastructure/Rendering/`、`tests/MailDesk.Infrastructure.Tests/Rendering/` | 產生框架文件與資源清單；不碰瀏覽器 |
 | P05-03 閱讀頁（網頁資產） | `src/web/src/reader/`（`src/web/src/shared/` 只能新增檔案，不改既有檔案的行為，編輯器也使用它） | 依橋接協定呈現卡片；不碰 .NET |
-| P05-04 閱讀主機與資源政策 | `src/MailDesk.Desktop/Reading/`、`src/MailDesk.Infrastructure/Reading/`、`tests/MailDesk.WebView.Tests/` 的新檔案 | 承載閱讀頁的瀏覽器、請求與導覽政策、遠端圖片的代取；不產生框架文件 |
+| P05-04 閱讀主機與資源政策 | `src/MailDesk.Desktop/Reading/`、`src/MailDesk.Infrastructure/Reading/` 的新檔案、`src/MailDesk.Presentation/Reading/Links/`、`tests/MailDesk.WebView.Tests/` 的新檔案 | 承載閱讀頁的瀏覽器、請求與導覽政策、遠端圖片的代取；不產生框架文件 |
 | P05-05 帳號新增精靈 | `src/MailDesk.Presentation/Accounts/`、`src/MailDesk.Desktop/Accounts/`、對應的測試資料夾 | 只使用 Core 的帳號用例介面 |
 
 閱讀窗格的整合（P05-07）、資料夾窗格與清單的接線（P05-06）在 Wave 2，由其他 Subagent 以你們的公開 API 實作。所以你的公開 API 要讓「不讀你的實作就能正確使用」：型別與方法的文件註解寫清楚前置條件、回傳的意義與失敗的方式。
