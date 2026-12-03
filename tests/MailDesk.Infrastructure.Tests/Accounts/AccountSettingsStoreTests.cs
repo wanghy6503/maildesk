@@ -13,11 +13,18 @@ public sealed class AccountSettingsStoreTests : IDisposable
 {
     /// <summary>與 <see cref="Sample"/> 相同的設定，以目前版本的格式寫成。</summary>
     private const string ValidDocument =
-        """{"version":1,"incoming":{"host":"imap.example.com","port":993,"security":"SslOnConnect","userName":"user@example.com","authentication":"Password","secret":"0123456789abcdef0123456789abcdef"},"outgoing":{"host":"smtp.example.com","port":587,"security":"StartTls","userName":"user@example.com","authentication":"OAuth2","secret":"fedcba9876543210fedcba9876543210"}}""";
+        """{"version":2,"incoming":{"host":"imap.example.com","port":993,"security":"SslOnConnect","userName":"user@example.com","authentication":"Password","secret":"0123456789abcdef0123456789abcdef","pinnedCertificate":"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"},"outgoing":{"host":"smtp.example.com","port":587,"security":"StartTls","userName":"user@example.com","authentication":"OAuth2","secret":"fedcba9876543210fedcba9876543210"},"oauth":{"provider":"Google","clientId":"desktop-client.example","clientSecret":"11111111111111111111111111111111"}}""";
+
+    /// <summary>第 1 版寫出的設定：沒有放行憑證與 OAuth 用戶端。</summary>
+    private const string Version1Document =
+        """{"version":1,"incoming":{"host":"imap.example.com","port":993,"security":"SslOnConnect","userName":"user@example.com","authentication":"Password","secret":"0123456789abcdef0123456789abcdef"},"outgoing":{"host":"smtp.example.com","port":587,"security":"StartTls","userName":"user@example.com","authentication":"Password","secret":"0123456789abcdef0123456789abcdef"}}""";
+
+    private const string Fingerprint = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
 
     private static readonly AccountId Account = new(1);
     private static readonly SecretId Password = SecretId.Parse("0123456789abcdef0123456789abcdef");
     private static readonly SecretId RefreshToken = SecretId.Parse("fedcba9876543210fedcba9876543210");
+    private static readonly SecretId ClientSecret = SecretId.Parse("11111111111111111111111111111111");
 
     private readonly TestStorage _storage = new();
     private readonly RecordingLogger<AccountSettingsStore> _logger = new();
@@ -51,16 +58,22 @@ public sealed class AccountSettingsStoreTests : IDisposable
 
         JsonObject root = (JsonObject)JsonNode.Parse(RawSettings())!;
 
-        Assert.Equal(1, (int)root["version"]!);
+        Assert.Equal(2, (int)root["version"]!);
         Assert.Equal("imap.example.com", (string)root["incoming"]!["host"]!);
         Assert.Equal(993, (int)root["incoming"]!["port"]!);
         Assert.Equal("SslOnConnect", (string)root["incoming"]!["security"]!);
         Assert.Equal("Password", (string)root["incoming"]!["authentication"]!);
         Assert.Equal("user@example.com", (string)root["incoming"]!["userName"]!);
         Assert.Equal(Password.Value, (string)root["incoming"]!["secret"]!);
+        Assert.Equal(Fingerprint, (string)root["incoming"]!["pinnedCertificate"]!);
         Assert.Equal("StartTls", (string)root["outgoing"]!["security"]!);
         Assert.Equal("OAuth2", (string)root["outgoing"]!["authentication"]!);
         Assert.Equal(RefreshToken.Value, (string)root["outgoing"]!["secret"]!);
+        Assert.False(((JsonObject)root["outgoing"]!).ContainsKey("pinnedCertificate"));
+        Assert.Equal("Google", (string)root["oauth"]!["provider"]!);
+        Assert.Equal("desktop-client.example", (string)root["oauth"]!["clientId"]!);
+        Assert.Equal(ClientSecret.Value, (string)root["oauth"]!["clientSecret"]!);
+        Assert.False(((JsonObject)root["oauth"]!).ContainsKey("tenant"));
 
         // 其他測試以這份內容為基礎製造損壞的設定，所以它必須正是目前版本寫出的內容
         Assert.Equal(ValidDocument, RawSettings());
@@ -117,6 +130,15 @@ public sealed class AccountSettingsStoreTests : IDisposable
         { "security as a number", Replace("\"SslOnConnect\"", "0") },
         { "security as a numeric name", Replace("\"SslOnConnect\"", "\"2\"") },
         { "unknown authentication name", Replace("\"OAuth2\"", "\"Kerberos\"") },
+        { "oauth server without a client", Replace(",\"oauth\":{\"provider\":\"Google\",\"clientId\":\"desktop-client.example\",\"clientSecret\":\"11111111111111111111111111111111\"}", string.Empty) },
+        { "client without an oauth server", Replace("\"authentication\":\"OAuth2\"", "\"authentication\":\"Password\"") },
+        { "unknown oauth provider", Replace("\"Google\"", "\"Yahoo\"") },
+        { "google client without its secret", Replace(",\"clientSecret\":\"11111111111111111111111111111111\"", string.Empty) },
+        { "google client with a tenant", Replace("\"clientSecret\":", "\"tenant\":\"common\",\"clientSecret\":") },
+        { "client secret is a path", Replace("\"11111111111111111111111111111111\"", "\"..\\\\..\\\\settings.json\"") },
+        { "blank client id", Replace("\"desktop-client.example\"", "\" \"") },
+        { "pinned certificate in upper case", Replace(Fingerprint, Fingerprint.ToUpperInvariant()) },
+        { "pinned certificate too short", Replace(Fingerprint, Fingerprint[..62]) },
     };
 
     [Theory]
@@ -141,7 +163,7 @@ public sealed class AccountSettingsStoreTests : IDisposable
     [Fact]
     public async Task Settings_written_by_a_newer_version_need_reconfiguration_and_are_left_unchanged()
     {
-        string content = """{ "version": 2, "servers": [ { "secret": "fedcba9876543210fedcba9876543210" } ] }""";
+        string content = """{ "version": 3, "servers": [ { "secret": "fedcba9876543210fedcba9876543210" } ] }""";
         SetRawSettings(content);
 
         AccountSettingsReadResult result = await _store.ReadAsync(Account, TestContext.Current.CancellationToken);
@@ -155,11 +177,44 @@ public sealed class AccountSettingsStoreTests : IDisposable
     [Fact]
     public async Task Enum_names_are_matched_without_regard_to_case()
     {
-        SetRawSettings(Replace("\"SslOnConnect\"", "\"sslonconnect\"").Replace("\"OAuth2\"", "\"oauth2\"", StringComparison.Ordinal));
+        SetRawSettings(Replace("\"SslOnConnect\"", "\"sslonconnect\"")
+            .Replace("\"OAuth2\"", "\"oauth2\"", StringComparison.Ordinal)
+            .Replace("\"Google\"", "\"google\"", StringComparison.Ordinal));
 
         AccountSettingsReadResult result = await _store.ReadAsync(Account, TestContext.Current.CancellationToken);
 
         Assert.Equal(Sample(), result.Settings);
+    }
+
+    [Fact]
+    public async Task Version_1_settings_read_as_the_current_version_without_pinned_certificates_or_a_client()
+    {
+        SetRawSettings(Version1Document);
+
+        AccountSettingsReadResult result = await _store.ReadAsync(Account, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AccountSettingsStatus.Loaded, result.Status);
+        Assert.Null(result.Settings!.Incoming.PinnedCertificate);
+        Assert.Null(result.Settings.OAuthClient);
+        Assert.Equal(Password, result.Settings.Outgoing.Secret);
+        Assert.Equal(Version1Document, RawSettings());
+    }
+
+    [Fact]
+    public async Task Version_1_oauth_settings_have_no_client_so_they_need_reconfiguration()
+    {
+        string content = Version1Document.Replace(
+            "\"authentication\":\"Password\",\"secret\":\"0123456789abcdef0123456789abcdef\"}}",
+            "\"authentication\":\"OAuth2\",\"secret\":\"fedcba9876543210fedcba9876543210\"}}",
+            StringComparison.Ordinal);
+        Assert.NotEqual(Version1Document, content);
+        SetRawSettings(content);
+
+        AccountSettingsReadResult result = await _store.ReadAsync(Account, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AccountSettingsStatus.Unreadable, result.Status);
+        Assert.Equal(content, RawSettings());
+        Assert.Equal([Password, RefreshToken], (await _store.ListSecretsAsync(Account, TestContext.Current.CancellationToken)).OrderBy(id => id.Value, StringComparer.Ordinal));
     }
 
     [Fact]
@@ -176,7 +231,9 @@ public sealed class AccountSettingsStoreTests : IDisposable
     public async Task Secrets_referenced_by_the_settings_are_listed_once_each()
     {
         await _store.WriteAsync(Account, Sample(), TestContext.Current.CancellationToken);
-        Assert.Equal([Password, RefreshToken], (await _store.ListSecretsAsync(Account, TestContext.Current.CancellationToken)).OrderBy(id => id.Value, StringComparer.Ordinal));
+        Assert.Equal(
+            [Password, ClientSecret, RefreshToken],
+            (await _store.ListSecretsAsync(Account, TestContext.Current.CancellationToken)).OrderBy(id => id.Value, StringComparer.Ordinal));
 
         var shared = new AccountConnectionSettings(Sample().Incoming, Sample().Incoming);
         await _store.WriteAsync(Account, shared, TestContext.Current.CancellationToken);
@@ -197,8 +254,9 @@ public sealed class AccountSettingsStoreTests : IDisposable
     }
 
     private static AccountConnectionSettings Sample() => new(
-        new ServerSettings("imap.example.com", 993, ConnectionSecurity.SslOnConnect, "user@example.com", AuthenticationMethod.Password, Password),
-        new ServerSettings("smtp.example.com", 587, ConnectionSecurity.StartTls, "user@example.com", AuthenticationMethod.OAuth2, RefreshToken));
+        new ServerSettings("imap.example.com", 993, ConnectionSecurity.SslOnConnect, "user@example.com", AuthenticationMethod.Password, Password, Fingerprint),
+        new ServerSettings("smtp.example.com", 587, ConnectionSecurity.StartTls, "user@example.com", AuthenticationMethod.OAuth2, RefreshToken),
+        new OAuthClientRegistration(OAuthProvider.Google, "desktop-client.example", ClientSecret, null));
 
     /// <summary>以合法的內容為基礎，改掉其中一段。</summary>
     private static string Replace(string original, string replacement)

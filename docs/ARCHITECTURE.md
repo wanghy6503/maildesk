@@ -38,7 +38,7 @@ flowchart TD
 
 | 專案 | 資料夾 |
 |------|--------|
-| Core | `Mailbox`（讀取契約）、`Mail`（郵件識別碼的配置、識別鍵、參照取樣）、`Accounts`（帳號連線設定、機密的介面）、`Settings` |
+| Core | `Mailbox`（讀取契約）、`Mail`（郵件識別碼的配置、識別鍵、參照取樣）、`Accounts`（帳號連線設定與 OAuth 用戶端、機密與連線憑證的介面、錯誤分類）、`Settings` |
 | Infrastructure | `Profiles`、`Logging`、`SingleInstance`、`Settings`、`SampleData`、`Storage`（`Core` 儲存核心、`Mail` 郵件儲存、`Content` 內容檔案區、`Search` 全文索引、`Migrations` 移轉指令稿）、`Accounts`、`Secrets` |
 | Presentation | `Startup`、`Localization`、`Settings`、`Commands`、`CommandPalette`、`ShortcutHelp`、`Workspace`、`Mailbox`、`Reading` |
 | DesignSystem | `Tokens`、`Theming`、`Themes`、`Interaction`、`Overlays`，以及各類元件的樣式 |

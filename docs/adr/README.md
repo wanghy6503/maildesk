@@ -28,6 +28,7 @@
 | [0011](0011-licensing-and-third-party-assets.md) | 授權與第三方素材 | 已採納 |
 | [0012](0012-web-content-hosting-and-overlays.md) | 網頁內容的承載方式與覆蓋層策略 | 已採納 |
 | [0013](0013-workspace-interaction-model.md) | 工作區互動模型：選取、開啟、焦點區域與命令作用域 | 已採納 |
+| [0014](0014-oauth-implementation.md) | OAuth 的實作方式 | 提議 |
 
 ## 撰寫格式
 

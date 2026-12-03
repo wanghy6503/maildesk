@@ -28,7 +28,7 @@ public sealed class StorageSchemaTests
         string[] tables = [.. Query(connection, "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND name NOT LIKE 'search_%' ORDER BY name")];
 
         Assert.Equal(
-            ["account", "folder", "message", "message_label", "message_part", "placement", "thread", "thread_folder", "thread_reference"],
+            ["account", "folder", "folder_sync", "message", "message_label", "message_part", "oauth_client", "placement", "recipient", "thread", "thread_folder", "thread_reference"],
             tables);
     }
 

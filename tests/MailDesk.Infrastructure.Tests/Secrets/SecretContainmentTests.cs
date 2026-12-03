@@ -62,7 +62,8 @@ public sealed partial class SecretContainmentTests : IDisposable
             refreshToken = secrets.Create(_refreshToken);
             var settings = new AccountConnectionSettings(
                 new ServerSettings("imap.example.com", 993, ConnectionSecurity.SslOnConnect, "user@example.com", AuthenticationMethod.Password, password),
-                new ServerSettings("smtp.example.com", 465, ConnectionSecurity.SslOnConnect, "user@example.com", AuthenticationMethod.OAuth2, refreshToken));
+                new ServerSettings("smtp.example.com", 465, ConnectionSecurity.SslOnConnect, "user@example.com", AuthenticationMethod.OAuth2, refreshToken),
+                new OAuthClientRegistration(OAuthProvider.Microsoft, "00000000-0000-0000-0000-000000000000", null, null));
             Assert.True(await accounts.WriteAsync(Account, settings, TestContext.Current.CancellationToken));
             secrets.Replace(refreshToken, _rotatedToken);
 

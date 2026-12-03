@@ -79,6 +79,8 @@
 | C05 | 關閉討論串檢視（逐封清單） | 候選 | 需要另一套清單讀取模型與動作目標規則 | — |
 | C06 | 郵件內容應用層加密、S/MIME、OpenPGP | 候選 | 需連同資料庫、內容檔案、索引、備份與金鑰復原一起設計 | — |
 | C07 | ARM64 與 Windows 10 驗收 | 候選 | 目前只驗收 Windows 11 x64 | — |
+| C08 | 以 DNS 與 Autoconfig 偵測伺服器 | 候選 | 自訂網域的 MX、SRV 記錄與網域自己的 Autoconfig；.NET 沒有 MX 與 SRV 的查詢 API，Autoconfig 需要對外請求。R1 只查本機的供應者描述表 | — |
+| C09 | Windows 帳戶管理員的單一登入與 Microsoft 共用信箱 | 候選 | WAM 只適用 Microsoft 帳號並需要 MSAL；共用信箱需要另一套使用者名稱與權杖的對應 | — |
 
 ## 3. Legacy 內建套件逐項處置
 
