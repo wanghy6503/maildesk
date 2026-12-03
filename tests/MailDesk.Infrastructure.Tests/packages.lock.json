@@ -182,7 +182,8 @@
           "MailDesk.Core": "[0.1.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "Serilog": "[4.4.1, )",
-          "Serilog.Sinks.File": "[7.0.0, )"
+          "Serilog.Sinks.File": "[7.0.0, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
       "Dapper": {
@@ -216,6 +217,12 @@
         "dependencies": {
           "Serilog": "4.2.0"
         }
+      },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "iS9iyAMwLDPFBzTdcREDkzRBYmwy7aENYl7EXxAvnNJNCbl7+UVRgJfWaVLtVjSeDmT3JIItgGODmuAPljXFww=="
       }
     }
   }
