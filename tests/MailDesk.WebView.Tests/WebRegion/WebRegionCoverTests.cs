@@ -151,7 +151,9 @@ public sealed class WebRegionCoverTests
             await w.LoadAsync(RegionWindow.Page("<img src=\"https://held.test/image.png\" width=\"1\" height=\"1\">", "body{background:var(--md-accent-fill)}"));
             Color accent = RegionWindow.Token("Accent.Fill");
             await w.CaptureUntilAsync(pixels => RegionWindow.Same(pixels.At(w.Region, 300, 200), accent), "the page is drawn");
-            Assert.NotNull(held);
+
+            // 請求事件與畫面更新各自排在介面執行緒上，畫面先出現時事件可能還沒送達
+            await RegionWindow.WaitUntilAsync(() => Task.FromResult(held is not null), "the image request is held back");
             Assert.False(completed, "The page finished loading although its image was held back.");
 
             WindowPixels covered;
