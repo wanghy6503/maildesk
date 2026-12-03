@@ -9,6 +9,7 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 | 元件 | 版本 | 來源 | 授權 |
 |------|------|------|------|
 | CommunityToolkit.Mvvm | 8.4.2 | <https://github.com/CommunityToolkit/dotnet> | MIT |
+| Dapper | 2.1.100 | <https://github.com/DapperLib/Dapper> | Apache-2.0 |
 | Microsoft.Data.Sqlite | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | Microsoft.Extensions.Hosting | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | Serilog | 4.4.1 | <https://github.com/serilog/serilog> | Apache-2.0 |
@@ -16,6 +17,7 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 | Serilog.Sinks.File | 7.0.0 | <https://github.com/serilog/serilog-sinks-file> | Apache-2.0 |
 | SQLitePCLRaw.bundle_e_sqlite3（由 Microsoft.Data.Sqlite 帶入） | 3.0.5 | <https://github.com/ericsink/SQLitePCL.raw> | Apache-2.0 |
 | SQLite 原生程式庫（由 SQLitePCLRaw 帶入的預先建置檔） | 3.53.4 | <https://sqlite.org/> | 公有領域 |
+| System.Security.Cryptography.ProtectedData | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | WPF-UI | 4.3.0 | <https://github.com/lepoco/wpfui> | MIT |
 
 ### 打包進網頁資產的元件

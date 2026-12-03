@@ -12,6 +12,8 @@
   <ItemGroup>
     <!-- 經由產品的基礎設施專案取得 SQLite，量測的就是產品實際內附的原生版本 -->
     <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+    <!-- 產品儲存的情境以合成資料產生器建立設定檔 -->
+    <ProjectReference Include="..\MailDesk.SyntheticMail\MailDesk.SyntheticMail.csproj" />
   </ItemGroup>
 
   <ItemGroup>

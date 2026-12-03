@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 命令列工具，同時是測試與量測工具引用的類別庫 -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MailDeskTargetFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 只經由產品的寫入者、郵件儲存與內容檔案區寫入資料，產生的資料與同步寫入的走同一條路徑 -->
+    <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

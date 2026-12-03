@@ -8,6 +8,8 @@
     <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
     <!-- 當機一致性測試啟動它作為被強制終止的子程序，也共用它的情境名稱與訊號 -->
     <ProjectReference Include="..\MailDesk.StorageCrashHost\MailDesk.StorageCrashHost.csproj" />
+    <!-- 以從頭計算核對合成資料產生器寫出的資料庫 -->
+    <ProjectReference Include="..\..\tools\MailDesk.SyntheticMail\MailDesk.SyntheticMail.csproj" />
   </ItemGroup>
 
 </Project>

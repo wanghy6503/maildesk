@@ -192,6 +192,12 @@
           "MailDesk.Infrastructure": "[0.1.0, )"
         }
       },
+      "maildesk.syntheticmail": {
+        "type": "Project",
+        "dependencies": {
+          "MailDesk.Infrastructure": "[0.1.0, )"
+        }
+      },
       "Dapper": {
         "type": "CentralTransitive",
         "requested": "[2.1.100, )",

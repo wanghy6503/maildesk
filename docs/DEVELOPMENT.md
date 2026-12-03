@@ -106,8 +106,20 @@ dotnet build MailDesk.slnx
 |------|------|
 | `--profile <目錄>` | 指定設定檔目錄。所有本機資料都讀寫在這個目錄；未指定時使用 `%LOCALAPPDATA%\MailDesk`。測試與開發一律指定隔離的目錄。 |
 | `--theme <system\|light\|dark>` | 指定本次執行的外觀模式，不改變已保存的偏好。 |
+| `--sample-data` | 以內建的範例資料啟動，不開啟郵件資料庫。 |
 
 參數可寫成 `--name value` 或 `--name=value`。無法辨識的參數會讓應用程式拒絕啟動。
+
+## 合成資料
+
+`tools/MailDesk.SyntheticMail` 以固定種子產生逼真的郵件資料（多帳號、資料夾與標籤、中英文、長 HTML、討論串與附件中繼資料），經由產品的寫入路徑寫進一個設定檔目錄，之後以 `--profile` 開啟它：
+
+```powershell
+dotnet run --project tools/MailDesk.SyntheticMail -c Release -- --profile artifacts/profiles/synthetic-10k --messages 10000 --seed 1
+dotnet run --project src/MailDesk.Desktop -- --profile artifacts/profiles/synthetic-10k
+```
+
+同一組參數產生的資料庫逐位元組相同。目錄已有資料時拒絕，加上 `--overwrite` 才會取代（目錄中有設定檔以外的檔案時一律拒絕）。一萬封約需半分鐘，十萬封約五分鐘，時間主要花在把每個內文檔案寫到磁碟。
 
 ## 網頁資產
 
