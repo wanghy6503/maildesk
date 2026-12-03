@@ -27,6 +27,7 @@ public sealed class WebViewTestRun : IAsyncLifetime
     private RemoteServer? _proxySink;
     private WebZone? _reader;
     private WebZone? _confinedReader;
+    private WebZone? _isolatedConfinedReader;
     private WebZone? _editor;
 
     public RemoteServer Remote => _remote ?? throw new InvalidOperationException("The test run has not been initialized.");
@@ -40,6 +41,13 @@ public sealed class WebViewTestRun : IAsyncLifetime
     public WebZone ConfinedReader => _confinedReader ?? throw new InvalidOperationException("The test run has not been initialized.");
 
     public WebZone Editor => _editor ?? throw new InvalidOperationException("The test run has not been initialized.");
+
+    /// <summary>
+    /// 保留瀏覽器預設程序配置（沙箱框架在獨立程序）並加上黑洞代理伺服器的閱讀區，用來與產品設定比較郵件框架的程序配置。
+    /// 只有那些比較測試需要它，所以第一次使用時才建立；測試依序執行，不需要同步。與其他信任區一起釋放並檢查清理結果。
+    /// </summary>
+    public async Task<WebZone> GetIsolatedConfinedReaderAsync() =>
+        _isolatedConfinedReader ??= await CreateReaderZoneAsync("reader-isolated-confined", isolateSandboxedFrames: true, blackHoleProxy: true);
 
     private string Root => _root ?? throw new InvalidOperationException("The test run has not been initialized.");
 
@@ -80,7 +88,7 @@ public sealed class WebViewTestRun : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         var problems = new List<string>();
-        foreach (WebZone? zone in new[] { _reader, _confinedReader, _editor })
+        foreach (WebZone? zone in new[] { _reader, _confinedReader, _isolatedConfinedReader, _editor })
         {
             if (zone is null)
             {

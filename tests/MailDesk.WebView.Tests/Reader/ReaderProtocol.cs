@@ -26,6 +26,13 @@ public static partial class ReaderProtocol
     /// <summary>測試專用：移除受信任頁面自己的內容安全政策。</summary>
     public static string RemoveTrustedPageCsp(string html) => TrustedPageCsp().Replace(html, string.Empty);
 
+    /// <summary>測試專用：把受信任頁面的內容安全政策換成指定的政策，用來比較不同程序配置各自需要的政策。</summary>
+    public static string ReplaceTrustedPageCsp(string html, string csp)
+    {
+        string replaced = TrustedPageCsp().Replace(html, $"<meta http-equiv=\"Content-Security-Policy\" content=\"{csp}\">", 1);
+        return replaced != html ? replaced : throw new InvalidOperationException("The trusted page has no Content-Security-Policy element to replace.");
+    }
+
     /// <summary>檢查一則頁面訊息；接受時傳回 null，否則傳回拒絕原因。</summary>
     public static string? Validate(JsonElement message, string session, long lastRevision)
     {

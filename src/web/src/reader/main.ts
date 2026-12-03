@@ -34,12 +34,16 @@ function showMessage(message: ShowMessage): void {
   frame.referrerPolicy = 'no-referrer';
   frame.title = `郵件 ${message.id}`;
   frame.dataset.messageId = message.id;
+  // 先插入文件並完成排版，之後才指定框架文件。框架在獨立程序時，若框架文件在框架取得寬度之前就開始排版，
+  // frame-sizing 會依幾乎為零的寬度（或尚未有內容的文件）決定高度，之後也不再修正；同一程序的框架不受影響。
+  // 插入時框架會先同步載入空白文件並觸發一次 load，所以載入事件在插入之後才登記。
+  thread?.append(frame);
+  frame.getBoundingClientRect();
   frame.addEventListener('load', () => {
     post({ type: 'frameLoaded', id: message.id, height: Math.round(frame.getBoundingClientRect().height) });
   }, { once: true });
   // 郵件 HTML 只成為框架自己的文件內容，從不插入受信任頁面的文件
   frame.srcdoc = frameDocument(message.html, message.csp, location.origin);
-  thread?.append(frame);
   resizeObserver.observe(frame);
 }
 
