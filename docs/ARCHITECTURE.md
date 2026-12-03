@@ -38,8 +38,8 @@ flowchart TD
 
 | 專案 | 資料夾 |
 |------|--------|
-| Core | `Mailbox`（讀取契約）、`Settings` |
-| Infrastructure | `Profiles`、`Logging`、`SingleInstance`、`Settings`、`SampleData` |
+| Core | `Mailbox`（讀取契約）、`Mail`（郵件識別碼的配置、識別鍵、參照取樣）、`Accounts`（帳號連線設定、機密的介面）、`Settings` |
+| Infrastructure | `Profiles`、`Logging`、`SingleInstance`、`Settings`、`SampleData`、`Storage`（`Core` 儲存核心、`Mail` 郵件儲存、`Content` 內容檔案區、`Search` 全文索引、`Migrations` 移轉指令稿）、`Accounts`、`Secrets` |
 | Presentation | `Startup`、`Localization`、`Settings`、`Commands`、`CommandPalette`、`ShortcutHelp`、`Workspace`、`Mailbox`、`Reading` |
 | DesignSystem | `Tokens`、`Theming`、`Themes`、`Interaction`、`Overlays`，以及各類元件的樣式 |
 | Desktop | `Startup`、`Localization`、`Input`、`CommandPalette`、`ShortcutHelp` |
@@ -85,8 +85,10 @@ flowchart TD
 | `logs/` | 診斷日誌 |
 | `settings.json` | 使用者的設定 |
 | `settings.backup-<時間>.json` | 無法使用而被保留下來的設定檔 |
-
-資料庫與內容檔案的位置在實作儲存時加入，設計見 [ADR-0005](adr/0005-local-storage-and-reactive-data.md)。
+| `mail.db`（與 `-wal`、`-shm`） | 郵件資料庫 |
+| `content/` | 以內容雜湊定址的郵件內容與附件 |
+| `secrets/` | 逐項以 DPAPI 加密的機密，一個機密一個檔案 |
+| `backups/` | schema 移轉之前的資料庫備份，保留最近三份 |
 
 ## 設定
 
@@ -96,6 +98,28 @@ flowchart TD
 - 整份內容在開啟時讀進記憶體；每次寫入先完整寫到暫存檔再取代原檔。
 - 讀到較舊的版本時依序套用升級步驟；讀到無法解析或較新版本的檔案時改名保留，以預設值開始，並讓介面得知以便告知使用者。
 - 單一區段無法還原成要求的型別時，只有該區段使用預設值。
+
+## 本機儲存
+
+規則在 [規格第 3 章](SPEC.md#3-領域模型資料不變條件與儲存)，理由在 [ADR-0005](adr/0005-local-storage-and-reactive-data.md)。程式在 `MailDesk.Infrastructure.Storage`。
+
+```mermaid
+flowchart LR
+    Caller["同步、使用者操作、維護"] -->|寫入請求（優先級、來源）| Writer["單一寫入者<br/>專用執行緒、一條連線"]
+    Writer -->|交易中| Mail["郵件儲存<br/>寫入並記下被動到的郵件與討論串"]
+    Writer -->|提交前，依登錄順序| Recompute["郵件儲存的重算<br/>旗標、討論串、成員關係、計數"]
+    Recompute --> Search["全文索引<br/>整列重寫被動到的郵件"]
+    Search -->|提交| Feed["變更集"]
+    Feed --> Live["即時查詢、資料夾窗格"]
+    Live -->|唯讀連線| Reader["讀取端"]
+```
+
+- **儲存核心**（`Storage/Core`）：唯一的寫入連線在專用執行緒上，依優先級（互動、同步、背景）執行請求，每個請求一個 `BEGIN IMMEDIATE` 交易；提交之前依登錄順序呼叫交易參與者，任何一步擲出例外就回復整個交易。提交之後依序發布變更集（帶有受影響的帳號、集合、討論串與郵件，討論串另帶交易前後所屬的集合）。讀取以唯讀連線池在讀取交易中執行。啟動時由移轉執行器把資料庫升到最新版本，升級前先備份；寫入佇列清空時執行截斷式檢查點。
+- **郵件儲存**（`Storage/Mail`）：寫入方法只寫原始的事實（郵件、副本、標籤、MIME 部分）並記下被動到的郵件與討論串；它同時是第一個交易參與者，在提交前重算郵件的旗標、整列重算討論串與它在各集合的成員關係，再以成員關係的新舊差異更新集合的計數。成員關係只由一個函式計算，之後的待辦意圖只需要改那裡。隨機操作測試在每一步把結果與測試端獨立實作的從頭計算比對。
+- **全文索引**（`Storage/Search`）：第二個交易參與者，對交易中新增、下載了內文或被清除的郵件，在同一個交易中整列重寫兩個不存內容的 FTS5 索引；索引的 rowid 就是郵件識別碼，而郵件識別碼由收信時間產生，所以依 rowid 由新到舊列舉就是依時間由新到舊。
+- **內容檔案區**（`Storage/Content`）：資料庫之外以 SHA-256 定址的檔案。寫入先完成檔案再由交易參照；清理依所有參照來源的聯集，只刪除本次啟動之前建立、而且本次執行沒有寫入過的檔案。
+- **機密與帳號設定**（`Secrets`、`Accounts`）：機密是 `secrets/` 下各自以 DPAPI 加密的檔案，資料庫只存參照；帳號的連線設定是存在帳號列的帶版本 JSON。
+- **當機一致性**以真的強制終止寫入程序的測試驗證（`tests/MailDesk.StorageCrashHost`），見 [測試與驗證](TESTING.md)。
 
 ## 在地化
 
@@ -154,11 +178,11 @@ flowchart TD
 
 | 範圍 | 設計紀錄 |
 |------|----------|
-| 本機儲存、即時查詢、全文搜尋 | [ADR-0005](adr/0005-local-storage-and-reactive-data.md) |
 | 帳號、IMAP 同步、操作日誌、寄送 | [ADR-0006](adr/0006-mail-protocols-and-sync-engine.md) |
 | HTML 閱讀與撰寫 | [ADR-0007](adr/0007-html-rendering-and-compose-editor.md) |
 | AI | [ADR-0008](adr/0008-ai-architecture-and-trust-boundaries.md) |
-| 機密保存與 OAuth | [ADR-0009](adr/0009-secrets-oauth-and-security-boundaries.md) |
+| OAuth（機密保存已實作，見「本機儲存」） | [ADR-0009](adr/0009-secrets-oauth-and-security-boundaries.md) |
+| 搜尋介面與查詢語法（全文索引已實作） | [ADR-0005](adr/0005-local-storage-and-reactive-data.md) |
 
 ## 建置
 
