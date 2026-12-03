@@ -287,9 +287,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：規格 4.5、ADR-0014：授權碼＋PKCE＋loopback 流程（`TcpListener`、作業系統指派的埠）、Google 與 Microsoft 的 OAuth 描述、用戶端登錄（`oauth_client`）的匯入與讀寫、權杖快取與刷新與輪替、撤銷、權杖端點錯誤的分類（`MailError`）、`IMailCredentialSource` 的實作（密碼與 access token）。
   - AC：以假的授權伺服器測試完整流程、刷新輪替、權杖被撤銷、state 不符、未授予郵件範圍、用戶端無效；日誌不含授權碼、權杖與密鑰（對應 M14 的邏輯部分）。
   - 結果（約 13:59 回報、14:01 整合）：Core 的 `IOAuthAuthorizer`（登入、撤銷、`ForgetAccessToken`；結果分為成功、取消、逾時、登入的是另一個帳號、失敗，state 不符以 `RejectedRedirects` 呈現而不結束流程）與 `IOAuthClientRegistry`（匯入、為帳號複製用戶端、列出機密）；Infrastructure 的 `OAuth/`（描述、`LoopbackRedirectReceiver`、`OAuthTokenManager`、`OAuthClientRegistry`、`AddOAuth()`）與 `Accounts/MailCredentialSource`；150 個測試，假的授權伺服器會核對 PKCE 與授權碼只能用一次，IPv4 與 IPv6 都實測。規格 4.5 補上它決定的錯誤歸類（429、`server_error`、沒有 refresh token、授權端點的錯誤）與輪替寫入失敗後的行為，4.21 填入測試類別。留給 P04-10：桌面程式註冊 `DpapiSecretStore` 與 `AddOAuth()`；重新授權的順序（登入 → 以新機密做登入檢查 → 取代原本的機密 → 刪除新機密 → `ForgetAccessToken`）；可考慮重新授權時加 `login_hint`。留給 P04-11：轉址位址省略根路徑、範圍字串與錯誤回應的實測。
-- [ ] **P04-04 IMAP 配接器與連線建立**（Sub·W1｜`xhigh`｜依賴：P01-08、P04-01）
+- [x] **P04-04 IMAP 配接器與連線建立**（Sub·W1｜`xhigh`｜依賴：P01-08、P04-01）
   - 內容：規格 4.4、4.7 第 2 ～ 4 點、4.9、4.10、4.16：IMAP 與 SMTP 的連線建立（TLS 驗證與放行憑證的比對、以 `IMailCredentialSource` 驗證、Coremail 的 ID、ENABLE QRESYNC；SMTP 只到登入為止）、MailKit 例外轉為 `MailError`、capability 模型、資料夾列舉與角色判定（含多語系名稱表、Gmail 模型）、摘要抓取（完整與旗標摘要、Gmail 擴充、PREVIEW）、結構與按部分下載（分段範圍）、IDLE 包裝（`IdleAsync` 加兩個期限）、VANISHED 與斷線前摘要的收集、不完整回應的偵測、特例掛點。
   - AC：對 Dovecot 的整合測試通過；自簽憑證的 TLS 測試伺服器驗證放行憑證；Gmail 擴充與伺服器特例以重播測試覆蓋；整個配接器只送唯讀命令（逐字稿檢查）。
+  - 結果（約 14:15 回報、14:18 整合）：`Infrastructure/Protocols`：`ImapConnector`／`ImapSession`（列出資料夾與分類、EXAMINE、STATUS、旗標與完整摘要、存在的 UID 與數量、1 MB 分段下載、IDLE 的兩個期限、未經請求的變更）、`SmtpConnector`（只到登入）、例外分類、特例、協定紀錄、`AddMailProtocols()`。抓取不擲例外，錯誤與斷線前收到的摘要都在 `FetchResult`，不完整或 CHANGEDSINCE 的結果讀 `ExistingUids` 會擲例外。單元 292 個、整合 59 個（Dovecot、TLS 中繼、重播）通過。整合時架構的在地化測試擋住資料夾名稱表的中日韓字串：表移到只放它的 `FolderClassifier.CommonNames.cs`，測試的例外清單加入這個檔案。規格 4.9 第 4 點補上名稱表只用於不使用標籤的帳號、4.16 的 Dovecot 特例延伸到 STATUS，4.21 填入測試類別。只能從文字分辨的錯誤與 MailKit 的限制記在 `findings.md`。
 - [ ] **P04-05 同步規劃器**（Sub·W1｜`max`｜依賴：P04-01）
   - 內容：規格 4.11、4.12 的純邏輯（Core）：依檢查點、伺服器狀態、能力與本機事實產生一個資料夾一輪的步驟（世代、變更、新郵件、存在核對、推進 MODSEQ、回補、核對掃描、不完整回應）、一輪的資料夾順序、孤兒清除的時間界線（4.13 第 4 點）。
   - AC：單元測試涵蓋 M01、M02、M06 的邏輯；以模型伺服器做隨機變異測試（新信、刪除、旗標、世代改變、中途斷線），不漏信、不誤刪。

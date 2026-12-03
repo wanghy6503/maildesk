@@ -812,7 +812,7 @@
 4. **角色的判定**依序：
    1. 名稱是 `INBOX`（不分大小寫）時為收件匣。
    2. SPECIAL-USE 屬性：`\Drafts`、`\Sent`、`\Archive`、`\Junk`、`\Trash`；使用標籤的帳號另有 `\All`。
-   3. 名稱：去掉命名空間的前綴後轉小寫，比對多語系的常見名稱表（例如 `sent items`、`已傳送的郵件`、`垃圾郵件`、`deleted items`）。名稱表以表格化測試固定。
+   3. 名稱：去掉命名空間的前綴後轉小寫，比對多語系的常見名稱表（例如 `sent items`、`已傳送的郵件`、`垃圾郵件`、`deleted items`）。名稱表以表格化測試固定。只用於不使用標籤的帳號：使用標籤的帳號只依 `INBOX` 與屬性判定（4.10 第 2 點），否則使用者自建、名為 Sent 的標籤會被當成寄件備份。
    偵測到的角色交給儲存的角色規則（3.9 第 1 點）：已被同一帳號的其他集合佔用時改為一般，使用者指定的角色不被偵測覆蓋。
 5. 伺服器上已不存在的資料夾：刪除對應的集合（`DeleteCollection`），其中只在這個資料夾的郵件成為孤兒（3.7 第 4 點）。資料夾被改名時視為刪除與新增；郵件在新的資料夾被看到時以識別鍵找回，郵件識別碼與已下載的內容不變。
 6. 刪除集合在一個交易中完成，不受 4.13 第 2 點的時間目標限制：它很少發生，單一交易讓成員關係與計數在每次提交後都正確。
@@ -925,7 +925,7 @@
 |------|------|------|------|
 | iCloud 的 VANISHED 格式錯誤，會造成誤刪 | 收信主機以 `.mail.me.com` 結尾 | 不啟用 QRESYNC，走只有 CONDSTORE 的路徑 | Legacy |
 | Cyrus 對含 `*` 的 UID 範圍處理錯誤 | 所有伺服器 | 範圍一律寫出明確的上界（4.1 第 4 點） | Legacy |
-| Dovecot 對選取中的資料夾回傳過時的 STATUS | 所有伺服器 | 開啟下一個資料夾前先送 NOOP（4.12 第 11 點） | Legacy |
+| Dovecot 對選取中的資料夾回傳過時的 STATUS | 所有伺服器 | 開啟下一個資料夾前先送 NOOP（4.12 第 11 點）；以 STATUS 查詢的正是選取中的資料夾時也先送 NOOP | Legacy |
 | Dovecot 第一次以 CONDSTORE 開啟只被 APPEND 過的信箱時不回傳 HIGHESTMODSEQ | 回報 0 | 視為沒有基準（4.11 第 4 點） | Phase 1 實測 |
 | UIDNEXT 為 0 或沒有回報（Coremail、hMailServer、home.pl） | STATUS 的 UIDNEXT 不是正數 | 以郵件數與未讀數的變化判斷是否要處理；伺服器的 UIDNEXT 以最大的 UID 加一代替（有 ESEARCH 時 `UID SEARCH RETURN (MAX) ALL`，沒有時抓取最後一封的 UID） | Legacy |
 | Coremail 在送出 ID 之前拒絕 SELECT | 歡迎訊息含 `Coremail` | 登入後送出 `ID ("name" "MailDesk" "version" "<版本>")`；其他伺服器不送 ID | Legacy |
@@ -1014,17 +1014,17 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 | 4.2 供應者描述與自動帶入 | P04-02：描述表與網域比對的表格化測試 |
 | 4.3 第 1 點 連線設定第 2 版；D17 | P04-01：Core 的 `Accounts/AccountConnectionSettingsTests`、`Accounts/OAuthClientRegistrationTests`；Infrastructure 的 `Accounts/AccountSettingsStoreTests` |
 | 4.3 第 5 點 登入檢查不寄信 | P04-10：對 Dovecot 與 SMTP 測試伺服器檢查，SMTP 伺服器沒有收到 MAIL 命令 |
-| 4.4 TLS 與憑證放行 | P04-04：自簽憑證的 TLS 測試伺服器 |
+| 4.4 TLS 與憑證放行 | Integration 的 `Protocols/TlsCertificateTests`（自簽憑證的 TLS 測試伺服器：IMAP 與 SMTP 的未放行、放行正確與錯誤的指紋、STARTTLS 不退回明文） |
 | 4.5 OAuth（M14 的邏輯部分） | Infrastructure 的 `OAuth/OAuthSignInTests`（以假的授權伺服器：完整流程、PKCE、state 不符、錯誤路徑、使用者拒絕、逾時、取消、異常連線、未授予範圍、位址不符）、`OAuth/OAuthTokenManagerTests`（刷新、輪替、取代失敗、單一刷新請求、錯誤分類、Microsoft 錯誤代碼）、`OAuth/OAuthClientRegistryTests`、`OAuth/OAuthProviderDescriptorTests`、`OAuth/OAuthSecretContainmentTests`（日誌、例外與結果不含授權碼、verifier、權杖、密鑰）、`Accounts/MailCredentialSourceTests` |
 | 4.6 帳號的新增、停用、移除（M19）、重新授權、機密的清理 | P04-10 |
 | 4.7、4.8 同步執行者、狀態與錯誤（M05、M14） | P04-01：Core 的 `Accounts/MailErrorTests`（原因與類別的對應、憑證不含機密）；P04-06、P04-10：故障注入代理（IDLE 中斷線、連線停滯、命令與 IDLE 並行、驗證失敗） |
 | 4.1 第 3 點 同步不改變伺服器 | P04-06：整個同步期間代理的逐字稿沒有寫入類命令 |
-| 4.9、4.10 資料夾、角色、Gmail | P04-04：Dovecot 與重播腳本 |
+| 4.9、4.10 資料夾、角色、Gmail | Infrastructure 的 `Protocols/FolderClassifierTests`（角色名稱表、Gmail 的資料夾與標籤分類）；Integration 的 `Protocols/ImapSessionDovecotTests`、`Protocols/ImapGmailReplayTests` |
 | 4.11、4.12 檢查點與規劃（M01、M02、M06）；D14、D15 | P04-05：純邏輯與模型伺服器的隨機變異（不漏信、不誤刪）；P04-06：Dovecot 上的整合測試（其他用戶端的新信、旗標、刪除、搬移；隱藏 QRESYNC、CONDSTORE；重建信箱造成世代改變） |
 | 4.13 寫入、交易大小、孤兒的清除 | P04-06 |
 | 4.14 內文與附件（M17） | P04-07（角色判定與解碼的快照測試）、P04-09（50 MB 附件只下載內文） |
 | 4.15 收件者歷史；D16 | P04-08：表格化測試 |
-| 4.16 伺服器特例 | P04-04：重播腳本 |
+| 4.16 伺服器特例 | Infrastructure 的 `Protocols/GmailLabelAndQuirkTests`（判定）；Integration 的 `Protocols/ImapQuirkReplayTests`（處理）。配接器只送唯讀命令：`Protocols/ImapReadOnlyTests` |
 | 4.17 命令列診斷 | P04-10；Phase 驗收以 `verify` 比對測試伺服器與真實 Gmail 帳號 |
 | 真實供應者 | P04-11：`docs/PROVIDER_MATRIX.md` |
 | 4.18 移轉 | P04-01：Infrastructure 的 `Storage/StorageSchemaTests`（移轉連續、套用到空資料庫）與 `Storage/Sync/SyncSchemaTests`（檢查條件、串聯刪除、第 1 版資料庫升級後保留既有的帳號與郵件） |

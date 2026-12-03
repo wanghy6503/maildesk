@@ -393,7 +393,8 @@
 - 13:18 使用者選擇「提交後啟動」。提交 P04-01（`2d3f3c4`）與 Wave 1 的準備（`25976e9`，含規劃檔；計畫重新 attest、ledger tick 32）。
 - 13:20 啟動 Wave 1 的四個 Subagent，各自在獨立的 git worktree（基準 `25976e9`）：P04-02 供應者描述（`medium`）、P04-03 OAuth（`xhigh`）、P04-04 IMAP 配接器（`xhigh`）、P04-05 同步規劃器（`max`）。說明為 `common.md` 加各自的檔案；啟動訊息只補上唯讀目錄、機密檔不得讀取、Docker 與不搶前景等事項。
 - 13:28 P04-02 回報完成（約 8 分鐘，分支 `worktree-agent-a1908f1c30d3c26a9`、`327ff4a`）：7 個檔案都在範圍內，沒有修改共用檔。審閱描述表與自動帶入的程式後 `git merge --squash`；`check.ps1 -Check Build,Format` 通過，Core 248 個、Architecture 35 個測試通過。提交整合（`11e9fdd`）。
-- 約 13:59 P04-03 回報完成（約 39 分鐘，分支 `worktree-agent-a0875202cf1202f98`、`f6c679c`）：27 個檔案都在範圍內（轉址頁面的文字改放自己資料夾的資源檔，因為架構的在地化測試不允許寫死的介面文字）。審閱描述（端點都是 https、轉址主機只允許 127.0.0.1 與 localhost）、轉址接收器（state 以固定時間比對、每個連線 8 KB 與 10 秒上限、頁面有 CSP）、權杖管理（單一刷新請求、只丟棄被拒的那個權杖）。`git merge --squash`；`Build,Format` 通過；Infrastructure 的 OAuth、憑證來源、帳號設定、機密不外洩 189 個，Core 253 個，Architecture 35 個測試通過（第一次以 `--filter-namespace` 加 `--filter-class` 篩選只選到 2 個，條件是交集，改為只用類別篩選）。規格 4.5 第 7、8 點補上它自行決定的行為，4.21 填入測試類別。
+- 約 13:59 P04-03 回報完成（約 39 分鐘，分支 `worktree-agent-a0875202cf1202f98`、`f6c679c`）：27 個檔案都在範圍內（轉址頁面的文字改放自己資料夾的資源檔，因為架構的在地化測試不允許寫死的介面文字）。審閱描述（端點都是 https、轉址主機只允許 127.0.0.1 與 localhost）、轉址接收器（state 以固定時間比對、每個連線 8 KB 與 10 秒上限、頁面有 CSP）、權杖管理（單一刷新請求、只丟棄被拒的那個權杖）。`git merge --squash`；`Build,Format` 通過；Infrastructure 的 OAuth、憑證來源、帳號設定、機密不外洩 189 個，Core 253 個，Architecture 35 個測試通過（第一次以 `--filter-namespace` 加 `--filter-class` 篩選只選到 2 個，條件是交集，改為只用類別篩選）。規格 4.5 第 7、8 點補上它自行決定的行為，4.21 填入測試類別。提交整合（`a0205bd`）。
+- 約 14:15 P04-04 回報完成（約 54 分鐘，分支 `worktree-agent-a187235ebc3cb5ff8`、`09071e3`）：40 個檔案都在範圍內（ProtocolTesting 只新增 `Tls/`）。審閱放行憑證的比對（精確相等、沒有忽略錯誤的路徑）、`FetchResult`（不完整時無法取得 `ExistingUids`）、`ImapWireObserver`（只讀伺服器送來的資料）。`git merge --squash`；`Build,Format` 通過；Infrastructure 的 Protocols 292 個通過；**Architecture 1 個失敗**：在地化測試擋住 `FolderClassifier.cs` 的資料夾名稱表（中日韓的伺服器資料夾名稱，Subagent 沒有跑架構測試）。名稱表是協定資料不是介面文字：`FolderClassifier` 改為 partial，表移到只放它的 `FolderClassifier.CommonNames.cs`，測試的 `ExcludedDirectories` 改名 `ExcludedPaths` 並加入這個檔案；重跑 Architecture 35 個、`FolderClassifierTests` 188 個、Integration 的 Protocols 59 個（Dovecot、TLS 中繼、重播）通過。規格 4.9、4.16、4.21 更新；實作發現記入 `findings.md`。
 
 ### Files Created/Modified
 - `docs/SPEC.md`（第 4 章、章節狀態、3 章開頭與 3.16）、`docs/adr/0014-oauth-implementation.md`（新）、`docs/adr/0006-mail-protocols-and-sync-engine.md`、`docs/adr/README.md`、`docs/GLOSSARY.md`、`docs/FEATURE_MATRIX.md`、`docs/ARCHITECTURE.md`
@@ -409,6 +410,8 @@
 ### Errors
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|
+| 14:02 | Infrastructure 測試以 `--filter-namespace` 加 `--filter-class` 篩選只選到 2 個 | 1 | 兩種篩選取交集；改為只用 `--filter-class`（189 個） |
+| 14:17 | 整合 P04-04 後 Architecture 的 `Product_code_and_xaml_contain_no_CJK_text_outside_comments` 失敗（資料夾名稱表） | 1 | 名稱表移到只放它的檔案並加入測試的例外清單；之後的任務說明要求 Subagent 跑 Architecture 測試 |
 
 ## 5-Question Reboot Check
 

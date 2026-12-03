@@ -22,10 +22,12 @@ public sealed partial class LocalizationCompletenessTests
             .Value!,
         "src");
 
-    // 範例資料的郵件內容是展示用的資料，不是介面文字：中文郵件本來就該是中文，翻譯它們沒有意義
-    private static readonly string[] ExcludedDirectories =
+    // 範例資料的郵件內容是展示用的資料，不是介面文字：中文郵件本來就該是中文，翻譯它們沒有意義。
+    // 資料夾名稱表是用來比對各語言伺服器回報的名稱的協定資料，同樣不是介面文字；只略過這一個檔案，同一類別的其他檔案照常檢查
+    private static readonly string[] ExcludedPaths =
     [
         Path.Combine(Source, "MailDesk.Infrastructure", "SampleData") + Path.DirectorySeparatorChar,
+        Path.Combine(Source, "MailDesk.Infrastructure", "Protocols", "Imap", "FolderClassifier.CommonNames.cs"),
     ];
 
     private static readonly string[] IgnoredDirectoryNames = ["bin", "obj", "node_modules"];
@@ -149,7 +151,7 @@ public sealed partial class LocalizationCompletenessTests
 
     private static string[] SourceFiles(string pattern) =>
         [.. Directory.EnumerateFiles(Source, pattern, SearchOption.AllDirectories)
-            .Where(file => !ExcludedDirectories.Any(excluded => file.StartsWith(excluded, StringComparison.OrdinalIgnoreCase)))
+            .Where(file => !ExcludedPaths.Any(excluded => file.StartsWith(excluded, StringComparison.OrdinalIgnoreCase)))
             .Where(file => !Path.GetRelativePath(Source, file).Split(Path.DirectorySeparatorChar).Any(segment => IgnoredDirectoryNames.Contains(segment, StringComparer.OrdinalIgnoreCase)))
             .Order(StringComparer.Ordinal)];
 

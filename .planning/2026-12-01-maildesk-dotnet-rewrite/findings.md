@@ -361,6 +361,15 @@
 - **Phase 4 項目的分工調整**：連線的建立（IMAP 與 SMTP 的 TLS、憑證放行、驗證）集中在 P04-04；登入檢查的編排與憑證放行的流程移到 P04-10；P04-02 只剩供應者描述、自動帶入與手動設定的規則；連線設定第 2 版（放行憑證、OAuth 用戶端）與 `0002` 移轉由 P04-01 定義，讓 W1 的三個項目不必互等。討論串的歸併已在 P03-03 實作，P04-08 只補表格化測試，主要工作是收件者歷史。重要度標頭沒有讀取的用途，不保存；退訂標頭保存原始值給 F35（Phase 10）。
 - **帳號自動帶入只查本機的描述表**；.NET 沒有 MX、SRV 的查詢 API，Autoconfig 需要對外請求，三者列為候選。
 
+### Wave 1 的實作發現（2026-12-03，P04-03、P04-04 回報）
+
+- **MailKit 不公開成功回應與驗證失敗的回應碼**：`[MESSAGELIMIT]`、`[AUTHENTICATIONFAILED]`、`[UNAVAILABLE]` 都要靠它們分辨。配接器以 `ImapWireObserver`（掛在協定紀錄的位置）只解讀伺服器資料的 tag、狀態與方括號中的原子，不解讀文字。
+- **只能從文字分辨的錯誤暫時歸入通用原因**，留給 P04-11 以真實帳號確認：IMAP 以 `[ALERT]` 加文字表示需要應用程式密碼或先以瀏覽器登入、SMTP 534（5.7.9 與 5.7.14 同一個狀態碼）、Microsoft 租用戶停用 IMAP 時沒有回應碼的 `AUTHENTICATE failed`，都歸入 `CredentialRejected`；帶 `[UNAVAILABLE]` 的 BYE 歸入 `ConnectionLost`。
+- **MailKit 的限制，Wave 2 要容忍**：Gmail 模式下不解析 ENVELOPE 的群組，群組名稱成為一個沒有 `@` 的位址；重複列出的路徑只合併 SPECIAL-USE 屬性（`\NoSelect` 等以最後一筆為準）；LIST-STATUS 沒有回報的資料夾，狀態可能是同一條連線上較早的值；IDLE 中的 EXPUNGE 通常不帶 UID（IDLE 連線不知道序號與 UID 的對應），所以 IDLE 的通知只當成「該資料夾有變化」；伺服器需要 ID 卻沒有宣告 ID 能力時 MailKit 無法送出。
+- **單一部分郵件的本文部分編號是 `1`**：MailKit 給空字串，直接拿去下載會下載整封郵件。UID 4294967295 被拒絕，因為 MailKit 會把這個上界寫成 `*`。
+- **架構的在地化測試會擋住產品程式碼中的中日韓字串**：協定資料（資料夾名稱表）放在只含那張表的檔案 `FolderClassifier.CommonNames.cs`，由測試的例外清單單獨略過；OAuth 的轉址頁面文字放資源檔。之後的協定資料（例如 MIME 的字元集別名）照同樣的方式處理。
+- **只供測試的連線導向**（`MailConnectionOptions.RedirectConnection`）：把連線導向本機伺服器，而特例判定與 TLS 的主機名稱仍用設定中的主機；P04-06 的整合測試與命令列診斷可以沿用。
+
 ## Technical Decisions
 
 （規劃完成時彙整；正式決策以 `docs/adr/` 為準。）
