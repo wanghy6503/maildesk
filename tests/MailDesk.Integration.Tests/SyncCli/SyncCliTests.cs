@@ -58,6 +58,11 @@ public sealed class SyncCliTests(DovecotFixture fixture) : IDisposable
         Assert.Contains("Added account 1.", added.Output, StringComparison.Ordinal);
         Assert.Empty(smtp.Messages);
 
+        // 還沒有同步過、沒有任何檢查點時也能列出帳號
+        CliRun unsynced = await RunAsync(null, "--profile", Profile, "accounts");
+        Assert.True(unsynced.Exit == SyncCliApp.Succeeded, unsynced.ToString());
+        Assert.Contains($"1 {account.UserName} enabled, folders, settings Loaded", unsynced.Output, StringComparison.Ordinal);
+
         CliRun synced = await RunAsync(null, "--profile", Profile, "sync", account.UserName.ToUpperInvariant(), "--until-idle");
         Assert.True(synced.Exit == SyncCliApp.Succeeded, synced.ToString());
         Assert.Contains("Synced", synced.Output, StringComparison.Ordinal);

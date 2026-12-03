@@ -360,13 +360,26 @@ internal sealed class SyncCliCommands(IServiceProvider services, TextReader inpu
         public bool UsesLabels => UsesLabelsFlag != 0;
     }
 
-    private sealed record CheckpointRow(
-        string Path,
-        string? Role,
-        long UidValidity,
-        long UidNext,
-        long SyncedMinUid,
-        long? HighestModSeq,
-        long? VerifiedAt,
-        long Copies);
+    /// <summary>
+    /// 資料夾與它的檢查點。以屬性對應而不以建構子：查詢沒有任何列時，SQLite 無法得知計算欄位（副本數）的型別，
+    /// 以建構子對應會因型別不符而失敗。
+    /// </summary>
+    private sealed class CheckpointRow
+    {
+        public string Path { get; set; } = string.Empty;
+
+        public string? Role { get; set; }
+
+        public long UidValidity { get; set; }
+
+        public long UidNext { get; set; }
+
+        public long SyncedMinUid { get; set; }
+
+        public long? HighestModSeq { get; set; }
+
+        public long? VerifiedAt { get; set; }
+
+        public long Copies { get; set; }
+    }
 }
