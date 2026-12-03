@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.IO;
 using System.Reflection;
-using System.Text;
 using System.Windows.Threading;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Startup;
 using MailDesk.Infrastructure.Logging;
+using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Settings;
 using MailDesk.Infrastructure.SingleInstance;
@@ -36,9 +36,9 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // 郵件的內文與標頭常用 Big5、GB18030 等舊式編碼；.NET 預設只內建 Unicode 與少數編碼，
-        // 沒有登錄字碼頁提供者時這些字元集會被當成無法辨識，在任何文字解碼之前登錄
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        // 在任何文字解碼與郵件用戶端建立之前：登錄字碼頁（郵件常用 Big5、GB18030 等舊式編碼，.NET 預設不內建），
+        // 並放寬 MimeKit 的單一標頭長度上限（超過預設值的長 References 會整段靜默消失，歸入討論串因此失效）
+        MimeStartup.Configure();
 
         // 參數有錯時還不知道要讀哪個設定檔，無從得知語言偏好，這時的訊息依系統的介面語言
         CultureInfo systemUiCulture = CultureInfo.CurrentUICulture;

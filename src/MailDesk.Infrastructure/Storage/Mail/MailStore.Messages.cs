@@ -56,9 +56,9 @@ public sealed partial class MailStore
         transaction.Execute(
             """
             INSERT INTO message (id, account_id, thread_id, identity_key, header_message_id, in_reply_to, reference_ids,
-                                 subject, addresses, sent_at, received_at, size, orphaned_at)
+                                 subject, addresses, sent_at, received_at, size, list_unsubscribe, list_unsubscribe_post, orphaned_at)
             VALUES (@id, @account, @thread, @key, @headerMessageId, @inReplyTo, @references,
-                    @subject, @addresses, @sentAt, @receivedAt, @size, @now)
+                    @subject, @addresses, @sentAt, @receivedAt, @size, @listUnsubscribe, @listUnsubscribePost, @now)
             """,
             ("@id", id),
             ("@account", account.Value),
@@ -72,14 +72,16 @@ public sealed partial class MailStore
             ("@sentAt", message.Date?.ToUnixTimeMilliseconds()),
             ("@receivedAt", receivedAt),
             ("@size", message.Size),
+            ("@listUnsubscribe", message.ListUnsubscribe),
+            ("@listUnsubscribePost", message.ListUnsubscribePost),
             ("@now", now));
 
         foreach (MessagePart part in message.Parts)
         {
             transaction.Execute(
                 """
-                INSERT INTO message_part (message_id, section, content_type, charset, role, file_name, content_id, size)
-                VALUES (@id, @section, @contentType, @charset, @role, @fileName, @contentId, @size)
+                INSERT INTO message_part (message_id, section, content_type, charset, role, file_name, content_id, size, transfer_encoding)
+                VALUES (@id, @section, @contentType, @charset, @role, @fileName, @contentId, @size, @transferEncoding)
                 """,
                 ("@id", id),
                 ("@section", part.Section),
@@ -88,7 +90,8 @@ public sealed partial class MailStore
                 ("@role", MailSql.Name(part.Role)),
                 ("@fileName", part.FileName),
                 ("@contentId", part.ContentId),
-                ("@size", part.Size));
+                ("@size", part.Size),
+                ("@transferEncoding", part.TransferEncoding));
         }
 
         Touch(transaction, state, new MessageRow(id, account.Value, thread), thread: true);

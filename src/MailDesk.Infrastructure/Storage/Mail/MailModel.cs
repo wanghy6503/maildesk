@@ -79,6 +79,12 @@ public sealed record MessagePart(string Section, string ContentType, PartRole Ro
 
     /// <summary>依傳輸編碼推算的解碼後大小；內容寫入後改為實際的位元組數。</summary>
     public long? Size { get; init; }
+
+    /// <summary>
+    /// 傳輸編碼（Content-Transfer-Encoding，小寫）；沒有宣告時為 <see langword="null"/>。
+    /// 按部分下載取得的是尚未解碼的位元組，下載時依它解碼後才寫入內容檔案。
+    /// </summary>
+    public string? TransferEncoding { get; init; }
 }
 
 /// <summary>郵件標頭中的位址。</summary>
@@ -130,6 +136,12 @@ public sealed record IncomingMessage
 
     /// <summary>MIME 結構；部分編號在同一封郵件內不可重複。</summary>
     public IReadOnlyList<MessagePart> Parts { get; init; } = [];
+
+    /// <summary>List-Unsubscribe 標頭展開折行後的原始值；沒有這個標頭時為 <see langword="null"/>。只在建立郵件時寫入。</summary>
+    public string? ListUnsubscribe { get; init; }
+
+    /// <summary>List-Unsubscribe-Post 標頭展開折行後的原始值；沒有這個標頭時為 <see langword="null"/>。只在建立郵件時寫入。</summary>
+    public string? ListUnsubscribePost { get; init; }
 }
 
 /// <summary>寫入郵件的結果。</summary>
