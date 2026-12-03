@@ -644,7 +644,7 @@
 
 | 規則 | 測試 |
 |------|------|
-| 3.4、3.5、3.6 識別碼、識別鍵、歸入討論串 | `Mail/MessageIdTests`、`Mail/ThreadingTests`；Core 的 `Mail/MessageIdLayoutTests`、`Mail/MessageIdentityTests`、`Mail/ReferenceSampleTests` |
+| 3.4、3.5、3.6 識別碼、識別鍵、歸入討論串 | `Mail/MessageIdTests`、`Mail/ThreadingTests`、`Mail/ThreadAssignmentTableTests`（3.6 逐點的表格化測試）；Core 的 `Mail/MessageIdLayoutTests`、`Mail/MessageIdentityTests`、`Mail/ReferenceSampleTests` |
 | 3.7、3.8、3.9 第 1 點 副本、旗標、成員關係、彙總、計數與角色衝突；D1 ～ D8 | `Mail/MailStoreTests`、`Mail/MailStorePropertyTests`（200 個種子的隨機操作，每一步比對從頭計算） |
 | 3.9 檢視的解析與篩選 | `Lists/ThreadListViewTests` |
 | 3.9 資料夾窗格、3.10 討論串內容、3.14 第 5、6 點的排程 | `Reading/MailboxDirectoryTests`、`Reading/ThreadReaderTests`、`Reading/MailboxStorageCompositionTests`（以與桌面程式相同的註冊方法組成容器，寫入後清單、資料夾窗格與討論串內容都讀到新資料）、`Maintenance/StorageMaintenanceTests`；Presentation 的 `Mailbox/FolderTreeViewModelTests`（角色名稱）；端對端 `MailDatabaseTests`（一萬封資料庫的清單、捲動與開啟；資料庫版本較新時不啟動且檔案不變） |
@@ -914,8 +914,9 @@
 1. 每個帳號各自記錄與它往來過的位址：位址（小寫）、最近看到的顯示名稱、寄出次數、收到次數、最後往來時間。不跨帳號共用（Legacy 風險 6）。
 2. 只計算交易中**新建立**的郵件（識別鍵第一次出現），所以搬移、世代重設、重新同步都不重複計算。不計草稿、不可見（只在垃圾郵件或垃圾桶）的郵件，以及 From、To、Cc 合計超過 25 個位址的郵件。
 3. 由帳號本身寄出的郵件（From 是帳號本身的位址，3.8）：To、Cc、Bcc 的每個位址寄出次數加一。其他郵件：From、To、Cc 中帳號本身以外的每個位址收到次數加一。
-4. **排除**：帳號本身的位址；本機部分以常見的自動寄件者名稱開頭（例如 `noreply`、`no-reply`、`donotreply`、`mailer-daemon`、`postmaster`、`bounce`、`notification`，完整清單在實作中定義並以表格化測試固定）；超過 40 個字元的位址；顯示名稱含「 via 」（郵件群組代寄）；本機部分在 `+` 之後有 8 個字元以上而且含數字（回覆權杖）。
-5. **排名**：`10 × 寄出次數 + min(收到次數, 9)` 由大到小，相同時依最後往來時間由新到舊；所以寄出過信的位址永遠排在只收過信的位址之前（Legacy）。用在撰寫時的收件者自動完成（第 7 章）與本機聯絡人（第 10 章）。
+4. **排除**：帳號本身的位址；本機部分以常見的自動寄件者名稱開頭（例如 `noreply`、`no-reply`、`donotreply`、`mailer-daemon`、`postmaster`、`bounce`、`notification`，完整清單在實作中定義並以表格化測試固定）；超過 40 個字元的位址；顯示名稱含「 via 」（郵件群組代寄）；本機部分在第一個 `+` 之後有 8 個字元以上而且含數字（回覆權杖）；不是「本機部分@網域」形式的值（例如沒有被解析的群組名稱）。「 via 」的比對不分大小寫。
+5. **最後往來時間**是往來郵件中最新的收信時間，只增不減；**顯示名稱**取收信時間不早於既有紀錄的郵件中的名稱，名稱為空時不覆蓋，既有紀錄沒有名稱時較舊郵件的名稱也會補上。所以由新到舊的回補與由舊到新的增量同步，結果都是有名稱的郵件中最新那封的名稱（兩者交錯時可能不是最新的，可以接受：名稱只用於自動完成的顯示）。
+6. **排名**：`10 × 寄出次數 + min(收到次數, 9)` 由大到小，相同時依最後往來時間由新到舊；所以寄出過信的位址永遠排在只收過信的位址之前（Legacy）。用在撰寫時的收件者自動完成（第 7 章）與本機聯絡人（第 10 章）。
 
 ### 4.16 伺服器特例
 
@@ -1023,7 +1024,7 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 | 4.11、4.12 檢查點與規劃（M01、M02、M06）；D14、D15 | P04-05：純邏輯與模型伺服器的隨機變異（不漏信、不誤刪）；P04-06：Dovecot 上的整合測試（其他用戶端的新信、旗標、刪除、搬移；隱藏 QRESYNC、CONDSTORE；重建信箱造成世代改變） |
 | 4.13 寫入、交易大小、孤兒的清除 | P04-06 |
 | 4.14 內文與附件（M17） | P04-07（角色判定與解碼的快照測試）、P04-09（50 MB 附件只下載內文） |
-| 4.15 收件者歷史；D16 | P04-08：表格化測試 |
+| 4.15 收件者歷史；D16 | Infrastructure 的 `Storage/Recipients/RecipientHistoryTests`（計數、不計的郵件、重複計算、回補順序、D16）、`RecipientExclusionTests`、`RecipientRankingTests`、`RecipientHistoryCompositionTests` |
 | 4.16 伺服器特例 | Infrastructure 的 `Protocols/GmailLabelAndQuirkTests`（判定）；Integration 的 `Protocols/ImapQuirkReplayTests`（處理）。配接器只送唯讀命令：`Protocols/ImapReadOnlyTests` |
 | 4.17 命令列診斷 | P04-10；Phase 驗收以 `verify` 比對測試伺服器與真實 Gmail 帳號 |
 | 真實供應者 | P04-11：`docs/PROVIDER_MATRIX.md` |

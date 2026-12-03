@@ -4,6 +4,7 @@ using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Maintenance;
+using MailDesk.Infrastructure.Storage.Recipients;
 using MailDesk.Infrastructure.Storage.Search;
 using MailDesk.Infrastructure.Tests.Storage.Core;
 using MailDesk.Infrastructure.Tests.Storage.Mail;
@@ -35,12 +36,13 @@ public sealed class MailboxStorageCompositionTests : IDisposable
         services.GetRequiredService<MigrationRunner>().Migrate();
         await host.StartAsync(Token);
 
-        // 郵件儲存是同一個實例，同時是服務與第一個交易參與者；全文索引排在它之後
+        // 郵件儲存是同一個實例，同時是服務與第一個交易參與者；全文索引與收件者歷史排在它之後
         MailStore store = services.GetRequiredService<MailStore>();
         ITransactionParticipant[] participants = [.. services.GetServices<ITransactionParticipant>()];
         Assert.Same(store, participants[0]);
         Assert.IsType<SearchIndex>(participants[1]);
-        Assert.Equal(2, participants.Length);
+        Assert.IsType<RecipientHistoryRecorder>(participants[2]);
+        Assert.Equal(3, participants.Length);
         Assert.Same(services.GetRequiredService<StorageMaintenance>(), Assert.Single(services.GetServices<IHostedService>()));
         Assert.Same(services.GetRequiredService<IThreadListSource>(), services.GetRequiredService<IThreadListSource>());
 

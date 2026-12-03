@@ -5,6 +5,7 @@ using MailDesk.Infrastructure.Storage.Lists;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Maintenance;
 using MailDesk.Infrastructure.Storage.Reading;
+using MailDesk.Infrastructure.Storage.Recipients;
 using MailDesk.Infrastructure.Storage.Search;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -17,7 +18,7 @@ namespace MailDesk.Infrastructure.Storage;
 public static class MailboxStorageServiceCollectionExtensions
 {
     /// <summary>
-    /// 註冊儲存核心、郵件儲存、全文索引、內容檔案區與它的參照來源、清單即時查詢、資料夾窗格、討論串內容，
+    /// 註冊儲存核心、郵件儲存、全文索引、收件者歷史、內容檔案區與它的參照來源、清單即時查詢、資料夾窗格、討論串內容，
     /// 以及背景維護（登錄為主機服務）。資料庫與內容檔案區的位置取自容器中的 <see cref="ProfileLayout"/>。
     /// </summary>
     /// <remarks>
@@ -39,6 +40,9 @@ public static class MailboxStorageServiceCollectionExtensions
         // 交易參與者依註冊的順序呼叫：全文索引取用郵件儲存在交易中記錄的郵件，所以排在郵件儲存之後
         services.AddSingleton<ITransactionParticipant>(provider => provider.GetRequiredService<MailStore>());
         services.AddSingleton<ITransactionParticipant>(provider => new SearchIndex(provider.GetRequiredService<ContentStore>()));
+
+        // 收件者歷史讀取郵件儲存重算後的草稿旗標與可見性，所以也排在郵件儲存之後
+        services.AddSingleton<ITransactionParticipant>(_ => new RecipientHistoryRecorder());
         services.AddStorageCore();
 
         services.AddSingleton<IContentReferenceSource>(_ => new MessagePartContentSource());
@@ -61,6 +65,8 @@ public static class MailboxStorageServiceCollectionExtensions
             provider.GetRequiredService<MailStore>(),
             provider.GetRequiredService<ContentStore>(),
             provider.GetRequiredService<ILogger<StorageThreadReader>>()));
+
+        services.AddSingleton<IRecipientHistoryReader>(provider => new StorageRecipientHistoryReader(provider.GetRequiredService<IStorageReader>()));
 
         services.TryAddSingleton(provider => new StorageMaintenance(
             provider.GetRequiredService<IStorageWriter>(),
