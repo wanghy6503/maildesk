@@ -33,4 +33,11 @@
 - 不修改契約檔、schema、郵件儲存與內容檔案區的程式；需要它們提供額外資訊時在回報中提出。
 - 不實作搜尋介面、搜尋語法、搜尋結果的排序與摘要（Phase 9）。
 
-（W1 整合後補上：郵件儲存的交易狀態型別、寫入測試資料的 API、內容檔案區的讀取 API。）
+## 可用的 API 與整合方式
+
+讀 `briefs/phase-03/w2-storage-core-api.md`（與本檔同一資料夾）。
+
+- 被動到的郵件：`t.State<MailWriteLog>()` 的 `Created`（寫入全部欄位）、`BodyWritten`（重寫內文）、`Deleted`（刪除）。郵件寫入後標頭欄位不會再改變；快取回收不改變已索引的文字（規格 3.15 第 4 點與 3.14 第 6 點）。
+- 你的交易參與者要在 `MailStore` 之後登錄（寫入者依登錄順序呼叫）。
+- 內文：讀該郵件 `message_part` 中角色為 `body` 且有 `content_hash` 的列（含 `content_type`、`charset`），以 `ContentStore.TryOpenRead` 讀取。字元集名稱無法辨識時以 UTF-8 解碼；Big5、GB18030 需要 `CodePagesEncodingProvider`，產品會在啟動時登錄，測試中自行登錄。內容檔案不存在時當作尚未下載（空字串），不擲出例外。
+- 測試資料以 `MailFixture` 或 `StorageScratch` 加真正的寫入者建立；內容檔案以 `ContentStore` 寫入暫存目錄後再以 `WritePartContent` 參照。

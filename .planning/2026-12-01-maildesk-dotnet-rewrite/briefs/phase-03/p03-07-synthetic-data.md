@@ -9,7 +9,8 @@
 - `tools/MailDesk.SyntheticMail/`（新專案：類別庫加命令列，命名空間 `MailDesk.SyntheticMail`）
 - `tools/MailDesk.PerfLab/Scenarios/` 中你新增的情境檔，以及在 `tools/MailDesk.PerfLab/Program.cs` 的情境清單加入它們
 - `tests/MailDesk.Infrastructure.Tests/SyntheticMail/`（或在新專案旁建立測試，回報中說明）
-- **例外**：新專案需要加入 `MailDesk.slnx`；你可以加入這一行並在回報中註明。
+- **例外**（回報中註明）：新專案加入 `MailDesk.slnx`；`tests/MailDesk.Infrastructure.Tests` 與 `tools/MailDesk.PerfLab` 的專案檔加入對新專案的參考（測試因此能用 `MailOracle.Verify` 核對產生的資料庫）。
+- 新專案的 `packages.lock.json` 與受影響專案的鎖定檔會跟著改變，這是預期的。
 
 ## 規格
 
@@ -36,4 +37,11 @@
 
 - 不修改產品程式（`src/`）；需要郵件儲存提供額外的 API 時在回報中提出。
 
-（W1 整合後補上：寫入者的建立方式、郵件儲存的寫入 API 與從頭計算、內容檔案區的寫入 API。）
+## 可用的 API
+
+讀 `briefs/phase-03/w2-storage-core-api.md`（與本檔同一資料夾）。
+
+- 建立資料庫：`ProfileLayout.Resolve(目錄)`、`new StorageConnectionFactory(layout.DatabaseFile)`、`MigrationRunner(...).Migrate()`、`new StorageWriter(connections, [mailStore], TimeProvider, logger)`；`MailStore` 必須當成交易參與者。全文索引（P03-08）與你平行開發，產生器先不含它，整合時由 Main 加上。
+- 內文：以 `ContentStore(layout.ContentDirectory, logger)` 寫入後，用 `WritePartContent` 參照；摘要以 `SetSnippet` 寫入。
+- 從頭計算的核對：`tests/.../Storage/Mail/MailOracle.cs` 是測試端的 `internal` 實作。你的測試在 Infrastructure 測試專案中可以直接使用它核對產生的資料庫。
+- 產生器與時間：以參數中的基準時刻建立固定的 `TimeProvider`（`MailStore` 用它記錄抓取時間等），不要使用系統時間。

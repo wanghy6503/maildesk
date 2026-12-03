@@ -35,4 +35,6 @@
 - 不修改契約檔、schema、其他任務的資料夾、`ThreadListViewModel` 與其他 Presentation 的程式。
 - 不實作資料夾窗格（`IMailboxDirectory`）、討論串內容（`IThreadReader`）與相依注入的接線（P03-06）。
 
-（W1 整合後補上：寫入者、讀取者的實際型別與建立方式；郵件儲存寫入測試資料的 API。）
+## 可用的 API 與測試資料
+
+讀 `briefs/phase-03/w2-storage-core-api.md`（與本檔同一資料夾）。差異與檢視解析的單元測試可以用 `MailFixture`（`TestStorage`）以郵件儲存的 API 建立資料；去抖動、並行與世代的測試用真正的寫入者：`new StorageScratch().WithDatabase(StorageSchema.Migrations)`，`Writer(time, participants: mailStore)`、`Reader()`，時間用 `ManualTimeProvider`。一萬封資料的量測自行以郵件儲存的 API 建立（50 封一個交易），方法寫在回報中。
