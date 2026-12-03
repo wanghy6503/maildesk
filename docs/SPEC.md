@@ -520,12 +520,12 @@
 6. 提交成功後，寫入者依提交的順序發布變更集（3.12），然後才完成請求。
 7. 每條連線都明確設定：WAL、`synchronous=NORMAL`、外鍵開啟、`busy_timeout` 5 秒、`journal_size_limit` 64 MiB。SQL 中的字串常值一律使用單引號。
 8. 寫入佇列清空、而且距離上次嘗試至少 5 秒時，寫入者執行截斷式檢查點；有讀取交易佔用而無法完成時不等待，下次再試。
-9. 讀取使用另外的唯讀連線，每次讀取在一個讀取交易中完成，看到的是交易開始時已提交的資料。收到序號 N 的變更集之後才開始的讀取，一定看得到第 N 次提交的結果。
+9. 讀取使用另外的唯讀連線，每次讀取在一個讀取交易中完成，看到的是交易中第一個查詢執行時已提交的資料。收到序號 N 的變更集之後才開始的讀取，一定看得到第 N 次提交的結果。
 
 移轉：
 
-10. Schema 的版本記在 `PRAGMA user_version`。移轉依版本順序套用，只升不降；每個移轉與版本號的更新在同一個交易中完成，中途失敗時資料庫維持原本的版本。
-11. 版本大於 0 的資料庫在套用任何移轉之前，先以 `VACUUM INTO` 備份為 `backups/mail-v<原版本>-<UTC 的 yyyyMMddHHmmss>.db`，只保留最近三份移轉前的備份。備份失敗（例如磁碟空間不足）時不移轉。
+10. Schema 的版本記在 `PRAGMA user_version`。移轉依版本順序套用，只升不降；一次啟動中所有待套用的移轉與版本號的更新在同一個交易中完成，任何一個失敗時資料庫維持原本的版本。日後需要在交易之外執行的移轉（例如要暫時關閉外鍵才能重建資料表）出現時，再擴充這條規則。
+11. 版本大於 0 的資料庫在套用任何移轉之前，先以 `VACUUM INTO` 備份為 `backups/mail-v<原版本>-<UTC 的 yyyyMMddHHmmss>.db`，只保留最近三份移轉前的備份。備份先寫成同名加上 `.partial` 的暫存檔並清空到磁碟，完成後才改名；中斷留下的暫存備份在下次備份時刪除，不計入保留的份數。備份失敗（例如磁碟空間不足）時不移轉。
 12. 資料庫的版本比應用程式支援的新，或移轉失敗時，應用程式不啟動（1.6 第 4 點，結束代碼 1），資料庫不被修改。
 13. 已經是最新版本的資料庫再次執行移轉時不做任何事。
 
@@ -644,7 +644,7 @@
 | 3.7、3.8 副本、旗標、成員關係、彙總與計數；D1 ～ D8 | `MailStoreTests`、`MailStorePropertyTests` |
 | 3.9 檢視與資料夾窗格 | `SqliteMailboxTests` |
 | 3.10 MIME 部分與下載完整性；D10 | `MessageContentTests` |
-| 3.11 寫入與移轉 | `StorageWriterTests`、`MigrationRunnerTests` |
+| 3.11 寫入與移轉 | `Core/StorageWriterTests`、`Core/StorageWriterContractTests`、`Core/StorageReaderTests`、`Core/StorageCheckpointTests`、`Core/StorageConnectionFactoryTests`、`Core/MigrationRunnerTests` |
 | 3.12、3.13 變更集與即時查詢 | `ChangeSetTests`、`LiveQueryTests` |
 | 3.14 內容檔案區；D11 | `Content/ContentStoreTests`、`Content/ContentHashTests`、`Content/CrashConsistencyTests` |
 | 3.15 全文索引骨架；D12 | `SearchIndexTests` |

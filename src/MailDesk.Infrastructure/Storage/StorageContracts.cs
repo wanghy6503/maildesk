@@ -64,7 +64,8 @@ public interface IChangeSetFeed
 public interface IStorageReader
 {
     /// <summary>
-    /// 在一個讀取交易中執行 <paramref name="query"/>，看到的是交易開始時已提交的資料。
+    /// 在一個讀取交易中執行 <paramref name="query"/>，看到的是交易中第一個查詢執行時已提交的資料，
+    /// 之後同一個交易中的查詢都看到同一份快照。
     /// 不在呼叫端的執行緒上執行。
     /// </summary>
     Task<T> ReadAsync<T>(Func<SqliteConnection, SqliteTransaction, T> query, CancellationToken cancellationToken = default);
