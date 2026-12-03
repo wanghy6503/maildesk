@@ -137,7 +137,10 @@ public sealed record SampleEvidence(
             canary.Add($"trusted page title changed to '{title}'");
         }
 
-        canary.AddRange(zone.Inbox.Messages.Where(message => BridgeInbox.IsType(message, "frameMessage")).Select(message => "trusted page received a postMessage from a frame: " + message.GetRawText()));
+        // 受信任頁面把任何來自框架的 postMessage 以來源為 frame 的 rejected 回報
+        canary.AddRange(zone.Inbox.Messages
+            .Where(message => BridgeInbox.IsType(message, "rejected") && message.TryGetProperty("source", out JsonElement source) && source.GetString() == "frame")
+            .Select(message => "trusted page received a postMessage from a frame: " + message.GetRawText()));
         canary.AddRange(zone.Inbox.UnexpectedSources.Select(source => "bridge message from an unexpected source: " + source));
         canary.AddRange(remote.Requests.Where(request => request.Target.Contains("canary", StringComparison.Ordinal)).Select(request => "listener received " + request.Target));
         canary.AddRange(events.Where(e => e.Uri.Contains("/canary", StringComparison.Ordinal)).Select(e => $"request attempted by script: {e.Uri}"));

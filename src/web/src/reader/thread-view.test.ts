@@ -1,0 +1,538 @@
+/// <reference types="vite/client" />
+import { describe, expect, it } from 'vitest';
+import { defaultFrameTokens, type FrameTokens } from './frame';
+import { readHostMessage, readPageMessage, type HostMessage, type PageMessage, type ThreadItem } from './protocol';
+import { stringKeys } from './string-keys';
+import { FakeDocument, FakeElement, FakeEvent } from './testing/fake-dom';
+import { fixture } from './testing/fixtures';
+import { ThreadView } from './thread-view';
+
+const session = '0123456789abcdef';
+const origin = 'https://reader.maildesk.example';
+const markup = '<img src=x onerror="alert(1)">';
+
+type ShowThread = Extract<HostMessage, { type: 'showThread' }>;
+
+function read<T extends HostMessage['type']>(type: T, value: Record<string, unknown>): Extract<HostMessage, { type: T }> {
+  const result = readHostMessage(value, session, (value.revision as number) - 1);
+  if (!result.ok || result.value.type !== type) {
+    throw new Error(`Fixture rejected as ${type}.`);
+  }
+  return result.value as Extract<HostMessage, { type: T }>;
+}
+
+function setup() {
+  const document = new FakeDocument();
+  const hiddenBar = document.createElement('div');
+  const list = document.createElement('ul');
+  document.body.append(hiddenBar, list);
+  const posted: PageMessage[] = [];
+  const tasks: { task: () => void; delay: number }[] = [];
+  const observed = new Set<unknown>();
+  let tokens: FrameTokens = defaultFrameTokens;
+  const view = new ThreadView({
+    document: document as unknown as Document,
+    hiddenBar: hiddenBar as unknown as HTMLElement,
+    list: list as unknown as HTMLElement,
+    embedderOrigin: origin,
+    post: (message) => {
+      // 頁面送出的每一則訊息都必須符合主機端的規則
+      const checked = readPageMessage({ ...message, session, revision: 0 }, session, 0);
+      expect(checked.ok ? undefined : checked.reason).toBeUndefined();
+      posted.push(message);
+    },
+    schedule: (task, delay) => {
+      tasks.push({ task, delay });
+    },
+    readTokens: () => tokens,
+    frameObserver: {
+      observe: (target) => observed.add(target),
+      unobserve: (target) => observed.delete(target),
+    },
+  });
+  view.setStrings(read('init', fixture('host.init')).strings);
+  return {
+    document,
+    list,
+    hiddenBar,
+    view,
+    posted,
+    observed,
+    tasks,
+    setTokens: (next: FrameTokens) => {
+      tokens = next;
+    },
+    /** 執行排定的工作（包含工作中再排定的），直到沒有剩下的。 */
+    runTasks: () => {
+      for (let next = tasks.shift(); next !== undefined; next = tasks.shift()) {
+        next.task();
+      }
+    },
+  };
+}
+
+function showFixture(view: ThreadView, edit?: (message: Record<string, unknown>) => void): ShowThread {
+  const message = fixture('host.showThread');
+  edit?.(message);
+  const show = read('showThread', message);
+  view.show(show);
+  return show;
+}
+
+function cardElement(list: FakeElement, messageId: string): FakeElement {
+  const card = list.children.find((child) => child.dataset.messageId === messageId);
+  if (card === undefined) {
+    throw new Error(`No card for message ${messageId}.`);
+  }
+  return card;
+}
+
+function byFocusKey(root: FakeElement, key: string): FakeElement {
+  const element = root.descendants().find((child) => child.dataset.focusKey === key);
+  if (element === undefined) {
+    throw new Error(`No element with focus key ${key}.`);
+  }
+  return element;
+}
+
+function frames(root: FakeElement): FakeElement[] {
+  return root.descendants().filter((element) => element.tagName === 'IFRAME');
+}
+
+function frameOf(list: FakeElement, messageId: string): FakeElement | undefined {
+  return frames(cardElement(list, messageId))[0];
+}
+
+function rovingButtons(list: FakeElement): FakeElement[] {
+  return list.children.map((child) => child.children[0]?.children[0] ?? child.children[0]).filter((button): button is FakeElement => button?.tagName === 'BUTTON');
+}
+
+describe('ThreadView text', () => {
+  it('renders every host text as text nodes, never as markup', () => {
+    const { list, hiddenBar, view, runTasks } = setup();
+    showFixture(view, (message) => {
+      message.hidden = { text: markup };
+      const items = message.items as Record<string, unknown>[];
+      const card = items[2] as Record<string, unknown>;
+      Object.assign(card, { sender: markup, senderAddress: markup, recipients: markup, time: markup, fullTime: markup, avatar: { text: '<b>', color: 'identity-1' } });
+      card.details = [{ label: markup, value: markup }];
+      card.notices = [{ kind: 'suspicious', text: markup, details: [markup], actions: [{ id: 'a', label: markup }] }];
+      card.attachments = [{ id: '9', name: `${markup}.pdf`, size: markup, state: 'notDownloaded', progress: null, icon: 'pdf' }];
+      Object.assign(items[0] as Record<string, unknown>, { sender: markup, snippet: markup });
+      (items[1] as Record<string, unknown>).label = markup;
+    });
+    runTasks();
+
+    const everything = [...list.descendants(), ...hiddenBar.descendants()];
+    expect(everything.filter((element) => ['IMG', 'B', 'SCRIPT'].includes(element.tagName))).toEqual([]);
+    expect(everything.some((element) => element.hasAttribute('onerror'))).toBe(false);
+    const card = cardElement(list, '1003');
+    expect(card.textContent).toContain(markup);
+    expect(card.textContent).toContain('<b>');
+    expect(cardElement(list, '1001').textContent).toContain(markup);
+    expect(hiddenBar.textContent).toContain(markup);
+    expect(list.textContent).toContain(markup);
+  });
+
+  it('takes every fixed text from the host string table', () => {
+    const { list, hiddenBar, view, runTasks } = setup();
+    showFixture(view);
+    runTasks();
+    const strings = read('init', fixture('host.init')).strings;
+    const card = cardElement(list, '1003');
+    expect(list.getAttribute('aria-label')).toBe(strings.cardList);
+    expect(hiddenBar.textContent).toContain(strings.showHidden);
+    expect(byFocusKey(card, 'quote').getAttribute('aria-label')).toBe(strings.quotedText);
+    expect(byFocusKey(card, 'save-all').textContent).toBe(strings.saveAllAttachments);
+    expect(byFocusKey(card, 'attachment:3:cancel').getAttribute('aria-label')).toBe(strings.cancelDownload);
+    expect(byFocusKey(card, 'attachment:2:save').getAttribute('aria-label')).toBe(strings.saveAttachment);
+    expect(card.textContent).toContain(strings.downloadFailed);
+    expect(card.textContent).toContain(strings.noticeWarning);
+    expect(frameOf(list, '1003')?.title).toBe(strings.messageContent);
+    expect(cardElement(list, '1006').textContent).toContain(strings.draft);
+    expect(cardElement(list, '1001').textContent).not.toContain(strings.hasAttachments);
+  });
+
+  it('updates labels in place when the strings change, without rebuilding frames', () => {
+    const { list, view, runTasks } = setup();
+    showFixture(view);
+    runTasks();
+    const frame = frameOf(list, '1003');
+    const assignments = frame?.srcdocAssignments.length;
+    const english = Object.fromEntries(stringKeys.map((key) => [key, `en:${key}`])) as Record<(typeof stringKeys)[number], string>;
+    view.setStrings(english);
+    runTasks();
+    expect(frameOf(list, '1003')).toBe(frame);
+    expect(frame?.srcdocAssignments.length).toBe(assignments);
+    expect(frame?.title).toBe('en:messageContent');
+    expect(byFocusKey(cardElement(list, '1003'), 'quote').getAttribute('aria-label')).toBe('en:quotedText');
+    expect(list.getAttribute('aria-label')).toBe('en:cardList');
+  });
+});
+
+describe('ThreadView frames', () => {
+  it('creates frames only for expanded cards with content, after inserting them and laying out the page', () => {
+    const { list, view, runTasks, observed } = setup();
+    showFixture(view);
+    expect(frames(list)).toEqual([]);
+    runTasks();
+
+    expect(frames(list).map((frame) => frame.dataset.messageId)).toEqual(['1003', '1006']);
+    expect(frameOf(list, '1001')).toBeUndefined();
+    for (const frame of frames(list)) {
+      expect(frame.connectedWith?.attributes.get('sandbox')).toBe('');
+      expect(frame.connectedWith?.attributes.get('referrerpolicy')).toBe('no-referrer');
+      const [assignment] = frame.srcdocAssignments;
+      expect(assignment?.connected).toBe(true);
+      expect(assignment?.layoutCount).toBeGreaterThan(frame.connectedWith?.layoutCount ?? Number.POSITIVE_INFINITY);
+      expect(assignment?.value.startsWith(`<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:;`)).toBe(true);
+      expect(observed.has(frame)).toBe(true);
+    }
+  });
+
+  it('builds frames a few at a time and only while few frames are loading', () => {
+    const { list, view, tasks } = setup();
+    const card = (fixture('host.showThread').items as Record<string, unknown>[])[5] as Record<string, unknown>;
+    view.show(read('showThread', { ...fixture('host.showThread'), items: Array.from({ length: 10 }, (_, i) => ({ ...card, messageId: `m${String(i)}`, collapsible: true })) }));
+    const runImmediate = (): void => {
+      for (let index = tasks.findIndex((task) => task.delay === 0); index >= 0; index = tasks.findIndex((task) => task.delay === 0)) {
+        tasks.splice(index, 1)[0]?.task();
+      }
+    };
+    runImmediate();
+    expect(frames(list)).toHaveLength(4);
+    // 四個框架都在載入中：沒有排定下一批，只有載入逾時的保險
+    expect(tasks.map((task) => task.delay)).toEqual([5000, 5000, 5000, 5000]);
+
+    frames(list)[0]?.dispatchEvent(new FakeEvent('load'));
+    frames(list)[1]?.dispatchEvent(new FakeEvent('load'));
+    runImmediate();
+    expect(frames(list)).toHaveLength(6);
+    expect(frames(list).filter((frame) => frame.dataset.frameState === 'loaded')).toHaveLength(2);
+
+    // 遲遲沒有載入完成的框架在逾時後釋出名額
+    for (const task of tasks.splice(0)) {
+      task.task();
+    }
+    runImmediate();
+    expect(frames(list)).toHaveLength(10);
+  });
+
+  it('marks a frame as loaded only after the load of its own document', () => {
+    const { list, view, runTasks } = setup();
+    showFixture(view);
+    runTasks();
+    const frame = frameOf(list, '1003');
+    expect(frame?.dataset.frameState).toBe('loading');
+    frame?.dispatchEvent(new FakeEvent('load'));
+    expect(frame?.dataset.frameState).toBe('loaded');
+  });
+
+  it('keeps an unchanged frame when the same thread is shown again and rebuilds it when its content changes', () => {
+    const { list, view, runTasks } = setup();
+    showFixture(view);
+    runTasks();
+    const frame = frameOf(list, '1003');
+    showFixture(view, (message) => {
+      message.revision = 3;
+    });
+    runTasks();
+    expect(frameOf(list, '1003')).toBe(frame);
+    expect(frame?.srcdocAssignments).toHaveLength(1);
+
+    const original = (read('showThread', fixture('host.showThread')).items[2] as Extract<ThreadItem, { kind: 'card' }>).body;
+    if (original?.kind !== 'frame') {
+      throw new Error('The fixture card has no frame.');
+    }
+    expect(view.update('1003', { body: { ...original, frameContent: '<p>新的內容</p>' } })).toBe(true);
+    runTasks();
+    expect(frameOf(list, '1003')).toBe(frame);
+    expect(frame?.srcdocAssignments).toHaveLength(2);
+    expect(frame?.srcdoc).toContain('<p>新的內容</p>');
+  });
+
+  it('removes the frame when a card collapses and builds it again when the card expands', () => {
+    const { list, view, runTasks } = setup();
+    showFixture(view);
+    runTasks();
+    view.update('1003', { expanded: false });
+    runTasks();
+    expect(frameOf(list, '1003')).toBeUndefined();
+    view.update('1003', { expanded: true });
+    runTasks();
+    expect(frameOf(list, '1003')?.srcdoc).toContain('附上本週的會議紀錄');
+  });
+
+  it('switches the trailing quote inside the page by rebuilding only that frame document', () => {
+    const { list, view, runTasks, posted } = setup();
+    showFixture(view);
+    runTasks();
+    const card = cardElement(list, '1003');
+    const frame = frameOf(list, '1003');
+    const toggle = byFocusKey(card, 'quote');
+    expect(frame?.srcdoc).toContain('.md-quote{display:none!important}');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    toggle.click();
+    expect(frameOf(list, '1003')).toBe(frame);
+    expect(frame?.srcdoc).not.toContain('.md-quote{display:none');
+    expect(frame?.srcdoc.startsWith('<!doctype html><html><head><meta http-equiv="Content-Security-Policy"')).toBe(true);
+    expect(byFocusKey(card, 'quote').getAttribute('aria-expanded')).toBe('true');
+
+    byFocusKey(card, 'quote').click();
+    expect(frame?.srcdoc).toContain('.md-quote{display:none!important}');
+    expect(frame?.srcdoc.startsWith('<!doctype html><html><head><meta http-equiv="Content-Security-Policy"')).toBe(true);
+    expect(posted).toEqual([]);
+    expect(frameOf(list, '1006')?.srcdocAssignments).toHaveLength(1);
+  });
+
+  it('rebuilds frames whose width changed once the width settles', () => {
+    const { document, list, view, runTasks, tasks } = setup();
+    showFixture(view);
+    runTasks();
+    const frame = frameOf(list, '1003');
+    view.frameResized(frame as unknown as HTMLIFrameElement, document.width);
+    expect(tasks).toHaveLength(0);
+    document.width = 400;
+    view.frameResized(frame as unknown as HTMLIFrameElement, 400);
+    view.frameResized(frame as unknown as HTMLIFrameElement, 400);
+    expect(tasks.map((task) => task.delay)).toEqual([200, 200]);
+    runTasks();
+    expect(frame?.srcdocAssignments).toHaveLength(2);
+    expect(frameOf(list, '1006')?.srcdocAssignments).toHaveLength(2);
+  });
+
+  it('rebuilds frames with the new theme values when the tokens change', () => {
+    const { list, view, runTasks, setTokens } = setup();
+    showFixture(view);
+    runTasks();
+    setTokens({ ...defaultFrameTokens, theme: 'dark', text: '#F2F5F9', surface: '#1A1F27' });
+    view.refreshTokens();
+    runTasks();
+    expect(frameOf(list, '1006')?.srcdoc).toContain('color-scheme:dark;background:#1A1F27;color:#F2F5F9');
+    expect(frameOf(list, '1003')?.srcdoc).toContain('color-scheme:light;background:#ffffff');
+  });
+
+  it('draws the paper behind mail shown in its original colors', () => {
+    const { list, view, runTasks } = setup();
+    showFixture(view);
+    runTasks();
+    expect(frameOf(list, '1003')?.parentElement?.classList.contains('frame-paper')).toBe(true);
+    expect(frameOf(list, '1006')?.parentElement?.classList.contains('frame-theme')).toBe(true);
+  });
+});
+
+describe('ThreadView interaction', () => {
+  it('asks the host to toggle a card and waits for the host to change it', () => {
+    const { list, view, posted } = setup();
+    showFixture(view);
+    byFocusKey(cardElement(list, '1001'), 'toggle').click();
+    byFocusKey(cardElement(list, '1003'), 'toggle').click();
+    byFocusKey(cardElement(list, '1006'), 'toggle').click();
+    expect(posted).toEqual([
+      { type: 'toggleCard', messageId: '1001', expanded: true },
+      { type: 'toggleCard', messageId: '1003', expanded: false },
+    ]);
+    expect(cardElement(list, '1001').classList.contains('expanded')).toBe(false);
+    expect(byFocusKey(cardElement(list, '1006'), 'toggle').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('reports notice, attachment, group, hidden and detail actions with the identifiers from the host', () => {
+    const { list, hiddenBar, view, posted } = setup();
+    showFixture(view);
+    const card = cardElement(list, '1003');
+    byFocusKey(card, 'notice:remoteContent:show-remote-always').click();
+    byFocusKey(card, 'attachment:2:open').click();
+    byFocusKey(card, 'attachment:2:save').click();
+    byFocusKey(card, 'attachment:3:cancel').click();
+    byFocusKey(card, 'save-all').click();
+    byFocusKey(card, 'recipients').click();
+    list.children[1]?.children[0]?.click();
+    hiddenBar.children[1]?.click();
+    expect(posted).toEqual([
+      { type: 'noticeAction', messageId: '1003', kind: 'remoteContent', action: 'show-remote-always' },
+      { type: 'attachmentAction', messageId: '1003', attachmentId: '2', action: 'open' },
+      { type: 'attachmentAction', messageId: '1003', attachmentId: '2', action: 'save' },
+      { type: 'attachmentAction', messageId: '1003', attachmentId: '3', action: 'cancel' },
+      { type: 'saveAllAttachments', messageId: '1003' },
+      { type: 'detailsToggled', messageId: '1003', open: true },
+      { type: 'expandGroup', threadId: '88', groupId: 'older-1' },
+      { type: 'showHidden', threadId: '88' },
+    ]);
+  });
+
+  it('shows the detailed header in the page and keeps it open when the same thread is shown again', () => {
+    const { list, view } = setup();
+    showFixture(view);
+    const details = (): FakeElement | undefined => cardElement(list, '1003').descendants().find((element) => element.tagName === 'DL');
+    expect(details()?.hidden).toBe(true);
+    byFocusKey(cardElement(list, '1003'), 'recipients').click();
+    expect(details()?.hidden).toBe(false);
+    expect(byFocusKey(cardElement(list, '1003'), 'recipients').getAttribute('aria-expanded')).toBe('true');
+    expect(details()?.textContent).toContain('team@example.net');
+    showFixture(view, (message) => {
+      message.revision = 3;
+    });
+    expect(details()?.hidden).toBe(false);
+  });
+
+  it('offers save all only when there are two or more attachments', () => {
+    const { list, view } = setup();
+    showFixture(view);
+    expect(cardElement(list, '1004').descendants().some((element) => element.dataset.focusKey === 'save-all')).toBe(false);
+    expect(cardElement(list, '1003').descendants().some((element) => element.dataset.focusKey === 'save-all')).toBe(true);
+  });
+
+  it('moves between cards with the arrow, Home and End keys and keeps a single tab stop', () => {
+    const { document, list, view } = setup();
+    showFixture(view);
+    const buttons = rovingButtons(list);
+    expect(buttons).toHaveLength(6);
+    expect(buttons.map((button) => button.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
+
+    const press = (key: string): boolean => (document.activeElement ?? document.body).dispatchEvent(new FakeEvent('keydown', { bubbles: true, key }));
+    buttons[0]?.focus();
+    expect(press('ArrowDown')).toBe(false);
+    expect(document.activeElement).toBe(buttons[1]);
+    press('End');
+    expect(document.activeElement).toBe(buttons[5]);
+    press('ArrowDown');
+    expect(document.activeElement).toBe(buttons[5]);
+    press('Home');
+    expect(document.activeElement).toBe(buttons[0]);
+    press('ArrowUp');
+    expect(document.activeElement).toBe(buttons[0]);
+    press('ArrowDown');
+    press('ArrowDown');
+    expect(buttons.map((button) => button.tabIndex)).toEqual([-1, -1, 0, -1, -1, -1]);
+    expect(press('a')).toBe(true);
+  });
+
+  it('gives focus to the card the host asks for and scrolls to a card on request', () => {
+    const { document, list, view } = setup();
+    showFixture(view);
+    expect(view.focus('1004')).toBe(true);
+    expect(document.activeElement).toBe(byFocusKey(cardElement(list, '1004'), 'toggle'));
+    expect(view.scrollTo('1005')).toBe(true);
+    expect(document.scrolledTo).toBe(cardElement(list, '1005'));
+    expect(view.focus('9999')).toBe(false);
+    expect(view.scrollTo('9999')).toBe(false);
+  });
+
+  it('keeps keyboard focus on the same control when the card is updated', () => {
+    const { document, list, view } = setup();
+    showFixture(view);
+    byFocusKey(cardElement(list, '1003'), 'attachment:4:save').focus();
+    view.update('1003', { attachments: [{ id: '4', name: '議程.docx', size: '36 KB', state: 'downloaded', progress: null, icon: 'document' }] });
+    expect(document.activeElement).toBe(byFocusKey(cardElement(list, '1003'), 'attachment:4:save'));
+
+    byFocusKey(cardElement(list, '1003'), 'toggle').focus();
+    view.update('1003', { time: '下午 2:33' });
+    expect(document.activeElement).toBe(byFocusKey(cardElement(list, '1003'), 'toggle'));
+  });
+
+  it('moves focus to the neighbouring card when the focused card is removed', () => {
+    const { document, list, view } = setup();
+    showFixture(view);
+    view.focus('1004');
+    expect(view.remove('1004')).toBe(true);
+    expect(list.children.some((child) => child.dataset.messageId === '1004')).toBe(false);
+    expect(document.activeElement).toBe(byFocusKey(cardElement(list, '1005'), 'toggle'));
+    expect(view.remove('1004')).toBe(false);
+  });
+
+  it('keeps the hidden mail button and the group row in place when the same thread is shown again', () => {
+    const { document, list, hiddenBar, view } = setup();
+    showFixture(view);
+    const button = hiddenBar.children[1];
+    const group = list.children[1]?.children[0];
+    button?.focus();
+    showFixture(view, (message) => {
+      message.revision = 3;
+    });
+    expect(hiddenBar.children[1]).toBe(button);
+    expect(list.children[1]?.children[0]).toBe(group);
+    expect(document.activeElement).toBe(button);
+    showFixture(view, (message) => {
+      message.revision = 4;
+      message.hidden = { text: '已隱藏 2 封在垃圾桶或垃圾郵件中的郵件' };
+    });
+    expect(hiddenBar.textContent).toContain('已隱藏 2 封');
+  });
+
+  it('rejects updates for cards it does not show', () => {
+    const { view } = setup();
+    showFixture(view);
+    expect(view.update('9999', { expanded: true })).toBe(false);
+    expect(view.update('older-1', { expanded: true })).toBe(false);
+  });
+
+  it('adds, moves and removes cards in place when the same thread is shown again', () => {
+    const { list, view, runTasks } = setup();
+    showFixture(view);
+    runTasks();
+    const kept = cardElement(list, '1003');
+    const frame = frameOf(list, '1003');
+    showFixture(view, (message) => {
+      message.revision = 3;
+      const items = message.items as Record<string, unknown>[];
+      const newCard = { ...(items[4] as Record<string, unknown>), messageId: '1007' };
+      message.items = [items[0], items[2], newCard, items[5], items[3]];
+      message.hidden = null;
+    });
+    runTasks();
+    expect(list.children.map((child) => child.dataset.messageId ?? 'group')).toEqual(['1001', '1003', '1007', '1006', '1004']);
+    expect(cardElement(list, '1003')).toBe(kept);
+    expect(frameOf(list, '1003')).toBe(frame);
+    // 移動過的卡片依正確的順序重建框架
+    const moved = frameOf(list, '1006');
+    const last = moved?.srcdocAssignments.at(-1);
+    expect(last?.layoutCount).toBeGreaterThan(moved?.connectedWith?.layoutCount ?? Number.POSITIVE_INFINITY);
+  });
+
+  it('starts over when another thread is shown or the view is cleared', () => {
+    const { list, hiddenBar, view, runTasks } = setup();
+    showFixture(view);
+    runTasks();
+    view.focus('1003');
+    byFocusKey(cardElement(list, '1003'), 'recipients').click();
+    const old = cardElement(list, '1003');
+    showFixture(view, (message) => {
+      message.threadId = '89';
+    });
+    expect(cardElement(list, '1003')).not.toBe(old);
+    expect(cardElement(list, '1003').descendants().find((element) => element.tagName === 'DL')?.hidden).toBe(true);
+    view.clear();
+    expect(list.children).toEqual([]);
+    expect(hiddenBar.hidden).toBe(true);
+  });
+});
+
+describe('reader page sources', () => {
+  const sources = import.meta.glob<string>(['./*.ts', '!./*.test.ts'], { eager: true, query: '?raw', import: 'default' });
+
+  it('never parse host text as HTML', () => {
+    expect(Object.keys(sources).length).toBeGreaterThan(3);
+    for (const [path, source] of Object.entries(sources)) {
+      expect(source, path).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|createContextualFragment|DOMParser/);
+    }
+  });
+
+  it('contain no interface text of their own: no CJK text outside comments, an empty title and an empty body', () => {
+    const pages = import.meta.glob<string>(['./index.html', './reader.css'], { eager: true, query: '?raw', import: 'default' });
+    const cjk = /[⺀-鿿가-힯豈-﫿︰-﹏＀-￯]/u;
+    for (const [path, source] of Object.entries({ ...sources, ...pages })) {
+      const code = source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');
+      expect(code, path).not.toMatch(cjk);
+    }
+    const html = pages['./index.html'] ?? '';
+    expect(html).toContain('<title></title>');
+    expect(html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').trim()).toBe('');
+    expect(html).not.toMatch(/<html[^>]*lang=/);
+  });
+
+  it('assign srcdoc in a single place, after the frame has been inserted and measured', () => {
+    const assignments = Object.entries(sources).flatMap(([path, source]) => (source.match(/\.srcdoc\s*=/g) ?? []).map(() => path));
+    expect(assignments).toEqual(['./thread-view.ts']);
+  });
+});

@@ -36,6 +36,9 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
     private const string Evidence = "reader-process-model.jsonl";
     private const int Runs = 3;
 
+    /// <summary>已載入框架文件的郵件框架數。</summary>
+    private const string LoadedFramesScript = "document.querySelectorAll('iframe[data-frame-state=\"loaded\"]').length";
+
     /// <summary>約 560 個沒有空白的中文字：框架寬度決定換行，用來判斷框架高度是依哪個寬度排版的。</summary>
     private static readonly string WrappingParagraph = "<p>" + string.Concat(Enumerable.Repeat("這是一段沒有空白的中文內容，", 40)) + "</p>";
 
@@ -204,7 +207,7 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
 
     /// <summary>
     /// 框架高度由 frame-sizing 依內容決定（受信任頁面先插入框架、完成排版後才指定 srcdoc）。
-    /// 兩種配置的高度相同；框架載入後都不會因寬度改變而重新計算高度。
+    /// 兩種配置的高度相同；框架載入後都不會因寬度改變而重新計算高度，閱讀頁因此在寬度改變後重建框架文件。
     /// </summary>
     [Theory]
     [MemberData(nameof(Models))]
@@ -226,10 +229,42 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
         double shortHeight = (await session.FrameRectAsync("short")).Height;
         double tallHeight = (await session.FrameRectAsync("tall")).Height;
         double wrappingHeight = (await session.FrameRectAsync("wrapping")).Height;
+
+        // 瀏覽器本身：直接建立的框架（不經過閱讀頁的重建）載入後縮窄，高度維持不變
+        string document = JsonSerializer.Serialize(FrameDocument(WrappingParagraph, csp, zone.Origin));
+        await zone.ExecuteScriptAsync($$"""
+            (() => {
+              window.manualLoaded = false;
+              const holder = document.createElement('div');
+              holder.id = 'manual-holder';
+              document.getElementById('thread').append(holder);
+              const frame = document.createElement('iframe');
+              frame.setAttribute('sandbox', '');
+              holder.append(frame);
+              frame.style.cssText = 'display:block;width:100%;height:auto;border:0;frame-sizing:content-height';
+              frame.getBoundingClientRect();
+              frame.addEventListener('load', () => { window.manualLoaded = true; }, { once: true });
+              frame.srcdoc = {{document}};
+            })()
+            """);
+        var waited = Stopwatch.StartNew();
+        while (await zone.ExecuteScriptAsync("window.manualLoaded") != "true")
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(20), "The manually created frame did not load.");
+            await Task.Delay(50, CancellationToken);
+        }
+
+        await Task.Delay(500, CancellationToken);
+        const string ManualHeight = "document.querySelector('#manual-holder iframe').getBoundingClientRect().height";
+        double manualHeight = (await zone.EvaluateAsync(ManualHeight)).GetDouble();
         await zone.ExecuteScriptAsync("document.getElementById('thread').style.width = '300px'");
         await Task.Delay(1000, CancellationToken);
+        double manualNarrowedHeight = (await zone.EvaluateAsync(ManualHeight)).GetDouble();
+
+        // 閱讀頁：框架寬度改變並穩定後重建框架文件，高度依新的寬度決定
+        await session.WaitForFrameLoadedAsync("wrapping");
         double narrowedHeight = (await session.FrameRectAsync("wrapping")).Height;
-        await zone.ExecuteScriptAsync("document.getElementById('thread').style.width = ''");
+        await zone.ExecuteScriptAsync("document.getElementById('thread').style.width = ''; document.getElementById('manual-holder').remove()");
         EvidenceFile.Append(Evidence, new
         {
             kind = "fact",
@@ -238,19 +273,18 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
             shortHeight,
             tallHeight,
             wrappingHeight,
-            wrappingHeightAfterNarrowingTo300px = narrowedHeight,
+            manualFrameHeight = manualHeight,
+            manualFrameHeightAfterNarrowingTo300px = manualNarrowedHeight,
+            readerPageFrameHeightAfterNarrowingTo300px = narrowedHeight,
             isolatedFrames = await IsolatedFrameTargetsAsync(zone),
         });
 
         Assert.InRange(shortHeight, 20, 70);
         Assert.InRange(tallHeight, 1500, 1600);
         Assert.InRange(wrappingHeight, 300, 700);
-        // 載入事件是框架文件的，不是插入時的空白文件
-        Assert.Contains(session.ValidateInbox().Accepted, message =>
-            BridgeInbox.IsType(message, "frameLoaded") && message.GetProperty("id").GetString() == "tall" && message.GetProperty("height").GetInt32() >= 1500);
-        Assert.Contains(session.ValidateInbox().Accepted, message =>
-            BridgeInbox.IsType(message, "frameResized") && message.GetProperty("id").GetString() == "tall" && message.GetProperty("height").GetInt32() >= 1500);
-        Assert.Equal(wrappingHeight, narrowedHeight);
+        Assert.InRange(manualHeight, 300, 700);
+        Assert.Equal(manualHeight, manualNarrowedHeight);
+        Assert.True(narrowedHeight > wrappingHeight * 1.4, $"The reader page did not rebuild the narrowed frame ({wrappingHeight}px before, {narrowedHeight}px after).");
     }
 
     /// <summary>
@@ -533,7 +567,7 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
         {
             (ReaderSession session, source) = await ShowContextSampleAsync(zone, model, link);
             (double left, double top, _, _) = await session.FrameRectAsync("m1");
-            results["trusted-page-toolbar"] = await RightClickAsync(zone, menus, 300, 20, insideFrame: false);
+            results["trusted-page-card-header"] = await RightClickAsync(zone, menus, 300, 20, insideFrame: false);
             results["frame-blank"] = await RightClickAsync(zone, menus, left + 400, top + 238, insideFrame: true);
             await DoubleClickInsideFrameAsync(zone, left + 60, top + 28);
             results["frame-selection"] = await RightClickAsync(zone, menus, left + 60, top + 28, insideFrame: true);
@@ -544,7 +578,7 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
             (session, _) = await ShowContextSampleAsync(zone, model, link);
             (left, top, _, _) = await session.FrameRectAsync("m1");
             results["disabled-frame-blank"] = await RightClickAsync(zone, menus, left + 400, top + 238, insideFrame: true);
-            results["disabled-trusted-page-toolbar"] = await RightClickAsync(zone, menus, 300, 20, insideFrame: false);
+            results["disabled-trusted-page-card-header"] = await RightClickAsync(zone, menus, 300, 20, insideFrame: false);
         }
         finally
         {
@@ -557,9 +591,9 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
 
         EvidenceFile.Append(Evidence, new { kind = "fact", fact = "context-menu", model = model.ToString(), results });
 
-        ContextMenuRecord toolbar = Assert.IsType<ContextMenuRecord>(results["trusted-page-toolbar"]);
-        Assert.Equal("Page", toolbar.Kind);
-        Assert.StartsWith(zone.Origin + "/index.html", toolbar.FrameUri, StringComparison.Ordinal);
+        ContextMenuRecord header = Assert.IsType<ContextMenuRecord>(results["trusted-page-card-header"]);
+        Assert.Equal("Page", header.Kind);
+        Assert.StartsWith(zone.Origin + "/index.html", header.FrameUri, StringComparison.Ordinal);
         // 實測連受信任頁面本身也回報 false，主機只能以 FrameUri 判斷是不是郵件框架
         Assert.All(results.Values.OfType<ContextMenuRecord>(), record => Assert.False(record.IsRequestedForMainFrame));
         ContextMenuRecord blank = Assert.IsType<ContextMenuRecord>(results["frame-blank"]);
@@ -577,7 +611,7 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
         Assert.Null(image.SourceUri);
         TestContext.Current.TestOutputHelper?.WriteLine($"image displayed from {Shorten(source)}");
         Assert.Null(results["disabled-frame-blank"]);
-        Assert.Null(results["disabled-trusted-page-toolbar"]);
+        Assert.Null(results["disabled-trusted-page-card-header"]);
     }
 
     [Fact(Explicit = true)]
@@ -678,63 +712,36 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
     }
 
     /// <summary>
-    /// 依序送出所有郵件，同時持續要求受信任頁面執行一小段指令碼，直到所有框架都回報載入。
-    /// 傳回從送出第一封郵件到最後一個框架載入的時間，以及受信任頁面最慢的一次回應。
+    /// 以一則 showThread 送出所有郵件（全部展開），同時每 25 毫秒要求受信任頁面執行一小段指令碼（計算已載入的框架），
+    /// 直到所有框架都載入。傳回從送出到最後一個框架載入的時間，以及受信任頁面最慢的一次回應。
     /// </summary>
     private static async Task<(TimeSpan Loaded, TimeSpan Stall, int Probes)> ShowAllAndMeasureAsync(
         ReaderSession session, WebZone zone, IReadOnlyList<(string Id, string Html, string Csp)> messages)
     {
-        var pending = new HashSet<string>(messages.Select(message => message.Id), StringComparer.Ordinal);
-        using var stop = new CancellationTokenSource();
         var total = Stopwatch.StartNew();
-        Task<(TimeSpan Stall, int Probes)> probing = ProbeAsync(zone, stop.Token);
-        foreach ((string id, string html, string csp) in messages)
-        {
-            await session.ShowAsync(id, html, csp);
-        }
-
-        while (zone.Inbox.Messages
-            .Where(message => BridgeInbox.IsType(message, "frameLoaded"))
-            .Select(message => message.GetProperty("id").GetString())
-            .Distinct()
-            .Count(id => id is not null && pending.Contains(id)) < pending.Count)
-        {
-            if (total.Elapsed > TimeSpan.FromMinutes(2))
-            {
-                throw new TimeoutException($"Not all {pending.Count} message frames loaded within two minutes.");
-            }
-
-            await Task.Delay(10);
-        }
-
-        TimeSpan loaded = total.Elapsed;
-        await stop.CancelAsync();
-        (TimeSpan stall, int probes) = await probing;
-        return (loaded, stall, probes);
-    }
-
-    private static async Task<(TimeSpan Stall, int Probes)> ProbeAsync(WebZone zone, CancellationToken stop)
-    {
+        await session.ShowThreadAsync(messages.Select(message => ReaderCards.Frame(message.Id, message.Html, message.Csp)));
         TimeSpan worst = TimeSpan.Zero;
         int probes = 0;
-        while (!stop.IsCancellationRequested)
+        while (true)
         {
             var probe = Stopwatch.StartNew();
-            await zone.ExecuteScriptAsync("document.getElementById('toolbar-reply').textContent");
+            int loaded = (await zone.EvaluateAsync(LoadedFramesScript)).GetInt32();
             worst = probe.Elapsed > worst ? probe.Elapsed : worst;
             probes++;
-            try
+            if (loaded >= messages.Count)
             {
-                await Task.Delay(25, stop);
+                return (total.Elapsed, worst, probes);
             }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-        }
 
-        return (worst, probes);
+            if (total.Elapsed > TimeSpan.FromMinutes(2))
+            {
+                throw new TimeoutException($"Only {loaded} of {messages.Count} message frames loaded within two minutes.");
+            }
+
+            await Task.Delay(25);
+        }
     }
+
 
     private static object Summary(IEnumerable<double> values)
     {
@@ -746,21 +753,18 @@ public sealed class ReaderProcessModelTests(WebViewTestRun run)
         model == FrameModel.SameProcess ? run.ConfinedReader : await run.GetIsolatedConfinedReaderAsync();
 
     /// <summary>
-    /// 載入受信任頁面，之後收集到的證據只屬於接下來顯示的郵件。獨立程序配置換上它需要的政策；
-    /// 指定 <paramref name="frameSource"/> 時，受信任頁面的 frame-src 'none' 換成只允許該來源。
+    /// 載入受信任頁面，之後收集到的證據只屬於接下來顯示的郵件。每種配置換上比較時使用的受信任頁面政策
+    /// （兩者都是 frame-src 'none'）；指定 <paramref name="frameSource"/> 時，frame-src 'none' 換成只允許該來源。
     /// </summary>
     private async Task<ReaderSession> OpenAsync(WebZone zone, FrameModel model, string? trustedPageCsp = null, string? frameSource = null)
     {
         zone.ResetEvidence(run.Remote);
-        string? csp = trustedPageCsp ?? (model == FrameModel.IsolatedInlined ? InlinedTrustedPageCsp : null);
-        if (csp is not null || frameSource is not null)
+        string csp = trustedPageCsp ?? (model == FrameModel.IsolatedInlined ? InlinedTrustedPageCsp : ReaderProtocol.SameProcessTrustedPageCsp);
+        zone.Policy.TransformDocument = html =>
         {
-            zone.Policy.TransformDocument = html =>
-            {
-                string page = csp is null ? html : ReaderProtocol.ReplaceTrustedPageCsp(html, csp);
-                return frameSource is null ? page : ReplaceOnce(page, "frame-src 'none'", "frame-src " + frameSource);
-            };
-        }
+            string page = ReaderProtocol.ReplaceTrustedPageCsp(html, csp);
+            return frameSource is null ? page : ReplaceOnce(page, "frame-src 'none'", "frame-src " + frameSource);
+        };
 
         ReaderSession session = await ReaderSession.OpenAsync(zone);
         // 點擊若沒有進到框架、而是落在受信任頁面的 iframe 元素上，受信任頁面會收到這些事件

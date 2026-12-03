@@ -1,41 +1,613 @@
-html,
+/*
+  閱讀頁的樣式只使用設計 tokens 的 CSS 變數；主機在頁面載入與外觀改變時以目前的值覆寫根元素上的變數。
+  郵件內容在沙箱框架中以自己的樣式顯示，讀不到這些變數。
+*/
+@import '../shared/tokens.css';
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html {
+  /* 預留捲軸的寬度：捲軸出現或消失時框架寬度不變，框架就不必因此重建 */
+  scrollbar-gutter: stable;
+  background: var(--md-surface-content);
+  color: var(--md-text-primary);
+}
+
 body {
   margin: 0;
-  font-family: "Segoe UI", "Microsoft JhengHei UI", sans-serif;
+  font-family: var(--md-font-family-ui);
+  font-size: var(--md-font-body-size);
+  line-height: var(--md-font-body-line-height);
+  font-weight: var(--md-font-body-weight);
 }
 
-.toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  height: 40px;
-  padding: 4px 8px;
-  box-sizing: border-box;
-  background: #f3f3f3;
-  border-bottom: 1px solid #d0d0d0;
+button {
+  font: inherit;
+  color: inherit;
 }
 
-.toolbar button {
-  height: 32px;
-  min-width: 96px;
+:focus {
+  outline: none;
 }
 
-#thread iframe {
-  display: block;
-  width: 100%;
-  height: 200px;
+/* 鍵盤焦點框：2 DIP 的焦點色，內側留 1 DIP 的底色 */
+:focus-visible {
+  outline: var(--md-stroke-focus) solid var(--md-focus-ring);
+  outline-offset: 1px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   border: 0;
-  border-bottom: 1px solid #e0e0e0;
 }
 
-/*
-  框架高度跟著郵件內容：框架文件以 responsive-embedded-sizing 選擇加入後，
-  瀏覽器把內容高度直接交給受信任頁面排版，郵件端不需要也不能執行任何指令碼。
-  不支援時維持固定高度，由框架內部捲動。
-*/
+.icon {
+  flex: none;
+  width: var(--md-icon-small);
+  height: var(--md-icon-small);
+}
+
+/* 卡片最大寬度 960，在閱讀區中置中；窄於這個寬度時佔滿 */
+.reader {
+  box-sizing: border-box;
+  max-width: calc(960px + 2 * var(--md-space-16));
+  margin: 0 auto;
+  padding: var(--md-space-16);
+}
+
+.hidden-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--md-space-12);
+  margin-bottom: var(--md-space-12);
+  padding: var(--md-space-8) var(--md-space-12);
+  border: var(--md-stroke-hairline) solid var(--md-border-default);
+  border-radius: var(--md-radius-surface);
+  color: var(--md-text-secondary);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+.hidden-bar[hidden] {
+  display: none;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  border: var(--md-stroke-hairline) solid var(--md-border-default);
+  border-radius: var(--md-radius-surface);
+  background: var(--md-surface-content);
+}
+
+/* ---- 標頭（摺疊時是一列，展開時是頭像、寄件者與時間） ---- */
+
+.card-toggle,
+.group-toggle,
+.recipients,
+.attachment-open,
+.icon-button,
+.quote-toggle,
+.button {
+  cursor: pointer;
+  transition: background-color var(--md-motion-fast) var(--md-motion-ease-standard);
+}
+
+.card-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--md-space-12);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--md-density-mail-row-wide-height);
+  padding: var(--md-space-8) var(--md-space-16);
+  border: 0;
+  border-radius: var(--md-radius-surface);
+  background: transparent;
+  text-align: start;
+}
+
+.card.expanded .card-toggle {
+  padding-top: var(--md-space-12);
+  border-radius: var(--md-radius-surface) var(--md-radius-surface) 0 0;
+}
+
+.card-toggle:hover,
+.group-toggle:hover,
+.recipients:hover,
+.attachment-open:hover,
+.icon-button:hover,
+.quote-toggle:hover {
+  background-color: var(--md-state-hover);
+}
+
+.card-toggle:active,
+.group-toggle:active,
+.recipients:active,
+.attachment-open:active,
+.icon-button:active,
+.quote-toggle:active {
+  background-color: var(--md-state-pressed);
+}
+
+.card-toggle[aria-disabled="true"] {
+  cursor: default;
+}
+
+.card-toggle[aria-disabled="true"]:hover,
+.card-toggle[aria-disabled="true"]:active {
+  background-color: transparent;
+}
+
+/* 清單項目的焦點框畫在內側，不被相鄰的卡片遮住 */
+.card-toggle:focus-visible,
+.group-toggle:focus-visible {
+  outline-offset: calc(-1 * var(--md-stroke-focus) - 1px);
+}
+
+.card-toggle .sender {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--md-font-body-strong-weight);
+}
+
+.snippet {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--md-text-secondary);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+.attachment-indicator {
+  display: inline-flex;
+  flex: none;
+  color: var(--md-text-tertiary);
+}
+
+.draft-tag {
+  flex: none;
+  padding: 0 var(--md-space-4);
+  border-radius: var(--md-radius-control);
+  background: var(--md-surface-subtle);
+  color: var(--md-text-secondary);
+  font-size: var(--md-font-caption-size);
+  line-height: var(--md-font-caption-line-height);
+}
+
+.time {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--md-text-tertiary);
+  font-size: var(--md-font-caption-size);
+  line-height: var(--md-font-caption-line-height);
+  white-space: nowrap;
+}
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--md-avatar-medium);
+  height: var(--md-avatar-medium);
+  border-radius: 50%;
+  color: var(--md-text-on-identity);
+  font-weight: var(--md-font-body-strong-weight);
+}
+
+.avatar.identity-1 { background: var(--md-identity-1); }
+.avatar.identity-2 { background: var(--md-identity-2); }
+.avatar.identity-3 { background: var(--md-identity-3); }
+.avatar.identity-4 { background: var(--md-identity-4); }
+.avatar.identity-5 { background: var(--md-identity-5); }
+.avatar.identity-6 { background: var(--md-identity-6); }
+.avatar.identity-7 { background: var(--md-identity-7); }
+.avatar.identity-8 { background: var(--md-identity-8); }
+
+.who {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--md-space-8);
+  min-width: 0;
+}
+
+.who .sender {
+  max-width: 100%;
+}
+
+.address {
+  overflow-wrap: anywhere;
+  color: var(--md-text-secondary);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+/* 收件者摘要與詳細標頭對齊寄件者名稱（頭像之後） */
+.card-extras {
+  padding: 0 var(--md-space-16) 0 calc(var(--md-space-16) + var(--md-avatar-medium) + var(--md-space-12));
+}
+
+.card-extras:empty {
+  display: none;
+}
+
+.recipients {
+  margin-inline-start: calc(-1 * var(--md-space-4));
+  padding: 0 var(--md-space-4);
+  border: 0;
+  border-radius: var(--md-radius-control);
+  background: transparent;
+  color: var(--md-text-secondary);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+  text-align: start;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--md-space-4) var(--md-space-12);
+  margin: var(--md-space-8) 0 0;
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+  user-select: text;
+}
+
+.details[hidden] {
+  display: none;
+}
+
+.details dt {
+  color: var(--md-text-secondary);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---- 行內通知 ---- */
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-space-8);
+  padding: var(--md-space-12) var(--md-space-16) 0;
+}
+
+.notices:empty {
+  display: none;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--md-space-8) var(--md-space-12);
+  padding: var(--md-space-8) var(--md-space-12);
+  border-radius: var(--md-radius-surface);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+.notice > .icon {
+  margin-top: var(--md-space-2);
+}
+
+.notice-info {
+  background: var(--md-accent-subtle);
+}
+
+.notice-info > .icon {
+  color: var(--md-accent-text);
+}
+
+.notice-warning {
+  background: var(--md-status-warning-surface);
+}
+
+.notice-warning > .icon {
+  color: var(--md-status-warning-text);
+}
+
+.notice-content {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.notice-text {
+  margin: 0;
+}
+
+.notice-details {
+  margin: var(--md-space-4) 0 0;
+  padding-inline-start: var(--md-space-16);
+  color: var(--md-text-secondary);
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-space-8);
+}
+
+.button {
+  min-height: var(--md-density-control-height);
+  padding: 0 var(--md-space-12);
+  border: var(--md-stroke-hairline) solid var(--md-border-default);
+  border-radius: var(--md-radius-control);
+  background-color: var(--md-surface-subtle);
+}
+
+.button:hover {
+  background-image: linear-gradient(var(--md-state-hover), var(--md-state-hover));
+}
+
+.button:active {
+  background-image: linear-gradient(var(--md-state-pressed), var(--md-state-pressed));
+}
+
+/* ---- 內文 ---- */
+
+.card-body {
+  padding: var(--md-space-12) var(--md-space-16) var(--md-space-16);
+}
+
+.card-body:empty {
+  display: none;
+}
+
+/* 骨架沒有閃動的動畫 */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-space-8);
+}
+
+.skeleton-line {
+  height: var(--md-space-12);
+  border-radius: var(--md-radius-small);
+  background: var(--md-surface-subtle);
+}
+
+.skeleton-line:nth-child(3) {
+  width: 92%;
+}
+
+.skeleton-line:nth-child(4) {
+  width: 64%;
+}
+
+.body-note,
+.body-message {
+  margin: var(--md-space-8) 0 0;
+  color: var(--md-text-secondary);
+}
+
+.body-message {
+  margin: 0;
+}
+
+/* 框架高度跟著郵件內容；不支援時維持固定高度，由框架內部捲動 */
+.thread iframe {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 150px;
+  padding: 0;
+  border: 0;
+  color-scheme: light;
+}
+
 @supports (frame-sizing: content-height) {
-  #thread iframe {
+  .thread iframe {
     height: auto;
     frame-sizing: content-height;
+  }
+}
+
+:root[data-theme="dark"] .frame-theme iframe,
+:root[data-theme="dark"] .frame-adapts iframe {
+  color-scheme: dark;
+}
+
+/* 以原色顯示的郵件畫在白色的紙面上，紙面的圓角與留白由頁面繪製 */
+.frame-paper {
+  padding: var(--md-space-16);
+  border-radius: var(--md-radius-surface);
+  background: #ffffff;
+}
+
+.quote-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--md-space-32);
+  margin-top: var(--md-space-8);
+  padding: 0 var(--md-space-8);
+  border: var(--md-stroke-hairline) solid var(--md-border-default);
+  border-radius: var(--md-radius-pill);
+  background-color: var(--md-surface-subtle);
+  color: var(--md-text-secondary);
+}
+
+.quote-toggle[aria-expanded="true"] {
+  background-color: var(--md-accent-subtle);
+  color: var(--md-accent-text);
+}
+
+/* ---- 附件列 ---- */
+
+.attachments {
+  padding: 0 var(--md-space-16) var(--md-space-16);
+}
+
+.attachments:empty {
+  display: none;
+}
+
+.attachment-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--md-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attachment {
+  display: grid;
+  grid-template-areas:
+    "open action"
+    "meta action"
+    "progress progress";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--md-space-4);
+  padding: var(--md-space-4);
+  border: var(--md-stroke-hairline) solid var(--md-border-default);
+  border-radius: var(--md-radius-surface);
+}
+
+.attachment-open {
+  display: flex;
+  grid-area: open;
+  align-items: center;
+  gap: var(--md-space-8);
+  min-width: 0;
+  padding: var(--md-space-4);
+  border: 0;
+  border-radius: var(--md-radius-control);
+  background: transparent;
+  text-align: start;
+}
+
+.attachment-name {
+  display: flex;
+  min-width: 0;
+}
+
+.attachment-stem {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-extension {
+  flex: none;
+  white-space: nowrap;
+}
+
+.attachment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: meta;
+  column-gap: var(--md-space-8);
+  padding: 0 var(--md-space-4) var(--md-space-4) calc(var(--md-space-4) + var(--md-icon-small) + var(--md-space-8));
+  color: var(--md-text-tertiary);
+  font-size: var(--md-font-caption-size);
+  line-height: var(--md-font-caption-line-height);
+}
+
+.attachment-failed .attachment-state {
+  color: var(--md-status-danger-text);
+}
+
+.attachment-progress {
+  grid-area: progress;
+  width: 100%;
+  height: var(--md-space-4);
+  accent-color: var(--md-accent-fill);
+}
+
+.icon-button {
+  display: inline-grid;
+  grid-area: action;
+  place-items: center;
+  width: var(--md-density-control-height);
+  height: var(--md-density-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-radius-control);
+  background: transparent;
+  color: var(--md-text-secondary);
+}
+
+.save-all {
+  margin-top: var(--md-space-8);
+}
+
+/* ---- 摺疊群組 ---- */
+
+.group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--md-density-control-height);
+  padding: var(--md-space-4) var(--md-space-16);
+  border: var(--md-stroke-hairline) dashed var(--md-border-default);
+  border-radius: var(--md-radius-surface);
+  background: transparent;
+  color: var(--md-text-secondary);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+/* ---- 減少動態效果與高對比 ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+:root[data-reduced-motion="true"] * {
+  transition: none !important;
+}
+
+/* 系統的對比主題：所有可互動的控制項有一個像素的外框；頭像不使用底色 */
+@media (forced-colors: active) {
+  .card-toggle,
+  .group-toggle,
+  .recipients,
+  .attachment-open,
+  .icon-button,
+  .quote-toggle {
+    border: var(--md-stroke-hairline) solid ButtonText;
+  }
+
+  .avatar {
+    border: var(--md-stroke-hairline) solid CanvasText;
   }
 }

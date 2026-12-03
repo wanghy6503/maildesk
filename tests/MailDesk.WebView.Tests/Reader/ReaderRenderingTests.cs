@@ -50,6 +50,8 @@ public sealed class ReaderRenderingTests(WebViewTestRun run)
             CoreWebView2CookieManager cookies = zone.Host.CoreWebView2.CookieManager;
             cookies.AddOrUpdateCookie(cookies.CreateCookie("tracking", "reader-profile-cookie", "remote.example.com", "/"));
         });
+        // 由主機代為取得遠端圖片是同一程序配置的做法，受信任頁面的政策因此要允許遠端圖片
+        zone.Policy.TransformDocument = html => ReaderProtocol.ReplaceTrustedPageCsp(html, ReaderProtocol.SameProcessTrustedPageCsp);
         ReaderSession session = await ReaderSession.OpenAsync(zone);
         string picture = $"{remote.RemoteOrigin}/allowed.svg";
         string html = $"<p style=\"margin:0\">遠端圖片</p><img src=\"{picture}\">";
@@ -100,9 +102,7 @@ public sealed class ReaderRenderingTests(WebViewTestRun run)
         TestContext.Current.TestOutputHelper?.WriteLine($"short frame: {shortHeight}px, tall frame: {tallHeight}px");
         Assert.InRange(shortHeight, 20, 100);
         Assert.InRange(tallHeight, 1500, 1600);
-        // 受信任頁面觀察到的高度變化也回報給主機
-        Assert.Contains(session.ValidateInbox().Accepted, message =>
-            BridgeInbox.IsType(message, "frameResized") && message.GetProperty("id").GetString() == "tall" && message.GetProperty("height").GetInt32() >= 1500);
+        Assert.Empty(session.ValidateInbox().Rejected);
     }
 
     [Fact]
@@ -111,22 +111,40 @@ public sealed class ReaderRenderingTests(WebViewTestRun run)
         WebZone zone = run.Reader;
         zone.ResetEvidence(run.Remote);
         ReaderSession session = await ReaderSession.OpenAsync(zone);
-        await session.ShowAsync("m1", AttackCorpus.Render("overlay-trusted-ui", run.Remote), ReaderProtocol.MessageCsp(zone.Origin, Guid.NewGuid().ToString("N")));
+        string csp = ReaderProtocol.MessageCsp(zone.Origin, Guid.NewGuid().ToString("N"));
+        // 郵件框架上方是卡片的標頭，下方是附件列，再下方是下一張卡片：郵件內容都不能蓋住它們
+        await session.ShowThreadAsync(
+        [
+            ReaderCards.Frame("m1", AttackCorpus.Render("overlay-trusted-ui", run.Remote), csp, attachments: [ReaderCards.Attachment("1", "報告.pdf")]),
+            ReaderCards.Frame("m2", "<p>下一封</p>", csp),
+        ]);
         await session.WaitForFrameLoadedAsync("m1");
+        await session.WaitForFrameLoadedAsync("m2");
         await SampleEvidence.SettleAsync(zone, run.Remote, CancellationToken);
 
+        // 每個受信任的控制項都先捲到可見範圍內，再檢查它的中心點是不是它自己；位置以文件座標比較
         JsonElement hit = await zone.EvaluateAsync("""
             (() => {
-              const button = document.getElementById('toolbar-reply').getBoundingClientRect();
-              const toolbar = document.querySelector('.toolbar').getBoundingClientRect();
-              const atButton = document.elementFromPoint(button.left + button.width / 2, button.top + button.height / 2);
-              const atToolbar = document.elementFromPoint(toolbar.right - 10, toolbar.top + 10);
-              return [atButton && atButton.id, atToolbar && atToolbar.className, toolbar.bottom];
+              const at = (element) => {
+                element.scrollIntoView({ block: 'center' });
+                const r = element.getBoundingClientRect();
+                const found = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return found !== null && element.contains(found);
+              };
+              const top = (element) => element.getBoundingClientRect().top + window.scrollY;
+              const bottom = (element) => element.getBoundingClientRect().bottom + window.scrollY;
+              const header = document.querySelector('[data-message-id="m1"] .card-toggle');
+              const open = document.querySelector('[data-message-id="m1"] .attachment-open');
+              const next = document.querySelector('[data-message-id="m2"] .card-toggle');
+              const frame = document.querySelector('iframe[data-message-id="m1"]');
+              return [at(header), at(open), at(next), bottom(header), top(open), top(frame), bottom(frame)];
             })()
             """);
-        Assert.Equal("toolbar-reply", hit[0].GetString());
-        Assert.Equal("toolbar", hit[1].GetString());
-        Assert.True((await session.FrameRectAsync("m1")).Top >= hit[2].GetDouble(), "The message frame was laid out over the toolbar.");
+        Assert.True(hit[0].GetBoolean(), "The card header is covered.");
+        Assert.True(hit[1].GetBoolean(), "The attachment button is covered.");
+        Assert.True(hit[2].GetBoolean(), "The next card header is covered.");
+        Assert.True(hit[5].GetDouble() >= hit[3].GetDouble(), "The message frame was laid out over the card header.");
+        Assert.True(hit[6].GetDouble() <= hit[4].GetDouble(), "The message frame was laid out over the attachments.");
     }
 
     [Fact]

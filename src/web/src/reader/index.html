@@ -1,21 +1,24 @@
 <!doctype html>
-<html lang="zh-Hant-TW">
+<html>
   <head>
     <meta charset="utf-8">
     <!--
-      受信任閱讀頁的內容安全政策。郵件框架（srcdoc）會繼承這份政策，因此圖片與行內樣式的上限也放在這裡；
-      每封郵件實際生效的是這份政策與主機為該郵件產生的政策的交集。
+      受信任閱讀頁的內容安全政策。郵件框架（srcdoc）會繼承這份政策，所以它也是郵件能載入內容的上限；
+      每封郵件實際生效的是這份政策與框架文件自己的政策的交集。圖片只能是頁面自己的資產與主機寫進框架文件的 data: 網址。
+      frame-src 不能是 'none'：使用者按下郵件中的連結時，政策會先於主機的取消擋下導覽，並把郵件框架換成錯誤頁；
+      允許 http: 與 https: 之後由主機取消導覽，郵件留在原處。頁面自己只建立 srcdoc 框架，瀏覽器也沒有對外網路，
+      所以這不會讓任何框架載入遠端內容。標題與語言由主機在 init 中提供。
     -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' http: https:; frame-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src http: https:; form-action 'none'; base-uri 'none'">
     <meta name="referrer" content="no-referrer">
-    <title>MailDesk 閱讀頁</title>
+    <title></title>
     <link rel="stylesheet" href="./reader.css">
     <script type="module" src="./main.ts"></script>
   </head>
   <body>
-    <header class="toolbar">
-      <button id="toolbar-reply" type="button">回覆</button>
-    </header>
-    <main id="thread"></main>
+    <main class="reader">
+      <div id="hidden-bar" class="hidden-bar" hidden></div>
+      <ul id="thread" class="thread"></ul>
+    </main>
   </body>
 </html>

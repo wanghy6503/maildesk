@@ -100,10 +100,11 @@ public sealed class ReadingSandboxTests(WebViewTestRun run)
         RemoteServer? sink = mode == LayerMode.AllLayersWithNetworkConfinement ? run.ProxySink : null;
         zone.ResetEvidence(remote);
         zone.Policy.AllowAllRequests = mode == LayerMode.RequestPolicyOff;
-        if (mode == LayerMode.CspOff)
-        {
-            zone.Policy.TransformDocument = ReaderProtocol.RemoveTrustedPageCsp;
-        }
+        // 四種配置的比較是同一程序配置（內嵌資源由主機以權杖網址提供）下的紀錄，使用那個配置的受信任頁面政策；
+        // 產品配置（框架在獨立程序、產品的受信任頁面政策）的攻擊樣本實測在 ReaderPageTests
+        zone.Policy.TransformDocument = mode == LayerMode.CspOff
+            ? ReaderProtocol.RemoveTrustedPageCsp
+            : html => ReaderProtocol.ReplaceTrustedPageCsp(html, ReaderProtocol.SameProcessTrustedPageCsp);
 
         ReaderSession session = await ReaderSession.OpenAsync(zone);
         // 只保留這封郵件造成的證據；載入受信任頁面本身的請求與它無關

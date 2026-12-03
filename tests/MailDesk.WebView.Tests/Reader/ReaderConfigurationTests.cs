@@ -28,6 +28,8 @@ public sealed class ReaderConfigurationTests(WebViewTestRun run)
         try
         {
             isolated.ResetEvidence(remote);
+            // 這項比較記錄的是同一程序配置的請求層政策，受信任頁面使用那個配置允許遠端圖片的政策
+            isolated.Policy.TransformDocument = html => ReaderProtocol.ReplaceTrustedPageCsp(html, ReaderProtocol.SameProcessTrustedPageCsp);
             string image = isolated.Policy.RegisterEmbedded(token, "a.svg", Picture, "image/svg+xml");
             ReaderSession session = await ReaderSession.OpenAsync(isolated);
             await session.ShowAsync("m1", Html(image), csp);
@@ -54,6 +56,7 @@ public sealed class ReaderConfigurationTests(WebViewTestRun run)
         // 同樣的郵件在閱讀區的設定下：兩個請求都經過主機，內嵌圖片由主機提供，遠端圖片被拒絕
         WebZone reader = run.Reader;
         reader.ResetEvidence(remote);
+        reader.Policy.TransformDocument = html => ReaderProtocol.ReplaceTrustedPageCsp(html, ReaderProtocol.SameProcessTrustedPageCsp);
         string servedImage = reader.Policy.RegisterEmbedded(token, "a.svg", Picture, "image/svg+xml");
         ReaderSession readerSession = await ReaderSession.OpenAsync(reader);
         await readerSession.ShowAsync("m1", Html(servedImage), csp);

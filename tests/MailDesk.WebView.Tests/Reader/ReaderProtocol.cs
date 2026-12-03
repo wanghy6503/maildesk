@@ -4,17 +4,46 @@ using MailDesk.WebView.Tests.Harness;
 
 namespace MailDesk.WebView.Tests.Reader;
 
-/// <summary>主機端的閱讀頁協定：檢查頁面送來的訊息，並為每封郵件產生內容安全政策。</summary>
+/// <summary>主機端的閱讀頁協定：檢查頁面送來的訊息，並提供測試使用的內容安全政策。</summary>
 public static partial class ReaderProtocol
 {
-    public static readonly IReadOnlySet<string> PageMessageTypes =
-        new HashSet<string>(StringComparer.Ordinal) { "ready", "frameLoaded", "frameResized", "frameMessage", "rejected" };
+    public static readonly IReadOnlySet<string> PageMessageTypes = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "ready",
+        "rejected",
+        "toggleCard",
+        "expandGroup",
+        "showHidden",
+        "noticeAction",
+        "attachmentAction",
+        "saveAllAttachments",
+        "detailsToggled",
+    };
+
+    /// <summary>產品受信任頁面的內容安全政策（與閱讀頁 index.html 中的宣告相同）。</summary>
+    public const string ProductTrustedPageCsp =
+        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src http: https:; form-action 'none'; base-uri 'none'";
+
+    /// <summary>
+    /// 同一程序配置（關閉沙箱框架的程序隔離、內嵌資源由主機以權杖網址提供、允許的遠端圖片由主機代為取得）時的受信任頁面政策。
+    /// 那個配置的實測（防護層的隔離、遠端圖片的放行、程序配置的比較）以這份政策載入閱讀頁，結果才與當時的紀錄可以比較。
+    /// </summary>
+    public const string SameProcessTrustedPageCsp =
+        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' http: https:; frame-src 'none'; form-action 'none'; base-uri 'none'";
+
+    /// <summary>產品每封郵件的框架政策：圖片只能是寫在框架文件內的 data: 網址。</summary>
+    public const string FrameCsp = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'";
 
     /// <summary>僅供測試關閉內容安全政策時使用：不限制任何來源。</summary>
     public const string RelaxedCsp = "default-src * data: blob: 'unsafe-inline' 'unsafe-eval'";
 
+    private static readonly string[] RejectReasons = ["malformed", "unknown-type", "wrong-session", "stale-revision", "invalid-payload", "composing"];
+    private static readonly string[] RejectSources = ["host", "frame"];
+    private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem"];
+    private static readonly string[] AttachmentActions = ["open", "save", "cancel"];
+
     /// <summary>
-    /// 一封郵件的內容安全政策：預設全部拒絕；圖片只允許這封郵件的權杖路徑，以及使用者對這封郵件明確允許的遠端網址；
+    /// 同一程序配置的每封郵件政策：預設全部拒絕；圖片只允許這封郵件的權杖路徑，以及使用者對這封郵件明確允許的遠端網址；
     /// 只允許行內樣式（郵件排版需要），不允許任何指令碼、字型、媒體、框架、連線與表單送出。
     /// </summary>
     public static string MessageCsp(string origin, string token, IEnumerable<string>? allowedRemote = null)
@@ -49,24 +78,56 @@ public static partial class ReaderProtocol
         bool valid = type switch
         {
             "ready" => BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision"),
-            "frameLoaded" or "frameResized" =>
-                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "id", "height")
-                && BridgeEnvelope.IsString(message, "id", out string id)
-                && MessageIdPattern().IsMatch(id)
-                && BridgeEnvelope.IsNonNegativeInteger(message, "height"),
-            "frameMessage" =>
-                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "origin")
-                && BridgeEnvelope.IsString(message, "origin", out _),
             "rejected" =>
-                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "reason", "rejectedType")
-                && BridgeEnvelope.IsString(message, "reason", out _),
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "reason", "rejectedType", "source")
+                && IsOneOf(message, "reason", RejectReasons)
+                && message.TryGetProperty("rejectedType", out JsonElement rejectedType)
+                && (rejectedType.ValueKind == JsonValueKind.Null || (rejectedType.ValueKind == JsonValueKind.String && rejectedType.GetString()!.Length <= 64))
+                && IsOneOf(message, "source", RejectSources),
+            "toggleCard" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "expanded")
+                && IsIdentifier(message, "messageId")
+                && IsBoolean(message, "expanded"),
+            "expandGroup" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "threadId", "groupId")
+                && IsIdentifier(message, "threadId")
+                && IsIdentifier(message, "groupId"),
+            "showHidden" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "threadId")
+                && IsIdentifier(message, "threadId"),
+            "noticeAction" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "kind", "action")
+                && IsIdentifier(message, "messageId")
+                && IsOneOf(message, "kind", NoticeKinds)
+                && IsIdentifier(message, "action"),
+            "attachmentAction" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "attachmentId", "action")
+                && IsIdentifier(message, "messageId")
+                && IsIdentifier(message, "attachmentId")
+                && IsOneOf(message, "action", AttachmentActions),
+            "saveAllAttachments" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId")
+                && IsIdentifier(message, "messageId"),
+            "detailsToggled" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "open")
+                && IsIdentifier(message, "messageId")
+                && IsBoolean(message, "open"),
             _ => false,
         };
         return valid ? null : "invalid-payload";
     }
 
-    [GeneratedRegex("^[A-Za-z0-9-]{1,64}$")]
-    private static partial Regex MessageIdPattern();
+    private static bool IsIdentifier(JsonElement message, string name) =>
+        BridgeEnvelope.IsString(message, name, out string value) && IdentifierPattern().IsMatch(value);
+
+    private static bool IsOneOf(JsonElement message, string name, string[] allowed) =>
+        BridgeEnvelope.IsString(message, name, out string value) && allowed.Contains(value, StringComparer.Ordinal);
+
+    private static bool IsBoolean(JsonElement message, string name) =>
+        message.TryGetProperty(name, out JsonElement element) && element.ValueKind is JsonValueKind.True or JsonValueKind.False;
+
+    [GeneratedRegex("^[A-Za-z0-9._:-]{1,64}$")]
+    private static partial Regex IdentifierPattern();
 
     [GeneratedRegex("<meta http-equiv=\"Content-Security-Policy\"[^>]*>")]
     private static partial Regex TrustedPageCsp();

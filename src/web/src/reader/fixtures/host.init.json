@@ -1,0 +1,29 @@
+{
+  "type": "init",
+  "session": "0123456789abcdef",
+  "revision": 1,
+  "strings": {
+    "pageTitle": "MailDesk 閱讀頁",
+    "cardList": "討論串中的郵件",
+    "showHidden": "顯示",
+    "draft": "草稿",
+    "hasAttachments": "有附件",
+    "detailsLabel": "詳細標頭",
+    "messageContent": "郵件內容",
+    "loading": "正在下載內文",
+    "quotedText": "引用的內容",
+    "attachments": "附件",
+    "openAttachment": "開啟",
+    "saveAttachment": "另存新檔",
+    "cancelDownload": "取消下載",
+    "saveAllAttachments": "全部另存",
+    "notDownloaded": "未下載",
+    "downloading": "下載中",
+    "downloaded": "已下載",
+    "downloadFailed": "下載失敗",
+    "noticeInfo": "資訊",
+    "noticeWarning": "警告"
+  },
+  "language": "zh-Hant-TW",
+  "reducedMotion": false
+}

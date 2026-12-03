@@ -1,0 +1,18 @@
+{
+  "type": "updateCard",
+  "session": "0123456789abcdef",
+  "revision": 3,
+  "messageId": "1004",
+  "notices": [],
+  "attachments": [
+    { "id": "2", "name": "報價單.xlsx", "size": "48 KB", "state": "downloading", "progress": 35, "icon": "spreadsheet" }
+  ],
+  "body": {
+    "kind": "frame",
+    "frameContent": "<p>報價單如附件。</p>",
+    "frameCsp": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'",
+    "hasQuote": false,
+    "quoteCollapsed": false,
+    "colorMode": "mailAdapts"
+  }
+}

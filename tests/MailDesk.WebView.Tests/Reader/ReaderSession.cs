@@ -1,12 +1,24 @@
+using System.Diagnostics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using MailDesk.WebView.Tests.Harness;
 
 namespace MailDesk.WebView.Tests.Reader;
 
-/// <summary>主機與一個閱讀頁工作階段之間的對話：送出郵件、等待頁面回報，並以主機端規則檢查每則頁面訊息。</summary>
+/// <summary>
+/// 主機與一個閱讀頁工作階段之間的對話：送出介面字串與討論串、等待框架載入，並以主機端規則檢查每則頁面訊息。
+/// 頁面不回報框架的載入；框架元素的 data-frame-state 在框架文件載入後變成 loaded，測試從頁面讀取它。
+/// </summary>
 public sealed class ReaderSession
 {
+    /// <summary>測試顯示的討論串識別。</summary>
+    public const string ThreadId = "t1";
+
+    private static readonly Lazy<string> InitTemplate = new(() => File.ReadAllText(
+        Path.Combine(WebAssets.RepositoryRoot, "src", "web", "src", "reader", "fixtures", "host.init.json")));
+
     private readonly WebZone _zone;
+    private readonly List<JsonObject> _cards = [];
     private long _revision;
 
     private ReaderSession(WebZone zone, string id)
@@ -17,24 +29,60 @@ public sealed class ReaderSession
 
     public string Id { get; }
 
+    /// <summary>
+    /// 載入閱讀頁並送出 init。介面字串取自協定的範例檔，因此受信任頁面的標題是 <see cref="ReadingSandboxTests.TrustedPageTitle"/>。
+    /// </summary>
     public static async Task<ReaderSession> OpenAsync(WebZone zone)
     {
         var session = new ReaderSession(zone, BridgeEnvelope.NewSessionId());
         await zone.LoadPageAsync(session.Id);
+        await session.SendAsync(JsonNode.Parse(InitTemplate.Value)!.AsObject());
         return session;
     }
 
-    public Task ShowAsync(string messageId, string html, string csp)
+    /// <summary>送出一則主機訊息：加上這個工作階段與下一個修訂編號。</summary>
+    public Task SendAsync(JsonObject message)
     {
         _revision++;
-        return _zone.PostAsync(new { type = "showMessage", session = Id, revision = _revision, id = messageId, html, csp });
+        message["session"] = Id;
+        message["revision"] = _revision;
+        return _zone.PostJsonAsync(message.ToJsonString());
     }
 
-    public Task<JsonElement> WaitForFrameLoadedAsync(string messageId, TimeSpan? timeout = null) =>
-        _zone.Inbox.WaitForAsync(
-            message => BridgeInbox.IsType(message, "frameLoaded") && message.GetProperty("id").GetString() == messageId,
-            $"message frame '{messageId}' to load",
-            timeout ?? TimeSpan.FromSeconds(20));
+    /// <summary>在討論串中加入（或取代）一封以框架顯示的郵件，並送出整個討論串；已顯示的郵件沒有改變，頁面保留它們的框架。</summary>
+    public Task ShowAsync(string messageId, string html, string csp)
+    {
+        _cards.RemoveAll(card => card["messageId"]?.GetValue<string>() == messageId);
+        _cards.Add(ReaderCards.Frame(messageId, html, csp));
+        return SendThreadAsync();
+    }
+
+    /// <summary>以這些卡片取代整個討論串。</summary>
+    public Task ShowThreadAsync(IEnumerable<JsonObject> cards)
+    {
+        _cards.Clear();
+        _cards.AddRange(cards);
+        return SendThreadAsync();
+    }
+
+    public async Task WaitForFrameLoadedAsync(string messageId, TimeSpan? timeout = null)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        TimeSpan limit = timeout ?? TimeSpan.FromSeconds(20);
+        while (await FrameStateAsync(messageId) != "loaded")
+        {
+            if (stopwatch.Elapsed > limit)
+            {
+                throw new TimeoutException($"Timed out waiting for message frame '{messageId}' to load.");
+            }
+
+            await Task.Delay(25);
+        }
+    }
+
+    /// <summary>郵件框架的狀態：blank（剛插入）、loading（已指定框架文件）、loaded（框架文件已載入）；沒有框架時是空字串。</summary>
+    public async Task<string> FrameStateAsync(string messageId) =>
+        (await _zone.EvaluateAsync(FrameStateScript(messageId))).GetString() ?? string.Empty;
 
     /// <summary>依收到的順序以主機端規則檢查所有頁面訊息，分成接受與拒絕兩組。</summary>
     public (IReadOnlyList<JsonElement> Accepted, IReadOnlyList<(JsonElement Message, string Reason)> Rejected) ValidateInbox()
@@ -60,27 +108,28 @@ public sealed class ReaderSession
     }
 
     /// <summary>
-    /// 顯示一封郵件，並在框架載入前不斷要求受信任頁面執行一小段指令碼，
+    /// 顯示一封郵件，並在框架載入前不斷要求受信任頁面執行一小段指令碼（讀取框架的狀態），
     /// 傳回最慢的一次回應時間：這段時間內受信任頁面的介面無法回應使用者。
     /// </summary>
     public async Task<(TimeSpan Slowest, TimeSpan Loaded, int Probes)> ShowAndMeasureResponsivenessAsync(string messageId, string html, string csp)
     {
-        var total = System.Diagnostics.Stopwatch.StartNew();
+        var total = Stopwatch.StartNew();
         await ShowAsync(messageId, html, csp);
         TimeSpan slowest = TimeSpan.Zero;
         int probes = 0;
-        bool Loaded() => _zone.Inbox.Messages.Any(message => BridgeInbox.IsType(message, "frameLoaded") && message.GetProperty("id").GetString() == messageId);
-        while (!Loaded() && total.Elapsed < TimeSpan.FromSeconds(30))
+        string state = string.Empty;
+        while (state != "loaded" && total.Elapsed < TimeSpan.FromSeconds(30))
         {
-            var probe = System.Diagnostics.Stopwatch.StartNew();
-            await _zone.ExecuteScriptAsync("document.getElementById('toolbar-reply').textContent");
+            var probe = Stopwatch.StartNew();
+            state = await FrameStateAsync(messageId);
             slowest = probe.Elapsed > slowest ? probe.Elapsed : slowest;
             probes++;
             await Task.Delay(25);
         }
 
+        TimeSpan loaded = total.Elapsed;
         await WaitForFrameLoadedAsync(messageId);
-        return (slowest, total.Elapsed, probes);
+        return (slowest, loaded, probes);
     }
 
     /// <summary>受信任頁面中郵件框架的位置（CSS 像素）。</summary>
@@ -91,6 +140,15 @@ public sealed class ReaderSession
         return (rect[0].GetDouble(), rect[1].GetDouble(), rect[2].GetDouble(), rect[3].GetDouble());
     }
 
+    /// <summary>把受信任頁面中的一個元素捲到可見範圍內，傳回它的中心點（CSS 像素）。</summary>
+    public async Task<(double X, double Y)> CenterOfAsync(string selector)
+    {
+        string quoted = JsonSerializer.Serialize(selector);
+        JsonElement point = await _zone.EvaluateAsync(
+            $"(() => {{ const e = document.querySelector({quoted}); e.scrollIntoView({{ block: 'center' }}); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()");
+        return (point[0].GetDouble(), point[1].GetDouble());
+    }
+
     /// <summary>以 DevTools 協定在指定位置模擬一次滑鼠左鍵點擊；不使用作業系統的輸入，也不會取得焦點。</summary>
     public async Task ClickAsync(double x, double y)
     {
@@ -98,4 +156,15 @@ public sealed class ReaderSession
         await _zone.DevTools.CallAsync("Input.dispatchMouseEvent", new { type = "mousePressed", x, y, button = "left", clickCount = 1 });
         await _zone.DevTools.CallAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", clickCount = 1 });
     }
+
+    private static string FrameStateScript(string messageId) =>
+        $"(() => {{ const f = document.querySelector('iframe[data-message-id=\"{messageId}\"]'); return f === null ? '' : (f.dataset.frameState ?? ''); }})()";
+
+    private Task SendThreadAsync() => SendAsync(new JsonObject
+    {
+        ["type"] = "showThread",
+        ["threadId"] = ThreadId,
+        ["hidden"] = null,
+        ["items"] = new JsonArray([.. _cards.Select(card => card.DeepClone())]),
+    });
 }

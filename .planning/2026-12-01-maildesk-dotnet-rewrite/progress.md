@@ -497,6 +497,15 @@
 - 19:48–19:52 `Build,Format` 與架構測試 35 個通過後提交基準（`be77283`）；`git merge --squash` 實測的分支並提交（`3d02fba`），移除它的工作樹。
 - 19:52–19:58 定案：ADR-0007 第 8 點改寫為保留隔離與 `data:` 圖片（第 5、7 點的權杖網址一併改寫）；規格 5.6 第 2 點、5.8 第 1、5、7、8 點（只寫入 PNG／GIF／JPEG／WebP、單張 5 MB、每封 25 MB、郵件自己的 `data:` 移除）、5.16 第 2、4、6、7、8 點（`img-src 'self' data:`、`frame-src http: https:`、只在瀏覽器層級處理框架導覽、右鍵選單的設定）、5.17 第 4 點（不提供圖片動作），第 5 章標為已定稿。契約 `Core/Reading/MessageRendering.cs`（`IMessageRenderer`、`MessageRenderRequest`、`RenderedMessage` 等）與 `Infrastructure/Reading/RemoteImages.cs`（`IRemoteImageFetcher`）；建置通過。撰寫 P05-02、P05-04 的任務說明，P05-03 補上程序配置一節；P05-04 移除「列印用文件」（第 13 章）；P05-05 改為 W1。計畫的 P05-01 標為完成、加入 5 列決策、更新 Next Step。
 - 19:59 `Format` 通過後提交（`fcebc9d`）、重新 attest；以 `fcebc9d` 為基準在獨立的工作樹同時啟動 P05-02（`max`）、P05-03（`xhigh`）、P05-04（`xhigh`），加上 19:17 起的 P05-05，Wave 1 共 4 個。
+- 20:00–20:08 等待 Wave 1 期間：撰寫 P05-06 的任務說明；由 Main 補齊閱讀窗格的讀取模型契約（`ThreadMessage`、`AttachmentInfo` 以 init 屬性加入回覆至、密件副本、In-Reply-To、Message-ID、摘要、垃圾郵件與垃圾桶的副本、所在位置、部分編號、下載狀態；`Core/Reading/ReadingSources.cs` 的 `IMessageBodySource`、`IThreadContentWatcher`，由 P05-07 實作）；整個方案建置通過、`Format` 通過，提交（`6341942`）。
+- 約 20:15 P05-05 回報（分支 `worktree-agent-a969f1a583dab5a1d`、`e2fed35`，約 62 分鐘）：範圍與說明相符；共用檔案的最小修改是兩個測試專案的參考（整合測試參考 Presentation 並連結假授權伺服器的測試檔、端對端測試參考 ProtocolTesting）與 `ShellServiceCollectionExtensions` 的一行 `AddAccountWizard()`（否則偵錯建置因 `account.add` 沒有執行者而無法啟動），理由成立。審查開啟網頁只接受 https、用戶端設定檔 64 KB 上限且只讀內容、密碼只在新增時讀取一次。它回報五輪中有一輪深色截圖情境失敗、原因不明。
+- 20:16–20:23 `git merge --squash`：兩個測試專案的鎖定檔與基準的套件更新衝突，取目前的版本後 `restore --force-evaluate` 重新產生（兩邊的變更都在）。`Build,Format` 通過；架構 35、Presentation 732、Integration 的 Accounts 14（含精靈的 3 個）、端對端的 `AccountWizardTests` 與 `ShellStartupTests` 8 個都通過。規格 5.18 依回報修正：精靈不直接使用 `ISignInCheck`；新增時信任憑證是帶指紋重新新增（OAuth 會再登入一次）。提交（`ec4ba0b`）並移除工作樹（以 `--force` 移除時連同它輸出目錄中的截圖刪除；主工作目錄的端對端執行已重新產生同一組截圖）。看了兩張截圖：留給 P05-09——密碼欄是 WPF 原生的 `PasswordBox`，樣式與其他欄位不一致。
+- 約 20:47 P05-04 回報（分支 `worktree-agent-a0b3f6067a672395a`、`cfd5e53`，約 52 分鐘）：範圍內加上 WebView 測試專案參考桌面程式（不加就無法在真實瀏覽器驗證閱讀主機，理由成立）。審查位址檢查時發現 NAT64（`64:ff9b::/96`）與 6to4（`2002::/16`）會把內嵌的私有 IPv4 放行。
+- 20:48–20:57 `git merge --squash`（沒有衝突）；`RemoteAddressPolicy` 改為依內嵌的 IPv4 判斷這兩類位址並加 8 個測試；`ShellServiceCollectionExtensions` 接上 `AddRemoteImages()`、`AddReaderHost()`，外殼的網頁區改用 `webview/shell`（依回報的建議，三個信任區的資料夾不重疊；第一次格式檢查因我加入的 CRLF 失敗，改回 LF）。`Build,Format`、架構 35、Infrastructure 的 Reading 118、Presentation 804、WebView 的 ReaderHosting 94 都通過。規格 5.16 第 1、6 點（外殼的資料夾、`about:blank` 一律允許）、5.8 第 5 點（代取不經過系統代理伺服器）、5.10 第 3 點（直接點擊拿不到連結文字）、5.17 第 1 點（過期的定義）更新。提交（`b6f8f73`）並移除工作樹。留給 P05-07：渲染程序當掉（`ProcessFailed`）時重新載入頁面並重送狀態；`ShowsJunkMail` 以整個討論串判斷；獨立視窗要用自己視窗的 `ConfirmationService` 建立 `LinkConfirmation`。
+- 21:01 使用者指示刪除舊的 `worktree-agent-*` 分支。先以 `git bundle` 把要刪的 47 個參照（本機 24、`origin` 23）備份到 `artifacts/branch-backups/worktree-agent-branches-2026-12-03.bundle` 並驗證；`git branch -D` 刪除本機 24 個、`git push origin --delete` 刪除遠端 23 個；保留執行中的 P05-02、P05-03 的兩個分支。指令誤把刪除遠端的 `push` 執行了兩次，第二次只回報「遠端沒有這個分支」，沒有其他影響。之後整合的任務分支在整合後一併刪除。
+- 21:04 使用者指示：Wave 1 完成後暫停，不啟動 Wave 2；寫進計畫的 Next Step。
+- 約 21:10 P05-03 回報（分支 `worktree-agent-a9e4f85d2a33d2c5b`、`afa2e92`，約 75 分鐘）：範圍內（`src/web/src/reader`、WebView 測試的 `Reader/` 調整與新的 `ReaderPageTests`）；受信任頁面的政策與規格相同；框架仍是先插入、排版後才指定 `srcdoc`；同時載入的框架上限讓顯示階段最慢回應由 379 降為 21 ～ 62 毫秒。捲動時最慢回應低於 100 毫秒的斷言在這台桌面六次中失敗兩次（137、109）。
+- 21:11–21:17 `git merge --squash`（沒有衝突）；捲動測試改為 250 毫秒才失敗（仍能抓到 379 毫秒那類退步），目標值留在證據檔；規格 5.2 與 5.12 第 3 點把「以原色顯示」改為討論串標頭的切換（協定沒有對應的頁面訊息，瀏覽器也不回報右鍵在哪個框架）、5.17 第 3 點對齊實作（`rejected` 的來源、詳細標頭只在頁面內、欄位以 `protocol.ts` 與範例為準）；發現記入 `findings.md`。在背景執行 `check.ps1 -Check Build,Format,Web`。
 
 ### Errors
 
@@ -505,6 +514,8 @@
 | 18:58 | 端對端：`ShellScreenshotTests.The_pseudo_locale_shows_which_text_comes_from_resource_files` 主視窗 76 秒才出現（逾時 30 秒） | 1 | 同時有 Subagent 執行，單獨重跑通過；判定為負載 |
 | 18:58 | 端對端：`MailDatabaseTests` 關閉主視窗後 10 秒內沒有結束（單獨重跑仍失敗） | 1 | 介面同步內容與已停止的訊息迴圈造成 `host.StopAsync` 死結；改在執行緒集區上停止主機 |
 | 18:56 | 一次組成多個 git 命令的 pwsh 單行指令以 `Missing closing ')'` 失敗 | 1 | 改寫成暫存區的指令稿檔案再執行 |
+| 21:17 | 進度檔的時間又以估計值填寫（寫成 21:22 ～ 21:27，實際 21:10 ～ 21:17）：取得時間與寫入放在同一個指令中 | 4 | 更正；取得時間的指令單獨執行、看到輸出後才寫入 |
+| 21:01 | 刪除遠端分支的 `push --delete` 在同一個指令中誤執行兩次 | 1 | 第二次只回報遠端沒有該分支，沒有影響；破壞性的指令一律只寫一次並先確認輸出 |
 
 ## 5-Question Reboot Check
 

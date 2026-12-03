@@ -1,0 +1,160 @@
+{
+  "type": "showThread",
+  "session": "0123456789abcdef",
+  "revision": 2,
+  "threadId": "88",
+  "hidden": { "text": "已隱藏 1 封在垃圾桶或垃圾郵件中的郵件" },
+  "items": [
+    {
+      "kind": "card",
+      "messageId": "1001",
+      "expanded": false,
+      "collapsible": true,
+      "draft": false,
+      "sender": "李小華",
+      "senderAddress": "hua@example.org",
+      "avatar": { "text": "李", "color": "identity-3" },
+      "snippet": "請問會議紀錄好了嗎？",
+      "hasAttachments": false,
+      "time": "12月1日",
+      "fullTime": "2026年12月1日 週二 上午 9:30",
+      "recipients": "寄給 我",
+      "details": [
+        { "label": "寄件者", "value": "李小華 <hua@example.org>" },
+        { "label": "收件者", "value": "王小明 <ming@example.com>" },
+        { "label": "日期", "value": "2026年12月1日 週二 上午 9:30" },
+        { "label": "所在位置", "value": "收件匣" }
+      ],
+      "notices": [],
+      "attachments": [],
+      "body": null
+    },
+    { "kind": "group", "groupId": "older-1", "label": "3 封較早的郵件" },
+    {
+      "kind": "card",
+      "messageId": "1003",
+      "expanded": true,
+      "collapsible": true,
+      "draft": false,
+      "sender": "王小明",
+      "senderAddress": "ming@example.com",
+      "avatar": { "text": "王", "color": "identity-1" },
+      "snippet": "附上本週的會議紀錄，請參考。",
+      "hasAttachments": true,
+      "time": "下午 2:32",
+      "fullTime": "2026年12月2日 週三 下午 2:32",
+      "recipients": "寄給 我、李小華 與另外 3 人",
+      "details": [
+        { "label": "寄件者", "value": "王小明 <ming@example.com>" },
+        { "label": "回覆至", "value": "team@example.net" },
+        { "label": "收件者", "value": "我 <me@example.com>, 李小華 <hua@example.org>" },
+        { "label": "副本", "value": "陳大文 <wen@example.org>, 林美玲 <mei@example.org>, 張志強 <chiang@example.org>" },
+        { "label": "日期", "value": "2026年12月2日 週三 下午 2:32" },
+        { "label": "所在位置", "value": "收件匣" }
+      ],
+      "notices": [
+        {
+          "kind": "suspicious",
+          "text": "這封郵件可能是詐騙",
+          "details": ["回覆至的網域與寄件者的網域不同"],
+          "actions": []
+        },
+        {
+          "kind": "remoteContent",
+          "text": "已阻擋遠端內容",
+          "details": ["已移除 2 個追蹤像素"],
+          "actions": [
+            { "id": "show-remote-once", "label": "顯示這封郵件的遠端內容" },
+            { "id": "show-remote-always", "label": "一律顯示來自 ming@example.com 的遠端內容" }
+          ]
+        }
+      ],
+      "attachments": [
+        { "id": "2", "name": "會議紀錄-2026-12-02.pdf", "size": "1.2 MB", "state": "notDownloaded", "progress": null, "icon": "pdf" },
+        { "id": "3", "name": "現場照片.jpg", "size": "820 KB", "state": "downloading", "progress": 42.5, "icon": "image" },
+        { "id": "4", "name": "議程.docx", "size": "36 KB", "state": "downloaded", "progress": null, "icon": "document" },
+        { "id": "5", "name": "setup.exe", "size": "2.4 MB", "state": "failed", "progress": null, "icon": "executable" }
+      ],
+      "body": {
+        "kind": "frame",
+        "frameContent": "<p>大家好：</p><p>附上本週的會議紀錄，請參考。</p><p><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\" width=\"1\" height=\"1\" alt=\"\"></p><div class=\"md-quote\"><p>在 2026年12月1日 週二 上午 9:30，李小華 &lt;hua@example.org&gt; 寫道：</p><blockquote type=\"cite\"><p>請問會議紀錄好了嗎？</p></blockquote></div>",
+        "frameCsp": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'",
+        "hasQuote": true,
+        "quoteCollapsed": true,
+        "colorMode": "originalOnPaper"
+      }
+    },
+    {
+      "kind": "card",
+      "messageId": "1004",
+      "expanded": true,
+      "collapsible": true,
+      "draft": false,
+      "sender": "陳大文",
+      "senderAddress": "wen@example.org",
+      "avatar": { "text": "陳", "color": "identity-5" },
+      "snippet": "",
+      "hasAttachments": true,
+      "time": "下午 3:05",
+      "fullTime": "2026年12月2日 週三 下午 3:05",
+      "recipients": "寄給 我",
+      "details": [],
+      "notices": [
+        { "kind": "bodyUnavailable", "text": "需要連線才能下載這封郵件", "details": [], "actions": [{ "id": "retry", "label": "重試" }] }
+      ],
+      "attachments": [
+        { "id": "2", "name": "報價單.xlsx", "size": "48 KB", "state": "notDownloaded", "progress": null, "icon": "spreadsheet" }
+      ],
+      "body": { "kind": "loading", "text": "仍在下載…" }
+    },
+    {
+      "kind": "card",
+      "messageId": "1005",
+      "expanded": true,
+      "collapsible": true,
+      "draft": false,
+      "sender": "noreply@example.net",
+      "senderAddress": "",
+      "avatar": { "text": "N", "color": "identity-8" },
+      "snippet": "",
+      "hasAttachments": false,
+      "time": "下午 4:10",
+      "fullTime": "2026年12月2日 週三 下午 4:10",
+      "recipients": "寄給 我",
+      "details": [],
+      "notices": [],
+      "attachments": [],
+      "body": { "kind": "message", "text": "這封郵件沒有文字內容" }
+    },
+    {
+      "kind": "card",
+      "messageId": "1006",
+      "expanded": true,
+      "collapsible": false,
+      "draft": true,
+      "sender": "我",
+      "senderAddress": "me@example.com",
+      "avatar": { "text": "我", "color": "identity-2" },
+      "snippet": "好的，我週五前回覆。",
+      "hasAttachments": false,
+      "time": "下午 5:00",
+      "fullTime": "2026年12月2日 週三 下午 5:00",
+      "recipients": "寄給 王小明",
+      "details": [
+        { "label": "寄件者", "value": "我 <me@example.com>" },
+        { "label": "收件者", "value": "王小明 <ming@example.com>" },
+        { "label": "密件副本", "value": "archive@example.com" }
+      ],
+      "notices": [],
+      "attachments": [],
+      "body": {
+        "kind": "frame",
+        "frameContent": "<div style=\"white-space:pre-wrap\">好的，我週五前回覆。\n\n&gt; 附上本週的會議紀錄</div>",
+        "frameCsp": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'",
+        "hasQuote": false,
+        "quoteCollapsed": false,
+        "colorMode": "theme"
+      }
+    }
+  ]
+}

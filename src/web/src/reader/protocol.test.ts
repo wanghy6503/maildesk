@@ -1,34 +1,246 @@
 import { describe, expect, it } from 'vitest';
-import { frameDocument, readHostMessage } from './protocol';
+import { limits, readHostMessage, readPageMessage } from './protocol';
+import { fixture, fixtures } from './testing/fixtures';
 
 const session = '0123456789abcdef';
-const csp = "default-src 'none'";
 
-describe('readHostMessage', () => {
-  it('accepts a message to show with a newer revision', () => {
-    const result = readHostMessage({ type: 'showMessage', session, revision: 3, id: 'm-1', html: '<p>x</p>', csp }, session, 2);
-    expect(result).toEqual({ ok: true, value: { type: 'showMessage', session, revision: 3, id: 'm-1', html: '<p>x</p>', csp } });
+type Json = Record<string, unknown>;
+
+/** 依路徑（以點分隔，數字是陣列索引）取得要修改的物件與欄位名稱。 */
+function locate(message: Json, path: string): [Record<string, unknown>, string] {
+  const parts = path.split('.');
+  const last = parts.pop() ?? '';
+  let target: unknown = message;
+  for (const part of parts) {
+    target = (target as Record<string, unknown>)[part];
+  }
+  return [target as Record<string, unknown>, last];
+}
+
+function withValue(name: string, path: string, value: unknown): Json {
+  const message = fixture(name);
+  const [target, key] = locate(message, path);
+  target[key] = value;
+  return message;
+}
+
+function without(name: string, path: string): Json {
+  const message = fixture(name);
+  const [target, key] = locate(message, path);
+  if (Array.isArray(target)) {
+    target.splice(Number(key), 1);
+  } else {
+    Reflect.deleteProperty(target, key);
+  }
+  return message;
+}
+
+/** 換成另一種 JSON 型別的值。 */
+function wrongType(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return 42;
+  }
+  if (typeof value === 'number') {
+    return '1';
+  }
+  if (typeof value === 'boolean') {
+    return 'true';
+  }
+  return value === null ? 42 : 'x';
+}
+
+function reasonOf(value: unknown, lastRevision: number): string | undefined {
+  const result = readHostMessage(value, session, lastRevision);
+  return result.ok ? undefined : result.reason;
+}
+
+function hostReason(value: Json): string | undefined {
+  return reasonOf(value, (value.revision as number) - 1);
+}
+
+const envelopeKeys = ['type', 'session', 'revision'];
+
+describe('host message fixtures', () => {
+  const hostFixtures = fixtures('host.');
+
+  it('cover every host message type', () => {
+    expect(hostFixtures.map(([, message]) => message.type).sort()).toEqual(
+      ['clear', 'focusCard', 'init', 'removeCard', 'scrollToCard', 'showThread', 'updateCard'].sort(),
+    );
   });
 
-  it.each([
-    ['the same revision again', { type: 'showMessage', session, revision: 2, id: 'm', html: '', csp }, 'stale-revision'],
-    ['an older revision', { type: 'clear', session, revision: 1 }, 'stale-revision'],
-    ['a message without a policy', { type: 'showMessage', session, revision: 3, id: 'm', html: '' }, 'invalid-payload'],
-    ['an empty policy', { type: 'showMessage', session, revision: 3, id: 'm', html: '', csp: '  ' }, 'invalid-payload'],
-    ['an extra field', { type: 'showMessage', session, revision: 3, id: 'm', html: '', csp, sandbox: 'allow-scripts' }, 'invalid-payload'],
-    ['an id with markup', { type: 'showMessage', session, revision: 3, id: '"><script>', html: '', csp }, 'invalid-payload'],
-    ['an unknown type', { type: 'runScript', session, revision: 3 }, 'unknown-type'],
-  ])('rejects %s', (_, value, reason) => {
-    const result = readHostMessage(value, session, 2);
-    expect(result.ok ? undefined : result.reason).toBe(reason);
+  it.each(hostFixtures)('%s passes validation', (_, message) => {
+    const result = readHostMessage(message, session, (message.revision as number) - 1);
+    expect(result.ok ? undefined : result.reason).toBeUndefined();
+  });
+
+  it.each(hostFixtures)('%s is rejected when its revision is not newer than the last accepted one', (_, message) => {
+    const revision = message.revision as number;
+    expect(reasonOf(message, revision)).toBe('stale-revision');
+    expect(reasonOf(message, revision + 5)).toBe('stale-revision');
+  });
+
+  it.each(hostFixtures)('%s is rejected for another session', (name) => {
+    expect(hostReason(withValue(name, 'session', 'fedcba9876543210'))).toBe('wrong-session');
+    expect(hostReason(withValue(name, 'session', 'short'))).toBe('malformed');
+  });
+
+  it.each(hostFixtures)('%s is rejected with an extra field', (name) => {
+    expect(hostReason(withValue(name, 'sandbox', 'allow-scripts'))).toBe('invalid-payload');
+  });
+
+  const fields = hostFixtures.flatMap(([name, message]) =>
+    Object.keys(message)
+      .filter((key) => !envelopeKeys.includes(key))
+      .map((key): [string, string, unknown] => [name, key, message[key]]),
+  );
+
+  it.each(fields)('%s is rejected when %s has the wrong type', (name, key, value) => {
+    expect(hostReason(withValue(name, key, wrongType(value)))).toBe('invalid-payload');
+  });
+
+  it.each(fields.filter(([name, key]) => name !== 'host.updateCard' || key === 'messageId'))('%s is rejected without %s', (name, key) => {
+    expect(hostReason(without(name, key))).toBe('invalid-payload');
   });
 });
 
-describe('frameDocument', () => {
-  it('puts the policy first and escapes it so message markup cannot close the attribute', () => {
-    const html = frameDocument('<p>body</p>', 'img-src "x"><script>', 'https://reader.maildesk.example');
-    expect(html.startsWith('<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="img-src &quot;x&quot;&gt;&lt;script&gt;">')).toBe(true);
-    expect(html).toContain('<meta name="responsive-embedded-sizing" content="allow-origins=https://reader.maildesk.example">');
-    expect(html.endsWith('<body><p>body</p></body></html>')).toBe(true);
+describe('readHostMessage', () => {
+  it.each([
+    ['a string', 'showThread', 'malformed'],
+    ['an array', [], 'malformed'],
+    ['null', null, 'malformed'],
+    ['an unknown type', { type: 'runScript', session, revision: 9, code: 'alert(1)' }, 'unknown-type'],
+    ['a page message type', { type: 'toggleCard', session, revision: 9, messageId: '1', expanded: true }, 'unknown-type'],
+    ['a fractional revision', { type: 'clear', session, revision: 1.5 }, 'malformed'],
+  ])('rejects %s', (_, value, reason) => {
+    expect(reasonOf(value, 0)).toBe(reason);
+  });
+
+  const tooLong = (max: number): string => 'x'.repeat(max + 1);
+  const card = (index: number): Json => ({ ...(fixture('host.showThread').items as Json[])[0], messageId: `m${String(index)}` });
+
+  it.each<[string, string, string, unknown]>([
+    ['a card without an avatar', 'host.showThread', 'items.0.avatar', undefined],
+    ['a card with an extra field', 'host.showThread', 'items.0.color', 'red'],
+    ['a group with an extra field', 'host.showThread', 'items.1.count', 3],
+    ['an item of an unknown kind', 'host.showThread', 'items.1.kind', 'banner'],
+    ['a message id with markup', 'host.showThread', 'items.0.messageId', '"><script>'],
+    ['an empty message id', 'host.showThread', 'items.0.messageId', ''],
+    ['a thread id that is too long', 'host.showThread', 'threadId', tooLong(64)],
+    ['a sender name over the limit', 'host.showThread', 'items.0.sender', tooLong(limits.text)],
+    ['an empty sender name', 'host.showThread', 'items.0.sender', ' '],
+    ['an unknown identity color', 'host.showThread', 'items.0.avatar.color', 'identity-9'],
+    ['avatar text over the limit', 'host.showThread', 'items.0.avatar.text', tooLong(limits.avatarText)],
+    ['a time over the limit', 'host.showThread', 'items.0.time', tooLong(limits.shortText)],
+    ['a detail value over the limit', 'host.showThread', 'items.0.details.0.value', tooLong(limits.detailValue)],
+    ['a detail row with an extra field', 'host.showThread', 'items.0.details.0.link', 'https://example.com'],
+    ['too many detail rows', 'host.showThread', 'items.0.details', Array.from({ length: limits.detailRows + 1 }, () => ({ label: 'a', value: 'b' }))],
+    ['an unknown notice kind', 'host.showThread', 'items.2.notices.0.kind', 'phishing'],
+    ['two notices of the same kind', 'host.showThread', 'items.2.notices.1.kind', 'suspicious'],
+    ['an empty notice text', 'host.showThread', 'items.2.notices.0.text', ''],
+    ['too many notice details', 'host.showThread', 'items.2.notices.0.details', Array.from({ length: limits.noticeDetails + 1 }, () => 'x')],
+    ['too many notice actions', 'host.showThread', 'items.2.notices.1.actions', Array.from({ length: limits.noticeActions + 1 }, (_, i) => ({ id: `a${String(i)}`, label: 'x' }))],
+    ['a notice action id with spaces', 'host.showThread', 'items.2.notices.1.actions.0.id', 'show remote'],
+    ['two notice actions with the same id', 'host.showThread', 'items.2.notices.1.actions.1.id', 'show-remote-once'],
+    ['an unknown attachment state', 'host.showThread', 'items.2.attachments.0.state', 'queued'],
+    ['an unknown attachment icon', 'host.showThread', 'items.2.attachments.0.icon', 'javascript'],
+    ['a negative progress', 'host.showThread', 'items.2.attachments.1.progress', -1],
+    ['a progress over 100', 'host.showThread', 'items.2.attachments.1.progress', 100.5],
+    ['two attachments with the same id', 'host.showThread', 'items.2.attachments.1.id', '2'],
+    ['too many attachments', 'host.showThread', 'items.2.attachments', Array.from({ length: limits.attachments + 1 }, (_, i) => ({ id: String(i), name: 'a.txt', size: '1 KB', state: 'notDownloaded', progress: null, icon: 'text' }))],
+    ['an unknown body kind', 'host.showThread', 'items.2.body.kind', 'html'],
+    ['a blank frame policy', 'host.showThread', 'items.2.body.frameCsp', '  '],
+    ['a frame policy over the limit', 'host.showThread', 'items.2.body.frameCsp', tooLong(limits.frameCsp)],
+    ['an unknown color mode', 'host.showThread', 'items.2.body.colorMode', 'invert'],
+    ['a frame body with an extra field', 'host.showThread', 'items.2.body.sandbox', 'allow-scripts'],
+    ['a loading body without its text field', 'host.showThread', 'items.3.body', { kind: 'loading' }],
+    ['a hidden notice with an extra field', 'host.showThread', 'hidden', { text: 'x', count: 1 }],
+    ['an empty hidden notice', 'host.showThread', 'hidden', { text: '' }],
+    ['two cards with the same message id', 'host.showThread', 'items.3.messageId', '1003'],
+    ['a string table without a key', 'host.init', 'strings.pageTitle', undefined],
+    ['a string table with an unknown key', 'host.init', 'strings.extra', 'x'],
+    ['a string over the limit', 'host.init', 'strings.draft', tooLong(limits.text)],
+    ['a string that is not text', 'host.init', 'strings.draft', ['x']],
+    ['a language with an underscore', 'host.init', 'language', 'zh_TW'],
+    ['an empty language', 'host.init', 'language', ''],
+    ['a card update with an unknown field', 'host.updateCard', 'sandbox', 'allow-scripts'],
+    ['a card update with an invalid body', 'host.updateCard', 'body', { kind: 'frame' }],
+  ])('rejects %s', (_, name, path, value) => {
+    const message = value === undefined ? without(name, path) : withValue(name, path, value);
+    expect(hostReason(message)).toBe('invalid-payload');
+  });
+
+  it('rejects a thread with more items than the limit', () => {
+    const message = withValue('host.showThread', 'items', Array.from({ length: limits.items + 1 }, (_, i) => card(i)));
+    expect(hostReason(message)).toBe('invalid-payload');
+  });
+
+  it('accepts a thread with exactly the item limit', () => {
+    const message = withValue('host.showThread', 'items', Array.from({ length: limits.items }, (_, i) => card(i)));
+    expect(hostReason(message)).toBeUndefined();
+  });
+
+  it('rejects frame content over the limit', () => {
+    const message = withValue('host.showThread', 'items.2.body.frameContent', 'x'.repeat(limits.frameContent + 1));
+    expect(hostReason(message)).toBe('invalid-payload');
+  });
+
+  it('rejects a card update without any change', () => {
+    expect(hostReason({ type: 'updateCard', session, revision: 3, messageId: '1004' })).toBe('invalid-payload');
+  });
+
+  it('reads a partial card update into its changes', () => {
+    const result = readHostMessage({ type: 'updateCard', session, revision: 3, messageId: '1004', expanded: false }, session, 2);
+    expect(result).toEqual({ ok: true, value: { type: 'updateCard', session, revision: 3, messageId: '1004', changes: { expanded: false } } });
+  });
+
+  it('keeps message text exactly as sent', () => {
+    const markup = '<img src=x onerror="alert(1)">';
+    const result = readHostMessage(withValue('host.showThread', 'items.0.sender', markup), session, 1);
+    expect(result.ok && result.value.type === 'showThread' ? result.value.items[0] : undefined).toMatchObject({ sender: markup });
+  });
+});
+
+describe('page message fixtures', () => {
+  const pageFixtures = fixtures('page.');
+
+  it('cover every page message type', () => {
+    expect([...new Set(pageFixtures.map(([, message]) => message.type))].sort()).toEqual(
+      ['attachmentAction', 'detailsToggled', 'expandGroup', 'noticeAction', 'ready', 'rejected', 'saveAllAttachments', 'showHidden', 'toggleCard'].sort(),
+    );
+  });
+
+  it.each(pageFixtures)('%s passes the host-side rules', (_, message) => {
+    const result = readPageMessage(message, session, 0);
+    expect(result.ok ? undefined : result.reason).toBeUndefined();
+  });
+
+  it.each(pageFixtures)('%s is rejected for another session, an older revision and an extra field', (name, message) => {
+    expect(readPageMessage(withValue(name, 'session', 'fedcba9876543210'), session, 0)).toMatchObject({ ok: false, reason: 'wrong-session' });
+    expect(readPageMessage(message, session, (message.revision as number) + 1)).toMatchObject({ ok: false, reason: 'stale-revision' });
+    expect(readPageMessage(withValue(name, 'path', 'C:\\Windows'), session, 0)).toMatchObject({ ok: false, reason: 'invalid-payload' });
+  });
+
+  const fields = pageFixtures.flatMap(([name, message]) =>
+    Object.keys(message)
+      .filter((key) => !envelopeKeys.includes(key))
+      .map((key): [string, string, unknown] => [name, key, message[key]]),
+  );
+
+  it.each(fields)('%s is rejected when %s has the wrong type or is missing', (name, key, value) => {
+    expect(readPageMessage(withValue(name, key, wrongType(value)), session, 0)).toMatchObject({ ok: false, reason: 'invalid-payload' });
+    expect(readPageMessage(without(name, key), session, 0)).toMatchObject({ ok: false, reason: 'invalid-payload' });
+  });
+
+  it.each([
+    ['an unknown type', { type: 'openFile', session, revision: 1, path: 'C:\\Windows\\win.ini' }, 'unknown-type'],
+    ['a host message type', { type: 'showThread', session, revision: 1 }, 'unknown-type'],
+    ['an unknown reject reason', { type: 'rejected', session, revision: 1, reason: 'oops', rejectedType: null, source: 'host' }, 'invalid-payload'],
+    ['an unknown reject source', { type: 'rejected', session, revision: 1, reason: 'malformed', rejectedType: null, source: 'other' }, 'invalid-payload'],
+    ['an unknown attachment action', { type: 'attachmentAction', session, revision: 1, messageId: '1', attachmentId: '2', action: 'run' }, 'invalid-payload'],
+    ['a negative revision', { type: 'ready', session, revision: -1 }, 'malformed'],
+    ['a string', 'ready', 'malformed'],
+  ])('rejects %s', (_, value, reason) => {
+    expect(readPageMessage(value, session, 0)).toMatchObject({ ok: false, reason });
   });
 });

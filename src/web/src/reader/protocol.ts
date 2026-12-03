@@ -1,38 +1,424 @@
-// 閱讀頁與主機之間的訊息。主機送來的每一則訊息修訂編號都必須比上一則大，
-// 頁面送出的訊息帶最後一則接受的主機修訂編號，讓主機知道頁面看到哪裡。
+// 閱讀頁與主機之間的訊息。主機送來的每一則訊息修訂編號都必須比上一則接受的大；
+// 頁面送出的訊息帶最後一則接受的主機修訂編號，讓主機知道頁面是依哪一份狀態送出的。
+// 所有欄位都必須列在這裡、型別與長度都符合，任何一處不符就整則拒絕；頁面不替主機猜測或修正資料。
 
-import { hasOnlyKeys, readEnvelope, type ReadResult, type RejectReason } from '../shared/envelope';
+import { hasOnlyKeys, isObject, isSessionId, readEnvelope, type JsonObject, type ReadResult, type RejectReason } from '../shared/envelope';
+import { stringKeys, type StringTable } from './string-keys';
 
-export interface ShowMessage {
-  readonly type: 'showMessage';
-  readonly session: string;
-  readonly revision: number;
-  /** 郵件在討論串中的識別碼，只用來對應框架。 */
+/** 欄位的上限。主機產生的資料超過時代表主機端有錯，整則拒絕，而不是截斷後顯示。 */
+export const limits = {
+  /** 一個討論串的卡片與摺疊群組合計。 */
+  items: 500,
+  attachments: 100,
+  notices: 8,
+  noticeDetails: 10,
+  noticeActions: 4,
+  detailRows: 16,
+  /** 名稱、摘要、通知與字串表的文字。 */
+  text: 1000,
+  /** 時間、大小、標籤這類短文字。 */
+  shortText: 200,
+  avatarText: 8,
+  /** 詳細標頭一列的值（收件者可能很多）。 */
+  detailValue: 20_000,
+  /** 框架的內容：截斷後的 HTML 加上以 data: 網址寫入的圖片（每封郵件合計 25 MB，Base64 後約 3,400 萬字元）。 */
+  frameContent: 50_000_000,
+  frameCsp: 2000,
+  language: 35,
+} as const;
+
+export const noticeKinds = ['suspicious', 'remoteContent', 'truncated', 'bodyUnavailable', 'dataProblem'] as const;
+export const attachmentStates = ['notDownloaded', 'downloading', 'downloaded', 'failed'] as const;
+export const attachmentIcons = [
+  'file',
+  'image',
+  'audio',
+  'video',
+  'pdf',
+  'document',
+  'spreadsheet',
+  'presentation',
+  'archive',
+  'text',
+  'message',
+  'calendar',
+  'executable',
+] as const;
+export const attachmentActions = ['open', 'save', 'cancel'] as const;
+export const colorModes = ['theme', 'originalOnPaper', 'mailAdapts'] as const;
+export const avatarColors = ['identity-1', 'identity-2', 'identity-3', 'identity-4', 'identity-5', 'identity-6', 'identity-7', 'identity-8'] as const;
+
+export type NoticeKind = (typeof noticeKinds)[number];
+export type AttachmentState = (typeof attachmentStates)[number];
+export type AttachmentIcon = (typeof attachmentIcons)[number];
+export type AttachmentAction = (typeof attachmentActions)[number];
+export type ColorMode = (typeof colorModes)[number];
+export type AvatarColor = (typeof avatarColors)[number];
+
+export interface DetailRow {
+  readonly label: string;
+  readonly value: string;
+}
+
+export interface NoticeAction {
+  /** 主機定義的動作識別，按下時原樣送回。 */
   readonly id: string;
-  /** 原始郵件 HTML；只會成為沙箱框架的文件內容，絕不插入受信任頁面。 */
-  readonly html: string;
-  /** 主機為這封郵件產生的內容安全政策。 */
-  readonly csp: string;
+  readonly label: string;
 }
 
-export interface ClearMessages {
-  readonly type: 'clear';
+export interface Notice {
+  /** 種類決定圖示與色彩；同一張卡片中每種最多一則。 */
+  readonly kind: NoticeKind;
+  readonly text: string;
+  readonly details: readonly string[];
+  readonly actions: readonly NoticeAction[];
+}
+
+export interface Attachment {
+  readonly id: string;
+  readonly name: string;
+  /** 已格式化的大小文字。 */
+  readonly size: string;
+  readonly state: AttachmentState;
+  /** 下載進度（0～100）；不在下載中或進度未知時為 null。 */
+  readonly progress: number | null;
+  readonly icon: AttachmentIcon;
+}
+
+export type Body =
+  /** 下載中：骨架；text 是額外的說明（例如下載很久時），沒有時為 null。 */
+  | { readonly kind: 'loading'; readonly text: string | null }
+  /** 沒有可顯示的內文：只顯示說明文字。 */
+  | { readonly kind: 'message'; readonly text: string }
+  /** 郵件內容：在沙箱框架中顯示。 */
+  | {
+      readonly kind: 'frame';
+      /** 消毒後的框架內容；只會成為沙箱框架的文件，絕不插入受信任頁面。 */
+      readonly frameContent: string;
+      /** 框架文件自己的內容安全政策，放在框架文件的最前面。 */
+      readonly frameCsp: string;
+      /** 內容中有帶 md-quote 類別、可以摺疊的末端引文。 */
+      readonly hasQuote: boolean;
+      /** 引文預設摺疊；使用者在頁面中切換後以使用者的選擇為準。 */
+      readonly quoteCollapsed: boolean;
+      readonly colorMode: ColorMode;
+    };
+
+export interface Card {
+  readonly messageId: string;
+  /** 展開狀態由主機決定；頁面送出 toggleCard 後等待主機的 updateCard。 */
+  readonly expanded: boolean;
+  /** 最後一封顯示的郵件不能摺疊。 */
+  readonly collapsible: boolean;
+  readonly draft: boolean;
+  /** 寄件者的顯示名稱，沒有時是位址。 */
+  readonly sender: string;
+  /** 展開時顯示在名稱旁的位址；與名稱相同或沒有時為空字串。 */
+  readonly senderAddress: string;
+  readonly avatar: { readonly text: string; readonly color: AvatarColor };
+  /** 內文摘要的第一行；尚未下載時為空字串。 */
+  readonly snippet: string;
+  readonly hasAttachments: boolean;
+  readonly time: string;
+  /** 完整的日期與時間，作為時間的提示文字。 */
+  readonly fullTime: string;
+  /** 收件者摘要，按下時展開詳細標頭。 */
+  readonly recipients: string;
+  readonly details: readonly DetailRow[];
+  readonly notices: readonly Notice[];
+  readonly attachments: readonly Attachment[];
+  /** 摺疊的卡片可以不帶內文（展開時主機再以 updateCard 送來）；展開而沒有內文時顯示骨架。 */
+  readonly body: Body | null;
+}
+
+export type CardChanges = Partial<Omit<Card, 'messageId'>>;
+
+export type ThreadItem =
+  | ({ readonly kind: 'card' } & Card)
+  /** 連續數封摺疊的郵件合成的一列；按下時頁面送出 expandGroup。 */
+  | { readonly kind: 'group'; readonly groupId: string; readonly label: string };
+
+interface HostEnvelope {
   readonly session: string;
   readonly revision: number;
 }
 
-export type HostMessage = ShowMessage | ClearMessages;
+export type HostMessage = HostEnvelope &
+  (
+    | { readonly type: 'init'; readonly strings: StringTable; readonly language: string; readonly reducedMotion: boolean }
+    | {
+        readonly type: 'showThread';
+        readonly threadId: string;
+        /** 隱藏郵件的提示文字；沒有隱藏的郵件時為 null。 */
+        readonly hidden: { readonly text: string } | null;
+        readonly items: readonly ThreadItem[];
+      }
+    | { readonly type: 'updateCard'; readonly messageId: string; readonly changes: CardChanges }
+    | { readonly type: 'removeCard'; readonly messageId: string }
+    | { readonly type: 'scrollToCard'; readonly messageId: string }
+    | { readonly type: 'focusCard'; readonly messageId: string }
+    | { readonly type: 'clear' }
+  );
 
 export type PageMessage =
   | { readonly type: 'ready' }
-  | { readonly type: 'frameLoaded'; readonly id: string; readonly height: number }
-  | { readonly type: 'frameResized'; readonly id: string; readonly height: number }
-  | { readonly type: 'frameMessage'; readonly origin: string }
-  | { readonly type: 'rejected'; readonly reason: RejectReason; readonly rejectedType: string | null };
+  | {
+      readonly type: 'rejected';
+      readonly reason: RejectReason;
+      /** 被拒絕訊息的型別；讀不出型別或不是主機的訊息時為 null。 */
+      readonly rejectedType: string | null;
+      /** host：主機的訊息不合規；frame：郵件框架送來 postMessage（框架不能執行指令碼，出現就代表防護失效）。 */
+      readonly source: 'host' | 'frame';
+    }
+  | { readonly type: 'toggleCard'; readonly messageId: string; readonly expanded: boolean }
+  | { readonly type: 'expandGroup'; readonly threadId: string; readonly groupId: string }
+  | { readonly type: 'showHidden'; readonly threadId: string }
+  | { readonly type: 'noticeAction'; readonly messageId: string; readonly kind: NoticeKind; readonly action: string }
+  | { readonly type: 'attachmentAction'; readonly messageId: string; readonly attachmentId: string; readonly action: AttachmentAction }
+  | { readonly type: 'saveAllAttachments'; readonly messageId: string }
+  | { readonly type: 'detailsToggled'; readonly messageId: string; readonly open: boolean };
 
-const hostTypes: ReadonlySet<string> = new Set(['showMessage', 'clear']);
-const idPattern = /^[A-Za-z0-9-]{1,64}$/;
+const hostTypes: ReadonlySet<string> = new Set(['init', 'showThread', 'updateCard', 'removeCard', 'scrollToCard', 'focusCard', 'clear']);
+const pageTypes: ReadonlySet<string> = new Set([
+  'ready',
+  'rejected',
+  'toggleCard',
+  'expandGroup',
+  'showHidden',
+  'noticeAction',
+  'attachmentAction',
+  'saveAllAttachments',
+  'detailsToggled',
+]);
+const rejectReasons: readonly RejectReason[] = ['malformed', 'unknown-type', 'wrong-session', 'stale-revision', 'invalid-payload', 'composing'];
 
+/** 郵件、討論串、附件、群組與動作的識別：主機的資料列識別碼或 MIME 部分編號，不含會被誤當成標記的字元。 */
+const identifierPattern = /^[A-Za-z0-9._:-]{1,64}$/;
+const languagePattern = /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/;
+
+/** 驗證失敗時拋出，只在本檔內部使用，由讀取函式轉成 invalid-payload。 */
+class InvalidPayload extends Error {}
+
+function fail(): never {
+  throw new InvalidPayload();
+}
+
+function object(value: unknown, keys: readonly string[]): JsonObject {
+  return isObject(value) && hasOnlyKeys(value, keys) ? value : fail();
+}
+
+function text(value: unknown, max: number): string {
+  return typeof value === 'string' && value.length <= max ? value : fail();
+}
+
+function nonEmptyText(value: unknown, max: number): string {
+  const result = text(value, max);
+  return result.trim() === '' ? fail() : result;
+}
+
+function identifier(value: unknown): string {
+  return typeof value === 'string' && identifierPattern.test(value) ? value : fail();
+}
+
+function bool(value: unknown): boolean {
+  return typeof value === 'boolean' ? value : fail();
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T {
+  return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fail();
+}
+
+function list<T>(value: unknown, max: number, read: (item: unknown) => T): T[] {
+  return Array.isArray(value) && value.length <= max ? value.map(read) : fail();
+}
+
+function unique<T>(items: readonly T[], key: (item: T) => string): readonly T[] {
+  return new Set(items.map(key)).size === items.length ? items : fail();
+}
+
+/** 必要欄位：物件中沒有這個欄位也算不符（undefined 不是任何合法的值）。 */
+function required(source: JsonObject, key: string): unknown {
+  return key in source ? source[key] : fail();
+}
+
+function readDetailRow(value: unknown): DetailRow {
+  const row = object(value, ['label', 'value']);
+  return { label: text(required(row, 'label'), limits.shortText), value: text(required(row, 'value'), limits.detailValue) };
+}
+
+function readNotice(value: unknown): Notice {
+  const notice = object(value, ['kind', 'text', 'details', 'actions']);
+  const actions = list(required(notice, 'actions'), limits.noticeActions, (item) => {
+    const action = object(item, ['id', 'label']);
+    return { id: identifier(required(action, 'id')), label: nonEmptyText(required(action, 'label'), limits.shortText) };
+  });
+  return {
+    kind: oneOf(required(notice, 'kind'), noticeKinds),
+    text: nonEmptyText(required(notice, 'text'), limits.text),
+    details: list(required(notice, 'details'), limits.noticeDetails, (item) => text(item, limits.text)),
+    actions: unique(actions, (action) => action.id),
+  };
+}
+
+function readAttachment(value: unknown): Attachment {
+  const attachment = object(value, ['id', 'name', 'size', 'state', 'progress', 'icon']);
+  const progress = required(attachment, 'progress');
+  if (progress !== null && (typeof progress !== 'number' || !Number.isFinite(progress) || progress < 0 || progress > 100)) {
+    fail();
+  }
+  return {
+    id: identifier(required(attachment, 'id')),
+    name: nonEmptyText(required(attachment, 'name'), limits.text),
+    size: text(required(attachment, 'size'), limits.shortText),
+    state: oneOf(required(attachment, 'state'), attachmentStates),
+    progress,
+    icon: oneOf(required(attachment, 'icon'), attachmentIcons),
+  };
+}
+
+function readBody(value: unknown): Body | null {
+  if (value === null) {
+    return null;
+  }
+  if (!isObject(value)) {
+    fail();
+  }
+  switch (value.kind) {
+    case 'loading': {
+      const body = object(value, ['kind', 'text']);
+      const note = required(body, 'text');
+      return { kind: 'loading', text: note === null ? null : nonEmptyText(note, limits.text) };
+    }
+    case 'message': {
+      const body = object(value, ['kind', 'text']);
+      return { kind: 'message', text: nonEmptyText(required(body, 'text'), limits.text) };
+    }
+    case 'frame': {
+      const body = object(value, ['kind', 'frameContent', 'frameCsp', 'hasQuote', 'quoteCollapsed', 'colorMode']);
+      return {
+        kind: 'frame',
+        frameContent: text(required(body, 'frameContent'), limits.frameContent),
+        frameCsp: nonEmptyText(required(body, 'frameCsp'), limits.frameCsp),
+        hasQuote: bool(required(body, 'hasQuote')),
+        quoteCollapsed: bool(required(body, 'quoteCollapsed')),
+        colorMode: oneOf(required(body, 'colorMode'), colorModes),
+      };
+    }
+    default:
+      return fail();
+  }
+}
+
+/** 卡片除了識別碼以外的每個欄位與它的讀取方式；showThread 需要全部，updateCard 只需要要改的。 */
+const cardFieldReaders: { readonly [K in keyof CardChanges]-?: (value: unknown) => NonNullable<CardChanges[K]> | null } = {
+  expanded: bool,
+  collapsible: bool,
+  draft: bool,
+  sender: (value) => nonEmptyText(value, limits.text),
+  senderAddress: (value) => text(value, limits.text),
+  avatar: (value) => {
+    const avatar = object(value, ['text', 'color']);
+    return { text: text(required(avatar, 'text'), limits.avatarText), color: oneOf(required(avatar, 'color'), avatarColors) };
+  },
+  snippet: (value) => text(value, limits.text),
+  hasAttachments: bool,
+  time: (value) => text(value, limits.shortText),
+  fullTime: (value) => text(value, limits.shortText),
+  recipients: (value) => text(value, limits.text),
+  details: (value) => list(value, limits.detailRows, readDetailRow),
+  notices: (value) => unique(list(value, limits.notices, readNotice), (notice) => notice.kind),
+  attachments: (value) => unique(list(value, limits.attachments, readAttachment), (attachment) => attachment.id),
+  body: readBody,
+};
+
+const cardFields = Object.keys(cardFieldReaders) as (keyof CardChanges)[];
+
+function readCardChanges(source: JsonObject, requireAll: boolean): CardChanges {
+  const changes: Record<string, unknown> = {};
+  for (const field of cardFields) {
+    if (field in source) {
+      changes[field] = cardFieldReaders[field](source[field]);
+    } else if (requireAll) {
+      fail();
+    }
+  }
+  return changes;
+}
+
+function readItem(value: unknown): ThreadItem {
+  if (!isObject(value)) {
+    fail();
+  }
+  if (value.kind === 'group') {
+    const group = object(value, ['kind', 'groupId', 'label']);
+    return { kind: 'group', groupId: identifier(required(group, 'groupId')), label: nonEmptyText(required(group, 'label'), limits.text) };
+  }
+  if (value.kind === 'card') {
+    const card = object(value, ['kind', 'messageId', ...cardFields]);
+    return { kind: 'card', messageId: identifier(required(card, 'messageId')), ...(readCardChanges(card, true) as Omit<Card, 'messageId'>) };
+  }
+  return fail();
+}
+
+function readStrings(value: unknown): StringTable {
+  const table = object(value, stringKeys);
+  const strings: Record<string, string> = {};
+  for (const key of stringKeys) {
+    strings[key] = text(required(table, key), limits.text);
+  }
+  return strings as StringTable;
+}
+
+function readPayload(message: JsonObject & { type: string }, envelope: HostEnvelope): HostMessage {
+  const base = ['type', 'session', 'revision'];
+  switch (message.type) {
+    case 'init': {
+      const init = object(message, [...base, 'strings', 'language', 'reducedMotion']);
+      const language = text(required(init, 'language'), limits.language);
+      return {
+        type: 'init',
+        ...envelope,
+        strings: readStrings(required(init, 'strings')),
+        language: languagePattern.test(language) ? language : fail(),
+        reducedMotion: bool(required(init, 'reducedMotion')),
+      };
+    }
+    case 'showThread': {
+      const show = object(message, [...base, 'threadId', 'hidden', 'items']);
+      const hidden = required(show, 'hidden');
+      const items = list(required(show, 'items'), limits.items, readItem);
+      unique(items, (item) => (item.kind === 'card' ? `card:${item.messageId}` : `group:${item.groupId}`));
+      return {
+        type: 'showThread',
+        ...envelope,
+        threadId: identifier(required(show, 'threadId')),
+        hidden: hidden === null ? null : { text: nonEmptyText(required(object(hidden, ['text']), 'text'), limits.text) },
+        items,
+      };
+    }
+    case 'updateCard': {
+      const update = object(message, [...base, 'messageId', ...cardFields]);
+      const changes = readCardChanges(update, false);
+      if (Object.keys(changes).length === 0) {
+        fail();
+      }
+      return { type: 'updateCard', ...envelope, messageId: identifier(required(update, 'messageId')), changes };
+    }
+    case 'removeCard':
+    case 'scrollToCard':
+    case 'focusCard': {
+      const target = object(message, [...base, 'messageId']);
+      return { type: message.type, ...envelope, messageId: identifier(required(target, 'messageId')) };
+    }
+    case 'clear':
+      object(message, base);
+      return { type: 'clear', ...envelope };
+    default:
+      return fail();
+  }
+}
+
+/** 讀取一則主機訊息：外框、工作階段、修訂必須比上一則接受的大，內容的每個欄位都必須合規。 */
 export function readHostMessage(value: unknown, session: string, lastRevision: number): ReadResult<HostMessage> {
   const envelope = readEnvelope(value, session, hostTypes);
   if (!envelope.ok) {
@@ -42,57 +428,106 @@ export function readHostMessage(value: unknown, session: string, lastRevision: n
   if (message.revision <= lastRevision) {
     return { ok: false, reason: 'stale-revision', type: message.type };
   }
-
-  switch (message.type) {
-    case 'showMessage': {
-      const { id, html, csp } = message;
-      if (
-        !hasOnlyKeys(message, ['type', 'session', 'revision', 'id', 'html', 'csp']) ||
-        typeof id !== 'string' ||
-        !idPattern.test(id) ||
-        typeof html !== 'string' ||
-        typeof csp !== 'string' ||
-        csp.trim() === ''
-      ) {
-        return { ok: false, reason: 'invalid-payload', type: message.type };
-      }
-      return { ok: true, value: { type: 'showMessage', session, revision: message.revision, id, html, csp } };
+  try {
+    return { ok: true, value: readPayload(message, { session, revision: message.revision }) };
+  } catch (error) {
+    if (error instanceof InvalidPayload) {
+      return { ok: false, reason: 'invalid-payload', type: message.type };
     }
-    case 'clear':
-      if (!hasOnlyKeys(message, ['type', 'session', 'revision'])) {
-        return { ok: false, reason: 'invalid-payload', type: message.type };
-      }
-      return { ok: true, value: { type: 'clear', session, revision: message.revision } };
-    default:
-      return { ok: false, reason: 'unknown-type', type: message.type };
+    throw error;
   }
 }
 
-const attributeEscapes: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '"': '&quot;',
-  '<': '&lt;',
-  '>': '&gt;',
-};
-
-function escapeAttribute(value: string): string {
-  return value.replace(/[&"<>]/g, (character) => attributeEscapes[character] ?? character);
+function readPagePayload(message: JsonObject & { type: string }): void {
+  const base = ['type', 'session', 'revision'];
+  switch (message.type) {
+    case 'ready':
+      object(message, base);
+      return;
+    case 'rejected': {
+      const rejected = object(message, [...base, 'reason', 'rejectedType', 'source']);
+      oneOf(required(rejected, 'reason'), rejectReasons);
+      const type = required(rejected, 'rejectedType');
+      if (type !== null) {
+        text(type, 64);
+      }
+      oneOf(required(rejected, 'source'), ['host', 'frame']);
+      return;
+    }
+    case 'toggleCard': {
+      const toggle = object(message, [...base, 'messageId', 'expanded']);
+      identifier(required(toggle, 'messageId'));
+      bool(required(toggle, 'expanded'));
+      return;
+    }
+    case 'expandGroup': {
+      const group = object(message, [...base, 'threadId', 'groupId']);
+      identifier(required(group, 'threadId'));
+      identifier(required(group, 'groupId'));
+      return;
+    }
+    case 'showHidden':
+      identifier(required(object(message, [...base, 'threadId']), 'threadId'));
+      return;
+    case 'noticeAction': {
+      const action = object(message, [...base, 'messageId', 'kind', 'action']);
+      identifier(required(action, 'messageId'));
+      oneOf(required(action, 'kind'), noticeKinds);
+      identifier(required(action, 'action'));
+      return;
+    }
+    case 'attachmentAction': {
+      const action = object(message, [...base, 'messageId', 'attachmentId', 'action']);
+      identifier(required(action, 'messageId'));
+      identifier(required(action, 'attachmentId'));
+      oneOf(required(action, 'action'), attachmentActions);
+      return;
+    }
+    case 'saveAllAttachments':
+      identifier(required(object(message, [...base, 'messageId']), 'messageId'));
+      return;
+    case 'detailsToggled': {
+      const details = object(message, [...base, 'messageId', 'open']);
+      identifier(required(details, 'messageId'));
+      bool(required(details, 'open'));
+      return;
+    }
+    default:
+      fail();
+  }
 }
 
 /**
- * 組出沙箱框架的文件。內容安全政策放在最前面，在解析任何郵件內容之前就已生效；
- * 郵件可以再加更嚴格的政策，但無法放寬已生效的政策。
+ * 檢查一則頁面訊息是否符合協定（主機端的規則，修訂不得小於主機已接受的最後一則）。
+ * 頁面自己不需要它；它是頁面訊息格式的可執行定義，供測試確認頁面送出的訊息與範例檔都合規。
  */
-export function frameDocument(html: string, csp: string, embedderOrigin: string): string {
-  return (
-    '<!doctype html><html><head>' +
-    `<meta http-equiv="Content-Security-Policy" content="${escapeAttribute(csp)}">` +
-    '<meta name="referrer" content="no-referrer">' +
-    // 讓受信任頁面以 CSS 的 frame-sizing 依內容高度排版框架；高度由瀏覽器排版引擎傳遞，不需要任何指令碼。
-    // 框架是不透明來源，與受信任頁面跨來源，因此必須明確列出允許取得內容大小的嵌入來源。
-    `<meta name="responsive-embedded-sizing" content="allow-origins=${escapeAttribute(embedderOrigin)}">` +
-    '</head><body>' +
-    html +
-    '</body></html>'
-  );
+export function readPageMessage(value: unknown, session: string, lastRevision: number): ReadResult<PageMessage> {
+  if (!isObject(value) || typeof value.type !== 'string') {
+    return { ok: false, reason: 'malformed' };
+  }
+  const type = value.type;
+  if (!pageTypes.has(type)) {
+    return { ok: false, reason: 'unknown-type', type };
+  }
+  if (!isSessionId(value.session) || typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision) || value.revision < 0) {
+    return { ok: false, reason: 'malformed', type };
+  }
+  if (value.session !== session) {
+    return { ok: false, reason: 'wrong-session', type };
+  }
+  if (value.revision < lastRevision) {
+    return { ok: false, reason: 'stale-revision', type };
+  }
+  try {
+    readPagePayload({ ...value, type });
+  } catch (error) {
+    if (error instanceof InvalidPayload) {
+      return { ok: false, reason: 'invalid-payload', type };
+    }
+    throw error;
+  }
+  const message: JsonObject = { ...value };
+  delete message.session;
+  delete message.revision;
+  return { ok: true, value: message as unknown as PageMessage };
 }

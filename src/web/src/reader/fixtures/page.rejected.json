@@ -1,0 +1,1 @@
+{ "type": "rejected", "session": "0123456789abcdef", "revision": 2, "reason": "invalid-payload", "rejectedType": "updateCard", "source": "host" }
