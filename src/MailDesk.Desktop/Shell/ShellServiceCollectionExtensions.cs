@@ -1,10 +1,16 @@
 using System.Windows.Threading;
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Web;
+using MailDesk.Infrastructure.Accounts;
+using MailDesk.Infrastructure.Downloads;
+using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.SampleData;
+using MailDesk.Infrastructure.Secrets;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Sync;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
@@ -15,6 +21,7 @@ using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Startup;
 using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Desktop.Shell;
 
@@ -26,7 +33,7 @@ internal static class ShellServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(options);
 
-        // 讀取介面：指定範例資料時使用內建的範例，不開啟郵件資料庫；否則由郵件資料庫供應
+        // 讀取介面：指定範例資料時使用內建的範例，不開啟郵件資料庫，也沒有帳號與同步；否則由郵件資料庫供應
         if (options.SampleData)
         {
             services.AddSampleMailbox();
@@ -34,6 +41,16 @@ internal static class ShellServiceCollectionExtensions
         else
         {
             services.AddMailboxStorage();
+
+            // 帳號與同步。機密以目前的 Windows 使用者加密保存。同步的監督者、內容的預抓與機密的清理都是主機服務：
+            // 主機在郵件資料庫移轉之後才啟動，關閉視窗後隨主機停止（預抓先於同步停止）
+            services.AddSingleton<ISecretStore>(provider => new DpapiSecretStore(
+                provider.GetRequiredService<ProfileLayout>(),
+                provider.GetRequiredService<ILogger<DpapiSecretStore>>()));
+            services.AddOAuth();
+            services.AddMailSync();
+            services.AddContentDownloads();
+            services.AddAccountUseCases();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容

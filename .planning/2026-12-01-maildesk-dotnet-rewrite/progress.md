@@ -416,6 +416,8 @@
 - 17:21 P04-10 的檢查通過：`Build,Format`、Architecture 35、Core 403、Infrastructure 1,392（5 個量測略過）、Integration 的 Accounts 與 SyncCli 18 個。提交 P04-10 的整合。
 - 17:21 提交 P04-10（`b2b22ea`）。約 17:26 P04-09 回報修正（`14b7c6a`）：新增 `ContentOutcome.AccountError`，帳號層級的結果讓整批與整輪停止、不退避並暫停到帳號再成為已同步，預抓一封完成才排入下一封，每個步驟前確認帳號在同步，測試改為不依賴時序。
 - 17:27–17:31 `git stash pop --index` 還原 P04-09 的合併，套用 `67335f5..14b7c6a` 的差異（暫存的檔案與修正後的分支逐檔相同）；審查修正的程式碼。`check.ps1 -Check Build,Format,Test,Integration` 全部通過：Architecture 35、Core 403、DesignSystem 1,067、Infrastructure 1,440（5 個量測略過）、Presentation 586、Integration 343。規格 3.15 第 3 點與 4.14 第 6 點（閱讀、摘要與全文索引共用解碼規則）、4.14 第 7 點（帳號層級的狀況不計入退避）、4.21（P04-09 的測試類別）；`ARCHITECTURE.md` 的資料夾表加 Core `Content`、Infrastructure `Downloads`。`findings.md` 記錄 P04-09 的發現與審查找到的問題。提交 P04-09 的整合。
+- 17:31 提交 P04-09（`835ce2a`）。
+- 17:32–17:36 接上桌面程式：`ShellServiceCollectionExtensions` 非範例資料的分支註冊 `DpapiSecretStore`、`AddOAuth`、`AddMailSync`、`AddContentDownloads`、`AddAccountUseCases`；`Program` 在介面執行緒訂閱 `SystemEvents.PowerModeChanged`，恢復時呼叫 `IMailSyncService.SystemResumed()`，結束時取消訂閱。不啟動應用程式（使用者正在使用這台電腦），新增 Infrastructure 的 `Sync/MailServicesCompositionTests`：依桌面程式的順序註冊、主機服務的順序（維護、監督者、預抓、機密清理）與共用的實例，並實際啟動、停止主機。第一次建置以 CA1416 失敗（`DpapiSecretStore` 只支援 Windows），測試類別加 `[SupportedOSPlatform("windows")]`，與既有的機密測試相同。`Build,Format` 通過（含桌面程式），組成測試 4 個、Architecture 35 個通過。`ARCHITECTURE.md` 的啟動流程寫入主機服務的順序、睡眠恢復與停止的順序。
 
 ### Files Created/Modified
 - `docs/SPEC.md`（第 4 章、章節狀態、3 章開頭與 3.16）、`docs/adr/0014-oauth-implementation.md`（新）、`docs/adr/0006-mail-protocols-and-sync-engine.md`、`docs/adr/README.md`、`docs/GLOSSARY.md`、`docs/FEATURE_MATRIX.md`、`docs/ARCHITECTURE.md`
@@ -435,6 +437,8 @@
 | 14:17 | 整合 P04-04 後 Architecture 的 `Product_code_and_xaml_contain_no_CJK_text_outside_comments` 失敗（資料夾名稱表） | 1 | 名稱表移到只放它的檔案並加入測試的例外清單；之後的任務說明要求 Subagent 跑 Architecture 測試 |
 | 14:52 | pwsh 指令稿中的輔助函式 `R` 被內建別名 `Invoke-History` 蓋過，規格的替換全部沒有生效 | 1 | 改名為 `Set-SpecText`；pwsh 的輔助函式一律用 Verb-Noun 命名 |
 | 16:37 | 整合 P04-06 時進度檔與計畫的時間又以估計值填寫（寫成 16:40 ～ 16:50，實際整合在 16:28 ～ 16:36） | 2 | 依 `date` 的輸出更正；寫入時間之前一律先執行 `date` |
+| 17:36 | 新的組成測試建置失敗：CA1416，`DpapiSecretStore` 只支援 Windows | 1 | 測試類別加 `[SupportedOSPlatform("windows")]`，與既有的機密測試相同 |
+| 17:37 | 時間又以估計值寫入（17:40，實際 17:36）：`date` 與寫入放在同一個指令中，寫入時還沒有看到輸出 | 3 | 更正；先單獨執行 `date`、看到輸出之後才寫入時間 |
 
 ## 5-Question Reboot Check
 

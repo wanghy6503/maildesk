@@ -41,3 +41,4 @@
 {"tick":41,"ts":"2026-12-03T08:38:19Z","agent":"main","phase":"4","event":"progress","summary":"Wave 3 啟動：P04-09、P04-10 以 23728af 為基準平行執行","files":[]}
 {"tick":42,"ts":"2026-12-03T09:21:33Z","agent":"main","phase":"4","event":"progress","summary":"P04-10 整合：帳號用例、登入檢查、機密清理、狀態投影、SyncCli；測試通過；P04-09 交回修正驗證錯誤造成的大量登入與測試競爭","files":["docs/SPEC.md","docs/ARCHITECTURE.md","tools/MailDesk.SyncCli"]}
 {"tick":43,"ts":"2026-12-03T09:31:26Z","agent":"main","phase":"4","event":"progress","summary":"P04-09 整合（含帳號層級錯誤的修正）：完整單元與整合測試通過；規格 3.15、4.14、4.21 更新","files":["docs/SPEC.md","src/MailDesk.Infrastructure/Downloads"]}
+{"tick":44,"ts":"2026-12-03T09:36:18Z","agent":"main","phase":"4","event":"progress","summary":"桌面程式接上帳號、同步、內容下載與機密清理；睡眠恢復通知同步；組成測試","files":["src/MailDesk.Desktop/Shell/ShellServiceCollectionExtensions.cs","src/MailDesk.Desktop/Program.cs"]}

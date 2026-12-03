@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Threading;
 using MailDesk.Core.Settings;
+using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Startup;
@@ -19,6 +20,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
 using Serilog;
 
 namespace MailDesk.Desktop;
@@ -162,9 +164,28 @@ internal static class Program
             }).Task,
             stopListening.Token);
 
+        // 系統從睡眠恢復時，既有的連線多半已經失效：讓同步重設退避、捨棄連線並重新連線。範例資料沒有同步。
+        // 在介面執行緒上訂閱，通知由它的訊息迴圈送達
+        PowerModeChangedEventHandler? resumed = null;
+        if (host.Services.GetService<IMailSyncService>() is { } sync)
+        {
+            resumed = (_, e) =>
+            {
+                if (e.Mode == PowerModes.Resume)
+                {
+                    sync.SystemResumed();
+                }
+            };
+            SystemEvents.PowerModeChanged += resumed;
+        }
+
         string version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
         StartupLog.Started(logger, version, profile.Root, theme, CultureInfo.CurrentUICulture.Name);
         int exitCode = application.Run(window);
+        if (resumed is not null)
+        {
+            SystemEvents.PowerModeChanged -= resumed;
+        }
 
         // 視窗關閉後訊息迴圈已經停止，等待中的喚起通知不會再被處理；限時等待，不讓結束流程卡住
         stopListening.Cancel();

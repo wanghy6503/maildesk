@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**接上桌面程式（Main）：** Wave 1 ～ 3 全部整合（P04-02 ～ 10；P04-06 `c2ae297`、P04-10 `b2b22ea`、P04-09 見下一個 commit）。在 `src/MailDesk.Desktop/Shell/ShellServiceCollectionExtensions.cs` 非範例資料的分支註冊 `DpapiSecretStore`、`AddOAuth`、`AddMailSync`、`AddContentDownloads`、`AddAccountUseCases`（主機在移轉後啟動，監督者、預抓與機密清理隨主機啟動與停止）；系統從睡眠恢復時呼叫 `IMailSyncService.SystemResumed()`。不啟動應用程式（使用者正在使用這台電腦），以 Infrastructure 的測試依相同的順序組成容器並啟動、停止所有主機服務。之後 P04-11 實帳驗證（需要使用者在瀏覽器完成 Google 登入）。
+**P04-11 實帳驗證（需要使用者）：** P04-02 ～ 10 全部整合，桌面程式已接上帳號、同步、內容下載與機密清理（見下一個 commit）。以 `tools/MailDesk.SyncCli` 與設定檔目錄放在存放庫之外的暫存位置進行：`import-client google`（用戶端設定檔留在原處，不複製到存放庫、Planning Files 或日誌）→ `add-oauth google`（開啟系統瀏覽器，需要使用者完成登入）→ `sync --until-idle`、`verify`、權杖刷新、增量同步、標籤對應 → 記錄到 `docs/PROVIDER_MATRIX.md`（不含位址、主旨與內容）。開始前向使用者確認：可以在瀏覽器登入的時間、使用的 Google 帳號（郵件量）、是否驗證 Microsoft（需要應用程式識別碼）、驗證後是否刪除暫存的設定檔目錄。之後 P04-12 驗收。
 
 ## Current Phase
 
-Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:36 整合；Wave 3 於 16:37 啟動；P04-10 於 17:21、P04-09 於 17:31 整合；接著接上桌面程式）
+Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:36 整合；Wave 3 於 16:37 啟動；P04-10 於 17:21、P04-09 於 17:31 整合；桌面程式於 17:36 接上；P04-11 待使用者）
 
 ## 計畫讀法
 
