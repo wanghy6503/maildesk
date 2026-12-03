@@ -14,7 +14,17 @@ public enum BodyAvailability
 /// <param name="FileName">檔名。</param>
 /// <param name="Size">位元組數。</param>
 /// <param name="ContentType">MIME 類型。</param>
-public sealed record AttachmentInfo(string FileName, long Size, string ContentType);
+public sealed record AttachmentInfo(string FileName, long Size, string ContentType)
+{
+    /// <summary>MIME 部分編號；下載與開啟以它指定部分。沒有時（舊的讀取來源）為空字串。</summary>
+    public string Section { get; init; } = string.Empty;
+
+    /// <summary>內容是否已在本機。</summary>
+    public bool IsDownloaded { get; init; }
+
+    /// <summary>附件是另一封郵件（`message/rfc822` 或 `message/global`）。</summary>
+    public bool IsMessage { get; init; }
+}
 
 /// <summary>討論串中的一封郵件。</summary>
 /// <param name="Id">識別碼。</param>
@@ -35,7 +45,32 @@ public sealed record ThreadMessage(
     bool IsUnread,
     bool IsDraft,
     IReadOnlyList<AttachmentInfo> Attachments,
-    BodyAvailability Body);
+    BodyAvailability Body)
+{
+    /// <summary>回覆至；沒有時是空的。</summary>
+    public IReadOnlyList<EmailAddress> ReplyTo { get; init; } = [];
+
+    /// <summary>密件副本（只有帳號自己寄出的郵件可能有）。</summary>
+    public IReadOnlyList<EmailAddress> Bcc { get; init; } = [];
+
+    /// <summary>In-Reply-To 的最後一個識別（含角括號）；沒有時為 <see langword="null"/>。</summary>
+    public string? InReplyTo { get; init; }
+
+    /// <summary>這封郵件自己的 Message-ID（含角括號）；沒有時為 <see langword="null"/>。</summary>
+    public string? MessageIdHeader { get; init; }
+
+    /// <summary>內文摘要（摺疊的卡片顯示它的第一行）。</summary>
+    public string Snippet { get; init; } = string.Empty;
+
+    /// <summary>至少有一份副本在垃圾郵件中。</summary>
+    public bool HasJunkPlacement { get; init; }
+
+    /// <summary>所有副本都在垃圾郵件或垃圾桶。</summary>
+    public bool OnlyInJunkOrTrash { get; init; }
+
+    /// <summary>郵件所在的資料夾與標籤的顯示名稱（依介面語言的角色名稱）。</summary>
+    public IReadOnlyList<string> Locations { get; init; } = [];
+}
 
 /// <summary>一個討論串的內容。</summary>
 /// <param name="Id">識別碼。</param>

@@ -496,6 +496,7 @@
 - 約 19:47 程序配置的實測回報（2 個 commit）：建議保留隔離、圖片以 `data:` 寫進框架文件；`blob:` 不可行；另外三個與配置無關的發現（`frame-src 'none'`、導覽事件重複訂閱、右鍵選單）。它修改了 `src/web/src/reader/main.ts`（先插入、排版後才指定 `srcdoc`），審查後接受。整個 WebView 測試專案 218 個中 214 個通過、4 個略過；`Build,Format` 通過。結論記在 `findings.md`。
 - 19:48–19:52 `Build,Format` 與架構測試 35 個通過後提交基準（`be77283`）；`git merge --squash` 實測的分支並提交（`3d02fba`），移除它的工作樹。
 - 19:52–19:58 定案：ADR-0007 第 8 點改寫為保留隔離與 `data:` 圖片（第 5、7 點的權杖網址一併改寫）；規格 5.6 第 2 點、5.8 第 1、5、7、8 點（只寫入 PNG／GIF／JPEG／WebP、單張 5 MB、每封 25 MB、郵件自己的 `data:` 移除）、5.16 第 2、4、6、7、8 點（`img-src 'self' data:`、`frame-src http: https:`、只在瀏覽器層級處理框架導覽、右鍵選單的設定）、5.17 第 4 點（不提供圖片動作），第 5 章標為已定稿。契約 `Core/Reading/MessageRendering.cs`（`IMessageRenderer`、`MessageRenderRequest`、`RenderedMessage` 等）與 `Infrastructure/Reading/RemoteImages.cs`（`IRemoteImageFetcher`）；建置通過。撰寫 P05-02、P05-04 的任務說明，P05-03 補上程序配置一節；P05-04 移除「列印用文件」（第 13 章）；P05-05 改為 W1。計畫的 P05-01 標為完成、加入 5 列決策、更新 Next Step。
+- 19:59 `Format` 通過後提交（`fcebc9d`）、重新 attest；以 `fcebc9d` 為基準在獨立的工作樹同時啟動 P05-02（`max`）、P05-03（`xhigh`）、P05-04（`xhigh`），加上 19:17 起的 P05-05，Wave 1 共 4 個。
 
 ### Errors
 
