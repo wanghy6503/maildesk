@@ -12,9 +12,9 @@ internal static class SyntheticWriteScenario
 {
     public static void Run(LabContext context, ReportSection section)
     {
-        section.Note("Each size is a fresh profile written by MailDesk.SyntheticMail through StorageWriter + MailStore (transaction participant) + ContentStore: "
-            + "3 accounts (one using labels), 50 messages per transaction, background priority, no full-text index.");
-        section.Note("A transaction is timed from ExecuteAsync to completion: per copy WriteMessage + UpsertPlacement, labels, body part content references, snippet, and the MailStore recompute before commit.");
+        section.Note("Each size is a fresh profile written by MailDesk.SyntheticMail through StorageWriter with the product transaction participants (MailStore, then SearchIndex) + ContentStore: "
+            + "3 accounts (one using labels), 50 messages per transaction, background priority, full-text index maintained in the same transactions.");
+        section.Note("A transaction is timed from ExecuteAsync to completion: per copy WriteMessage + UpsertPlacement, labels, body part content references, snippet, then the MailStore recompute and the full-text index rows before commit.");
         section.Note("Body files for the next batch are written to the content store (one fsync per file, in parallel) while the current transaction runs; total time includes both and ends when the writer has closed the database.");
 
         ReportTable table = section.Table("Synthetic profile write throughput", "Messages", "Copies", "Threads", "Transactions", "Total s", "Messages/s",

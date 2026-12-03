@@ -131,18 +131,20 @@ public sealed class JsonSettingsStoreTests : IDisposable
         JsonSettingsStore store = Open();
         store.Write("sample", new Sample(1, "original"));
 
-        // 防毒軟體、搜尋索引或同步工具會短暫開著剛寫好的檔案，期間無法取代它
+        // 防毒軟體、搜尋索引或同步工具會短暫開著剛寫好的檔案，期間無法取代它。
+        // 以專用的執行緒在 50 毫秒後釋放：平行執行的測試佔滿執行緒集區時，排在集區上的釋放可能晚於重試的總時間
         var hold = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        Task release = Task.Run(
-            async () =>
-            {
-                await Task.Delay(50, TestContext.Current.CancellationToken);
-                await hold.DisposeAsync();
-            },
-            TestContext.Current.CancellationToken);
+        var released = new TaskCompletionSource();
+        var holder = new Thread(() =>
+        {
+            Thread.Sleep(50);
+            hold.Dispose();
+            released.SetResult();
+        });
+        holder.Start();
 
         store.Write("sample", new Sample(2, "saved"));
-        await release;
+        await released.Task;
 
         Assert.Equal(new Sample(2, "saved"), Open().Read("sample", new Sample(0, "")));
     }
