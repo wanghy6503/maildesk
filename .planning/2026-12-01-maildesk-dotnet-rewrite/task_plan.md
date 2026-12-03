@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 3 進行中。** Wave 1 已整合 P03-04（`5551a6a`）與 P03-09（`68911b2`）；P03-02 儲存核心與 P03-03 郵件儲存仍在各自的 worktree 執行。下一個動作：兩者回報後審查、整合，再依它們的實際 API 補完 Wave 2 的說明（`briefs/phase-03/p03-05`、`07`、`08`）並啟動 Wave 2。
+**Phase 3 進行中。** Wave 1 已整合 P03-04（`5551a6a`）、P03-09（`68911b2`）、P03-02（`fc9761f`）；P03-03 郵件儲存仍在它的 worktree 執行。下一個動作：P03-03 回報後審查、整合，再依它與儲存核心的實際 API 補完 Wave 2 的說明（`briefs/phase-03/p03-05`、`07`、`08`）並啟動 Wave 2。
 
 ## Current Phase
 
@@ -218,9 +218,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：在 `docs/SPEC.md` 定稿實體、識別、不變條件、第一版 schema、索引、計數維護方式、變更集契約與寫入優先級；必要時更新 ADR。
   - AC：每個不變條件都對應到 schema 約束或指定的測試；Legacy 報告列出的資料模型缺陷逐項有對策。
   - 產出：規格第 3 章（13 條不變條件各附保證方式、18 項 Legacy 缺陷對策）；`Storage/Migrations/0001_initial.sql`；跨任務契約 `StorageSchema`、`IStorageWriter`、`IWriteTransaction`、`ITransactionParticipant`、`IChangeSetFeed`、`IStorageReader`、`ChangeSet`／`ChangeSetBuilder`、`IContentReferenceSource`；`ProfileLayout` 的資料庫、內容、機密、備份路徑；測試替身 `TestStorage`（同步執行的寫入者，供 W1 平行開發）；ADR-0005 的識別碼排序定案；用語表。
-- [ ] **P03-02 儲存核心**（Sub·W1｜`xhigh`｜依賴：P03-01）
+- [x] **P03-02 儲存核心**（Sub·W1｜`xhigh`｜依賴：P03-01）
   - 內容：連線工廠與 pragma、移轉執行器（升級前備份）、分優先級的單一寫入佇列、交易介面、提交後發布變更集、唯讀連線。
   - AC：測試涵蓋寫入順序與優先級、交易中途失敗回復、移轉可重複執行、寫入期間並行讀取。
+  - 註：整合為 `fc9761f`。39 個測試；Subagent 以故意改壞實作確認測試抓得到四種錯誤。一次啟動的所有移轉放在同一個交易（規格 3.11 第 10 點已改）。整合時一個測試偶發失敗（以執行緒編號判斷讀取不在呼叫端，但測試本身就在執行緒集區上），改以閘門驗證後全套連跑八次通過。接線須知：啟動時先執行 `MigrationRunner.Migrate()` 再取用寫入者；`StorageWriter.Dispose()` 會等佇列清空，不得在介面執行緒呼叫。
 - [ ] **P03-03 郵件儲存**（Sub·W1｜`xhigh`｜依賴：P03-01）
   - 內容：帳號（含兩個檢視集合與識別色）、資料夾與標籤、郵件與識別鍵、副本、歸入討論串、成員關係與計數（提交前重算被動到的討論串）、MIME 部分與下載完整性、無副本郵件的延遲清除、快取回收的資料庫部分、內容參照來源。
   - AC：隨機操作序列後，計數永遠等於重新計算的結果；Gmail 單一副本規則成立；同一資料夾的合法重複副本不被合併。
