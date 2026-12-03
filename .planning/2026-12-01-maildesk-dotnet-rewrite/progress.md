@@ -9,7 +9,7 @@
 | 規劃（Phase 開始前） | 2026-12-01 08:57 | 2026-12-01 09:51 | 54 分鐘 | 完成 |
 | Phase 1 基礎建設與技術風險驗證 | 2026-12-01 09:58 | 2026-12-01 15:31 | 5 小時 33 分鐘（含約 2 小時 34 分鐘閒置） | 完成 |
 | Phase 2 設計系統與應用程式外殼 | 2026-12-01 16:25 | 2026-12-03 08:15 | 約 40 小時（含中斷與閒置） | 完成 |
-| Phase 3 領域模型與本機儲存 | 2026-12-03 08:21 | — | — | 進行中 |
+| Phase 3 領域模型與本機儲存 | 2026-12-03 08:21 | 2026-12-03 12:02 | 3 小時 41 分鐘 | 完成，等待使用者授權 Phase 4 |
 
 ## Session: 2026-12-01
 
@@ -303,7 +303,7 @@
 ## Phase 3：領域模型與本機儲存
 
 ### Current Status
-- **Phase:** 3（進行中）
+- **Phase:** 3（完成，等待授權 Phase 4）
 - **Started:** 2026-12-03 08:21
 
 ### Actions Taken
@@ -337,6 +337,15 @@
 - 10:46–10:48 P03-06 不依賴 P03-07，提前啟動：說明補上清單、全文索引的實際 API 與參與者順序；端對端測試的一萬封資料改為在測試中以郵件儲存建立，不依賴產生器。提交說明（`c78abd1`），啟動 P03-06 的 Subagent（獨立 worktree、`high`）；允許它修改桌面程式、Presentation 與執行 E2E（不取得前景、不送按鍵、只擷取受測視窗）。
 - 10:46 P03-07 的 Subagent 回報完成（約 45 分鐘；它表示仍有自己的背景工作，worktree 暫不移除）：產生器（類別庫加命令列）、`ProfileDigest`、18 個測試加 2 個明確執行的規模測試（一萬與十萬封以 `MailOracle` 核對一致）、PerfLab 的寫入量與讀取模型情境。寫入量的瓶頸是每個內文檔案清空到磁碟（記入 `findings.md`）。
 - 10:47–10:51 整合：Infrastructure 測試專案檔與鎖定檔與 P03-10 的修改衝突，保留兩個專案參考並重新產生鎖定檔；Infrastructure 541 個通過（5 個明確執行的略過）。產生器的寫入者加入 `SearchIndex` 參與者（與產品相同的路徑），產生器的 18 個測試（含逐位元組的決定性）仍通過。發現本 Phase 新增的 Dapper 與 ProtectedData 沒有登記在 `THIRD_PARTY_NOTICES.md`，補上；開發指南加入 `--sample-data` 與產生器的用法。格式通過，提交（`03ec63e`）。
+- 10:52–10:53 產生 `artifacts/profiles/synthetic-10k`（一萬封、4,129 串）供驗收：含全文索引時每 50 封的交易中位數 185 毫秒、p95 327 毫秒，資料庫 149 MB，記入 `findings.md`。
+- 11:32 P03-06 的 Subagent 回報完成（約 46 分鐘，含兩次完整的 Build、Format、Test、E2E）：第一次 E2E 有 3 個範例資料的截圖測試因彈出層在視窗失去作用中狀態時收起而失敗，單獨重跑與第二次完整 E2E 都通過。它找到並修正一個只在資料庫模式出現的問題：外殼在訊息迴圈開始前載入，資料庫讀取的接續動作在集區執行緒上改動介面集合。
+- 11:33–11:37 整合沒有衝突；鎖定檔重新產生後只有換行差異，還原。整合時修正狀態列在資料庫模式一律顯示「尚未新增帳號」（改依資料夾窗格是否有帳號顯示「就緒」，新增中英文資源），移除不再被產品使用的 `EmptyMailbox` 與 `AddMailboxReading`（註冊測試改為只驗證範例資料）。範例資料的「所有郵件」（角色為封存）依規格 3.9 第 9 點顯示為「封存」，接受（與 Apple Mail 把 Gmail 的所有郵件顯示為封存相同）。Infrastructure 568、Presentation 586、Architecture 35 通過，格式通過；規格 3.20 與架構文件的讀取契約、啟動流程更新。提交（`cac8ace`）。
+- 11:38–11:40 P03-11：PerfLab 的讀取模型情境改用 SQLite 實作（`StorageMailboxDirectory` 加 `ThreadListSource`，經由讀取端讀合成設定檔），移除不再使用的範例資料工廠。背景執行 `check.ps1 -Check Build,Format,Test,E2E`；等待期間更新 CHANGELOG 與 ADR-0005 的 Phase 3 驗證紀錄，起草交接文件。
+- 11:40–11:46 完整檢查：Build、Format、E2E 通過（50 通過、3 個明確執行的略過）；Test 有 1 個失敗——設計系統 `StatusAndAttentionTests` 的「按下狀態列開啟活動面板」（Phase 2 就偶發過一次）：活動面板是 `StaysOpen=False` 的彈出層，測試視窗在有人使用的桌面上不是作用中視窗時一開就收起。測試要驗證的是按下會開啟並列出活動，改為在測試中讓面板保持開啟；該類別連跑五次、設計系統 1,067 個都通過。與 PerfLab 的改變、CHANGELOG、ADR-0005 一起提交（`ad97233`）。
+- 11:47 背景執行 `check.ps1 -Check Perf`。期間親自檢視截圖：合成資料庫的清單（資料夾樹、角色名稱、999+ 計數、日期分組、狀態列「就緒」）與開啟的討論串（三封依時間排列、最後一封顯示內文）正確；命令在資料庫模式為可操作的帳號狀態，停用原因是「尚未提供」（郵件操作在 Phase 6）。範例資料的外殼截圖與 Phase 2 定版只差在角色名稱（「所有郵件」顯示為「封存」、假語系的角色資料夾經過轉換）與以啟動時間產生的時間；逐張比對檔案大小後檢視差異較大的四張，更新 `docs/design/screens/` 的 18 張並在說明記錄原因。
+- 11:54 `Perf` 通過（6 分 53 秒）：讀取模型一萬與十萬封下資料夾窗格計數 p95 0.35／0.14 毫秒，各檢視開啟加第一頁與後續每頁 p95 都在 1.2 毫秒內；含全文索引的寫入一萬封 17 秒、十萬封 227 秒，交易中位數 80～114 毫秒；十萬封資料庫 1,379 MB。寫入量情境的說明仍寫「不含全文索引」，更正。記入 `findings.md` 與 ADR-0005。
+- 11:55–12:00 最後一次 `Build,Format,Test`：Infrastructure 的 `JsonSettingsStoreTests` 佔用測試偶發失敗（釋放排在忙碌的執行緒集區上，晚於約 0.8 秒的重試總時間；這個 Phase 新增許多阻塞與子程序的測試，平行執行時集區更忙），改由專用執行緒在 50 毫秒後釋放。重跑 `Build,Format,Test` 通過（2,349 個），Infrastructure 再連跑三次通過。提交（`41ca589`）。P03-06 與 P03-07 的 worktree 仍被代理的執行環境鎖住（內容已整合、狀態乾淨），不強制移除。
+- 12:00–12:02 完成交接文件、計畫（P03-06、07、11 與 Phase 驗收打勾、Status complete、Next Step 改為等待授權 Phase 4、決策與錯誤）、進度與 ledger。
 
 ### Files Created/Modified
 
@@ -346,6 +355,10 @@
 | P03-01：`StorageSchemaTests`、`ChangeSetTests`、`TestStorageTests` | 全部通過 | 移轉連續且套用到空資料庫成功、全文索引可依 rowid 刪除、7 種違反不變條件的集合列被拒絕、下載完整性與原始內容參照的一致性、變更集合併規則、測試替身遵守寫入者契約：19 個通過 | 通過 |
 | P03-01：`pwsh scripts/check.ps1 -Check Build,Format` | 結束碼 0 | Build passed、Format passed | 通過 |
 | P03-01：Architecture、Infrastructure 測試專案 | 全部通過 | Architecture 35、Infrastructure 178（加入 Dapper 後相依規則仍成立） | 通過 |
+| P03-10：`StorageCrashTests`（真的強制終止寫入程序） | 6 個情境重啟後一致 | 連跑三次通過；加入全文索引參與者後連跑兩次通過 | 通過 |
+| P03-11：`check.ps1 -Check Build,Format,Test,E2E`（11:40～11:46） | 結束碼 0 | Build、Format、E2E（50 通過、3 略過）通過；Test 有 1 個設計系統的偶發失敗，修正後該類別連跑五次、設計系統 1,067 個通過 | 修正後通過 |
+| P03-11：`check.ps1 -Check Perf`（11:47～11:54） | 結束碼 0、報告輸出 | 通過；讀取模型與寫入量的數據見交接文件 | 通過 |
+| P03-11：`check.ps1 -Check Build,Format,Test`（12:00） | 結束碼 0 | 第一次 Infrastructure 1 個偶發失敗（設定檔佔用測試），修正後通過：Architecture 35、Core 93、DesignSystem 1,067、Infrastructure 568、Presentation 586；Infrastructure 再連跑三次通過 | 修正後通過 |
 
 ### Errors
 | Timestamp | Error | Attempt | Resolution |
@@ -359,8 +372,8 @@
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 1 進行中；細節見 `task_plan.md` 的 Next Step |
-| Where am I going? | 完成 Phase 1 的 13 個項目與驗收後暫停；之後每個 Phase 完成都暫停 |
+| Where am I? | Phase 3 完成（2026-12-03 12:02），等待使用者授權 Phase 4；細節見 `task_plan.md` 的 Next Step |
+| Where am I going? | Phase 4 帳號連線與同步引擎；之後每個 Phase 完成都暫停 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
 | What have I done? | 見上方 Actions Taken |
