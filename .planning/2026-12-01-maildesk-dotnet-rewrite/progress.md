@@ -9,7 +9,8 @@
 | 規劃（Phase 開始前） | 2026-12-01 08:57 | 2026-12-01 09:51 | 54 分鐘 | 完成 |
 | Phase 1 基礎建設與技術風險驗證 | 2026-12-01 09:58 | 2026-12-01 15:31 | 5 小時 33 分鐘（含約 2 小時 34 分鐘閒置） | 完成 |
 | Phase 2 設計系統與應用程式外殼 | 2026-12-01 16:25 | 2026-12-03 08:15 | 約 40 小時（含中斷與閒置） | 完成 |
-| Phase 3 領域模型與本機儲存 | 2026-12-03 08:21 | 2026-12-03 12:02 | 3 小時 41 分鐘 | 完成，等待使用者授權 Phase 4 |
+| Phase 3 領域模型與本機儲存 | 2026-12-03 08:21 | 2026-12-03 12:02 | 3 小時 41 分鐘 | 完成 |
+| Phase 4 帳號連線與同步引擎 | 2026-12-03 12:15 | — | — | 進行中 |
 
 ## Session: 2026-12-01
 
@@ -368,12 +369,49 @@
 | 08:45 | 測試替身的巢狀類別與屬性同名（CS0542）；xunit 分析器要求傳入測試的取消權杖 | 1 | 改名為 `WriteTransaction`；呼叫都傳入 `TestContext.Current.CancellationToken` |
 | 08:51 | 進度檔的時間以估計值填寫 | 3 | 以檔案時間戳與提交時間校正；寫入時間前先取系統時間 |
 
+## Phase 4：帳號連線與同步引擎
+
+### Current Status
+- **Phase:** 4（進行中；P04-01 於 12:50 完成，依使用者指示暫停）
+- **Started:** 2026-12-03 12:15
+
+### Actions Taken
+- 12:13 新的工作階段：以 planning-with-files 恢復狀態（計畫、進度、發現、Phase 3 Handoff）；工作目錄乾淨，`feat/maildesk-rewrite` 在 `89e4bdc`。
+- 12:15 使用者指示「開始 Phase 4，完成 P04-01 後暫停，等待使用者指令」。Phase 4 設為 `in_progress`、重新 attest（SHA-256 `238d77f4…`）、寫入 ledger（tick 30）。
+- 12:15–12:27 P04-01 的準備：重讀 ADR-0006、0009、Legacy 報告 02（同步引擎、10b 的 21 項風險）與 05（帳號建立、OAuth、自動偵測、連線測試）、MailKit 5 使用指南（能力、驗證、QRESYNC、CONDSTORE、IDLE、失敗語意、建議寫法）、規格第 3 章、郵件儲存的寫入 API、帳號連線設定與機密的契約、`0001_initial.sql`、相依規則。設計結論寫入 `findings.md`。
+- 12:27–12:36 P04-01：撰寫規格第 4 章（4.1 ～ 4.21），先寫入暫存檔再附加（避免 Phase 3 遇過的 heredoc 引號問題）；章節狀態改為已定稿，3.16 指向第 2 版的欄位。
+- 12:36–12:39 新增 ADR-0014（OAuth 自行實作，狀態為提議，等 P04-03 與 P04-11 驗證）；ADR-0006 補上「Phase 4 的定案」第 26 ～ 32 點；ADR 索引。
+- 12:39–12:46 跨任務契約：`0002_sync.sql`（`folder_sync`、`oauth_client`、`recipient`、`account.enabled`、`message.list_unsubscribe(_post)`）；Core 的 `OAuthClientRegistration`、連線設定第 2 版（放行憑證、OAuth 用戶端、D17）、`MailError` 與 `MailErrorException`、`ServerCertificateInfo`、`IMailCredentialSource` 與 `MailCredential`；Infrastructure 的設定文件第 2 版（第 1 版讀成第 2 版，第 1 版的 OAuth 設定無法解讀）。既有測試中兩處以 OAuth 驗證卻沒有用戶端的設定補上用戶端，schema 測試的資料表清單加入三個新表。新增 Core 的 `OAuthClientRegistrationTests`、`MailErrorTests` 與 Infrastructure 的 `Storage/Sync/SyncSchemaTests`。
+- 12:46–12:48 `check.ps1 -Check Build,Format` 通過（零警告）；背景執行 `-Check Test`（schema 有變更，依規則跑完整範圍）。等待期間更新用語表（13 個詞；「檢查點」改為「同步檢查點」並區分 WAL 的截斷式檢查點）、功能矩陣候選 C08（DNS 與 Autoconfig 偵測）、C09（WAM 與共用信箱）、架構文件的 Core 資料夾說明、計畫的 P04-01 產出與 P04-02 ～ 10 的分工調整、Decisions。
+- 12:49 `-Check Test` 通過。P04-01 完成（12:50）；依使用者指示暫停，尚未提交。
+- 13:02 使用者指示「先不要提交」：P04-01 的變更留在工作目錄，提交時機由使用者決定。E2E 沒有執行：這次的變更不涉及介面，啟動時的移轉由 `MigrationRunnerTests` 與 `SyncSchemaTests` 的第 1 版升級測試涵蓋。
+- 13:05 新的工作階段：以 planning-with-files 恢復狀態（計畫、進度、發現、規格第 4 章、P04-01 的契約、ADR-0014、協定測試設施）。工作目錄仍有 P04-01 未提交的變更；兩個 Phase 3 的 worktree 仍被鎖住（內容已整合）。使用者指示「繼續 phase 4」：開始準備 Wave 1。
+- 13:08 Wave 1 開始前由 Main 補上的契約：P04-04 的配接器回報、P04-05 的規劃器讀取的伺服器狀態、能力與同步檢查點，原本沒有共同的型別，平行作業會各定義一份；改為在 Core 的 `Sync` 定義 `UidRange`、`FolderServerState`、`ServerCapabilities`、`SyncCheckpoint`。另外把 MailKit 加入 Infrastructure、整合測試專案參考 Infrastructure，讓套件鎖定檔在基準 commit 就定案，P04-04 不必改共用檔。
+- 13:10–13:12 `dotnet restore`（9 個套件鎖定檔更新）；`check.ps1 -Check Build,Format` 通過（0 Warning）；`SyncContractsTests` 23 個通過；Architecture 35 個通過（Core 仍只參考基礎類別庫）。
+- 13:12–13:17 撰寫 Wave 1 的任務說明 `briefs/phase-04/`：`common.md`（共同規則與 Wave 1 分工表）、`p04-02-providers.md`、`p04-03-oauth.md`、`p04-04-imap-adapter.md`、`p04-05-sync-planner.md`。範圍：P04-02 `Core/Accounts/Providers/`；P04-03 `Infrastructure/OAuth/` 與 `Core/Accounts`、`Infrastructure/Accounts` 的新檔案；P04-04 `Infrastructure/Protocols/`、整合測試的 `Protocols/`、`ProtocolTesting` 的新檔案；P04-05 `Core/Sync/` 的新檔案。P04-04 的同步命令與 P04-05 的步驟種類在兩份說明中列成同一組操作，讓 P04-06 可以一對一對應。
+- 13:17 等待使用者同意提交 P04-01 與 Wave 1 的準備（使用者在 13:02 指示先不要提交；Wave 1 的 worktree 以 HEAD 為基準）。
+
+### Files Created/Modified
+- `docs/SPEC.md`（第 4 章、章節狀態、3 章開頭與 3.16）、`docs/adr/0014-oauth-implementation.md`（新）、`docs/adr/0006-mail-protocols-and-sync-engine.md`、`docs/adr/README.md`、`docs/GLOSSARY.md`、`docs/FEATURE_MATRIX.md`、`docs/ARCHITECTURE.md`
+- `src/MailDesk.Infrastructure/Storage/Migrations/0002_sync.sql`（新）、`src/MailDesk.Core/Accounts/OAuthClientRegistration.cs`、`MailError.cs`、`IMailCredentialSource.cs`（新）、`AccountConnectionSettings.cs`、`src/MailDesk.Infrastructure/Accounts/AccountSettingsDocument.cs`
+- 測試：`tests/MailDesk.Core.Tests/Accounts/OAuthClientRegistrationTests.cs`、`MailErrorTests.cs`（新）、`AccountConnectionSettingsTests.cs`；`tests/MailDesk.Infrastructure.Tests/Storage/Sync/SyncSchemaTests.cs`（新）、`Accounts/AccountSettingsStoreTests.cs`、`Secrets/SecretContainmentTests.cs`、`Storage/StorageSchemaTests.cs`
+
+### Test Results
+| Test | Expected | Actual | Status |
+|------|----------|--------|--------|
+| P04-01：`pwsh scripts/check.ps1 -Check Build,Format`（12:46） | 結束碼 0、零警告 | Build passed（0 Warning）、Format passed | 通過 |
+| P04-01：`pwsh scripts/check.ps1 -Check Test`（12:47～12:49） | 結束碼 0 | Architecture 35、Core 136（新增 43）、DesignSystem 1,067、Infrastructure 599（594 通過、5 個明確執行的量測略過；新增 31）、Presentation 586 | 通過 |
+
+### Errors
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
+
 ## 5-Question Reboot Check
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 3 完成（2026-12-03 12:02），等待使用者授權 Phase 4；細節見 `task_plan.md` 的 Next Step |
-| Where am I going? | Phase 4 帳號連線與同步引擎；之後每個 Phase 完成都暫停 |
+| Where am I? | Phase 4 進行中（2026-12-03 12:15 開始）；P04-01 同步設計定稿於 12:50 完成，依使用者指示暫停、尚未提交；細節見 `task_plan.md` 的 Next Step |
+| Where am I going? | 使用者指示後提交 P04-01，撰寫 Wave 1 的任務說明並啟動 P04-02 ～ 05；之後是 Wave 2、3、實帳驗證與驗收 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
 | What have I done? | 見上方 Actions Taken |
