@@ -2,11 +2,27 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
+      "AngleSharp": {
+        "type": "Direct",
+        "requested": "[1.11.0, )",
+        "resolved": "1.11.0",
+        "contentHash": "1wEWfvt74q9RNAgWYLC9lfS1rT/CNfFw2rvjLJTaZEKRJ3qf35iTbwjH15VTQDwv48CjekHQIcVbxuD/GSiWcQ=="
+      },
       "Dapper": {
         "type": "Direct",
         "requested": "[2.1.100, )",
         "resolved": "2.1.100",
         "contentHash": "zKwgGfxkDIVLGU2WIsl57DwTgj17+fa5v0u2eiVMxU92GXN2fRIn2M8QMGtyGFrPSbVOYKgGFxAxEFL6CB9tTw=="
+      },
+      "HtmlSanitizer": {
+        "type": "Direct",
+        "requested": "[11.0.74, )",
+        "resolved": "11.0.74",
+        "contentHash": "kmyW567ls2wXllK4Q/e7ltgqsbhVpGq9lAzEyrWWdvvSDft52rPMhns60VDde2QzHnjo32Zsz/JAtIr+rD1sIg==",
+        "dependencies": {
+          "AngleSharp": "1.11.0",
+          "AngleSharp.Css": "1.6.0"
+        }
       },
       "MailKit": {
         "type": "Direct",
@@ -99,6 +115,15 @@
       },
       "maildesk.core": {
         "type": "Project"
+      },
+      "AngleSharp.Css": {
+        "type": "CentralTransitive",
+        "requested": "[1.6.0, )",
+        "resolved": "1.6.0",
+        "contentHash": "/pRwfOYGTSsKrRvoKWvATYQeEwW7gvREqzXQe/wYM2wm3Il4t2U2H9KNAyOIgxNlDbUKpAJUStlMcCDnpmGoZw==",
+        "dependencies": {
+          "AngleSharp": "[1.11.0, 2.0.0)"
+        }
       }
     }
   }

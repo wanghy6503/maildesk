@@ -28,6 +28,13 @@
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
   </ItemGroup>
 
+  <ItemGroup Label="郵件內容的解析與消毒">
+    <!-- 消毒器以 AngleSharp 解析；兩者在這裡釘選，消毒器的間接相依也使用同一版 -->
+    <PackageVersion Include="AngleSharp" Version="1.11.0" />
+    <PackageVersion Include="AngleSharp.Css" Version="1.6.0" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.74" />
+  </ItemGroup>
+
   <ItemGroup Label="測試">
     <PackageVersion Include="FlaUI.UIA3" Version="5.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />

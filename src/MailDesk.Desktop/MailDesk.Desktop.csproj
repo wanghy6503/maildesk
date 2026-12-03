@@ -25,6 +25,30 @@
     <PackageReference Include="Serilog.Extensions.Hosting" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <MailDeskWebRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\web\'))</MailDeskWebRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MailDeskWebInput Include="$(MailDeskWebRoot)src\**\*;$(MailDeskWebRoot)*.json;$(MailDeskWebRoot)*.ts;$(MailDeskWebRoot).npmrc" Exclude="$(MailDeskWebRoot)src\**\*.test.ts" />
+  </ItemGroup>
+
+  <!--
+    閱讀頁在建置期打包，執行期不載入任何外部資源。網頁原始碼沒有改變時不重新打包；
+    node_modules 不存在時先依鎖定檔安裝。打包結果放在輸出目錄的 web\reader。
+  -->
+  <Target Name="BuildMailDeskWebAssets" BeforeTargets="AssignTargetPaths" Inputs="@(MailDeskWebInput)" Outputs="$(MailDeskWebRoot)dist\reader\index.html">
+    <Exec Command="npm ci" WorkingDirectory="$(MailDeskWebRoot)" Condition="!Exists('$(MailDeskWebRoot)node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(MailDeskWebRoot)" />
+  </Target>
+
+  <Target Name="IncludeMailDeskWebAssets" BeforeTargets="AssignTargetPaths" AfterTargets="BuildMailDeskWebAssets">
+    <ItemGroup>
+      <_MailDeskWebAsset Include="$(MailDeskWebRoot)dist\reader\**\*" />
+      <None Include="@(_MailDeskWebAsset)" Link="web\reader\%(_MailDeskWebAsset.RecursiveDir)%(_MailDeskWebAsset.Filename)%(_MailDeskWebAsset.Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="..\MailDesk.Core\MailDesk.Core.csproj" />
     <ProjectReference Include="..\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />

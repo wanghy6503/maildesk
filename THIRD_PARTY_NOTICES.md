@@ -8,10 +8,15 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 
 | 元件 | 版本 | 來源 | 授權 |
 |------|------|------|------|
+| AngleSharp | 1.11.0 | <https://github.com/AngleSharp/AngleSharp> | MIT |
+| AngleSharp.Css（由 HtmlSanitizer 帶入） | 1.6.0 | <https://github.com/AngleSharp/AngleSharp.Css> | MIT |
 | CommunityToolkit.Mvvm | 8.4.2 | <https://github.com/CommunityToolkit/dotnet> | MIT |
 | Dapper | 2.1.100 | <https://github.com/DapperLib/Dapper> | Apache-2.0 |
+| HtmlSanitizer | 11.0.74 | <https://github.com/mganss/HtmlSanitizer> | MIT |
+| MailKit | 5.0.0 | <https://github.com/jstedfast/MailKit> | MIT |
 | Microsoft.Data.Sqlite | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | Microsoft.Extensions.Hosting | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| MimeKit.Core（由 MailKit 帶入） | 5.0.0 | <https://github.com/jstedfast/MimeKit> | MIT |
 | Serilog | 4.4.1 | <https://github.com/serilog/serilog> | Apache-2.0 |
 | Serilog.Extensions.Hosting | 11.0.0 | <https://github.com/serilog/serilog-extensions-hosting> | Apache-2.0 |
 | Serilog.Sinks.File | 7.0.0 | <https://github.com/serilog/serilog-sinks-file> | Apache-2.0 |
@@ -37,7 +42,6 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 | 元件 | 版本 | 來源 | 授權 | 用途 |
 |------|------|------|------|------|
 | FlaUI.UIA3 | 5.0.0 | <https://github.com/FlaUI/FlaUI> | MIT | 端對端測試的 UI Automation |
-| MailKit | 5.0.0 | <https://github.com/jstedfast/MailKit> | MIT | 協定整合測試（之後也會成為產品相依） |
 | Microsoft.Web.WebView2 | 1.0.4370.26 | <https://aka.ms/webview> | BSD-3-Clause | 探測工具與網頁內容測試（之後也會成為產品相依） |
 | Testcontainers | 4.17.0 | <https://github.com/testcontainers/testcontainers-dotnet> | MIT | 啟動測試用的 IMAP 伺服器容器 |
 | xunit.v3 | 4.0.3 | <https://github.com/xunit/xunit> | Apache-2.0 | 測試框架 |
