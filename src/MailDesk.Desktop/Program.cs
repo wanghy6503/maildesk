@@ -197,7 +197,9 @@ internal static class Program
         {
         }
 
-        host.StopAsync().GetAwaiter().GetResult();
+        // 介面執行緒裝著介面的同步內容，而訊息迴圈已經停止：在這裡等待主機服務的停止，它們的接續動作會被排回
+        // 這條不再處理訊息的執行緒而永遠等不到。所以在執行緒集區上停止主機
+        Task.Run(() => host.StopAsync()).GetAwaiter().GetResult();
         ReleaseStorage(host.Services, logger);
         StartupLog.Exiting(logger, exitCode);
         return exitCode;
