@@ -283,9 +283,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：規格 4.2：內建的供應者描述（Google、Microsoft、iCloud、Yahoo、Fastmail）、依網域自動帶入與預填、手動設定時連接埠帶入加密方式的規則。連線設定第 2 版的模型與設定文件已由 P04-01 完成；連線的建立與放行憑證在 P04-04，登入檢查的編排在 P04-10。
   - AC：描述表、網域比對、預填與連接埠規則的表格化測試；自動帶入不發出任何網路請求（測試以沒有網路的替身驗證）。
   - 結果（13:28 回報、13:29 整合）：`Core/Accounts/Providers`（`MailProviders` 五個內建描述、`ProviderAutofill` 的自動帶入與連接埠規則、建議值以 `ToServerSettings` 組成連線設定）；89 個測試。「不連線」以 IL 掃描證明（命名空間內所有型別只參考允許清單的命名空間，並禁止時鐘、環境與原生呼叫），比替身更完整。留給 P04-11 確認：iCloud 的使用者名稱（收信與寄信可能不同形式，目前一律完整位址）、Microsoft 的寄信主機（`smtp.office365.com`:587）、Gmail 寄信用 465。Phase 5 的資源檔要補 5 個 `ProviderSetupHelp_*` 鍵。
-- [ ] **P04-03 OAuth 與權杖管理**（Sub·W1｜`xhigh`｜依賴：P03-09、P04-01）
+- [x] **P04-03 OAuth 與權杖管理**（Sub·W1｜`xhigh`｜依賴：P03-09、P04-01）
   - 內容：規格 4.5、ADR-0014：授權碼＋PKCE＋loopback 流程（`TcpListener`、作業系統指派的埠）、Google 與 Microsoft 的 OAuth 描述、用戶端登錄（`oauth_client`）的匯入與讀寫、權杖快取與刷新與輪替、撤銷、權杖端點錯誤的分類（`MailError`）、`IMailCredentialSource` 的實作（密碼與 access token）。
   - AC：以假的授權伺服器測試完整流程、刷新輪替、權杖被撤銷、state 不符、未授予郵件範圍、用戶端無效；日誌不含授權碼、權杖與密鑰（對應 M14 的邏輯部分）。
+  - 結果（約 13:59 回報、14:01 整合）：Core 的 `IOAuthAuthorizer`（登入、撤銷、`ForgetAccessToken`；結果分為成功、取消、逾時、登入的是另一個帳號、失敗，state 不符以 `RejectedRedirects` 呈現而不結束流程）與 `IOAuthClientRegistry`（匯入、為帳號複製用戶端、列出機密）；Infrastructure 的 `OAuth/`（描述、`LoopbackRedirectReceiver`、`OAuthTokenManager`、`OAuthClientRegistry`、`AddOAuth()`）與 `Accounts/MailCredentialSource`；150 個測試，假的授權伺服器會核對 PKCE 與授權碼只能用一次，IPv4 與 IPv6 都實測。規格 4.5 補上它決定的錯誤歸類（429、`server_error`、沒有 refresh token、授權端點的錯誤）與輪替寫入失敗後的行為，4.21 填入測試類別。留給 P04-10：桌面程式註冊 `DpapiSecretStore` 與 `AddOAuth()`；重新授權的順序（登入 → 以新機密做登入檢查 → 取代原本的機密 → 刪除新機密 → `ForgetAccessToken`）；可考慮重新授權時加 `login_hint`。留給 P04-11：轉址位址省略根路徑、範圍字串與錯誤回應的實測。
 - [ ] **P04-04 IMAP 配接器與連線建立**（Sub·W1｜`xhigh`｜依賴：P01-08、P04-01）
   - 內容：規格 4.4、4.7 第 2 ～ 4 點、4.9、4.10、4.16：IMAP 與 SMTP 的連線建立（TLS 驗證與放行憑證的比對、以 `IMailCredentialSource` 驗證、Coremail 的 ID、ENABLE QRESYNC；SMTP 只到登入為止）、MailKit 例外轉為 `MailError`、capability 模型、資料夾列舉與角色判定（含多語系名稱表、Gmail 模型）、摘要抓取（完整與旗標摘要、Gmail 擴充、PREVIEW）、結構與按部分下載（分段範圍）、IDLE 包裝（`IdleAsync` 加兩個期限）、VANISHED 與斷線前摘要的收集、不完整回應的偵測、特例掛點。
   - AC：對 Dovecot 的整合測試通過；自簽憑證的 TLS 測試伺服器驗證放行憑證；Gmail 擴充與伺服器特例以重播測試覆蓋；整個配接器只送唯讀命令（逐字稿檢查）。

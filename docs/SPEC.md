@@ -717,13 +717,15 @@
 7. **權杖**：
    - access token 只在記憶體中，以 refresh token 的機密參照為鍵快取；剩餘有效時間少於 5 分鐘時先刷新。回應沒有 `expires_in` 時視為 1 小時。
    - 同一個 refresh token 同時只有一個刷新請求，其他呼叫等待它的結果。
-   - 刷新回應帶有新的 refresh token（輪替）時，先以取代寫入機密（3.16 第 5 點），再使用新的 access token；寫入失敗時記錄錯誤，本次執行仍使用新的權杖。
+   - 刷新回應帶有新的 refresh token（輪替）時，先以取代寫入機密（3.16 第 5 點），再使用新的 access token；寫入失敗時記錄錯誤，本次執行仍使用新的權杖，之後的刷新也使用記憶體中新的 refresh token 並再試一次寫入（輪替後舊的可能已經失效）。
    - 伺服器拒絕 access token 時，丟棄快取，下一次取得時重新刷新（4.8 第 4 點）。
 8. **權杖端點的錯誤**依 RFC 6749 第 5.2 節的 `error` 分類，不比對錯誤文字：
    - `invalid_grant`（被撤銷、過期、密碼變更、同意被撤回；Google 測試狀態的用戶端在七天後過期）、`interaction_required`、`consent_required` → 需要重新授權。
    - `invalid_client`、`unauthorized_client` → 用戶端登錄有問題，需要重新設定。
    - `access_denied`，以及 Microsoft 錯誤代碼屬於條件式存取或系統管理員封鎖的情形 → 政策。
-   - `temporarily_unavailable`、HTTP 5xx、網路錯誤 → 可重試。
+   - `temporarily_unavailable`、`server_error`、HTTP 429 與 5xx、網路錯誤 → 可重試。
+   - 授權交換的回應沒有 refresh token → 未授予範圍（使用者沒有同意離線存取）；id_token 沒有位址或回應無法解讀 → 無法解讀的回應。
+   - 轉址帶回的授權端點錯誤：`access_denied` → 使用者拒絕；`unauthorized_client`、`invalid_client`、`invalid_scope`、`unsupported_response_type` → 用戶端登錄有問題；`server_error`、`temporarily_unavailable` → 可重試；其他 → 無法解讀的回應。
    - Microsoft 回應中的錯誤代碼（`AADSTS` 開頭）與追蹤識別碼記入日誌，讓問題可以診斷（M14）；授權碼、權杖與用戶端密鑰不記錄。
 9. **撤銷**：移除帳號時，描述有撤銷端點的供應者（Google）以 refresh token 呼叫撤銷，失敗不阻止移除。Microsoft 沒有撤銷 refresh token 的端點，介面說明使用者可以在帳號的安全設定中移除應用程式的權限。
 
@@ -1013,7 +1015,7 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 | 4.3 第 1 點 連線設定第 2 版；D17 | P04-01：Core 的 `Accounts/AccountConnectionSettingsTests`、`Accounts/OAuthClientRegistrationTests`；Infrastructure 的 `Accounts/AccountSettingsStoreTests` |
 | 4.3 第 5 點 登入檢查不寄信 | P04-10：對 Dovecot 與 SMTP 測試伺服器檢查，SMTP 伺服器沒有收到 MAIL 命令 |
 | 4.4 TLS 與憑證放行 | P04-04：自簽憑證的 TLS 測試伺服器 |
-| 4.5 OAuth（M14 的邏輯部分） | P04-03：假的授權伺服器（完整流程、刷新與輪替、被撤銷、state 不符、未授予範圍） |
+| 4.5 OAuth（M14 的邏輯部分） | Infrastructure 的 `OAuth/OAuthSignInTests`（以假的授權伺服器：完整流程、PKCE、state 不符、錯誤路徑、使用者拒絕、逾時、取消、異常連線、未授予範圍、位址不符）、`OAuth/OAuthTokenManagerTests`（刷新、輪替、取代失敗、單一刷新請求、錯誤分類、Microsoft 錯誤代碼）、`OAuth/OAuthClientRegistryTests`、`OAuth/OAuthProviderDescriptorTests`、`OAuth/OAuthSecretContainmentTests`（日誌、例外與結果不含授權碼、verifier、權杖、密鑰）、`Accounts/MailCredentialSourceTests` |
 | 4.6 帳號的新增、停用、移除（M19）、重新授權、機密的清理 | P04-10 |
 | 4.7、4.8 同步執行者、狀態與錯誤（M05、M14） | P04-01：Core 的 `Accounts/MailErrorTests`（原因與類別的對應、憑證不含機密）；P04-06、P04-10：故障注入代理（IDLE 中斷線、連線停滯、命令與 IDLE 並行、驗證失敗） |
 | 4.1 第 3 點 同步不改變伺服器 | P04-06：整個同步期間代理的逐字稿沒有寫入類命令 |
