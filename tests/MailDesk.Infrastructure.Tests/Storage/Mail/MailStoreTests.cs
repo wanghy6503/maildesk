@@ -460,11 +460,11 @@ public sealed class MailStoreTests
 
         await fixture.WriteAsync(t => fixture.Store.RemovePlacement(t, archive, 1, 1));
         fixture.Time.Advance(TimeSpan.FromHours(24));
-        ContentRelease early = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, TimeSpan.FromHours(24), 10));
+        ContentRelease early = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, account, fixture.Time.Now - TimeSpan.FromHours(24), 10));
         Assert.Equal(0, early.MessageCount);
 
         fixture.Time.Advance(TimeSpan.FromMilliseconds(1));
-        ContentRelease purged = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, TimeSpan.FromHours(24), 10), ChangeOrigin.Maintenance);
+        ContentRelease purged = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, account, fixture.Time.Now - TimeSpan.FromHours(24), 10), ChangeOrigin.Maintenance);
 
         Assert.Equal(1, purged.MessageCount);
         Assert.Equal(0, fixture.Scalar<long>("SELECT count(*) FROM message"));
@@ -494,15 +494,43 @@ public sealed class MailStoreTests
         await fixture.WriteAsync(t => fixture.Store.UpsertPlacement(t, root.Id, inbox, 2, 1, PlacementFlagSet.None));
         fixture.Time.Advance(TimeSpan.FromDays(2));
 
-        ContentRelease first = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, TimeSpan.FromDays(1), 2));
-        ContentRelease second = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, TimeSpan.FromDays(1), 2));
+        ContentRelease first = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, account, fixture.Time.Now - TimeSpan.FromDays(1), 2));
+        ContentRelease second = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, account, fixture.Time.Now - TimeSpan.FromDays(1), 2));
 
         Assert.Equal((2, 1), (first.MessageCount, second.MessageCount));
         Assert.Equal(1, fixture.Scalar<long>("SELECT count(*) FROM message"));
         Assert.Equal(1, fixture.Scalar<long>("SELECT message_count FROM thread"));
         Assert.Empty(fixture.LastChanges.Threads);
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, TimeSpan.FromSeconds(-1), 10)));
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, TimeSpan.Zero, 0)));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, account, fixture.Time.Now, 0)));
+        fixture.AssertConsistent();
+    }
+
+    [Fact]
+    public async Task Purge_clears_only_orphans_of_the_given_account_that_were_orphaned_before_the_cutoff()
+    {
+        using var fixture = new MailFixture();
+        AccountId first = await fixture.AddAccountAsync("first@example.com");
+        AccountId second = await fixture.AddAccountAsync("second@example.com");
+        FolderId firstInbox = await fixture.CollectionAsync(first, "INBOX", CollectionRole.Inbox);
+        FolderId secondInbox = await fixture.CollectionAsync(second, "INBOX", CollectionRole.Inbox);
+        StoredMessage old = await fixture.DeliverAsync(first, firstInbox, TestMail.Message("<old@x>"), uid: 1);
+        StoredMessage otherAccount = await fixture.DeliverAsync(second, secondInbox, TestMail.Message("<other@x>"), uid: 1);
+        await fixture.WriteAsync(t =>
+        {
+            fixture.Store.RemovePlacement(t, firstInbox, 1, 1);
+            fixture.Store.RemovePlacement(t, secondInbox, 1, 1);
+        });
+        DateTimeOffset cutoff = fixture.Time.Now.AddMilliseconds(1);
+        fixture.Time.Advance(TimeSpan.FromHours(1));
+        StoredMessage recent = await fixture.DeliverAsync(first, firstInbox, TestMail.Message("<recent@x>"), uid: 2);
+        await fixture.WriteAsync(t => fixture.Store.RemovePlacement(t, firstInbox, 1, 2));
+
+        ContentRelease purged = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, first, cutoff, 10), ChangeOrigin.Maintenance);
+
+        // 另一個帳號的孤兒與界線之後才成為孤兒的郵件都保留
+        Assert.Equal(1, purged.MessageCount);
+        Assert.Equal(new[] { otherAccount.Id.Value, recent.Id.Value }.Order(), fixture.Query<long>("SELECT id FROM message ORDER BY id"));
+        Assert.DoesNotContain(old.Id.Value, fixture.Query<long>("SELECT id FROM message"));
         fixture.AssertConsistent();
     }
 

@@ -1,0 +1,67 @@
+using MailDesk.Core.Accounts;
+using MailDesk.Core.Sync;
+using MailDesk.Infrastructure.Accounts;
+using MailDesk.Infrastructure.Protocols;
+using MailDesk.Infrastructure.Protocols.Imap;
+using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Storage.Content;
+using MailDesk.Infrastructure.Storage.Mail;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace MailDesk.Infrastructure.Sync;
+
+/// <summary>把帳號同步註冊進相依注入容器。</summary>
+public static class MailSyncServiceCollectionExtensions
+{
+    /// <summary>
+    /// 註冊同步的監督者（<see cref="MailSyncSupervisor"/>，也是 <see cref="IMailSyncService"/>，並登錄為主機服務：主機啟動時為每個啟用的帳號
+    /// 啟動同步執行者，主機停止時停止它們）、同步執行者使用的元件、IMAP 的連線建立（<see cref="MailProtocolServiceCollectionExtensions.AddMailProtocols"/>）
+    /// 與帳號連線設定的讀寫（已註冊其他實作時保留它），以及以作業系統取得的網路可用性。
+    /// </summary>
+    /// <remarks>
+    /// 容器中必須另有郵件儲存（<c>AddMailboxStorage</c>）、<see cref="IMailCredentialSource"/>（<c>AddOAuth</c>）與它需要的機密儲存，以及日誌。
+    /// 資料庫必須在啟動主機之前移轉到最新版本：監督者在主機啟動時讀取帳號。
+    /// </remarks>
+    public static IServiceCollection AddMailSync(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddMailProtocols();
+        services.TryAddSingleton<IAccountSettingsStore>(provider => new AccountSettingsStore(
+            provider.GetRequiredService<IStorageWriter>(),
+            provider.GetRequiredService<IStorageReader>(),
+            provider.GetRequiredService<ILogger<AccountSettingsStore>>()));
+        services.TryAddSingleton<INetworkAvailability>(_ => new SystemNetworkAvailability());
+        services.TryAddSingleton<IImapSessionFactory>(provider => new ImapSessionFactory(provider.GetRequiredService<ImapConnector>()));
+        services.TryAddSingleton(provider => new MailSyncDependencies
+        {
+            Settings = provider.GetRequiredService<IAccountSettingsStore>(),
+            Credentials = provider.GetRequiredService<IMailCredentialSource>(),
+            Sessions = provider.GetRequiredService<IImapSessionFactory>(),
+            Writer = provider.GetRequiredService<IStorageWriter>(),
+            Reader = provider.GetRequiredService<IStorageReader>(),
+            Store = provider.GetRequiredService<MailStore>(),
+            Content = provider.GetRequiredService<ContentStore>(),
+            ContentSources = [.. provider.GetServices<IContentReferenceSource>()],
+            Time = provider.GetRequiredService<TimeProvider>(),
+            Loggers = provider.GetRequiredService<ILoggerFactory>(),
+            Network = provider.GetRequiredService<INetworkAvailability>(),
+        });
+        services.TryAddSingleton(provider =>
+        {
+            MailSyncDependencies dependencies = provider.GetRequiredService<MailSyncDependencies>();
+            return new MailSyncSupervisor(
+                dependencies.Reader,
+                (account, publish) => new AccountSyncActor(account, dependencies, publish),
+                dependencies.Network,
+                dependencies.Time,
+                provider.GetRequiredService<ILogger<MailSyncSupervisor>>());
+        });
+        services.TryAddSingleton<IMailSyncService>(provider => provider.GetRequiredService<MailSyncSupervisor>());
+        services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<MailSyncSupervisor>());
+        return services;
+    }
+}

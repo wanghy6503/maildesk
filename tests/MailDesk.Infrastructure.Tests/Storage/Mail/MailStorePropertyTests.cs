@@ -605,9 +605,16 @@ public sealed class MailStorePropertyTests
 
         private void Purge(MailFixture fixture, IWriteTransaction t)
         {
+            List<long> accounts = Rows<long>(t, "SELECT id FROM account");
+            if (accounts.Count == 0)
+            {
+                return;
+            }
+
+            long account = Pick(accounts);
             var age = TimeSpan.FromMinutes(_random.Next(0, 600));
-            ContentRelease result = fixture.Store.PurgeOrphans(t, age, _random.Next(1, 6));
-            _log.Add($"  purge orphans older than {age}: {result.MessageCount}, unreferenced {result.UnreferencedHashes.Count}");
+            ContentRelease result = fixture.Store.PurgeOrphans(t, new AccountId(account), fixture.Time.Now - age, _random.Next(1, 6));
+            _log.Add($"  purge orphans of account {account} older than {age}: {result.MessageCount}, unreferenced {result.UnreferencedHashes.Count}");
         }
 
         private void Evict(MailFixture fixture, IWriteTransaction t)

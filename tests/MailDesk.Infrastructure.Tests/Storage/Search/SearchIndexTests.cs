@@ -198,7 +198,7 @@ public sealed class SearchIndexTests
         Assert.Equal([kept.Id.Value, purged.Id.Value], fixture.Find("鳳梨酥"));
 
         fixture.Time.Advance(TimeSpan.FromHours(25));
-        ContentRelease release = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, TimeSpan.FromHours(24), limit: 10));
+        ContentRelease release = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, account, fixture.Time.Now - TimeSpan.FromHours(24), limit: 10));
 
         Assert.Equal(1, release.MessageCount);
         Assert.Equal([kept.Id.Value], fixture.Find("鳳梨酥"));

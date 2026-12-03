@@ -1,0 +1,47 @@
+using MailDesk.Core.Accounts;
+using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Storage.Content;
+using MailDesk.Infrastructure.Storage.Mail;
+using Microsoft.Extensions.Logging;
+
+namespace MailDesk.Infrastructure.Sync;
+
+/// <summary>同步執行者與監督者使用的元件。所有帳號的執行者共用同一組。</summary>
+public sealed record MailSyncDependencies
+{
+    /// <summary>帳號的連線設定。</summary>
+    public required IAccountSettingsStore Settings { get; init; }
+
+    /// <summary>連線前確認憑證可以取得（機密無法解密時直接需要重新授權）。</summary>
+    public required IMailCredentialSource Credentials { get; init; }
+
+    /// <summary>建立 IMAP 連線。</summary>
+    public required IImapSessionFactory Sessions { get; init; }
+
+    /// <summary>單一寫入者。</summary>
+    public required IStorageWriter Writer { get; init; }
+
+    /// <summary>唯讀連線。</summary>
+    public required IStorageReader Reader { get; init; }
+
+    /// <summary>郵件儲存（同時是寫入者的交易參與者）。</summary>
+    public required MailStore Store { get; init; }
+
+    /// <summary>內容檔案區：清除孤兒之後刪除不再被參照的檔案。</summary>
+    public required ContentStore Content { get; init; }
+
+    /// <summary>參照內容檔案的所有來源。</summary>
+    public required IReadOnlyList<IContentReferenceSource> ContentSources { get; init; }
+
+    /// <summary>所有計時的來源：退避、期限、排程與去抖動。</summary>
+    public required TimeProvider Time { get; init; }
+
+    /// <summary>日誌。</summary>
+    public required ILoggerFactory Loggers { get; init; }
+
+    /// <summary>作業系統回報的網路可用性。</summary>
+    public required INetworkAvailability Network { get; init; }
+
+    /// <summary>退避的亂數來源，傳回 0 以上、小於 1 的值；測試可以固定它。</summary>
+    public Func<double> Random { get; init; } = System.Random.Shared.NextDouble;
+}

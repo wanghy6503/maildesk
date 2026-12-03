@@ -801,7 +801,7 @@
    - access token 被拒：丟棄快取並立即刷新、重試一次；刷新成功但仍被拒時，依密碼被拒的規則重試；刷新失敗依 4.5 第 8 點。
    - 所以不會因為不斷重試而讓供應者鎖住帳號，也不會在一次失敗後就要使用者重新登入。
 5. 閒置超過 60 秒的連線，第一個命令以網路類錯誤失敗時，立即重新連線並重做一次，不計入失敗次數：NAT 與伺服器常會切斷閒置的連線。伺服器在 access token 到期時以 BYE 結束連線（Microsoft，4.16）也依這一點處理。
-6. **資料夾的退避**：資料夾的步驟以伺服器、協定或資料類錯誤失敗時，該資料夾在這一輪中略過，之後依 5 分鐘、30 分鐘、2 小時、之後每 6 小時再試；其他資料夾照常同步。使用者立即同步時重試所有資料夾。
+6. **資料夾的退避**：資料夾的步驟以伺服器、協定或資料類錯誤失敗時，該資料夾在這一輪中略過，之後依 5 分鐘、30 分鐘、2 小時、之後每 6 小時再試；其他資料夾照常同步。使用者立即同步時重試所有資料夾。例外：伺服器類中的暫時無法服務與連線數上限是整個帳號的狀況，即使發生在資料夾的步驟中，也依表格成為離線並退避重試。
 7. **日誌**只記錄時間、帳號的代碼、資料夾的識別碼、步驟、錯誤的類別與原因、伺服器的回應碼與耗時；不記錄位址、主旨、內文、權杖與密碼（ADR-0009 第 15 點）。協定紀錄預設關閉；由命令列診斷（4.17）開啟時，遮罩驗證的內容，每段連續的資料只記錄前 4 KB。
 
 ### 4.9 資料夾與角色
@@ -857,7 +857,7 @@
    - 建立新的檢查點：世代為伺服器的值，下一個 UID 與已同步的最小 UID 都是伺服器的 UIDNEXT（空的已同步範圍），MODSEQ 為伺服器回報的值（0 時沒有基準）。
    這個交易不受 4.13 第 2 點的時間目標限制：世代改變很少發生，單一交易讓「資料夾的副本都屬於檢查點的世代」（D14）在每次提交後都成立。之後的回補在新的 UID 下重新看到這些郵件時，以識別鍵找回同一封郵件，不重新下載已有的內容（M02 的同步部分）。
 3. **已同步範圍的變更**（範圍是 `[已同步的最小 UID, 下一個 UID − 1]`，空的時候略過）：
-   - **QRESYNC**（已啟用、有基準、伺服器的 MODSEQ 大於基準）：`UID FETCH <範圍> (<旗標摘要>) (CHANGEDSINCE <基準> VANISHED)`，取得變更的旗標與標籤，以及被刪除的 UID。連線上未經請求的 VANISHED 也依 UID 套用。
+   - **QRESYNC**（已啟用、有基準、伺服器的 MODSEQ 大於基準）：`UID FETCH <範圍> (<旗標摘要>) (CHANGEDSINCE <基準> VANISHED)`，取得變更的旗標與標籤，以及被刪除的 UID。連線上未經請求的 VANISHED 也依 UID 套用；未經請求的旗標變更在已同步範圍內、同一個世代時也更新副本的旗標。
    - **只有 CONDSTORE**（有基準、伺服器的 MODSEQ 大於基準）：同上但沒有 VANISHED；刪除由第 5 點的存在核對取得。
    - **兩者皆無，或沒有基準**：
      - 淺掃：距上次超過 2 分鐘時，抓取本機最新的 400 個副本（已同步範圍、目前世代中 UID 最大的 400 個）的旗標摘要，以 UID 集合抓取。郵件被封存或搬走後 UID 很稀疏，以數值範圍會只涵蓋少數郵件；Microsoft 365 沒有 CONDSTORE，走的正是這條路徑。
@@ -1020,11 +1020,11 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 | 4.4 TLS 與憑證放行 | Integration 的 `Protocols/TlsCertificateTests`（自簽憑證的 TLS 測試伺服器：IMAP 與 SMTP 的未放行、放行正確與錯誤的指紋、STARTTLS 不退回明文） |
 | 4.5 OAuth（M14 的邏輯部分） | Infrastructure 的 `OAuth/OAuthSignInTests`（以假的授權伺服器：完整流程、PKCE、state 不符、錯誤路徑、使用者拒絕、逾時、取消、異常連線、未授予範圍、位址不符）、`OAuth/OAuthTokenManagerTests`（刷新、輪替、取代失敗、單一刷新請求、錯誤分類、Microsoft 錯誤代碼）、`OAuth/OAuthClientRegistryTests`、`OAuth/OAuthProviderDescriptorTests`、`OAuth/OAuthSecretContainmentTests`（日誌、例外與結果不含授權碼、verifier、權杖、密鑰）、`Accounts/MailCredentialSourceTests` |
 | 4.6 帳號的新增、停用、移除（M19）、重新授權、機密的清理 | P04-10 |
-| 4.7、4.8 同步執行者、狀態與錯誤（M05、M14） | P04-01：Core 的 `Accounts/MailErrorTests`（原因與類別的對應、憑證不含機密）；P04-06、P04-10：故障注入代理（IDLE 中斷線、連線停滯、命令與 IDLE 並行、驗證失敗） |
-| 4.1 第 3 點 同步不改變伺服器 | P04-06：整個同步期間代理的逐字稿沒有寫入類命令 |
-| 4.9、4.10 資料夾、角色、Gmail | Infrastructure 的 `Protocols/FolderClassifierTests`（角色名稱表、Gmail 的資料夾與標籤分類）；Integration 的 `Protocols/ImapSessionDovecotTests`、`Protocols/ImapGmailReplayTests` |
-| 4.11、4.12 檢查點與規劃（M01、M02、M06）；D14、D15 | Core 的 `Sync/SyncPlannerPlanTests`、`Sync/FolderRoundApplyTests`、`Sync/SyncRoundScheduleTests`（每一點與特例的單元測試）、`Sync/SyncPlannerModelTests`（模型伺服器的隨機變異：40 個能力組合 × 12 個種子，新信、刪除、旗標、世代改變、稀疏的 UID、中途斷線與當機；每一步檢查不誤刪、D14、D15，停止變異後與伺服器一致）；P04-06：Dovecot 上的整合測試（其他用戶端的新信、旗標、刪除、搬移；隱藏 QRESYNC、CONDSTORE；重建信箱造成世代改變） |
-| 4.13 寫入、交易大小、孤兒的清除 | P04-06 |
+| 4.7、4.8 同步執行者、狀態與錯誤（M05、M14） | P04-01：Core 的 `Accounts/MailErrorTests`（原因與類別的對應、憑證不含機密）；Infrastructure 的 `Sync/SyncFailurePolicyTests`（每個錯誤原因的帳號狀態與重試）、`Sync/CredentialRetryPolicyTests`（驗證失敗的重試序列）、`Sync/SyncPolicyTests`（帳號與資料夾的退避）、`Sync/MailSyncSupervisorTests`（重新啟動的間隔、停止）、`Sync/AccountSyncActorStartupTests`（啟動時需要設定、需要重新授權）、`Sync/MailSyncCompositionTests`；Integration 的 `Sync/SyncActorConnectionTests`（M05：IDLE 期間立即同步與 IDLE 通知在命令連線上依序執行；沒有 IDLE 時輪詢；抓取途中斷線、命令連線停滯、IDLE 的 DONE 停滯、沒有網路、使用者重試、閒置超過 60 秒的連線立即重連；密碼被拒依 30 秒、120 秒重試後需要重新授權並在改正後恢復；結束時以 DONE 結束 IDLE 並登出）、`Sync/SyncActorDownloadTests`（下載連線的優先級、連線數上限時改用命令連線、閒置 5 分鐘關閉）、`Sync/SyncActorFolderFailureTests`（資料夾的退避、協定錯誤換連線重試一次）；P04-10：錯誤狀態由用例觸發與恢復 |
+| 4.1 第 3 點 同步不改變伺服器 | Integration 的 `Sync/` 每個測試都檢查所有連線的逐字稿：沒有寫入類命令、內容只用 `BODY.PEEK`、UID 範圍不使用 `*` |
+| 4.9、4.10 資料夾、角色、Gmail | Infrastructure 的 `Protocols/FolderClassifierTests`（角色名稱表、Gmail 的資料夾與標籤分類）、`Sync/LabelMappingTests`（標籤名稱到集合、不認得的標籤新增集合並排定列出資料夾）；Integration 的 `Protocols/ImapSessionDovecotTests`、`Protocols/ImapGmailReplayTests` |
+| 4.11、4.12 檢查點與規劃（M01、M02、M06）；D14、D15 | Core 的 `Sync/SyncPlannerPlanTests`、`Sync/FolderRoundApplyTests`、`Sync/SyncRoundScheduleTests`（每一點與特例的單元測試）、`Sync/SyncPlannerModelTests`（模型伺服器的隨機變異：40 個能力組合 × 12 個種子，新信、刪除、旗標、世代改變、稀疏的 UID、中途斷線與當機；每一步檢查不誤刪、D14、D15，停止變異後與伺服器一致）；Infrastructure 的 `Sync/SyncCheckpointStoreTests`；Integration 的 `Sync/SyncActorDovecotTests`（初次同步超過一段回補並以 `SyncVerifier` 比對；其他用戶端的新信、旗標、刪除、搬移；M06：隱藏 QRESYNC、再隱藏 CONDSTORE；M02：重建資料夾使世代改變，郵件識別碼與已下載的內容不變；中途停止後從檢查點繼續） |
+| 4.13 寫入、交易大小、孤兒的清除 | Infrastructure 的 `Sync/SyncPolicyTests`（交易大小）、`Storage/Mail/MailStoreTests`（依帳號與時間界線清除孤兒）、`Storage/Maintenance/StorageMaintenanceTests`（背景維護不清除孤兒）；Integration 的 `Sync/SyncActorFolderFailureTests`（資料夾持續失敗時被搬進它的郵件保留，恢復後識別碼不變，之後依帳號清除）、`Sync/SyncActorDovecotTests`（M08 的同步部分：中途停止後重新啟動，收件者歷史與不中斷的同步相同） |
 | 4.14 內文與附件（M17） | Infrastructure 的 `Mime/MimeSnapshotTests`（O07 的解碼部分：編碼標頭、RFC 2231 檔名、巢狀 multipart、錯誤的字元集宣告）、`Mime/IncomingMessageMapperTests`、`Mime/BodyTextDecoderTests`、`Mime/TransferDecodingTests`、`Mime/MessageSnippetTests`、`Storage/Mail/PartTransferEncodingTests`、`Storage/Mail/UnsubscribeHeaderTests`；Integration 的 `Mime/MimeDovecotTests`（真實 BODYSTRUCTURE 的部分編號與下載內容）、`Mime/LongHeaderStartupTests`；P04-09（50 MB 附件只下載內文） |
 | 4.15 收件者歷史；D16 | Infrastructure 的 `Storage/Recipients/RecipientHistoryTests`（計數、不計的郵件、重複計算、回補順序、D16）、`RecipientExclusionTests`、`RecipientRankingTests`、`RecipientHistoryCompositionTests` |
 | 4.16 伺服器特例 | Infrastructure 的 `Protocols/GmailLabelAndQuirkTests`（判定）；Integration 的 `Protocols/ImapQuirkReplayTests`（處理）。配接器只送唯讀命令：`Protocols/ImapReadOnlyTests` |

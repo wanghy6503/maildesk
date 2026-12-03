@@ -233,7 +233,7 @@ public sealed class MessageContentTests
         });
         fixture.Time.Advance(TimeSpan.FromDays(2));
 
-        ContentRelease release = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, TimeSpan.FromDays(1), 10));
+        ContentRelease release = await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, account, fixture.Time.Now - TimeSpan.FromDays(1), 10));
 
         Assert.Equal([TestMail.Hash(2)], release.UnreferencedHashes);
         Assert.Equal(0, fixture.Scalar<long>("SELECT count(*) FROM message_part WHERE message_id = @id", new { id = orphan.Id.Value }));
@@ -280,7 +280,7 @@ public sealed class MessageContentTests
             fixture.Store.UpsertPlacement(t, created.Id, inbox, 1, 1, PlacementFlagSet.None);
             fixture.Store.WritePartContent(t, created.Id, "1.1", TestMail.Hash(1), 10);
             fixture.Store.WritePartContent(t, created.Id, "3", TestMail.Hash(2), 10);
-            fixture.Store.PurgeOrphans(t, TimeSpan.FromDays(1), 10);
+            fixture.Store.PurgeOrphans(t, account, fixture.Time.Now - TimeSpan.FromDays(1), 10);
             return t.State<MailWriteLog>();
         });
 

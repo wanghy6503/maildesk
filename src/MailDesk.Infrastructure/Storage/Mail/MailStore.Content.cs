@@ -82,22 +82,25 @@ public sealed partial class MailStore
     }
 
     /// <summary>
-    /// 清除成為孤兒超過 <paramref name="minimumAge"/> 的郵件，最多 <paramref name="limit"/> 封；
+    /// 清除帳號中成為孤兒的時間早於 <paramref name="orphanedBefore"/> 的郵件，最多 <paramref name="limit"/> 封；
     /// 討論串的最後一封郵件被清除時一併刪除討論串（它的參照也串聯刪除）。
     /// </summary>
-    public ContentRelease PurgeOrphans(IWriteTransaction transaction, TimeSpan minimumAge, int limit)
+    /// <remarks>
+    /// 時間界線由同步決定：帳號的每個被同步的資料夾都成功處理過之後，界線才會晚於被其他用戶端搬走的郵件成為孤兒的時間，
+    /// 所以郵件在目的資料夾被看到之前不會被清除。其他帳號的孤兒不受影響。
+    /// </remarks>
+    public ContentRelease PurgeOrphans(IWriteTransaction transaction, AccountId account, DateTimeOffset orphanedBefore, int limit)
     {
         MailTransactionState state = Begin(transaction);
-        ArgumentOutOfRangeException.ThrowIfLessThan(minimumAge, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
 
         // 先讓這個交易中的變動反映到孤兒時間，再依它選取
         Recompute(transaction, state);
-        long cutoff = Now(state) - (long)minimumAge.TotalMilliseconds;
         List<MessageRow> purged = transaction.Query(
-            "SELECT id, account_id, thread_id FROM message WHERE orphaned_at < @cutoff ORDER BY orphaned_at, id LIMIT @limit",
+            "SELECT id, account_id, thread_id FROM message WHERE account_id = @account AND orphaned_at < @cutoff ORDER BY orphaned_at, id LIMIT @limit",
             r => new MessageRow(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2)),
-            ("@cutoff", cutoff),
+            ("@account", account.Value),
+            ("@cutoff", orphanedBefore.ToUnixTimeMilliseconds()),
             ("@limit", limit));
         if (purged.Count == 0)
         {
@@ -110,17 +113,17 @@ public sealed partial class MailStore
 
         // 孤兒不屬於任何集合，所以討論串的成員關係與彙總都不變；只有失去所有郵件的討論串要刪除
         HashSet<FolderId> none = [];
-        foreach ((long thread, long account) in transaction.Query(
+        foreach (long thread in transaction.Query(
             """
             DELETE FROM thread
             WHERE id IN (SELECT value FROM json_each(@threads)) AND NOT EXISTS (SELECT 1 FROM message WHERE message.thread_id = thread.id)
-            RETURNING id, account_id
+            RETURNING id
             """,
-            r => (r.GetInt64(0), r.GetInt64(1)),
+            r => r.GetInt64(0),
             ("@threads", MailSql.JsonArray(purged.Select(m => m.Thread).Distinct()))))
         {
             state.Threads.Remove(thread);
-            transaction.Changes.ThreadChanged(new ThreadId(thread), new AccountId(account), none, none);
+            transaction.Changes.ThreadChanged(new ThreadId(thread), account, none, none);
         }
 
         MailWriteLog log = transaction.State<MailWriteLog>();

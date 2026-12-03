@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**P04-06 執行中（2026-12-03 15:18 啟動）：** Wave 1 與 Wave 2 的 P04-07、08 都已整合（P04-02 `11e9fdd`、03 `a0205bd`、04 `6ce328f`、08 `bb7d869`、07 `dde0fbb`、05 見下一個 commit）。P04-06（同步執行者）在獨立的 worktree 執行，說明是 `common.md`、`w2-wave1-api.md` 加 `p04-06-sync-actor.md`。回報後整合（範圍、共用檔、`Build,Format`、相關單元與整合測試、Architecture），再撰寫 Wave 3（P04-09 內文與附件下載、P04-10 帳號用例與命令列診斷）的說明。
+**啟動 Wave 3（P04-09、P04-10 平行）：** Wave 1、Wave 2 全部整合（P04-02 `11e9fdd`、03 `a0205bd`、04 `6ce328f`、08 `bb7d869`、07 `dde0fbb`、05 `876232f`、06 見下一個 commit）。Wave 3 的說明是 `common.md`、`w2-wave1-api.md`、`w3-wave2-api.md` 加 `p04-09-content-download.md`、`p04-10-account-use-cases.md`，提交後以兩個獨立的 worktree 同時啟動（皆 `high`）。兩者回報後各自整合（範圍、共用檔、`Build,Format`、相關單元與整合測試、Architecture），之後由 Main 接上桌面程式（`DpapiSecretStore`、`AddOAuth`、`AddMailProtocols`、`AddMailSync`、下載服務、移轉後啟動監督者、機密清理、從睡眠恢復時 `SystemResumed`），再進行 P04-11 實帳驗證。
 
 ## Current Phase
 
-Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 05、07、08 已整合；P04-06 於 15:18 啟動）
+Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:40 整合；Wave 3 待啟動）
 
 ## 計畫讀法
 
@@ -295,9 +295,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：規格 4.11、4.12 的純邏輯（Core）：依檢查點、伺服器狀態、能力與本機事實產生一個資料夾一輪的步驟（世代、變更、新郵件、存在核對、推進 MODSEQ、回補、核對掃描、不完整回應）、一輪的資料夾順序、孤兒清除的時間界線（4.13 第 4 點）。
   - AC：單元測試涵蓋 M01、M02、M06 的邏輯；以模型伺服器做隨機變異測試（新信、刪除、旗標、世代改變、中途斷線），不漏信、不誤刪。
   - 結果（約 14:45 回報；淺掃的修改約 15:08 回報；15:15 整合）：`Core/Sync`（`SyncPlanner.StartRound`、`FolderRound.Opened`／`Apply`、步驟型別一對一對應配接器的操作、`SyncRoundSchedule`、`OrphanSweep`）。Core 測試增為 369 個：單元 76 個、40 個能力組合 × 12 個種子的模型隨機測試（約 24 萬個步驟，含稀疏的 UID、中途斷線與當機），注入的 15 種錯誤都被抓到。它提出的 12 點規格漏洞中 11 點接受並寫進規格；第 7 點（淺掃以數值範圍取最大的 400 個 UID）在 UID 稀疏時只涵蓋少數郵件，而 Microsoft 365 沒有 CONDSTORE 正走這條路徑，請它改為本機最新的 400／100 個副本（`FolderRoundInput.NewestLocalUids`、`FetchFlagsStep.Uids`）。4.21 填入測試類別。稀疏資料夾的回補較慢，留給 P04-11 量測（`findings.md`）。
-- [ ] **P04-06 同步執行者**（Sub·W2｜`xhigh`｜依賴：P04-04、P04-05、P03-03）
+- [x] **P04-06 同步執行者**（Sub·W2｜`xhigh`｜依賴：P04-04、P04-05、P03-03）
   - 內容：規格 4.7、4.8、4.13：每帳號的序列化執行迴圈、三條連線、依計畫執行並與檢查點同交易寫入、交易大小以時間調整、IDLE 與輪詢、喚醒與睡眠與網路變化、退避與驗證失敗的重試、資料夾的退避、狀態與進度的發布、孤兒清除、帳號監督者。
   - AC：整合測試：初次同步、其他用戶端造成的新信／旗標變更／刪除／搬移都正確反映；IDLE 期間可插入命令（M05）；停用 capability 後的退回路徑正確（M06）；重建信箱造成世代改變（M02）；整個同步期間逐字稿沒有寫入類命令。
+  - 結果（約 16:28 回報、16:40 整合）：Core 的 `AccountSyncStatus`（8 個狀態、進度、錯誤、正在退避的資料夾）與 `IMailSyncService`（訂閱、啟動與停止帳號、立即同步、重試、設定改變、從睡眠恢復）；`Infrastructure/Sync`（`AccountSyncActor`、`MailSyncSupervisor`（含給 P04-09 的 `RunDownloadAsync`）、`SyncCheckpointStore`、`FolderSyncWriter`、`LabelDirectory`、`SyncVerifier`（唯讀比對伺服器與資料庫，給 P04-10 的 `verify`）、交易大小、退避、驗證失敗的重試與狀態轉換的純規則、`AddMailSync()`）。`MailStore.PurgeOrphans` 改為依帳號與時間界線，`StorageMaintenance` 不再清除孤兒。Dovecot 整合測試 22 個（初次同步 1,648 封與比對、其他用戶端的變化、M05、M06、M02、斷線與停滯、密碼被拒的重試序列、資料夾持續失敗時孤兒保留、中途停止後收件者歷史不重複）都檢查逐字稿只有讀取命令；單元測試涵蓋交易大小、退避、重試序列、每個錯誤原因的狀態轉換、標籤對應、監督者的重新啟動間隔。整合時完整的單元測試範圍（Architecture 35、Core 369、DesignSystem 1,067、Infrastructure 1,366 加 5 個略過、Presentation 586）與同步的整合測試都通過。規格 4.8 第 6 點補上帳號層級的伺服器狀況、4.12 補上未經請求的旗標變更、4.21 填入測試類別；架構文件更新孤兒清除的位置。限制（BYE 只在閒置連線上立即重連、連線數上限只認得 `[LIMIT]`、Gmail 沒有執行者層級的端到端測試）記在 `findings.md`，留給 P04-11。
 - [x] **P04-07 MIME 解析與郵件建模**（Sub·W2｜`xhigh`｜依賴：P03-04）
   - 內容：規格 4.14 第 1、6 點與 4.13 第 6、7 點：部分的角色判定（內文版本選擇、內嵌、附件）、字元集處理（含 Big5、GB18030、錯誤宣告；啟動時登錄字碼頁並放寬標頭長度上限）、摘要、附件中繼資料、退訂標頭的保存（`IncomingMessage` 與寫入加上兩個欄位）、單一郵件的資料問題不影響其他郵件。重要度標頭沒有讀取的用途，不處理。
   - AC：樣本集的快照測試（編碼標頭、巢狀 multipart、錯誤字元集），對應 O07 的解碼部分。

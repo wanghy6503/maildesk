@@ -96,7 +96,7 @@ public sealed class MessageIdTests
         (AccountId account, _) = await SetupAsync(fixture);
         StoredMessage purged = await fixture.WriteAsync(t => fixture.Store.WriteMessage(t, account, TestMail.Message("<a@x>")));
         fixture.Time.Advance(TimeSpan.FromDays(2));
-        await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, TimeSpan.FromDays(1), 10));
+        await fixture.WriteAsync(t => fixture.Store.PurgeOrphans(t, account, fixture.Time.Now - TimeSpan.FromDays(1), 10));
 
         StoredMessage later = await fixture.WriteAsync(t => fixture.Store.WriteMessage(t, account, TestMail.Message("<b@x>")));
 

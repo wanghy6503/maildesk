@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace MailDesk.Infrastructure.Tests.Storage.Maintenance;
 
 /// <summary>
-/// 背景維護：啟動後的內容清理、孤兒清除與快取回收（含刪除不再被參照的內容檔案與批次上限），
+/// 背景維護：啟動後的內容清理與快取回收（含刪除不再被參照的內容檔案與批次上限）、不再清除孤兒，
 /// 以及每小時的排程、停止與失敗後繼續。
 /// </summary>
 public sealed class StorageMaintenanceTests : IDisposable
@@ -67,7 +67,7 @@ public sealed class StorageMaintenanceTests : IDisposable
     }
 
     [Fact]
-    public async Task Collection_purges_messages_orphaned_for_more_than_a_day_and_deletes_their_content_files()
+    public async Task Collection_no_longer_purges_orphans_because_the_sync_actor_purges_them_per_account()
     {
         await SetUpAsync();
         StoredMessage message = await DeliverAsync("orphan", MailFixture.Start);
@@ -75,14 +75,12 @@ public sealed class StorageMaintenanceTests : IDisposable
         await _mail.WriteAsync(t => Store.RemovePlacement(t, _inbox, 1, _uid));
         StorageMaintenance maintenance = Maintenance();
 
-        _mail.Time.Advance(TimeSpan.FromHours(23));
-        Assert.Equal(new CollectionResult(0, 0, 0), await maintenance.CollectAsync(Token));
-        Assert.True(File.Exists(PathOf(body.Hash)));
+        // 搬移到一個一直同步失敗的資料夾的郵件也是這樣的孤兒：背景維護不能在它被看到之前清除它
+        _mail.Time.Advance(TimeSpan.FromDays(30));
+        Assert.Equal(new CollectionResult(EvictedMessages: 0, DeletedFiles: 0), await maintenance.CollectAsync(Token));
 
-        _mail.Time.Advance(TimeSpan.FromHours(2));
-        Assert.Equal(new CollectionResult(PurgedMessages: 1, EvictedMessages: 0, DeletedFiles: 1), await maintenance.CollectAsync(Token));
-        Assert.False(File.Exists(PathOf(body.Hash)));
-        Assert.Equal(0, _mail.Scalar<long>("SELECT count(*) FROM message"));
+        Assert.True(File.Exists(PathOf(body.Hash)));
+        Assert.Equal(message.Id.Value, _mail.Scalar<long>("SELECT id FROM message WHERE orphaned_at IS NOT NULL"));
     }
 
     [Fact]
@@ -96,10 +94,10 @@ public sealed class StorageMaintenanceTests : IDisposable
         StorageMaintenance maintenance = Maintenance();
 
         // 內容是剛抓取的：抓取未滿 14 天不回收
-        Assert.Equal(new CollectionResult(0, 0, 0), await maintenance.CollectAsync(Token));
+        Assert.Equal(new CollectionResult(0, 0), await maintenance.CollectAsync(Token));
 
         _mail.Time.Advance(TimeSpan.FromDays(15));
-        Assert.Equal(new CollectionResult(PurgedMessages: 0, EvictedMessages: 1, DeletedFiles: 1), await maintenance.CollectAsync(Token));
+        Assert.Equal(new CollectionResult(EvictedMessages: 1, DeletedFiles: 1), await maintenance.CollectAsync(Token));
 
         Assert.False(File.Exists(PathOf(oldBody.Hash)));
         Assert.True(File.Exists(PathOf(recentBody.Hash)));
@@ -111,22 +109,26 @@ public sealed class StorageMaintenanceTests : IDisposable
     public async Task Collection_handles_at_most_fifty_messages_per_transaction_at_background_priority()
     {
         await SetUpAsync();
+        DateTimeOffset received = MailFixture.Start.AddDays(-100);
         await _mail.WriteAsync(t =>
         {
             for (int index = 0; index < 120; index++)
             {
-                StoredMessage stored = Store.WriteMessage(t, _account, TestMail.Message($"<bulk{index}@test>", subject: $"bulk {index}"));
+                StoredMessage stored = Store.WriteMessage(
+                    t,
+                    _account,
+                    TestMail.Message($"<bulk{index}@test>", subject: $"bulk {index}", date: received, received: received, parts: [new MessagePart("1", "text/plain", PartRole.Body)]));
                 Store.UpsertPlacement(t, stored.Id, _inbox, 1, ++_uid, PlacementFlagSet.Seen);
+                Store.WritePartContent(t, stored.Id, "1", TestMail.Hash(index), 10);
             }
         });
-        await _mail.WriteAsync(t => Store.RemovePlacementsOutsideEpoch(t, _inbox, uidValidity: 2));
-        _mail.Time.Advance(TimeSpan.FromDays(2));
+        _mail.Time.Advance(TimeSpan.FromDays(15));
         var writes = new RecordingWriter(_mail.Storage);
         int published = _mail.Storage.Published.Count;
 
         CollectionResult result = await Maintenance(writes).CollectAsync(Token);
 
-        Assert.Equal(120, result.PurgedMessages);
+        Assert.Equal(120, result.EvictedMessages);
         Assert.Equal([50, 50, 20], _mail.Storage.Published.Skip(published).Select(set => set.Messages.Count));
         Assert.All(writes.Requests, request => Assert.Equal((WritePriority.Background, ChangeOrigin.Maintenance), request));
     }

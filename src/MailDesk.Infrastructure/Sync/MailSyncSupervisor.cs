@@ -1,0 +1,348 @@
+using Dapper;
+using MailDesk.Core.Mailbox;
+using MailDesk.Core.Sync;
+using MailDesk.Infrastructure.Protocols.Imap;
+using MailDesk.Infrastructure.Storage;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace MailDesk.Infrastructure.Sync;
+
+/// <summary>
+/// 監督者：應用程式啟動（資料庫移轉之後）時為每個啟用的帳號啟動同步執行者，停用、移除帳號或結束應用程式時停止它。
+/// 執行者擲出未預期的例外時記錄後以 1 分鐘、5 分鐘、30 分鐘、之後每 30 分鐘的間隔重新啟動它（完成一次完整的一輪後重新計算）；程序不結束。
+/// 網路恢復與系統從睡眠恢復時通知所有執行者重設退避並捨棄可能已失效的連線。帳號的狀態只在記憶體中。
+/// </summary>
+public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedService, IAsyncDisposable
+{
+    private readonly IStorageReader _reader;
+    private readonly AccountSyncActorFactory _createActor;
+    private readonly INetworkAvailability _network;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+    private readonly Lock _gate = new();
+    private readonly Dictionary<AccountId, Runner> _runners = [];
+    private readonly Dictionary<AccountId, AccountSyncStatus> _statuses = [];
+    private readonly List<Action<AccountSyncStatus>> _handlers = [];
+    private IDisposable? _networkSubscription;
+    private bool _stopping;
+
+    /// <param name="reader">讀取帳號與是否啟用。</param>
+    /// <param name="createActor">建立一個帳號的同步執行者；每次（重新）啟動都建立新的實例。</param>
+    /// <param name="network">網路可用性的變化。</param>
+    /// <param name="time">重新啟動的等待。</param>
+    /// <param name="logger">日誌。</param>
+    public MailSyncSupervisor(IStorageReader reader, AccountSyncActorFactory createActor, INetworkAvailability network, TimeProvider time, ILogger<MailSyncSupervisor> logger)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(createActor);
+        ArgumentNullException.ThrowIfNull(network);
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(logger);
+        _reader = reader;
+        _createActor = createActor;
+        _network = network;
+        _time = time;
+        _logger = logger;
+    }
+
+    public IReadOnlyList<AccountSyncStatus> Statuses
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _statuses.Values.OrderBy(status => status.Account.Value)];
+            }
+        }
+    }
+
+    public AccountSyncStatus? StatusOf(AccountId account)
+    {
+        lock (_gate)
+        {
+            return _statuses.GetValueOrDefault(account);
+        }
+    }
+
+    public IDisposable Subscribe(Action<AccountSyncStatus> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        lock (_gate)
+        {
+            _handlers.Add(handler);
+        }
+
+        return new Subscription(() =>
+        {
+            lock (_gate)
+            {
+                _handlers.Remove(handler);
+            }
+        });
+    }
+
+    /// <summary>
+    /// 應用程式啟動：為每個啟用的帳號啟動同步執行者，停用的帳號發布已停用。必須在資料庫移轉之後呼叫。
+    /// </summary>
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        List<(long Id, long Enabled)> accounts = await _reader.ReadAsync(
+            (connection, transaction) => connection.Query<(long, long)>("SELECT id, enabled FROM account ORDER BY id", transaction: transaction).AsList(),
+            cancellationToken);
+        lock (_gate)
+        {
+            _networkSubscription ??= _network.Subscribe(NetworkChanged);
+        }
+
+        foreach ((long id, long enabled) in accounts)
+        {
+            if (enabled != 0)
+            {
+                await StartAccountAsync(new AccountId(id), cancellationToken);
+            }
+            else
+            {
+                Publish(new AccountSyncStatus { Account = new AccountId(id), State = AccountSyncState.Disabled });
+            }
+        }
+    }
+
+    /// <summary>結束應用程式：停止所有同步執行者並等待它們結束。</summary>
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        List<Runner> runners;
+        lock (_gate)
+        {
+            _stopping = true;
+            _networkSubscription?.Dispose();
+            _networkSubscription = null;
+            runners = [.. _runners.Values];
+            _runners.Clear();
+        }
+
+        foreach (Runner runner in runners)
+        {
+            await runner.Stop.CancelAsync();
+        }
+
+        await Task.WhenAll(runners.Select(runner => runner.Loop));
+        foreach (Runner runner in runners)
+        {
+            runner.Stop.Dispose();
+        }
+    }
+
+    public async ValueTask DisposeAsync() => await StopAsync(CancellationToken.None);
+
+    public Task StartAccountAsync(AccountId account, CancellationToken cancellationToken = default)
+    {
+        lock (_gate)
+        {
+            if (_stopping || _runners.ContainsKey(account))
+            {
+                return Task.CompletedTask;
+            }
+
+            var runner = new Runner();
+            _runners[account] = runner;
+            runner.Loop = Task.Run(() => RunAsync(account, runner), CancellationToken.None);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public async Task StopAccountAsync(AccountId account, AccountStopReason reason, CancellationToken cancellationToken = default)
+    {
+        Runner? runner;
+        lock (_gate)
+        {
+            _runners.Remove(account, out runner);
+        }
+
+        if (runner is not null)
+        {
+            await runner.Stop.CancelAsync();
+            await runner.Loop;
+            runner.Stop.Dispose();
+        }
+
+        if (reason == AccountStopReason.Disabled)
+        {
+            Publish(new AccountSyncStatus { Account = account, State = AccountSyncState.Disabled });
+        }
+        else
+        {
+            lock (_gate)
+            {
+                _statuses.Remove(account);
+            }
+        }
+    }
+
+    public void SyncNow(AccountId account) => ActorOf(account)?.SyncNow();
+
+    public void Retry(AccountId account) => ActorOf(account)?.Retry();
+
+    public void SettingsChanged(AccountId account) => ActorOf(account)?.SettingsChanged();
+
+    public void SystemResumed()
+    {
+        foreach (IAccountSyncActor actor in Actors())
+        {
+            actor.ConnectionsMayBeStale();
+        }
+    }
+
+    /// <summary>
+    /// 在帳號的下載連線上執行一個下載工作（內文與附件的下載政策使用的入口）；詳見 <see cref="IAccountSyncActor.RunDownloadAsync"/>。
+    /// </summary>
+    /// <exception cref="InvalidOperationException">帳號的同步執行者沒有在執行（停用、移除或尚未啟動）。</exception>
+    public Task<T> RunDownloadAsync<T>(AccountId account, DownloadPriority priority, Func<ImapSession, CancellationToken, Task<T>> work, CancellationToken cancellationToken = default) =>
+        (ActorOf(account) ?? throw new InvalidOperationException("The account has no running sync actor."))
+            .RunDownloadAsync(priority, work, cancellationToken);
+
+    /// <summary>執行一個帳號的同步執行者；它擲出未預期的例外時記錄、等待後以新的實例重新啟動。</summary>
+    private async Task RunAsync(AccountId account, Runner runner)
+    {
+        CancellationToken stop = runner.Stop.Token;
+        while (!stop.IsCancellationRequested)
+        {
+            await using IAccountSyncActor actor = _createActor(account, status => OnStatus(runner, status));
+            runner.Actor = actor;
+            try
+            {
+                await actor.RunAsync(stop);
+                return;
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                return;
+            }
+#pragma warning disable CA1031 // 執行者的任何未預期例外都不能結束程序；記錄後重新啟動
+            catch (Exception exception)
+#pragma warning restore CA1031
+            {
+                runner.Crashes++;
+                TimeSpan delay = SyncBackoff.Restart(runner.Crashes);
+                ActorCrashed(_logger, exception, account.Value, runner.Crashes, delay);
+
+                // 先開始計時再發布：看到狀態的人推進時間時，計時一定已經存在
+                Task restart = Task.Delay(delay, _time, stop);
+                Publish(new AccountSyncStatus
+                {
+                    Account = account,
+                    State = AccountSyncState.Offline,
+                    NextAttemptAt = _time.GetUtcNow() + delay,
+                    LastFullRoundCompletedAt = StatusOf(account)?.LastFullRoundCompletedAt,
+                });
+                try
+                {
+                    await restart;
+                }
+                catch (OperationCanceledException) when (stop.IsCancellationRequested)
+                {
+                    return;
+                }
+            }
+        }
+    }
+
+    /// <summary>執行者發布的狀態：完成完整的一輪之後，重新啟動的間隔重新計算。</summary>
+    private void OnStatus(Runner runner, AccountSyncStatus status)
+    {
+        if (status.LastFullRoundCompletedAt is not null)
+        {
+            runner.Crashes = 0;
+        }
+
+        Publish(status);
+    }
+
+    private void Publish(AccountSyncStatus status)
+    {
+        Action<AccountSyncStatus>[] handlers;
+        lock (_gate)
+        {
+            _statuses[status.Account] = status;
+            handlers = [.. _handlers];
+        }
+
+        foreach (Action<AccountSyncStatus> handler in handlers)
+        {
+            try
+            {
+                handler(status);
+            }
+#pragma warning disable CA1031 // 訂閱者的例外記錄後忽略，不影響同步與其他訂閱者
+            catch (Exception exception)
+#pragma warning restore CA1031
+            {
+                HandlerFailed(_logger, exception);
+            }
+        }
+    }
+
+    private void NetworkChanged(bool available)
+    {
+        if (!available)
+        {
+            return;
+        }
+
+        // 網路恢復：重設退避並捨棄可能已失效的連線
+        foreach (IAccountSyncActor actor in Actors())
+        {
+            actor.ConnectionsMayBeStale();
+        }
+    }
+
+    private IAccountSyncActor? ActorOf(AccountId account)
+    {
+        lock (_gate)
+        {
+            return _runners.GetValueOrDefault(account)?.Actor;
+        }
+    }
+
+    private List<IAccountSyncActor> Actors()
+    {
+        lock (_gate)
+        {
+            return [.. _runners.Values.Select(runner => runner.Actor).OfType<IAccountSyncActor>()];
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The sync actor of account {AccountId} failed unexpectedly ({Crashes} time(s) in a row); it restarts in {Delay}")]
+    private static partial void ActorCrashed(ILogger logger, Exception exception, long accountId, int crashes, TimeSpan delay);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "An account status handler threw; the status was still delivered to the other handlers")]
+    private static partial void HandlerFailed(ILogger logger, Exception exception);
+
+    /// <summary>一個帳號的執行者與它的重新啟動狀態。</summary>
+    private sealed class Runner
+    {
+        private IAccountSyncActor? _actor;
+
+        public CancellationTokenSource Stop { get; } = new();
+
+        public Task Loop { get; set; } = Task.CompletedTask;
+
+        /// <summary>目前的執行者；控制要求從其他執行緒讀取。</summary>
+        public IAccountSyncActor? Actor
+        {
+            get => Volatile.Read(ref _actor);
+            set => Volatile.Write(ref _actor, value);
+        }
+
+        /// <summary>連續擲出未預期例外的次數；只在執行者沒有執行時遞增。</summary>
+        public int Crashes { get; set; }
+    }
+
+    private sealed class Subscription(Action dispose) : IDisposable
+    {
+        private Action? _dispose = dispose;
+
+        public void Dispose() => Interlocked.Exchange(ref _dispose, null)?.Invoke();
+    }
+}
