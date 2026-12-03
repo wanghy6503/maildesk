@@ -1,0 +1,225 @@
+using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
+using System.Windows;
+using System.Windows.Threading;
+using MailDesk.DesignSystem.Web;
+using MailDesk.Presentation.Reading.Links;
+using Microsoft.Extensions.Logging;
+using Microsoft.Web.WebView2.Core;
+
+namespace MailDesk.Desktop.Reading;
+
+/// <summary>一則通過外框驗證的頁面訊息。</summary>
+public sealed class ReaderMessageEventArgs(ReaderMessage message) : EventArgs
+{
+    public ReaderMessage Message { get; } = message;
+}
+
+/// <summary>一則被拒絕的頁面訊息。</summary>
+public sealed class ReaderMessageRejectedEventArgs(ReaderMessageRejection rejection) : EventArgs
+{
+    public ReaderMessageRejection Rejection { get; } = rejection;
+}
+
+/// <summary>
+/// 一個網頁區上的受信任閱讀頁：已套用閱讀區瀏覽器政策、已載入閱讀頁，並提供一條驗證過的訊息通道。
+/// 由 <see cref="ReaderHost.Attach"/> 建立。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 網頁區每次建立瀏覽器（第一次載入，或卸載後重新載入）時，套用政策並以新的工作階段載入閱讀頁；
+/// 頁面回報就緒（工作階段相符的 <c>ready</c>）時 <see cref="IsReady"/> 變為 <see langword="true"/> 並引發 <see cref="Ready"/>。
+/// 每次 <see cref="Ready"/> 都代表一份全新的頁面：呼叫端要送出完整的狀態（介面字串、目前的討論串），先前送出的內容都已不在。
+/// 網頁區卸載時 <see cref="IsReady"/> 變回 <see langword="false"/>。
+/// </para>
+/// <para>
+/// 頁面的訊息只接受來自受信任頁面來源、外框正確、型別與欄位已登記、修訂沒有過期的（見 <see cref="ReaderBridge"/>）；
+/// 欄位的值由呼叫端驗證。郵件框架不能執行指令碼，也沒有橋接。
+/// </para>
+/// <para>
+/// 連結（使用者在郵件中按下連結、右鍵選單的「開啟連結」）經過連結確認；右鍵選單以原生選單呈現，複製的動作寫入剪貼簿。
+/// 只能在介面執行緒上使用。
+/// </para>
+/// </remarks>
+public sealed class ReaderPage
+{
+    private readonly WebRegion _region;
+    private readonly ReaderBridgeSchema _schema;
+    private readonly ReaderAssets _assets;
+    private readonly LinkConfirmation _links;
+    private readonly IReaderContextMenu _contextMenu;
+    private readonly ITextClipboard _clipboard;
+    private readonly ILogger _logger;
+    private CoreWebView2? _core;
+    private ReaderBridge? _bridge;
+
+    internal ReaderPage(
+        WebRegion region,
+        WebRegionEnvironmentOptions environment,
+        ReaderBridgeSchema schema,
+        ReaderAssets assets,
+        LinkConfirmation links,
+        IReaderContextMenu contextMenu,
+        ITextClipboard clipboard,
+        ILogger logger)
+    {
+        _region = region;
+        _schema = schema;
+        _assets = assets;
+        _links = links;
+        _contextMenu = contextMenu;
+        _clipboard = clipboard;
+        _logger = logger;
+        region.EnvironmentOptions = environment;
+        region.CoreWebView2Initialized += OnBrowserCreated;
+        region.Unloaded += OnRegionUnloaded;
+    }
+
+    /// <summary>
+    /// 頁面回報就緒，工作階段相符。之後的每一次都是重新載入的全新頁面。
+    /// 這個事件與 <see cref="MessageReceived"/> 都在瀏覽器的事件處理常式中依收到的順序引發：處理常式中可以呼叫 <see cref="Post"/>，
+    /// 但不要同步等待瀏覽器或開啟對話框，需要時排到處理常式結束之後。
+    /// </summary>
+    public event EventHandler? Ready;
+
+    /// <summary>頁面送來一則通過外框驗證的訊息（<c>ready</c> 以外）。欄位的值由處理常式驗證。</summary>
+    public event EventHandler<ReaderMessageEventArgs>? MessageReceived;
+
+    /// <summary>頁面送來的一則訊息被拒絕（已記錄在日誌）。</summary>
+    public event EventHandler<ReaderMessageRejectedEventArgs>? MessageRejected;
+
+    /// <summary>承載閱讀頁的網頁區。</summary>
+    public WebRegion Region => _region;
+
+    /// <summary>頁面已就緒，<see cref="Post"/> 會送出。</summary>
+    public bool IsReady { get; private set; }
+
+    /// <summary>目前這一次載入的工作階段識別碼；還沒載入或已卸載時為 <see langword="null"/>。</summary>
+    public string? Session => _bridge?.Session;
+
+    /// <summary>
+    /// 目前顯示的內容有郵件在垃圾郵件中。成立時連結確認不提供「這個網域不再詢問」，已設為不再詢問的網域也照樣確認。
+    /// 瀏覽器不回報連結在哪一封郵件的框架中，所以以整個顯示的內容判斷。
+    /// </summary>
+    public bool ShowsJunkMail { get; set; }
+
+    /// <summary>
+    /// 送出一則訊息給頁面：加上外框（型別、工作階段、遞增的修訂）後送出。
+    /// 頁面還沒就緒（或已卸載）時不送出並傳回 <see langword="false"/>；之後的 <see cref="Ready"/> 時再送完整的狀態。
+    /// </summary>
+    /// <param name="type">型別。</param>
+    /// <param name="fields">外框以外的欄位；不得含 <c>type</c>、<c>session</c>、<c>revision</c>。</param>
+    public bool Post(string type, JsonObject? fields = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        if (!IsReady || _core is not { } core || _bridge is not { } bridge || !IsTrustedDocument(core))
+        {
+            return false;
+        }
+
+        string json = bridge.CreateEnvelope(type, fields);
+        try
+        {
+            core.PostWebMessageAsJson(json);
+            return true;
+        }
+        catch (Exception exception) when (exception is COMException or InvalidOperationException)
+        {
+            // 瀏覽器正在關閉
+            return false;
+        }
+    }
+
+    private static bool IsTrustedDocument(CoreWebView2 core) =>
+        Uri.TryCreate(core.Source, UriKind.Absolute, out Uri? source)
+        && string.Equals(source.GetLeftPart(UriPartial.Authority), ReaderBrowser.Origin, StringComparison.OrdinalIgnoreCase);
+
+    private void OnBrowserCreated(object? sender, EventArgs e)
+    {
+        if (_region.CoreWebView2 is not { } core)
+        {
+            return;
+        }
+
+        var policy = new ReaderBrowserPolicy(core, _assets, _logger);
+        policy.LinkActivated += (_, link) => Later(() => _ = HandleLinkAsync(link.Address, link.IsUserInitiated, link.LinkText));
+        policy.ContextMenuRequested += (_, request) => Later(() => _ = ShowContextMenuAsync(request));
+        core.WebMessageReceived += OnWebMessageReceived;
+
+        _core = core;
+        _bridge = new ReaderBridge(_schema, ReaderBridge.NewSession());
+        IsReady = false;
+        policy.Navigate($"{ReaderBrowser.Origin}{ReaderBrowser.PagePath}?session={_bridge.Session}");
+    }
+
+    private void OnRegionUnloaded(object sender, RoutedEventArgs e)
+    {
+        IsReady = false;
+        _core = null;
+        _bridge = null;
+    }
+
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        if (!ReferenceEquals(sender, _core) || _bridge is not { } bridge)
+        {
+            return;
+        }
+
+        if (!bridge.TryReceive(args.Source, args.WebMessageAsJson, out ReaderMessage? message, out ReaderMessageRejection rejection))
+        {
+            ReaderLog.MessageRejected(_logger, rejection);
+            MessageRejected?.Invoke(this, new ReaderMessageRejectedEventArgs(rejection));
+            return;
+        }
+
+        if (message.Type == ReaderBridge.ReadyType)
+        {
+            IsReady = true;
+            Ready?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        MessageReceived?.Invoke(this, new ReaderMessageEventArgs(message));
+    }
+
+    /// <summary>瀏覽器的事件處理常式執行期間瀏覽器被阻塞；開對話框、選單與呼叫瀏覽器都排到處理常式結束之後。</summary>
+    private void Later(Action action) => _region.Dispatcher.BeginInvoke(DispatcherPriority.Normal, action);
+
+    private async Task HandleLinkAsync(string address, bool isUserInitiated, string? linkText)
+    {
+        LinkOutcome outcome = await _links.HandleAsync(new LinkRequest(address, isUserInitiated, linkText, ShowsJunkMail));
+        if (outcome == LinkOutcome.Ignored)
+        {
+            ReaderLog.LinkIgnored(_logger);
+        }
+        else if (outcome is LinkOutcome.OpenFailed or LinkOutcome.CopyFailed)
+        {
+            ReaderLog.LinkNotHandedOver(_logger, outcome);
+        }
+    }
+
+    private async Task ShowContextMenuAsync(ReaderContextMenuRequest request)
+    {
+        if (request.Items.Count == 0)
+        {
+            return;
+        }
+
+        // 實測瀏覽器回報的位置已經是裝置無關單位（與頁面的 CSS 像素相同；閱讀區不縮放），不必再依顯示器的像素密度換算
+        var position = new Point(request.Location.X, request.Location.Y);
+        if (await _contextMenu.ShowAsync(_region, position, request.Items) is not { } chosen)
+        {
+            return;
+        }
+
+        if (chosen.Command == ReaderMenuCommand.OpenLink)
+        {
+            await HandleLinkAsync(chosen.Value, isUserInitiated: true, chosen.LinkText);
+        }
+        else if (!_clipboard.TrySetText(chosen.Value))
+        {
+            ReaderLog.LinkNotHandedOver(_logger, LinkOutcome.CopyFailed);
+        }
+    }
+}

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WebTitle" xml:space="preserve">
+    <value>開啟 {0} 的連結？</value>
+    <comment>{0}：連結的網域（國際化網域為 Unicode 形式）</comment>
+  </data>
+  <data name="WebAddress" xml:space="preserve">
+    <value>網址：{0}</value>
+    <comment>{0}：實際的完整網址</comment>
+  </data>
+  <data name="WebPunycode" xml:space="preserve">
+    <value>這是國際化網域，實際的網域名稱是 {0}。</value>
+    <comment>{0}：網域的 punycode 形式</comment>
+  </data>
+  <data name="WebMismatch" xml:space="preserve">
+    <value>注意：連結的文字顯示的是 {0}，實際前往的卻是 {1}。</value>
+    <comment>{0}：連結文字中的網域；{1}：實際前往的網域</comment>
+  </data>
+  <data name="WebOpen" xml:space="preserve">
+    <value>開啟</value>
+  </data>
+  <data name="WebCopy" xml:space="preserve">
+    <value>複製連結</value>
+  </data>
+  <data name="WebRemember" xml:space="preserve">
+    <value>這個網域不再詢問</value>
+  </data>
+  <data name="MailTitle" xml:space="preserve">
+    <value>複製電子郵件位址？</value>
+  </data>
+  <data name="MailAddress" xml:space="preserve">
+    <value>位址：{0}</value>
+    <comment>{0}：mailto 連結中的位址</comment>
+  </data>
+  <data name="MailCopy" xml:space="preserve">
+    <value>複製位址</value>
+  </data>
+</root>

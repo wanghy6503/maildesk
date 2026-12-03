@@ -1,13 +1,16 @@
+using System.IO;
 using System.Windows.Threading;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
+using MailDesk.Desktop.Reading;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
+using MailDesk.Infrastructure.Reading;
 using MailDesk.Infrastructure.SampleData;
 using MailDesk.Infrastructure.Secrets;
 using MailDesk.Infrastructure.Storage;
@@ -56,7 +59,8 @@ internal static class ShellServiceCollectionExtensions
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容
         services.AddSingleton<SynchronizationContext>(_ => new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-        services.AddSingleton(provider => new WebRegionEnvironmentOptions(provider.GetRequiredService<ProfileLayout>().WebViewDirectory));
+        // 外殼自己的網頁區與閱讀區、撰寫區各用一個使用者資料夾，三者都在 webview 之下而彼此不重疊
+        services.AddSingleton(provider => new WebRegionEnvironmentOptions(Path.Combine(provider.GetRequiredService<ProfileLayout>().WebViewDirectory, "shell")));
 
         // 命令系統
         services.AddSingleton(_ => new CommandRegistry(WorkspaceCommands.Create()));
@@ -96,6 +100,10 @@ internal static class ShellServiceCollectionExtensions
         services.AddSingleton<CommandPaletteViewModel>();
         services.AddSingleton<ShortcutHelpViewModel>();
         services.AddAccountWizard();
+
+        // 閱讀區：瀏覽器政策、閱讀頁的訊息通道、連結確認與遠端圖片的代取
+        services.AddRemoteImages();
+        services.AddReaderHost();
         services.AddSingleton<ShellContext>();
         return services;
     }

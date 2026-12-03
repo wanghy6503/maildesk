@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MailDesk.DesignSystem\MailDesk.DesignSystem.csproj" />
+    <!-- 閱讀主機（請求、導覽與訊息的政策）在桌面程式中，以真實的瀏覽器驗證 -->
+    <ProjectReference Include="..\..\src\MailDesk.Desktop\MailDesk.Desktop.csproj" />
   </ItemGroup>
 
   <ItemGroup>

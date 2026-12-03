@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WebTitle" xml:space="preserve">
+    <value>Open the link to {0}?</value>
+  </data>
+  <data name="WebAddress" xml:space="preserve">
+    <value>Address: {0}</value>
+  </data>
+  <data name="WebPunycode" xml:space="preserve">
+    <value>This is an internationalized domain. Its actual name is {0}.</value>
+  </data>
+  <data name="WebMismatch" xml:space="preserve">
+    <value>Caution: the link text shows {0}, but the link goes to {1}.</value>
+  </data>
+  <data name="WebOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="WebCopy" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="WebRemember" xml:space="preserve">
+    <value>Don't ask again for this domain</value>
+  </data>
+  <data name="MailTitle" xml:space="preserve">
+    <value>Copy the email address?</value>
+  </data>
+  <data name="MailAddress" xml:space="preserve">
+    <value>Address: {0}</value>
+  </data>
+  <data name="MailCopy" xml:space="preserve">
+    <value>Copy address</value>
+  </data>
+</root>
