@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**P04-12 Phase 驗收與交接（Main）：** P04-01 ～ 11 全部完成（P04-11 的修正見下一個 commit）。執行 `check.ps1 -Check Build,Format,Test,Integration`；對照下方的 Phase 驗收條件；撰寫 `handoffs/phase-04-accounts-sync.md`、更新 `CHANGELOG.md` 與 Planning Files；提交後暫停，等使用者授權 Phase 5。可以清理已整合的 worktree（`.claude/worktrees/`）。
+**Phase 4 已完成（2026-12-03 18:44），暫停等待使用者授權 Phase 5。** 請使用者閱讀 `handoffs/phase-04-accounts-sync.md` 與 `docs/PROVIDER_MATRIX.md`。Phase 5 開始前先執行 `check.ps1 -Check E2E`（桌面程式接上同步服務後還沒有以端對端測試啟動，需要使用者同意使用桌面）；已整合的 Subagent worktree（`.claude/worktrees/`）可在使用者同意後移除。
 
 ## Current Phase
 
-Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:36 整合；Wave 3 於 16:37 啟動；P04-10 於 17:21、P04-09 於 17:31 整合；桌面程式於 17:36 接上；P04-11 於 17:40 開始、18:40 完成；接著 P04-12 驗收）
+Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始，18:44 完成；等待使用者授權 Phase 5）
 
 ## 計畫讀法
 
@@ -270,8 +270,8 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 
 - **里程碑：** M1　**前置：** Phase 3
 - **目標：** 實作 ADR-0006 的讀取路徑：帳號設定與驗證、OAuth、IMAP 同步（初次與增量）、內文按需下載、討論串與聯絡人擷取，並以真實帳號驗證。
-- **時間：** 開始 2026-12-03 12:15｜完成 —｜耗時 —
-- **Handoff：** `handoffs/phase-04-accounts-sync.md`（尚未建立）
+- **時間：** 開始 2026-12-03 12:15｜完成 2026-12-03 18:44｜耗時 6 小時 29 分鐘
+- **Handoff：** `handoffs/phase-04-accounts-sync.md`
 - **需要使用者協助：** P04-11 需要在瀏覽器完成一次 Google 登入；若要驗證 Microsoft 帳號，需提供應用程式識別碼。
 
 - [x] **P04-01 同步設計定稿**（Main｜`max`｜依賴：—）
@@ -319,16 +319,17 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：以使用者的 Google OAuth 用戶端完成登入、權杖刷新、初次與增量同步、標籤對應；條件允許時驗證 Microsoft 帳號；建立 `docs/PROVIDER_MATRIX.md`。
   - AC：驗證結果與證據記錄在案；無法驗證的項目標為待環境驗證並說明原因。
   - 結果（17:40 開始、18:40 完成）：使用者決定現在進行 Google、略過 Microsoft、驗證後保留暫存區的設定檔目錄。以 `tools/MailDesk.SyncCli` 完成 OAuth 登入（使用者在瀏覽器授權）、登入檢查（IMAP 與 SMTP 465 的 XOAUTH2，沒有寄信）、權杖刷新、初次同步（約 7 分半；所有郵件約 1,800 封、垃圾桶約 8,200 封、垃圾郵件 24 封）、增量同步（約 15 秒）、IDLE（新信與旗標變更幾秒內觸發快速同步）、強制結束後從檢查點繼續、其他用戶端的新信、已讀、星號、封存、重要標記；協定紀錄只有讀取命令。找到並修正四個問題：`SyncCli accounts` 在沒有檢查點時失敗（`087f5ac`）；Gmail 的 LIST-STATUS 多算郵件數使每一輪都做存在核對（`FolderRound.Opened` 依開啟時的郵件數重新規劃）；在 IMAP 中隱藏的標籤反覆建立與刪除使指派遺失（`FolderListingWriter` 保留仍有指派的標籤）；`SyncVerifier` 略過本機沒有集合的標籤（改為回報差異）。以核對掃描補回指派後，改良的比對工具確認與伺服器完全一致。Gmail 的 LIST 不回報 `Important`（留給 Phase 5）。結果記在新的 `docs/PROVIDER_MATRIX.md`；規格 4.9、4.10、4.12、4.16、4.21 更新；ADR-0014 改為已採納；`TESTING.md` 的 M14 改為 Gmail 已驗證。
-- [ ] **P04-12 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
+- [x] **P04-12 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
   - 內容：執行檢查、撰寫 Handoff、更新 CHANGELOG 與 Planning Files、提交 commit。
   - AC：見下方 Phase 驗收。
+  - 結果（18:39 ～ 18:44）：`check.ps1 -Check Build,Format,Test,Integration` 通過（Architecture 35、Core 404、DesignSystem 1,067、Infrastructure 1,442 加 5 個略過、Presentation 586、Integration 343）；`docs/TESTING.md` 的情境對照（17:38）；Handoff、CHANGELOG（同步、帳號、內文下載、收件者歷史、命令列診斷、決策；修正孤兒清除的描述）。端對端測試沒有執行（使用者正在使用這台電腦），列為 Phase 5 開始前的工作。
 
 **Phase 驗收**
 
-- [ ] `check.ps1 -Check Build,Format,Test,Integration` 通過。
-- [ ] M01、M02、M05、M06、M14、M17、M19 已驗證並在驗證文件對應到測試。
-- [ ] 以命令列診斷入口對測試伺服器與真實 Gmail 帳號完成同步，資料庫內容與伺服器一致。
-- **Status:** in_progress
+- [x] `check.ps1 -Check Build,Format,Test,Integration` 通過。
+- [x] M01、M02、M05、M06、M14、M17、M19 已驗證並在驗證文件對應到測試（M01、M02、M19 的 Phase 4 部分；M14 的 Microsoft 待環境驗證）。
+- [x] 以命令列診斷入口對測試伺服器與真實 Gmail 帳號完成同步，資料庫內容與伺服器一致。
+- **Status:** complete
 
 ### Phase 5: 郵件工作區：瀏覽與閱讀
 

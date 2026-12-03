@@ -441,6 +441,10 @@
 - 18:28–18:30 以改良的比對工具驗證真實帳號：1,740 個差異，其中 1,732 個 `LabelsDiffer` 正好是帶有隱藏標籤的郵件，其餘是上次同步後才到的新信，證實比對的缺口已補上。
 - 18:30 以探測程式把驗證用資料庫三個資料夾的核對時間往前調兩天（只動暫存區的資料），開始同步，讓核對掃描重新取得所有旗標與標籤；Infrastructure 單元測試 1,442 個通過（5 個略過）。
 - 18:31–18:33 撰寫 `docs/PROVIDER_MATRIX.md`（Google 的連線、能力、同步、觀察到的行為、修正的問題與尚未驗證的項目；其他供應者待環境驗證）；規格 4.9 第 5 點、4.10 第 3、6 點與 4.16 的特例表（標籤推進 MODSEQ、STATUS 多算、隱藏標籤、不回報 `Important`；Microsoft 的 BYE 改為待環境驗證）、4.21 的真實供應者；ADR-0014 改為已採納；`TESTING.md` 的 M14 改為 Gmail 已驗證。
+- 18:30:33–18:37:16 核對掃描的同步（約 6 分 45 秒，三個資料夾全部的旗標與標籤）只列出資料夾 1 次；18:37–18:40 改良的比對工具確認完全一致，本機的標籤集合由 8 個增為 11 個（3 個隱藏標籤都已建立並對應）。
+- 18:39–18:43 `check.ps1 -Check Build,Format,Test,Integration` 通過：Architecture 35、Core 404、DesignSystem 1,067、Infrastructure 1,442（5 個量測略過）、Presentation 586、Integration 343。`docs/PROVIDER_MATRIX.md` 補上核對掃描的時間與修正後的比對結果。
+- 18:40–18:44 P04-11 標為完成；撰寫 `handoffs/phase-04-accounts-sync.md`；CHANGELOG 補上帳號、同步、內文下載、收件者歷史、命令列診斷、同步的測試、供應者相容性與決策，並修正「每小時清除孤兒」的描述。提交 P04-11 的修正與文件（`dde7f71`，提交前掃描變更確認沒有位址、用戶端識別碼與 IP）。
+- 18:44 Phase 4 完成（12:15 開始，耗時 6 小時 29 分鐘）：P04-12 與 Phase 驗收標為完成，提交交接；依規則暫停，等待使用者授權 Phase 5。端對端測試沒有執行（使用者正在使用這台電腦），列為 Phase 5 開始前的工作。
 
 ### Files Created/Modified
 - `docs/SPEC.md`（第 4 章、章節狀態、3 章開頭與 3.16）、`docs/adr/0014-oauth-implementation.md`（新）、`docs/adr/0006-mail-protocols-and-sync-engine.md`、`docs/adr/README.md`、`docs/GLOSSARY.md`、`docs/FEATURE_MATRIX.md`、`docs/ARCHITECTURE.md`
@@ -471,8 +475,8 @@
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 4 進行中（2026-12-03 12:15 開始）；P04-01 同步設計定稿於 12:50 完成，依使用者指示暫停、尚未提交；細節見 `task_plan.md` 的 Next Step |
-| Where am I going? | 使用者指示後提交 P04-01，撰寫 Wave 1 的任務說明並啟動 P04-02 ～ 05；之後是 Wave 2、3、實帳驗證與驗收 |
+| Where am I? | Phase 4 已完成（2026-12-03 12:15 ～ 18:44），暫停等待使用者授權 Phase 5；細節見 `task_plan.md` 的 Next Step 與 `handoffs/phase-04-accounts-sync.md` |
+| Where am I going? | 使用者授權後進入 Phase 5（郵件工作區：瀏覽與閱讀），開始前先執行端對端測試 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
 | What have I done? | 見上方 Actions Taken |
