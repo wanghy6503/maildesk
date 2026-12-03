@@ -1023,7 +1023,7 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 | 4.7、4.8 同步執行者、狀態與錯誤（M05、M14） | P04-01：Core 的 `Accounts/MailErrorTests`（原因與類別的對應、憑證不含機密）；P04-06、P04-10：故障注入代理（IDLE 中斷線、連線停滯、命令與 IDLE 並行、驗證失敗） |
 | 4.1 第 3 點 同步不改變伺服器 | P04-06：整個同步期間代理的逐字稿沒有寫入類命令 |
 | 4.9、4.10 資料夾、角色、Gmail | Infrastructure 的 `Protocols/FolderClassifierTests`（角色名稱表、Gmail 的資料夾與標籤分類）；Integration 的 `Protocols/ImapSessionDovecotTests`、`Protocols/ImapGmailReplayTests` |
-| 4.11、4.12 檢查點與規劃（M01、M02、M06）；D14、D15 | P04-05：純邏輯與模型伺服器的隨機變異（不漏信、不誤刪）；P04-06：Dovecot 上的整合測試（其他用戶端的新信、旗標、刪除、搬移；隱藏 QRESYNC、CONDSTORE；重建信箱造成世代改變） |
+| 4.11、4.12 檢查點與規劃（M01、M02、M06）；D14、D15 | Core 的 `Sync/SyncPlannerPlanTests`、`Sync/FolderRoundApplyTests`、`Sync/SyncRoundScheduleTests`（每一點與特例的單元測試）、`Sync/SyncPlannerModelTests`（模型伺服器的隨機變異：40 個能力組合 × 12 個種子，新信、刪除、旗標、世代改變、稀疏的 UID、中途斷線與當機；每一步檢查不誤刪、D14、D15，停止變異後與伺服器一致）；P04-06：Dovecot 上的整合測試（其他用戶端的新信、旗標、刪除、搬移；隱藏 QRESYNC、CONDSTORE；重建信箱造成世代改變） |
 | 4.13 寫入、交易大小、孤兒的清除 | P04-06 |
 | 4.14 內文與附件（M17） | Infrastructure 的 `Mime/MimeSnapshotTests`（O07 的解碼部分：編碼標頭、RFC 2231 檔名、巢狀 multipart、錯誤的字元集宣告）、`Mime/IncomingMessageMapperTests`、`Mime/BodyTextDecoderTests`、`Mime/TransferDecodingTests`、`Mime/MessageSnippetTests`、`Storage/Mail/PartTransferEncodingTests`、`Storage/Mail/UnsubscribeHeaderTests`；Integration 的 `Mime/MimeDovecotTests`（真實 BODYSTRUCTURE 的部分編號與下載內容）、`Mime/LongHeaderStartupTests`；P04-09（50 MB 附件只下載內文） |
 | 4.15 收件者歷史；D16 | Infrastructure 的 `Storage/Recipients/RecipientHistoryTests`（計數、不計的郵件、重複計算、回補順序、D16）、`RecipientExclusionTests`、`RecipientRankingTests`、`RecipientHistoryCompositionTests` |

@@ -368,6 +368,16 @@
 - **MailKit 的限制，Wave 2 要容忍**：Gmail 模式下不解析 ENVELOPE 的群組，群組名稱成為一個沒有 `@` 的位址；重複列出的路徑只合併 SPECIAL-USE 屬性（`\NoSelect` 等以最後一筆為準）；LIST-STATUS 沒有回報的資料夾，狀態可能是同一條連線上較早的值；IDLE 中的 EXPUNGE 通常不帶 UID（IDLE 連線不知道序號與 UID 的對應），所以 IDLE 的通知只當成「該資料夾有變化」；伺服器需要 ID 卻沒有宣告 ID 能力時 MailKit 無法送出。
 - **單一部分郵件的本文部分編號是 `1`**：MailKit 給空字串，直接拿去下載會下載整封郵件。UID 4294967295 被拒絕，因為 MailKit 會把這個上界寫成 `*`。
 - **架構的在地化測試會擋住產品程式碼中的中日韓字串**：協定資料（資料夾名稱表）放在只含那張表的檔案 `FolderClassifier.CommonNames.cs`，由測試的例外清單單獨略過；OAuth 的轉址頁面文字放資源檔。之後的協定資料（例如 MIME 的字元集別名）照同樣的方式處理。
+- **Phase 3 的背景維護與 4.13 第 4 點衝突**：`StorageMaintenance` 每小時無條件清除成為孤兒超過 24 小時的郵件（全部帳號）。某個資料夾持續失敗時，被其他用戶端搬進那個資料夾的郵件會在被看到之前被清除，之後重新下載、郵件識別碼改變。P04-06 改為依帳號、由同步引擎在每個資料夾都處理過之後清除（`PurgeOrphans` 加帳號與時間界線），並從背景維護移除孤兒清除（快取回收保留）。
+- **淺掃以數值範圍會漏掉稀疏的 UID**：Microsoft 365 與 Outlook.com 的 IMAP 沒有 CONDSTORE；收件匣的郵件大多被封存後，`[最大 UID − 399, 最大 UID]` 只涵蓋少數郵件，其他郵件的旗標變更要等 24 小時的核對。淺掃與快速同步改為本機最新的 N 個副本（UID 集合），與 Legacy 相同。
+- **MIME 建模的限制（P04-07 回報）**：
+  - In-Reply-To 只取到第一個值（MailKit 的 ENVELOPE 只給第一個），規格 3.6 用最後一個；多數郵件只有一個值，需要時由配接器在完整摘要中加抓 In-Reply-To 標頭。
+  - 沒有以編碼字編碼、直接放 Big5 位元組的舊式標頭經 MailKit 後是 Latin-1 亂碼，ENVELOPE 已失去原始位元組；要修需由配接器另外抓原始的 Subject 標頭。
+  - mixed 中帶 inline 的圖片依規格是內嵌，所以這種郵件「有附件」為否；Phase 5 要把沒有被 HTML 參照的內嵌部分也顯示出來。
+  - `Storage/Search/SearchDocument.cs` 與 `Storage/Reading/StorageThreadReader.cs` 各有一份字元集解碼（沒有別名表，`x-gbk` 會被當成 UTF-8），前者另有 HTML 轉文字；P04-09 改用 `Mime/BodyTextDecoder` 與 `HtmlText`，並註冊 `BodyTextDecoder`。
+  - 宣告 ISO-8859-1 而實際是 Big5 無法可靠分辨，照宣告解碼；手動選擇編碼列為 Phase 5 或 13 的候選。
+- **MIME 部分原本沒有記錄傳輸編碼**：配接器的分段下載取得的是未解碼的位元組，P04-09 下載後無從解碼。整合 P04-07 時加入 `0003_part_encoding.sql`（`message_part.transfer_encoding`）與 `MessagePart.TransferEncoding`，對應時填入小寫的值。`0002` 已提交，版本只記在 `user_version`，所以不改 `0002` 而新增移轉。
+- **UID 稀疏的資料夾回補很慢**（P04-05 回報）：回補每段是固定的 UID 數（1,024，或 `MESSAGELIMIT`），不論範圍內有幾封；UID 跨度 10 萬、`MESSAGELIMIT=300` 的資料夾要約 340 輪。回補未完成時下一輪立即開始，所以只是多花時間、不影響正確性。Legacy 在少於 5,000 封時一次抓完。P04-11 以真實帳號量測回補時間後再決定是否改為「先 `UID SEARCH` 找出存在的 UID、再以集合分批回補」。
 - **只供測試的連線導向**（`MailConnectionOptions.RedirectConnection`）：把連線導向本機伺服器，而特例判定與 TLS 的主機名稱仍用設定中的主機；P04-06 的整合測試與命令列診斷可以沿用。
 
 ## Technical Decisions
