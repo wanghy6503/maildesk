@@ -390,6 +390,9 @@
 - 13:10–13:12 `dotnet restore`（9 個套件鎖定檔更新）；`check.ps1 -Check Build,Format` 通過（0 Warning）；`SyncContractsTests` 23 個通過；Architecture 35 個通過（Core 仍只參考基礎類別庫）。
 - 13:12–13:17 撰寫 Wave 1 的任務說明 `briefs/phase-04/`：`common.md`（共同規則與 Wave 1 分工表）、`p04-02-providers.md`、`p04-03-oauth.md`、`p04-04-imap-adapter.md`、`p04-05-sync-planner.md`。範圍：P04-02 `Core/Accounts/Providers/`；P04-03 `Infrastructure/OAuth/` 與 `Core/Accounts`、`Infrastructure/Accounts` 的新檔案；P04-04 `Infrastructure/Protocols/`、整合測試的 `Protocols/`、`ProtocolTesting` 的新檔案；P04-05 `Core/Sync/` 的新檔案。P04-04 的同步命令與 P04-05 的步驟種類在兩份說明中列成同一組操作，讓 P04-06 可以一對一對應。
 - 13:17 等待使用者同意提交 P04-01 與 Wave 1 的準備（使用者在 13:02 指示先不要提交；Wave 1 的 worktree 以 HEAD 為基準）。
+- 13:18 使用者選擇「提交後啟動」。提交 P04-01（`2d3f3c4`）與 Wave 1 的準備（`25976e9`，含規劃檔；計畫重新 attest、ledger tick 32）。
+- 13:20 啟動 Wave 1 的四個 Subagent，各自在獨立的 git worktree（基準 `25976e9`）：P04-02 供應者描述（`medium`）、P04-03 OAuth（`xhigh`）、P04-04 IMAP 配接器（`xhigh`）、P04-05 同步規劃器（`max`）。說明為 `common.md` 加各自的檔案；啟動訊息只補上唯讀目錄、機密檔不得讀取、Docker 與不搶前景等事項。
+- 13:28 P04-02 回報完成（約 8 分鐘，分支 `worktree-agent-a1908f1c30d3c26a9`、`327ff4a`）：7 個檔案都在範圍內，沒有修改共用檔。審閱描述表與自動帶入的程式後 `git merge --squash`；`check.ps1 -Check Build,Format` 通過，Core 248 個、Architecture 35 個測試通過。提交整合。
 
 ### Files Created/Modified
 - `docs/SPEC.md`（第 4 章、章節狀態、3 章開頭與 3.16）、`docs/adr/0014-oauth-implementation.md`（新）、`docs/adr/0006-mail-protocols-and-sync-engine.md`、`docs/adr/README.md`、`docs/GLOSSARY.md`、`docs/FEATURE_MATRIX.md`、`docs/ARCHITECTURE.md`
