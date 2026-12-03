@@ -1,0 +1,231 @@
+using System.Text;
+using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Storage.Content;
+using MailDesk.Infrastructure.Storage.Mail;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging;
+using ThreadMessage = MailDesk.Core.Mailbox.ThreadMessage;
+
+namespace MailDesk.Infrastructure.Storage.Reading;
+
+/// <summary>
+/// 以郵件資料庫與內容檔案區實作的討論串內容：只列出存在的郵件（至少有一份副本），依收信時間由舊到新；
+/// 內文取自內文角色的 MIME 部分，以部分的字元集解碼。不隨變更更新，呼叫端要新的內容時重新讀取。
+/// </summary>
+/// <remarks>
+/// 資料庫參照的內容檔案不存在時（例如被外部刪除）視為尚未下載：回傳 <see langword="null"/>，
+/// 並以維護請求移除該參照、重新計算下載完整性，例外不交給介面。
+/// </remarks>
+public sealed partial class StorageThreadReader : IThreadReader
+{
+    private const string ThreadSql = "SELECT account_id, subject FROM thread WHERE id = @thread";
+
+    // 孤兒（沒有副本的郵件）不出現在討論串內容中
+    private const string MessagesSql =
+        "SELECT m.id, m.addresses, m.received_at, m.is_unread, m.is_draft, m.download_state FROM message m"
+        + " WHERE m.thread_id = @thread AND EXISTS (SELECT 1 FROM placement p WHERE p.message_id = m.id)"
+        + " ORDER BY m.received_at, m.id";
+
+    private const string AttachmentsSql =
+        "SELECT p.message_id, p.file_name, p.size, p.content_type FROM message_part p JOIN message m ON m.id = p.message_id"
+        + " WHERE m.thread_id = @thread AND p.role = 'attachment' ORDER BY p.message_id, p.section";
+
+    private const string BodyPartsSql =
+        "SELECT p.content_type, p.charset, p.content_hash FROM message_part p"
+        + " WHERE p.message_id = @message AND p.role = 'body'"
+        + " AND EXISTS (SELECT 1 FROM placement x WHERE x.message_id = p.message_id)"
+        + " ORDER BY p.section";
+
+    private const string HtmlType = "text/html";
+    private const string PlainType = "text/plain";
+
+    private readonly IStorageReader _reader;
+    private readonly IStorageWriter _writer;
+    private readonly MailStore _store;
+    private readonly ContentStore _content;
+    private readonly ILogger<StorageThreadReader> _logger;
+
+    /// <param name="reader">唯讀的資料庫讀取。</param>
+    /// <param name="writer">修正遺失內容檔案的參照時使用。</param>
+    /// <param name="store">郵件儲存；修正參照的寫入方法。</param>
+    /// <param name="content">內容檔案區。</param>
+    /// <param name="logger">日誌；只記錄失敗，不記錄郵件內容或雜湊。</param>
+    public StorageThreadReader(IStorageReader reader, IStorageWriter writer, MailStore store, ContentStore content, ILogger<StorageThreadReader> logger)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(logger);
+        _reader = reader;
+        _writer = writer;
+        _store = store;
+        _content = content;
+        _logger = logger;
+    }
+
+    /// <summary>
+    /// 取得討論串的郵件清單。討論串不存在，或已經沒有任何存在的郵件（全部成為孤兒，不屬於任何清單）時為 <see langword="null"/>。
+    /// </summary>
+    public async ValueTask<ThreadContent?> GetThreadAsync(ThreadId thread, CancellationToken cancellationToken) =>
+        await _reader.ReadAsync((connection, transaction) => ReadThread(connection, transaction, thread), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
+    /// 取得一封郵件可顯示的內文：有已下載的 HTML 內文部分時用它，否則用已下載的純文字內文部分。
+    /// 郵件不存在（含孤兒）、內文尚未下載，或內容檔案不存在時為 <see langword="null"/>。
+    /// </summary>
+    public async ValueTask<MessageBody?> GetBodyAsync(MessageId message, CancellationToken cancellationToken)
+    {
+        List<BodyPart> parts = await _reader.ReadAsync((connection, transaction) => ReadBodyParts(connection, transaction, message), cancellationToken).ConfigureAwait(false);
+        BodyPart? chosen = parts.FirstOrDefault(part => part.Hash is not null && IsType(part, HtmlType))
+            ?? parts.FirstOrDefault(part => part.Hash is not null && IsType(part, PlainType));
+        if (chosen is null || !ContentHash.TryParse(chosen.Hash, out ContentHash hash))
+        {
+            return null;
+        }
+
+        if (!_content.TryOpenRead(hash, out Stream? stream))
+        {
+            _ = RemoveMissingReferenceAsync(hash.Value);
+            return null;
+        }
+
+        string text;
+        await using (stream.ConfigureAwait(false))
+        {
+            // 內容檔案保存解除傳輸編碼後的原始位元組；有位元組順序標記時以標記為準
+            using var reader = new StreamReader(stream, Decoding(chosen.Charset), detectEncodingFromByteOrderMarks: true);
+            text = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return new MessageBody(message, text, IsType(chosen, HtmlType) ? MessageBodyFormat.Html : MessageBodyFormat.PlainText);
+    }
+
+    /// <summary>
+    /// 部分的字元集對應的編碼；沒有、無法辨識時以 UTF-8 解碼。Big5、GB18030 等舊式編碼直接向字碼頁提供者取得，
+    /// 不依賴整個程序是否登錄過它。
+    /// </summary>
+    private static Encoding Decoding(string? charset)
+    {
+        if (string.IsNullOrWhiteSpace(charset))
+        {
+            return Encoding.UTF8;
+        }
+
+        string name = charset.Trim().Trim('"');
+        try
+        {
+            return CodePagesEncodingProvider.Instance.GetEncoding(name) ?? Encoding.GetEncoding(name);
+        }
+        catch (ArgumentException)
+        {
+            return Encoding.UTF8;
+        }
+    }
+
+    private static bool IsType(BodyPart part, string type) => string.Equals(part.ContentType.Trim(), type, StringComparison.OrdinalIgnoreCase);
+
+    private static ThreadContent? ReadThread(SqliteConnection connection, SqliteTransaction transaction, ThreadId thread)
+    {
+        long account;
+        string subject;
+        using (SqliteCommand command = Command(connection, transaction, ThreadSql, "@thread", thread.Value))
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            account = reader.GetInt64(0);
+            subject = reader.GetString(1);
+        }
+
+        var attachments = new Dictionary<long, List<AttachmentInfo>>();
+        using (SqliteCommand command = Command(connection, transaction, AttachmentsSql, "@thread", thread.Value))
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                long message = reader.GetInt64(0);
+                if (!attachments.TryGetValue(message, out List<AttachmentInfo>? list))
+                {
+                    list = [];
+                    attachments[message] = list;
+                }
+
+                list.Add(new AttachmentInfo(reader.StringOrNull(1) ?? string.Empty, reader.Int64OrNull(2) ?? 0, reader.GetString(3)));
+            }
+        }
+
+        var messages = new List<ThreadMessage>();
+        using (SqliteCommand command = Command(connection, transaction, MessagesSql, "@thread", thread.Value))
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                long id = reader.GetInt64(0);
+                (List<EmailAddress> from, List<EmailAddress> to, List<EmailAddress> cc) = MailJson.Participants(reader.GetString(1));
+                messages.Add(new ThreadMessage(
+                    new MessageId(id),
+                    from.Count > 0 ? from[0] : new EmailAddress(null, string.Empty),
+                    to,
+                    cc,
+                    DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(2)),
+                    IsUnread: reader.Boolean(3),
+                    IsDraft: reader.Boolean(4),
+                    attachments.TryGetValue(id, out List<AttachmentInfo>? list) ? list : [],
+                    reader.GetInt64(5) > 0 ? BodyAvailability.Available : BodyAvailability.HeadersOnly));
+            }
+        }
+
+        return messages.Count == 0 ? null : new ThreadContent(thread, new AccountId(account), subject, messages);
+    }
+
+    private static List<BodyPart> ReadBodyParts(SqliteConnection connection, SqliteTransaction transaction, MessageId message)
+    {
+        var parts = new List<BodyPart>();
+        using SqliteCommand command = Command(connection, transaction, BodyPartsSql, "@message", message.Value);
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            parts.Add(new BodyPart(reader.GetString(0), reader.StringOrNull(1), reader.StringOrNull(2)));
+        }
+
+        return parts;
+    }
+
+    private static SqliteCommand Command(SqliteConnection connection, SqliteTransaction transaction, string sql, string name, long value)
+    {
+        SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+#pragma warning disable CA2100 // 只有這個類別中的常數 SQL，值一律以參數傳遞
+        command.CommandText = sql;
+#pragma warning restore CA2100
+        command.Parameters.AddWithValue(name, value);
+        return command;
+    }
+
+#pragma warning disable CA1031 // 沒有人等待這個修正；任何失敗都只記錄，下次讀到同一個參照時會再試
+    private async Task RemoveMissingReferenceAsync(string hash)
+    {
+        try
+        {
+            await _writer.ExecuteAsync(WritePriority.Background, ChangeOrigin.Maintenance, transaction => _store.RemoveContentReferences(transaction, hash)).ConfigureAwait(false);
+            MissingContentReferenceRemoved(_logger);
+        }
+        catch (Exception exception)
+        {
+            RemovingMissingReferenceFailed(_logger, exception);
+        }
+    }
+#pragma warning restore CA1031
+
+    private sealed record BodyPart(string ContentType, string? Charset, string? Hash);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A content file referenced by the mail database was missing; the reference was removed and the content counts as not downloaded")]
+    private static partial void MissingContentReferenceRemoved(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Removing the reference to a missing content file failed; it is retried the next time the content is read")]
+    private static partial void RemovingMissingReferenceFailed(ILogger logger, Exception exception);
+}

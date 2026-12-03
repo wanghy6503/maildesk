@@ -27,6 +27,24 @@
   <data name="NavAllMail" xml:space="preserve">
     <value>All Mail</value>
   </data>
+  <data name="FolderInbox" xml:space="preserve">
+    <value>Inbox</value>
+  </data>
+  <data name="FolderDrafts" xml:space="preserve">
+    <value>Drafts</value>
+  </data>
+  <data name="FolderSent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="FolderArchive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="FolderJunk" xml:space="preserve">
+    <value>Junk</value>
+  </data>
+  <data name="FolderTrash" xml:space="preserve">
+    <value>Trash</value>
+  </data>
   <data name="NoSubject" xml:space="preserve">
     <value>(No subject)</value>
   </data>

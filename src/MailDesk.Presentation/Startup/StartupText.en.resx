@@ -45,4 +45,20 @@
 
 Start MailDesk again to continue. If this keeps happening, share the log from this folder to help find the cause.</value>
   </data>
+  <data name="MailDatabaseNewerMessage" xml:space="preserve">
+    <value>The mail database was created by a newer version of MailDesk and this version can't open it. MailDesk didn't start, and the mail database wasn't changed. Use a newer version of MailDesk.
+
+Details were written to the log in this folder:
+
+{0}</value>
+  </data>
+  <data name="MailDatabaseUnavailableMessage" xml:space="preserve">
+    <value>MailDesk couldn't open or update the mail database, so it didn't start. The mail database wasn't changed. The disk may be full, or the database file may be damaged.
+
+Details were written to the log in this folder:
+
+{0}
+
+If this keeps happening, share the log from this folder to help find the cause.</value>
+  </data>
 </root>

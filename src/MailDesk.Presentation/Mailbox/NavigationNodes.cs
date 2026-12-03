@@ -66,7 +66,7 @@ public sealed class FolderNodeViewModel : NavigationItemViewModel
     private FolderRole _role;
 
     internal FolderNodeViewModel(AccountId account, MailFolder folder, int level)
-        : base(new MailboxView(folder.IsLabel ? MailboxViewKind.Label : MailboxViewKind.Folder, account, folder.Id), folder.Name)
+        : base(new MailboxView(folder.IsLabel ? MailboxViewKind.Label : MailboxViewKind.Folder, account, folder.Id), DisplayName(folder))
     {
         Id = folder.Id;
         _role = folder.Role;
@@ -94,6 +94,21 @@ public sealed class FolderNodeViewModel : NavigationItemViewModel
         get => _isExpanded;
         set => SetProperty(ref _isExpanded, value);
     }
+
+    /// <summary>
+    /// 有角色的項目以角色的在地化名稱顯示，不使用伺服器上的名稱：各家伺服器對同一個角色的命名不同，
+    /// 也不隨介面語言改變。一般的資料夾與標籤顯示自己的名稱。
+    /// </summary>
+    internal static string DisplayName(MailFolder folder) => folder.Role switch
+    {
+        FolderRole.Inbox => MailboxStrings.Table["FolderInbox"],
+        FolderRole.Drafts => MailboxStrings.Table["FolderDrafts"],
+        FolderRole.Sent => MailboxStrings.Table["FolderSent"],
+        FolderRole.Archive => MailboxStrings.Table["FolderArchive"],
+        FolderRole.Junk => MailboxStrings.Table["FolderJunk"],
+        FolderRole.Trash => MailboxStrings.Table["FolderTrash"],
+        _ => folder.Name,
+    };
 }
 
 /// <summary>一個帳號與它的資料夾樹。</summary>

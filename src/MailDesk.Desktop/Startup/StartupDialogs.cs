@@ -12,6 +12,16 @@ internal static class StartupDialogs
     public static void ShowStartupRejected(IReadOnlyList<string> errors) =>
         MessageBox.Show(StartupText.StartupRejectedMessage(errors), StartupText.StartupRejectedTitle, MessageBoxButton.OK, MessageBoxImage.Error);
 
+    /// <summary>郵件資料庫無法開啟或移轉，應用程式不啟動。</summary>
+    /// <param name="newerVersion">資料庫由較新版本的應用程式寫入過。</param>
+    /// <param name="logsDirectory">記錄詳細原因的日誌資料夾。</param>
+    public static void ShowMailDatabaseUnavailable(bool newerVersion, string logsDirectory) =>
+        MessageBox.Show(
+            newerVersion ? StartupText.MailDatabaseNewerMessage(logsDirectory) : StartupText.MailDatabaseUnavailableMessage(logsDirectory),
+            StartupText.StartupRejectedTitle,
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
+
     public static void ShowUnhandledError(string logsDirectory) =>
         MessageBox.Show(StartupText.UnhandledErrorMessage(logsDirectory), StartupText.UnhandledErrorTitle, MessageBoxButton.OK, MessageBoxImage.Error);
 }

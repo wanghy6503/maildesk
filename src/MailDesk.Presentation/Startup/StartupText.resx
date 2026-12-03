@@ -45,4 +45,20 @@
 
 重新啟動 MailDesk 即可繼續使用。如果問題一再發生，請提供這個資料夾中的日誌，以協助找出原因。</value>
   </data>
+  <data name="MailDatabaseNewerMessage" xml:space="preserve">
+    <value>郵件資料庫是由較新版本的 MailDesk 建立的，這個版本無法開啟它。MailDesk 沒有啟動，也沒有變更郵件資料庫。請改用較新版本的 MailDesk。
+
+詳細資訊已寫入下列資料夾中的日誌：
+
+{0}</value>
+  </data>
+  <data name="MailDatabaseUnavailableMessage" xml:space="preserve">
+    <value>無法開啟或更新郵件資料庫，MailDesk 沒有啟動，也沒有變更郵件資料庫。可能的原因是磁碟空間不足，或資料庫檔案已經損毀。
+
+詳細資訊已寫入下列資料夾中的日誌：
+
+{0}
+
+如果問題一再發生，請提供這個資料夾中的日誌，以協助找出原因。</value>
+  </data>
 </root>

@@ -172,7 +172,14 @@ internal sealed class ShellContext : ObservableObject, IDisposable
             Shell.TextScale = Appearance.TextScale;
         };
 
-        Status.IdleText = ShellStrings.Table[Options.SampleData ? "StatusSampleData" : "StatusNoAccounts"];
+        UpdateIdleText();
+        Folders.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FolderTreeViewModel.HasAccounts))
+            {
+                UpdateIdleText();
+            }
+        };
         Workspace.ViewChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(ViewTitle));
@@ -195,6 +202,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _listLoad.Watch(List.ActivateAsync(Closing));
         _clock.Start();
     }
+
+    /// <summary>狀態列沒有活動時的文字：範例資料、沒有帳號，或已有帳號（同步的狀態接上之前只表示就緒）。</summary>
+    private void UpdateIdleText() =>
+        Status.IdleText = ShellStrings.Table[Options.SampleData ? "StatusSampleData" : Folders.HasAccounts ? "StatusReady" : "StatusNoAccounts"];
 
     /// <summary>執行命令；不可用時以浮動訊息說明原因。</summary>
     public void Execute(string commandId)

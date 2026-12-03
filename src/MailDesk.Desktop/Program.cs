@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Text;
+using System.Windows.Threading;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Shell;
@@ -9,9 +11,11 @@ using MailDesk.Infrastructure.Logging;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Settings;
 using MailDesk.Infrastructure.SingleInstance;
+using MailDesk.Infrastructure.Storage;
 using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Startup;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -23,6 +27,7 @@ internal static class Program
 {
     private static readonly TimeSpan HandOverTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ListenerShutdownTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan StorageShutdownTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// 啟動順序是刻意安排的：先確認參數合法、再確認這個設定檔沒有其他執行個體，
@@ -31,6 +36,10 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // 郵件的內文與標頭常用 Big5、GB18030 等舊式編碼；.NET 預設只內建 Unicode 與少數編碼，
+        // 沒有登錄字碼頁提供者時這些字元集會被當成無法辨識，在任何文字解碼之前登錄
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
         // 參數有錯時還不知道要讀哪個設定檔，無從得知語言偏好，這時的訊息依系統的介面語言
         CultureInfo systemUiCulture = CultureInfo.CurrentUICulture;
         UseInterfaceCulture(InterfaceCulture.Resolve(InterfaceLanguage.System, systemUiCulture));
@@ -120,6 +129,13 @@ internal static class Program
 
         AppearancePreferences appearance = settings.Read(AppearancePreferences.SectionName, new AppearancePreferences());
 
+        // 主視窗出現之前把郵件資料庫移轉到最新版本；範例資料不開啟資料庫。
+        // 失敗時資料庫沒有被修改，也不以空的資料庫繼續啟動，否則使用者會以為郵件不見了
+        if (!options.SampleData && !TryMigrateMailDatabase(host.Services, logger, profile, options.Unattended))
+        {
+            return ExitCodes.UnhandledError;
+        }
+
         App application = new();
         application.InitializeComponent();
         UnhandledExceptionPolicy.Attach(application, logger, profile.LogsDirectory, options.Unattended);
@@ -131,6 +147,10 @@ internal static class Program
         themeService.Apply(Appearance.ToSettings(appearance, options.Theme));
         MainWindow window = host.Services.GetRequiredService<MainWindow>();
         themeService.Attach(window);
+
+        // 外殼在訊息迴圈開始之前就開始載入，這時介面執行緒還沒有同步內容。資料庫的讀取在執行緒集區上完成，
+        // 沒有同步內容時載入之後的接續動作會留在集區執行緒上改動介面的集合，所以先裝上介面執行緒的同步內容
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
         window.Attach(host.Services.GetRequiredService<ShellContext>());
 
         using CancellationTokenSource stopListening = new();
@@ -157,8 +177,50 @@ internal static class Program
         }
 
         host.StopAsync().GetAwaiter().GetResult();
+        ReleaseStorage(host.Services, logger);
         StartupLog.Exiting(logger, exitCode);
         return exitCode;
+    }
+
+    /// <summary>
+    /// 套用郵件資料庫尚未套用的移轉。資料庫的版本比這個應用程式支援的新、移轉前的備份失敗、移轉失敗，
+    /// 或檔案不是資料庫時，記錄並在有人操作時告知使用者，回傳 <see langword="false"/>；這些情形下資料庫都沒有被修改。
+    /// </summary>
+    private static bool TryMigrateMailDatabase(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger, ProfileLayout profile, bool unattended)
+    {
+        try
+        {
+            services.GetRequiredService<MigrationRunner>().Migrate();
+            return true;
+        }
+        catch (Exception exception) when (exception is StorageMigrationException or SqliteException)
+        {
+            StartupLog.MailDatabaseUnavailable(logger, exception);
+            if (!unattended)
+            {
+                bool newer = exception is StorageMigrationException { Failure: StorageMigrationFailure.NewerVersion };
+                StartupDialogs.ShowMailDatabaseUnavailable(newer, profile.LogsDirectory);
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 釋放寫入者：它先把已排入的寫入做完才關閉連線。在背景執行緒上釋放並限時等待，大量排入的寫入不會讓結束流程卡在介面執行緒上；
+    /// 逾時就不再等待，沒有完成的交易在下次開啟資料庫時由資料庫自行回復，已提交的不受影響。範例資料沒有寫入者。
+    /// </summary>
+    private static void ReleaseStorage(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger)
+    {
+        if (services.GetService<StorageWriter>() is not { } writer)
+        {
+            return;
+        }
+
+        if (!Task.Run(writer.Dispose).Wait(StorageShutdownTimeout))
+        {
+            StartupLog.StorageReleaseTimedOut(logger, StorageShutdownTimeout.TotalSeconds);
+        }
     }
 
     /// <summary>

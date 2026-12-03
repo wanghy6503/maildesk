@@ -15,6 +15,12 @@ internal static partial class StartupLog
     [LoggerMessage(Level = LogLevel.Information, Message = "Another launch handed over {ArgumentCount} argument(s); bringing the main window to the front")]
     public static partial void ActivatedByAnotherLaunch(ILogger logger, int argumentCount);
 
+    [LoggerMessage(Level = LogLevel.Critical, Message = "The mail database could not be opened or migrated; startup stopped and the database was left untouched")]
+    public static partial void MailDatabaseUnavailable(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The storage writer did not finish its queued writes within {TimeoutSeconds} seconds of shutdown; exiting without waiting further")]
+    public static partial void StorageReleaseTimedOut(ILogger logger, double timeoutSeconds);
+
     [LoggerMessage(Level = LogLevel.Critical, Message = "Unhandled exception on the user interface thread; shutting down")]
     public static partial void UnhandledOnUserInterfaceThread(ILogger logger, Exception exception);
 

@@ -27,6 +27,24 @@
   <data name="NavAllMail" xml:space="preserve">
     <value>所有郵件</value>
   </data>
+  <data name="FolderInbox" xml:space="preserve">
+    <value>收件匣</value>
+  </data>
+  <data name="FolderDrafts" xml:space="preserve">
+    <value>草稿</value>
+  </data>
+  <data name="FolderSent" xml:space="preserve">
+    <value>寄件備份</value>
+  </data>
+  <data name="FolderArchive" xml:space="preserve">
+    <value>封存</value>
+  </data>
+  <data name="FolderJunk" xml:space="preserve">
+    <value>垃圾郵件</value>
+  </data>
+  <data name="FolderTrash" xml:space="preserve">
+    <value>垃圾桶</value>
+  </data>
   <data name="NoSubject" xml:space="preserve">
     <value>（沒有主旨）</value>
   </data>

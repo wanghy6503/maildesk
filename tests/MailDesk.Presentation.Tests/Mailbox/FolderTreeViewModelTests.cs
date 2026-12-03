@@ -111,6 +111,69 @@ public sealed class FolderTreeViewModelTests : IDisposable
         Assert.Equal(new MailboxView(MailboxViewKind.Label, Mail.Personal, new FolderId(207)), _workspace.CurrentView);
     }
 
+    [Fact]
+    public async Task Folders_with_a_role_show_the_localized_role_name_instead_of_the_server_name()
+    {
+        _directory.Value = ServerNamedDirectory();
+        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+
+        await tree.ActivateAsync(_cancellationToken);
+
+        Assert.Equal(
+            ["收件匣", "草稿", "寄件備份", "封存", "垃圾郵件", "垃圾桶", "Receipts"],
+            tree.Accounts[0].Folders.Select(folder => folder.Name));
+    }
+
+    [Fact]
+    public async Task Role_names_follow_the_interface_language()
+    {
+        using CultureScope english = CultureScope.English();
+        _directory.Value = ServerNamedDirectory();
+        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+
+        await tree.ActivateAsync(_cancellationToken);
+
+        Assert.Equal(
+            ["Inbox", "Drafts", "Sent", "Archive", "Junk", "Trash", "Receipts"],
+            tree.Accounts[0].Folders.Select(folder => folder.Name));
+    }
+
+    [Fact]
+    public async Task A_folder_that_gains_a_role_switches_to_the_role_name_and_back()
+    {
+        var general = new MailFolder(new FolderId(301), "Posteingang", FolderRole.General, false, default, []);
+        _directory.Value = new MailboxDirectory([new AccountFolders(Mail.WorkAccount, [general])], new Dictionary<MailboxViewKind, FolderCounts>());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        await tree.ActivateAsync(_cancellationToken);
+        FolderNodeViewModel node = tree.Accounts[0].Folders[0];
+        Assert.Equal("Posteingang", node.Name);
+
+        _directory.Change(new MailboxDirectory([new AccountFolders(Mail.WorkAccount, [general with { Role = FolderRole.Inbox }])], new Dictionary<MailboxViewKind, FolderCounts>()));
+        await tree.CurrentLoad;
+        Assert.Same(node, tree.Accounts[0].Folders[0]);
+        Assert.Equal("收件匣", node.Name);
+
+        _directory.Change(new MailboxDirectory([new AccountFolders(Mail.WorkAccount, [general])], new Dictionary<MailboxViewKind, FolderCounts>()));
+        await tree.CurrentLoad;
+        Assert.Equal("Posteingang", node.Name);
+    }
+
+    /// <summary>伺服器以自己的語言命名有角色的資料夾，例如 Gmail 的所有郵件在讀取契約中以封存呈現。</summary>
+    private static MailboxDirectory ServerNamedDirectory() => new(
+        [
+            new AccountFolders(Mail.WorkAccount,
+            [
+                new MailFolder(new FolderId(301), "INBOX", FolderRole.Inbox, false, default, []),
+                new MailFolder(new FolderId(302), "[Gmail]/Drafts", FolderRole.Drafts, true, default, []),
+                new MailFolder(new FolderId(303), "Gesendete Objekte", FolderRole.Sent, false, default, []),
+                new MailFolder(new FolderId(304), "All Mail", FolderRole.Archive, false, default, []),
+                new MailFolder(new FolderId(305), "Spam", FolderRole.Junk, false, default, []),
+                new MailFolder(new FolderId(306), "Deleted Items", FolderRole.Trash, false, default, []),
+                new MailFolder(new FolderId(307), "Receipts", FolderRole.General, true, default, []),
+            ]),
+        ],
+        new Dictionary<MailboxViewKind, FolderCounts>());
+
     private static MailboxDirectory Directory(int unread) => new(
         [
             new AccountFolders(Mail.WorkAccount,

@@ -144,6 +144,9 @@
   <data name="StatusNoAccounts" xml:space="preserve">
     <value>No account yet</value>
   </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Ready</value>
+  </data>
   <data name="SettingsRecoveryTitle" xml:space="preserve">
     <value>Settings were reset</value>
   </data>

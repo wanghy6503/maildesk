@@ -132,7 +132,7 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
             }
 
             seen.Add(folder.Id);
-            node.Name = folder.Name;
+            node.Name = FolderNodeViewModel.DisplayName(folder);
             node.Role = folder.Role;
             node.SetCounts(folder.Counts);
             Sync(node.Children, Nodes(account, folder.Children, seen, level + 1));

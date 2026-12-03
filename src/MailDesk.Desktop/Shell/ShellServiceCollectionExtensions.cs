@@ -4,6 +4,7 @@ using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.SampleData;
+using MailDesk.Infrastructure.Storage;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
@@ -25,11 +26,14 @@ internal static class ShellServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(options);
 
-        // 讀取介面：預設沒有任何帳號，指定範例資料時改用內建的範例
-        services.AddMailboxReading();
+        // 讀取介面：指定範例資料時使用內建的範例，不開啟郵件資料庫；否則由郵件資料庫供應
         if (options.SampleData)
         {
             services.AddSampleMailbox();
+        }
+        else
+        {
+            services.AddMailboxStorage();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容

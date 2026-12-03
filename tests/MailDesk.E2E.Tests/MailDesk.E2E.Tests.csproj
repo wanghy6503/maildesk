@@ -11,6 +11,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 以產品的儲存元件在設定檔目錄中預先建立郵件資料庫，與應用程式寫入的資料走同一條路徑 -->
+    <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!--
       只為了讓應用程式先建置完成並取得它的輸出位置，不引用它的組件：
       測試透過另一個行程啟動真正的執行檔，而不是在測試行程內載入 WPF。

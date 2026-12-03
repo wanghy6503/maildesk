@@ -5,6 +5,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 以與桌面程式相同的主機與相依注入容器組合儲存元件，驗證註冊方法本身 -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
     <!-- 當機一致性測試啟動它作為被強制終止的子程序，也共用它的情境名稱與訊號 -->
     <ProjectReference Include="..\MailDesk.StorageCrashHost\MailDesk.StorageCrashHost.csproj" />

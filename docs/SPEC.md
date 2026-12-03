@@ -647,7 +647,7 @@
 | 3.4、3.5、3.6 識別碼、識別鍵、歸入討論串 | `Mail/MessageIdTests`、`Mail/ThreadingTests`；Core 的 `Mail/MessageIdLayoutTests`、`Mail/MessageIdentityTests`、`Mail/ReferenceSampleTests` |
 | 3.7、3.8、3.9 第 1 點 副本、旗標、成員關係、彙總、計數與角色衝突；D1 ～ D8 | `Mail/MailStoreTests`、`Mail/MailStorePropertyTests`（200 個種子的隨機操作，每一步比對從頭計算） |
 | 3.9 檢視的解析與篩選 | `Lists/ThreadListViewTests` |
-| 3.9 資料夾窗格 | P03-06 完成時填入 |
+| 3.9 資料夾窗格、3.10 討論串內容、3.14 第 5、6 點的排程 | `Reading/MailboxDirectoryTests`、`Reading/ThreadReaderTests`、`Reading/MailboxStorageCompositionTests`（以與桌面程式相同的註冊方法組成容器，寫入後清單、資料夾窗格與討論串內容都讀到新資料）、`Maintenance/StorageMaintenanceTests`；Presentation 的 `Mailbox/FolderTreeViewModelTests`（角色名稱）；端對端 `MailDatabaseTests`（一萬封資料庫的清單、捲動與開啟；資料庫版本較新時不啟動且檔案不變） |
 | 3.10 MIME 部分與下載完整性、3.14 第 6 點的資料庫部分；D10 | `Mail/MessageContentTests` |
 | 3.11 寫入與移轉 | `Core/StorageWriterTests`、`Core/StorageWriterContractTests`、`Core/StorageReaderTests`、`Core/StorageCheckpointTests`、`Core/StorageConnectionFactoryTests`、`Core/MigrationRunnerTests` |
 | 3.12、3.13 變更集與即時查詢 | `ChangeSetTests`；`Lists/LiveQueryTests`、`Lists/LiveQueryConcurrencyTests`（真正的寫入者與讀取端）、`Lists/LiveQueryPropertyTests`（隨機操作後依序套用的結果等於重新開啟的查詢）、`Lists/ThreadListQueryPlanTests`（鍵集查詢使用清單排序索引、沒有暫存排序） |

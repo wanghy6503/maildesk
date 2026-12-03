@@ -144,6 +144,9 @@
   <data name="StatusNoAccounts" xml:space="preserve">
     <value>尚未新增帳號</value>
   </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>就緒</value>
+  </data>
   <data name="SettingsRecoveryTitle" xml:space="preserve">
     <value>設定已重設</value>
   </data>
