@@ -258,7 +258,7 @@
 
       <!-- 鍵盤焦點框畫在列的內側，不被相鄰的列遮住 -->
       <Border x:Name="FocusRing"
-              BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+              BorderBrush="{DynamicResource Md.Brush.Focus.Ring}"
               BorderThickness="{DynamicResource Md.Inset.2}"
               Visibility="Collapsed">
         <Border BorderBrush="{DynamicResource Md.Brush.Surface.Content}" BorderThickness="1" />
@@ -374,7 +374,7 @@
           <Condition Property="IsRegionFocused" Value="True" />
         </MultiTrigger.Conditions>
         <Setter TargetName="Root" Property="Background" Value="{DynamicResource Md.Brush.Surface.Selected}" />
-        <Setter TargetName="SelectionBar" Property="Fill" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+        <Setter TargetName="SelectionBar" Property="Fill" Value="{DynamicResource Md.Brush.Selection.Indicator}" />
       </MultiTrigger>
       <MultiTrigger>
         <MultiTrigger.Conditions>
@@ -558,7 +558,7 @@
                  Fill="{DynamicResource Md.Brush.Accent.Fill}"
                  Visibility="Collapsed" />
       <Border x:Name="FocusRing"
-              BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+              BorderBrush="{DynamicResource Md.Brush.Focus.Ring}"
               BorderThickness="{DynamicResource Md.Inset.2}"
               Visibility="Collapsed">
         <Border BorderBrush="{DynamicResource Md.Brush.Surface.Content}" BorderThickness="1" />
@@ -624,7 +624,7 @@
           <Condition Property="IsRegionFocused" Value="True" />
         </MultiTrigger.Conditions>
         <Setter TargetName="Root" Property="Background" Value="{DynamicResource Md.Brush.Surface.Selected}" />
-        <Setter TargetName="SelectionBar" Property="Fill" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+        <Setter TargetName="SelectionBar" Property="Fill" Value="{DynamicResource Md.Brush.Selection.Indicator}" />
       </MultiTrigger>
       <MultiTrigger>
         <MultiTrigger.Conditions>

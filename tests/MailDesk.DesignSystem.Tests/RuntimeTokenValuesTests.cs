@@ -19,6 +19,14 @@ public sealed class RuntimeTokenValuesTests
     }
 
     [Fact]
+    public void The_single_line_mail_row_threshold_is_multiplied_by_the_font_scale()
+    {
+        ResourceDictionary values = WpfThread.Invoke(_ => RuntimeTokenValues.Create(Repository.Tokens, NoAccent, 1.5, animationsEnabled: true));
+
+        Assert.Equal(840.0, values["Md.Layout.MailRowWideLayoutMinWidth"]);
+    }
+
+    [Fact]
     public void Motion_durations_are_left_to_the_generated_tokens_while_animations_are_on()
     {
         ResourceDictionary values = WpfThread.Invoke(_ => RuntimeTokenValues.Create(Repository.Tokens, NoAccent, 1.0, animationsEnabled: true));

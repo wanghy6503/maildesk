@@ -48,7 +48,7 @@
 
             <!-- 鍵盤焦點框：外圈 2 DIP 的強調色，內側 1 DIP 的視窗底色（標題列畫在視窗底色上） -->
             <Border x:Name="FocusRing"
-                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderBrush="{DynamicResource Md.Brush.Focus.Ring}"
                     BorderThickness="2"
                     CornerRadius="{DynamicResource Md.Radius.Control}"
                     SnapsToDevicePixels="True"

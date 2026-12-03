@@ -68,21 +68,28 @@
                        Style="{DynamicResource Md.Text.Body}"
                        Text="{TemplateBinding ScopeDescription}"
                        TextWrapping="Wrap" />
+            <!-- 命令按鈕垂直排列時寬度一致、文字靠左，取最寬的一個為準 -->
             <ItemsControl Margin="0,24,0,0"
                           Focusable="False"
+                          Grid.IsSharedSizeScope="True"
                           ItemsSource="{TemplateBinding Commands}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type mail:CommandItem}">
                   <!-- 命令對部分選取項目不可用時，按鈕旁說明會處理與略過的數量 -->
-                  <StackPanel Margin="0,0,0,8" Orientation="Horizontal">
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="BatchCommand" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource Md.Mail.CommandButtonTemplate}" />
                     <TextBlock x:Name="Detail"
+                               Grid.Column="1"
                                Margin="12,0,0,0"
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                                Style="{DynamicResource Md.Text.Caption}"
                                Text="{Binding Detail, Mode=OneTime}" />
-                  </StackPanel>
+                  </Grid>
                   <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding Detail, Mode=OneTime}" Value="{x:Null}">
                       <Setter TargetName="Detail" Property="Visibility" Value="Collapsed" />

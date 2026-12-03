@@ -46,6 +46,10 @@
   <SolidColorBrush x:Key="Md.Brush.Accent.FillHover" Color="#A3C4FF" po:Freeze="True" />
   <Color x:Key="Md.Color.Accent.FillPressed">#76A6F5</Color>
   <SolidColorBrush x:Key="Md.Brush.Accent.FillPressed" Color="#76A6F5" po:Freeze="True" />
+  <Color x:Key="Md.Color.Focus.Ring">#8BB5FF</Color>
+  <SolidColorBrush x:Key="Md.Brush.Focus.Ring" Color="#8BB5FF" po:Freeze="True" />
+  <Color x:Key="Md.Color.Selection.Indicator">#8BB5FF</Color>
+  <SolidColorBrush x:Key="Md.Brush.Selection.Indicator" Color="#8BB5FF" po:Freeze="True" />
   <Color x:Key="Md.Color.Accent.Text">#8BB5FF</Color>
   <SolidColorBrush x:Key="Md.Brush.Accent.Text" Color="#8BB5FF" po:Freeze="True" />
   <Color x:Key="Md.Color.Accent.Subtle">#1F3152</Color>

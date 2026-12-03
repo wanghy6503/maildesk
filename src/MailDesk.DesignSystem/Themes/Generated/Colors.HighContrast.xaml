@@ -50,6 +50,10 @@
   <SolidColorBrush x:Key="Md.Brush.Accent.FillHover" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
   <x:Static x:Key="Md.Color.Accent.FillPressed" Member="SystemColors.HighlightColor" />
   <SolidColorBrush x:Key="Md.Brush.Accent.FillPressed" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
+  <x:Static x:Key="Md.Color.Focus.Ring" Member="SystemColors.WindowTextColor" />
+  <SolidColorBrush x:Key="Md.Brush.Focus.Ring" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+  <x:Static x:Key="Md.Color.Selection.Indicator" Member="SystemColors.HighlightTextColor" />
+  <SolidColorBrush x:Key="Md.Brush.Selection.Indicator" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}" />
   <x:Static x:Key="Md.Color.Accent.Text" Member="SystemColors.HotTrackColor" />
   <SolidColorBrush x:Key="Md.Brush.Accent.Text" Color="{DynamicResource {x:Static SystemColors.HotTrackColorKey}}" />
   <x:Static x:Key="Md.Color.Accent.Subtle" Member="SystemColors.WindowColor" />

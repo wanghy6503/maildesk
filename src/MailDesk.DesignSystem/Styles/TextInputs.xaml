@@ -85,7 +85,9 @@
     <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
     <Setter Property="KeyboardNavigation.TabNavigation" Value="Local" />
     <Style.Triggers>
+      <!-- 滑過時外框加深、底色提亮一階；只改外框在深色主題中幾乎看不出來 -->
       <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Raised}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
       </Trigger>
       <Trigger Property="IsReadOnly" Value="True">

@@ -76,7 +76,7 @@
                        Width="3"
                        Margin="0,8"
                        HorizontalAlignment="Left"
-                       Fill="{DynamicResource Md.Brush.Accent.Fill}"
+                       Fill="{DynamicResource Md.Brush.Selection.Indicator}"
                        RadiusX="1.5"
                        RadiusY="1.5"
                        Visibility="Collapsed" />
@@ -86,7 +86,7 @@
                     CornerRadius="{DynamicResource Md.Radius.Control}"
                     Visibility="Collapsed" />
             <Border x:Name="FocusRing"
-                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderBrush="{DynamicResource Md.Brush.Focus.Ring}"
                     BorderThickness="{DynamicResource Md.Inset.2}"
                     CornerRadius="{DynamicResource Md.Radius.Control}"
                     Visibility="Collapsed">

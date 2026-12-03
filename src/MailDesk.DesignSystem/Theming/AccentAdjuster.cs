@@ -25,7 +25,7 @@ public static class AccentAdjuster
     public static IReadOnlyList<string> AdjustedTokens { get; } =
     [
         "Accent.Fill", "Accent.FillHover", "Accent.FillPressed", "Accent.Text", "Text.OnAccent",
-        "Accent.Subtle", "Surface.Selected", "Surface.SelectedHover",
+        "Accent.Subtle", "Surface.Selected", "Surface.SelectedHover", "Focus.Ring", "Selection.Indicator",
     ];
 
     /// <summary>
@@ -79,6 +79,8 @@ public static class AccentAdjuster
                     ["Accent.Subtle"] = ColorMath.Mix(fill, content, mix.Subtle * factor),
                     ["Surface.Selected"] = ColorMath.Mix(fill, content, mix.Selected * factor),
                     ["Surface.SelectedHover"] = ColorMath.Mix(fill, content, mix.SelectedHover * factor),
+                    ["Focus.Ring"] = fill,
+                    ["Selection.Indicator"] = fill,
                 };
 
                 Dictionary<string, Color> candidate = new(colors);

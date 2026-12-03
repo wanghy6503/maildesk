@@ -45,7 +45,7 @@ public sealed class AccentAdjusterTests
 
         IReadOnlyList<ContrastResult> results = ContrastEvaluator.Evaluate(Repository.Tokens, colors);
 
-        Assert.Equal(145, results.Count);
+        Assert.Equal(159, results.Count);
         Assert.Empty(results.Where(result => !result.Passes).Select(ContrastTests.Describe));
     }
 

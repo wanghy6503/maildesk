@@ -12,7 +12,7 @@ public sealed class ContrastTests
     {
         IReadOnlyList<ContrastResult> results = ContrastEvaluator.Evaluate(Repository.Tokens, TokenColors.ForTheme(Repository.Tokens, variant));
 
-        Assert.Equal(145, results.Count);
+        Assert.Equal(159, results.Count);
         Assert.Empty(results.Where(result => !result.Passes).Select(Describe));
     }
 

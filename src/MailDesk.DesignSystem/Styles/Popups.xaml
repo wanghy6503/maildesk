@@ -6,6 +6,7 @@
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail"
                     xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls">
 
   <!-- 陰影只用在浮動表面；不指定顏色，使用效果預設的黑色 -->
@@ -25,6 +26,12 @@
     <Setter Property="Effect" Value="{StaticResource Md.Shadow.Floating}" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Style.Triggers>
+      <!-- 高對比主題不使用陰影，浮動表面只靠外框與底色區分 -->
+      <DataTrigger Binding="{Binding IsActive, Source={x:Static mail:HighContrastMode.Current}}" Value="True">
+        <Setter Property="Effect" Value="{x:Null}" />
+      </DataTrigger>
+    </Style.Triggers>
   </Style>
 
   <Style TargetType="md:Flyout">

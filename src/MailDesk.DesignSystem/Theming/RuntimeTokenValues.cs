@@ -34,6 +34,10 @@ public static class RuntimeTokenValues
             dictionary[$"Md.Font.{step.Name}.LineHeight"] = step.LineHeight * fontScale;
         }
 
+        // 郵件列改用單行版型的寬度門檻：字級放大時同樣的寬度放得下的文字變少，門檻跟著放大
+        NamedValue wideRow = tokens.Layout.Single(value => value.Name == "MailRowWideLayoutMinWidth");
+        dictionary["Md.Layout.MailRowWideLayoutMinWidth"] = wideRow.Value * fontScale;
+
         if (!animationsEnabled)
         {
             // 使用者在系統設定關閉了動畫效果：所有轉場立即完成，樣式不需要各自判斷

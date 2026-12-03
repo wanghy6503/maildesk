@@ -30,7 +30,7 @@
             <!-- 焦點框畫在按鈕外側 3 DIP（2 DIP 外圈加 1 DIP 內圈），不壓到圖示 -->
             <Border x:Name="FocusRing"
                     Margin="-3"
-                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderBrush="{DynamicResource Md.Brush.Focus.Ring}"
                     BorderThickness="{DynamicResource Md.Inset.2}"
                     CornerRadius="{DynamicResource Md.Radius.Surface}"
                     Visibility="Collapsed">
@@ -107,8 +107,11 @@
   </DataTemplate>
 
   <!-- 動作項目畫成圖示加文字的按鈕（批次命令、空狀態、行內通知） -->
+  <!-- 按鈕填滿容器給的寬度、內容靠左：垂直排列時可以對齊成同寬；在水平排列的容器中寬度仍取內容所需 -->
   <DataTemplate x:Key="Md.Mail.CommandButtonTemplate" DataType="{x:Type mail:CommandItem}">
     <ui:Button x:Name="Button"
+               HorizontalAlignment="Stretch"
+               HorizontalContentAlignment="Left"
                AutomationProperties.AutomationId="{Binding Id, Mode=OneTime}"
                Command="{Binding Command, Mode=OneTime}"
                Content="{Binding Label, Mode=OneTime}"

@@ -95,11 +95,13 @@ WPF-UI 的中性色大多是帶透明度的黑或白，疊在任何表面上都�
 | `Text.OnAccent` | `#FFFFFF` | `#0D1626` | HighlightText | 強調色底上的文字與圖示 |
 | `Text.OnSelected` | `#161D29` | `#F2F5F9` | HighlightText | 選取底色上的主要文字 |
 | `Text.Inverse` | `#F4F6F9` | `#141922` | HighlightText | 反相表面上的文字 |
-| `Accent.Fill` | `#2257D6` | `#8BB5FF` | Highlight | 主要按鈕、選取指示條、未讀標記、鍵盤焦點框 |
+| `Accent.Fill` | `#2257D6` | `#8BB5FF` | Highlight | 主要按鈕、未讀標記、開啟中的切換控制項 |
 | `Accent.FillHover` | `#1C4BC0` | `#A3C4FF` | Highlight | 主要按鈕滑過 |
 | `Accent.FillPressed` | `#173FA4` | `#76A6F5` | Highlight | 主要按鈕按下 |
 | `Accent.Text` | `#1D4FCC` | `#8BB5FF` | Hotlight | 連結與強調色文字 |
 | `Accent.Subtle` | `#E4EDFD` | `#1F3152` | Window | 啟用中的篩選條件、資訊類通知的底色 |
+| `Focus.Ring` | `#2257D6` | `#8BB5FF` | WindowText | 鍵盤焦點框 |
+| `Selection.Indicator` | `#2257D6` | `#8BB5FF` | HighlightText | 選取列的指示條、分段控制的選取標記；選取列上的焦點框 |
 | `Border.Subtle` | `#E4E8EE` | `#2B333F` | WindowText | 裝飾性的分隔線 |
 | `Border.Default` | `#D2D8E1` | `#3B4555` | WindowText | 窗格邊界、卡片與浮動表面的外框 |
 | `Border.Control` | `#737E8F` | `#7F8B9E` | ButtonText | 輸入框、核取方塊等控制項的外框 |
@@ -107,6 +109,7 @@ WPF-UI 的中性色大多是帶透明度的黑或白，疊在任何表面上都�
 
 - `Border.Subtle` 與 `Border.Default` 是裝飾，不能是辨識控制項的唯一線索。需要看得出邊界的控制項使用 `Border.Control`。
 - 停用狀態使用 `Text.Disabled`，不以降低整個控制項的透明度表達。
+- `Focus.Ring` 與 `Selection.Indicator` 在淺色與深色主題中與 `Accent.Fill` 相同，使用系統強調色時三者一起調整；分成獨立的 token 是為了高對比主題：焦點框不能與 `Highlight` 選取底色同色，選取指示條則畫在 `Highlight` 底色上。
 - 在高對比主題中，選取底色上的所有文字與圖示都改用 `HighlightText`，其餘文字都是 `WindowText`；次要與輔助文字不再以顏色區分層級，層級由字級與位置保留。
 
 ### 3.3 狀態色
@@ -162,7 +165,7 @@ WPF-UI 的中性色大多是帶透明度的黑或白，疊在任何表面上都�
 
 系統啟用對比主題時，不論外觀設定為何，一律改用高對比的 token：每個 token 對應到 Windows 的八個系統色之一（Window、WindowText、Highlight、HighlightText、ButtonFace、ButtonText、GrayText、Hotlight），取使用者目前主題的實際值，並在系統色改變時即時更新。
 
-- 不使用 Mica、陰影與半透明圖層；滑過與選取都改為 `Highlight` 底色與 `HighlightText` 文字。
+- 不使用 Mica、陰影與半透明圖層；滑過與選取都改為 `Highlight` 底色與 `HighlightText` 文字。選取另有 `HighlightText` 的指示條（`Selection.Indicator`），滑過只有底色，兩者因此可以分辨。
 - 所有可互動的控制項有一個像素的 `ButtonText` 或 `WindowText` 外框。
 - 鍵盤焦點框使用 `WindowText`（在選取底色上使用 `HighlightText`），寬度兩個像素。
 - 狀態以圖示與文字表達；識別色不使用。
@@ -191,7 +194,7 @@ WPF-UI 的中性色大多是帶透明度的黑或白，疊在任何表面上都�
 
 ### 4.3 結果
 
-目前的 token 共檢查 290 組配對（淺色、深色各 145 組），全部達到門檻。下表列出每個前景在所有背景與狀態圖層組合中的**最低值**。
+目前的 token 共檢查 318 組配對（淺色、深色各 159 組），全部達到門檻。下表列出每個前景在所有背景與狀態圖層組合中的**最低值**。
 
 | 前景 | 門檻 | 淺色最低值 | 發生在 | 深色最低值 | 發生在 |
 |------|-----:|-----------:|--------|-----------:|--------|
@@ -206,7 +209,7 @@ WPF-UI 的中性色大多是帶透明度的黑或白，疊在任何表面上都�
 | `Status.Warning.Text` | 4.5 | 6.76 | 警告底色 | 9.03 | 警告底色 |
 | `Status.Danger.Text` | 4.5 | 5.70 | 錯誤底色 | 7.43 | 浮動表面 |
 | `Text.OnIdentity` | 4.5 | 4.91 | 識別色 5（橘） | 8.47 | 識別色 6（桃紅） |
-| `Accent.Fill` | 3 | 4.59 | 選取滑過 | 4.59 | 選取滑過 |
+| `Accent.Fill`、`Focus.Ring`、`Selection.Indicator` | 3 | 4.59 | 選取滑過 | 4.59 | 選取滑過 |
 | `Border.Control` | 3 | 3.28 | 視窗底色加滑過圖層 | 3.28 | 浮動表面加滑過圖層 |
 | `Mail.Star` | 3 | 3.48 | 選取滑過 | 6.17 | 選取滑過 |
 | `Identity.1` ～ `Identity.8` | 3 | 3.97 | 識別色 5 在選取底色上 | 5.22 | 識別色 6 在選取底色上 |

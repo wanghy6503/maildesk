@@ -22,7 +22,7 @@
     <Setter Property="Margin" Value="4,0,0,0" />
     <Setter Property="HorizontalAlignment" Value="Left" />
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="Background" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Selection.Indicator}" />
     <Setter Property="CornerRadius" Value="{DynamicResource Md.Radius.Small}" />
     <Setter Property="Visibility" Value="Collapsed" />
   </Style>
@@ -84,6 +84,8 @@
             <Trigger Property="IsSelected" Value="True">
               <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.SelectedInactive}" />
               <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+              <!-- 選取底色在高對比主題中是 Highlight，焦點框改用與指示條相同、在選取底色上看得見的顏色 -->
+              <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Md.Brush.Selection.Indicator}" />
               <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
             </Trigger>
             <MultiTrigger>
@@ -280,6 +282,7 @@
             <Trigger Property="IsSelected" Value="True">
               <Setter TargetName="Row" Property="Background" Value="{DynamicResource Md.Brush.Surface.SelectedInactive}" />
               <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+              <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Md.Brush.Selection.Indicator}" />
               <Setter TargetName="PART_Header" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
               <Setter TargetName="Expander" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
             </Trigger>

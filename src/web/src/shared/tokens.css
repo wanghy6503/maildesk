@@ -25,6 +25,8 @@
   --md-accent-fill: #2257D6;
   --md-accent-fill-hover: #1C4BC0;
   --md-accent-fill-pressed: #173FA4;
+  --md-focus-ring: #2257D6;
+  --md-selection-indicator: #2257D6;
   --md-accent-text: #1D4FCC;
   --md-accent-subtle: #E4EDFD;
   --md-border-subtle: #E4E8EE;
@@ -130,6 +132,8 @@
   --md-accent-fill: #8BB5FF;
   --md-accent-fill-hover: #A3C4FF;
   --md-accent-fill-pressed: #76A6F5;
+  --md-focus-ring: #8BB5FF;
+  --md-selection-indicator: #8BB5FF;
   --md-accent-text: #8BB5FF;
   --md-accent-subtle: #1F3152;
   --md-border-subtle: #2B333F;

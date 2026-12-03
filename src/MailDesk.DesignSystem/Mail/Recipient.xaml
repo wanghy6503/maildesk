@@ -67,7 +67,7 @@
             <!-- 焦點框畫在外側 3 DIP（2 DIP 外圈加 1 DIP 內圈），不壓到文字，也與選取的外框區分 -->
             <Border x:Name="FocusRing"
                     Margin="-3"
-                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderBrush="{DynamicResource Md.Brush.Focus.Ring}"
                     BorderThickness="{DynamicResource Md.Inset.2}"
                     CornerRadius="{DynamicResource Md.Radius.Pill}"
                     Visibility="Collapsed">

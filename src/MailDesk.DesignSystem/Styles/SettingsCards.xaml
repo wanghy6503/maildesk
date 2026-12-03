@@ -6,6 +6,7 @@
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail"
                     xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls"
                     xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
@@ -97,6 +98,16 @@
             <Trigger Property="interaction:InteractionState.IsPressed" Value="True">
               <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Md.Brush.State.Pressed}" />
             </Trigger>
+            <!-- 高對比主題的滑過圖層是 Highlight，標題列上的切換開關（開啟時也是 Highlight）會融入其中；改為只畫外框 -->
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding IsActive, Source={x:Static mail:HighContrastMode.Current}}" Value="True" />
+                <Condition Binding="{Binding Path=(interaction:InteractionState.IsHovered), RelativeSource={RelativeSource Self}}" Value="True" />
+              </MultiDataTrigger.Conditions>
+              <Setter TargetName="StateLayer" Property="Background" Value="{x:Null}" />
+              <Setter TargetName="StateLayer" Property="BorderBrush" Value="{DynamicResource Md.Brush.State.Hover}" />
+              <Setter TargetName="StateLayer" Property="BorderThickness" Value="{DynamicResource Md.Inset.2}" />
+            </MultiDataTrigger>
             <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
               <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
             </Trigger>
@@ -185,15 +196,6 @@
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
-            <!-- 高對比主題中標題列的滑過圖層是 Highlight，標題列的文字與圖示改用 Text.OnSelected -->
-            <Trigger SourceName="HeaderToggle" Property="interaction:InteractionState.IsHovered" Value="True">
-              <Setter TargetName="HeaderRow" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
-              <Setter TargetName="DescriptionHost" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
-            </Trigger>
-            <Trigger SourceName="HeaderToggle" Property="interaction:InteractionState.IsPressed" Value="True">
-              <Setter TargetName="HeaderRow" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
-              <Setter TargetName="DescriptionHost" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
-            </Trigger>
             <Trigger Property="IsExpanded" Value="True">
               <Setter TargetName="Body" Property="Visibility" Value="Visible" />
               <Setter TargetName="Chevron" Property="Symbol" Value="ChevronUp24" />

@@ -10,7 +10,7 @@
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Border BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+          <Border BorderBrush="{DynamicResource Md.Brush.Focus.Ring}"
                   BorderThickness="2"
                   CornerRadius="{DynamicResource Md.Radius.Control}"
                   SnapsToDevicePixels="True">
@@ -26,7 +26,7 @@
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Border BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+          <Border BorderBrush="{DynamicResource Md.Brush.Focus.Ring}"
                   BorderThickness="2"
                   CornerRadius="{DynamicResource Md.Radius.Control}"
                   SnapsToDevicePixels="True">
