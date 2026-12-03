@@ -23,6 +23,16 @@
 
 把規劃器的步驟接到配接器、寫入資料庫的同步執行者（P04-06）在 Wave 2，由另一個 Subagent 以你們的公開 API 實作。所以你的公開 API 要讓「不讀你的實作就能正確使用」：型別與方法的文件註解寫清楚前置條件、回傳的意義與失敗的方式。
 
+## Wave 2 的分工
+
+Wave 1 的 P04-02、03、04 已整合，API 摘要在 `briefs/phase-04/w2-wave1-api.md`（Wave 2 的任務必讀）。
+
+| 項目 | 範圍 | 與你的關係 |
+|------|------|------------|
+| P04-06 同步執行者 | `src/MailDesk.Infrastructure/Sync/`（P04-05 整合後啟動） | 呼叫 P04-07 的對應與解碼；寫入時 P04-08 的交易參與者自動更新收件者歷史 |
+| P04-07 MIME 解析與郵件建模 | `src/MailDesk.Infrastructure/Mime/`；`Storage/Mail` 的 `IncomingMessage` 與 `WriteMessage`（退訂標頭） | 把配接器的摘要轉成 `IncomingMessage` |
+| P04-08 討論串驗證與收件者歷史 | `src/MailDesk.Infrastructure/Storage/Recipients/`；儲存註冊檔中的一行 | 交易參與者，讀取新建立的郵件 |
+
 ## 不可違反
 
 - **共用檔案由 Main 維護，你不修改**：`MailDesk.slnx`、`Directory.Packages.props`、`Directory.Build.props`、`.editorconfig`、`global.json`、所有 `*.csproj` 與 `packages.lock.json`、`docs/` 下的任何文件、`.planning/` 下的任何檔案、`src/MailDesk.Desktop` 的任何檔案（含相依注入註冊）、上面列出的契約檔、`Migrations/` 下的移轉指令稿、`TestStorage.cs`。需要變更時在回報中提出（說明原因與建議的內容）；若不改就完全無法進行，做最小的修改並在回報中醒目標示。MailKit 已加入 Infrastructure、整合測試專案已參考 Infrastructure，Wave 1 不需要新的套件。
@@ -38,6 +48,7 @@
 
 - 一律在 worktree 的根目錄執行（`dotnet test` 從目前目錄找 `global.json`）。
 - 建置與格式：`pwsh scripts/check.ps1 -Check Build,Format`。
+- 提交前一定要跑架構測試：`dotnet test --project tests/MailDesk.Architecture.Tests`。它檢查專案的相依規則，也禁止產品程式碼中出現中日韓字串（介面文字必須在資源檔；協定資料表放在只含那張表的檔案，回報中提出加入例外清單）。
 - 只跑相關的測試：`dotnet test --project tests/MailDesk.Core.Tests -- --filter-class "*ClassName"`（可重複 `--filter-class`）；Infrastructure 的單元測試在 `tests/MailDesk.Infrastructure.Tests`，需要 Dovecot 容器或重播伺服器的測試在 `tests/MailDesk.Integration.Tests`（需要 Docker；`DOCKER_HOST` 的處理已在測試基礎設施中）。
 - 工具 shell 中的 `python` 是 Microsoft Store 的別名，執行會卡住；需要指令稿時用 pwsh 或 node。
 - 不要執行端對端測試、不要開啟任何視窗或瀏覽器、不要搶前景（使用者正在用這台電腦）。
