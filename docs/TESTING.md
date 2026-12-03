@@ -6,24 +6,25 @@
 
 | 專案 | 內容 | 需要的環境 | 品質關卡的範圍 |
 |------|------|------------|----------------|
-| `tests/MailDesk.Core.Tests` | 讀取契約的模型：檢視描述的相等語意、識別碼；郵件識別碼的配置、識別鍵、參照取樣；機密識別碼與帳號連線設定 | 無 | `Test` |
+| `tests/MailDesk.Core.Tests` | 讀取契約的模型：檢視描述的相等語意、識別碼；郵件識別碼的配置、識別鍵、參照取樣；機密識別碼與帳號連線設定；供應者描述與自動帶入、錯誤分類、同步的契約與規劃器（含模型伺服器的隨機變異測試）、帳號狀態的投影 | 無 | `Test` |
 | `tests/MailDesk.Presentation.Tests` | 不需要視窗的邏輯：啟動參數、在地化與偏好、命令系統與快捷鍵、工作脈絡（選取、開啟、焦點區域）、清單與閱讀區的 ViewModel | 無 | `Test` |
-| `tests/MailDesk.Infrastructure.Tests` | 設定檔目錄、日誌遮罩、單一執行個體、設定儲存、範例資料、SQLite 的能力與搜尋正確性；儲存核心、郵件儲存（含與從頭計算比對的隨機操作測試）、內容檔案區、機密與帳號設定、強制終止寫入程序的當機一致性 | 無（使用暫存檔、本機具名管道與子程序） | `Test` |
+| `tests/MailDesk.Infrastructure.Tests` | 設定檔目錄、日誌遮罩、單一執行個體、設定儲存、範例資料、SQLite 的能力與搜尋正確性；儲存核心、郵件儲存（含與從頭計算比對的隨機操作測試）、內容檔案區、機密與帳號設定、強制終止寫入程序的當機一致性；OAuth（假的授權伺服器）、資料夾分類、MIME 建模與解碼、收件者歷史、同步執行者的規則與監督者、內容的下載與預抓、帳號的用例與機密清理、服務的組合 | 無（使用暫存檔、本機具名管道、本機回送位址與子程序） | `Test` |
 | `tests/MailDesk.DesignSystem.Tests` | 設計 tokens 的產生物與來源一致、色彩對比、系統強調色的調整、主題服務、WPF 元件的行為 | 無（WPF 的測試在同一條 STA 執行緒上執行，不顯示視窗） | `Test` |
 | `tests/MailDesk.Architecture.Tests` | 產品專案的相依方向；介面文字都經過資源檔且每個資源檔都有完整的英文版本 | 無 | `Test` |
-| `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器與可編寫行為的 SMTP 伺服器驗證協定行為 | Docker（Linux 容器） | `Integration` |
+| `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器（Dovecot）、重播伺服器（Gmail 與伺服器特例）、可編寫行為的 SMTP 伺服器與 TLS 測試中繼驗證協定行為；IMAP 配接器、同步執行者、MIME 樣本、內容下載、帳號用例與命令列診斷的端到端行為 | Docker（Linux 容器） | `Integration` |
 | `tests/MailDesk.WebView.Tests` | 在真實 WebView2 內驗證閱讀沙箱與編輯器 | WebView2 Runtime、已建置的網頁資產 | `Web` |
 | `tests/MailDesk.E2E.Tests` | 啟動真正的執行檔，以 UI Automation 操作並截圖 | 互動式桌面工作階段 | `E2E` |
 | `tests/MailDesk.ProtocolTesting` | 協定測試共用的基礎設施（不是測試專案） | — | — |
 | `tests/MailDesk.StorageCrashHost` | 當機一致性測試的子程序：以產品的儲存程式碼寫入，停在指定位置等待被強制終止（不是測試專案） | — | — |
 
-`tools/` 下另有兩個驗證工具：
+`tools/` 下的驗證工具：
 
 | 工具 | 用途 |
 |------|------|
 | `tools/MailDesk.PerfLab` | 效能量測；由品質關卡的 `Perf` 範圍執行，報告寫到 `artifacts/perf/` |
 | `tools/MailDesk.Gallery` | 逐一展示設計系統的元件與狀態，並批次輸出截圖供審查，見 [Gallery](notes/gallery.md) |
 | `tools/MailDesk.TokenGenerator` | 由 `tokens.json` 產生 WPF 資源字典與 CSS 變數；修改 tokens 之後執行 |
+| `tools/MailDesk.SyncCli` | 命令列診斷：以與應用程式相同的元件新增帳號、同步，並以唯讀的方式比對伺服器與資料庫（規格 4.17）；開發、Phase 驗收與實帳驗證使用 |
 | `tools/MailDesk.UiProbe` | 介面技術堆疊的驗證；升級 .NET、WPF-UI 或 WebView2 時重新執行，見 [介面技術堆疊驗證紀錄](notes/ui-stack-verification.md) |
 
 ## 執行
@@ -107,25 +108,25 @@ Assert.Equal(0, session.Close());
 
 | 情境 | 內容與預期 | 預定 Phase | 測試或證據 | 狀態 |
 |------|------------|------------|------------|------|
-| M01 | 序號因其他信被刪而改變：操作仍針對正確的 UID | 4、6 | | 尚未開始 |
-| M02 | UIDVALIDITY 改變：舊世代的操作停止，不修改新的同 UID 郵件 | 4、6 | | 尚未開始 |
+| M01 | 序號因其他信被刪而改變：操作仍針對正確的 UID | 4、6 | 同步部分（Phase 4）：同步只以 UID 操作（`UID FETCH`、`UID SEARCH`，範圍不使用 `*`），IDLE 中不帶 UID 的 EXPUNGE 只當成變化的通知；Integration 的 `Sync/SyncActorDovecotTests`（其他用戶端刪除郵件後序號改變，同步仍正確）、`Protocols/ImapReadOnlyTests`。使用者操作的部分在 Phase 6 | 同步部分完成 |
+| M02 | UIDVALIDITY 改變：舊世代的操作停止，不修改新的同 UID 郵件 | 4、6 | 同步部分（Phase 4）：Core 的 `Sync/FolderRoundApplyTests`、`Sync/SyncPlannerModelTests`（隨機的世代改變）；Integration 的 `Sync/SyncActorDovecotTests.Recreating_a_folder_removes_the_old_generation_and_messages_return_with_the_same_identifier_and_downloaded_content`。操作停止與不修改新郵件的部分在 Phase 6 | 同步部分完成 |
 | M03 | 同一封信有多個標籤，或一般信有合法的多份副本：歸屬、邏輯郵件與計數正確，不錯誤合併 | 6 | | 尚未開始 |
 | M04 | Gmail 的封存、移除標籤、丟垃圾桶：三者的副作用正確且彼此不同 | 6 | | 尚未開始 |
-| M05 | IDLE 期間同時有使用者操作：命令序列化、重連正常，沒有共用連線的競爭 | 4 | | 尚未開始 |
-| M06 | 沒有 QRESYNC 或沒有 CONDSTORE：退回的做法仍能捕捉新增、刪除與旗標變更 | 4 | | 尚未開始 |
+| M05 | IDLE 期間同時有使用者操作：命令序列化、重連正常，沒有共用連線的競爭 | 4 | Integration 的 `Sync/SyncActorConnectionTests.New_mail_during_idle_triggers_a_quick_sync_and_user_syncs_and_idle_notifications_run_one_at_a_time_on_the_command_connection`（IDLE 連線沒有任何抓取，所有抓取都在同一條命令連線上依序執行），以及同一類別的斷線、停滯與重連 | 已驗證 |
+| M06 | 沒有 QRESYNC 或沒有 CONDSTORE：退回的做法仍能捕捉新增、刪除與旗標變更 | 4 | Integration 的 `Sync/SyncActorDovecotTests.With_qresync_or_also_condstore_hidden_new_mail_deletions_and_flag_changes_are_still_captured`（以代理隱藏能力）；Core 的 `Sync/SyncPlannerModelTests`（40 個能力組合的隨機變異） | 已驗證 |
 | M07 | 離線操作與其他用戶端同時修改：保留本機意圖，不覆寫整份舊旗標 | 6 | | 尚未開始 |
-| M08 | 在日誌、內容檔、檢查點的關鍵位置當機：重啟後不漏信，不出現已完成但缺資料的狀態 | 3、6 | 儲存部分（Phase 3）：`Storage/Crash/StorageCrashTests`（真的強制終止寫入程序：交易工作中途、重算之後提交之前、提交之後發布變更集期間、內容檔已寫入而參照未提交、參照已提交、移轉交易中途；重啟後完整性檢查、與從頭計算比對、參照的內容檔都存在、可以接著寫入）、`Storage/Content/CrashConsistencyTests`（內容檔寫入途中被終止）、`Storage/Core/MigrationRunnerTests`（移轉失敗與備份失敗）。操作日誌與同步檢查點的部分在 Phase 4、6 | 儲存部分完成 |
+| M08 | 在日誌、內容檔、檢查點的關鍵位置當機：重啟後不漏信，不出現已完成但缺資料的狀態 | 3、6 | 儲存部分（Phase 3）：`Storage/Crash/StorageCrashTests`（真的強制終止寫入程序：交易工作中途、重算之後提交之前、提交之後發布變更集期間、內容檔已寫入而參照未提交、參照已提交、移轉交易中途；重啟後完整性檢查、與從頭計算比對、參照的內容檔都存在、可以接著寫入）、`Storage/Content/CrashConsistencyTests`（內容檔寫入途中被終止）、`Storage/Core/MigrationRunnerTests`（移轉失敗與備份失敗）。同步檢查點的部分（Phase 4）：Core 的 `Sync/SyncPlannerModelTests`（隨機的中途當機）；Integration 的 `Sync/SyncActorDovecotTests.Stopping_between_steps_and_restarting_continues_from_the_checkpoint_and_counts_recipients_once`。操作日誌的部分在 Phase 6 | 儲存與同步部分完成 |
 | M09 | 搬移部分成功或回覆遺失：不盲目重複複製，不清除別人標記的郵件 | 6 | | 尚未開始 |
 | M10 | SMTP 在連線前、收件者階段、內容送出後斷線：可重試與結果不明正確區分 | 8 | | 尚未開始 |
 | M11 | SMTP 已接受，但寄件副本失敗或附加的回覆遺失：明確失敗才重試副本，結果不明先核對，不重送郵件 | 8 | | 尚未開始 |
 | M12 | 經 Gmail 寄送：不額外附加而產生重複的寄件副本 | 8 | | 尚未開始 |
 | M13 | 密件副本、多個附件、內嵌圖片、中文檔名：收件者、格式、附件完整，密件副本不外洩 | 8 | | 尚未開始 |
-| M14 | 權杖到期、被撤銷或被租戶阻擋：可診斷、可重新授權，不無限重試 | 4 | | 尚未開始 |
+| M14 | 權杖到期、被撤銷或被租戶阻擋：可診斷、可重新授權，不無限重試 | 4 | 邏輯：Infrastructure 的 `OAuth/OAuthTokenManagerTests`（刷新、輪替、`invalid_grant` 與租用戶阻擋的分類）、`Sync/CredentialRetryPolicyTests`、`Sync/SyncFailurePolicyTests`（不無限重試）；Integration 的 `Accounts/AccountRecoveryTests`（需要重新授權後重新授權恢復）。真實的權杖刷新在 P04-11 | 邏輯已驗證；實帳待 P04-11 |
 | M15 | 同一份草稿在兩端修改：有可找回的衝突版本 | 7 | | 尚未開始 |
 | M16 | 睡眠跨過排程；稍後處理到期時有新回覆：遵守錯過排程、提醒與徽章的規則 | 8、10 | | 尚未開始 |
-| M17 | 有 50 MB 附件但只下載內文：可以閱讀；離線匯出完整原始檔時正確指出缺少的部分 | 4 | | 尚未開始 |
+| M17 | 有 50 MB 附件但只下載內文：可以閱讀；離線匯出完整原始檔時正確指出缺少的部分 | 4 | Integration 的 `Downloads/ContentDownloadDovecotTests`（50 MB 附件只下載內文仍可閱讀、附件沒有被下載；離線匯出回報需要連線並列出附件部分與大小；恢復後的原始郵件與伺服器逐位元組相同） | 已驗證 |
 | M18 | 同一份備份重複還原兩次：所有寄件與規則暫停，沒有新增郵件的副作用 | 15 | | 尚未開始 |
-| M19 | 刪除帳號 A：帳號 B 不受影響，A 的暫存與衍生資料依政策清除 | 4、15 | | 尚未開始 |
+| M19 | 刪除帳號 A：帳號 B 不受影響，A 的暫存與衍生資料依政策清除 | 4、15 | 帳號資料部分（Phase 4）：Integration 的 `Accounts/AccountRemovalTests`（逐表比對帳號 B 的資料前後完全相同，B 的機密、OAuth 用戶端登錄與共用的內容檔案保留；A 的郵件、集合、檢查點、收件者歷史、設定與機密都被刪除）。之後的衍生資料在 Phase 15 | 帳號資料部分完成 |
 | M20 | 匯入本機 EML 之後進行遠端同步：本機郵件不被誤刪、不建立假的 UID、不自動上傳 | 14 | | 尚未開始 |
 | M21 | 排程之後停用寄件身分或更換登入設定：工作轉為需要處理，不改用其他身分寄出 | 8 | | 尚未開始 |
 
