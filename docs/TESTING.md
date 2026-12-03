@@ -42,7 +42,13 @@ pwsh scripts/check.ps1 -Check Build,E2E
 # 只執行一個測試類別或方法
 dotnet test --project tests/MailDesk.Infrastructure.Tests --filter-class "*SingleInstanceGuardTests"
 dotnet test --project tests/MailDesk.Infrastructure.Tests --filter-method "*Redacting_twice*"
+
+# 需要前景與模擬按鍵的鍵盤走訪（標為明確執行，平常的檢查不會執行）：
+# 先告知正在使用電腦的人，執行期間不碰滑鼠與鍵盤、輸入法切到英文
+dotnet test --project tests/MailDesk.E2E.Tests -- --filter-class "*ShellKeyboardTests" --explicit only
 ```
+
+端對端測試的視窗不取得焦點，使用者可以照常使用電腦；但飛出面板與選單在視窗失去作用中狀態時會自行收起（與一般 Windows 應用程式相同），桌面上其他程式頻繁啟動時，開啟彈出層的測試可能需要重試。測試輔助在找不到彈出層時會重新開啟，最多三次；仍然失敗時單獨重跑該測試，或在使用者讓出前景時執行。
 
 執行範圍與修改的風險成比例：平時只跑與修改直接相關的測試；修改共用核心、儲存 schema、安全邊界，或準備發行時才跑完整範圍。
 

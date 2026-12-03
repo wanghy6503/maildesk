@@ -1,0 +1,20 @@
+# 外殼定版截圖
+
+以 `--sample-data` 啟動的外殼，經過[設計系統](../DESIGN_SYSTEM.md)第 13 節的審查清單逐張檢查後定版。顯示比例 175%，只擷取受測視窗自己的畫面（圓角呈現為直角）。由 `tests/MailDesk.E2E.Tests` 的 `ShellScreenshotTests` 與 `ShellOverlayTests` 輸出；外觀改變後重新執行並審查，再替換這裡的檔案。
+
+| 檔案 | 內容 |
+|------|------|
+| `width-1440-light.png`、`width-1440-dark.png` | 寬 1440：所有窗格，選取一個討論串 |
+| `width-1040-light.png`、`width-1040-dark.png` | 寬 1040：資料夾窗格自動收合 |
+| `width-760-light.png`、`width-760-dark.png` | 寬 760：單一窗格 |
+| `folder-flyout.png` | 窄視窗中以浮動面板開啟的資料夾窗格 |
+| `batch-panel.png` | 多選三個討論串時的批次面板 |
+| `reading-pane-bottom.png`、`reading-pane-off.png` | 閱讀窗格在下方、關閉 |
+| `command-palette.png` | 命令面板；遮罩蓋住整個視窗，網頁區以快照呈現 |
+| `overlay-covered.png` | 覆蓋層測試的擷取：命令面板開啟期間，閱讀區的網頁內容由快照取代並被遮罩蓋住 |
+| `settings-flyout.png` | 設定飛出面板 |
+| `density-compact.png` | 緊密密度 |
+| `text-size-largest.png` | 最大字級（版面自動收合資料夾窗格） |
+| `high-contrast.png` | 強制高對比 |
+| `no-accounts.png` | 沒有帳號的空狀態 |
+| `pseudo-locale.png` | 假語系：介面文字都經過轉換，資料夾名稱與日期屬於資料與地區格式 |
