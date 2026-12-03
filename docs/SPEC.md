@@ -543,10 +543,10 @@
 
 ### 3.13 即時查詢
 
-1. 討論串清單的查詢記得它的集合、篩選，以及已載入範圍的界線（最後載入之項目的排序鍵）。
+1. 討論串清單的查詢記得它的集合、篩選，以及已載入範圍的界線（最後載入之項目的排序鍵）。已經載入過、但沒有任何項目時沒有界線，重新查詢改為讀取清單的開頭，筆數與上次載入的數量相同，讓空的資料夾收到新信時直接出現。
 2. 相關的變更集到達後，在最後一個相關變更集之後 50 毫秒、最遲在第一個之後 200 毫秒，重新查詢界線以內（含界線）的所有項目，以識別碼比對前後的結果，回報新增、更新、移除與順序；沒有差異時不回報。
 3. 同一個查詢的載入更多與重新查詢依序執行；查詢釋放之後不再回報任何結果。
-4. 移除的原因：該討論串在這次重新查詢所合併的變更集中，最後一次出現的變更集來源是本機操作時為本機操作，其他情形為其他來源（2.4）。
+4. 移除的原因：該討論串在這次重新查詢所合併的相關變更集中，最後一次出現的變更集來源是本機操作時為本機操作，其他情形為其他來源（2.4）。因為重新解析集合（例如收件匣角色換到另一個資料夾）而離開的討論串不在任何變更集中，所以是其他來源。
 5. 集合有結構變更或帳號有變更時，跨帳號檢視的查詢重新解析集合後重新查詢。
 6. 資料夾窗格在帳號或集合（含計數）有變更時通知，以同樣的方式去抖動。
 7. 討論串內容（閱讀區）不是即時查詢，在 Phase 5 之前不隨變更更新。
@@ -646,10 +646,11 @@
 |------|------|
 | 3.4、3.5、3.6 識別碼、識別鍵、歸入討論串 | `Mail/MessageIdTests`、`Mail/ThreadingTests`；Core 的 `Mail/MessageIdLayoutTests`、`Mail/MessageIdentityTests`、`Mail/ReferenceSampleTests` |
 | 3.7、3.8、3.9 第 1 點 副本、旗標、成員關係、彙總、計數與角色衝突；D1 ～ D8 | `Mail/MailStoreTests`、`Mail/MailStorePropertyTests`（200 個種子的隨機操作，每一步比對從頭計算） |
-| 3.9 檢視與資料夾窗格 | `SqliteMailboxTests` |
+| 3.9 檢視的解析與篩選 | `Lists/ThreadListViewTests` |
+| 3.9 資料夾窗格 | P03-06 完成時填入 |
 | 3.10 MIME 部分與下載完整性、3.14 第 6 點的資料庫部分；D10 | `Mail/MessageContentTests` |
 | 3.11 寫入與移轉 | `Core/StorageWriterTests`、`Core/StorageWriterContractTests`、`Core/StorageReaderTests`、`Core/StorageCheckpointTests`、`Core/StorageConnectionFactoryTests`、`Core/MigrationRunnerTests` |
-| 3.12、3.13 變更集與即時查詢 | `ChangeSetTests`、`LiveQueryTests` |
+| 3.12、3.13 變更集與即時查詢 | `ChangeSetTests`；`Lists/LiveQueryTests`、`Lists/LiveQueryConcurrencyTests`（真正的寫入者與讀取端）、`Lists/LiveQueryPropertyTests`（隨機操作後依序套用的結果等於重新開啟的查詢）、`Lists/ThreadListQueryPlanTests`（鍵集查詢使用清單排序索引、沒有暫存排序） |
 | 3.14 內容檔案區；D11 | `Content/ContentStoreTests`、`Content/ContentHashTests`、`Content/CrashConsistencyTests` |
 | 當機一致性：在交易、交易參與者、變更集發布、內容參照、移轉的中途強制終止寫入程序；D7、D10、D11 | `Crash/StorageCrashTests`（子程序 `tests/MailDesk.StorageCrashHost`） |
 | 3.15 全文索引骨架；D12 | `Search/SearchIndexTests`、`Search/SearchRebuildTests`（重建與增量逐詞元一致）、`Search/SearchDocumentTests`、`Search/SearchQueryTests`；`ChineseFullTextSearchTests`（以產品的文字轉換固定中文搜尋的行為） |
