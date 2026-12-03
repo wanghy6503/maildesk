@@ -27,6 +27,7 @@ public static class WorkspaceCommands
         [
             Define(CommandIds.CommandPalette, general, CommandScope.Application, "AppsList24"),
             Define(CommandIds.ShowShortcuts, general, CommandScope.Application, "Keyboard24"),
+            Define(CommandIds.AddAccount, general, CommandScope.Application, "PersonAdd24"),
 
             Define(CommandIds.ThemeSystem, view, CommandScope.Application, "DesktopMac24"),
             Define(CommandIds.ThemeLight, view, CommandScope.Application, "WeatherSunny24"),

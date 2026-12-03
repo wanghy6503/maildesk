@@ -94,7 +94,8 @@
       </ListBox.GroupStyle>
     </ListBox>
 
-    <mail:EmptyState Grid.Row="1"
+    <mail:EmptyState x:Name="Empty"
+                     Grid.Row="1"
                      AutomationProperties.AutomationId="MailDesk.ListPane.Empty"
                      Description="{Binding List.EmptyDescription}"
                      Icon="Mail48"

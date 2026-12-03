@@ -1,0 +1,503 @@
+<UserControl x:Class="MailDesk.Desktop.Accounts.AccountWizardView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:accounts="clr-namespace:MailDesk.Presentation.Accounts;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:local="clr-namespace:MailDesk.Desktop.Accounts"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=accounts:AccountWizardViewModel}"
+             Width="{DynamicResource Md.Layout.DialogWidth.Max}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Center"
+             Margin="{DynamicResource Md.Inset.32}"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}"
+             AutomationProperties.AutomationId="MailDesk.AccountWizard"
+             AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Title}">
+  <UserControl.Resources>
+    <!-- 只為了讓輔助技術看到一個有名稱的群組：外觀不畫任何東西 -->
+    <Style x:Key="MailDesk.AccountWizard.Group" TargetType="GroupBox">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="GroupBox">
+            <ContentPresenter />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="MailDesk.AccountWizard.Label" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Margin" Value="0,12,0,4" />
+    </Style>
+
+    <Style x:Key="MailDesk.AccountWizard.Paragraph" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Margin" Value="0,0,0,8" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="MailDesk.AccountWizard.Note" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Margin" Value="0,4,0,8" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+    </Style>
+
+    <!-- 憑證的各項資訊：可以選取複製（例如與其他工具顯示的指紋比對），但外觀是一般的文字 -->
+    <Style x:Key="MailDesk.AccountWizard.Value" TargetType="TextBox">
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="IsReadOnlyCaretVisible" Value="False" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+      <Setter Property="FontSize" Value="{DynamicResource Md.Font.BodySmall.Size}" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="SelectionBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <ScrollViewer x:Name="PART_ContentHost"
+                          Focusable="False"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Disabled" />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- 手動設定中的一個伺服器 -->
+    <DataTemplate x:Key="MailDesk.AccountWizard.Server" DataType="{x:Type accounts:ServerSettingsViewModel}">
+      <StackPanel Margin="0,8,0,0">
+        <TextBlock Style="{DynamicResource Md.Text.Subtitle}" Text="{Binding Title}" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="120" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, HostLabel}" />
+            <ui:TextBox AutomationProperties.AutomationId="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}, StringFormat={}{0}.Host}"
+                        AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, HostLabel}"
+                        controls:FieldInfo.Error="{Binding HostError}"
+                        Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, PortLabel}" />
+            <ui:TextBox AutomationProperties.AutomationId="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}, StringFormat={}{0}.Port}"
+                        AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, PortLabel}"
+                        ClearButtonEnabled="False"
+                        controls:FieldInfo.Error="{Binding PortError}"
+                        Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, SecurityLabel}" />
+        <controls:SegmentedControl AutomationProperties.AutomationId="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}, StringFormat={}{0}.Security}"
+                                   AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, SecurityLabel}"
+                                   HorizontalAlignment="Left"
+                                   ItemsSource="{Binding SecurityOptions}"
+                                   SelectedItem="{Binding SelectedSecurityOption, Mode=TwoWay}" />
+        <mail:InlineNotice Margin="0,8,0,0"
+                           AutomationProperties.AutomationId="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}, StringFormat={}{0}.UnencryptedWarning}"
+                           Message="{loc:Text {x:Type accounts:AccountWizardStrings}, UnencryptedWarning}"
+                           Severity="Warning"
+                           Visibility="{Binding IsUnencrypted, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+        <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, UserNameLabel}" />
+        <ui:TextBox AutomationProperties.AutomationId="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}, StringFormat={}{0}.UserName}"
+                    AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, UserNameLabel}"
+                    controls:FieldInfo.Error="{Binding UserNameError}"
+                    Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- 檢查中與檢查結果中的一個伺服器 -->
+    <DataTemplate x:Key="MailDesk.AccountWizard.Check" DataType="{x:Type accounts:ServerCheckViewModel}">
+      <GroupBox Margin="0,8,0,0"
+                AutomationProperties.AutomationId="{Binding Service, StringFormat='MailDesk.AccountWizard.{0}.Check'}"
+                AutomationProperties.Name="{Binding AutomationName}"
+                Style="{StaticResource MailDesk.AccountWizard.Group}">
+        <Border Padding="{DynamicResource Md.Inset.12}"
+                Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                BorderBrush="{DynamicResource Md.Brush.Border.Default}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Md.Radius.Control}">
+          <StackPanel>
+            <DockPanel>
+              <Grid DockPanel.Dock="Left" Width="{DynamicResource Md.Icon.Medium}" Margin="0,0,8,0" VerticalAlignment="Center">
+                <ui:ProgressRing Width="{DynamicResource Md.Icon.Small}"
+                                 Height="{DynamicResource Md.Icon.Small}"
+                                 IsIndeterminate="True"
+                                 Visibility="{Binding Status, Converter={x:Static local:CheckStatusVisibilityConverter.Instance}, ConverterParameter=Checking}" />
+                <ui:SymbolIcon FontSize="{DynamicResource Md.Icon.Medium}"
+                               Foreground="{DynamicResource Md.Brush.Status.Success.Text}"
+                               Symbol="CheckmarkCircle24"
+                               Visibility="{Binding Status, Converter={x:Static local:CheckStatusVisibilityConverter.Instance}, ConverterParameter=Succeeded}" />
+                <ui:SymbolIcon FontSize="{DynamicResource Md.Icon.Medium}"
+                               Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                               Symbol="ErrorCircle24"
+                               Visibility="{Binding Status, Converter={x:Static local:CheckStatusVisibilityConverter.Instance}, ConverterParameter=Failed}" />
+              </Grid>
+              <TextBlock DockPanel.Dock="Right"
+                         VerticalAlignment="Center"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding StatusText}" />
+              <TextBlock VerticalAlignment="Center"
+                         Style="{DynamicResource Md.Text.BodyStrong}"
+                         Text="{Binding Title}"
+                         TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <TextBlock Margin="28,8,0,0"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{Binding ReasonText}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding ReasonText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            <TextBlock Margin="28,4,0,0"
+                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                       Style="{DynamicResource Md.Text.BodySmall}"
+                       Text="{Binding AdviceText}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding AdviceText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+            <!-- 不受信任的憑證：檢視之後才能明確選擇信任 -->
+            <StackPanel Margin="28,12,0,0" Visibility="{Binding Certificate, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Note}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateIntro}" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="12" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Style="{DynamicResource Md.Text.BodySmall}" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateSubject}" />
+                <TextBox Grid.Row="0" Grid.Column="2" Style="{StaticResource MailDesk.AccountWizard.Value}" Text="{Binding Certificate.Subject, Mode=OneWay}"
+                         AutomationProperties.AutomationId="{Binding Service, StringFormat='MailDesk.AccountWizard.{0}.CertificateSubject'}"
+                         AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateSubject}" />
+                <TextBlock Grid.Row="1" Style="{DynamicResource Md.Text.BodySmall}" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateIssuer}" />
+                <TextBox Grid.Row="1" Grid.Column="2" Style="{StaticResource MailDesk.AccountWizard.Value}" Text="{Binding Certificate.Issuer, Mode=OneWay}"
+                         AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateIssuer}" />
+                <TextBlock Grid.Row="2" Style="{DynamicResource Md.Text.BodySmall}" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateValidity}" />
+                <TextBox Grid.Row="2" Grid.Column="2" Style="{StaticResource MailDesk.AccountWizard.Value}" Text="{Binding Certificate.Validity, Mode=OneWay}"
+                         AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateValidity}" />
+                <TextBlock Grid.Row="3" Style="{DynamicResource Md.Text.BodySmall}" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateFingerprint}" />
+                <TextBox Grid.Row="3" Grid.Column="2" Style="{StaticResource MailDesk.AccountWizard.Value}" FontFamily="{DynamicResource Md.Font.Family.Mono}" Text="{Binding Certificate.Fingerprint, Mode=OneWay}"
+                         AutomationProperties.AutomationId="{Binding Service, StringFormat='MailDesk.AccountWizard.{0}.CertificateFingerprint'}"
+                         AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateFingerprint}" />
+                <TextBlock Grid.Row="4" Style="{DynamicResource Md.Text.BodySmall}" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateProblems}" />
+                <TextBox Grid.Row="4" Grid.Column="2" Style="{StaticResource MailDesk.AccountWizard.Value}" Text="{Binding Certificate.Problems, Mode=OneWay}"
+                         AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateProblems}" />
+              </Grid>
+              <controls:Button Margin="0,8,0,0"
+                               AutomationProperties.AutomationId="{Binding Service, StringFormat='MailDesk.AccountWizard.{0}.Trust'}"
+                               Command="{Binding TrustCertificateCommand}"
+                               Content="{loc:Text {x:Type accounts:AccountWizardStrings}, TrustCertificate}"
+                               Style="{DynamicResource Md.Button.Standard}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </GroupBox>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Border Padding="{DynamicResource Md.Inset.20}" Style="{DynamicResource Md.FloatingSurface}">
+    <DockPanel>
+      <!-- 標題與關閉；以指標操作的使用者也要關得掉，不是只有 Esc -->
+      <Grid DockPanel.Dock="Top">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                     Style="{DynamicResource Md.Text.BodySmall}"
+                     Text="{loc:Text {x:Type accounts:AccountWizardStrings}, Title}" />
+          <TextBlock x:Name="StepTitle"
+                     AutomationProperties.AutomationId="MailDesk.AccountWizard.StepTitle"
+                     AutomationProperties.LiveSetting="Polite"
+                     Style="{DynamicResource Md.Text.Subtitle}"
+                     Text="{Binding StepTitle}" />
+        </StackPanel>
+        <controls:Button Grid.Column="1"
+                         VerticalAlignment="Top"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.Close"
+                         AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Cancel}"
+                         Command="{Binding CloseCommand}"
+                         Style="{DynamicResource Md.Button.Icon}"
+                         ToolTip="{loc:Text {x:Type accounts:AccountWizardStrings}, Cancel}">
+          <ui:SymbolIcon Symbol="Dismiss24" />
+        </controls:Button>
+      </Grid>
+
+      <!-- 按鈕：主要動作在最右側，依步驟顯示 -->
+      <StackPanel DockPanel.Dock="Bottom"
+                  Margin="0,16,0,0"
+                  HorizontalAlignment="Right"
+                  Orientation="Horizontal">
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.Back"
+                         Command="{Binding BackCommand}"
+                         Content="{loc:Text {x:Type accounts:AccountWizardStrings}, Back}"
+                         Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=OAuthClientImport|OAuthSignIn|AppPassword|ManualSettings}" />
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.EditSettings"
+                         Command="{Binding EditSettingsCommand}"
+                         Content="{loc:Text {x:Type accounts:AccountWizardStrings}, EditSettings}"
+                         Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=CheckResult}" />
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.CancelSignIn"
+                         Command="{Binding CancelSignInCommand}"
+                         Content="{loc:Text {x:Type accounts:AccountWizardStrings}, CancelSignIn}"
+                         Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=OAuthWaiting}" />
+        <controls:Button AutomationProperties.AutomationId="MailDesk.AccountWizard.Cancel"
+                         Command="{Binding CloseCommand}"
+                         Content="{loc:Text {x:Type accounts:AccountWizardStrings}, Cancel}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.Next"
+                         Command="{Binding NextCommand}"
+                         Content="{loc:Text {x:Type accounts:AccountWizardStrings}, Next}"
+                         IsBusy="{Binding IsBusy}"
+                         IsDefault="True"
+                         Style="{DynamicResource Md.Button.Primary}"
+                         Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=Address}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.SignIn"
+                         Command="{Binding SignInCommand}"
+                         Content="{loc:Text {x:Type accounts:AccountWizardStrings}, SignIn}"
+                         Style="{DynamicResource Md.Button.Primary}"
+                         Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=OAuthSignIn}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.Submit"
+                         Command="{Binding SubmitCommand}"
+                         Content="{loc:Text {x:Type accounts:AccountWizardStrings}, Submit}"
+                         Style="{DynamicResource Md.Button.Primary}"
+                         Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=AppPassword|ManualSettings}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.Retry"
+                         Command="{Binding RetryCommand}"
+                         Content="{Binding RetryText}"
+                         Style="{DynamicResource Md.Button.Primary}"
+                         Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=CheckResult}" />
+      </StackPanel>
+
+      <!-- 目前步驟的錯誤：發生了什麼、可以怎麼做 -->
+      <mail:InlineNotice x:Name="ErrorNotice"
+                         DockPanel.Dock="Top"
+                         Margin="0,12,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.Error"
+                         AutomationProperties.LiveSetting="Assertive"
+                         Message="{Binding ErrorAdvice}"
+                         Severity="Error"
+                         Title="{Binding ErrorText}"
+                         Visibility="{Binding ErrorText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <ScrollViewer Margin="0,12,0,0"
+                    Focusable="False"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <!-- 位址 -->
+          <GroupBox AutomationProperties.AutomationId="MailDesk.AccountWizard.Step.Address"
+                    AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Step_Address}"
+                    Style="{StaticResource MailDesk.AccountWizard.Group}"
+                    Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=Address}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Margin="0,0,0,4" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, AddressLabel}" />
+              <ui:TextBox x:Name="AddressBox"
+                          AutomationProperties.AutomationId="MailDesk.AccountWizard.Address"
+                          AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, AddressLabel}"
+                          PlaceholderText="name@example.com"
+                          Text="{Binding EmailAddress, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, DisplayNameLabel}" />
+              <ui:TextBox AutomationProperties.AutomationId="MailDesk.AccountWizard.DisplayName"
+                          AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, DisplayNameLabel}"
+                          Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, ProviderLabel}" />
+              <ComboBox HorizontalAlignment="Stretch"
+                        AutomationProperties.AutomationId="MailDesk.AccountWizard.Provider"
+                        AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, ProviderLabel}"
+                        ItemsSource="{Binding ProviderOptions}"
+                        SelectedItem="{Binding SelectedProvider, Mode=TwoWay}" />
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Note}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, ProviderNote}" />
+            </StackPanel>
+          </GroupBox>
+
+          <!-- 匯入 OAuth 用戶端 -->
+          <GroupBox AutomationProperties.AutomationId="MailDesk.AccountWizard.Step.OAuthClientImport"
+                    AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Step_OAuthClientImport}"
+                    Style="{StaticResource MailDesk.AccountWizard.Group}"
+                    Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=OAuthClientImport}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Paragraph}" Text="{Binding ImportIntro}" />
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Paragraph}" Text="{Binding ImportSteps}" />
+              <controls:Button AutomationProperties.AutomationId="MailDesk.AccountWizard.OpenConsole"
+                               AutomationProperties.Name="{Binding OpenConsoleText}"
+                               Command="{Binding OpenConsoleCommand}"
+                               Style="{DynamicResource Md.Button.Subtle}">
+                <StackPanel Orientation="Horizontal">
+                  <ui:SymbolIcon Margin="0,0,8,0" FontSize="{DynamicResource Md.Icon.Small}" Symbol="Open24" />
+                  <TextBlock VerticalAlignment="Center" Text="{Binding OpenConsoleText}" />
+                </StackPanel>
+              </controls:Button>
+              <StackPanel Margin="0,12,0,0" Visibility="{Binding IsGoogleImport, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <controls:Button AutomationProperties.AutomationId="MailDesk.AccountWizard.ImportClientFile"
+                                 Command="{Binding ImportClientFileCommand}"
+                                 Content="{loc:Text {x:Type accounts:AccountWizardStrings}, ImportClientFile}"
+                                 IsBusy="{Binding IsBusy}"
+                                 Style="{DynamicResource Md.Button.Primary}" />
+                <TextBlock Style="{StaticResource MailDesk.AccountWizard.Note}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, ImportFileNote}" />
+              </StackPanel>
+              <StackPanel Visibility="{Binding IsMicrosoftImport, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, MicrosoftClientIdLabel}" />
+                <ui:TextBox AutomationProperties.AutomationId="MailDesk.AccountWizard.MicrosoftClientId"
+                            AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, MicrosoftClientIdLabel}"
+                            PlaceholderText="00000000-0000-0000-0000-000000000000"
+                            Text="{Binding MicrosoftClientId, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, MicrosoftTenantLabel}" />
+                <ui:TextBox AutomationProperties.AutomationId="MailDesk.AccountWizard.MicrosoftTenant"
+                            AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, MicrosoftTenantLabel}"
+                            controls:FieldInfo.Description="{loc:Text {x:Type accounts:AccountWizardStrings}, MicrosoftTenantHint}"
+                            Text="{Binding MicrosoftTenant, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:Button Margin="0,12,0,0"
+                                 AutomationProperties.AutomationId="MailDesk.AccountWizard.ImportMicrosoftClient"
+                                 Command="{Binding ImportMicrosoftClientCommand}"
+                                 Content="{loc:Text {x:Type accounts:AccountWizardStrings}, ImportMicrosoftClient}"
+                                 IsBusy="{Binding IsBusy}"
+                                 Style="{DynamicResource Md.Button.Primary}" />
+              </StackPanel>
+            </StackPanel>
+          </GroupBox>
+
+          <!-- 在瀏覽器中登入 -->
+          <GroupBox AutomationProperties.AutomationId="MailDesk.AccountWizard.Step.OAuthSignIn"
+                    AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Step_OAuthSignIn}"
+                    Style="{StaticResource MailDesk.AccountWizard.Group}"
+                    Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=OAuthSignIn}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Paragraph}" Text="{Binding SignInIntro}" />
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Note}"
+                         Text="{Binding ProviderHelp}"
+                         Visibility="{Binding ProviderHelp, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              <controls:Button AutomationProperties.AutomationId="MailDesk.AccountWizard.ChangeClient"
+                               Command="{Binding ChangeClientCommand}"
+                               Content="{loc:Text {x:Type accounts:AccountWizardStrings}, ChangeClient}"
+                               Style="{DynamicResource Md.Button.Subtle}" />
+            </StackPanel>
+          </GroupBox>
+
+          <!-- 等待瀏覽器中的登入 -->
+          <GroupBox AutomationProperties.AutomationId="MailDesk.AccountWizard.Step.OAuthWaiting"
+                    AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Step_OAuthWaiting}"
+                    Style="{StaticResource MailDesk.AccountWizard.Group}"
+                    Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=OAuthWaiting}">
+            <StackPanel>
+              <DockPanel>
+                <ui:ProgressRing DockPanel.Dock="Left"
+                                 Width="{DynamicResource Md.Icon.Medium}"
+                                 Height="{DynamicResource Md.Icon.Medium}"
+                                 Margin="0,0,12,0"
+                                 VerticalAlignment="Top"
+                                 IsIndeterminate="True" />
+                <TextBlock AutomationProperties.AutomationId="MailDesk.AccountWizard.WaitingText"
+                           AutomationProperties.LiveSetting="Polite"
+                           Style="{StaticResource MailDesk.AccountWizard.Paragraph}"
+                           Text="{Binding WaitingText}" />
+              </DockPanel>
+              <StackPanel Margin="32,4,0,0" Orientation="Horizontal">
+                <controls:Button AutomationProperties.AutomationId="MailDesk.AccountWizard.CopySignInAddress"
+                                 Command="{Binding CopySignInAddressCommand}"
+                                 Content="{loc:Text {x:Type accounts:AccountWizardStrings}, CopySignInAddress}" />
+                <TextBlock Margin="12,0,0,0"
+                           VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite"
+                           Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.BodySmall}"
+                           Text="{Binding CopyStatus}" />
+              </StackPanel>
+              <TextBlock Margin="32,8,0,0" Style="{StaticResource MailDesk.AccountWizard.Note}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CheckingNote}" />
+            </StackPanel>
+          </GroupBox>
+
+          <!-- 應用程式專用密碼 -->
+          <GroupBox AutomationProperties.AutomationId="MailDesk.AccountWizard.Step.AppPassword"
+                    AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Step_AppPassword}"
+                    Style="{StaticResource MailDesk.AccountWizard.Group}"
+                    Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=AppPassword}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Paragraph}" Text="{Binding PasswordIntro}" />
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Note}"
+                         Text="{Binding ProviderHelp}"
+                         Visibility="{Binding ProviderHelp, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            </StackPanel>
+          </GroupBox>
+
+          <!-- 手動設定 -->
+          <GroupBox AutomationProperties.AutomationId="MailDesk.AccountWizard.Step.ManualSettings"
+                    AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Step_ManualSettings}"
+                    Style="{StaticResource MailDesk.AccountWizard.Group}"
+                    Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=ManualSettings}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Paragraph}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, ManualIntro}" />
+              <ContentControl Content="{Binding Incoming}"
+                              ContentTemplate="{StaticResource MailDesk.AccountWizard.Server}"
+                              Focusable="False"
+                              IsTabStop="False"
+                              Tag="MailDesk.AccountWizard.Incoming" />
+              <ContentControl Margin="0,12,0,0"
+                              Content="{Binding Outgoing}"
+                              ContentTemplate="{StaticResource MailDesk.AccountWizard.Server}"
+                              Focusable="False"
+                              IsTabStop="False"
+                              Tag="MailDesk.AccountWizard.Outgoing" />
+            </StackPanel>
+          </GroupBox>
+
+          <!-- 密碼：應用程式專用密碼與手動設定共用同一個欄位，換步驟時保留輸入 -->
+          <StackPanel Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=AppPassword|ManualSettings}">
+            <TextBlock Style="{StaticResource MailDesk.AccountWizard.Label}" Text="{Binding PasswordLabel}" />
+            <PasswordBox x:Name="Password"
+                         MinHeight="{DynamicResource Md.Density.ControlHeight}"
+                         VerticalContentAlignment="Center"
+                         AutomationProperties.AutomationId="MailDesk.AccountWizard.Password"
+                         AutomationProperties.Name="{Binding PasswordLabel}"
+                         PasswordChanged="OnPasswordChanged" />
+          </StackPanel>
+
+          <!-- 檢查中 -->
+          <GroupBox AutomationProperties.AutomationId="MailDesk.AccountWizard.Step.Checking"
+                    AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Step_Checking}"
+                    Style="{StaticResource MailDesk.AccountWizard.Group}"
+                    Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=Checking}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Note}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CheckingNote}" />
+              <ContentControl Content="{Binding IncomingCheck}" ContentTemplate="{StaticResource MailDesk.AccountWizard.Check}" Focusable="False" IsTabStop="False" />
+              <ContentControl Content="{Binding OutgoingCheck}" ContentTemplate="{StaticResource MailDesk.AccountWizard.Check}" Focusable="False" IsTabStop="False" />
+            </StackPanel>
+          </GroupBox>
+
+          <!-- 檢查結果 -->
+          <GroupBox AutomationProperties.AutomationId="MailDesk.AccountWizard.Step.CheckResult"
+                    AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, Step_CheckResult}"
+                    Style="{StaticResource MailDesk.AccountWizard.Group}"
+                    Visibility="{Binding Step, Converter={x:Static local:StepVisibilityConverter.Instance}, ConverterParameter=CheckResult}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource MailDesk.AccountWizard.Paragraph}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CheckFailedSummary}" />
+              <ContentControl Content="{Binding IncomingCheck}" ContentTemplate="{StaticResource MailDesk.AccountWizard.Check}" Focusable="False" IsTabStop="False" />
+              <ContentControl Content="{Binding OutgoingCheck}" ContentTemplate="{StaticResource MailDesk.AccountWizard.Check}" Focusable="False" IsTabStop="False" />
+            </StackPanel>
+          </GroupBox>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

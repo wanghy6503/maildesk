@@ -3,6 +3,7 @@ using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Web;
+using MailDesk.Desktop.Accounts;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.OAuth;
@@ -94,6 +95,7 @@ internal static class ShellServiceCollectionExtensions
 
         services.AddSingleton<CommandPaletteViewModel>();
         services.AddSingleton<ShortcutHelpViewModel>();
+        services.AddAccountWizard();
         services.AddSingleton<ShellContext>();
         return services;
     }

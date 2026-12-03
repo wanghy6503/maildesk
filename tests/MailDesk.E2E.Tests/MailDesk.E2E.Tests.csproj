@@ -13,6 +13,8 @@
   <ItemGroup>
     <!-- 以產品的儲存元件在設定檔目錄中預先建立郵件資料庫，與應用程式寫入的資料走同一條路徑 -->
     <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+    <!-- 帳號新增精靈的端對端測試在 Dovecot 測試伺服器上新增帳號 -->
+    <ProjectReference Include="..\MailDesk.ProtocolTesting\MailDesk.ProtocolTesting.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -81,6 +82,7 @@ internal sealed partial class ListPaneView : UserControl
             old.Workspace.SelectionChanged -= OnSelectionChanged;
             old.Workspace.ViewChanged -= OnViewChanged;
             old.List.Rows.CollectionChanged -= OnRowsChanged;
+            old.List.PropertyChanged -= OnListChanged;
         }
 
         if (e.NewValue is not ShellContext context)
@@ -95,8 +97,22 @@ internal sealed partial class ListPaneView : UserControl
         context.Workspace.SelectionChanged += OnSelectionChanged;
         context.Workspace.ViewChanged += OnViewChanged;
         context.List.Rows.CollectionChanged += OnRowsChanged;
+        context.List.PropertyChanged += OnListChanged;
         UpdateFilters();
+        UpdateEmptyAction();
     }
+
+    private void OnListChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ThreadListViewModel.EmptyKind) or null or "")
+        {
+            UpdateEmptyAction();
+        }
+    }
+
+    /// <summary>還沒有任何帳號時，空狀態的主要按鈕是「新增帳號」。</summary>
+    private void UpdateEmptyAction() =>
+        Empty.PrimaryAction = Context?.List.EmptyKind == ThreadListEmptyKind.NoAccounts ? CommandItems.For(Context, CommandIds.AddAccount) : null;
 
     private void OnViewChanged(object? sender, EventArgs e)
     {

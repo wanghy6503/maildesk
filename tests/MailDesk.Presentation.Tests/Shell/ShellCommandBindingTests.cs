@@ -1,9 +1,11 @@
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
+using MailDesk.Presentation.Tests.Accounts;
 using MailDesk.Presentation.Tests.Commands;
 using MailDesk.Presentation.Workspace;
 
@@ -85,6 +87,7 @@ public sealed class ShellCommandBindingTests
         EscapeHandling.Bind(_registry, new StubEscapeContext());
         new CommandPaletteViewModel(dispatcher, shortcuts, new RecordingPresenter()).BindCommand();
         new ShortcutHelpViewModel(_registry, shortcuts, new RecordingPresenter()).BindCommand();
+        new AccountWizardViewModel(new FakeAccountUseCases(), new FakeOAuthClientRegistry(), new FakeWizardPlatform(), TimeProvider.System, new RecordingPresenter()).BindCommand(_registry);
     }
 
     [Fact]

@@ -6,8 +6,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+    <!-- 帳號新增精靈的整合測試以真正的帳號用例驅動精靈的 ViewModel -->
+    <ProjectReference Include="..\..\src\MailDesk.Presentation\MailDesk.Presentation.csproj" />
     <ProjectReference Include="..\MailDesk.ProtocolTesting\MailDesk.ProtocolTesting.csproj" />
     <ProjectReference Include="..\..\tools\MailDesk.SyncCli\MailDesk.SyncCli.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 沿用 OAuth 單元測試的假授權伺服器：精靈的 OAuth 整合測試以它走完授權碼交換，不連到任何真實的供應者 -->
+    <Compile Include="..\MailDesk.Infrastructure.Tests\OAuth\FakeAuthorizationServer.cs" Link="Accounts\FakeAuthorizationServer.cs" />
   </ItemGroup>
 
   <ItemGroup>

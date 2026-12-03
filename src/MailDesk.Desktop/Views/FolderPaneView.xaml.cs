@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using MailDesk.DesignSystem.Mail;
 using MailDesk.Desktop.Shell;
+using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Mailbox;
 
 namespace MailDesk.Desktop.Views;
@@ -48,6 +49,12 @@ internal sealed partial class FolderPaneView : UserControl
     {
         if (e.OriginalSource is not NavItem item || Context is not { } context)
         {
+            return;
+        }
+
+        if (ReferenceEquals(item, AddAccountItem))
+        {
+            context.Execute(CommandIds.AddAccount);
             return;
         }
 

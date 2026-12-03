@@ -39,6 +39,9 @@
   <data name="app.showShortcuts" xml:space="preserve">
     <value>Keyboard shortcuts</value>
   </data>
+  <data name="account.add" xml:space="preserve">
+    <value>Add account</value>
+  </data>
   <data name="view.theme.system" xml:space="preserve">
     <value>Theme: Use system setting</value>
   </data>

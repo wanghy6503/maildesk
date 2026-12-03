@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
+using MailDesk.Desktop.Accounts;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
@@ -25,6 +26,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private readonly ISettingsStore _settings;
     private readonly ThemeService _theme;
     private readonly ShortcutResolver _resolver;
+    private readonly AccountWizardEntry _accountWizard;
     private readonly ILogger<ShellContext> _logger;
     private readonly CancellationTokenSource _closing = new();
     private readonly TaskWatcher _folderLoad;
@@ -55,6 +57,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         AttentionService attention,
         ConfirmationService confirmations,
         WebRegionEnvironmentOptions webEnvironment,
+        AccountWizardEntry accountWizard,
         ILogger<ShellContext> logger)
     {
         Options = options;
@@ -62,6 +65,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _settings = settings;
         _theme = theme;
         _resolver = resolver;
+        _accountWizard = accountWizard;
         _logger = logger;
         Shell = shell;
         Workspace = workspace;
@@ -161,6 +165,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         WorkspaceCommandBindings.Bind(Commands.Registry, Workspace, Shell);
         Palette.BindCommand();
         ShortcutHelp.BindCommand();
+        _accountWizard.Bind(Commands.Registry);
 
         VerifyCommandsAreComplete();
         LogIgnoredShortcuts();

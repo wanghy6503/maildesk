@@ -39,6 +39,9 @@
   <data name="app.showShortcuts" xml:space="preserve">
     <value>快捷鍵速查</value>
   </data>
+  <data name="account.add" xml:space="preserve">
+    <value>新增帳號</value>
+  </data>
   <data name="view.theme.system" xml:space="preserve">
     <value>外觀：跟隨系統</value>
   </data>

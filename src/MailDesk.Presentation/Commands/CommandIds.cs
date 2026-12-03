@@ -6,6 +6,8 @@ public static class CommandIds
     public const string CommandPalette = "app.commandPalette";
     public const string ShowShortcuts = "app.showShortcuts";
 
+    public const string AddAccount = "account.add";
+
     public const string ThemeSystem = "view.theme.system";
     public const string ThemeLight = "view.theme.light";
     public const string ThemeDark = "view.theme.dark";

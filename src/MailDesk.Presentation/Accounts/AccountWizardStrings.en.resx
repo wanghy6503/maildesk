@@ -1,0 +1,466 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Add account</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="UnavailableSampleData" xml:space="preserve">
+    <value>You can't add an account while MailDesk runs with sample data. Restart MailDesk without --sample-data.</value>
+  </data>
+  <data name="Step_Address" xml:space="preserve">
+    <value>Enter your email address</value>
+  </data>
+  <data name="Step_OAuthClientImport" xml:space="preserve">
+    <value>Import an OAuth client</value>
+  </data>
+  <data name="Step_OAuthSignIn" xml:space="preserve">
+    <value>Sign in with your browser</value>
+  </data>
+  <data name="Step_OAuthWaiting" xml:space="preserve">
+    <value>Waiting for you to sign in</value>
+  </data>
+  <data name="Step_AppPassword" xml:space="preserve">
+    <value>Enter your password</value>
+  </data>
+  <data name="Step_ManualSettings" xml:space="preserve">
+    <value>Set up the servers</value>
+  </data>
+  <data name="Step_Checking" xml:space="preserve">
+    <value>Checking the servers</value>
+  </data>
+  <data name="Step_CheckResult" xml:space="preserve">
+    <value>Check results</value>
+  </data>
+  <data name="AddressLabel" xml:space="preserve">
+    <value>Email address</value>
+  </data>
+  <data name="DisplayNameLabel" xml:space="preserve">
+    <value>Display name (optional)</value>
+  </data>
+  <data name="ProviderLabel" xml:space="preserve">
+    <value>Mail service</value>
+  </data>
+  <data name="ProviderAutomatic" xml:space="preserve">
+    <value>Detect from the address</value>
+  </data>
+  <data name="ProviderNote" xml:space="preserve">
+    <value>Detection uses only MailDesk's built-in data and never sends your address anywhere. For Google Workspace or Microsoft 365 on your own domain, choose the service directly.</value>
+  </data>
+  <data name="AddressInvalid" xml:space="preserve">
+    <value>This isn't a valid email address. Check the parts before and after the @, for example name@example.com.</value>
+  </data>
+  <data name="ImportIntro_Google" xml:space="preserve">
+    <value>To sign in with Google, MailDesk needs an OAuth client (desktop app) that you create in Google Cloud.</value>
+  </data>
+  <data name="ImportSteps_Google" xml:space="preserve">
+    <value>1. In the Google Cloud console, create a project and enable the Gmail API.
+2. Under Credentials, create an OAuth client ID with the application type Desktop app.
+3. Download the client JSON file and import it here.</value>
+  </data>
+  <data name="ImportIntro_Microsoft" xml:space="preserve">
+    <value>To sign in with Microsoft, MailDesk needs an application that you register in Microsoft Entra.</value>
+  </data>
+  <data name="ImportSteps_Microsoft" xml:space="preserve">
+    <value>1. In the Microsoft Entra admin center, register an application and choose the supported account types for your account.
+2. Add the Mobile and desktop applications platform with the redirect URI http://localhost.
+3. Copy the Application (client) ID, paste it below and import it.</value>
+  </data>
+  <data name="OpenConsole_Google" xml:space="preserve">
+    <value>Open the Google Cloud console</value>
+  </data>
+  <data name="OpenConsole_Microsoft" xml:space="preserve">
+    <value>Open the Microsoft Entra admin center</value>
+  </data>
+  <data name="ImportClientFile" xml:space="preserve">
+    <value>Import client file…</value>
+  </data>
+  <data name="ClientFileDialogTitle" xml:space="preserve">
+    <value>Choose the OAuth client file</value>
+  </data>
+  <data name="ClientFileFilter" xml:space="preserve">
+    <value>OAuth client file (*.json)|*.json</value>
+  </data>
+  <data name="ImportFileNote" xml:space="preserve">
+    <value>The file stays where it is. MailDesk reads only the client ID and secret from it.</value>
+  </data>
+  <data name="MicrosoftClientIdLabel" xml:space="preserve">
+    <value>Application (client) ID</value>
+  </data>
+  <data name="MicrosoftTenantLabel" xml:space="preserve">
+    <value>Tenant ID (optional)</value>
+  </data>
+  <data name="MicrosoftTenantHint" xml:space="preserve">
+    <value>Leave it empty to use common, which accepts any Microsoft account.</value>
+  </data>
+  <data name="ImportMicrosoftClient" xml:space="preserve">
+    <value>Import client</value>
+  </data>
+  <data name="ImportFileUnreadable" xml:space="preserve">
+    <value>This file couldn't be read. Make sure it exists and can be opened.</value>
+  </data>
+  <data name="ClientUnavailable" xml:space="preserve">
+    <value>The imported OAuth client can't be used, possibly because you changed computers or Windows users. Import the client again.</value>
+  </data>
+  <data name="ImportProblem_NotClientFile" xml:space="preserve">
+    <value>This file isn't a Google OAuth client file. Download the client JSON file and try again.</value>
+  </data>
+  <data name="ImportProblem_NotDesktopClient" xml:space="preserve">
+    <value>This client isn't a Desktop app client. Create a Desktop app client and import it.</value>
+  </data>
+  <data name="ImportProblem_MissingClientId" xml:space="preserve">
+    <value>The file has no client ID. Download the file again.</value>
+  </data>
+  <data name="ImportProblem_MissingClientSecret" xml:space="preserve">
+    <value>The file has no client secret. Download the file again.</value>
+  </data>
+  <data name="ImportProblem_InvalidClientId" xml:space="preserve">
+    <value>The client ID has the wrong format. A Microsoft application ID is a GUID, for example 00000000-0000-0000-0000-000000000000.</value>
+  </data>
+  <data name="ImportProblem_InvalidTenant" xml:space="preserve">
+    <value>The tenant has the wrong format. Enter a GUID or a domain name, or leave it empty.</value>
+  </data>
+  <data name="SignInIntro" xml:space="preserve">
+    <value>When you select Sign in with your browser, MailDesk opens your default browser. Sign in to {0} there, allow access to your mail, then come back here.</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Sign in with your browser</value>
+  </data>
+  <data name="ChangeClient" xml:space="preserve">
+    <value>Change OAuth client</value>
+  </data>
+  <data name="WaitingBrowserOpened" xml:space="preserve">
+    <value>The {0} sign-in page is open in your browser. After you sign in, MailDesk checks the servers.</value>
+  </data>
+  <data name="WaitingBrowserNotOpened" xml:space="preserve">
+    <value>The browser couldn't be opened. Copy the sign-in address and open it in your browser.</value>
+  </data>
+  <data name="WaitingStarting" xml:space="preserve">
+    <value>Preparing to sign in…</value>
+  </data>
+  <data name="CopySignInAddress" xml:space="preserve">
+    <value>Copy sign-in address</value>
+  </data>
+  <data name="SignInAddressCopied" xml:space="preserve">
+    <value>Sign-in address copied.</value>
+  </data>
+  <data name="CancelSignIn" xml:space="preserve">
+    <value>Cancel sign-in</value>
+  </data>
+  <data name="SignInTimedOut" xml:space="preserve">
+    <value>Stopped waiting after 10 minutes without a sign-in.</value>
+  </data>
+  <data name="SignInTimedOutAdvice" xml:space="preserve">
+    <value>Sign in again.</value>
+  </data>
+  <data name="SignInStaleResponse" xml:space="preserve">
+    <value>The browser returned a response that couldn't be verified, possibly from an earlier sign-in page. Close old sign-in pages and sign in again.</value>
+  </data>
+  <data name="SignInFailed" xml:space="preserve">
+    <value>Sign-in didn't succeed.</value>
+  </data>
+  <data name="SignInFailedAdvice" xml:space="preserve">
+    <value>Sign in again.</value>
+  </data>
+  <data name="RetrySignIn" xml:space="preserve">
+    <value>Sign in and check again</value>
+  </data>
+  <data name="AppPasswordIntro" xml:space="preserve">
+    <value>{0} requires an app password. Your regular sign-in password will be rejected.</value>
+  </data>
+  <data name="ProviderPasswordIntro" xml:space="preserve">
+    <value>Enter the password for your {0} account.</value>
+  </data>
+  <data name="AppPasswordLabel" xml:space="preserve">
+    <value>App password</value>
+  </data>
+  <data name="PasswordLabel" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Submit" xml:space="preserve">
+    <value>Check and add account</value>
+  </data>
+  <data name="ProviderSetupHelp_google" xml:space="preserve">
+    <value>Make sure IMAP is turned on under Forwarding and POP/IMAP in the Gmail settings. A Google Workspace account may need its administrator to allow IMAP access.</value>
+  </data>
+  <data name="ProviderSetupHelp_microsoft" xml:space="preserve">
+    <value>A Microsoft 365 organization account needs its administrator to allow IMAP and SMTP authentication. An Outlook.com account can sign in directly.</value>
+  </data>
+  <data name="ProviderSetupHelp_icloud" xml:space="preserve">
+    <value>Sign in at account.apple.com, choose App-Specific Passwords under Sign-In and Security to create a password, and paste it here. Two-factor authentication must be turned on.</value>
+  </data>
+  <data name="ProviderSetupHelp_yahoo" xml:space="preserve">
+    <value>In your Yahoo account info, choose Generate app password under Account security, then paste the password here.</value>
+  </data>
+  <data name="ProviderSetupHelp_fastmail" xml:space="preserve">
+    <value>In Fastmail, go to Settings &gt; Privacy &amp; Security &gt; Connected apps &amp; API tokens, add an app password with IMAP and SMTP access, and paste it here.</value>
+  </data>
+  <data name="ManualIntro" xml:space="preserve">
+    <value>MailDesk filled in the servers from your address. Confirm them or change them to your mail service's settings. Nothing is saved until the check passes.</value>
+  </data>
+  <data name="IncomingServer" xml:space="preserve">
+    <value>Incoming server (IMAP)</value>
+  </data>
+  <data name="OutgoingServer" xml:space="preserve">
+    <value>Outgoing server (SMTP)</value>
+  </data>
+  <data name="HostLabel" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="PortLabel" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="SecurityLabel" xml:space="preserve">
+    <value>Encryption</value>
+  </data>
+  <data name="UserNameLabel" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="Security_SslOnConnect" xml:space="preserve">
+    <value>SSL/TLS</value>
+  </data>
+  <data name="Security_StartTls" xml:space="preserve">
+    <value>STARTTLS</value>
+  </data>
+  <data name="Security_None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="UnencryptedWarning" xml:space="preserve">
+    <value>Without encryption, your password and mail travel over the network as plain text that anyone who can see the traffic can read. Use this only if you are sure the connection is safe.</value>
+  </data>
+  <data name="HostRequired" xml:space="preserve">
+    <value>Enter the server name.</value>
+  </data>
+  <data name="PortInvalid" xml:space="preserve">
+    <value>The port must be a number from 1 to 65535.</value>
+  </data>
+  <data name="UserNameRequired" xml:space="preserve">
+    <value>Enter the user name.</value>
+  </data>
+  <data name="ServerStatus_NotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="ServerStatus_Checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="ServerStatus_Succeeded" xml:space="preserve">
+    <value>Signed in</value>
+  </data>
+  <data name="ServerStatus_Failed" xml:space="preserve">
+    <value>Couldn't sign in</value>
+  </data>
+  <data name="ServerStatusAutomation" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="CheckingNote" xml:space="preserve">
+    <value>The check only signs in to the servers. It never sends any mail.</value>
+  </data>
+  <data name="CheckFailedSummary" xml:space="preserve">
+    <value>The account hasn't been added. Fix the problems below and check again.</value>
+  </data>
+  <data name="EditSettings" xml:space="preserve">
+    <value>Change settings</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="LocalSaveFailed" xml:space="preserve">
+    <value>The account's data couldn't be saved on this computer.</value>
+  </data>
+  <data name="LocalSaveFailedAdvice" xml:space="preserve">
+    <value>Make sure there is enough disk space and try again.</value>
+  </data>
+  <data name="CertificateIntro" xml:space="preserve">
+    <value>Windows couldn't verify this certificate. The server may use a self-signed certificate, or someone may be intercepting the connection.</value>
+  </data>
+  <data name="CertificateSubject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="CertificateIssuer" xml:space="preserve">
+    <value>Issuer</value>
+  </data>
+  <data name="CertificateValidity" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="CertificateValidityRange" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="CertificateFingerprint" xml:space="preserve">
+    <value>SHA-256 fingerprint</value>
+  </data>
+  <data name="CertificateProblems" xml:space="preserve">
+    <value>Problems</value>
+  </data>
+  <data name="CertificateProblem_NameMismatch" xml:space="preserve">
+    <value>The certificate's name doesn't match the server name</value>
+  </data>
+  <data name="CertificateProblem_ChainInvalid" xml:space="preserve">
+    <value>The certificate's issuer can't be verified, or the certificate has expired</value>
+  </data>
+  <data name="CertificateProblem_Missing" xml:space="preserve">
+    <value>The server didn't provide a certificate</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="TrustCertificate" xml:space="preserve">
+    <value>Trust this certificate</value>
+  </data>
+  <data name="CompletedAdded" xml:space="preserve">
+    <value>Added {0}. Downloading your mail.</value>
+  </data>
+  <data name="CompletedReconnected" xml:space="preserve">
+    <value>Updated the connection settings for {0}.</value>
+  </data>
+  <data name="ErrorReason_CredentialRejected" xml:space="preserve">
+    <value>The server rejected the user name or password.</value>
+  </data>
+  <data name="ErrorAdvice_CredentialRejected" xml:space="preserve">
+    <value>Check the user name and password. If your provider requires an app password, use it instead.</value>
+  </data>
+  <data name="ErrorReason_AuthorizationRevoked" xml:space="preserve">
+    <value>The authorization has expired or was revoked.</value>
+  </data>
+  <data name="ErrorAdvice_AuthorizationRevoked" xml:space="preserve">
+    <value>Sign in again.</value>
+  </data>
+  <data name="ErrorReason_SecretUndecryptable" xml:space="preserve">
+    <value>The saved password or token can't be decrypted.</value>
+  </data>
+  <data name="ErrorAdvice_SecretUndecryptable" xml:space="preserve">
+    <value>Enter the password again or sign in again.</value>
+  </data>
+  <data name="ErrorReason_SecretMissing" xml:space="preserve">
+    <value>The saved password or token can't be found.</value>
+  </data>
+  <data name="ErrorAdvice_SecretMissing" xml:space="preserve">
+    <value>Enter the password again or sign in again.</value>
+  </data>
+  <data name="ErrorReason_ClientRegistrationInvalid" xml:space="preserve">
+    <value>The OAuth client is invalid: its ID or secret is wrong, or it has been disabled.</value>
+  </data>
+  <data name="ErrorAdvice_ClientRegistrationInvalid" xml:space="preserve">
+    <value>Check that the client still exists and import it again.</value>
+  </data>
+  <data name="ErrorReason_CertificateUntrusted" xml:space="preserve">
+    <value>The server's certificate isn't trusted.</value>
+  </data>
+  <data name="ErrorAdvice_CertificateUntrusted" xml:space="preserve">
+    <value>Check the certificate details below and trust it only if you're sure it is your server's certificate.</value>
+  </data>
+  <data name="ErrorReason_Unreachable" xml:space="preserve">
+    <value>Couldn't connect to the server.</value>
+  </data>
+  <data name="ErrorAdvice_Unreachable" xml:space="preserve">
+    <value>Check the server name and port, and make sure you're connected to the internet.</value>
+  </data>
+  <data name="ErrorReason_ConnectionLost" xml:space="preserve">
+    <value>The connection to the server was lost.</value>
+  </data>
+  <data name="ErrorAdvice_ConnectionLost" xml:space="preserve">
+    <value>Check again. If it keeps happening, make sure the encryption matches the port.</value>
+  </data>
+  <data name="ErrorReason_TimedOut" xml:space="preserve">
+    <value>The server didn't respond in time.</value>
+  </data>
+  <data name="ErrorAdvice_TimedOut" xml:space="preserve">
+    <value>Check again later, or make sure the port and encryption are correct.</value>
+  </data>
+  <data name="ErrorReason_ProtocolDisabled" xml:space="preserve">
+    <value>This protocol isn't enabled for the account; for example, IMAP or SMTP authentication is turned off.</value>
+  </data>
+  <data name="ErrorAdvice_ProtocolDisabled" xml:space="preserve">
+    <value>Turn on IMAP or SMTP in your mail service's settings. For an organization account, contact your administrator.</value>
+  </data>
+  <data name="ErrorReason_AccessBlocked" xml:space="preserve">
+    <value>Your mail service or administrator blocked this access.</value>
+  </data>
+  <data name="ErrorAdvice_AccessBlocked" xml:space="preserve">
+    <value>Contact your mail service or your organization's administrator.</value>
+  </data>
+  <data name="ErrorReason_AuthorizationDenied" xml:space="preserve">
+    <value>Access was denied during sign-in.</value>
+  </data>
+  <data name="ErrorAdvice_AuthorizationDenied" xml:space="preserve">
+    <value>Sign in again and allow access to your mail on the consent screen.</value>
+  </data>
+  <data name="ErrorReason_AppPasswordRequired" xml:space="preserve">
+    <value>Your mail service requires an app password.</value>
+  </data>
+  <data name="ErrorAdvice_AppPasswordRequired" xml:space="preserve">
+    <value>Create an app password in your account's security settings and sign in with it.</value>
+  </data>
+  <data name="ErrorReason_ScopeNotGranted" xml:space="preserve">
+    <value>The authorization doesn't include access to your mail.</value>
+  </data>
+  <data name="ErrorAdvice_ScopeNotGranted" xml:space="preserve">
+    <value>Sign in again and select all the mail permissions on the consent screen.</value>
+  </data>
+  <data name="ErrorReason_ServerUnavailable" xml:space="preserve">
+    <value>The server is temporarily unavailable.</value>
+  </data>
+  <data name="ErrorAdvice_ServerUnavailable" xml:space="preserve">
+    <value>Check again later.</value>
+  </data>
+  <data name="ErrorReason_TooManyConnections" xml:space="preserve">
+    <value>The server refused more connections.</value>
+  </data>
+  <data name="ErrorAdvice_TooManyConnections" xml:space="preserve">
+    <value>Close other mail apps connected to this account, or check again later.</value>
+  </data>
+  <data name="ErrorReason_ServerFailure" xml:space="preserve">
+    <value>The server reported an internal error.</value>
+  </data>
+  <data name="ErrorAdvice_ServerFailure" xml:space="preserve">
+    <value>Check again later. If it keeps happening, contact your mail service.</value>
+  </data>
+  <data name="ErrorReason_UnexpectedResponse" xml:space="preserve">
+    <value>The server's response couldn't be understood.</value>
+  </data>
+  <data name="ErrorAdvice_UnexpectedResponse" xml:space="preserve">
+    <value>Make sure the server name and port point to a mail server and the encryption is correct.</value>
+  </data>
+  <data name="ErrorReason_CommandRejected" xml:space="preserve">
+    <value>The server rejected a command.</value>
+  </data>
+  <data name="ErrorAdvice_CommandRejected" xml:space="preserve">
+    <value>Make sure the server settings are correct. If it keeps happening, contact your mail service.</value>
+  </data>
+  <data name="ErrorReason_FolderMissing" xml:space="preserve">
+    <value>The server has no Inbox. Accounts that use labels also need All Mail.</value>
+  </data>
+  <data name="ErrorAdvice_FolderMissing" xml:space="preserve">
+    <value>Make sure this is the incoming server for your mail account. For Gmail, let IMAP show All Mail in the settings.</value>
+  </data>
+  <data name="ErrorReason_MessageMissing" xml:space="preserve">
+    <value>A message no longer exists on the server.</value>
+  </data>
+  <data name="ErrorAdvice_MessageMissing" xml:space="preserve">
+    <value>Check again.</value>
+  </data>
+  <data name="ErrorReason_ContentInvalid" xml:space="preserve">
+    <value>The server's data couldn't be read.</value>
+  </data>
+  <data name="ErrorAdvice_ContentInvalid" xml:space="preserve">
+    <value>Check again. If it keeps happening, contact your mail service.</value>
+  </data>
+</root>

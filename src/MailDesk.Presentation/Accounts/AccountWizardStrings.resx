@@ -1,0 +1,466 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>新增帳號</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>上一步</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>繼續</value>
+  </data>
+  <data name="UnavailableSampleData" xml:space="preserve">
+    <value>以範例資料啟動時不能新增帳號。請不加 --sample-data 重新啟動 MailDesk。</value>
+  </data>
+  <data name="Step_Address" xml:space="preserve">
+    <value>輸入電子郵件位址</value>
+  </data>
+  <data name="Step_OAuthClientImport" xml:space="preserve">
+    <value>匯入 OAuth 用戶端</value>
+  </data>
+  <data name="Step_OAuthSignIn" xml:space="preserve">
+    <value>在瀏覽器中登入</value>
+  </data>
+  <data name="Step_OAuthWaiting" xml:space="preserve">
+    <value>等待瀏覽器中的登入</value>
+  </data>
+  <data name="Step_AppPassword" xml:space="preserve">
+    <value>輸入密碼</value>
+  </data>
+  <data name="Step_ManualSettings" xml:space="preserve">
+    <value>設定伺服器</value>
+  </data>
+  <data name="Step_Checking" xml:space="preserve">
+    <value>正在檢查伺服器</value>
+  </data>
+  <data name="Step_CheckResult" xml:space="preserve">
+    <value>檢查結果</value>
+  </data>
+  <data name="AddressLabel" xml:space="preserve">
+    <value>電子郵件位址</value>
+  </data>
+  <data name="DisplayNameLabel" xml:space="preserve">
+    <value>顯示名稱（選填）</value>
+  </data>
+  <data name="ProviderLabel" xml:space="preserve">
+    <value>郵件服務</value>
+  </data>
+  <data name="ProviderAutomatic" xml:space="preserve">
+    <value>依位址判斷</value>
+  </data>
+  <data name="ProviderNote" xml:space="preserve">
+    <value>依位址判斷只使用 MailDesk 內建的資料，不會把位址送到任何網站。自訂網域的 Google Workspace 或 Microsoft 365 請直接選擇該服務。</value>
+  </data>
+  <data name="AddressInvalid" xml:space="preserve">
+    <value>這不是有效的電子郵件位址。請確認 @ 前後的內容，例如 name@example.com。</value>
+  </data>
+  <data name="ImportIntro_Google" xml:space="preserve">
+    <value>要以 Google 帳號登入，MailDesk 需要你自己在 Google Cloud 建立的 OAuth 用戶端（電腦版應用程式）。</value>
+  </data>
+  <data name="ImportSteps_Google" xml:space="preserve">
+    <value>1. 在 Google Cloud 主控台建立專案，並啟用 Gmail API。
+2. 在「憑證」建立 OAuth 用戶端 ID，應用程式類型選擇「電腦版應用程式」。
+3. 下載用戶端的 JSON 檔，再在這裡匯入。</value>
+  </data>
+  <data name="ImportIntro_Microsoft" xml:space="preserve">
+    <value>要以 Microsoft 帳號登入，MailDesk 需要你自己在 Microsoft Entra 註冊的應用程式。</value>
+  </data>
+  <data name="ImportSteps_Microsoft" xml:space="preserve">
+    <value>1. 在 Microsoft Entra 系統管理中心註冊應用程式，依你的帳號選擇支援的帳戶類型。
+2. 新增「行動和桌面應用程式」平台，重新導向 URI 填 http://localhost。
+3. 複製應用程式（用戶端）識別碼，貼到下方後匯入。</value>
+  </data>
+  <data name="OpenConsole_Google" xml:space="preserve">
+    <value>開啟 Google Cloud 主控台</value>
+  </data>
+  <data name="OpenConsole_Microsoft" xml:space="preserve">
+    <value>開啟 Microsoft Entra 系統管理中心</value>
+  </data>
+  <data name="ImportClientFile" xml:space="preserve">
+    <value>匯入用戶端設定檔…</value>
+  </data>
+  <data name="ClientFileDialogTitle" xml:space="preserve">
+    <value>選擇 OAuth 用戶端設定檔</value>
+  </data>
+  <data name="ClientFileFilter" xml:space="preserve">
+    <value>OAuth 用戶端設定檔 (*.json)|*.json</value>
+  </data>
+  <data name="ImportFileNote" xml:space="preserve">
+    <value>檔案會留在原處，MailDesk 只讀取其中的用戶端識別碼與密鑰。</value>
+  </data>
+  <data name="MicrosoftClientIdLabel" xml:space="preserve">
+    <value>應用程式（用戶端）識別碼</value>
+  </data>
+  <data name="MicrosoftTenantLabel" xml:space="preserve">
+    <value>租用戶識別碼（選填）</value>
+  </data>
+  <data name="MicrosoftTenantHint" xml:space="preserve">
+    <value>留空時使用 common，任何 Microsoft 帳號都能登入。</value>
+  </data>
+  <data name="ImportMicrosoftClient" xml:space="preserve">
+    <value>匯入用戶端</value>
+  </data>
+  <data name="ImportFileUnreadable" xml:space="preserve">
+    <value>無法讀取這個檔案。請確認檔案存在而且可以開啟。</value>
+  </data>
+  <data name="ClientUnavailable" xml:space="preserve">
+    <value>已匯入的 OAuth 用戶端無法使用，可能是換了電腦或 Windows 使用者。請重新匯入用戶端。</value>
+  </data>
+  <data name="ImportProblem_NotClientFile" xml:space="preserve">
+    <value>這個檔案不是 Google 的 OAuth 用戶端設定檔。請下載用戶端的 JSON 檔後再試一次。</value>
+  </data>
+  <data name="ImportProblem_NotDesktopClient" xml:space="preserve">
+    <value>這個用戶端不是「電腦版應用程式」類型。請建立電腦版應用程式的用戶端後再匯入。</value>
+  </data>
+  <data name="ImportProblem_MissingClientId" xml:space="preserve">
+    <value>設定檔中沒有用戶端識別碼。請重新下載設定檔。</value>
+  </data>
+  <data name="ImportProblem_MissingClientSecret" xml:space="preserve">
+    <value>設定檔中沒有用戶端密鑰。請重新下載設定檔。</value>
+  </data>
+  <data name="ImportProblem_InvalidClientId" xml:space="preserve">
+    <value>用戶端識別碼的格式不正確。Microsoft 的應用程式識別碼是 GUID，例如 00000000-0000-0000-0000-000000000000。</value>
+  </data>
+  <data name="ImportProblem_InvalidTenant" xml:space="preserve">
+    <value>租用戶的格式不正確。請輸入 GUID 或網域名稱，或者留空。</value>
+  </data>
+  <data name="SignInIntro" xml:space="preserve">
+    <value>按下「在瀏覽器中登入」後，MailDesk 會開啟系統預設的瀏覽器。請在其中登入 {0} 並允許存取郵件，完成後回到這裡。</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>在瀏覽器中登入</value>
+  </data>
+  <data name="ChangeClient" xml:space="preserve">
+    <value>更換 OAuth 用戶端</value>
+  </data>
+  <data name="WaitingBrowserOpened" xml:space="preserve">
+    <value>已在瀏覽器中開啟 {0} 的登入頁面。完成登入之後，MailDesk 會接著檢查伺服器。</value>
+  </data>
+  <data name="WaitingBrowserNotOpened" xml:space="preserve">
+    <value>無法開啟瀏覽器。請複製登入網址，貼到瀏覽器中開啟。</value>
+  </data>
+  <data name="WaitingStarting" xml:space="preserve">
+    <value>正在準備登入…</value>
+  </data>
+  <data name="CopySignInAddress" xml:space="preserve">
+    <value>複製登入網址</value>
+  </data>
+  <data name="SignInAddressCopied" xml:space="preserve">
+    <value>已複製登入網址。</value>
+  </data>
+  <data name="CancelSignIn" xml:space="preserve">
+    <value>取消登入</value>
+  </data>
+  <data name="SignInTimedOut" xml:space="preserve">
+    <value>等待登入超過 10 分鐘，已停止等待。</value>
+  </data>
+  <data name="SignInTimedOutAdvice" xml:space="preserve">
+    <value>請再登入一次。</value>
+  </data>
+  <data name="SignInStaleResponse" xml:space="preserve">
+    <value>瀏覽器帶回的回應無法驗證，可能來自先前開啟的登入頁面。請關閉舊的登入頁面後再登入一次。</value>
+  </data>
+  <data name="SignInFailed" xml:space="preserve">
+    <value>登入沒有成功。</value>
+  </data>
+  <data name="SignInFailedAdvice" xml:space="preserve">
+    <value>請再登入一次。</value>
+  </data>
+  <data name="RetrySignIn" xml:space="preserve">
+    <value>重新登入並檢查</value>
+  </data>
+  <data name="AppPasswordIntro" xml:space="preserve">
+    <value>{0} 需要應用程式專用密碼，一般的登入密碼會被拒絕。</value>
+  </data>
+  <data name="ProviderPasswordIntro" xml:space="preserve">
+    <value>請輸入 {0} 帳號的密碼。</value>
+  </data>
+  <data name="AppPasswordLabel" xml:space="preserve">
+    <value>應用程式專用密碼</value>
+  </data>
+  <data name="PasswordLabel" xml:space="preserve">
+    <value>密碼</value>
+  </data>
+  <data name="Submit" xml:space="preserve">
+    <value>檢查並新增帳號</value>
+  </data>
+  <data name="ProviderSetupHelp_google" xml:space="preserve">
+    <value>請確認 Gmail 設定的「轉寄和 POP/IMAP」中已啟用 IMAP。Google Workspace 帳號可能需要系統管理員允許 IMAP 存取。</value>
+  </data>
+  <data name="ProviderSetupHelp_microsoft" xml:space="preserve">
+    <value>Microsoft 365 的組織帳號需要系統管理員允許 IMAP 與 SMTP 驗證；Outlook.com 帳號可以直接登入。</value>
+  </data>
+  <data name="ProviderSetupHelp_icloud" xml:space="preserve">
+    <value>在 account.apple.com 登入，於「登入與安全性」中選擇「App 專用密碼」產生一組密碼，再貼到這裡。帳號必須已啟用雙重認證。</value>
+  </data>
+  <data name="ProviderSetupHelp_yahoo" xml:space="preserve">
+    <value>在 Yahoo 帳號資訊的「帳號安全性」中選擇「產生應用程式密碼」，產生之後貼到這裡。</value>
+  </data>
+  <data name="ProviderSetupHelp_fastmail" xml:space="preserve">
+    <value>在 Fastmail 的「設定」&gt;「隱私與安全性」&gt;「連線的應用程式與 API 權杖」新增應用程式密碼，存取權限選擇 IMAP 與 SMTP，再貼到這裡。</value>
+  </data>
+  <data name="ManualIntro" xml:space="preserve">
+    <value>MailDesk 依位址預填了伺服器。請確認，或改成你的郵件服務提供的設定；檢查通過之後才會保存。</value>
+  </data>
+  <data name="IncomingServer" xml:space="preserve">
+    <value>收信伺服器（IMAP）</value>
+  </data>
+  <data name="OutgoingServer" xml:space="preserve">
+    <value>寄信伺服器（SMTP）</value>
+  </data>
+  <data name="HostLabel" xml:space="preserve">
+    <value>主機</value>
+  </data>
+  <data name="PortLabel" xml:space="preserve">
+    <value>連接埠</value>
+  </data>
+  <data name="SecurityLabel" xml:space="preserve">
+    <value>加密方式</value>
+  </data>
+  <data name="UserNameLabel" xml:space="preserve">
+    <value>使用者名稱</value>
+  </data>
+  <data name="Security_SslOnConnect" xml:space="preserve">
+    <value>SSL/TLS</value>
+  </data>
+  <data name="Security_StartTls" xml:space="preserve">
+    <value>STARTTLS</value>
+  </data>
+  <data name="Security_None" xml:space="preserve">
+    <value>不加密</value>
+  </data>
+  <data name="UnencryptedWarning" xml:space="preserve">
+    <value>不加密時，密碼與郵件會以明文在網路上傳送，任何看得到網路流量的人都能讀取。只在你確定連線安全時使用。</value>
+  </data>
+  <data name="HostRequired" xml:space="preserve">
+    <value>請輸入主機名稱。</value>
+  </data>
+  <data name="PortInvalid" xml:space="preserve">
+    <value>連接埠必須是 1 到 65535 的數字。</value>
+  </data>
+  <data name="UserNameRequired" xml:space="preserve">
+    <value>請輸入使用者名稱。</value>
+  </data>
+  <data name="ServerStatus_NotChecked" xml:space="preserve">
+    <value>尚未檢查</value>
+  </data>
+  <data name="ServerStatus_Checking" xml:space="preserve">
+    <value>檢查中…</value>
+  </data>
+  <data name="ServerStatus_Succeeded" xml:space="preserve">
+    <value>可以登入</value>
+  </data>
+  <data name="ServerStatus_Failed" xml:space="preserve">
+    <value>無法登入</value>
+  </data>
+  <data name="ServerStatusAutomation" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="CheckingNote" xml:space="preserve">
+    <value>檢查只登入伺服器，不會寄出任何郵件。</value>
+  </data>
+  <data name="CheckFailedSummary" xml:space="preserve">
+    <value>帳號尚未新增。請依下方的說明修正後再檢查一次。</value>
+  </data>
+  <data name="EditSettings" xml:space="preserve">
+    <value>修改設定</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>再檢查一次</value>
+  </data>
+  <data name="LocalSaveFailed" xml:space="preserve">
+    <value>無法在這台電腦上保存帳號的資料。</value>
+  </data>
+  <data name="LocalSaveFailedAdvice" xml:space="preserve">
+    <value>請確認磁碟空間足夠後再試一次。</value>
+  </data>
+  <data name="CertificateIntro" xml:space="preserve">
+    <value>Windows 無法驗證這個憑證：伺服器可能使用自行簽署的憑證，也可能有人正在攔截連線。</value>
+  </data>
+  <data name="CertificateSubject" xml:space="preserve">
+    <value>主體</value>
+  </data>
+  <data name="CertificateIssuer" xml:space="preserve">
+    <value>簽發者</value>
+  </data>
+  <data name="CertificateValidity" xml:space="preserve">
+    <value>有效期間</value>
+  </data>
+  <data name="CertificateValidityRange" xml:space="preserve">
+    <value>{0} 至 {1}</value>
+  </data>
+  <data name="CertificateFingerprint" xml:space="preserve">
+    <value>SHA-256 指紋</value>
+  </data>
+  <data name="CertificateProblems" xml:space="preserve">
+    <value>問題</value>
+  </data>
+  <data name="CertificateProblem_NameMismatch" xml:space="preserve">
+    <value>憑證的名稱與伺服器的主機名稱不符</value>
+  </data>
+  <data name="CertificateProblem_ChainInvalid" xml:space="preserve">
+    <value>無法驗證憑證的簽發者，或憑證已過期</value>
+  </data>
+  <data name="CertificateProblem_Missing" xml:space="preserve">
+    <value>伺服器沒有提供憑證</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="TrustCertificate" xml:space="preserve">
+    <value>信任這個憑證</value>
+  </data>
+  <data name="CompletedAdded" xml:space="preserve">
+    <value>已新增帳號 {0}，正在下載郵件。</value>
+  </data>
+  <data name="CompletedReconnected" xml:space="preserve">
+    <value>已更新帳號 {0} 的連線設定。</value>
+  </data>
+  <data name="ErrorReason_CredentialRejected" xml:space="preserve">
+    <value>伺服器拒絕了使用者名稱或密碼。</value>
+  </data>
+  <data name="ErrorAdvice_CredentialRejected" xml:space="preserve">
+    <value>請確認使用者名稱與密碼正確；供應者要求應用程式專用密碼時，請改用它。</value>
+  </data>
+  <data name="ErrorReason_AuthorizationRevoked" xml:space="preserve">
+    <value>授權已失效或被撤銷。</value>
+  </data>
+  <data name="ErrorAdvice_AuthorizationRevoked" xml:space="preserve">
+    <value>請重新登入。</value>
+  </data>
+  <data name="ErrorReason_SecretUndecryptable" xml:space="preserve">
+    <value>保存的密碼或權杖無法解密。</value>
+  </data>
+  <data name="ErrorAdvice_SecretUndecryptable" xml:space="preserve">
+    <value>請重新輸入密碼或重新登入。</value>
+  </data>
+  <data name="ErrorReason_SecretMissing" xml:space="preserve">
+    <value>找不到保存的密碼或權杖。</value>
+  </data>
+  <data name="ErrorAdvice_SecretMissing" xml:space="preserve">
+    <value>請重新輸入密碼或重新登入。</value>
+  </data>
+  <data name="ErrorReason_ClientRegistrationInvalid" xml:space="preserve">
+    <value>OAuth 用戶端無效：識別碼或密鑰錯誤，或用戶端已被停用。</value>
+  </data>
+  <data name="ErrorAdvice_ClientRegistrationInvalid" xml:space="preserve">
+    <value>請確認用戶端仍然存在，並重新匯入用戶端。</value>
+  </data>
+  <data name="ErrorReason_CertificateUntrusted" xml:space="preserve">
+    <value>伺服器的憑證不受信任。</value>
+  </data>
+  <data name="ErrorAdvice_CertificateUntrusted" xml:space="preserve">
+    <value>請核對下方的憑證資訊，確定這是你的伺服器的憑證時才信任它。</value>
+  </data>
+  <data name="ErrorReason_Unreachable" xml:space="preserve">
+    <value>無法連線到伺服器。</value>
+  </data>
+  <data name="ErrorAdvice_Unreachable" xml:space="preserve">
+    <value>請確認主機名稱與連接埠正確，以及電腦已連上網路。</value>
+  </data>
+  <data name="ErrorReason_ConnectionLost" xml:space="preserve">
+    <value>與伺服器的連線中斷了。</value>
+  </data>
+  <data name="ErrorAdvice_ConnectionLost" xml:space="preserve">
+    <value>請再檢查一次；持續發生時，請確認加密方式與連接埠相符。</value>
+  </data>
+  <data name="ErrorReason_TimedOut" xml:space="preserve">
+    <value>伺服器沒有在時限內回應。</value>
+  </data>
+  <data name="ErrorAdvice_TimedOut" xml:space="preserve">
+    <value>請稍後再檢查一次，或確認連接埠與加密方式正確。</value>
+  </data>
+  <data name="ErrorReason_ProtocolDisabled" xml:space="preserve">
+    <value>帳號沒有啟用這個協定，例如 IMAP 或 SMTP 驗證被關閉。</value>
+  </data>
+  <data name="ErrorAdvice_ProtocolDisabled" xml:space="preserve">
+    <value>請在郵件服務的設定中啟用 IMAP 或 SMTP；組織帳號請洽系統管理員。</value>
+  </data>
+  <data name="ErrorReason_AccessBlocked" xml:space="preserve">
+    <value>郵件服務或系統管理員阻擋了這次存取。</value>
+  </data>
+  <data name="ErrorAdvice_AccessBlocked" xml:space="preserve">
+    <value>請洽郵件服務或組織的系統管理員。</value>
+  </data>
+  <data name="ErrorReason_AuthorizationDenied" xml:space="preserve">
+    <value>登入時拒絕了授權。</value>
+  </data>
+  <data name="ErrorAdvice_AuthorizationDenied" xml:space="preserve">
+    <value>請再登入一次，並在同意畫面允許存取郵件。</value>
+  </data>
+  <data name="ErrorReason_AppPasswordRequired" xml:space="preserve">
+    <value>郵件服務要求使用應用程式專用密碼。</value>
+  </data>
+  <data name="ErrorAdvice_AppPasswordRequired" xml:space="preserve">
+    <value>請在帳號的安全性設定中產生應用程式專用密碼，再以它登入。</value>
+  </data>
+  <data name="ErrorReason_ScopeNotGranted" xml:space="preserve">
+    <value>授權沒有包含存取郵件的權限。</value>
+  </data>
+  <data name="ErrorAdvice_ScopeNotGranted" xml:space="preserve">
+    <value>請再登入一次，並在同意畫面勾選所有郵件相關的權限。</value>
+  </data>
+  <data name="ErrorReason_ServerUnavailable" xml:space="preserve">
+    <value>伺服器暫時無法服務。</value>
+  </data>
+  <data name="ErrorAdvice_ServerUnavailable" xml:space="preserve">
+    <value>請稍後再檢查一次。</value>
+  </data>
+  <data name="ErrorReason_TooManyConnections" xml:space="preserve">
+    <value>伺服器拒絕了更多的連線。</value>
+  </data>
+  <data name="ErrorAdvice_TooManyConnections" xml:space="preserve">
+    <value>請關閉其他連到這個帳號的郵件程式，或稍後再檢查一次。</value>
+  </data>
+  <data name="ErrorReason_ServerFailure" xml:space="preserve">
+    <value>伺服器回報內部錯誤。</value>
+  </data>
+  <data name="ErrorAdvice_ServerFailure" xml:space="preserve">
+    <value>請稍後再檢查一次；持續發生時，請洽郵件服務。</value>
+  </data>
+  <data name="ErrorReason_UnexpectedResponse" xml:space="preserve">
+    <value>伺服器的回應無法解讀。</value>
+  </data>
+  <data name="ErrorAdvice_UnexpectedResponse" xml:space="preserve">
+    <value>請確認主機與連接埠指向郵件伺服器，以及加密方式正確。</value>
+  </data>
+  <data name="ErrorReason_CommandRejected" xml:space="preserve">
+    <value>伺服器拒絕了命令。</value>
+  </data>
+  <data name="ErrorAdvice_CommandRejected" xml:space="preserve">
+    <value>請確認伺服器的設定正確；持續發生時，請洽郵件服務。</value>
+  </data>
+  <data name="ErrorReason_FolderMissing" xml:space="preserve">
+    <value>伺服器上找不到收件匣；使用標籤的帳號另外需要「所有郵件」。</value>
+  </data>
+  <data name="ErrorAdvice_FolderMissing" xml:space="preserve">
+    <value>請確認這是郵件帳號的收信伺服器；Gmail 請在設定中讓 IMAP 顯示「所有郵件」。</value>
+  </data>
+  <data name="ErrorReason_MessageMissing" xml:space="preserve">
+    <value>郵件在伺服器上已不存在。</value>
+  </data>
+  <data name="ErrorAdvice_MessageMissing" xml:space="preserve">
+    <value>請再檢查一次。</value>
+  </data>
+  <data name="ErrorReason_ContentInvalid" xml:space="preserve">
+    <value>伺服器的資料無法解析。</value>
+  </data>
+  <data name="ErrorAdvice_ContentInvalid" xml:space="preserve">
+    <value>請再檢查一次；持續發生時，請洽郵件服務。</value>
+  </data>
+</root>

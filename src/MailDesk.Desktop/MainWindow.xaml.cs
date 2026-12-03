@@ -7,10 +7,12 @@ using System.Windows.Threading;
 using MailDesk.DesignSystem.Controls;
 using MailDesk.DesignSystem.Feedback;
 using MailDesk.DesignSystem.Overlays;
+using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.CommandPalette;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.ShortcutHelp;
+using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
@@ -254,6 +256,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         {
             CommandPaletteViewModel => new CommandPaletteView(),
             ShortcutHelpViewModel => new ShortcutHelpView(),
+            AccountWizardViewModel => new AccountWizardView(),
             _ => throw new NotSupportedException($"No view is registered for {overlay.GetType().Name}."),
         };
 
