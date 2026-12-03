@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 當機一致性測試的子程序：以產品的儲存程式碼寫入，停在指定的位置等待被強制終止 -->
+  <PropertyGroup>
+    <TargetFramework>$(MailDeskTargetFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailDesk.Infrastructure\MailDesk.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

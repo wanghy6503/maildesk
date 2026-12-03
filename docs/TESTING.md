@@ -6,15 +6,16 @@
 
 | 專案 | 內容 | 需要的環境 | 品質關卡的範圍 |
 |------|------|------------|----------------|
-| `tests/MailDesk.Core.Tests` | 讀取契約的模型：檢視描述的相等語意、識別碼 | 無 | `Test` |
+| `tests/MailDesk.Core.Tests` | 讀取契約的模型：檢視描述的相等語意、識別碼；郵件識別碼的配置、識別鍵、參照取樣；機密識別碼與帳號連線設定 | 無 | `Test` |
 | `tests/MailDesk.Presentation.Tests` | 不需要視窗的邏輯：啟動參數、在地化與偏好、命令系統與快捷鍵、工作脈絡（選取、開啟、焦點區域）、清單與閱讀區的 ViewModel | 無 | `Test` |
-| `tests/MailDesk.Infrastructure.Tests` | 設定檔目錄、日誌遮罩、單一執行個體、設定儲存、範例資料、SQLite 的能力與搜尋正確性 | 無（使用暫存檔與本機具名管道） | `Test` |
+| `tests/MailDesk.Infrastructure.Tests` | 設定檔目錄、日誌遮罩、單一執行個體、設定儲存、範例資料、SQLite 的能力與搜尋正確性；儲存核心、郵件儲存（含與從頭計算比對的隨機操作測試）、內容檔案區、機密與帳號設定、強制終止寫入程序的當機一致性 | 無（使用暫存檔、本機具名管道與子程序） | `Test` |
 | `tests/MailDesk.DesignSystem.Tests` | 設計 tokens 的產生物與來源一致、色彩對比、系統強調色的調整、主題服務、WPF 元件的行為 | 無（WPF 的測試在同一條 STA 執行緒上執行，不顯示視窗） | `Test` |
 | `tests/MailDesk.Architecture.Tests` | 產品專案的相依方向；介面文字都經過資源檔且每個資源檔都有完整的英文版本 | 無 | `Test` |
 | `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器與可編寫行為的 SMTP 伺服器驗證協定行為 | Docker（Linux 容器） | `Integration` |
 | `tests/MailDesk.WebView.Tests` | 在真實 WebView2 內驗證閱讀沙箱與編輯器 | WebView2 Runtime、已建置的網頁資產 | `Web` |
 | `tests/MailDesk.E2E.Tests` | 啟動真正的執行檔，以 UI Automation 操作並截圖 | 互動式桌面工作階段 | `E2E` |
 | `tests/MailDesk.ProtocolTesting` | 協定測試共用的基礎設施（不是測試專案） | — | — |
+| `tests/MailDesk.StorageCrashHost` | 當機一致性測試的子程序：以產品的儲存程式碼寫入，停在指定位置等待被強制終止（不是測試專案） | — | — |
 
 `tools/` 下另有兩個驗證工具：
 
@@ -113,7 +114,7 @@ Assert.Equal(0, session.Close());
 | M05 | IDLE 期間同時有使用者操作：命令序列化、重連正常，沒有共用連線的競爭 | 4 | | 尚未開始 |
 | M06 | 沒有 QRESYNC 或沒有 CONDSTORE：退回的做法仍能捕捉新增、刪除與旗標變更 | 4 | | 尚未開始 |
 | M07 | 離線操作與其他用戶端同時修改：保留本機意圖，不覆寫整份舊旗標 | 6 | | 尚未開始 |
-| M08 | 在日誌、內容檔、檢查點的關鍵位置當機：重啟後不漏信，不出現已完成但缺資料的狀態 | 3、6 | | 尚未開始 |
+| M08 | 在日誌、內容檔、檢查點的關鍵位置當機：重啟後不漏信，不出現已完成但缺資料的狀態 | 3、6 | 儲存部分（Phase 3）：`Storage/Crash/StorageCrashTests`（真的強制終止寫入程序：交易工作中途、重算之後提交之前、提交之後發布變更集期間、內容檔已寫入而參照未提交、參照已提交、移轉交易中途；重啟後完整性檢查、與從頭計算比對、參照的內容檔都存在、可以接著寫入）、`Storage/Content/CrashConsistencyTests`（內容檔寫入途中被終止）、`Storage/Core/MigrationRunnerTests`（移轉失敗與備份失敗）。操作日誌與同步檢查點的部分在 Phase 4、6 | 儲存部分完成 |
 | M09 | 搬移部分成功或回覆遺失：不盲目重複複製，不清除別人標記的郵件 | 6 | | 尚未開始 |
 | M10 | SMTP 在連線前、收件者階段、內容送出後斷線：可重試與結果不明正確區分 | 8 | | 尚未開始 |
 | M11 | SMTP 已接受，但寄件副本失敗或附加的回覆遺失：明確失敗才重試副本，結果不明先核對，不重送郵件 | 8 | | 尚未開始 |

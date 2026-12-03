@@ -15,6 +15,7 @@
     <Project Path="tests/MailDesk.Integration.Tests/MailDesk.Integration.Tests.csproj" />
     <Project Path="tests/MailDesk.Presentation.Tests/MailDesk.Presentation.Tests.csproj" />
     <Project Path="tests/MailDesk.ProtocolTesting/MailDesk.ProtocolTesting.csproj" />
+    <Project Path="tests/MailDesk.StorageCrashHost/MailDesk.StorageCrashHost.csproj" />
     <Project Path="tests/MailDesk.WebView.Tests/MailDesk.WebView.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
