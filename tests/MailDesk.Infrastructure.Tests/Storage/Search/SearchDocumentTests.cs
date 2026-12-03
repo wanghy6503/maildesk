@@ -85,6 +85,39 @@ public sealed class SearchDocumentTests
     public void Missing_or_unknown_charset_is_decoded_as_utf8(string? charset) =>
         Assert.Equal("會議記錄", SearchDocument.BodyText(new SearchBodyPart("text/plain", charset, Encoding.UTF8.GetBytes("會議記錄"))));
 
+    [Theory]
+    [InlineData("x-gbk")]
+    [InlineData("GB2312")]
+    [InlineData("\"gbk\"")]
+    public void Charset_aliases_are_resolved_like_the_reading_view(string charset)
+    {
+        // 這些名稱以前不被認得而以 UTF-8 解碼成替代字元；現在與閱讀、摘要使用同一個別名表
+        byte[] content = CodePagesEncodingProvider.Instance.GetEncoding("gb18030")!.GetBytes("会议纪要");
+
+        Assert.Equal("会议纪要", SearchDocument.BodyText(new SearchBodyPart("text/plain", charset, content)));
+    }
+
+    [Fact]
+    public void Invalid_utf8_under_an_unknown_charset_falls_back_to_windows_1252()
+    {
+        byte[] content = [.. Encoding.ASCII.GetBytes("Caf"), 0xE9, (byte)' ', 0x93, (byte)'q', 0x94];
+
+        Assert.Equal("Café “q”", SearchDocument.BodyText(new SearchBodyPart("text/plain", "x-unknown-charset", content)));
+    }
+
+    [Fact]
+    public void Utf8_content_declared_as_a_legacy_charset_is_read_as_utf8()
+    {
+        Assert.Equal("會議記錄", SearchDocument.BodyText(Part("text/plain", "big5", "會議記錄")));
+    }
+
+    [Fact]
+    public void The_html_document_title_is_not_indexed()
+    {
+        // 標題不是讀者看得到的內文，與摘要的轉換相同而去掉
+        Assert.Equal("可見", SearchDocument.BodyText(Part("text/html", "utf-8", "<html><head><title>內部標題</title></head><body>可見</body></html>")));
+    }
+
     [Fact]
     public void Byte_order_mark_overrides_the_declared_charset()
     {

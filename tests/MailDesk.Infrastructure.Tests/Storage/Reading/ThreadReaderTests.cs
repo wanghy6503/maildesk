@@ -134,6 +134,18 @@ public sealed class ThreadReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task A_charset_alias_is_resolved_with_the_shared_body_decoder()
+    {
+        // x-gbk 以前不被認得而以 UTF-8 解碼成替代字元；現在與摘要、全文索引一樣經過別名表成為 GB18030
+        await SetUpAsync();
+        (StoredMessage message, _) = await DeliverAsync("gbk", minute: 10, PlacementFlagSet.Seen, parts: [BodyPart("1", "text/plain", "x-gbk")]);
+
+        await WriteBodyAsync(message, "1", CodePagesEncodingProvider.Instance.GetEncoding("gb18030")!.GetBytes("会议纪要已更新"));
+
+        Assert.Equal("会议纪要已更新", (await _reader.GetBodyAsync(message.Id, Token))?.Content);
+    }
+
+    [Fact]
     public async Task Html_is_preferred_over_plain_text_and_a_missing_charset_is_read_as_utf8()
     {
         await SetUpAsync();

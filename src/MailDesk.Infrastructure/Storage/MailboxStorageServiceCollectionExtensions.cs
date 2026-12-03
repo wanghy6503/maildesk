@@ -1,4 +1,5 @@
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Lists;
@@ -39,7 +40,9 @@ public static class MailboxStorageServiceCollectionExtensions
 
         // 交易參與者依註冊的順序呼叫：全文索引取用郵件儲存在交易中記錄的郵件，所以排在郵件儲存之後
         services.AddSingleton<ITransactionParticipant>(provider => provider.GetRequiredService<MailStore>());
-        services.AddSingleton<ITransactionParticipant>(provider => new SearchIndex(provider.GetRequiredService<ContentStore>()));
+        // 閱讀、摘要與全文索引以同一個解碼器解碼內文，字元集的規則與日誌都一致
+        services.TryAddSingleton(provider => new BodyTextDecoder(provider.GetRequiredService<ILogger<BodyTextDecoder>>()));
+        services.AddSingleton<ITransactionParticipant>(provider => new SearchIndex(provider.GetRequiredService<ContentStore>(), provider.GetRequiredService<BodyTextDecoder>()));
 
         // 收件者歷史讀取郵件儲存重算後的草稿旗標與可見性，所以也排在郵件儲存之後
         services.AddSingleton<ITransactionParticipant>(_ => new RecipientHistoryRecorder());
@@ -64,7 +67,8 @@ public static class MailboxStorageServiceCollectionExtensions
             provider.GetRequiredService<IStorageWriter>(),
             provider.GetRequiredService<MailStore>(),
             provider.GetRequiredService<ContentStore>(),
-            provider.GetRequiredService<ILogger<StorageThreadReader>>()));
+            provider.GetRequiredService<ILogger<StorageThreadReader>>(),
+            provider.GetRequiredService<BodyTextDecoder>()));
 
         services.AddSingleton<IRecipientHistoryReader>(provider => new StorageRecipientHistoryReader(provider.GetRequiredService<IStorageReader>()));
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
 
@@ -39,12 +40,15 @@ public sealed class SearchIndex : ITransactionParticipant
         "INSERT INTO search_trigram (rowid, subject, sender, recipients, body, variants) VALUES (@id, @subject, @sender, @recipients, @body, @variants)";
 
     private readonly ContentStore _content;
+    private readonly BodyTextDecoder? _decoder;
 
     /// <param name="content">讀取內文部分內容的內容檔案區。</param>
-    public SearchIndex(ContentStore content)
+    /// <param name="decoder">內文的字元集解碼器；沒有時使用不記錄日誌的解碼器，規則相同。</param>
+    public SearchIndex(ContentStore content, BodyTextDecoder? decoder = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         _content = content;
+        _decoder = decoder;
     }
 
     /// <summary>
@@ -147,13 +151,13 @@ public sealed class SearchIndex : ITransactionParticipant
 
         string ids = MailSql.JsonArray(messages);
         Dictionary<long, List<SearchBodyPart>> bodies = [];
-        foreach ((long message, string contentType, string? charset, string hash) in transaction.Query(
+        foreach ((long message, string section, string contentType, string? charset, string hash) in transaction.Query(
             """
-            SELECT message_id, content_type, charset, content_hash FROM message_part
+            SELECT message_id, section, content_type, charset, content_hash FROM message_part
             WHERE message_id IN (SELECT value FROM json_each(@ids)) AND role = 'body' AND content_hash IS NOT NULL
             ORDER BY message_id, section
             """,
-            r => (r.GetInt64(0), r.GetString(1), r.StringOrNull(2), r.GetString(3)),
+            r => (r.GetInt64(0), r.GetString(1), r.GetString(2), r.StringOrNull(3), r.GetString(4)),
             ("@ids", ids)))
         {
             if (ReadContent(hash) is { } content)
@@ -164,7 +168,7 @@ public sealed class SearchIndex : ITransactionParticipant
                     bodies[message] = parts;
                 }
 
-                parts.Add(new SearchBodyPart(contentType, charset, content));
+                parts.Add(new SearchBodyPart(contentType, charset, content) { Message = new MessageId(message), Section = section });
             }
         }
 
@@ -173,7 +177,7 @@ public sealed class SearchIndex : ITransactionParticipant
             r => (r.GetInt64(0), r.GetString(1), r.GetString(2)),
             ("@ids", ids)))
         {
-            SearchDocument document = SearchDocument.Create(subject, ReadAddresses(addresses), bodies.GetValueOrDefault(message) ?? []);
+            SearchDocument document = SearchDocument.Create(subject, ReadAddresses(addresses), bodies.GetValueOrDefault(message) ?? [], _decoder);
             Write(transaction, InsertUnigram, message, document, SearchText.Segment);
             Write(transaction, InsertTrigram, message, document, SearchText.LatinText);
         }

@@ -1,15 +1,23 @@
-using System.Net;
 using System.Text;
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Storage.Mail;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MailDesk.Infrastructure.Storage.Search;
 
 /// <summary>一個已下載的內文部分：內容類型、字元集與解除傳輸編碼後的位元組。</summary>
 /// <param name="ContentType">內容類型，例如 <c>text/plain</c>、<c>text/html</c>。</param>
-/// <param name="Charset">字元集名稱；沒有或無法辨識時以 UTF-8 解碼。</param>
+/// <param name="Charset">宣告的字元集名稱；解碼的規則與閱讀時相同（<see cref="BodyTextDecoder"/>）。</param>
 /// <param name="Content">內容的位元組，未轉換字元集。</param>
-public readonly record struct SearchBodyPart(string ContentType, string? Charset, ReadOnlyMemory<byte> Content);
+public readonly record struct SearchBodyPart(string ContentType, string? Charset, ReadOnlyMemory<byte> Content)
+{
+    /// <summary>所屬郵件的識別碼，只用於解碼的日誌。</summary>
+    public MessageId Message { get; init; }
+
+    /// <summary>部分編號，只用於解碼的日誌；沒有時為空字串。</summary>
+    public string Section { get; init; } = string.Empty;
+}
 
 /// <summary>
 /// 一封郵件寫入全文索引的欄位，尚未經過索引的正規化（正規化由寫入時依索引分別進行）。
@@ -25,21 +33,18 @@ public sealed record SearchDocument(string Subject, string Sender, string Recipi
     /// <summary>內文最多索引的字元數。</summary>
     public const int MaxBodyLength = 15_000;
 
-    /// <summary>不分隔文字的行內標記；其他標記（段落、表格儲存格、換行等）都視為一個空白，以免前後的字被接在一起。</summary>
-    private static readonly HashSet<string> InlineTags = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "del", "dfn", "em", "font", "i", "ins", "kbd", "mark",
-        "q", "s", "samp", "small", "span", "strike", "strong", "sub", "sup", "time", "tt", "u", "var", "wbr",
-    };
+    /// <summary>沒有指定解碼器時使用：解碼的規則相同，只是不記錄沒有照宣告解碼的情形。</summary>
+    private static readonly BodyTextDecoder UnloggedDecoder = new(NullLogger<BodyTextDecoder>.Instance);
 
     /// <summary>
-    /// 萃取一封郵件的索引欄位。內文是各內文部分依序解碼後的文字（HTML 去掉標記、指令碼與樣式並解碼字元參照），
+    /// 萃取一封郵件的索引欄位。內文是各內文部分依序解碼後的文字（HTML 去掉標記、指令碼、樣式與文件標題並解碼字元參照），
     /// 連續的空白收斂成一個空白，合計最多 <see cref="MaxBodyLength"/> 個字元。
     /// </summary>
     /// <param name="subject">主旨。</param>
     /// <param name="addresses">郵件的位址。</param>
     /// <param name="bodyParts">已下載的內文部分，依部分編號排列；沒有時內文是空字串。</param>
-    public static SearchDocument Create(string subject, MessageAddresses addresses, IEnumerable<SearchBodyPart> bodyParts)
+    /// <param name="decoder">內文的字元集解碼器；沒有時使用不記錄日誌的解碼器，規則相同。</param>
+    public static SearchDocument Create(string subject, MessageAddresses addresses, IEnumerable<SearchBodyPart> bodyParts, BodyTextDecoder? decoder = null)
     {
         ArgumentNullException.ThrowIfNull(subject);
         ArgumentNullException.ThrowIfNull(addresses);
@@ -53,7 +58,7 @@ public sealed record SearchDocument(string Subject, string Sender, string Recipi
                 break;
             }
 
-            string text = BodyText(part);
+            string text = BodyText(part, decoder);
             if (text.Length == 0)
             {
                 continue;
@@ -75,14 +80,19 @@ public sealed record SearchDocument(string Subject, string Sender, string Recipi
             string.Empty);
     }
 
-    /// <summary>一個內文部分的文字：依字元集解碼；HTML 去掉標記、指令碼與樣式並解碼字元參照；連續的空白收斂成一個空白。</summary>
-    public static string BodyText(SearchBodyPart part)
+    /// <summary>
+    /// 一個內文部分的文字：以 <see cref="BodyTextDecoder"/> 依字元集解碼；HTML 以 <see cref="HtmlText.ToPlainText"/> 去掉標記、
+    /// 指令碼、樣式與文件標題並解碼字元參照；連續的空白收斂成一個空白。
+    /// </summary>
+    /// <param name="part">內文部分。</param>
+    /// <param name="decoder">字元集解碼器；沒有時使用不記錄日誌的解碼器，規則相同。</param>
+    public static string BodyText(SearchBodyPart part, BodyTextDecoder? decoder = null)
     {
         ArgumentNullException.ThrowIfNull(part.ContentType);
-        string text = Decode(part.Content.Span, part.Charset);
+        string text = (decoder ?? UnloggedDecoder).Decode(part.Content.Span, part.Charset, part.Message, part.Section ?? string.Empty).Text;
         if (IsHtml(part.ContentType))
         {
-            text = HtmlToText(text);
+            text = HtmlText.ToPlainText(text);
         }
 
         return CollapseWhitespace(text);
@@ -117,135 +127,6 @@ public sealed record SearchDocument(string Subject, string Sender, string Recipi
 
     private static bool IsHtml(string contentType) =>
         contentType.Trim().StartsWith("text/html", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>以部分的字元集解碼；名稱無法辨識時以 UTF-8。開頭有位元組順序記號時以記號為準。</summary>
-    private static string Decode(ReadOnlySpan<byte> content, string? charset)
-    {
-        Encoding encoding = Encoding.UTF8;
-        if (!string.IsNullOrWhiteSpace(charset))
-        {
-            try
-            {
-                encoding = Encoding.GetEncoding(charset.Trim().Trim('"', '\''));
-            }
-            catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
-            {
-                encoding = Encoding.UTF8;
-            }
-        }
-
-        foreach (Encoding marked in (ReadOnlySpan<Encoding>)[Encoding.UTF8, Encoding.Unicode, Encoding.BigEndianUnicode])
-        {
-            ReadOnlySpan<byte> preamble = marked.Preamble;
-            if (content.StartsWith(preamble))
-            {
-                return marked.GetString(content[preamble.Length..]);
-            }
-        }
-
-        return encoding.GetString(content);
-    }
-
-    /// <summary>
-    /// 去掉 HTML 的標記、註解、宣告、指令碼與樣式，再解碼字元參照。這不是完整的 HTML 剖析器：
-    /// 只要讓可見的文字成為可搜尋的文字，格式錯誤的標記不擲出例外，盡量保留文字。
-    /// </summary>
-    private static string HtmlToText(string html)
-    {
-        var text = new StringBuilder(html.Length);
-        int i = 0;
-        while (i < html.Length)
-        {
-            char c = html[i];
-            if (c != '<')
-            {
-                text.Append(c);
-                i++;
-                continue;
-            }
-
-            if (string.CompareOrdinal(html, i, "<!--", 0, 4) == 0)
-            {
-                int end = html.IndexOf("-->", i + 4, StringComparison.Ordinal);
-                i = end < 0 ? html.Length : end + 3;
-                continue;
-            }
-
-            int nameStart = i + 1;
-            bool closing = nameStart < html.Length && html[nameStart] == '/';
-            if (closing)
-            {
-                nameStart++;
-            }
-
-            if (nameStart >= html.Length || !(char.IsAsciiLetter(html[nameStart]) || (!closing && html[nameStart] is '!' or '?')))
-            {
-                // 不是標記，例如「a < b」：保留小於符號
-                text.Append(c);
-                i++;
-                continue;
-            }
-
-            int nameEnd = nameStart;
-            while (nameEnd < html.Length && (char.IsAsciiLetterOrDigit(html[nameEnd]) || html[nameEnd] is '-' or ':'))
-            {
-                nameEnd++;
-            }
-
-            string name = html[nameStart..nameEnd];
-            int tagEnd = TagEnd(html, nameEnd);
-            if (!closing && (name.Equals("script", StringComparison.OrdinalIgnoreCase) || name.Equals("style", StringComparison.OrdinalIgnoreCase)))
-            {
-                int close = html.IndexOf("</" + name, tagEnd, StringComparison.OrdinalIgnoreCase);
-                tagEnd = close < 0 ? html.Length : TagEnd(html, close + 2 + name.Length);
-            }
-
-            if (!InlineTags.Contains(name))
-            {
-                text.Append(' ');
-            }
-
-            i = tagEnd;
-        }
-
-        return WebUtility.HtmlDecode(text.ToString());
-    }
-
-    /// <summary>
-    /// 標記結束（<c>&gt;</c>）之後的位置；屬性值引號中的 <c>&gt;</c> 不算。引號只在等號之後才視為屬性值的開始，
-    /// 所以未加引號的值中的撇號不會吞掉後面的文字。沒有結束時是文字的結尾。
-    /// </summary>
-    private static int TagEnd(string html, int start)
-    {
-        char quote = '\0';
-        char previous = '\0';
-        for (int i = start; i < html.Length; i++)
-        {
-            char c = html[i];
-            if (quote != '\0')
-            {
-                if (c == quote)
-                {
-                    quote = '\0';
-                }
-            }
-            else if (c is '"' or '\'' && previous == '=')
-            {
-                quote = c;
-            }
-            else if (c == '>')
-            {
-                return i + 1;
-            }
-
-            if (!char.IsWhiteSpace(c))
-            {
-                previous = c;
-            }
-        }
-
-        return html.Length;
-    }
 
     private static string CollapseWhitespace(string text)
     {

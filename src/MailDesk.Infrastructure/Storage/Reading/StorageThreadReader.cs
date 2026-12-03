@@ -1,16 +1,18 @@
-using System.Text;
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ThreadMessage = MailDesk.Core.Mailbox.ThreadMessage;
 
 namespace MailDesk.Infrastructure.Storage.Reading;
 
 /// <summary>
 /// 以郵件資料庫與內容檔案區實作的討論串內容：只列出存在的郵件（至少有一份副本），依收信時間由舊到新；
-/// 內文取自內文角色的 MIME 部分，以部分的字元集解碼。不隨變更更新，呼叫端要新的內容時重新讀取。
+/// 內文取自內文角色的 MIME 部分，以 <see cref="BodyTextDecoder"/> 依部分的字元集解碼（與摘要、全文索引的規則相同）。
+/// 不隨變更更新，呼叫端要新的內容時重新讀取。
 /// </summary>
 /// <remarks>
 /// 資料庫參照的內容檔案不存在時（例如被外部刪除）視為尚未下載：回傳 <see langword="null"/>，
@@ -31,7 +33,7 @@ public sealed partial class StorageThreadReader : IThreadReader
         + " WHERE m.thread_id = @thread AND p.role = 'attachment' ORDER BY p.message_id, p.section";
 
     private const string BodyPartsSql =
-        "SELECT p.content_type, p.charset, p.content_hash FROM message_part p"
+        "SELECT p.section, p.content_type, p.charset, p.content_hash FROM message_part p"
         + " WHERE p.message_id = @message AND p.role = 'body'"
         + " AND EXISTS (SELECT 1 FROM placement x WHERE x.message_id = p.message_id)"
         + " ORDER BY p.section";
@@ -39,18 +41,23 @@ public sealed partial class StorageThreadReader : IThreadReader
     private const string HtmlType = "text/html";
     private const string PlainType = "text/plain";
 
+    /// <summary>沒有指定解碼器時使用：解碼的規則相同，只是不記錄沒有照宣告解碼的情形。</summary>
+    private static readonly BodyTextDecoder UnloggedDecoder = new(NullLogger<BodyTextDecoder>.Instance);
+
     private readonly IStorageReader _reader;
     private readonly IStorageWriter _writer;
     private readonly MailStore _store;
     private readonly ContentStore _content;
     private readonly ILogger<StorageThreadReader> _logger;
+    private readonly BodyTextDecoder _decoder;
 
     /// <param name="reader">唯讀的資料庫讀取。</param>
     /// <param name="writer">修正遺失內容檔案的參照時使用。</param>
     /// <param name="store">郵件儲存；修正參照的寫入方法。</param>
     /// <param name="content">內容檔案區。</param>
     /// <param name="logger">日誌；只記錄失敗，不記錄郵件內容或雜湊。</param>
-    public StorageThreadReader(IStorageReader reader, IStorageWriter writer, MailStore store, ContentStore content, ILogger<StorageThreadReader> logger)
+    /// <param name="decoder">內文的字元集解碼器；沒有時使用不記錄日誌的解碼器，規則相同。</param>
+    public StorageThreadReader(IStorageReader reader, IStorageWriter writer, MailStore store, ContentStore content, ILogger<StorageThreadReader> logger, BodyTextDecoder? decoder = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(writer);
@@ -62,6 +69,7 @@ public sealed partial class StorageThreadReader : IThreadReader
         _store = store;
         _content = content;
         _logger = logger;
+        _decoder = decoder ?? UnloggedDecoder;
     }
 
     /// <summary>
@@ -90,37 +98,17 @@ public sealed partial class StorageThreadReader : IThreadReader
             return null;
         }
 
-        string text;
+        byte[] bytes;
         await using (stream.ConfigureAwait(false))
         {
-            // 內容檔案保存解除傳輸編碼後的原始位元組；有位元組順序標記時以標記為準
-            using var reader = new StreamReader(stream, Decoding(chosen.Charset), detectEncodingFromByteOrderMarks: true);
-            text = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+            // 內容檔案保存解除傳輸編碼後的原始位元組，字元集的判斷需要整段內容
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            bytes = buffer.ToArray();
         }
 
+        string text = _decoder.Decode(bytes, chosen.Charset, message, chosen.Section).Text;
         return new MessageBody(message, text, IsType(chosen, HtmlType) ? MessageBodyFormat.Html : MessageBodyFormat.PlainText);
-    }
-
-    /// <summary>
-    /// 部分的字元集對應的編碼；沒有、無法辨識時以 UTF-8 解碼。Big5、GB18030 等舊式編碼直接向字碼頁提供者取得，
-    /// 不依賴整個程序是否登錄過它。
-    /// </summary>
-    private static Encoding Decoding(string? charset)
-    {
-        if (string.IsNullOrWhiteSpace(charset))
-        {
-            return Encoding.UTF8;
-        }
-
-        string name = charset.Trim().Trim('"');
-        try
-        {
-            return CodePagesEncodingProvider.Instance.GetEncoding(name) ?? Encoding.GetEncoding(name);
-        }
-        catch (ArgumentException)
-        {
-            return Encoding.UTF8;
-        }
     }
 
     private static bool IsType(BodyPart part, string type) => string.Equals(part.ContentType.Trim(), type, StringComparison.OrdinalIgnoreCase);
@@ -189,7 +177,7 @@ public sealed partial class StorageThreadReader : IThreadReader
         using SqliteDataReader reader = command.ExecuteReader();
         while (reader.Read())
         {
-            parts.Add(new BodyPart(reader.GetString(0), reader.StringOrNull(1), reader.StringOrNull(2)));
+            parts.Add(new BodyPart(reader.GetString(0), reader.GetString(1), reader.StringOrNull(2), reader.StringOrNull(3)));
         }
 
         return parts;
@@ -221,7 +209,7 @@ public sealed partial class StorageThreadReader : IThreadReader
     }
 #pragma warning restore CA1031
 
-    private sealed record BodyPart(string ContentType, string? Charset, string? Hash);
+    private sealed record BodyPart(string Section, string ContentType, string? Charset, string? Hash);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A content file referenced by the mail database was missing; the reference was removed and the content counts as not downloaded")]
     private static partial void MissingContentReferenceRemoved(ILogger logger);

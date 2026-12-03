@@ -564,7 +564,7 @@
 
 1. 兩個不存內容、可刪除的 FTS5 表（ADR-0005 第 19 點）：unigram 索引與非中日韓 trigram 索引，rowid 都是郵件識別碼。欄位依序為主旨、寄件者、收件者、內文、變體；變體保留給 Phase 13 的簡繁轉換，在那之前是空字串。
 2. 寄件者是 From 的名稱與位址；收件者是 To、Cc、Bcc 的名稱與位址。
-3. 內文是內文部分的文字（HTML 去掉標記、指令碼與樣式），最多 15,000 個字元；尚未下載時是空字串。
+3. 內文是內文部分的文字（字元集的解碼與 HTML 的轉換與閱讀相同，4.14 第 6 點：去掉標記、指令碼、樣式與文件標題），最多 15,000 個字元；尚未下載時是空字串。
 4. 郵件新增或任何一個索引欄位改變時，在同一個交易中整列重寫它在兩個索引中的資料；郵件被清除時刪除。孤兒保留在索引中，搜尋要排除不存在的郵件（Phase 9）。
 5. 重建：清空兩個索引後，以同一套文字萃取與正規化逐批重寫。內文仍在本機的郵件，重建的結果與增量維護的結果相同；內文已被回收的郵件，重建後只有標頭的欄位。
 
@@ -906,8 +906,8 @@
 3. **按需**（互動）：使用者開啟討論串時，介面請求其中郵件的內文與內嵌部分，以互動優先級在下載連線上處理，優先於預抓；請求中被顯示的郵件最先。附件與完整原始內容只在使用者開啟、儲存或匯出時下載。
 4. **從哪一份副本下載**：優先收件匣的副本，其次其他不在垃圾郵件與垃圾桶的副本，最後才是垃圾郵件與垃圾桶的副本；伺服器回報副本不存在時換下一份；都失敗時這次不下載，等下一輪同步之後再試。
 5. **大的部分與完整原始內容**以 1 MB 的區段（`BODY.PEEK[<部分>]<位移.長度>`）下載到內容檔案區的暫存檔，不整個放在記憶體；回報進度、可以取消，取消時刪除暫存檔。完成後依 3.14 改名並寫入參照。
-6. **解碼**：內容檔案保存解除傳輸編碼後的位元組（3.10 第 3 點）。內文文字依宣告的字元集解碼（名稱先經別名表正規化）。例外與退回：宣告的是舊式編碼、內容卻是整段有效而且含非 ASCII 的 UTF-8 時，以 UTF-8 解碼（舊式中文編碼的正常文字幾乎不可能剛好是有效的 UTF-8，所以這只修正標錯的郵件）；字元集不認得時以 UTF-8 嚴格解碼、失敗再以 windows-1252；沒有宣告時視為 US-ASCII；Latin-1 與 US-ASCII 以 windows-1252 解碼（與瀏覽器相同）。沒有照宣告解碼的情形都在日誌記錄郵件識別碼、部分編號、字元集名稱與原因，不記內容。宣告 ISO-8859-1 而實際是 Big5 這類情形無法可靠分辨，照宣告解碼；原始位元組保留在內容檔案，手動選擇編碼列為之後的介面功能。摘要由內文文字產生：HTML 去掉標記、指令碼與樣式，合併空白後取前 400 個字元（3.10 第 5 點）；伺服器提供的預覽文字只在內文下載之前作為摘要。
-7. **失敗與重試**：不留下永久失效的佔位（Legacy 風險 11）。預抓失敗的郵件在記憶體中依 1 分鐘、10 分鐘、1 小時退避，之後這次執行不再預抓它；按需請求不受退避限制。重新啟動後重新嘗試。
+6. **解碼**：內容檔案保存解除傳輸編碼後的位元組（3.10 第 3 點）。內文文字依宣告的字元集解碼（名稱先經別名表正規化）。例外與退回：宣告的是舊式編碼、內容卻是整段有效而且含非 ASCII 的 UTF-8 時，以 UTF-8 解碼（舊式中文編碼的正常文字幾乎不可能剛好是有效的 UTF-8，所以這只修正標錯的郵件）；字元集不認得時以 UTF-8 嚴格解碼、失敗再以 windows-1252；沒有宣告時視為 US-ASCII；Latin-1 與 US-ASCII 以 windows-1252 解碼（與瀏覽器相同）。沒有照宣告解碼的情形都在日誌記錄郵件識別碼、部分編號、字元集名稱與原因，不記內容。宣告 ISO-8859-1 而實際是 Big5 這類情形無法可靠分辨，照宣告解碼；原始位元組保留在內容檔案，手動選擇編碼列為之後的介面功能。摘要由內文文字產生：HTML 去掉標記、指令碼與樣式，合併空白後取前 400 個字元（3.10 第 5 點）；伺服器提供的預覽文字只在內文下載之前作為摘要。閱讀、摘要與全文索引都以這同一套規則解碼與轉換 HTML（文件標題 `<title>` 不算內文）。
+7. **失敗與重試**：不留下永久失效的佔位（Legacy 風險 11）。預抓失敗的郵件在記憶體中依 1 分鐘、10 分鐘、1 小時退避，之後這次執行不再預抓它；按需請求不受退避限制。重新啟動後重新嘗試。帳號層級的狀況不是郵件的問題，不計入退避：需要連線、帳號沒有在同步、下載連線的驗證或政策錯誤、伺服器暫時無法服務或連線數上限時，這一輪預抓立即停止並暫停到帳號狀態再成為已同步，同一批按需請求的其餘郵件也不再嘗試、以同一個結果回報；所以密碼被改掉時，不會為每封郵件各送出一次錯誤的登入。每個預抓步驟之前確認帳號仍是同步中或已同步。
 8. 只下載內文的郵件可以閱讀（下載完整性為已有內文）。匯出原始 EML 需要完整原始內容；離線時回報需要連線，並列出尚未下載的部分與大小（M17）。
 
 ### 4.15 收件者歷史
@@ -1025,7 +1025,7 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 | 4.9、4.10 資料夾、角色、Gmail | Infrastructure 的 `Protocols/FolderClassifierTests`（角色名稱表、Gmail 的資料夾與標籤分類）、`Sync/LabelMappingTests`（標籤名稱到集合、不認得的標籤新增集合並排定列出資料夾）；Integration 的 `Protocols/ImapSessionDovecotTests`、`Protocols/ImapGmailReplayTests` |
 | 4.11、4.12 檢查點與規劃（M01、M02、M06）；D14、D15 | Core 的 `Sync/SyncPlannerPlanTests`、`Sync/FolderRoundApplyTests`、`Sync/SyncRoundScheduleTests`（每一點與特例的單元測試）、`Sync/SyncPlannerModelTests`（模型伺服器的隨機變異：40 個能力組合 × 12 個種子，新信、刪除、旗標、世代改變、稀疏的 UID、中途斷線與當機；每一步檢查不誤刪、D14、D15，停止變異後與伺服器一致）；Infrastructure 的 `Sync/SyncCheckpointStoreTests`；Integration 的 `Sync/SyncActorDovecotTests`（初次同步超過一段回補並以 `SyncVerifier` 比對；其他用戶端的新信、旗標、刪除、搬移；M06：隱藏 QRESYNC、再隱藏 CONDSTORE；M02：重建資料夾使世代改變，郵件識別碼與已下載的內容不變；中途停止後從檢查點繼續） |
 | 4.13 寫入、交易大小、孤兒的清除 | Infrastructure 的 `Sync/SyncPolicyTests`（交易大小）、`Storage/Mail/MailStoreTests`（依帳號與時間界線清除孤兒）、`Storage/Maintenance/StorageMaintenanceTests`（背景維護不清除孤兒）；Integration 的 `Sync/SyncActorFolderFailureTests`（資料夾持續失敗時被搬進它的郵件保留，恢復後識別碼不變，之後依帳號清除）、`Sync/SyncActorDovecotTests`（M08 的同步部分：中途停止後重新啟動，收件者歷史與不中斷的同步相同） |
-| 4.14 內文與附件（M17） | Infrastructure 的 `Mime/MimeSnapshotTests`（O07 的解碼部分：編碼標頭、RFC 2231 檔名、巢狀 multipart、錯誤的字元集宣告）、`Mime/IncomingMessageMapperTests`、`Mime/BodyTextDecoderTests`、`Mime/TransferDecodingTests`、`Mime/MessageSnippetTests`、`Storage/Mail/PartTransferEncodingTests`、`Storage/Mail/UnsubscribeHeaderTests`；Integration 的 `Mime/MimeDovecotTests`（真實 BODYSTRUCTURE 的部分編號與下載內容）、`Mime/LongHeaderStartupTests`；P04-09（50 MB 附件只下載內文） |
+| 4.14 內文與附件（M17） | Infrastructure 的 `Mime/MimeSnapshotTests`（O07 的解碼部分：編碼標頭、RFC 2231 檔名、巢狀 multipart、錯誤的字元集宣告）、`Mime/IncomingMessageMapperTests`、`Mime/BodyTextDecoderTests`、`Mime/TransferDecodingTests`、`Mime/MessageSnippetTests`、`Storage/Mail/PartTransferEncodingTests`、`Storage/Mail/UnsubscribeHeaderTests`；Integration 的 `Mime/MimeDovecotTests`（真實 BODYSTRUCTURE 的部分編號與下載內容）、`Mime/LongHeaderStartupTests`；Infrastructure 的 `Downloads/MessageContentDownloaderTests`（副本的選擇與換副本、按需的順序、進度與取消、傳輸編碼的解碼、帳號層級的錯誤整批回報）、`Downloads/ContentPrefetcherTests`（90 天、草稿、垃圾郵件與垃圾桶、大小上限、每步 30 封、觸發、帳號層級的錯誤讓預抓暫停且只嘗試一次連線）、`Downloads/PrefetchBackoffTests`、`Downloads/ContentDownloadCompositionTests`、`Storage/Search/SearchDocumentTests` 與 `Storage/Reading/ThreadReaderTests`（共用的解碼規則）；Integration 的 `Downloads/ContentDownloadDovecotTests`（M17：50 MB 附件只下載內文、離線匯出列出缺少的部分、恢復後的原始郵件與伺服器逐位元組相同；base64 與 quoted-printable、Big5 與 GB18030；只有 `BODY.PEEK`） |
 | 4.15 收件者歷史；D16 | Infrastructure 的 `Storage/Recipients/RecipientHistoryTests`（計數、不計的郵件、重複計算、回補順序、D16）、`RecipientExclusionTests`、`RecipientRankingTests`、`RecipientHistoryCompositionTests` |
 | 4.16 伺服器特例 | Infrastructure 的 `Protocols/GmailLabelAndQuirkTests`（判定）；Integration 的 `Protocols/ImapQuirkReplayTests`（處理）。配接器只送唯讀命令：`Protocols/ImapReadOnlyTests` |
 | 4.17 命令列診斷 | Integration 的 `SyncCli/SyncCliTests`（對 Dovecot 執行 `add-password`、`sync --until-idle`、`accounts`、`verify` 一致與有差異、協定紀錄不含密碼、同步失敗與參數錯誤的結束代碼、設定檔正被使用時不執行）；Phase 驗收以 `verify` 比對測試伺服器與真實 Gmail 帳號 |

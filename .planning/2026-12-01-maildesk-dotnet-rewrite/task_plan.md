@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**P04-09 修正中（17:16 交回）：** P04-10 已整合（見下一個 commit）。P04-09 審查發現下載連線的驗證錯誤會讓預抓大量送出錯誤的登入、預抓測試有競爭，交回它在原 worktree 修正；它的合併以 `git stash push --staged` 暫存（`p04-09 squash (pending fix)`）。修正回報後 `git stash pop`，套用修正的差異，跑完整的單元測試範圍與 Downloads、Sync 的整合測試，提交。之後由 Main 接上桌面程式（`DpapiSecretStore`、`AddOAuth`、`AddMailProtocols`、`AddMailSync`、下載服務、移轉後啟動監督者、機密清理、從睡眠恢復時 `SystemResumed`），再進行 P04-11 實帳驗證。
+**接上桌面程式（Main）：** Wave 1 ～ 3 全部整合（P04-02 ～ 10；P04-06 `c2ae297`、P04-10 `b2b22ea`、P04-09 見下一個 commit）。在 `src/MailDesk.Desktop/Shell/ShellServiceCollectionExtensions.cs` 非範例資料的分支註冊 `DpapiSecretStore`、`AddOAuth`、`AddMailSync`、`AddContentDownloads`、`AddAccountUseCases`（主機在移轉後啟動，監督者、預抓與機密清理隨主機啟動與停止）；系統從睡眠恢復時呼叫 `IMailSyncService.SystemResumed()`。不啟動應用程式（使用者正在使用這台電腦），以 Infrastructure 的測試依相同的順序組成容器並啟動、停止所有主機服務。之後 P04-11 實帳驗證（需要使用者在瀏覽器完成 Google 登入）。
 
 ## Current Phase
 
-Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:36 整合；Wave 3 於 16:37 啟動；P04-10 於 17:21 整合，P04-09 修正中）
+Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:36 整合；Wave 3 於 16:37 啟動；P04-10 於 17:21、P04-09 於 17:31 整合；接著接上桌面程式）
 
 ## 計畫讀法
 
@@ -307,9 +307,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：歸入討論串已由 P03-03 實作，本項補上規格 3.6 的表格化測試；主要工作是收件者歷史（規格 4.15）：交易參與者、排除規則、排名查詢。
   - AC：歸併規則與計分規則的表格化測試；收件者歷史不跨帳號共用（D16）。
   - 結果（約 14:37 回報、14:39 整合）：`Storage/Recipients`（`RecipientHistoryRecorder` 交易參與者排在郵件儲存與全文索引之後、`IRecipientHistoryReader.FindAsync` 排名查詢、`RecipientRules` 排除規則）；103 個收件者歷史測試、38 個 3.6 的表格化測試（實作與規格逐點相符）。修改了範圍外的 `MailboxStorageCompositionTests`（參與者數量 2 → 3），理由正當。規格 4.15 補上它決定的細節（非位址的值排除、 via  不分大小寫、回覆權杖以第一個 `+` 判斷、顯示名稱與最後往來時間的規則），3.20 與 4.21 填入測試類別。已知取捨：第一次出現在 Gmail 垃圾郵件、之後才移到所有郵件的郵件不會被計算；排名查詢沒有索引（每帳號排序全部紀錄，數千筆約毫秒）。
-- [ ] **P04-09 內文與附件下載服務**（Sub·W3｜`high`｜依賴：P04-06、P04-07）
+- [x] **P04-09 內文與附件下載服務**（Sub·W3｜`high`｜依賴：P04-06、P04-07）
   - 內容：規格 4.14：背景預抓政策、開啟討論串時的優先下載、副本的選擇、附件按需下載（進度與取消、分段寫入暫存檔）、完整原始內容下載、記憶體中的失敗退避。
   - AC：整合測試；含 50 MB 附件的郵件只下載內文仍可閱讀，完整性狀態正確，離線匯出原始檔時列出缺少的部分（M17）。
+  - 結果（約 17:13 回報；修正約 17:26 回報；17:31 整合）：Core 的 `IMessageContentService`（按需的內文與內嵌部分、附件、匯出原始郵件，結果與缺少的部分）；`Infrastructure/Downloads`（`MessageContentDownloader` 依收件匣、其他、垃圾郵件與垃圾桶的順序選副本並在世代不同或不存在時換下一份，以管線串接下載、解碼與 `ContentStore.WriteAsync`；`ContentPrefetcher` 背景預抓與記憶體中的退避；經監督者下載入口的窄介面；`AddContentDownloads()`）；全文索引與閱讀改用 `BodyTextDecoder` 與 `HtmlText`，既有呼叫端不必修改。審查發現下載連線的驗證錯誤被當成單一郵件的失敗，預抓會為每封郵件送出一次錯誤的登入（可能讓供應者鎖住帳號），以及預抓測試的競爭；交回修正：新增 `AccountError`，帳號層級的結果讓整批與整輪停止、不退避並暫停到帳號再成為已同步，每個步驟前確認帳號在同步，測試改為不依賴時序（Downloads 單元測試連跑 25 次通過）。M17 在 Dovecot 上通過（50 MB 附件只下載內文、離線匯出列出缺少的部分、恢復後與伺服器逐位元組相同）。整合時 `Build,Format`、完整的單元測試範圍（Architecture 35、Core 403、DesignSystem 1,067、Infrastructure 1,440 加 5 個略過、Presentation 586）與整個整合測試專案 343 個都通過。規格 3.15 第 3 點、4.14 第 6、7 點、4.21 更新；限制記在 `findings.md`。
 - [x] **P04-10 帳號用例與狀態投影**（Sub·W3｜`high`｜依賴：P04-02、P04-03、P04-06）
   - 內容：規格 4.3 第 5 點、4.6、4.7 第 8 點、4.17：登入檢查的編排與憑證放行、新增（含重新連線）、停用、移除、重新授權的用例；機密的清理；同步狀態與錯誤轉為可行動的狀態；命令列診斷 `tools/MailDesk.SyncCli`。
   - AC：登入檢查不寄送任何郵件（SMTP 測試伺服器沒有收到 MAIL 命令）；移除帳號 A 不影響帳號 B 的資料與共用設定（M19）；錯誤狀態可由測試觸發並恢復；`verify` 對測試伺服器回報一致。

@@ -414,6 +414,8 @@
 - 17:15–17:18 整合 P04-09：範圍內（`SearchIndex.cs` 加選擇性的解碼器參數是範圍外的最小修改，理由成立）；`git merge --squash` 後 `Build,Format` 通過。審查發現兩個問題，交回 P04-09 修正：（1）下載連線的驗證、政策類錯誤被當成單一郵件的失敗，預抓會對每封候選郵件各建立一次連線，使用者在網頁改密碼後可能連續送出幾千次錯誤的登入、讓供應者鎖住帳號，郵件也被錯誤地退避；（2）`ContentPrefetcherTests` 的停用情境有競爭（內容寫入觸發的重新檢查可能在停用之後才執行），迴圈也沒有在步驟之間確認帳號仍在同步。它回報的那次無法辨識的失敗很可能就是（2）。
 - 17:18–17:20 P04-09 的合併以 `git stash push --staged` 暫存，先整合 P04-10：範圍內（`MailDesk.slnx`、整合測試專案檔各一行與鎖定檔；工具專案參考的 Hosting 與 Serilog 套件版本已在 `Directory.Packages.props`）；審查新增、移除、重新授權、放行憑證的流程與機密的處理。規格 4.3 第 5 點（找不到收件匣的原因）、4.4 第 5 點（放行前先以指紋重新檢查）、4.7 第 5 點（需要應用程式密碼與未授予範圍的動作）、4.21（P04-10 的測試類別）；`ARCHITECTURE.md` 的資料夾表補上 Infrastructure 的 `Sync`（P04-06 整合時漏了）與帳號用例。`findings.md` 記錄 P04-10 的發現。
 - 17:21 P04-10 的檢查通過：`Build,Format`、Architecture 35、Core 403、Infrastructure 1,392（5 個量測略過）、Integration 的 Accounts 與 SyncCli 18 個。提交 P04-10 的整合。
+- 17:21 提交 P04-10（`b2b22ea`）。約 17:26 P04-09 回報修正（`14b7c6a`）：新增 `ContentOutcome.AccountError`，帳號層級的結果讓整批與整輪停止、不退避並暫停到帳號再成為已同步，預抓一封完成才排入下一封，每個步驟前確認帳號在同步，測試改為不依賴時序。
+- 17:27–17:31 `git stash pop --index` 還原 P04-09 的合併，套用 `67335f5..14b7c6a` 的差異（暫存的檔案與修正後的分支逐檔相同）；審查修正的程式碼。`check.ps1 -Check Build,Format,Test,Integration` 全部通過：Architecture 35、Core 403、DesignSystem 1,067、Infrastructure 1,440（5 個量測略過）、Presentation 586、Integration 343。規格 3.15 第 3 點與 4.14 第 6 點（閱讀、摘要與全文索引共用解碼規則）、4.14 第 7 點（帳號層級的狀況不計入退避）、4.21（P04-09 的測試類別）；`ARCHITECTURE.md` 的資料夾表加 Core `Content`、Infrastructure `Downloads`。`findings.md` 記錄 P04-09 的發現與審查找到的問題。提交 P04-09 的整合。
 
 ### Files Created/Modified
 - `docs/SPEC.md`（第 4 章、章節狀態、3 章開頭與 3.16）、`docs/adr/0014-oauth-implementation.md`（新）、`docs/adr/0006-mail-protocols-and-sync-engine.md`、`docs/adr/README.md`、`docs/GLOSSARY.md`、`docs/FEATURE_MATRIX.md`、`docs/ARCHITECTURE.md`
