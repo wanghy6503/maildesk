@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**Phase 4 已完成（2026-12-03 18:44），暫停等待使用者授權 Phase 5。** 請使用者閱讀 `handoffs/phase-04-accounts-sync.md` 與 `docs/PROVIDER_MATRIX.md`。Phase 5 開始前先執行 `check.ps1 -Check E2E`（桌面程式接上同步服務後還沒有以端對端測試啟動，需要使用者同意使用桌面）；已整合的 Subagent worktree（`.claude/worktrees/`）可在使用者同意後移除。
+**Phase 5 進行中（2026-12-03 19:12 開始）：P05-01 閱讀體驗與安全政策定稿。** 規格第 5 章初稿已寫入（5.16 第 2 點待定）；郵件框架程序配置的實測由 Subagent 在獨立的工作樹進行，結果回來後定案 ADR-0007 第 8 點與規格 5.16 第 2 點，再撰寫 `docs/THREAT_BOUNDARIES.md`、Wave 1 的契約與任務說明。開始前的端對端測試發現並修正關閉時的死結（`d152f4b`）。
 
 ## Current Phase
 
-Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始，18:44 完成；等待使用者授權 Phase 5）
+Phase 5：郵件工作區：瀏覽與閱讀（2026-12-03 19:12 開始；18:48 ～ 19:12 為開始前的端對端測試、修正與工作樹清理）
 
 ## 計畫讀法
 
@@ -335,7 +335,7 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 
 - **里程碑：** M1　**前置：** Phase 2、Phase 4
 - **目標：** 完成「新增帳號 → 看到信箱 → 安全地閱讀郵件與附件」的完整流程，落實 ADR-0007 的閱讀器。本 Phase 只讀不寫，郵件狀態變更在 Phase 6。
-- **時間：** 開始 —｜完成 —｜耗時 —
+- **時間：** 開始 2026-12-03 19:12｜完成 —｜耗時 —
 - **Handoff：** `handoffs/phase-05-workspace-reading.md`（尚未建立）
 
 - [ ] **P05-01 閱讀體驗與安全政策定稿**（Main｜`max`｜依賴：—）
@@ -374,7 +374,7 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 - [ ] `check.ps1 -Check Build,Format,Test,Web,Integration,E2E` 通過。
 - [ ] 主閱讀區與獨立視窗遵守同一內容政策（U04 的閱讀部分）；攻擊樣本集零突破。
 - [ ] 可從乾淨的設定檔新增帳號並閱讀真實郵件；截圖組通過審查。
-- **Status:** pending
+- **Status:** in_progress
 
 ### Phase 6: 郵件操作、離線日誌與復原
 

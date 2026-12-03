@@ -471,6 +471,31 @@
 | 18:27 | 新的 `FolderListingWriter` 建置失敗：IDE0005 多餘的 using（`AccountId` 在 `MailDesk.Core.Mailbox`） | 1 | 移除 using |
 | 18:22 | 在 bash 單引號中嵌入含單引號的 C# 或 SQL，引號被吃掉，指令稿失敗兩次 | 2 | 修改指令稿一律以 heredoc 寫成檔案再執行 |
 
+## Phase 5：郵件工作區：瀏覽與閱讀
+
+### Current Status
+
+- 使用者於 2026-12-03 18:48 指示：以 planning-with-files 讀取狀態、繼續 Phase 5、開始前進行端對端測試並清除舊的工作樹（視為 Phase 5 的授權與使用桌面執行端對端測試的同意）。Phase 5 在開始前的端對端測試通過後標為進行中。
+
+### Actions Taken
+
+- 18:49 讀取計畫、進度、發現與 Phase 4 交接；`git status` 乾淨（`c152a79`）。
+- 18:50–18:51 清除舊的工作樹：11 個 Subagent 工作樹都沒有未提交的變更，每個分支的提交在 `origin` 都有相同的副本，內容已以 squash 整合（兩個被鎖定的是 Phase 3 的 P03-06、P03-07，鎖由 `/clear` 之前的這個工作階段（pid 42760）留下）；解鎖後 `git worktree remove` 並 `prune`，`.claude/worktrees/` 已清空。`worktree-agent-*` 分支（本機與 `origin` 各 21 個）保留，待使用者決定。
+- 18:51 在背景執行 `check.ps1 -Check Build,E2E`；同時派一個唯讀的 Subagent 盤點閱讀相關的既有程式（結果記在 `findings.md` 的 Phase 5 一節），自己讀 ADR-0007、規格 2.3 與 4.14、Legacy 內容管線（S1 ～ S8）與工作區報告。
+- 18:58 端對端測試 53 個中 2 個失敗（見 Errors）。單獨重跑：假語系截圖通過（負載造成）；`MailDatabaseTests` 關閉逾時仍失敗。
+- 18:59–19:00 先在 `MailServicesCompositionTests` 加入「帳號沒有連線設定時主機很快停止」的情境（通過，1.7 秒），排除主機服務本身停不下來。
+- 19:01 以合成資料的設定檔目錄實際啟動桌面程式並要求關閉主視窗：30 秒後仍在執行，日誌沒有任何關閉的紀錄。以安裝在工作階段暫存區的 `dotnet-stack` 取得堆疊：主執行緒停在 `Program.Run` 的 `host.StopAsync().GetAwaiter().GetResult()`，其他執行緒都閒置。
+- 19:03 原因：主視窗出現前裝上了介面執行緒的同步內容（Phase 3 為了資料庫讀取的接續動作），關閉時訊息迴圈已經停止；Phase 4 的同步監督者與預抓在 `StopAsync` 中有真正讓出的 `await`，接續動作被排回不再處理訊息的介面執行緒而死結。組成測試沒有同步內容，所以看不出來。修正：`Program.Run` 改在執行緒集區上停止主機（`Task.Run(() => host.StopAsync())`）。重新建置後同一個重現 0.2 秒結束、結束代碼 0。
+- 19:04 在背景執行 `check.ps1 -Check Build,Format,E2E`。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
+| 18:58 | 端對端：`ShellScreenshotTests.The_pseudo_locale_shows_which_text_comes_from_resource_files` 主視窗 76 秒才出現（逾時 30 秒） | 1 | 同時有 Subagent 執行，單獨重跑通過；判定為負載 |
+| 18:58 | 端對端：`MailDatabaseTests` 關閉主視窗後 10 秒內沒有結束（單獨重跑仍失敗） | 1 | 介面同步內容與已停止的訊息迴圈造成 `host.StopAsync` 死結；改在執行緒集區上停止主機 |
+| 18:56 | 一次組成多個 git 命令的 pwsh 單行指令以 `Missing closing ')'` 失敗 | 1 | 改寫成暫存區的指令稿檔案再執行 |
+
 ## 5-Question Reboot Check
 
 | Question | Answer |

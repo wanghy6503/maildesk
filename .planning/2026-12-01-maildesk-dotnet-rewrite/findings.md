@@ -413,6 +413,22 @@
 - **Gmail 的其他實測行為**：垃圾桶自動清除超過 30 天的郵件（初次同步完成後幾分鐘內清除了 71 封，下一輪的存在核對移除）；自寄的信先以草稿佔用一個 UID 再刪除；同一個回應中對同一封郵件送出兩次 FETCH（MailKit 合併）；IDLE 在所有郵件上收到新信的 `EXISTS` 與旗標變更的 `FETCH`；封存、重要標記與星號的改變推進 MODSEQ。使用者標籤的改變沒有直接觀察到（第一次請使用者加標籤後，`CHANGEDSINCE` 自初次同步以來沒有任何使用者標籤的變化，原因不明），每日的核對掃描是最後的保障。
 - **探測方式**：以暫存區的一次性程式（參考 `tools/MailDesk.SyncCli` 組成元件）送出唯讀的 `CHANGEDSINCE` 與旗標摘要，只輸出 UID、MODSEQ、標籤的種類與名稱的結構，不輸出位址、主旨與標籤名稱；協定紀錄只放在工作階段的暫存區（伺服器的回應中含有帳號位址與用戶端的 IP）。
 
+## Phase 5 的發現（2026-12-03）
+
+### 開始前的盤點（閱讀相關的既有程式）
+
+- **閱讀頁原型、請求政策原型都只在測試中**：`src/web` 有 `reader` 與 `editor` 兩個 Vite 入口（`dist/<mode>`、`base: './'`、不產生 `data:` 網址），但建置結果沒有打包進桌面程式；請求政策（`/res/{token}/{name}` 內嵌資源、主機代取遠端圖片、導覽與新視窗攔截）、`WebViewHost` 的設定（關閉右鍵選單、DevTools、主機物件、加速鍵、自動填入、SmartScreen）、黑洞代理與 `--disable-features=IsolateSandboxedIframes` 都在 `tests/MailDesk.WebView.Tests/Harness/`。
+- **產品的閱讀窗格目前把內文一律當純文字**：`Desktop/Shell/ReadingPage.cs` 以 `NavigateToString` 載入整頁、文字全部跳脫；HTML 郵件顯示成原始標記；附件沒有畫出來。`ReadingViewModel` 只依賴 `IThreadReader`，沒有呼叫 `IMessageContentService`（尚未下載的內文不會被按需請求）。範例資料的內文全是純文字。
+- **網頁區只有一個使用者資料夾**（`<profile>/webview`）：閱讀與撰寫兩個信任區還沒有分開；產品沒有掛任何請求、導覽、新視窗、下載、權限的攔截，`CoreWebView2Initialized` 沒有訂閱者。虛擬主機名稱不一致（測試 `reader.maildesk.example`、`WebRegion` 註解 `reader.maildesk.invalid`）。
+- **讀取契約缺少閱讀需要的資料**：`AttachmentInfo` 只有檔名、大小、型別，沒有部分編號與 Content-ID，無法下載附件或解析 `cid:`；`GetBodyAsync` 對「尚未下載」與「找不到」都回傳 null；沒有讀取內嵌部分的 API。`message_part` 有 `content_id` 欄位。
+- **沒有 HTML 剖析器**：`Directory.Packages.props` 沒有 HtmlSanitizer 或 AngleSharp；`Mime/HtmlText` 是只給摘要與全文索引用的標記去除器。
+- **在地化測試不掃描 `src/web`**：網頁端寫死的中文（原型的「回覆」、頁面標題）不會被抓到；網頁端的介面文字要另定方式（由主機以橋接傳入）。
+- **帳號與同步服務在介面端沒有使用者**：`IAccountUseCases`、`ISignInCheck`、`AccountStatusProjection`、`IMailSyncService` 只有命令列診斷與 `SystemResumed` 使用；沒有帳號新增或管理的畫面與命令；獨立閱讀視窗不存在。
+
+### 開始前的端對端測試（18:51 ～ 18:58）
+
+- 53 個中 2 個失敗：假語系截圖的主視窗 76 秒才出現（同時有 Subagent 在跑，單獨重跑通過，判定為負載）；`MailDatabaseTests` 以資料庫模式啟動、關閉主視窗後 10 秒內沒有結束（單獨重跑仍失敗，是 Phase 4 接上同步服務後的真實問題，見下一節）。
+
 ## Technical Decisions
 
 （規劃完成時彙整；正式決策以 `docs/adr/` 為準。）
