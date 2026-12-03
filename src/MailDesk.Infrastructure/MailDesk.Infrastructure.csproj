@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Dapper" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Sinks.File" />
@@ -12,6 +13,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MailDesk.Core\MailDesk.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 資源名稱固定，不隨資料夾位置改變；StorageSchema 以這個前置字串找出所有移轉 -->
+    <EmbeddedResource Include="Storage\Migrations\*.sql" LogicalName="MailDesk.Storage.Migrations.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

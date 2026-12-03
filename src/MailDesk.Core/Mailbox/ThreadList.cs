@@ -5,7 +5,10 @@ namespace MailDesk.Core.Mailbox;
 /// <param name="Address">電子郵件位址。</param>
 public sealed record EmailAddress(string? DisplayName, string Address);
 
-/// <summary>清單中一個討論串要顯示的資訊。</summary>
+/// <summary>
+/// 清單中一個討論串要顯示的資訊。最後時間與未讀依檢視而定，只計算屬於檢視範圍（資料夾、標籤或跨帳號的集合）的郵件，
+/// 所以同一個檢視中粗體的列數、未讀篩選的結果與未讀計數一致；其餘欄位是整個討論串的值。
+/// </summary>
 /// <param name="Id">識別碼。</param>
 /// <param name="Account">所屬帳號。</param>
 /// <param name="Senders">
@@ -18,9 +21,9 @@ public sealed record EmailAddress(string? DisplayName, string Address);
 /// </param>
 /// <param name="Subject">主旨；郵件沒有主旨時是空字串。</param>
 /// <param name="Snippet">最後一封郵件內文的開頭；內文尚未下載時為 <see langword="null"/>。</param>
-/// <param name="LastActivity">最後一封郵件的時間；清單依它由新到舊排列。</param>
+/// <param name="LastActivity">檢視範圍內最後一封郵件的收信時間；清單依它由新到舊排列。</param>
 /// <param name="MessageCount">郵件數，至少為 1。</param>
-/// <param name="IsUnread">有任何一封未讀的郵件。</param>
+/// <param name="IsUnread">檢視範圍內有任何一封未讀的郵件。</param>
 /// <param name="IsStarred">有任何一封加上星號的郵件。</param>
 /// <param name="HasAttachments">有任何一封郵件帶有附件。</param>
 /// <param name="HasDraft">含有尚未寄出的草稿。</param>

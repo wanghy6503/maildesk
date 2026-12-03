@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup Label="郵件協定與儲存">
+    <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
   </ItemGroup>

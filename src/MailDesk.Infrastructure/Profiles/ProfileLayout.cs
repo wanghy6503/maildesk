@@ -26,6 +26,18 @@ public sealed class ProfileLayout
     /// <summary>網頁區的瀏覽器使用者資料資料夾；瀏覽器自己建立，不預先產生。</summary>
     public string WebViewDirectory => Path.Combine(Root, "webview");
 
+    /// <summary>郵件資料庫；WAL 模式另有同名加上 <c>-wal</c>、<c>-shm</c> 的檔案。</summary>
+    public string DatabaseFile => Path.Combine(Root, "mail.db");
+
+    /// <summary>以內容雜湊定址的郵件內容與附件；使用時才建立。</summary>
+    public string ContentDirectory => Path.Combine(Root, "content");
+
+    /// <summary>逐項加密的機密，一個機密一個檔案；與資料庫分開，備份資料庫時不會帶出機密。使用時才建立。</summary>
+    public string SecretsDirectory => Path.Combine(Root, "secrets");
+
+    /// <summary>schema 移轉之前的資料庫備份；使用時才建立。</summary>
+    public string BackupsDirectory => Path.Combine(Root, "backups");
+
     /// <summary>
     /// 由使用者指定的目錄（可為相對路徑）或預設位置決定設定檔配置。
     /// </summary>
