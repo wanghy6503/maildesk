@@ -98,8 +98,10 @@ public sealed class FolderRound
         && (checkpoint.SyncedMinUid > 1 || SyncPlanner.VerificationDue(checkpoint.VerifiedAt, StartedAt));
 
     /// <summary>
-    /// 資料夾開啟（EXAMINE）之後呼叫。開啟的世代與規劃的不同、伺服器回報的 UIDNEXT 小於檢查點，或這一輪是為了取得完整的狀態才開啟時，
-    /// 由開啟的狀態與目前的檢查點重新規劃；否則回傳同一輪。
+    /// 資料夾開啟（EXAMINE）之後呼叫。開啟的世代與規劃的不同、伺服器回報的 UIDNEXT 小於檢查點、開啟時的郵件數與規劃時的不同，
+    /// 或這一輪是為了取得完整的狀態才開啟時，由開啟的狀態與目前的檢查點重新規劃；否則回傳同一輪。
+    /// 開啟時的郵件數才是 UID 搜尋實際看到的郵件：有些伺服器（Gmail 的所有郵件）的 STATUS 一直多算幾封，
+    /// 以它規劃會在每一輪都做一次存在核對。
     /// </summary>
     /// <param name="opened">開啟資料夾的結果；一定有 UIDNEXT（回報的值或估計值）。</param>
     /// <exception cref="ArgumentException"><paramref name="opened"/> 沒有 UIDNEXT。</exception>
@@ -113,6 +115,7 @@ public sealed class FolderRound
 
         bool replan = Current is OpenFolderStep
             || opened.UidValidity != _server.UidValidity
+            || opened.Count != _server.Count
             || (Checkpoint is { } checkpoint && checkpoint.UidValidity == opened.UidValidity && !opened.UidNextEstimated && uidNext < checkpoint.UidNext);
         if (!replan)
         {

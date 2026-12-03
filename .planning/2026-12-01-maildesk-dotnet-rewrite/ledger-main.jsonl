@@ -43,3 +43,4 @@
 {"tick":43,"ts":"2026-12-03T09:31:26Z","agent":"main","phase":"4","event":"progress","summary":"P04-09 整合（含帳號層級錯誤的修正）：完整單元與整合測試通過；規格 3.15、4.14、4.21 更新","files":["docs/SPEC.md","src/MailDesk.Infrastructure/Downloads"]}
 {"tick":44,"ts":"2026-12-03T09:36:18Z","agent":"main","phase":"4","event":"progress","summary":"桌面程式接上帳號、同步、內容下載與機密清理；睡眠恢復通知同步；組成測試","files":["src/MailDesk.Desktop/Shell/ShellServiceCollectionExtensions.cs","src/MailDesk.Desktop/Program.cs"]}
 {"tick":45,"ts":"2026-12-03T09:39:08Z","agent":"main","phase":"4","event":"progress","summary":"TESTING.md：Phase 4 情境的證據與測試專案表","files":["docs/TESTING.md"]}
+{"tick":46,"ts":"2026-12-03T10:44:11Z","agent":"main","phase":"4","event":"progress","summary":"P04-11 實帳驗證完成：Gmail 讀取路徑；修正 STATUS 多算、隱藏標籤、比對工具與 SyncCli；PROVIDER_MATRIX；完整檢查通過","files":["src/MailDesk.Core/Sync/FolderRound.cs","src/MailDesk.Infrastructure/Sync/FolderListingWriter.cs","docs/PROVIDER_MATRIX.md"]}

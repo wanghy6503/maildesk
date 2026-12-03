@@ -420,6 +420,27 @@
 - 17:32–17:36 接上桌面程式：`ShellServiceCollectionExtensions` 非範例資料的分支註冊 `DpapiSecretStore`、`AddOAuth`、`AddMailSync`、`AddContentDownloads`、`AddAccountUseCases`；`Program` 在介面執行緒訂閱 `SystemEvents.PowerModeChanged`，恢復時呼叫 `IMailSyncService.SystemResumed()`，結束時取消訂閱。不啟動應用程式（使用者正在使用這台電腦），新增 Infrastructure 的 `Sync/MailServicesCompositionTests`：依桌面程式的順序註冊、主機服務的順序（維護、監督者、預抓、機密清理）與共用的實例，並實際啟動、停止主機。第一次建置以 CA1416 失敗（`DpapiSecretStore` 只支援 Windows），測試類別加 `[SupportedOSPlatform("windows")]`，與既有的機密測試相同。`Build,Format` 通過（含桌面程式），組成測試 4 個、Architecture 35 個通過。`ARCHITECTURE.md` 的啟動流程寫入主機服務的順序、睡眠恢復與停止的順序。
 - 17:37 提交桌面程式的接線（`8b1e9b3`）。
 - 17:37–17:38 `docs/TESTING.md`：情境表填入 Phase 4 的證據（M05、M06、M17 已驗證；M01、M02、M08、M19 的同步或帳號資料部分完成；M14 邏輯已驗證、實帳待 P04-11）；測試專案表補上 Phase 4 的內容，工具表加 `tools/MailDesk.SyncCli`。第一次以正規表示式取代時 `[^|]*` 跨行比對，刪掉了文件開頭幾行；以 `git checkout` 還原（這個檔案沒有其他未提交的修改），改為逐行以 `|` 切割儲存格，確認只改了 8 列。
+- 17:38 提交 `docs/TESTING.md`（`0d0be10`）。確認 `tools/MailDesk.SyncCli` 不帶參數時列出用法。
+- 17:39 詢問使用者 P04-11 的進行方式：現在進行 Google 登入；Microsoft 略過、標為待環境驗證；設定檔目錄放在工作階段的暫存區、驗證後保留。
+- 17:40 以暫存區的設定檔目錄 `import-client google` 成功（以萬用字元引用 `../docs` 中的用戶端設定檔，輸出中的識別碼遮罩）；在背景執行 `add-oauth google`，等待使用者在系統瀏覽器登入。
+- 17:41 使用者完成 Google 登入，`add-oauth google` 新增帳號 1（登入檢查通過：IMAP 以 OAuth 登入、確認收件匣與所有郵件，SMTP 465 埠驗證成功，沒有寄出郵件）。
+- 17:41–17:42 實帳找到第一個錯誤：新增後、同步前執行 `accounts` 失敗（Dapper 在讀取任何一列之前就決定欄位型別，沒有列時 SQLite 把計算欄位「副本數」回報為位元組陣列，以建構子對應到 `long` 失敗；整合測試只在同步之後執行 `accounts`）。先在 `SyncCli/SyncCliTests` 加入同步前的 `accounts` 並確認失敗，再把 `CheckpointRow` 改為以屬性對應；命令列測試 7 個通過，真實帳號的 `accounts` 正常。
+- 17:42 在背景開始初次同步 `sync 1 --until-idle`（輸出寫到工作階段的暫存區）。
+- 17:43:23–17:50:50 初次同步完成（約 7 分半，含程式啟動）：伺服器宣告 `X-GM-EXT-1`，帳號使用標籤；三個被同步的資料夾：所有郵件 1,811 封（UID 跨度約 26 萬）、垃圾桶 8,214 封、垃圾郵件 24 封。
+- 17:51–17:53 `verify`：71 個差異，全是垃圾桶中「本機有、伺服器沒有」，UID 正好是垃圾桶最舊的 71 個，符合 Gmail 自動清除超過 30 天的垃圾桶郵件（發生在同步處理完垃圾桶之後）。
+- 17:56:00–17:56:15 增量同步（15 秒）：垃圾桶的存在核對移除了那 71 個副本；協定紀錄只有讀取類命令，`CHANGEDSINCE` 帶回 `X-GM-LABELS`，Gmail 支援 ESEARCH，所有郵件的存在核對分 26 段搜尋（約 4 秒）。之後的 `verify`（4 分鐘）只剩 2 個旗標差異：最新的兩封在比對期間被使用者讀過（伺服器已讀、本機未讀）。
+- 18:00 提交命令列的修正（`087f5ac`）；在背景啟動持續同步（含協定紀錄），請使用者在 Gmail 網頁製造變化，以驗證 IDLE、增量同步與標籤變更是否推進 MODSEQ。
+- 18:03 使用者完成變化。IDLE（所有郵件）在 10:03:22Z 收到新信的 `EXISTS`、10:03:52Z 收到加星號的 `FETCH`，兩次都觸發快速同步；封存（移除 `\Inbox`）推進 MODSEQ 並由 `CHANGEDSINCE` 帶回；Gmail 對同一封郵件回兩次 `FETCH`；自寄的信先以草稿佔用一個 UID 再刪除。
+- 18:04 強制結束持續同步（協定紀錄最後一段尚未寫入檔案），完整一輪 `sync --until-idle`（53 秒）從檢查點繼續；`verify`（18:07–18:08）完全一致。
+- 18:05–18:10 發現 Gmail 的 LIST-STATUS 對所有郵件的 `MESSAGES` 一直比 EXAMINE 的 `EXISTS` 多 2（1,815 對 1,813），規劃器以 STATUS 比較，開啟後不重新規劃，所以每一輪完整同步（每 2 分鐘）都做一次所有郵件的存在核對（這個帳號 26 次搜尋，UID 跨度上百萬的帳號會到數百次）。修正：`FolderRound.Opened` 在開啟時的郵件數與規劃時不同時也重新規劃；先寫 `FolderRoundApplyTests` 的重現測試（失敗）再修正，Core 404 個通過；規格 4.12 第 1 點補上。
+- 18:10–18:15 以暫存區的一次性探測程式（唯讀 `CHANGEDSINCE`，只輸出 UID、MODSEQ 與標籤種類，不輸出名稱）確認：初次同步之後所有郵件中沒有任何一封出現使用者標籤的變化，所以第 3 步的標籤若有做，就沒有推進 MODSEQ；需要使用者重做以確認（基準 18:15:16 的 HIGHESTMODSEQ 33945767）。
+- 同時發現：3 個使用者標籤在 Gmail 設定中不在 IMAP 顯示（LIST 沒有，`X-GM-LABELS` 有；1,816 封中 1,732 封帶有使用者標籤），寫入時以不認得的名稱建立標籤集合並排定列出資料夾，列出時又因不在 LIST 而刪除，指派隨之消失；初次同步因此列出資料夾 86 次。另外 `SyncVerifier` 把本機沒有集合的標籤略過，所以這種差異比對不出來。
+- 18:23 使用者重做第 3 步。探測：自基準以來兩封舊郵件（UID 15 萬多）的 MODSEQ 推進，標籤是系統的 `Important`（其中一封另有星號），沒有使用者標籤；判斷使用者這次標記的是「重要」。結論：封存、重要標記與星號的改變推進 MODSEQ；使用者標籤的改變沒有直接觀察到。
+- 18:23–18:26 原始 LIST 回應（只輸出屬性與名稱結構）確認：那 3 個使用者標籤不在 LIST 中（在 IMAP 中隱藏），而且 Gmail 的 LIST 與 SPECIAL-USE 都不回報 `Important` 屬性，「重要郵件」無法辨識、`Important` 一律略過（記為發現，留給 Phase 5）。
+- 18:26–18:28 修正隱藏標籤的反覆建立與刪除：列出資料夾的寫入搬到公開的 `FolderListingWriter`（`SyncFolder` 改為公開），伺服器沒有列出但仍有指派的標籤保留並放進標籤目錄；新增 `Sync/FolderListingWriterTests`。`SyncVerifier` 對本機沒有集合的伺服器標籤回報 `LabelsDiffer`。第一次建置因多餘的 using（IDE0005）失敗，移除後通過；標籤相關的 21 個測試通過。
+- 18:28–18:30 以改良的比對工具驗證真實帳號：1,740 個差異，其中 1,732 個 `LabelsDiffer` 正好是帶有隱藏標籤的郵件，其餘是上次同步後才到的新信，證實比對的缺口已補上。
+- 18:30 以探測程式把驗證用資料庫三個資料夾的核對時間往前調兩天（只動暫存區的資料），開始同步，讓核對掃描重新取得所有旗標與標籤；Infrastructure 單元測試 1,442 個通過（5 個略過）。
+- 18:31–18:33 撰寫 `docs/PROVIDER_MATRIX.md`（Google 的連線、能力、同步、觀察到的行為、修正的問題與尚未驗證的項目；其他供應者待環境驗證）；規格 4.9 第 5 點、4.10 第 3、6 點與 4.16 的特例表（標籤推進 MODSEQ、STATUS 多算、隱藏標籤、不回報 `Important`；Microsoft 的 BYE 改為待環境驗證）、4.21 的真實供應者；ADR-0014 改為已採納；`TESTING.md` 的 M14 改為 Gmail 已驗證。
 
 ### Files Created/Modified
 - `docs/SPEC.md`（第 4 章、章節狀態、3 章開頭與 3.16）、`docs/adr/0014-oauth-implementation.md`（新）、`docs/adr/0006-mail-protocols-and-sync-engine.md`、`docs/adr/README.md`、`docs/GLOSSARY.md`、`docs/FEATURE_MATRIX.md`、`docs/ARCHITECTURE.md`
@@ -442,6 +463,9 @@
 | 17:36 | 新的組成測試建置失敗：CA1416，`DpapiSecretStore` 只支援 Windows | 1 | 測試類別加 `[SupportedOSPlatform("windows")]`，與既有的機密測試相同 |
 | 17:37 | 時間又以估計值寫入（17:40，實際 17:36）：`date` 與寫入放在同一個指令中，寫入時還沒有看到輸出 | 3 | 更正；先單獨執行 `date`、看到輸出之後才寫入時間 |
 | 17:37 | 以正規表示式填寫 `TESTING.md` 的表格列時，`[^|]*` 會跨過換行，刪掉了文件開頭幾行、多數列沒有改到 | 1 | 從 HEAD 還原；改為逐行處理、以 `|` 切割儲存格並檢查改動的列數 |
+| 17:41 | 實帳：`SyncCli accounts` 在帳號還沒有檢查點時以 `InvalidOperationException` 失敗（Dapper 的建構子對應與計算欄位） | 1 | 先寫重現的測試，`CheckpointRow` 改為以屬性對應 |
+| 18:27 | 新的 `FolderListingWriter` 建置失敗：IDE0005 多餘的 using（`AccountId` 在 `MailDesk.Core.Mailbox`） | 1 | 移除 using |
+| 18:22 | 在 bash 單引號中嵌入含單引號的 C# 或 SQL，引號被吃掉，指令稿失敗兩次 | 2 | 修改指令稿一律以 heredoc 寫成檔案再執行 |
 
 ## 5-Question Reboot Check
 

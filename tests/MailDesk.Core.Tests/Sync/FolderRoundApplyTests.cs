@@ -298,6 +298,18 @@ public sealed class FolderRoundApplyTests
     }
 
     [Fact]
+    public void A_status_count_that_differs_from_the_opened_count_replans_from_the_opened_state()
+    {
+        // Gmail 的 STATUS 對所有郵件回報的郵件數比開啟時的 EXISTS 多；以 STATUS 規劃會在每一輪都做一次存在核對
+        FolderRound round = Start(Synced(modSeq: 900), Server(modSeq: 900, count: 502), CondStore, memory: Quiet(502), localCount: 500);
+        Assert.Contains(Plan(round), step => step.StartsWith("Search", StringComparison.Ordinal));
+
+        FolderRound opened = round.Opened(Server(modSeq: 900, count: 500));
+
+        Assert.DoesNotContain(Plan(opened), step => step.StartsWith("Search", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_status_without_uidnext_and_unchanged_counts_opens_nothing()
     {
         FolderRound round = Start(Synced(modSeq: 900), StatusWithoutUidNext(modSeq: 900), CondStore, memory: Quiet());

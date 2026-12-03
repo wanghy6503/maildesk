@@ -148,11 +148,15 @@ public sealed class SyncVerifier
 
             if (labels is not null && summary.Labels is { } serverLabels)
             {
-                long[] expectedLabels = [.. labels.Resolve(serverLabels).Labels.Select(id => id.Value).Order()];
+                LabelResolution resolution = labels.Resolve(serverLabels);
+                long[] expectedLabels = [.. resolution.Labels.Select(id => id.Value).Order()];
                 long[] localLabels = [.. assigned.GetValueOrDefault(copy.Message, []).Order()];
-                if (!expectedLabels.SequenceEqual(localLabels))
+
+                // 伺服器的標籤在本機沒有集合，表示它的指派一定沒有寫入（不比對名稱，名稱不出現在差異中）
+                if (!expectedLabels.SequenceEqual(localLabels) || resolution.UnknownPaths.Count > 0)
                 {
-                    differences.Add(new SyncDifference(path, folder, SyncDifferenceKind.LabelsDiffer, uid, $"server [{string.Join(',', expectedLabels)}], local [{string.Join(',', localLabels)}]"));
+                    string unknown = resolution.UnknownPaths.Count > 0 ? $", {resolution.UnknownPaths.Count} server label(s) without a local collection" : string.Empty;
+                    differences.Add(new SyncDifference(path, folder, SyncDifferenceKind.LabelsDiffer, uid, $"server [{string.Join(',', expectedLabels)}], local [{string.Join(',', localLabels)}]{unknown}"));
                 }
             }
         }

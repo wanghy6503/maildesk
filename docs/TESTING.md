@@ -121,7 +121,7 @@ Assert.Equal(0, session.Close());
 | M11 | SMTP 已接受，但寄件副本失敗或附加的回覆遺失：明確失敗才重試副本，結果不明先核對，不重送郵件 | 8 | | 尚未開始 |
 | M12 | 經 Gmail 寄送：不額外附加而產生重複的寄件副本 | 8 | | 尚未開始 |
 | M13 | 密件副本、多個附件、內嵌圖片、中文檔名：收件者、格式、附件完整，密件副本不外洩 | 8 | | 尚未開始 |
-| M14 | 權杖到期、被撤銷或被租戶阻擋：可診斷、可重新授權，不無限重試 | 4 | 邏輯：Infrastructure 的 `OAuth/OAuthTokenManagerTests`（刷新、輪替、`invalid_grant` 與租用戶阻擋的分類）、`Sync/CredentialRetryPolicyTests`、`Sync/SyncFailurePolicyTests`（不無限重試）；Integration 的 `Accounts/AccountRecoveryTests`（需要重新授權後重新授權恢復）。真實的權杖刷新在 P04-11 | 邏輯已驗證；實帳待 P04-11 |
+| M14 | 權杖到期、被撤銷或被租戶阻擋：可診斷、可重新授權，不無限重試 | 4 | 邏輯：Infrastructure 的 `OAuth/OAuthTokenManagerTests`（刷新、輪替、`invalid_grant` 與租用戶阻擋的分類）、`Sync/CredentialRetryPolicyTests`、`Sync/SyncFailurePolicyTests`（不無限重試）；Integration 的 `Accounts/AccountRecoveryTests`（需要重新授權後重新授權恢復）。實帳（P04-11）：Gmail 的每個新程序都以 refresh token 取得 access token 並成功登入 IMAP 與 SMTP；Microsoft 的租用戶阻擋待環境驗證 | Gmail 已驗證；Microsoft 待環境驗證 |
 | M15 | 同一份草稿在兩端修改：有可找回的衝突版本 | 7 | | 尚未開始 |
 | M16 | 睡眠跨過排程；稍後處理到期時有新回覆：遵守錯過排程、提醒與徽章的規則 | 8、10 | | 尚未開始 |
 | M17 | 有 50 MB 附件但只下載內文：可以閱讀；離線匯出完整原始檔時正確指出缺少的部分 | 4 | Integration 的 `Downloads/ContentDownloadDovecotTests`（50 MB 附件只下載內文仍可閱讀、附件沒有被下載；離線匯出回報需要連線並列出附件部分與大小；恢復後的原始郵件與伺服器逐位元組相同） | 已驗證 |

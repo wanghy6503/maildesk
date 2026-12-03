@@ -814,17 +814,17 @@
    2. SPECIAL-USE 屬性：`\Drafts`、`\Sent`、`\Archive`、`\Junk`、`\Trash`；使用標籤的帳號另有 `\All`。
    3. 名稱：去掉命名空間的前綴後轉小寫，比對多語系的常見名稱表（例如 `sent items`、`已傳送的郵件`、`垃圾郵件`、`deleted items`）。名稱表以表格化測試固定。只用於不使用標籤的帳號：使用標籤的帳號只依 `INBOX` 與屬性判定（4.10 第 2 點），否則使用者自建、名為 Sent 的標籤會被當成寄件備份。
    偵測到的角色交給儲存的角色規則（3.9 第 1 點）：已被同一帳號的其他集合佔用時改為一般，使用者指定的角色不被偵測覆蓋。
-5. 伺服器上已不存在的資料夾：刪除對應的集合（`DeleteCollection`），其中只在這個資料夾的郵件成為孤兒（3.7 第 4 點）。資料夾被改名時視為刪除與新增；郵件在新的資料夾被看到時以識別鍵找回，郵件識別碼與已下載的內容不變。
+5. 伺服器上已不存在的資料夾：刪除對應的集合（`DeleteCollection`），其中只在這個資料夾的郵件成為孤兒（3.7 第 4 點）。例外：使用標籤的帳號中，伺服器沒有列出但仍有郵件指派的標籤保留（4.10 第 3 點）。資料夾被改名時視為刪除與新增；郵件在新的資料夾被看到時以識別鍵找回，郵件識別碼與已下載的內容不變。
 6. 刪除集合在一個交易中完成，不受 4.13 第 2 點的時間目標限制：它很少發生，單一交易讓成員關係與計數在每次提交後都正確。
 
 ### 4.10 Gmail 模型
 
 1. 伺服器宣告 `X-GM-EXT-1` 時帳號使用標籤；在帳號第一次連線、建立任何集合之前寫入（3.16 第 2 點），之後不再改變。
 2. 只有三個資料夾被同步：屬性為 `\All`（所有郵件）、`\Junk`（垃圾郵件）、`\Trash`（垃圾桶）的資料夾。其他可選取的項目都建立為**標籤**：`INBOX` 是角色為收件匣的標籤；`\Sent`、`\Drafts` 屬性的項目是寄件備份與草稿的標籤；`\Important` 屬性的項目是一般的標籤；`\Flagged` 屬性的項目不建立（星號由旗標表達）。
-3. 郵件的標籤取自 X-GM-LABELS：`\Inbox`、`\Sent`、`\Draft` 對應同角色的標籤；`\Important` 對應 `\Important` 屬性的標籤；`\Starred`、`\Trash`、`\Spam` 略過（星號由 `\Flagged` 表達，垃圾桶與垃圾郵件由副本所在的資料夾表達）；其他值是標籤的名稱，對應路徑相同的標籤。不認得的名稱（例如上次列出資料夾之後才建立的標籤）以該名稱新增標籤集合，分隔字元沿用帳號其他標籤的分隔字元，並排定列出資料夾。
+3. 郵件的標籤取自 X-GM-LABELS：`\Inbox`、`\Sent`、`\Draft` 對應同角色的標籤；`\Important` 對應 `\Important` 屬性的標籤；`\Starred`、`\Trash`、`\Spam` 略過（星號由 `\Flagged` 表達，垃圾桶與垃圾郵件由副本所在的資料夾表達）；其他值是標籤的名稱，對應路徑相同的標籤。不認得的名稱（例如上次列出資料夾之後才建立的標籤）以該名稱新增標籤集合，分隔字元沿用帳號其他標籤的分隔字元，並排定列出資料夾。Gmail 可以在 IMAP 中隱藏標籤：LIST 不列出它，X-GM-LABELS 卻仍然帶著它；所以列出資料夾時，伺服器沒有列出的標籤只在沒有任何郵件指派時刪除，否則它會在每次寫入時重新建立、下次列出時又被刪除，指派隨之遺失。伺服器上真的刪除的標籤，在郵件的標籤更新之後沒有指派，下一次列出時刪除。Gmail 的 LIST（含 SPECIAL-USE）不回報 `Important` 屬性，所以重要郵件的標籤無法由屬性辨識，`Important` 暫時沒有對應的標籤而略過；辨識方式在 Phase 5 的標籤介面決定。
 4. 識別鍵使用 X-GM-MSGID，歸入討論串使用 X-GM-THRID（3.5、3.6）；每封郵件只有一份副本（3.7 第 3 點）。所以郵件被移到垃圾桶時，所有郵件中的副本消失、垃圾桶中出現新的副本，郵件識別碼與內容不變。
 5. IDLE 在所有郵件上。
-6. Gmail 沒有 QRESYNC：三個資料夾都走只有 CONDSTORE 的路徑（4.12 第 4、5 點）。標籤的改變是否推進 MODSEQ，在 P04-11 以真實帳號驗證；沒有推進時，標籤改以淺掃與深掃取得（與兩者皆無的路徑相同），並記錄在特例表。
+6. Gmail 沒有 QRESYNC：三個資料夾都走只有 CONDSTORE 的路徑（4.12 第 4、5 點）。P04-11 以真實帳號確認標籤的改變會推進 MODSEQ：封存（移除收件匣標籤）、重要標記與星號的改變，`CHANGEDSINCE` 都帶回新的 X-GM-LABELS，所以標籤不需要另外的淺掃與深掃；使用者標籤的改變沒有直接觀察到，每日的核對掃描（4.12 第 8 點）是最後的保障。
 
 ### 4.11 同步檢查點
 
@@ -849,7 +849,7 @@
 
 1. **輸入**：
    - 檢查點；沒有時是初次同步。
-   - 伺服器狀態：UIDVALIDITY、UIDNEXT、HIGHESTMODSEQ、郵件數、未讀數（EXAMINE 或 STATUS 的結果）。
+   - 伺服器狀態：UIDVALIDITY、UIDNEXT、HIGHESTMODSEQ、郵件數、未讀數（EXAMINE 或 STATUS 的結果）。以 STATUS 規劃、開啟資料夾後世代、郵件數不同或 UIDNEXT 變小時，以開啟時的狀態重新規劃：開啟時的郵件數才是 UID 搜尋實際看到的郵件（Gmail 的所有郵件，STATUS 一直多算，4.16）。
    - 能力：QRESYNC 已啟用、CONDSTORE、ESEARCH、`MESSAGELIMIT` 的上限、適用的特例（4.16）。
    - 本機：已同步範圍中目前世代的副本數；這一輪是快速同步或完整的一輪；淺掃與深掃上次的時間與上次深掃時的伺服器計數；現在時間。
 2. **世代**：沒有檢查點、伺服器的 UIDVALIDITY 與檢查點不同，或伺服器的 UIDNEXT 小於檢查點的下一個 UID（違反 IMAP 的規定，例如伺服器從備份還原）時，在一個交易中：
@@ -934,9 +934,12 @@
 | 伺服器限制單一命令處理的郵件數（Yahoo） | 能力 `MESSAGELIMIT=n` | 4.12 第 7 點 | Legacy、RFC 9738 |
 | Yahoo 的 COPYUID 不可靠 | 收信主機以 `.mail.yahoo.com` 結尾 | 第 6 章的搬移以 Message-ID 核對新的 UID，不採用 COPYUID | Legacy |
 | Microsoft 暫時性故障時 LIST 回應 NO | LIST 回應 NO | 伺服器的暫時性錯誤：不刪除任何集合，退避重試 | Legacy |
-| Microsoft 在 access token 到期時結束連線 | 連線以 BYE 結束 | 4.8 第 5 點 | P04-11 驗證 |
+| Microsoft 在 access token 到期時結束連線 | 連線以 BYE 結束 | 4.8 第 5 點 | 待環境驗證（P04-11 沒有 Microsoft 帳號） |
 | 非 Gmail 的虛擬 `\All`、`\Flagged` 資料夾（ProtonMail Bridge 等） | 不使用標籤的帳號 | 不建立、不同步（4.9 第 3 點） | Legacy |
-| Gmail 的標籤變更是否推進 MODSEQ | 使用標籤的帳號 | 4.10 第 6 點 | P04-11 驗證 |
+| Gmail 的標籤變更推進 MODSEQ | 使用標籤的帳號 | 標籤以 `CHANGEDSINCE` 取得，不另外掃描（4.10 第 6 點） | P04-11 實測 |
+| Gmail 的 LIST-STATUS 對所有郵件多算郵件數（`MESSAGES` 比開啟時的 `EXISTS` 多） | 所有伺服器 | 開啟資料夾後以開啟時的狀態重新規劃（4.12 第 1 點），否則每一輪都做一次存在核對 | P04-11 實測 |
+| Gmail 可以在 IMAP 中隱藏標籤（LIST 不列出，X-GM-LABELS 仍帶著） | 使用標籤的帳號 | 沒有列出但仍有指派的標籤不刪除（4.9 第 5 點、4.10 第 3 點） | P04-11 實測 |
+| Gmail 的 LIST 不回報 `Important` 屬性 | 使用標籤的帳號 | 重要郵件的標籤無法辨識，`Important` 暫時略過；辨識方式在 Phase 5 決定（4.10 第 3 點） | P04-11 實測 |
 | 命令列的長度 | 所有伺服器 | UID 集合壓縮成區間，單一命令不超過 8,000 位元組（RFC 7162 的建議） | — |
 
 ### 4.17 命令列診斷
@@ -1029,5 +1032,5 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 | 4.15 收件者歷史；D16 | Infrastructure 的 `Storage/Recipients/RecipientHistoryTests`（計數、不計的郵件、重複計算、回補順序、D16）、`RecipientExclusionTests`、`RecipientRankingTests`、`RecipientHistoryCompositionTests` |
 | 4.16 伺服器特例 | Infrastructure 的 `Protocols/GmailLabelAndQuirkTests`（判定）；Integration 的 `Protocols/ImapQuirkReplayTests`（處理）。配接器只送唯讀命令：`Protocols/ImapReadOnlyTests` |
 | 4.17 命令列診斷 | Integration 的 `SyncCli/SyncCliTests`（對 Dovecot 執行 `add-password`、`sync --until-idle`、`accounts`、`verify` 一致與有差異、協定紀錄不含密碼、同步失敗與參數錯誤的結束代碼、設定檔正被使用時不執行）；Phase 驗收以 `verify` 比對測試伺服器與真實 Gmail 帳號 |
-| 真實供應者 | P04-11：`docs/PROVIDER_MATRIX.md` |
+| 真實供應者 | [供應者相容性](PROVIDER_MATRIX.md)（P04-11：Google 的讀取路徑已以真實帳號驗證；Microsoft、iCloud、Yahoo、Fastmail 待環境驗證） |
 | 4.18 移轉 | P04-01：Infrastructure 的 `Storage/StorageSchemaTests`（移轉連續、套用到空資料庫）與 `Storage/Sync/SyncSchemaTests`（檢查條件、串聯刪除、第 1 版資料庫升級後保留既有的帳號與郵件） |

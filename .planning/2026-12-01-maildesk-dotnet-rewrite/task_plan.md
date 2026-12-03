@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**P04-11 實帳驗證（需要使用者）：** P04-02 ～ 10 全部整合，桌面程式已接上帳號、同步、內容下載與機密清理（見下一個 commit）。以 `tools/MailDesk.SyncCli` 與設定檔目錄放在存放庫之外的暫存位置進行：`import-client google`（用戶端設定檔留在原處，不複製到存放庫、Planning Files 或日誌）→ `add-oauth google`（開啟系統瀏覽器，需要使用者完成登入）→ `sync --until-idle`、`verify`、權杖刷新、增量同步、標籤對應 → 記錄到 `docs/PROVIDER_MATRIX.md`（不含位址、主旨與內容）。開始前向使用者確認：可以在瀏覽器登入的時間、使用的 Google 帳號（郵件量）、是否驗證 Microsoft（需要應用程式識別碼）、驗證後是否刪除暫存的設定檔目錄。之後 P04-12 驗收。
+**P04-12 Phase 驗收與交接（Main）：** P04-01 ～ 11 全部完成（P04-11 的修正見下一個 commit）。執行 `check.ps1 -Check Build,Format,Test,Integration`；對照下方的 Phase 驗收條件；撰寫 `handoffs/phase-04-accounts-sync.md`、更新 `CHANGELOG.md` 與 Planning Files；提交後暫停，等使用者授權 Phase 5。可以清理已整合的 worktree（`.claude/worktrees/`）。
 
 ## Current Phase
 
-Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:36 整合；Wave 3 於 16:37 啟動；P04-10 於 17:21、P04-09 於 17:31 整合；桌面程式於 17:36 接上；P04-11 待使用者）
+Phase 4：帳號連線與同步引擎（2026-12-03 12:15 開始；P04-01 於 12:50 完成並在 13:19 提交；Wave 1 於 13:20 啟動；P04-02 ～ 08 已整合；P04-06 於 15:18 啟動、約 16:28 回報、16:36 整合；Wave 3 於 16:37 啟動；P04-10 於 17:21、P04-09 於 17:31 整合；桌面程式於 17:36 接上；P04-11 於 17:40 開始、18:40 完成；接著 P04-12 驗收）
 
 ## 計畫讀法
 
@@ -315,9 +315,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：規格 4.3 第 5 點、4.6、4.7 第 8 點、4.17：登入檢查的編排與憑證放行、新增（含重新連線）、停用、移除、重新授權的用例；機密的清理；同步狀態與錯誤轉為可行動的狀態；命令列診斷 `tools/MailDesk.SyncCli`。
   - AC：登入檢查不寄送任何郵件（SMTP 測試伺服器沒有收到 MAIL 命令）；移除帳號 A 不影響帳號 B 的資料與共用設定（M19）；錯誤狀態可由測試觸發並恢復；`verify` 對測試伺服器回報一致。
   - 結果（約 17:15 回報、17:21 整合）：Core 的 `IAccountUseCases`（密碼與 OAuth 的新增含重新連線、停用與啟用、移除、兩種重新授權、放行憑證）、`ISignInCheck`、`ISecretReferenceSource`、`AccountStatusProjection`（狀態轉成說明的資源鍵、可執行的動作與需要的資料）；Infrastructure 的 `Accounts/`（`AccountUseCases`、`MailSignInCheck`、`SecretCleanup` 與背景服務、兩個參照來源、`AddAccountUseCases()`）；`tools/MailDesk.SyncCli`（`accounts`、`import-client`、`add-password`、`add-oauth`、`sync [--until-idle]`、`verify`、`--protocol-log`，共用執行個體鎖）。登入檢查的 SMTP 逐字稿只有 EHLO、AUTH、QUIT；M19 以逐表比對證明另一個帳號完全不變；錯誤狀態（密碼被拒、機密無法解密、不受信任的憑證、連線中斷）都可觸發並恢復；命令列對 Dovecot 的 `verify` 一致時 0、有差異時 1。整合時 `Build,Format`、Architecture 35、Core 403、Infrastructure 1,392（5 個略過）、Integration 的 Accounts 與 SyncCli 18 個都通過。規格 4.3 第 5 點、4.4 第 5 點（放行前先以指紋重新檢查，通過才寫入）、4.7 第 5 點（需要應用程式密碼與未授予範圍改為重新登入）、4.21 更新；限制記在 `findings.md`。
-- [ ] **P04-11 實帳驗證**（Main｜`xhigh`｜依賴：P04-02 ～ P04-10）
+- [x] **P04-11 實帳驗證**（Main｜`xhigh`｜依賴：P04-02 ～ P04-10）
   - 內容：以使用者的 Google OAuth 用戶端完成登入、權杖刷新、初次與增量同步、標籤對應；條件允許時驗證 Microsoft 帳號；建立 `docs/PROVIDER_MATRIX.md`。
   - AC：驗證結果與證據記錄在案；無法驗證的項目標為待環境驗證並說明原因。
+  - 結果（17:40 開始、18:40 完成）：使用者決定現在進行 Google、略過 Microsoft、驗證後保留暫存區的設定檔目錄。以 `tools/MailDesk.SyncCli` 完成 OAuth 登入（使用者在瀏覽器授權）、登入檢查（IMAP 與 SMTP 465 的 XOAUTH2，沒有寄信）、權杖刷新、初次同步（約 7 分半；所有郵件約 1,800 封、垃圾桶約 8,200 封、垃圾郵件 24 封）、增量同步（約 15 秒）、IDLE（新信與旗標變更幾秒內觸發快速同步）、強制結束後從檢查點繼續、其他用戶端的新信、已讀、星號、封存、重要標記；協定紀錄只有讀取命令。找到並修正四個問題：`SyncCli accounts` 在沒有檢查點時失敗（`087f5ac`）；Gmail 的 LIST-STATUS 多算郵件數使每一輪都做存在核對（`FolderRound.Opened` 依開啟時的郵件數重新規劃）；在 IMAP 中隱藏的標籤反覆建立與刪除使指派遺失（`FolderListingWriter` 保留仍有指派的標籤）；`SyncVerifier` 略過本機沒有集合的標籤（改為回報差異）。以核對掃描補回指派後，改良的比對工具確認與伺服器完全一致。Gmail 的 LIST 不回報 `Important`（留給 Phase 5）。結果記在新的 `docs/PROVIDER_MATRIX.md`；規格 4.9、4.10、4.12、4.16、4.21 更新；ADR-0014 改為已採納；`TESTING.md` 的 M14 改為 Gmail 已驗證。
 - [ ] **P04-12 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
   - 內容：執行檢查、撰寫 Handoff、更新 CHANGELOG 與 Planning Files、提交 commit。
   - AC：見下方 Phase 驗收。

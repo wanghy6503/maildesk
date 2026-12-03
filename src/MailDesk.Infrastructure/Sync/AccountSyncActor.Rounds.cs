@@ -90,7 +90,7 @@ public sealed partial class AccountSyncActor
             throw new AccountFailureException(new MailError(MailErrorReason.UnexpectedResponse, "LIST label capability changed"), staleConnection: false);
         }
 
-        ListingResult result = await _deps.Writer.ExecuteAsync(WritePriority.Sync, ChangeOrigin.Sync, transaction => WriteListing(transaction, listing), CancellationToken.None);
+        FolderListingResult result = await _deps.Writer.ExecuteAsync(WritePriority.Sync, ChangeOrigin.Sync, transaction => FolderListingWriter.Write(transaction, _deps.Store, _account, listing), CancellationToken.None);
         foreach (FolderId removed in result.Removed)
         {
             _folderStates.Remove(removed);
@@ -104,66 +104,6 @@ public sealed partial class AccountSyncActor
             .Where(folder => folder.Treatment == FolderTreatment.Synced && folder.Status is { UidNext: not null })
             .ToDictionary(folder => folder.Path, folder => folder.Status!, StringComparer.Ordinal);
         FoldersListed(_logger, _account.Value, result.Folders.Count, result.Removed.Count);
-    }
-
-    private ListingResult WriteListing(IWriteTransaction transaction, FolderListing listing)
-    {
-        MailStore store = _deps.Store;
-        store.SetUsesLabels(transaction, _account, listing.UsesLabels);
-        List<(long Id, string Kind)> existing = transaction.Query(
-            "SELECT id, kind FROM folder WHERE account_id = @account AND kind IN ('folder', 'label')",
-            r => (r.GetInt64(0), r.GetString(1)),
-            ("@account", _account.Value));
-
-        var kept = new HashSet<long>();
-        var synced = new List<(FolderId Id, string Path)>();
-        var labels = new Dictionary<string, FolderId>(StringComparer.Ordinal);
-        var systemLabels = new Dictionary<GmailSystemLabel, FolderId>();
-        string? labelDelimiter = null;
-        string? folderDelimiter = null;
-        foreach (RemoteFolder remote in listing.Folders)
-        {
-            bool isLabel = remote.Treatment == FolderTreatment.Label;
-            if (remote.Treatment == FolderTreatment.Ignored || (isLabel && !listing.UsesLabels))
-            {
-                continue;
-            }
-
-            string? delimiter = remote.Delimiter?.ToString();
-            FolderId id = store.UpsertCollection(transaction, _account, isLabel ? CollectionKind.Label : CollectionKind.Folder, remote.Path, delimiter, remote.Role);
-            kept.Add(id.Value);
-            if (isLabel)
-            {
-                labels[remote.Path] = id;
-                labelDelimiter ??= delimiter;
-                if (remote.SystemLabel is { } system)
-                {
-                    systemLabels[system] = id;
-                }
-            }
-            else
-            {
-                synced.Add((id, remote.Path));
-                folderDelimiter ??= delimiter;
-            }
-        }
-
-        var removed = new List<FolderId>();
-        foreach ((long id, string _) in existing.Where(row => !kept.Contains(row.Id)))
-        {
-            store.DeleteCollection(transaction, new FolderId(id));
-            removed.Add(new FolderId(id));
-        }
-
-        // 角色以儲存的結果為準：被同一帳號的其他集合佔用或使用者指定的角色不被偵測覆蓋
-        Dictionary<long, string> roles = transaction.Query(
-                "SELECT id, role FROM folder WHERE account_id = @account AND kind = 'folder'",
-                r => (Id: r.GetInt64(0), Role: r.GetString(1)),
-                ("@account", _account.Value))
-            .ToDictionary(row => row.Id, row => row.Role);
-        SyncFolder[] folders = [.. synced.Select(entry => new SyncFolder(entry.Id, entry.Path, RoleOf(roles[entry.Id.Value])))];
-        LabelDirectory? directory = listing.UsesLabels ? new LabelDirectory(labels, systemLabels, labelDelimiter ?? folderDelimiter) : null;
-        return new ListingResult(folders, directory, removed);
     }
 
     /// <summary>
@@ -300,12 +240,6 @@ public sealed partial class AccountSyncActor
         return state;
     }
 
-    private static CollectionRole RoleOf(string role) =>
-        Enum.GetValues<CollectionRole>().FirstOrDefault(value => MailSql.Name(value) == role, CollectionRole.General);
-
-    /// <summary>列出資料夾寫入的結果。</summary>
-    private sealed record ListingResult(IReadOnlyList<SyncFolder> Folders, LabelDirectory? Labels, IReadOnlyList<FolderId> Removed);
-
     [LoggerMessage(Level = LogLevel.Debug, Message = "Account {AccountId}: listed {FolderCount} synced folder(s), removed {RemovedCount} collection(s)")]
     private static partial void FoldersListed(ILogger logger, long accountId, int folderCount, int removedCount);
 
@@ -320,7 +254,7 @@ public sealed partial class AccountSyncActor
 /// <param name="Id">資料夾的識別碼。</param>
 /// <param name="Path">伺服器上的路徑。</param>
 /// <param name="Role">儲存中的角色。</param>
-internal sealed record SyncFolder(FolderId Id, string Path, CollectionRole Role)
+public sealed record SyncFolder(FolderId Id, string Path, CollectionRole Role)
 {
     /// <summary>規劃器排列順序用的資料夾；使用標籤的帳號的所有郵件以一般傳入。</summary>
     public SyncedFolder Scheduled => new(Id, Role switch
