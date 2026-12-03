@@ -94,6 +94,8 @@ CREATE TABLE message (
     size               INTEGER CHECK (size >= 0),
     snippet            TEXT,
     raw_content_hash   TEXT,
+    -- 完整原始內容的抓取時間；快取回收依它判斷原始內容是否抓取已久
+    raw_fetched_at     INTEGER,
     -- 0：只有標頭；1：已有內文；2：完整原始內容。由儲存依 MIME 部分與原始內容計算
     download_state     INTEGER NOT NULL DEFAULT 0 CHECK (download_state IN (0, 1, 2)),
     -- 以下由副本、標籤與 MIME 部分計算；沒有副本的郵件全部為 0
@@ -104,12 +106,15 @@ CREATE TABLE message (
     has_attachments    INTEGER NOT NULL DEFAULT 0 CHECK (has_attachments IN (0, 1)),
     -- 失去最後一份副本的時間；再次出現副本時清除，超過保留時間後郵件被清除
     orphaned_at        INTEGER,
-    CHECK ((download_state = 2) = (raw_content_hash IS NOT NULL))
+    CHECK ((download_state = 2) = (raw_content_hash IS NOT NULL)),
+    CHECK ((raw_content_hash IS NULL) = (raw_fetched_at IS NULL))
 ) STRICT;
 
 CREATE UNIQUE INDEX message_by_identity ON message (account_id, identity_key);
 CREATE INDEX message_by_thread ON message (thread_id, received_at);
 CREATE INDEX message_by_orphaned_at ON message (orphaned_at) WHERE orphaned_at IS NOT NULL;
+-- 判斷內容檔案是否仍被參照、修正遺失的內容檔案時，以雜湊找到參照它的郵件
+CREATE INDEX message_by_raw_content ON message (raw_content_hash) WHERE raw_content_hash IS NOT NULL;
 
 -- 郵件在資料夾中的一次出現。uid_validity 是資料夾的世代，它改變之後舊世代的 UID 不再指向同一封郵件。
 CREATE TABLE placement (
