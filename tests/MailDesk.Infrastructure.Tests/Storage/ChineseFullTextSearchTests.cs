@@ -1,4 +1,4 @@
-using System.Text;
+using MailDesk.Infrastructure.Storage.Search;
 using Microsoft.Data.Sqlite;
 
 namespace MailDesk.Infrastructure.Tests.Storage;
@@ -126,10 +126,10 @@ public sealed class ChineseFullTextSearchTests : IDisposable
 
     private List<long> Search(string query)
     {
-        bool toUnigram = SearchText.ContainsCjk(query) || SearchText.Latin(query).Length <= 2;
+        bool toUnigram = SearchText.ContainsCjk(query) || SearchText.LatinText(query).Length <= 2;
         return toUnigram
             ? Ids("SELECT rowid FROM uni WHERE uni MATCH $q", Phrase(SearchText.Segment(query)))
-            : Ids("SELECT rowid FROM latin WHERE latin MATCH $q", Phrase(SearchText.Latin(query)));
+            : Ids("SELECT rowid FROM latin WHERE latin MATCH $q", Phrase(SearchText.LatinText(query)));
     }
 
     private void Insert(long id, string text)
@@ -137,7 +137,7 @@ public sealed class ChineseFullTextSearchTests : IDisposable
         Execute("INSERT INTO docs(id, body) VALUES($id, $b)", ("$id", id), ("$b", text));
         Execute("INSERT INTO tri(rowid, body) VALUES($id, $b)", ("$id", id), ("$b", text));
         Execute("INSERT INTO uni(rowid, body) VALUES($id, $b)", ("$id", id), ("$b", SearchText.Segment(text)));
-        Execute("INSERT INTO latin(rowid, body) VALUES($id, $b)", ("$id", id), ("$b", SearchText.Latin(text)));
+        Execute("INSERT INTO latin(rowid, body) VALUES($id, $b)", ("$id", id), ("$b", SearchText.LatinText(text)));
     }
 
     private static string Phrase(string text) => "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
@@ -168,59 +168,5 @@ public sealed class ChineseFullTextSearchTests : IDisposable
 
         ids.Sort();
         return ids;
-    }
-
-    /// <summary>索引與查詢共用的文字轉換；兩邊必須一致，片語才能對上。</summary>
-    private static class SearchText
-    {
-        /// <summary>NFKC 正規化後，每個中日韓字元前後補空白，讓 unicode61 把每個字元當成一個詞元。</summary>
-        public static string Segment(string text)
-        {
-            var builder = new StringBuilder();
-            foreach (Rune rune in text.Normalize(NormalizationForm.FormKC).EnumerateRunes())
-            {
-                if (IsCjk(rune.Value))
-                {
-                    builder.Append(' ').Append(rune).Append(' ');
-                }
-                else
-                {
-                    builder.Append(rune);
-                }
-            }
-
-            return builder.ToString();
-        }
-
-        /// <summary>NFKC 正規化後，中日韓文字、其標點與空白都收斂成單一空白，只留下英數與符號。</summary>
-        public static string Latin(string text)
-        {
-            var builder = new StringBuilder();
-            bool separated = true;
-            foreach (char c in text.Normalize(NormalizationForm.FormKC))
-            {
-                if (c >= 0x3000 || char.IsWhiteSpace(c))
-                {
-                    if (!separated)
-                    {
-                        builder.Append(' ');
-                        separated = true;
-                    }
-                }
-                else
-                {
-                    builder.Append(c);
-                    separated = false;
-                }
-            }
-
-            return builder.ToString().Trim();
-        }
-
-        public static bool ContainsCjk(string text) => text.EnumerateRunes().Any(r => IsCjk(r.Value));
-
-        private static bool IsCjk(int codePoint) => codePoint is (>= 0x3040 and <= 0x30FF) or (>= 0x3100 and <= 0x312F)
-            or (>= 0x3400 and <= 0x4DBF) or (>= 0x4E00 and <= 0x9FFF) or (>= 0xAC00 and <= 0xD7AF) or (>= 0xF900 and <= 0xFAFF)
-            or (>= 0x20000 and <= 0x3134F);
     }
 }

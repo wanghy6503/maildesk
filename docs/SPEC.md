@@ -652,5 +652,5 @@
 | 3.12、3.13 變更集與即時查詢 | `ChangeSetTests`、`LiveQueryTests` |
 | 3.14 內容檔案區；D11 | `Content/ContentStoreTests`、`Content/ContentHashTests`、`Content/CrashConsistencyTests` |
 | 當機一致性：在交易、交易參與者、變更集發布、內容參照、移轉的中途強制終止寫入程序；D7、D10、D11 | `Crash/StorageCrashTests`（子程序 `tests/MailDesk.StorageCrashHost`） |
-| 3.15 全文索引骨架；D12 | `SearchIndexTests` |
+| 3.15 全文索引骨架；D12 | `Search/SearchIndexTests`、`Search/SearchRebuildTests`（重建與增量逐詞元一致）、`Search/SearchDocumentTests`、`Search/SearchQueryTests`；`ChineseFullTextSearchTests`（以產品的文字轉換固定中文搜尋的行為） |
 | 3.16 帳號設定與機密；D13 | `Accounts/AccountSettingsStoreTests`、`Secrets/SecretStoreTests`、`Secrets/SecretContainmentTests`（D13）——這三個資料夾在 Infrastructure 測試專案的根目錄，不在 `Storage` 之下；Core 的 `Accounts/SecretIdTests`、`Accounts/AccountConnectionSettingsTests` |

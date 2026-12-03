@@ -5,6 +5,7 @@ using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Search;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MailDesk.StorageCrashHost;
@@ -65,7 +66,7 @@ internal static class Program
     private static void WriteBatches(ProfileLayout layout, string scenario)
     {
         var pause = new PauseParticipant(scenario == Protocol.PauseInParticipant ? PausedBatch : null);
-        (StorageWriter writer, MailStore store) = Open(layout, pause);
+        (StorageWriter writer, MailStore store, _) = Open(layout, pause);
         (AccountId account, FolderId inbox) = Setup(writer, store);
         if (scenario == Protocol.PauseAfterCommit)
         {
@@ -103,11 +104,10 @@ internal static class Program
     /// </summary>
     private static void WriteContent(ProfileLayout layout, bool commitReference)
     {
-        (StorageWriter writer, MailStore store) = Open(layout, new PauseParticipant(null));
+        (StorageWriter writer, MailStore store, ContentStore content) = Open(layout, new PauseParticipant(null));
         (AccountId account, FolderId inbox) = Setup(writer, store);
         MessageId message = writer.ExecuteAsync(WritePriority.Sync, ChangeOrigin.Sync, t => Deliver(store, t, account, inbox, 0)).GetAwaiter().GetResult();
 
-        var content = new ContentStore(layout.ContentDirectory, NullLogger<ContentStore>.Instance);
         StoredContent stored = content.WriteAsync(Encoding.UTF8.GetBytes(Protocol.BodyText)).GetAwaiter().GetResult();
         Console.Out.WriteLine(stored.Hash.Value);
         Console.Out.Flush();
@@ -136,15 +136,20 @@ internal static class Program
     private static MigrationRunner CreateRunner(ProfileLayout layout, IReadOnlyList<Migration> migrations) =>
         new(new StorageConnectionFactory(layout.DatabaseFile), layout.BackupsDirectory, migrations, TimeProvider.System, NullLogger<MigrationRunner>.Instance);
 
-    private static (StorageWriter Writer, MailStore Store) Open(ProfileLayout layout, PauseParticipant pause)
+    private static (StorageWriter Writer, MailStore Store, ContentStore Content) Open(ProfileLayout layout, PauseParticipant pause)
     {
         Directory.CreateDirectory(layout.Root);
         CreateRunner(layout, StorageSchema.Migrations).Migrate();
         var store = new MailStore(TimeProvider.System);
+        var content = new ContentStore(layout.ContentDirectory, NullLogger<ContentStore>.Instance);
 
-        // 暫停的參與者登錄在郵件儲存之後：暫停時討論串、成員關係與計數都已重算，只差提交
-        var writer = new StorageWriter(new StorageConnectionFactory(layout.DatabaseFile), [store, pause], TimeProvider.System, NullLogger<StorageWriter>.Instance);
-        return (writer, store);
+        // 與產品相同的順序：郵件儲存、全文索引。暫停的參與者在最後：暫停時討論串、成員關係、計數與索引都已寫入，只差提交
+        var writer = new StorageWriter(
+            new StorageConnectionFactory(layout.DatabaseFile),
+            [store, new SearchIndex(content), pause],
+            TimeProvider.System,
+            NullLogger<StorageWriter>.Instance);
+        return (writer, store, content);
     }
 
     private static (AccountId Account, FolderId Inbox) Setup(StorageWriter writer, MailStore store) =>

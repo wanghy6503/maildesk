@@ -4,6 +4,7 @@ using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Search;
 using MailDesk.Infrastructure.Tests.Storage.Mail;
 using MailDesk.StorageCrashHost;
 using Microsoft.Data.Sqlite;
@@ -201,6 +202,11 @@ public sealed class StorageCrashTests : IDisposable
         Assert.Equal("ok", new SqliteCommand("PRAGMA integrity_check", connection).ExecuteScalar());
         Assert.Empty(MailOracle.Verify(connection));
         Assert.Equal(expectedMessages, Scalar("SELECT count(*) FROM message"));
+
+        // 全文索引與郵件在同一個交易中寫入：兩個索引都恰好有每封郵件一列
+        string messages = Ids(connection, "SELECT id FROM message ORDER BY id");
+        Assert.Equal(messages, Ids(connection, "SELECT rowid FROM search_unigram ORDER BY rowid"));
+        Assert.Equal(messages, Ids(connection, "SELECT rowid FROM search_trigram ORDER BY rowid"));
     }
 
     /// <summary>重啟後應用程式可以照常寫入，結果仍然一致。</summary>
@@ -209,7 +215,8 @@ public sealed class StorageCrashTests : IDisposable
         long before = Scalar("SELECT count(*) FROM message");
         var connections = new StorageConnectionFactory(_profile.DatabaseFile);
         var store = new MailStore(TimeProvider.System);
-        using (var writer = new StorageWriter(connections, [store], TimeProvider.System, NullLogger<StorageWriter>.Instance))
+        var content = new ContentStore(_profile.ContentDirectory, NullLogger<ContentStore>.Instance);
+        using (var writer = new StorageWriter(connections, [store, new SearchIndex(content)], TimeProvider.System, NullLogger<StorageWriter>.Instance))
         {
             await writer.ExecuteAsync(WritePriority.Sync, ChangeOrigin.Sync, t =>
             {
@@ -245,6 +252,21 @@ public sealed class StorageCrashTests : IDisposable
             Assert.True(content.TryOpenRead(ContentHash.Parse(rows.GetString(0)), out Stream? stream), $"Referenced content {rows.GetString(0)} is missing.");
             stream.Dispose();
         }
+    }
+
+    private static string Ids(SqliteConnection connection, string sql)
+    {
+#pragma warning disable CA2100 // 測試中的 SQL 都是常數
+        using var command = new SqliteCommand(sql, connection);
+#pragma warning restore CA2100
+        using SqliteDataReader rows = command.ExecuteReader();
+        var ids = new List<long>();
+        while (rows.Read())
+        {
+            ids.Add(rows.GetInt64(0));
+        }
+
+        return string.Join(',', ids);
     }
 
     private MigrationRunner Runner(IReadOnlyList<Migration> migrations) =>
