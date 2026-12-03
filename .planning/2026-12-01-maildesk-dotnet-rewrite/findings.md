@@ -324,6 +324,19 @@
 - 需要改的地方（2026-12-02 盤點）：焦點框 `Styles/Focus.xaml` 的 `Md.FocusRing`、`.Inset`、`Md.FocusVisual` 都以 `Accent.Fill` 為框色（高對比下是 Highlight）；清單與樹狀的選取指示條 `Styles/Lists.xaml` 的 `Md.List.SelectionIndicator`（`Accent.Fill`），分段控制的指示 `Styles/Buttons.xaml` 的 `Indicator`；郵件列 `Mail/MailRow.xaml` 的 `SelectionBar` 在高對比的滑過／選取觸發中已改用 `Text.OnSelected`，要在截圖中確認滑過與選取是否仍分不出來；郵件元件另有自己的焦點框（`MailList.xaml`、`NavItem.xaml` 等以 `HighContrastMode` 觸發改色）。陰影只有一個資源 `Styles/Popups.xaml` 的 `Md.Shadow.Floating`（3 處使用）。
 - 傾向的做法：在 `tokens.json` 新增兩個語意 token（焦點框色：淺深色為強調色、高對比為 WindowText；選取指示：淺深色為強調色、高對比為 HighlightText），由產生器輸出，樣式只參考 token，郵件元件各自的 `HighContrastMode` 改色觸發就可以拿掉；陰影改為主題相依的資源（高對比時沒有效果）。新增 token 要補對比配對（焦點框對各表面、指示條對選取底色，非文字 3:1）。
 
+## Phase 3 的發現（2026-12-03）
+
+### P03-01 資料模型的設計結論（正式內容在規格第 3 章）
+
+- **郵件識別碼即全文索引的 rowid，以收信時間產生**：`(收信時間的 Unix 秒 << 20) | 序號`，在第一次寫入時決定、之後不變；收信時間是第一個被看到的副本的 INTERNALDATE（本機郵件為建立時間）。這讓搜尋可以走「FTS5 依 rowid 由新到舊列舉」的快速路徑，也讓 ADR-0005 第 12 點「依時間排序的識別碼」成立。討論串、資料夾、帳號用 `AUTOINCREMENT`，識別碼不重複使用。
+- **郵件的比對鍵（識別鍵）與識別碼分開**：Gmail 用 X-GM-MSGID，其他用標頭的雜湊（Message-ID、Date 的 UTC 秒、主旨、寄件者、To 加 Cc；沒有 Date 時留空，不退回 INTERNALDATE），同一帳號內唯一。修正 Legacy 沒有 Date 時把 `資料夾:UID` 算進識別、以及以 localtime 格式化日期的問題。
+- **檢視一律以「成員關係」表達**：`thread_folder` 記錄討論串在每個資料夾、標籤或檢視集合中的郵件數、未讀數與最後時間。星號與所有郵件（非 Gmail）是每個帳號各一個「檢視集合」列（`folder.kind = view`），不出現在資料夾樹。跨帳號檢視是各帳號同角色的集合的聯集；同一帳號內每個非一般角色唯一，所以計數可以直接相加。
+- **計數是討論串數**（P02-07 留下的問題）：未讀數是「在該集合中有未讀郵件」的討論串數；清單列的未讀、未讀篩選、計數三者用同一個定義。
+- **計數以快照差異維護，但討論串整列重算**：交易中被動到的討論串在提交前各重算一次（討論串很小），以新舊成員關係列的差異更新資料夾的計數；不採 Legacy 每次變更都重算整串的作法（10b#20），也不靠逐欄位的增量。
+- **機密不放資料庫**：每個機密是設定檔目錄 `secrets/` 下的一個 DPAPI 檔案，資料庫只存參照；備份資料庫時不會帶出機密。
+- **內容檔案的回收只看郵件的時間與抓取時間**（沿用 Legacy：收信超過 90 天、抓取超過 14 天），不追蹤存取時間；參照來源以登錄表列舉，草稿與待寄的來源標為不可回收。
+- **Phase 3 不加入操作日誌與待辦意圖的欄位**：樂觀更新的覆蓋與「有待辦意圖時不被同步覆寫」由 Phase 6 以移轉加入；成員關係的計算集中在一個函式，屆時只改那裡。
+
 ## Technical Decisions
 
 （規劃完成時彙整；正式決策以 `docs/adr/` 為準。）
