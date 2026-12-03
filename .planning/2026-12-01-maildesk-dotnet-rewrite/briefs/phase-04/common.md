@@ -33,6 +33,17 @@ Wave 1 的 P04-02、03、04 已整合，API 摘要在 `briefs/phase-04/w2-wave1-
 | P04-07 MIME 解析與郵件建模 | `src/MailDesk.Infrastructure/Mime/`；`Storage/Mail` 的 `IncomingMessage` 與 `WriteMessage`（退訂標頭） | 把配接器的摘要轉成 `IncomingMessage` |
 | P04-08 討論串驗證與收件者歷史 | `src/MailDesk.Infrastructure/Storage/Recipients/`；儲存註冊檔中的一行 | 交易參與者，讀取新建立的郵件 |
 
+## Wave 3 的分工
+
+Wave 2 已全部整合，P04-06 同步執行者的 API 摘要在 `briefs/phase-04/w3-wave2-api.md`（Wave 3 的任務必讀；其他 API 仍見 `w2-wave1-api.md`）。
+
+| 項目 | 範圍 | 與你的關係 |
+|------|------|------------|
+| P04-09 內文與附件下載 | `src/MailDesk.Infrastructure/Downloads/`、`src/MailDesk.Core/Content/`；`SearchDocument`、`StorageThreadReader` 的解碼；儲存註冊檔中註冊解碼器的幾行 | 經同步執行者的下載入口下載；不碰帳號 |
+| P04-10 帳號用例與命令列診斷 | `src/MailDesk.Core/Accounts/`、`src/MailDesk.Infrastructure/Accounts/` 的新檔案；`tools/MailDesk.SyncCli/`；`MailDesk.slnx` 與整合測試專案檔各一行 | 以 `IMailSyncService` 控制同步；不碰下載 |
+
+兩者都可以使用 `tests/MailDesk.Integration.Tests/Sync/` 的測試輔助類別，但**都不修改它們**。
+
 ## 不可違反
 
 - **共用檔案由 Main 維護，你不修改**：`MailDesk.slnx`、`Directory.Packages.props`、`Directory.Build.props`、`.editorconfig`、`global.json`、所有 `*.csproj` 與 `packages.lock.json`、`docs/` 下的任何文件、`.planning/` 下的任何檔案、`src/MailDesk.Desktop` 的任何檔案（含相依注入註冊）、上面列出的契約檔、`Migrations/` 下的移轉指令稿、`TestStorage.cs`。需要變更時在回報中提出（說明原因與建議的內容）；若不改就完全無法進行，做最小的修改並在回報中醒目標示。MailKit 已加入 Infrastructure、整合測試專案已參考 Infrastructure，Wave 1 不需要新的套件。
