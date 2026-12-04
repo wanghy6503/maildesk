@@ -42,8 +42,9 @@ public sealed class MailDatabaseTests
             Assert.Null(session.TryFindElement(ShellIds.ListEmpty, TimeSpan.FromSeconds(1)));
 
             // 資料夾窗格列出帳號與資料夾，有角色的資料夾以在地化的角色名稱顯示
+            // 只看導覽項目：清單容器為每個資料項目另建一個同名的輔助節點
             AutomationElement folders = session.FindElement(ShellIds.FolderPane);
-            string[] names = [.. folders.FindAllDescendants().Select(item => item.Properties.Name.ValueOrDefault ?? string.Empty)];
+            string[] names = [.. folders.FindAllDescendants(condition => condition.ByClassName("NavItem")).Select(item => item.Properties.Name.ValueOrDefault ?? string.Empty)];
             // 跨帳號的寄件備份檢視之外，帳號的「Sent Items」資料夾也以「寄件備份」顯示
             Assert.True(names.Count(name => name == "寄件備份") == 2, "Folder pane items: " + string.Join(" | ", names.Where(name => name.Length > 0)));
             Assert.Contains(names, name => name.Contains("Projects", StringComparison.Ordinal));

@@ -57,6 +57,10 @@ public sealed class FolderTreeViewModelTests : IDisposable
         Assert.Equal(10, inbox.TotalCount);
         Assert.Equal("官網改版", Assert.Single(account.Folders[1].Children).Name);
         Assert.Equal(5, tree.CrossAccountItems[0].UnreadCount);
+        // 清單容器的輔助節點以字串表示為名稱
+        Assert.Equal("青嶼科技", account.ToString());
+        Assert.Equal("收件匣", inbox.ToString());
+        Assert.Equal("統一收件匣", tree.CrossAccountItems[0].ToString());
     }
 
     [Fact]

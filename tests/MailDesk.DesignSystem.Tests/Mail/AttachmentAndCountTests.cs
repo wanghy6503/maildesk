@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using MailDesk.DesignSystem.Mail;
 
@@ -98,6 +100,24 @@ public sealed class AttachmentAndCountTests
         Assert.Equal(Visibility.Collapsed, withoutCount);
         Assert.Equal("999+", text);
         Assert.Equal("Unread, 999+", name);
+    }
+
+    [Fact]
+    public void Toggling_a_filter_chip_from_assistive_technology_raises_click_like_the_mouse()
+    {
+        (int clicks, bool? isChecked, ToggleState state) = WpfThread.Invoke(_ =>
+        {
+            FilterChip chip = MailTestHost.Layout(new FilterChip { Content = "Attachments" });
+            int count = 0;
+            chip.Click += (_, _) => count++;
+            var toggle = (IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(chip).GetPattern(PatternInterface.Toggle);
+            toggle.Toggle();
+            return (count, chip.IsChecked, toggle.ToggleState);
+        });
+
+        Assert.Equal(1, clicks);
+        Assert.True(isChecked);
+        Assert.Equal(ToggleState.On, state);
     }
 
     [Fact]

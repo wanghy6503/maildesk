@@ -96,9 +96,9 @@ public sealed class MailboxDirectoryTests : IDisposable
 
         AccountFolders folders = Assert.Single((await GetAsync()).Accounts);
 
-        // 檢視集合（星號、所有郵件）不出現在樹中；找不到上層的項目在最上層，名稱是最後一段
+        // 檢視集合（星號、所有郵件）不出現在樹中；找不到上層的一般項目在最上層，以完整路徑為名稱
         Assert.Equal(
-            ["INBOX", "Drafts", "Sent Items", "Archive", "Junk", "Trash", "alpha", "Child", "Projects", "Zeta"],
+            ["INBOX", "Drafts", "Sent Items", "Archive", "Junk", "Trash", "alpha", "Lost/Child", "Projects", "Zeta"],
             folders.Folders.Select(f => f.Name));
         Assert.Equal(
             [FolderRole.Inbox, FolderRole.Drafts, FolderRole.Sent, FolderRole.Archive, FolderRole.Junk, FolderRole.Trash],
@@ -126,15 +126,18 @@ public sealed class MailboxDirectoryTests : IDisposable
         await _mail.CollectionAsync(account, "[Gmail]/All Mail", CollectionRole.All);
         await _mail.CollectionAsync(account, "[Gmail]/Sent Mail", CollectionRole.Sent, CollectionKind.Label);
         await _mail.CollectionAsync(account, "INBOX", CollectionRole.Inbox, CollectionKind.Label);
+        // Gmail 在 IMAP 中隱藏了上層標籤：與最上層同名的標籤要能分辨
+        await _mail.CollectionAsync(account, "[Imap]/Trash", kind: CollectionKind.Label);
+        await _mail.CollectionAsync(account, "Trash", kind: CollectionKind.Label);
 
         AccountFolders folders = Assert.Single((await GetAsync()).Accounts);
 
-        Assert.Equal(["INBOX", "Sent Mail", "All Mail", "Trash", "Work"], folders.Folders.Select(f => f.Name));
+        Assert.Equal(["INBOX", "Sent Mail", "All Mail", "Trash", "[Imap]/Trash", "Trash", "Work"], folders.Folders.Select(f => f.Name));
         Assert.Equal(
-            [FolderRole.Inbox, FolderRole.Sent, FolderRole.Archive, FolderRole.Trash, FolderRole.General],
+            [FolderRole.Inbox, FolderRole.Sent, FolderRole.Archive, FolderRole.Trash, FolderRole.General, FolderRole.General, FolderRole.General],
             folders.Folders.Select(f => f.Role));
-        Assert.Equal([true, true, false, false, true], folders.Folders.Select(f => f.IsLabel));
-        Assert.Equal("Q1", Assert.Single(folders.Folders[4].Children).Name);
+        Assert.Equal([true, true, false, false, true, true, true], folders.Folders.Select(f => f.IsLabel));
+        Assert.Equal("Q1", Assert.Single(folders.Folders[6].Children).Name);
     }
 
     [Theory]

@@ -159,7 +159,11 @@ internal static class MailboxDirectoryReader
             }
             else
             {
-                top.Add(row);
+                // 有上層路徑、上層卻不在清單中的一般項目（例如 Gmail 在 IMAP 中隱藏了上層標籤）以完整路徑顯示與排序，
+                // 否則它與最上層同名的項目無法分辨。有角色的項目在介面上以角色名稱顯示；系統信箱的容器本來就不是信箱，
+                // 其下的信箱只顯示最後一段
+                bool hiddenParent = ParentPath(row) is not null && row.Role == MailSql.GeneralRole && !IsSystemContainerChildWithoutRole(row);
+                top.Add(hiddenParent ? row with { Delimiter = null } : row);
             }
         }
 

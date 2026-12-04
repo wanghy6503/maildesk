@@ -106,6 +106,77 @@ public sealed class ReaderRenderingTests(WebViewTestRun run)
     }
 
     [Fact]
+    public async Task Frame_height_follows_the_content_after_the_frame_document_is_replaced()
+    {
+        // 與產品相同的程序配置（沙箱框架在獨立程序）：框架高度的行為只在這個配置下與產品一致
+        WebZone zone = await run.GetIsolatedConfinedReaderAsync();
+        zone.ResetEvidence(run.Remote);
+        ReaderSession session = await ReaderSession.OpenAsync(zone);
+        const string csp = ReaderProtocol.FrameCsp;
+
+        // 框架結構不變、只有內容改變時，閱讀頁重建同一封郵件的框架文件（主題改變、內容更新時也是同一條路徑）
+        await session.ShowAsync("m1", "<div style=\"height:600px\">第一版</div>", csp);
+        await WaitForDocumentAsync(zone, "m1", "第一版");
+        double first = (await session.FrameRectAsync("m1")).Height;
+        await session.ShowAsync("m1", "<div style=\"height:1500px\">第二版</div>", csp);
+        await WaitForDocumentAsync(zone, "m1", "第二版");
+        double second = (await session.FrameRectAsync("m1")).Height;
+        await session.ShowAsync("m1", "<p>第三版</p>", csp);
+        await WaitForDocumentAsync(zone, "m1", "第三版");
+        double third = (await session.FrameRectAsync("m1")).Height;
+        // 切換主題時，頁面因主題值改變重建框架文件，主機又以新的配色送來新的內容：第二次指定時第一次還在載入
+        await zone.EvaluateAsync("(() => { document.documentElement.dataset.theme = 'dark'; return true; })()");
+        await session.ShowAsync("m1", "<div style=\"height:900px\">第四版</div>", csp);
+        await WaitForDocumentAsync(zone, "m1", "第四版");
+        double fourth = (await session.FrameRectAsync("m1")).Height;
+
+        TestContext.Current.TestOutputHelper?.WriteLine($"frame heights: {first}px, {second}px, {third}px, {fourth}px");
+        Assert.InRange(first, 600, 700);
+        Assert.InRange(second, 1500, 1600);
+        Assert.InRange(third, 20, 100);
+        Assert.InRange(fourth, 900, 1000);
+    }
+
+    [Fact]
+    public async Task Frame_shows_the_whole_message_without_a_scrollbar_of_its_own_and_wide_content_scrolls_sideways()
+    {
+        WebZone zone = await run.GetIsolatedConfinedReaderAsync();
+        zone.ResetEvidence(run.Remote);
+        ReaderSession session = await ReaderSession.OpenAsync(zone);
+        const string csp = ReaderProtocol.FrameCsp;
+        // 比框架寬的內容、高度有小數的內容、比框架的初始高度高而且會換行的內容：這三種郵件都曾讓框架出現自己的縱向捲軸
+        await session.ShowThreadAsync(
+        [
+            ReaderCards.Frame("wide", "<div style=\"width:1200px;height:300px\">寬內容</div>", csp),
+            ReaderCards.Frame("fraction", "<div style=\"height:149.5px\">小數高度</div>", csp),
+            ReaderCards.Frame("wrapping", "<div>" + string.Concat(Enumerable.Repeat("會換行的長段落 ", 300)) + "</div>", csp),
+        ]);
+        foreach (string id in new[] { "wide", "fraction", "wrapping" })
+        {
+            await session.WaitForFrameLoadedAsync(id);
+        }
+
+        await Task.Delay(500, CancellationToken);
+        const string Sizes =
+            "[innerWidth, innerHeight, document.documentElement.clientWidth, document.documentElement.clientHeight," +
+            " document.body.scrollWidth, document.body.clientWidth, document.documentElement.scrollHeight, document.body.getBoundingClientRect().height]";
+        foreach ((string id, string marker) in new[] { ("wide", "寬內容"), ("fraction", "小數高度"), ("wrapping", "會換行的長段落") })
+        {
+            JsonElement sizes = await session.EvaluateInFrameAsync(marker, Sizes);
+            double frameHeight = (await session.FrameRectAsync(id)).Height;
+            TestContext.Current.TestOutputHelper?.WriteLine($"{id}: frame height {frameHeight}px, inside the frame {sizes}");
+            Assert.True(sizes[2].GetDouble() == sizes[0].GetDouble(), $"The frame of '{id}' shows a vertical scrollbar: {sizes}");
+            Assert.True(sizes[3].GetDouble() == sizes[1].GetDouble(), $"The frame of '{id}' shows a horizontal scrollbar at its root: {sizes}");
+            // 框架高度在載入時依內容決定；載入時若以較窄的寬度排版，內容在框架底部之前就結束，留下空白
+            Assert.True(sizes[6].GetDouble() - sizes[7].GetDouble() < 2, $"The frame of '{id}' is taller than its content: {sizes}");
+        }
+
+        JsonElement wide = await session.EvaluateInFrameAsync("寬內容", Sizes);
+        Assert.True(wide[4].GetDouble() > wide[5].GetDouble(), $"The wide content cannot be scrolled sideways: {wide}");
+        Assert.InRange((await session.FrameRectAsync("wide")).Height, 301, 340);
+    }
+
+    [Fact]
     public async Task Message_content_cannot_cover_the_trusted_page_interface()
     {
         WebZone zone = run.Reader;
@@ -162,5 +233,20 @@ public sealed class ReaderRenderingTests(WebViewTestRun run)
             $"message size {html.Length:N0} characters; frame loaded after {loaded.TotalMilliseconds:F0} ms; {probes} probes; slowest trusted-page response {worst.TotalMilliseconds:F0} ms");
         Assert.True(worst < TimeSpan.FromSeconds(2), $"The trusted page did not answer for {worst.TotalMilliseconds:F0} ms while the message rendered.");
         Assert.True((await session.FrameRectAsync("huge")).Height > 10000, "The large message did not render.");
+    }
+
+    /// <summary>等到郵件框架載入了含有指定文字的框架文件，再留一點時間讓框架高度跟著內容排版。</summary>
+    private static async Task WaitForDocumentAsync(WebZone zone, string messageId, string marker)
+    {
+        string quoted = JsonSerializer.Serialize(marker);
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        while (!(await zone.EvaluateAsync(
+            $"(() => {{ const f = document.querySelector('iframe[data-message-id=\"{messageId}\"]'); return f !== null && f.dataset.frameState === 'loaded' && f.srcdoc.includes({quoted}); }})()")).GetBoolean())
+        {
+            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(20), $"The frame of '{messageId}' did not load the document containing '{marker}'.");
+            await Task.Delay(25, CancellationToken);
+        }
+
+        await Task.Delay(500, CancellationToken);
     }
 }

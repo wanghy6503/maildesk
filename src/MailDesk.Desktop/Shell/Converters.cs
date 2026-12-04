@@ -91,7 +91,8 @@ internal sealed class MailIconConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
-        FolderNodeViewModel { IsLabel: true } => "Tag24",
+        // Gmail 的收件匣、草稿、寄件備份是有角色的標籤，依角色顯示；只有一般的標籤顯示標籤圖示
+        FolderNodeViewModel { IsLabel: true, Role: FolderRole.General } => "Tag24",
         FolderNodeViewModel folder => Convert(folder.Role, targetType, parameter, culture),
         MailboxViewKind kind => kind switch
         {

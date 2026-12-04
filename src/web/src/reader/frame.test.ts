@@ -57,6 +57,12 @@ describe('baseStyle', () => {
     expect(style).toContain('font-size:16px;line-height:1.625');
   });
 
+  it('keeps the frame root from scrolling and lets the body scroll wide content sideways, only where the frame follows its content height', () => {
+    for (const mode of ['theme', 'mailAdapts', 'originalOnPaper'] as const) {
+      expect(baseStyle(mode, false, tokens)).toContain('@supports (frame-sizing:content-height){:root{overflow:hidden}body{overflow-x:auto}}');
+    }
+  });
+
   it('never writes a token value that could end the style element or add rules', () => {
     const style = baseStyle('theme', false, {
       ...tokens,

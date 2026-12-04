@@ -140,6 +140,44 @@ public sealed class ReaderSession
         return (rect[0].GetDouble(), rect[1].GetDouble(), rect[2].GetDouble(), rect[3].GetDouble());
     }
 
+    /// <summary>
+    /// 在框架文件中含有 <paramref name="marker"/> 的郵件框架內求值。受信任頁面讀不到沙箱框架的內容，
+    /// 因此以 DevTools 協定附加到框架自己的目標；這只是測試的觀察手段，頁面與框架都不會知道。
+    /// </summary>
+    public async Task<JsonElement> EvaluateInFrameAsync(string marker, string expression)
+    {
+        string quoted = JsonSerializer.Serialize(marker);
+        JsonElement targets = await _zone.DevTools.CallAsync("Target.getTargets");
+        foreach (JsonElement target in targets.GetProperty("targetInfos").EnumerateArray())
+        {
+            if (target.GetProperty("type").GetString() != "iframe")
+            {
+                continue;
+            }
+
+            JsonElement attached = await _zone.DevTools.CallAsync("Target.attachToTarget", new { targetId = target.GetProperty("targetId").GetString(), flatten = true });
+            string session = attached.GetProperty("sessionId").GetString() ?? string.Empty;
+            try
+            {
+                JsonElement evaluated = await _zone.DevTools.CallAsync(
+                    "Runtime.evaluate",
+                    new { expression = $"document.body !== null && document.body.textContent.includes({quoted}) ? JSON.stringify({expression}) : null", returnByValue = true },
+                    session);
+                if (evaluated.GetProperty("result").GetProperty("value") is { ValueKind: JsonValueKind.String } value)
+                {
+                    using var document = JsonDocument.Parse(value.GetString() ?? "null");
+                    return document.RootElement.Clone();
+                }
+            }
+            finally
+            {
+                await _zone.DevTools.CallAsync("Target.detachFromTarget", new { sessionId = session });
+            }
+        }
+
+        throw new InvalidOperationException($"No message frame contains '{marker}'.");
+    }
+
     /// <summary>把受信任頁面中的一個元素捲到可見範圍內，傳回它的中心點（CSS 像素）。</summary>
     public async Task<(double X, double Y)> CenterOfAsync(string selector)
     {

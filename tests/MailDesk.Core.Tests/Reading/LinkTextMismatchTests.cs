@@ -14,6 +14,9 @@ public sealed class LinkTextMismatchTests
     [InlineData("(example.com)", "example.net", "example.com")]
     [InlineData("中國.example", "xn--fiqs8s.example", "xn--fiqz9s.example")]
     [InlineData("bank.example.com", "secure.evil.example", "bank.example.com")]
+    // 結尾像副檔名的網域寫成完整網址時仍然比對
+    [InlineData("https://example.md/README", "example.com", "example.md")]
+    [InlineData("www.example.zip", "example.com", "www.example.zip")]
     public void Text_that_looks_like_another_host_reports_the_host_it_shows(string text, string actualHost, string expected) =>
         Assert.Equal(expected, LinkTextMismatch.MismatchedAsciiHost(text, actualHost));
 
@@ -41,6 +44,12 @@ public sealed class LinkTextMismatchTests
     [InlineData("alice@example.com")]
     [InlineData("example .com")]
     [InlineData("example .com")]
+    // 沒有協定與 www. 的檔名：程式碼託管服務的通知以檔名連到變更，它們不是主機
+    [InlineData("README.md")]
+    [InlineData("pom.xml")]
+    [InlineData("CITATION.cff")]
+    [InlineData("codemeta.json")]
+    [InlineData("Tools-v1.6.19.zip")]
     public void Text_that_does_not_look_like_a_host_is_never_a_mismatch(string? text) =>
         Assert.Null(LinkTextMismatch.MismatchedAsciiHost(text, "evil.example"));
 

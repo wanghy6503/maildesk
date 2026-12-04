@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
@@ -28,8 +30,24 @@ public sealed class FilterChip : ToggleButton
     private static void OnCountChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         d.SetValue(CountTextKey, CountFormat.Format((int)e.NewValue));
 
-    private sealed class FilterChipAutomationPeer(FilterChip owner) : ToggleButtonAutomationPeer(owner)
+    /// <summary>
+    /// 輔助技術的切換與滑鼠點擊走同一條路：切換按鈕的切換樣式預設只改變勾選狀態、不引發 Click，
+    /// 而呼叫端依 Click 套用篩選，否則螢幕報讀器切換後畫面勾選了、清單卻沒有篩選。
+    /// </summary>
+    private sealed class FilterChipAutomationPeer(FilterChip owner) : ToggleButtonAutomationPeer(owner), IToggleProvider
     {
+        ToggleState IToggleProvider.ToggleState => ((FilterChip)Owner).IsChecked == true ? ToggleState.On : ToggleState.Off;
+
+        void IToggleProvider.Toggle()
+        {
+            if (!IsEnabled())
+            {
+                throw new ElementNotEnabledException();
+            }
+
+            ((FilterChip)Owner).OnClick();
+        }
+
         protected override string GetClassNameCore() => nameof(FilterChip);
 
         // 名稱包含畫面上的數量，例如「未讀，12」

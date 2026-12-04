@@ -38,6 +38,11 @@ public abstract class NavigationItemViewModel : ObservableObject
         internal set => SetProperty(ref _isCurrent, value);
     }
 
+    /// <summary>
+    /// 清單容器為每個資料項目建立的輔助節點以這個字串為名稱；沒有覆寫時是型別名稱，螢幕報讀器會念出它。
+    /// </summary>
+    public override string ToString() => Name;
+
     internal void SetCounts(FolderCounts counts)
     {
         if (_counts != counts)
@@ -145,6 +150,9 @@ public sealed class AccountNodeViewModel : ObservableObject
         get => _isExpanded;
         set => SetProperty(ref _isExpanded, value);
     }
+
+    /// <summary>清單容器為每個資料項目建立的輔助節點以這個字串為名稱。</summary>
+    public override string ToString() => Name;
 
     internal void SetAccount(Account account)
     {

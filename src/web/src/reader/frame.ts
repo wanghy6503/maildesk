@@ -76,6 +76,10 @@ export function baseStyle(colorMode: ColorMode, hideQuote: boolean, tokens: Fram
     // 內文 16/26，以縮放套用字級倍率；行高用比例，讓郵件中較大的字也有相稱的行距
     `:root{zoom:${String(safe.zoom)}}`,
     `body{margin:0;font-family:${safe.fontFamily};font-size:16px;line-height:1.625;overflow-wrap:break-word}`,
+    // 框架依內容高度排版時，根元素不需要捲動；若讓它捲動，比框架寬的內容會在底部產生橫向捲軸、
+    // 擠掉可視高度，內容高度的小數也可能比取整後的框架高出不到一個像素，兩者都會多出一條縱向捲軸。
+    // 改由 body 承擔橫向捲動，它的高度因此包含橫向捲軸。不支援時框架是固定高度，根元素維持可捲動。
+    '@supports (frame-sizing:content-height){:root{overflow:hidden}body{overflow-x:auto}}',
   ];
   switch (colorMode) {
     case 'theme':
