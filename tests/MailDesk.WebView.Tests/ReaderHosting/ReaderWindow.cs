@@ -39,7 +39,7 @@ internal sealed class ReaderWindow
     private readonly ConcurrentDictionary<int, DateTime> _processes = new();
     private readonly List<(CoreWebView2Environment Environment, Task Exited)> _environments = [];
 
-    private ReaderWindow(string root, string assets, RemoteServer remote, CultureInfo language)
+    private ReaderWindow(string root, string assets, RemoteServer remote, CultureInfo language, bool standalone)
     {
         Root = root;
         Remote = remote;
@@ -51,6 +51,20 @@ internal sealed class ReaderWindow
             ContextMenu,
             Clipboard,
             NullLogger<ReaderHost>.Instance);
+
+        // 獨立閱讀視窗的配置：主視窗的閱讀窗格先以同一個主機接上（自己的確認對話框），受測的頁面是之後的第二個
+        if (standalone)
+        {
+            MainRegion = new WebRegionControl();
+            MainPage = Host.Attach(
+                MainRegion,
+                TestTrustedPage.Schema,
+                new LinkConfirmation(new ConfirmationService(MainConfirmations), Opener, Clipboard, new TrustedLinkDomains(Settings)));
+            MainRegion.EnvironmentOptions = WithTestArguments(MainRegion.EnvironmentOptions!);
+            MainRegion.CoreWebView2Initialized += (_, _) => Track(MainRegion.CoreWebView2!.Environment);
+            MainWindow = OffscreenWindow(MainRegion);
+        }
+
         Links = new LinkConfirmation(new ConfirmationService(Confirmations), Opener, Clipboard, new TrustedLinkDomains(Settings));
 
         Region = new WebRegionControl();
@@ -62,20 +76,18 @@ internal sealed class ReaderWindow
 
         Layout = new Grid();
         Layout.Children.Add(Region);
-        Window = new Window
-        {
-            Width = 760,
-            Height = 560,
-            WindowStyle = WindowStyle.None,
-            ResizeMode = ResizeMode.NoResize,
-            ShowActivated = false,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.Manual,
-            Left = -20000,
-            Top = -20000,
-            Content = Layout,
-        };
+        Window = OffscreenWindow(Layout);
     }
+
+    /// <summary>獨立閱讀視窗的配置中，先接上同一個主機的主視窗閱讀頁；其他配置為 <see langword="null"/>。</summary>
+    public ReaderPage? MainPage { get; }
+
+    public WebRegionControl? MainRegion { get; }
+
+    public Window? MainWindow { get; }
+
+    /// <summary>主視窗閱讀頁的確認對話框；受測頁面的連結確認不應出現在這裡。</summary>
+    public RecordingConfirmationPresenter MainConfirmations { get; } = new();
 
     public string Root { get; }
 
@@ -123,16 +135,25 @@ internal sealed class ReaderWindow
     /// <param name="test">測試。</param>
     /// <param name="assets">資產資料夾；<see langword="null"/> 時使用測試用的受信任頁面。</param>
     /// <param name="language">介面語言；預設為台灣繁體中文。</param>
-    public static Task RunAsync(Func<ReaderWindow, Task> test, Func<string, string>? assets = null, CultureInfo? language = null) =>
+    /// <param name="standalone">
+    /// 以獨立閱讀視窗的配置執行：主視窗的閱讀頁先以同一個主機接上並就緒，受測的頁面在另一個視窗、以自己的確認對話框接上。
+    /// </param>
+    public static Task RunAsync(Func<ReaderWindow, Task> test, Func<string, string>? assets = null, CultureInfo? language = null, bool standalone = false) =>
         RegionApp.InvokeAsync(async _ =>
         {
             string root = Path.Combine(Path.GetTempPath(), "MailDesk.WebView.Tests", $"reader-host-{Environment.ProcessId}-{Guid.NewGuid():N}");
             Directory.CreateDirectory(root);
             await using var remote = new RemoteServer();
-            var window = new ReaderWindow(root, (assets ?? TestTrustedPage.Write)(root), remote, language ?? CultureInfo.GetCultureInfo("zh-TW"));
+            var window = new ReaderWindow(root, (assets ?? TestTrustedPage.Write)(root), remote, language ?? CultureInfo.GetCultureInfo("zh-TW"), standalone);
             IReadOnlyList<string> problems;
             try
             {
+                if (window.MainWindow is { } main)
+                {
+                    main.Show();
+                    await WaitUntilAsync(() => window.MainPage!.IsReady, "the main window's reader page reports ready", 20000);
+                }
+
                 window.Window.Show();
                 await WaitUntilAsync(() => window.Page.IsReady, "the reader page reports ready", 20000);
                 await test(window);
@@ -210,6 +231,21 @@ internal sealed class ReaderWindow
         Assert.True(Post("show", TestTrustedPage.Show(mails)), "The page did not accept a message.");
         await WaitUntilAsync(() => MessagesOfType("frameLoaded").Count >= loaded + mails.Length, "every mail frame loads", 20000);
     }
+
+    /// <summary>不取得焦點、顯示在螢幕範圍之外的視窗。</summary>
+    private static Window OffscreenWindow(UIElement content) => new()
+    {
+        Width = 760,
+        Height = 560,
+        WindowStyle = WindowStyle.None,
+        ResizeMode = ResizeMode.NoResize,
+        ShowActivated = false,
+        ShowInTaskbar = false,
+        WindowStartupLocation = WindowStartupLocation.Manual,
+        Left = -20000,
+        Top = -20000,
+        Content = content,
+    };
 
     private static WebRegionEnvironmentOptions WithTestArguments(WebRegionEnvironmentOptions options) => options with
     {
@@ -298,6 +334,7 @@ internal sealed class ReaderWindow
     {
         TrackProcesses();
         Window.Close();
+        MainWindow?.Close();
         List<string> problems = [];
         try
         {

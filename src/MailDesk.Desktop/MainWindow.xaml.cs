@@ -110,35 +110,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     }
 
     /// <inheritdoc/>
-    public async Task<ConfirmationResult> ShowAsync(ConfirmationDialog dialog)
-    {
-        ArgumentNullException.ThrowIfNull(dialog);
-        DialogOutcome outcome = await Dialogs.ShowAsync(new ConfirmationContent(
-            dialog.Title,
-            dialog.Message,
-            dialog.PrimaryText,
-            dialog.CancelText)
-        {
-            IsDestructive = dialog.IsDestructive,
-            SecondaryText = dialog.SecondaryText,
-            CheckBoxText = dialog.DontAskAgainText,
-            DefaultButton = dialog.DefaultChoice switch
-            {
-                ConfirmationChoice.Primary => DialogButton.Primary,
-                ConfirmationChoice.Secondary => DialogButton.Secondary,
-                _ => DialogButton.Cancel,
-            },
-        });
-
-        return new ConfirmationResult(
-            outcome.Button switch
-            {
-                DialogButton.Primary => ConfirmationChoice.Primary,
-                DialogButton.Secondary => ConfirmationChoice.Secondary,
-                _ => ConfirmationChoice.Cancel,
-            },
-            outcome.IsChecked);
-    }
+    public Task<ConfirmationResult> ShowAsync(ConfirmationDialog dialog) => DialogConfirmations.ShowAsync(Dialogs, dialog);
 
     /// <inheritdoc/>
     public bool HasOpenPopup => SettingsFlyout.IsOpen || StatusBar.IsActivityPanelOpen;

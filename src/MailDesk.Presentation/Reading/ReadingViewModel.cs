@@ -36,6 +36,7 @@ public sealed class ReadingCardEventArgs(MessageId message) : EventArgs
 /// <summary>
 /// 閱讀區：內容是工作脈絡中選取的函式。沒有選取時是空狀態；只選取一個時是該討論串；
 /// 選取兩個以上時是批次面板；顯示中的討論串被其他來源移出檢視時保留內容並標示。
+/// 建立時指定討論串（獨立閱讀視窗）則一直顯示那個討論串，不跟隨選取。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -73,6 +74,9 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     private readonly ReadingCardBuilder _cards;
     private readonly List<ReadingMessageState> _messages = [];
     private readonly Dictionary<string, List<MessageId>> _groups = new(StringComparer.Ordinal);
+    private readonly HashSet<MessageId> _fullContent = [];
+    private readonly ThreadId? _fixedThread;
+    private readonly MailboxView _fixedView;
 
     private CancellationTokenSource _loadCancellation = new();
     private IDisposable? _watch;
@@ -91,8 +95,13 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     private int _batchCount;
     private int _batchAccountCount;
     private bool _batchIsSelectAll;
+    private bool _isThreadGone;
     private bool _disposed;
 
+    /// <summary>
+    /// 建立閱讀區。最後的 <c>thread</c> 指定時一直顯示那個討論串，不跟隨工作脈絡的選取（獨立閱讀視窗），
+    /// 垃圾郵件與垃圾桶的隱藏規則以建立當時的檢視為準；<see langword="null"/> 時是閱讀窗格。
+    /// </summary>
     public ReadingViewModel(
         WorkspaceContext workspace,
         ThreadListViewModel list,
@@ -106,7 +115,8 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         IAttachmentFiles files,
         TimeProvider timeProvider,
         SynchronizationContext synchronizationContext,
-        IMessageContentService? content = null)
+        IMessageContentService? content = null,
+        ThreadId? thread = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(list);
@@ -134,8 +144,14 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _ui = synchronizationContext;
         _cards = new ReadingCardBuilder(_text, timeProvider);
-        _workspace.PropertyChanged += OnWorkspacePropertyChanged;
-        _workspace.SelectionChanged += OnSelectionChanged;
+        _fixedThread = thread;
+        _fixedView = workspace.CurrentView;
+        if (thread is null)
+        {
+            _workspace.PropertyChanged += OnWorkspacePropertyChanged;
+            _workspace.SelectionChanged += OnSelectionChanged;
+        }
+
         _list.PropertyChanged += OnListPropertyChanged;
         Refresh();
     }
@@ -228,6 +244,22 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     }
 
     public string? RetainedNotice => IsRetained ? _text["RetainedNotice"] : null;
+
+    /// <summary>顯示中的討論串已經沒有任何郵件（全部被移除，或討論串已不存在）。</summary>
+    public bool IsThreadGone
+    {
+        get => _isThreadGone;
+        private set => SetProperty(ref _isThreadGone, value);
+    }
+
+    /// <summary>討論串已不存在時的說明文字。</summary>
+    public string ThreadGoneTitle => _text["ThreadGoneTitle"];
+
+    /// <summary>
+    /// 設定之後，「顯示完整內容」改為呼叫它（參數是討論串與郵件），由獨立閱讀視窗以不截斷的方式顯示；
+    /// 沒有設定時（獨立閱讀視窗自己）就地以不截斷的方式重新產生那封郵件。
+    /// </summary>
+    public Action<ThreadId, MessageId>? OpenFullContent { get; set; }
 
     public int BatchCount
     {
@@ -378,8 +410,15 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
 
                 break;
             case ReadingActions.ShowFullContent when kind == ReadingNoticeKind.Truncated:
-                state.Untruncated = true;
-                await RenderAsync(state, cancellationToken);
+                if (OpenFullContent is { } open && _thread is { } thread)
+                {
+                    open(thread, message);
+                }
+                else
+                {
+                    await ShowFullContentAsync(message, cancellationToken);
+                }
+
                 break;
             case ReadingActions.Retry when kind == ReadingNoticeKind.BodyUnavailable:
                 state.Phase = BodyPhase.Idle;
@@ -389,6 +428,25 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
                 break;
             default:
                 break;
+        }
+    }
+
+    /// <summary>
+    /// 以不截斷的方式顯示一封郵件（其餘上限與政策不變）。郵件還沒有讀到時先記下，讀到之後就以不截斷的方式產生；
+    /// 換到另一個討論串時忘掉。
+    /// </summary>
+    public async Task ShowFullContentAsync(MessageId message, CancellationToken cancellationToken)
+    {
+        _fullContent.Add(message);
+        if (Find(message) is not { } state || state.Untruncated)
+        {
+            return;
+        }
+
+        state.Untruncated = true;
+        if (state.Phase == BodyPhase.Ready)
+        {
+            await RenderAsync(state, cancellationToken);
         }
     }
 
@@ -492,6 +550,12 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
 
     private void Refresh()
     {
+        if (_fixedThread is { } fixedThread)
+        {
+            ShowThread(fixedThread, retained: false);
+            return;
+        }
+
         ReadingTarget target = _workspace.ReadingTarget;
         switch (target.Kind)
         {
@@ -546,8 +610,10 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         _thread = null;
         _messages.Clear();
         _groups.Clear();
+        _fullContent.Clear();
         Items = [];
         HiddenNotice = null;
+        IsThreadGone = false;
         ShowsJunkMail = false;
         ShowOriginalColors = false;
         _showHidden = false;
@@ -621,7 +687,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
             }
             else
             {
-                current.Add(new ReadingMessageState(message));
+                current.Add(new ReadingMessageState(message) { Untruncated = _fullContent.Contains(message.Id) });
             }
         }
 
@@ -736,6 +802,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
 
         Flush(items, pending, displayed);
         Items = items;
+        IsThreadGone = _messages.Count == 0;
         ThreadShown?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(CanExpandAll));
         OnPropertyChanged(nameof(CanCollapseAll));
@@ -790,7 +857,8 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     /// <summary>目前的檢視是垃圾郵件或垃圾桶：隱藏的規則反過來。</summary>
     private async Task<bool> ViewingDiscardedAsync(CancellationToken cancellationToken)
     {
-        MailboxView view = _workspace.CurrentView;
+        // 獨立閱讀視窗以開啟當時的檢視為準，不隨主視窗切換檢視而改變
+        MailboxView view = _fixedThread is null ? _workspace.CurrentView : _fixedView;
         if (view.Kind is not (MailboxViewKind.Folder or MailboxViewKind.Label) || view.Folder is not { } folder)
         {
             return false;

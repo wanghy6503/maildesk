@@ -27,6 +27,9 @@
   <data name="RetainedNotice" xml:space="preserve">
     <value>這封郵件已不在目前的檢視</value>
   </data>
+  <data name="ThreadGoneTitle" xml:space="preserve">
+    <value>這個討論串已不存在</value>
+  </data>
   <data name="BatchTitle" xml:space="preserve">
     <value>已選取 {0} 個討論串</value>
   </data>

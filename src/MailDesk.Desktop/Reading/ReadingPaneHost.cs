@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Windows.Threading;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Reading;
+using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
@@ -28,11 +30,14 @@ public sealed class ReadingPaneHost : IDisposable
     private readonly Func<string, string> _text;
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _closing = new();
+    private readonly ThemeService? _theme;
     private bool _disposed;
 
     /// <param name="reading">閱讀區的 ViewModel。</param>
     /// <param name="host">閱讀主機。</param>
-    /// <param name="region">尚未載入的網頁區。</param>
+    /// <param name="region">
+    /// 尚未載入的網頁區。它的 <see cref="WebRegion.Theme"/> 要在這之前設定：閱讀區的配色依它決定，並隨主題改變。
+    /// </param>
     /// <param name="links">連結確認；它的對話框顯示在網頁區所在的視窗。</param>
     /// <param name="text">以資源鍵取得已在地化的文字。</param>
     /// <param name="logger">日誌。</param>
@@ -61,6 +66,14 @@ public sealed class ReadingPaneHost : IDisposable
         _reading.CardChanged += OnCardChanged;
         _reading.CardRemoved += OnCardRemoved;
         _reading.Cleared += OnCleared;
+
+        // 純文字與沒有指定顏色的郵件依閱讀區的配色顯示；沒有提供主題時維持淺色
+        _theme = region.Theme;
+        if (_theme is not null)
+        {
+            ApplyColorScheme();
+            _theme.Changed += OnThemeChanged;
+        }
     }
 
     /// <summary>承載閱讀頁的那一頁；測試與獨立閱讀視窗可能需要它。</summary>
@@ -94,6 +107,11 @@ public sealed class ReadingPaneHost : IDisposable
         _reading.CardChanged -= OnCardChanged;
         _reading.CardRemoved -= OnCardRemoved;
         _reading.Cleared -= OnCleared;
+        if (_theme is not null)
+        {
+            _theme.Changed -= OnThemeChanged;
+        }
+
         _closing.Cancel();
         _closing.Dispose();
     }
@@ -124,6 +142,16 @@ public sealed class ReadingPaneHost : IDisposable
     }
 
     private void OnReady(object? sender, EventArgs e) => SendFullState();
+
+    private void OnThemeChanged(object? sender, EventArgs e) => ApplyColorScheme();
+
+    /// <summary>以目前生效的主題設定閱讀區的配色；配色改變時閱讀區會重新產生所有框架。</summary>
+    private void ApplyColorScheme() => _reading.ColorScheme = _theme!.Variant switch
+    {
+        ThemeVariant.Dark => ReaderColorScheme.Dark,
+        ThemeVariant.HighContrast => ReaderColorScheme.HighContrast,
+        _ => ReaderColorScheme.Light,
+    };
 
     private void OnThreadShown(object? sender, EventArgs e) => SendThread();
 

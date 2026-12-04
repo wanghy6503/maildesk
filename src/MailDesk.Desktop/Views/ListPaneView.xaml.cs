@@ -27,6 +27,7 @@ internal sealed partial class ListPaneView : UserControl
     private static readonly string[] ContextMenuEntries =
     [
         CommandIds.ListOpen,
+        CommandIds.ReadingOpenInNewWindow,
         CommandMenu.Separator,
         CommandIds.Reply,
         CommandIds.ReplyAll,

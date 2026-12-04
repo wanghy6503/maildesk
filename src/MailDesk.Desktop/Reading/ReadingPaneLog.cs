@@ -13,4 +13,7 @@ internal static partial class ReadingPaneLog
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A '{Type}' message from the reading page had unusable field values and was ignored")]
     public static partial void PageMessageInvalid(ILogger logger, string type);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Work in a standalone reading window failed")]
+    public static partial void StandaloneWorkFailed(ILogger logger, Exception exception);
 }

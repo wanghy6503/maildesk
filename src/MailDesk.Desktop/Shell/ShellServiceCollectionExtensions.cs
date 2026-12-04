@@ -119,6 +119,7 @@ internal static class ShellServiceCollectionExtensions
         services.AddRemoteImages();
         services.AddReaderHost();
         services.AddMessageRendering();
+        services.AddStandaloneReader();
         services.AddSingleton<ShellContext>();
         return services;
     }

@@ -35,6 +35,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private readonly LinkConfirmation _links;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ReadingCommandBindings _readingCommands;
+    private readonly StandaloneReaderWindows _readerWindows;
     private readonly ILogger<ShellContext> _logger;
     private readonly CancellationTokenSource _closing = new();
     private readonly TaskWatcher _folderLoad;
@@ -70,9 +71,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         AccountCommands accountCommands,
         ReaderHost readerHost,
         LinkConfirmation links,
+        StandaloneReaderWindows readerWindows,
         ILoggerFactory loggerFactory,
         ILogger<ShellContext> logger)
     {
+        _readerWindows = readerWindows;
         Sync = sync;
         _accountCommands = accountCommands;
         Options = options;
@@ -191,6 +194,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _accountCommands.Bind(Commands.Registry);
         Sync.CommandRequested += (_, commandId) => Execute(commandId);
         _readingCommands.Bind(Commands.Registry);
+        _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);
+        Reading.OpenFullContent = (thread, message) => _readerWindows.Open(thread, message);
 
         VerifyCommandsAreComplete();
         LogIgnoredShortcuts();
@@ -278,6 +283,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         }
 
         _disposed = true;
+
+        // 主視窗關閉時一併關閉獨立閱讀視窗；否則程式會只剩它們而繼續執行與同步
+        _readerWindows.CloseAll();
         _clock.Stop();
         _closing.Cancel();
         _closing.Dispose();
