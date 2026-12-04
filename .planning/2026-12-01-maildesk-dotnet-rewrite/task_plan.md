@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**Wave 1 進行中：** P06-03 已整合並提交（`bc00a29`；使用者 20:08 授權 Phase 6 期間整合後直接提交）；P06-02（意圖日誌與投影，`max`）仍在它的 worktree 執行。P06-02 回報後 `git merge --squash`、建置整個方案、跑 Storage 與 Core 的測試，在 Infrastructure 註冊 `IMailActionPlanner`，撰寫 Wave 1 的 API 摘要與 P06-05、P06-06 的任務說明，再啟動 Wave 2。**Wave 2 的基準必須是已提交的 commit**：worktree 是從 `origin/feat/maildesk-rewrite`（`0313aad`）建立的，Subagent 要先 `git reset --hard <基準>`，啟動訊息要寫明。Gmail 驗證用的設定檔（含登入權杖與真實郵件）依使用者指示保留，供之後以同一個設定檔再驗證，位置在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。Phase 5 交接的「風險與未驗證項目」：附件另存的間歇失敗在 Phase 6 動到附件流程前先加上記錄。
+**Wave 1 完成，依使用者指示（12-04 20:41）暫停，等待授權啟動 Wave 2。** 恢復後的第一步（Main）：依 `briefs/phase-06/w2-wave1-api.md` 最後一節補上三項契約——介面層只參考 Core，所以在 `Core/Operations` 定義介面層使用的日誌服務（讀取批次、復原一個批次、重試、放棄）與讀取模型、由 Infrastructure 以 `OperationLog` 實作；復原堆疊的介面；把 Wave 2 的分工寫進 `common.md`。接著撰寫 P06-05、P06-06 的任務說明（P06-04 的已完成），提交後以那個 commit 為基準同時啟動 P06-04、P06-05、P06-06。**Wave 2 的基準必須是已提交的 commit**：worktree 是從 `origin/feat/maildesk-rewrite`（`0313aad`）建立的，Subagent 要先 `git reset --hard <基準>`，啟動訊息要寫明。Gmail 驗證用的設定檔（含登入權杖與真實郵件）依使用者指示保留，供之後以同一個設定檔再驗證，位置在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。Phase 5 交接的「風險與未驗證項目」：附件另存的間歇失敗在 Phase 6 動到附件流程前先加上記錄。
 
 ## Current Phase
 
-Phase 6：郵件操作、離線日誌與復原——進行中（2026-12-04 18:39 起）；P06-01 完成，Wave 1（P06-02、P06-03）執行中
+Phase 6：郵件操作、離線日誌與復原——進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，依使用者指示暫停於 Wave 2 之前
 
 ## 計畫讀法
 
@@ -397,9 +397,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：意圖目錄、動作策略表（依帳號能力與檢視情境把封存、刪除、垃圾郵件、搬移、標籤、從檢視移除轉成低階指令）、樂觀投影、前置條件與 epoch、失敗分類與復原、Undo 語意；更新 SPEC。
   - AC：策略表涵蓋 Legacy 報告整理的每一列規則，並標示刻意修正之處。
   - 結果（12-04 18:39 ～ 19:12，`d2df01e`）：規格第 6 章（6.1 ～ 6.19；策略表 6.5、從檢視移除與拖放 6.6、Legacy 規則的對照 6.17 共 67 列，每列標示沿用、修正、不適用或延後並寫出修正的理由）；ADR-0015（已採納，修訂 ADR-0006 第 18 點：沒有 MOVE 也沒有 UIDPLUS 時不提供搬移與永久刪除）；`0004_operations.sql`（批次、操作、目標，D18 ～ D22 中能以檢查條件表達的部分）；Core 的 `Operations` 契約（`OperationPlan`、`PlannedOperation`、`OperationTarget`、`CopyRef` 三種來源、五種 `OperationIntent`、`ThreadFacts` 等事實、`MailAction`、`IMailActionPlanner`、`IMailOperations`）；測試 `OperationPlanTests` 19 個、`OperationSchemaTests` 34 個；用語表 9 個新詞；Wave 1 的任務說明 `briefs/phase-06/`（共同規則、P06-02、P06-03）。`Build`（0 警告）、`Format`、架構 35、Core `OperationPlanTests` 19、Infrastructure 的 Storage 命名空間 598 通過（3 個明確執行的量測略過）。
-- [ ] **P06-02 意圖日誌與投影**（Sub·W1｜`max`｜依賴：P06-01、P03-03）
+- [x] **P06-02 意圖日誌與投影**（Sub·W1｜`max`｜依賴：P06-01、P03-03）
   - 內容：待辦操作的儲存、已確認狀態加待辦意圖的投影、對帳時的鎖定語意、相依關係、嘗試紀錄。
   - AC：過時的同步結果不覆蓋待辦意圖；離線操作與其他用戶端同時修改時保留本機意圖且不覆寫整份旗標（M07）。
+  - 結果（12-04 19:16 ～ 約 20:35，分支 `worktree-agent-a5852a8337ca72646` 的 `53c1d1f`；20:38 squash 整合，`b25be26`）：`Infrastructure/Storage/Operations`（`OperationLog` 的寫入與 16 種轉換、`IOperationReader`、`MailOperations`、投影的純函式與讀取、`AddMailOperations()`）；旗標、成員關係與計數依有效副本與標籤、清單的待同步與需要處理、閱讀區的位置依投影；世代重設與刪除集合讓操作失敗、孤兒清除略過未結束操作、背景維護清除 24 小時前結束的操作。測試 79 個加隨機操作 200 個種子（含 M07 與過時同步結果的情境），一萬封上封存 50 個討論串 26.9 毫秒（預算 100）。Main 整合時補上 `MailActionPlanner.ResolveKind`、`OperationOutcome.Action` 與策略的註冊。主工作目錄 `Build,Format`、Core 752、架構 35、Infrastructure 2,452（6 個明確執行的量測略過）、Integration `AccountRemovalTests` 通過。規格 6.2 第 5 點、6.3 第 1、5 點、6.10 第 5 點依回報定案。
 - [x] **P06-03 郵件動作策略**（Sub·W1｜`xhigh`｜依賴：P06-01）
   - 內容：純邏輯的動作策略，依能力與檢視產生意圖；已讀與星號一律是明確目標值。
   - AC：表格化測試鎖定策略表的每一列；同信多標籤與合法副本的計數正確（M03）；Gmail 的封存、移除標籤、丟垃圾桶三者副作用不同且正確（M04）。
@@ -1065,6 +1066,8 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 | 資料夾的建立、更名、刪除從 P06-04 移到 P06-07（P06-07 改為 `high`）；P06-04 的旗標更新不用條件式更新 | 它們不進日誌、由執行者立即執行，與日誌的回寫是兩條獨立的路徑；P06-04 已有寫入命令、繫結、核對與 5 個高風險情境，P06-07 在 Wave 3、P06-04 之後，修改同樣的 IMAP 與執行者檔案不會衝突。條件式更新與規格 6.10 第 2 點「保留本機意圖」相反，計畫原文是 P06-01 定稿前寫的 |
 | 沒有單一來源資料夾的檢視（星號、所有郵件、搜尋結果）中，不使用標籤的帳號的封存只處理收件匣的副本；草稿也不隨討論串永久刪除；`message.delete` 只在垃圾桶的檢視改為永久刪除（規格 6.4、6.5、6.7，P06-03 回報的疑點） | 6.5 封存列照字面會把已歸檔到其他資料夾的副本搬進封存，與 6.17 第 7 列要修正的 Legacy 行為相同；討論串層級的命令不應毀掉草稿；在一般檢視中不經確認就永久刪除不允許 |
 | 寄件備份與草稿作為搬移目的地是呼叫端的錯誤（擲出例外），不是略過的原因 | 移動選擇器與拖放本來就不提供它們；不為不可能經由介面發生的輸入在契約中加一個略過原因 |
+| 搬移在伺服器完成時只改為等待目的地，來源的已確認副本保留到繫結的交易才移除（規格 6.10 第 5 點，P06-02 回報的矛盾） | 投影要靠來源副本算出待定副本與它的旗標；在伺服器完成時就移除，郵件會在繫結前消失或在目的地顯示為未讀。另一個作法要在 `operation_target` 多存旗標並改移轉。殘餘的視窗（來源同步先發現副本已不在）只會暫時顯示真實的位置，不會漏信 |
+| 「從檢視移除」與拖放解析成的實際動作由 Core 的 `MailActionPlanner.ResolveKind` 提供，`OperationOutcome.Action` 帶回、批次的說明寫實際動作 | 短暫通知要說「已封存」而不是「已從這個檢視移除」；轉換規則只在策略一處，介面與日誌不各自重寫 |
 
 ## Errors Encountered
 

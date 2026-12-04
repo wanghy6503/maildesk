@@ -516,6 +516,14 @@
 - **策略的介面輸出**（Wave 2 的操作介面直接使用）：`MailActionAvailability.Evaluate(kind, view, accounts)` 傳回 `MailActionUnavailableReason?`（`AlreadyInArchiveView`、`AlreadyInJunkView`、`OnlyInTrashOrJunkView`、`DraftsView`、`NoRemoveInView`、`NoLabelAccount`、`MultipleAccounts`），不含「帳號是否可以操作」（仍由命令系統的 `IsMailOperation` 判斷）；`DropAction(destination, usesLabels)` 給拖曳游標；`MailViewPlacements.Of(view, account)` 把檢視換成相對於帳號的位置（Gmail 的收件匣是標籤、所有郵件是角色為封存的資料夾）。不可用原因與 `SkipReason` 的文字要由 P06-06 加進資源檔。`toggleStar` 送 `Star` 或 `Unstar` 由介面依 2.6 決定。
 - **Core 沒有相依注入**：`MailActionPlanner` 無狀態、無參數建構，由 Infrastructure 以單一實例註冊 `IMailActionPlanner`（P06-02 整合時接上）。
 
+### P06-02 整合時的發現
+
+- **規格 6.3 第 1 點與 6.10 第 5 點的矛盾**：在伺服器完成搬移時就移除來源的已確認副本，投影就找不到目標副本，算不出待定副本與它的旗標（郵件在繫結前消失，或在目的地顯示為未讀）。定案為來源副本保留到繫結的交易才移除；`0004` 不必改。殘餘的視窗：來源資料夾的同步先發現副本已不在時，待定副本隨之消失，郵件暫時只以真正的所在出現，直到目的地繫結。P06-04 要在搬移完成後立即對目的資料夾做新郵件步驟，讓這個視窗最短。
+- **投影讓「只有待定副本在某個集合」的郵件也受集合角色影響**：改變集合角色時原本只重算有副本或標籤指派在該集合的郵件，隨機操作測試（種子 88）抓到陳舊的旗標與計數；`ChangeRole` 的重算範圍加入以該集合為目的地或標籤的未結束操作的目標。之後任何「依集合找出要重算的郵件」的寫入路徑都要考慮待定副本。
+- **介面層只參考 Core**：`OperationLog` 的轉換都以 `IWriteTransaction` 為參數，`IOperationReader` 在 Infrastructure；復原、活動明細、重試與放棄要經由 Core 的服務介面，Wave 2 開始前由 Main 定義。
+- **`OperationProjection.Apply` 是 internal 的純函式**，Infrastructure 的測試專案沒有 `InternalsVisibleTo`，投影的逐條測試經由儲存層斷言；需要直接單元測試時再加。
+- **一個搬移在同一封郵件上有多個目標時**（同一資料夾的多份合法副本）會產生多份待定副本，相依操作以「郵件＋產生它的操作」指稱，會同時命中；策略目前不會產生這種計畫（6.5 第 3 點合成時每份副本都是目標，但之後的相依操作只在 Gmail 出現，而 Gmail 每封郵件一份副本）。
+
 ## Technical Decisions
 
 （規劃完成時彙整；正式決策以 `docs/adr/` 為準。）

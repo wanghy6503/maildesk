@@ -584,6 +584,7 @@
 - 使用者於 2026-12-04 18:39 指示：以 planning-with-files 載入專案狀態、繼續後續開發，完成 P06-01 後暫停（視為 Phase 6 的授權，範圍到 P06-01）。
 - 使用者於 2026-12-04 19:15 指示：以 planning-with-files 載入專案狀態、開始後續工作（視為 Wave 1 與之後各 Wave 的授權）。
 - 使用者於 2026-12-04 20:08 回覆：Phase 6 每次整合後的提交可以由 Main 直接進行（只限 Phase 6；不推送、不開 PR）。
+- 使用者於 2026-12-04 20:41 指示：Wave 1 完成後暫停。
 
 ### Actions Taken
 
@@ -601,7 +602,13 @@
 - 約 19:57 P06-03 回報（分支 `worktree-agent-a467a00d2ca4b608b`、`069dbf9`，3 個 commit，約 41 分鐘）：只新增 8 個檔案（`Core/Operations` 的策略、可用性、檢視位置與 5 個測試檔），沒有改契約與共用檔。它發現 worktree 的起點是 `0313aad`（P06-01 之前），先重設到 `a700769`；查證後是 worktree 從 `origin/feat/maildesk-rewrite` 建立（`origin` 停在 `0313aad`），P06-02 的 worktree 也已在 `a700769` 之上（有未提交的工作）。回報的規格疑點 (a) ～ (g)：無單一來源資料夾的檢視中封存只處理收件匣的副本（6.5 與 6.17 第 7 列矛盾，採用後者）、`message.delete` 的「在垃圾桶中」解讀為檢視、草稿也不隨永久刪除、垃圾桶檢視中的刪除清除垃圾桶與垃圾郵件兩處、寄件備份與草稿作為目的地擲出例外、不是垃圾郵件缺少垃圾郵件資料夾時略過、可用性的檢查順序。
 - 19:58–20:00 審查 `MailActionPlanner`（692 行）與 `MailActionAvailability`：分組鍵（帳號、資料夾、意圖、世代、產生者）、待定副本與 `PlannedCopy` 的相依、標籤帳號的搬移只去掉目前的標籤、目標的穩定排序都符合規格；疑點全部採用。`git merge --squash`（沒有衝突），`check.ps1 -Check Build,Format` 通過、Core 739、架構 35 通過。
 - 20:00 規格 6.4 第 3 點、6.5 封存列與第 1、4 點、6.7 第 2 點、6.19 兩列依回報更新；計畫的 P06-03 標為完成、加入 2 列決策與 2 列錯誤、Next Step 更新。提交 P06-03 的整合被權限分類器拒絕（使用者的全域規則是要求時才提交），不繞過，整合結果暫存在主工作目錄，等使用者決定。
-- 20:08 使用者授權 Phase 6 期間整合後直接提交；提交 P06-03 的整合與規格（`bc00a29`），授權記入 Agent 記憶。
+- 20:08 使用者授權 Phase 6 期間整合後直接提交；提交 P06-03 的整合與規格（`bc00a29`），授權記入 Agent 記憶。提交規劃檔與 P06-04 任務說明（`c1fed34`）。確認 P06-03 的工作樹乾淨、分支的 `src` 與 `tests` 與主分支相同後，移除工作樹並刪除本機分支（沒有推送到 `origin`）。
+- 約 20:35 P06-02 回報（分支 `worktree-agent-a5852a8337ca72646`、`53c1d1f`，8 個 commit，約 80 分鐘）：`Storage/Operations/` 9 個檔案（`OperationLog` 的 16 種寫入與轉換、`IOperationReader`、`MailOperations`、投影的純函式與讀取、`AddMailOperations()`）；`MailRules`、`MailStore.Recompute` 改以有效副本與標籤計算，`StorageThreadReader` 與清單的讀取端依投影；超出任務說明的修改只有 `MailStore.Collections.ChangeRole` 的重算範圍（隨機操作測試種子 88 抓到只有待定副本在該集合的郵件沒有重算）。新增測試 79 個、隨機操作 200 個種子 × 40 步；一萬封上封存 50 個討論串 26.9 毫秒（預算 100）。沒有執行 `AccountRemovalTests`（需要 Docker）。規格疑點 3.1 ～ 3.8。
+- 20:36–20:38 審查 `OperationLog`（630 行）：每個轉換檢查狀態與種類、D18 在 `Append` 驗證、`Complete` 只對已套用的目標寫入已確認狀態、`BindDependents` 填上世代與 UID 並取消沒有目標的相依操作、`RetryBatch` 的新世代重新尋找先清空再指派（避免新舊 UID 互換時撞上唯一性）。裁示：3.1 採用 (A)，來源的已確認副本保留到繫結才移除（規格 6.10 第 5 點改寫，`0004` 不必改）；3.2 設定標籤也要目標副本在有效副本中（6.3 第 1 點）；3.3 繫結時沒出現的郵件結果為略過（6.2 第 5 點）；3.4 失敗的操作不保護郵件，維持規格原意並寫明（6.3 第 5 點）；3.5、3.6 不需改；3.7 由 Main 補上。
+- 20:38–20:40 `git merge --squash`（沒有衝突）。3.7 的補充：`MailActionPlanner` 的轉換抽成公開的 `ResolveKind(action, view, account)`（垃圾桶檢視的刪除轉成永久刪除）；`OperationOutcome` 加入 init 屬性 `Action`；`MailOperations` 在產生操作的帳號解析一致時填入，批次的 `action` 寫實際動作的名稱；`AddMailOperations()` 以單一實例註冊 `IMailActionPlanner`。測試 `MailActionResolutionTests`（Core）與 `MailOperationsTests` 2 個。`check.ps1 -Check Build,Format` 通過；背景執行 Core、架構、Infrastructure 全部與 Integration 的 `AccountRemovalTests`（Docker 可用）。
+- 20:41 使用者指示：Wave 1 完成後暫停。撰寫 `briefs/phase-06/w2-wave1-api.md`（P06-03 與 P06-02 的公開 API、執行者使用的狀態轉換表、Wave 2 開始前 Main 要補的三項契約：介面層只參考 Core，復原與活動明細需要 Core 的服務介面；復原堆疊的介面；執行者的喚醒），P06-04 任務說明的繫結一點改為 `MoveLeftSource` 保留來源副本。
+- 約 20:45 背景測試結束：Core 752、架構 35、Infrastructure 2,452（2,446 通過、6 個明確執行的量測略過）、Integration `AccountRemovalTests` 1（Docker 上的 Dovecot，P06-02 沒有執行過的那一個）全部通過。提交 P06-02 的整合、`ResolveKind` 與規格（`b25be26`）。計畫的 P06-02 標為完成、加入 2 列決策、Next Step 改為暫停並寫明恢復後的第一步；發現記入 `findings.md`。
+- 使用者 20:41 的指示「Wave 1 完成後暫停」：Wave 1 完成，不啟動 Wave 2，等待授權。
 
 ### Errors
 
@@ -616,8 +623,8 @@
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 6 進行中（2026-12-04 18:39 起）；P06-01 完成，Wave 1（P06-02、P06-03）19:16 起執行中；細節見 `task_plan.md` 的 Next Step |
-| Where am I going? | 整合 Wave 1，之後 Wave 2 ～ 3、P06-09 當機驗證與 P06-10 驗收 |
+| Where am I? | Phase 6 進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，依使用者指示暫停於 Wave 2 之前；細節見 `task_plan.md` 的 Next Step |
+| Where am I going? | 使用者授權後，Main 先補 Wave 2 的三項契約與 P06-05、P06-06 的任務說明，再啟動 Wave 2（P06-04 ～ 06）；之後 Wave 3、P06-09 當機驗證與 P06-10 驗收 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
 | What have I done? | 見上方 Actions Taken |
