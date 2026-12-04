@@ -29,6 +29,9 @@ public sealed partial class AccountSyncActor
             try
             {
                 bool moreWork = await RunFolderRoundAsync(folder, pass, status);
+
+                // 這個資料夾剛完成一次成功的新郵件步驟：等著在這裡繫結的搬移現在可以繫結
+                await BindPendingMovesAsync(folder.Id);
                 if (state.Failures > 0)
                 {
                     state.Failures = 0;
@@ -166,13 +169,17 @@ public sealed partial class AccountSyncActor
             downloads = _commandDownloads.Count > 0;
         }
 
+        // 每個步驟結束後先執行可以執行的操作，再繼續同步
+        bool ranOperations = await RunOperationsAsync();
+        bool abandonForOperations = _operationSyncedFolders.Contains(current.Id);
+
         if (_pollInsteadOfIdle && _nextPollAt is { } poll && Now >= poll && IdleFolder() is { } idleFolder && !quick.Contains(idleFolder.Path, StringComparer.Ordinal))
         {
             quick.Add(idleFolder.Path);
         }
 
-        bool abandon = false;
-        bool disturbed = false;
+        bool abandon = abandonForOperations;
+        bool disturbed = ranOperations;
         foreach (string path in quick)
         {
             if (FolderByPath(path) is not { } folder)
@@ -395,9 +402,9 @@ public sealed partial class AccountSyncActor
         {
             if ((changes.RemovedUids.Count > 0 || changes.FlagChanges.Count > 0)
                 && FolderByPath(changes.FolderPath) is { } folder
-                && _openedValidity.TryGetValue(changes.FolderPath, out uint validity))
+                && _openedValidity.TryGetValue(changes.FolderPath, out OpenedFolder opened))
             {
-                groups.Add((folder.Id, validity, changes));
+                groups.Add((folder.Id, opened.UidValidity, changes));
             }
         }
 
@@ -444,11 +451,11 @@ public sealed partial class AccountSyncActor
         return status.State ?? throw new FolderFailureException(status.Error ?? new MailError(MailErrorReason.UnexpectedResponse, "STATUS without state"));
     }
 
-    /// <summary>以 EXAMINE 開啟資料夾，記下這條連線開啟它的世代。</summary>
+    /// <summary>以 EXAMINE（唯讀）開啟資料夾，記下這條連線開啟它的世代與開啟的方式。</summary>
     private async Task<FolderServerState> ExamineAsync(SyncFolder folder)
     {
         FolderServerState state = await CommandAsync((session, ct) => session.ExamineAsync(folder.Path, ct));
-        _openedValidity[folder.Path] = state.UidValidity;
+        _openedValidity[folder.Path] = new OpenedFolder(state.UidValidity, Writable: false);
         await ApplyUnsolicitedChangesAsync();
         return state;
     }

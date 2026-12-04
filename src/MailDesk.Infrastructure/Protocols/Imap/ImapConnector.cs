@@ -121,6 +121,8 @@ public sealed partial class ImapConnector
             ListStatus = capabilities.Contains(ImapCapability.ListStatus),
             Preview = capabilities.Contains(ImapCapability.Preview),
             GmailExtensions = capabilities.Contains(ImapCapability.GMailExt1),
+            Move = capabilities.Contains(ImapCapability.Move),
+            UidPlus = capabilities.Contains(ImapCapability.UidPlus),
             MessageLimit = messageLimit,
         };
     }

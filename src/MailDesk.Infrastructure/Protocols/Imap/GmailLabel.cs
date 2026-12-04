@@ -51,4 +51,16 @@ public sealed record GmailLabel
             _ => new(value, GmailLabelKind.Named, null),
         };
     }
+
+    /// <summary>
+    /// 加上或去掉一個標籤時，<c>X-GM-LABELS</c> 中代表它的值：收件匣標籤是 <c>\Inbox</c>，其他標籤是它的路徑（已解碼，
+    /// 送出時由用戶端程式庫編碼）。這與 <see cref="Classify"/> 對收件匣的解讀一致，同步讀回來的會是同一個標籤。
+    /// </summary>
+    /// <param name="path">標籤集合的路徑。</param>
+    /// <param name="inbox">標籤集合的角色是收件匣。</param>
+    public static string StoreValue(string path, bool inbox)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        return inbox ? "\\Inbox" : path;
+    }
 }

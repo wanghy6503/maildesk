@@ -104,6 +104,13 @@ public sealed partial class AccountSyncActor
             .Where(folder => folder.Treatment == FolderTreatment.Synced && folder.Status is { UidNext: not null })
             .ToDictionary(folder => folder.Path, folder => folder.Status!, StringComparer.Ordinal);
         FoldersListed(_logger, _account.Value, result.Folders.Count, result.Removed.Count);
+
+        // 因為資料夾還不在列出的結果中而延後的操作，現在可以對應到路徑了
+        if (_operationsAwaitListing)
+        {
+            _operationsAwaitListing = false;
+            WakeOperations();
+        }
     }
 
     /// <summary>

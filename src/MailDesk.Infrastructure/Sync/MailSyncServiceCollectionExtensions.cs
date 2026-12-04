@@ -6,6 +6,7 @@ using MailDesk.Infrastructure.Protocols.Imap;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -44,6 +45,8 @@ public static class MailSyncServiceCollectionExtensions
             Writer = provider.GetRequiredService<IStorageWriter>(),
             Reader = provider.GetRequiredService<IStorageReader>(),
             Store = provider.GetRequiredService<MailStore>(),
+            Operations = provider.GetRequiredService<OperationLog>(),
+            Changes = provider.GetRequiredService<IChangeSetFeed>(),
             Content = provider.GetRequiredService<ContentStore>(),
             ContentSources = [.. provider.GetServices<IContentReferenceSource>()],
             Time = provider.GetRequiredService<TimeProvider>(),

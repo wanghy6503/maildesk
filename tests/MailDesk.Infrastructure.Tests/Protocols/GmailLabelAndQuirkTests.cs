@@ -51,6 +51,22 @@ public sealed class GmailLabelAndQuirkTests
     }
 
     [Theory]
+    [InlineData("INBOX", true, "\\Inbox")]
+    [InlineData("Receipts", false, "Receipts")]
+    [InlineData("專案", false, "專案")]
+    [InlineData("Clients/North", false, "Clients/North")]
+    [InlineData("Inbox", false, "Inbox")]
+    public void A_label_is_stored_as_the_inbox_system_label_or_its_path_and_reads_back_as_the_same_label(string path, bool inbox, string expected)
+    {
+        string value = GmailLabel.StoreValue(path, inbox);
+        GmailLabel readBack = GmailLabel.Classify(value);
+
+        Assert.Equal(expected, value);
+        Assert.Equal(inbox ? GmailSystemLabel.Inbox : null, readBack.SystemLabel);
+        Assert.Equal(inbox ? null : path, readBack.Path);
+    }
+
+    [Theory]
     [MemberData(nameof(Quirks))]
     public void Quirks_are_detected_from_the_incoming_host_and_the_greeting(
         string host, string? greeting, bool disableQuickResync, bool sendClientId, bool unreliableCopyUid)

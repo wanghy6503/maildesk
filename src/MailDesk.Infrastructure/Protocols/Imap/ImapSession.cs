@@ -80,7 +80,7 @@ public sealed partial class ImapSession : IAsyncDisposable
     /// <summary>連線還能用。失敗之後為 <see langword="false"/> 時，呼叫端要捨棄這個工作階段並建立新的連線。</summary>
     public bool IsConnected => !_broken && !_disposed && _client.IsConnected;
 
-    /// <summary>目前以 EXAMINE 開啟的資料夾路徑；沒有時為 <see langword="null"/>。</summary>
+    /// <summary>目前開啟的資料夾路徑；沒有時為 <see langword="null"/>。</summary>
     public string? ExaminedFolder
     {
         get
@@ -88,6 +88,18 @@ public sealed partial class ImapSession : IAsyncDisposable
             lock (_lock)
             {
                 return _folder?.FullName;
+            }
+        }
+    }
+
+    /// <summary>目前開啟的資料夾是以讀寫（SELECT）開啟的；沒有開啟資料夾或以唯讀開啟時為 <see langword="false"/>。</summary>
+    public bool OpenedForWriting
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _folder is { Access: FolderAccess.ReadWrite };
             }
         }
     }
@@ -115,7 +127,7 @@ public sealed partial class ImapSession : IAsyncDisposable
     public Task<FolderServerState> ExamineAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
-        return RunAsync(ImapOperation.Examine, ct => ExamineCoreAsync(path, ct), cancellationToken);
+        return RunAsync(ImapOperation.Examine, ct => OpenCoreAsync(path, FolderAccess.ReadOnly, ct), cancellationToken);
     }
 
     /// <summary>
@@ -245,7 +257,8 @@ public sealed partial class ImapSession : IAsyncDisposable
         return new FolderListing(result, Capabilities.GmailExtensions);
     }
 
-    private async Task<FolderServerState> ExamineCoreAsync(string path, CancellationToken cancellationToken)
+    /// <summary>開啟資料夾（唯讀或讀寫）並回傳它的狀態；讀寫開啟而伺服器只給唯讀時擲出沒有權限的失敗。</summary>
+    private async Task<FolderServerState> OpenCoreAsync(string path, FolderAccess access, CancellationToken cancellationToken)
     {
         IMailFolder? previous;
         lock (_lock)
@@ -271,7 +284,7 @@ public sealed partial class ImapSession : IAsyncDisposable
             _sequence.Clear();
         }
 
-        await folder.OpenAsync(FolderAccess.ReadOnly, cancellationToken);
+        await folder.OpenAsync(access, cancellationToken);
         lock (_lock)
         {
             _folder = folder;
@@ -282,6 +295,12 @@ public sealed partial class ImapSession : IAsyncDisposable
         if (folder.UidValidity == 0)
         {
             throw new MailErrorException(new MailError(MailErrorReason.UnexpectedResponse, "EXAMINE without UIDVALIDITY"));
+        }
+
+        // 伺服器可以把讀寫的開啟降級成唯讀（[READ-ONLY]）；之後的寫入類命令都會被拒，所以現在就停下
+        if (access == FolderAccess.ReadWrite && folder.Access != FolderAccess.ReadWrite)
+        {
+            throw new MailErrorException(new MailError(MailErrorReason.AccessBlocked, "SELECT [READ-ONLY]"));
         }
 
         uint? uidNext = PositiveUidNext(folder);

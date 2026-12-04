@@ -44,12 +44,16 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     private readonly TransactionSizer _purgeSizer = new();
     private readonly CredentialRetryPolicy _credentialRetry = new();
     private readonly DownloadLane _downloads;
+    private readonly IDisposable? _localChanges;
 
     // 其他執行緒送來的要求，以 _gate 保護
     private readonly Lock _gate = new();
     private readonly List<string> _quickRequests = [];
     private readonly List<DownloadWork> _commandDownloads = [];
     private TaskCompletionSource _signal = NewSignal();
+
+    // 有操作日誌時建構就是 true：啟動後列出資料夾，第一個步驟就要核對送出中的操作並送出日誌中等待的操作
+    private bool _operationsPending;
     private bool _syncNowRequested;
     private bool _resetRequested;
     private bool _settingsChanged;
@@ -59,7 +63,10 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
 
     // 只由迴圈使用
     private readonly Dictionary<FolderId, FolderSyncState> _folderStates = [];
-    private readonly Dictionary<string, uint> _openedValidity = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, OpenedFolder> _openedValidity = new(StringComparer.Ordinal);
+    private readonly HashSet<FolderId> _operationSyncedFolders = [];
+    private DateTimeOffset? _operationsDueAt;
+    private bool _operationsAwaitListing;
     private CancellationToken _stop;
     private CancellationToken _abort;
     private DateTimeOffset _startedAt;
@@ -101,6 +108,8 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         _checkpoints = new SyncCheckpointStore(dependencies.Reader);
         _downloads = new DownloadLane(account.Value, () => Volatile.Read(ref _settings), dependencies.Sessions, _time, _logger, RunOnCommandConnection);
         _status = new AccountSyncStatus { Account = account, State = AccountSyncState.Connecting };
+        _operationsPending = dependencies.Operations is not null;
+        _localChanges = dependencies.Operations is null ? null : dependencies.Changes?.Subscribe(LocalChangeCommitted);
     }
 
     /// <summary>目前的帳號狀態。</summary>
@@ -151,6 +160,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     /// <summary>釋放下載連線與 IDLE 連線；在 <see cref="RunAsync"/> 結束之後呼叫（它結束時已釋放，這裡只確保沒有執行時也釋放）。</summary>
     public async ValueTask DisposeAsync()
     {
+        _localChanges?.Dispose();
         await StopIdleAsync();
         await _downloads.DisposeAsync();
     }
@@ -223,6 +233,9 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         try
         {
             await EnsureConnectedAsync();
+
+            // 每一件工作之前先把可以執行的操作送出（恢復連線後的第一個步驟也因此是送出日誌中的操作）
+            await RunOperationsAsync();
             switch (work.Kind)
             {
                 case SyncWorkKind.FullRound:
@@ -233,6 +246,9 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
                     break;
                 case SyncWorkKind.Downloads:
                     await RunCommandDownloadsAsync();
+                    break;
+                case SyncWorkKind.Operations:
+                    // 操作已經在上面送出了
                     break;
             }
 
@@ -360,7 +376,9 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         return true;
     }
 
-    /// <summary>下一件工作：使用者的立即同步、命令連線上的下載、快速同步、到期的完整一輪或輪詢；都沒有時等待。</summary>
+    /// <summary>
+    /// 下一件工作：使用者的立即同步、命令連線上的下載、待送出的郵件操作、快速同步、到期的完整一輪或輪詢；都沒有時等待。
+    /// </summary>
     private SyncWork NextWork(DateTimeOffset now)
     {
         lock (_gate)
@@ -374,6 +392,12 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             if (_commandDownloads.Count > 0)
             {
                 return new SyncWork(SyncWorkKind.Downloads);
+            }
+
+            // 還沒列出資料夾時無法把操作的資料夾識別碼對應到路徑：先做完整的一輪，操作在它的步驟之間執行
+            if (_folders is not null && (_operationsPending || (_operationsDueAt is { } due && now >= due)))
+            {
+                return new SyncWork(SyncWorkKind.Operations);
             }
 
             while (_quickRequests.Count > 0)
@@ -403,6 +427,11 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         }
 
         DateTimeOffset until = _nextPollAt is { } nextPoll && nextPoll < full ? nextPoll : full;
+        if (_operationsDueAt is { } retry && retry < until)
+        {
+            until = retry;
+        }
+
         return new SyncWork(SyncWorkKind.Wait, Until: until);
     }
 
@@ -419,7 +448,8 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
 
             signal = _signal.Task;
             if (_syncNowRequested || _resetRequested || _settingsChanged || _connectionsMayBeStale || _idleUnavailable
-                || (_blocked is null && _retryAt is null && !_waitingForNetwork && (_quickRequests.Count > 0 || _commandDownloads.Count > 0)))
+                || (_blocked is null && _retryAt is null && !_waitingForNetwork
+                    && (_quickRequests.Count > 0 || _commandDownloads.Count > 0 || _operationsPending)))
             {
                 return;
             }
@@ -466,6 +496,10 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
 
         _credentialRetry.Reset();
         _lastActivity = _time.GetTimestamp();
+
+        // 恢復連線：日誌中送出中的操作要先核對，等待中的要送出，這是恢復後的第一個步驟
+        WakeOperations();
+        _operationsDueAt = null;
         _listingDue = true;
         _pollInsteadOfIdle = false;
         _nextPollAt = null;
@@ -681,7 +715,11 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         FullRound,
         QuickSync,
         Downloads,
+        Operations,
     }
+
+    /// <summary>這條連線上一次開啟某個資料夾的結果：世代，以及是不是以讀寫（SELECT）開啟的。</summary>
+    private readonly record struct OpenedFolder(uint UidValidity, bool Writable);
 
     /// <summary>下一件工作。</summary>
     private readonly record struct SyncWork(SyncWorkKind Kind, bool RetryAllFolders = false, string? FolderPath = null, DateTimeOffset? Until = null);

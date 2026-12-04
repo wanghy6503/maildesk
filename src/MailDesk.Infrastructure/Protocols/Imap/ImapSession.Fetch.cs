@@ -100,7 +100,7 @@ public sealed partial class ImapSession
     /// <param name="cancellationToken">取消。</param>
     /// <exception cref="MailErrorException">失敗，或伺服器回應 <c>[MESSAGELIMIT]</c>（數量不完整）。</exception>
     /// <exception cref="ArgumentException">範圍超過 MESSAGELIMIT，或含有 UID 4294967295。</exception>
-    /// <exception cref="InvalidOperationException">沒有開啟資料夾，或伺服器沒有 ESEARCH（改用 <see cref="SearchExistingAsync"/>）。</exception>
+    /// <exception cref="InvalidOperationException">沒有開啟資料夾，或伺服器沒有 ESEARCH（改用 <see cref="SearchExistingAsync(UidRange, CancellationToken)"/>）。</exception>
     public Task<int> CountExistingAsync(UidRange range, CancellationToken cancellationToken = default)
     {
         CheckLimit(range);

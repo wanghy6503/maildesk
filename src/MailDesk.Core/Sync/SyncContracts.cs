@@ -135,6 +135,18 @@ public sealed record ServerCapabilities
     /// <summary>Gmail 的擴充（X-GM-EXT-1）：帳號使用標籤，郵件有 X-GM-MSGID、X-GM-THRID、X-GM-LABELS。</summary>
     public bool GmailExtensions { get; init; }
 
+    /// <summary>
+    /// MOVE：一個 <c>UID MOVE</c> 就把郵件搬到另一個資料夾。沒有這個能力時只能以複製、標記刪除、
+    /// 只清除指定郵件的三步代替，所以也需要 <see cref="UidPlus"/>。
+    /// </summary>
+    public bool Move { get; init; }
+
+    /// <summary>
+    /// UIDPLUS：<c>UID EXPUNGE</c> 只清除指定的 UID，其他用戶端剛標記刪除的郵件不受影響。
+    /// 沒有這個能力時不送出任何清除命令，使用者明確確認的清空資料夾除外。
+    /// </summary>
+    public bool UidPlus { get; init; }
+
     /// <summary>單一命令可以涵蓋的 UID 數上限（MESSAGELIMIT）；沒有限制時為 <see langword="null"/>。</summary>
     /// <exception cref="ArgumentOutOfRangeException">設定為 0。</exception>
     public uint? MessageLimit

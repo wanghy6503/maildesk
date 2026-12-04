@@ -2,6 +2,7 @@ using MailDesk.Core.Accounts;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Operations;
 using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Infrastructure.Sync;
@@ -26,6 +27,18 @@ public sealed record MailSyncDependencies
 
     /// <summary>郵件儲存（同時是寫入者的交易參與者）。</summary>
     public required MailStore Store { get; init; }
+
+    /// <summary>
+    /// 操作日誌的寫入端：執行者以它取得可以執行的郵件操作、寫入結果與繫結。
+    /// 為 <see langword="null"/> 時執行者只同步，不送出任何寫入類命令（只驗證同步的測試環境）。
+    /// </summary>
+    public OperationLog? Operations { get; init; }
+
+    /// <summary>
+    /// 變更集的訂閱：來源是本機操作的提交之後喚醒該帳號的執行者，剛寫入的意圖才會立即送出，
+    /// 不必等下一次排程的同步。為 <see langword="null"/> 時只在每一輪開始與排定的重試時間檢查日誌。
+    /// </summary>
+    public IChangeSetFeed? Changes { get; init; }
 
     /// <summary>內容檔案區：清除孤兒之後刪除不再被參照的檔案。</summary>
     public required ContentStore Content { get; init; }

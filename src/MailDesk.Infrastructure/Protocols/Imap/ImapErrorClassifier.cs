@@ -24,6 +24,21 @@ public enum ImapOperation
     /// <summary>開啟資料夾（EXAMINE）與它之前的 NOOP。</summary>
     Examine,
 
+    /// <summary>以讀寫開啟資料夾（SELECT），執行郵件操作之前。</summary>
+    Select,
+
+    /// <summary>改變旗標或標籤（UID STORE）。</summary>
+    Store,
+
+    /// <summary>搬移（UID MOVE）。</summary>
+    Move,
+
+    /// <summary>複製到另一個資料夾（UID COPY）。</summary>
+    Copy,
+
+    /// <summary>清除（UID EXPUNGE 或一般 EXPUNGE）。</summary>
+    Expunge,
+
     /// <summary>未選取資料夾的狀態（STATUS）。</summary>
     Status,
 
@@ -75,7 +90,7 @@ public static class ImapErrorClassifier
                 ImapOperation.List => MailErrorReason.ServerUnavailable,
 
                 // 許多伺服器以沒有回應碼的 NO 表示資料夾不存在；重新列出資料夾就能確認
-                ImapOperation.Examine or ImapOperation.Status => MailErrorReason.FolderMissing,
+                ImapOperation.Examine or ImapOperation.Select or ImapOperation.Status => MailErrorReason.FolderMissing,
                 _ => MailErrorReason.ServerFailure,
             };
         return new MailError(fallback, $"{Name(operation)} {response}");
@@ -125,6 +140,19 @@ public static class ImapErrorClassifier
         };
     }
 
+    /// <summary>
+    /// 分類出的錯誤帶有這個回應碼。幾個回應碼在同一個原因底下仍要分開處理（例如空間不足不重試、伺服器錯誤重試），
+    /// 診斷碼保留了伺服器回應的原子，呼叫端以它區分。
+    /// </summary>
+    /// <param name="error">分類出的錯誤。</param>
+    /// <param name="code">回應碼的原子，大寫，例如 <c>OVERQUOTA</c>。</param>
+    public static bool HasResponseCode(MailError error, string code)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        ArgumentException.ThrowIfNullOrEmpty(code);
+        return error.Diagnostic?.Contains('[' + code + ']', StringComparison.Ordinal) == true;
+    }
+
     private static MailError ClassifyConnectFailure(SocketException exception) => exception.SocketErrorCode switch
     {
         SocketError.TimedOut => new MailError(MailErrorReason.TimedOut, "CONNECT timed out"),
@@ -152,7 +180,12 @@ public static class ImapErrorClassifier
         ImapOperation.Prepare => "ENABLE",
         ImapOperation.List => "LIST",
         ImapOperation.Examine => "EXAMINE",
+        ImapOperation.Select => "SELECT",
         ImapOperation.Status => "STATUS",
+        ImapOperation.Store => "UID STORE",
+        ImapOperation.Move => "UID MOVE",
+        ImapOperation.Copy => "UID COPY",
+        ImapOperation.Expunge => "EXPUNGE",
         ImapOperation.Fetch => "FETCH",
         ImapOperation.Search => "SEARCH",
         ImapOperation.Download => "DOWNLOAD",

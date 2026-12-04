@@ -10,6 +10,7 @@ using MailDesk.Infrastructure.Protocols.Imap;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Operations;
 using MailDesk.Infrastructure.Storage.Recipients;
 using MailDesk.Infrastructure.Storage.Search;
 using MailDesk.Infrastructure.Sync;
@@ -80,6 +81,9 @@ internal sealed partial class SyncHarness : IAsyncDisposable
     public StorageReader Reader { get; private set; } = null!;
 
     public MailStore Store { get; private set; } = null!;
+
+    /// <summary>操作日誌的寫入端；測試以它建立意圖，執行者以它送出並寫回結果。</summary>
+    public OperationLog Operations { get; private set; } = null!;
 
     public ContentStore Content { get; private set; } = null!;
 
@@ -259,6 +263,24 @@ internal sealed partial class SyncHarness : IAsyncDisposable
         Assert.DoesNotContain(commands, command => command.StartsWith("UID ", StringComparison.Ordinal) && command.Contains('*', StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// 整個測試期間沒有任何連線送出一般 <c>EXPUNGE</c>（只清除指定 UID 的 <c>UID EXPUNGE</c> 不算）。
+    /// 一般 EXPUNGE 會連其他用戶端剛標記刪除的郵件一起永久清除，唯一允許的是使用者確認過、而伺服器沒有 UIDPLUS 的清空資料夾。
+    /// </summary>
+    /// <param name="expected">允許出現的次數，預設是完全不允許。</param>
+    public void AssertBareExpunges(int expected = 0)
+    {
+        string[] bare = [.. Proxy.Transcript.ClientCommands().Where(command => command.Equals("EXPUNGE", StringComparison.OrdinalIgnoreCase))];
+        Assert.True(bare.Length == expected, $"Expected {expected} bare EXPUNGE command(s) but saw {bare.Length}.");
+    }
+
+    /// <summary>所有連線送出過的命令（不含 IMAP 的 tag）。</summary>
+    public IReadOnlyList<string> Commands() => Proxy.Transcript.ClientCommands();
+
+    /// <summary>在一個寫入交易中建立意圖或查詢日誌，來源是本機操作（與介面的寫入相同）。</summary>
+    public Task<T> WriteAsync<T>(Func<IWriteTransaction, T> work) =>
+        Writer.ExecuteAsync(WritePriority.Interactive, ChangeOrigin.LocalAction, work, Token);
+
     /// <summary>送出過符合條件的命令的連線（代理依接受順序編號）。</summary>
     public IReadOnlyList<int> ConnectionsWith(Func<string, bool> command) =>
         [.. Proxy.Transcript.Entries
@@ -316,6 +338,7 @@ internal sealed partial class SyncHarness : IAsyncDisposable
         var connections = new StorageConnectionFactory(Path.Combine(Root, "mail.db"));
         new MigrationRunner(connections, Path.Combine(Root, "backups"), StorageSchema.Migrations, TimeProvider.System, NullLogger<MigrationRunner>.Instance).Migrate();
         Store = new MailStore(Time);
+        Operations = new OperationLog(Time);
         Content = new ContentStore(Path.Combine(Root, "content"), NullLogger<ContentStore>.Instance);
         Writer = new StorageWriter(connections, [Store, new SearchIndex(Content), new RecipientHistoryRecorder()], TimeProvider.System, NullLogger<StorageWriter>.Instance);
         Reader = new StorageReader(connections);
@@ -340,6 +363,8 @@ internal sealed partial class SyncHarness : IAsyncDisposable
             Writer = Writer,
             Reader = Reader,
             Store = Store,
+            Operations = Operations,
+            Changes = Writer,
             Content = Content,
             ContentSources = [new MessagePartContentSource(), new RawMessageContentSource()],
             Time = Time,
