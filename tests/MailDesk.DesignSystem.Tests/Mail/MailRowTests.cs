@@ -112,6 +112,31 @@ public sealed class MailRowTests
         Assert.True(stillSelected);
     }
 
+    [Fact]
+    public void Invoking_the_row_asks_the_caller_to_open_it_without_changing_its_selection()
+    {
+        (int opens, int toggles, bool selected) = WpfThread.Invoke(_ =>
+        {
+            var row = new MailRow { Sender = "Ming" };
+            int openCount = 0;
+            int toggleCount = 0;
+            row.OpenRequested += (_, e) =>
+            {
+                Assert.Same(row, e.OriginalSource);
+                openCount++;
+            };
+            row.SelectionToggleRequested += (_, _) => toggleCount++;
+            var invoke = (IInvokeProvider)Peer(row).GetPattern(PatternInterface.Invoke);
+            invoke.Invoke();
+            return (openCount, toggleCount, row.IsSelected);
+        });
+
+        // 叫用只發出開啟的請求；選取與開啟的結果由呼叫端決定
+        Assert.Equal(1, opens);
+        Assert.Equal(0, toggles);
+        Assert.False(selected);
+    }
+
     [Theory]
     [InlineData(380, MailRowLayout.ThreeLine)]
     [InlineData(559, MailRowLayout.ThreeLine)]

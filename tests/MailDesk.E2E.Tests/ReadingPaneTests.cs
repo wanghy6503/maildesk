@@ -235,7 +235,7 @@ public sealed class ReadingPaneTests
     /// <summary>
     /// 受測視窗自己的截圖中，內嵌圖片的顏色占了可觀的面積：圖片確實被解碼並畫出來，不是佔位。
     /// </summary>
-    private static void AssertPictureIsOnScreen(string screenshot)
+    internal static void AssertPictureIsOnScreen(string screenshot)
     {
         (byte red, byte green, byte blue) = ReadingMailbox.PictureColor;
         using var bitmap = new Bitmap(screenshot);

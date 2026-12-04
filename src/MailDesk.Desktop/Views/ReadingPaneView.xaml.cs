@@ -6,6 +6,7 @@ using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Workspace;
 using Button = MailDesk.DesignSystem.Controls.Button;
 
 namespace MailDesk.Desktop.Views;
@@ -33,6 +34,7 @@ internal sealed partial class ReadingPaneView : UserControl
 
     private readonly Dictionary<Button, string> _actions = [];
     private ReadingPaneHost? _host;
+    private Button? _back;
 
     public ReadingPaneView()
     {
@@ -60,6 +62,11 @@ internal sealed partial class ReadingPaneView : UserControl
         {
             CommandButton.Refresh(context, button, commandId);
         }
+
+        if (_back is not null)
+        {
+            CommandButton.Refresh(context, _back, CommandIds.Back);
+        }
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -67,6 +74,7 @@ internal sealed partial class ReadingPaneView : UserControl
         if (e.OldValue is ShellContext old)
         {
             old.Reading.PropertyChanged -= OnReadingChanged;
+            old.Workspace.PropertyChanged -= OnWorkspaceChanged;
         }
 
         if (e.NewValue is not ShellContext context)
@@ -76,6 +84,11 @@ internal sealed partial class ReadingPaneView : UserControl
 
         Page.Theme = context.Theme;
         _host ??= context.CreateReadingPane(Page);
+
+        _back = CommandButton.Create(context, CommandIds.Back);
+        Leading.Child = _back;
+        context.Workspace.PropertyChanged += OnWorkspaceChanged;
+        UpdateBack();
 
         Actions.Children.Clear();
         _actions.Clear();
@@ -104,6 +117,24 @@ internal sealed partial class ReadingPaneView : UserControl
         }
 
         RefreshActions();
+    }
+
+    private void OnWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(WorkspaceContext.IsReadingViewOverList) or null or "")
+        {
+            UpdateBack();
+        }
+    }
+
+    /// <summary>只有閱讀檢視佔據清單的位置時，才需要回到清單的按鈕；閱讀窗格與清單並列時清單就在旁邊。</summary>
+    private void UpdateBack()
+    {
+        Leading.Visibility = Context?.Workspace.IsReadingViewOverList == true ? Visibility.Visible : Visibility.Collapsed;
+        if (_back is not null && Context is { } context)
+        {
+            CommandButton.Refresh(context, _back, CommandIds.Back);
+        }
     }
 
     private void UpdateState()

@@ -60,6 +60,7 @@ internal static class ShellIds
     public const string ToggleFolderPane = "view.toggleFolderPane";
     public const string DensityCompact = "view.density.compact";
     public const string CommandPaletteCommand = "app.commandPalette";
+    public const string Back = "workspace.back";
     public const string ShowShortcuts = "app.showShortcuts";
     public const string FilterUnread = "list.filter.unread";
 }
@@ -93,6 +94,30 @@ internal sealed class Shell(AppSession session)
 
     /// <summary>把一列加入選取，形成多選。</summary>
     public void AddRowToSelection(int index) => Row(index).Patterns.SelectionItem.Pattern.AddToSelection();
+
+    /// <summary>叫用一列：只選取它並開啟，與在列上按 Enter 相同；閱讀窗格關閉或視窗太窄時閱讀檢視取代清單。</summary>
+    public void OpenRow(int index) => Row(index).Patterns.Invoke.Pattern.Invoke();
+
+    /// <summary>
+    /// 等到閱讀頁的內容穩定：網頁內容在輔助技術的樹中出現，而且節點數連續幾次不再改變（卡片與郵件框架都已載入）。
+    /// 網頁節點的型別依瀏覽器的對應而定，因此只看數量。
+    /// </summary>
+    public void WaitForReadingContent()
+    {
+        AutomationElement page = Session.FindElement(ShellIds.ReadingPage);
+        int last = -1;
+        int stable = 0;
+        bool settled = Wait.UntilTrue(
+            () =>
+            {
+                int count = page.FindAllDescendants().Length;
+                stable = count > 5 && count == last ? stable + 1 : 0;
+                last = count;
+                return stable >= 3;
+            },
+            TimeSpan.FromSeconds(20));
+        Assert.True(settled, $"The reading page did not settle; it last had {last} accessible elements.");
+    }
 
     /// <summary>
     /// 快捷鍵速查中所有的文字。生效的綁定以文字列在各個命令旁邊，是確認綁定的最直接證據；

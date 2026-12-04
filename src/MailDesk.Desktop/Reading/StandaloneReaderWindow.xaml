@@ -27,7 +27,8 @@
               Padding="24,16"
               BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
               BorderThickness="0,0,0,1">
-        <Grid>
+        <!-- 與閱讀窗格的標頭相同：內容最寬 944，視窗更寬時與閱讀頁的卡片一起置中 -->
+        <Grid MaxWidth="944">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />

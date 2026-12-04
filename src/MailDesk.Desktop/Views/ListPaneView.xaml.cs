@@ -54,6 +54,7 @@ internal sealed partial class ListPaneView : UserControl
     {
         InitializeComponent();
         AddHandler(MailRow.SelectionToggleRequestedEvent, new RoutedEventHandler(OnSelectionToggleRequested));
+        AddHandler(MailRow.OpenRequestedEvent, new RoutedEventHandler(OnOpenRequested));
         Rows.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnScrollChanged));
         Filters.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnFilterClick));
         DataContextChanged += OnDataContextChanged;
@@ -306,6 +307,17 @@ internal sealed partial class ListPaneView : UserControl
         if (e.OriginalSource is MailRow { DataContext: ThreadRowViewModel row } && Context is { } context)
         {
             context.Workspace.Toggle(row.Id);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>輔助技術叫用一列：如同點擊它（只選取這一列），再執行「開啟」命令。</summary>
+    private void OnOpenRequested(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is MailRow { DataContext: ThreadRowViewModel row } && Context is { } context)
+        {
+            context.Workspace.Click(row.Id);
+            context.Execute(CommandIds.ListOpen);
             e.Handled = true;
         }
     }

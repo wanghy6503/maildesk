@@ -59,7 +59,18 @@ public sealed class ShellScreenshotTests
         if (shell.Session.TryFindElement(ShellIds.ReadingPane, TimeSpan.FromSeconds(2)) is not null)
         {
             shell.WaitForThread();
+            shell.WaitForReadingContent();
         }
+    }
+
+    /// <summary>開啟第一個討論串；閱讀窗格不可見時閱讀檢視取代清單，標頭有回到清單的按鈕。</summary>
+    private static void OpenFirstThread(Shell shell)
+    {
+        shell.OpenRow(0);
+        shell.WaitForThread();
+        shell.WaitForReadingContent();
+        Assert.Null(shell.Session.TryFindElement(ShellIds.ListRows, TimeSpan.FromSeconds(1)));
+        Assert.True(shell.IsVisible(ShellIds.Back), "The reading view in place of the list has no way back to the list.");
     }
 
     [Theory]
@@ -85,23 +96,46 @@ public sealed class ShellScreenshotTests
             shell.Session.FindElement(ShellIds.ReadingBatch);
         });
 
-    [Fact]
-    public void The_reading_pane_can_sit_below_the_list() =>
-        Capture("reading-pane-bottom", Options(AppTheme.Light, Profile(1440)), shell =>
+    [Theory]
+    [InlineData(AppTheme.Light)]
+    [InlineData(AppTheme.Dark)]
+    public void The_reading_pane_can_sit_below_the_list(AppTheme theme) =>
+        Capture($"reading-pane-bottom-{Suffix(theme)}", Options(theme, Profile(1440)), shell =>
         {
             SelectFirstThread(shell);
             shell.InvokeMenuCommand(ShellIds.ViewOptions, ShellIds.ReadingPaneBottom);
             shell.Session.FindElement(ShellIds.ReadingSplitter);
+            shell.WaitForReadingContent();
         });
 
-    [Fact]
-    public void The_reading_pane_can_be_turned_off() =>
-        Capture("reading-pane-off", Options(AppTheme.Light, Profile(1440)), shell =>
+    [Theory]
+    [InlineData(AppTheme.Light)]
+    [InlineData(AppTheme.Dark)]
+    public void The_reading_pane_can_be_turned_off(AppTheme theme) =>
+        Capture($"reading-pane-off-{Suffix(theme)}", Options(theme, Profile(1440)), shell =>
         {
             SelectFirstThread(shell);
             shell.InvokeMenuCommand(ShellIds.ViewOptions, ShellIds.ReadingPaneOff);
             Assert.Null(shell.Session.TryFindElement(ShellIds.ReadingPage, TimeSpan.FromSeconds(1)));
         });
+
+    [Theory]
+    [InlineData(AppTheme.Light)]
+    [InlineData(AppTheme.Dark)]
+    public void Without_the_reading_pane_an_opened_thread_takes_the_place_of_the_list(AppTheme theme) =>
+        Capture($"reading-view-off-{Suffix(theme)}", Options(theme, Profile(1440)), shell =>
+        {
+            shell.InvokeMenuCommand(ShellIds.ViewOptions, ShellIds.ReadingPaneOff);
+            OpenFirstThread(shell);
+        });
+
+    [Theory]
+    [InlineData(AppTheme.Light)]
+    [InlineData(AppTheme.Dark)]
+    public void A_narrow_window_opens_a_thread_in_place_of_the_list(AppTheme theme) =>
+        Capture($"reading-view-760-{Suffix(theme)}", Options(theme, Profile(760)), OpenFirstThread);
+
+    private static string Suffix(AppTheme theme) => theme.ToString().ToLowerInvariant();
 
     [Fact]
     public void The_command_palette_covers_the_window() =>

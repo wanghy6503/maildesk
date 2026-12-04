@@ -25,18 +25,29 @@
               Padding="24,16"
               BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
               BorderThickness="0,0,0,1">
-        <Grid>
+        <!--
+          閱讀頁的卡片最寬 960、兩側各留 16，在更寬的閱讀區中置中；標頭自己兩側各留 24，所以內容最寬 944，
+          更寬時與卡片一起置中，主旨與卡片左緣的距離在任何寬度都相同
+        -->
+        <Grid MaxWidth="944">
           <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBlock AutomationProperties.AutomationId="MailDesk.ReadingPane.Subject"
+          <!-- 閱讀檢視佔據清單的位置時（閱讀窗格關閉或視窗太窄），主旨前方是回到清單的按鈕 -->
+          <Border x:Name="Leading"
+                  Margin="0,0,8,0"
+                  VerticalAlignment="Center"
+                  Visibility="Collapsed" />
+          <TextBlock Grid.Column="1"
+                     AutomationProperties.AutomationId="MailDesk.ReadingPane.Subject"
                      VerticalAlignment="Center"
                      Style="{DynamicResource Md.Text.Title}"
                      Text="{Binding Reading.Subject}"
                      TextTrimming="CharacterEllipsis" />
           <StackPanel x:Name="Actions"
-                      Grid.Column="1"
+                      Grid.Column="2"
                       Margin="12,0,0,0"
                       VerticalAlignment="Center"
                       Orientation="Horizontal" />

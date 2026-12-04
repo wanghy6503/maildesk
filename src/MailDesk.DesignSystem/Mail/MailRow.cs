@@ -105,6 +105,10 @@ public sealed class MailRow : Control
     public static readonly RoutedEvent SelectionToggleRequestedEvent = EventManager.RegisterRoutedEvent(
         nameof(SelectionToggleRequested), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(MailRow));
 
+    /// <summary>輔助技術叫用這一列（清單項目的預設動作）；呼叫端把它當成只選取這一列再開啟。</summary>
+    public static readonly RoutedEvent OpenRequestedEvent = EventManager.RegisterRoutedEvent(
+        nameof(OpenRequested), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(MailRow));
+
     private static readonly DependencyPropertyKey LayoutKey = DependencyProperty.RegisterReadOnly(
         nameof(Layout), typeof(MailRowLayout), typeof(MailRow), new PropertyMetadata(MailRowLayout.ThreeLine));
 
@@ -169,6 +173,12 @@ public sealed class MailRow : Control
     {
         add => AddHandler(SelectionToggleRequestedEvent, value);
         remove => RemoveHandler(SelectionToggleRequestedEvent, value);
+    }
+
+    public event RoutedEventHandler OpenRequested
+    {
+        add => AddHandler(OpenRequestedEvent, value);
+        remove => RemoveHandler(OpenRequestedEvent, value);
     }
 
     public string? Sender { get => (string?)GetValue(SenderProperty); set => SetValue(SenderProperty, value); }
@@ -259,6 +269,8 @@ public sealed class MailRow : Control
 
     internal void RequestSelectionToggle() => RaiseEvent(new RoutedEventArgs(SelectionToggleRequestedEvent, this));
 
+    internal void RequestOpen() => RaiseEvent(new RoutedEventArgs(OpenRequestedEvent, this));
+
     protected override AutomationPeer OnCreateAutomationPeer() => new MailRowAutomationPeer(this);
 
     protected override Size MeasureOverride(Size constraint)
@@ -346,8 +358,11 @@ public sealed class MailRow : Control
         SetValue(IsOnHighlightKey, HighContrastMode.GetIsHighContrast(this) && (IsSelected || InteractionState.GetIsHovered(this)));
 }
 
-/// <summary>讓輔助技術把郵件列當成清單項目，名稱是列的輔助名稱，並能讀到與切換選取狀態。</summary>
-public sealed class MailRowAutomationPeer(MailRow owner) : FrameworkElementAutomationPeer(owner), ISelectionItemProvider
+/// <summary>
+/// 讓輔助技術把郵件列當成清單項目，名稱是列的輔助名稱，能讀到與切換選取狀態，
+/// 並能叫用它的預設動作「開啟」（與 Enter 相同）。
+/// </summary>
+public sealed class MailRowAutomationPeer(MailRow owner) : FrameworkElementAutomationPeer(owner), ISelectionItemProvider, IInvokeProvider
 {
     private MailRow Row => (MailRow)Owner;
 
@@ -356,7 +371,9 @@ public sealed class MailRowAutomationPeer(MailRow owner) : FrameworkElementAutom
     IRawElementProviderSimple? ISelectionItemProvider.SelectionContainer => null;
 
     public override object? GetPattern(PatternInterface patternInterface) =>
-        patternInterface == PatternInterface.SelectionItem ? this : base.GetPattern(patternInterface);
+        patternInterface is PatternInterface.SelectionItem or PatternInterface.Invoke ? this : base.GetPattern(patternInterface);
+
+    void IInvokeProvider.Invoke() => Row.RequestOpen();
 
     // 選取的結果由呼叫端的選取模型決定：三個操作都只在狀態需要改變時發出切換的請求
     void ISelectionItemProvider.AddToSelection() => RequestToggle(when: !Row.IsSelected);

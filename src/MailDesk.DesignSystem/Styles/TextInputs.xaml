@@ -1,5 +1,5 @@
 <!--
-  文字框（ui:TextBox）、密碼框（ui:PasswordBox）與多行文字框（Md.TextBox.Multiline）。
+  文字框（ui:TextBox）、密碼框（ui:PasswordBox 與原生的 PasswordBox）與多行文字框（Md.TextBox.Multiline）。
   沿用 WPF-UI 控制項的行為（預留位置文字、清除按鈕、顯示密碼），樣板是自己的：
   - 靜止時 Surface.Subtle 底、Border.Control 外框；滑過時外框是 Border.ControlHover。
   - 取得焦點時（不論滑鼠或鍵盤）底色變為 Surface.Content，並畫上 2 DIP 的 Accent.Fill 外框；插入點本身就說明了焦點所在，
@@ -373,6 +373,74 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <!--
+    原生的密碼框：外觀與文字框相同，沒有清除與顯示密碼的按鈕。需要把密碼留在控制項自己的受保護記憶體、
+    只在使用的當下讀取一次的地方使用它；WPF-UI 的密碼框把密碼保存成一般的字串屬性。
+  -->
+  <Style TargetType="PasswordBox">
+    <Setter Property="interaction:InteractionState.Track" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="OverridesDefaultStyle" Value="True" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Md.Font.Body.Size}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Md.Font.Body.Weight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Md.Brush.Accent.Fill}" />
+    <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Subtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Control}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="PasswordBox">
+          <Grid>
+            <Border x:Name="Field"
+                    MinHeight="{DynamicResource Md.Density.ControlHeight}"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource Md.Radius.Control}">
+              <ScrollViewer x:Name="PART_ContentHost"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Focusable="False"
+                            HorizontalScrollBarVisibility="Hidden"
+                            VerticalScrollBarVisibility="Hidden" />
+            </Border>
+            <Border x:Name="FocusBorder"
+                    BorderBrush="{DynamicResource Md.Brush.Accent.Fill}"
+                    BorderThickness="2"
+                    CornerRadius="{DynamicResource Md.Radius.Control}"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+              <Setter TargetName="Field" Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+              <Setter TargetName="FocusBorder" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="interaction:InteractionState.IsFocusVisible" Value="True">
+              <Setter TargetName="Field" Property="Background" Value="{DynamicResource Md.Brush.Surface.Content}" />
+              <Setter TargetName="FocusBorder" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
+        <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Raised}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.Default}" />
+      </Trigger>
+    </Style.Triggers>
   </Style>
 
 </ResourceDictionary>
