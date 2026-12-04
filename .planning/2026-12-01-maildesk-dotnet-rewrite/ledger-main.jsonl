@@ -47,3 +47,5 @@
 {"tick":47,"ts":"2026-12-03T10:45:49Z","agent":"main","phase":"4","event":"progress","summary":"Phase 4 完成：驗收通過、Handoff 與 CHANGELOG；暫停等待使用者授權 Phase 5","files":[".planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-04-accounts-sync.md","CHANGELOG.md"]}
 {"tick":48,"ts":"2026-12-04T10:39:50Z","agent":"main","phase":"6","event":"progress","summary":"Phase 6 開始（使用者授權，完成 P06-01 後暫停）；P06-01 操作模型定稿進行中","files":[]}
 {"tick":49,"ts":"2026-12-04T11:12:48Z","agent":"main","phase":"6","event":"progress","summary":"P06-01 完成：規格第 6 章、ADR-0015、0004 移轉、Core 操作契約與測試、Wave 1 任務說明；依指示暫停","files":[]}
+{"tick":50,"ts":"2026-12-04T11:16:29Z","agent":"main","phase":"6","event":"progress","summary":"Wave 1 啟動（使用者授權後續各 Wave）：P06-02 意圖日誌與投影、P06-03 郵件動作策略，各自的 worktree，基準 a700769","files":[]}
+{"tick":51,"ts":"2026-12-04T12:01:28Z","agent":"main","phase":"6","event":"progress","summary":"P06-03 完成並整合到主工作目錄（策略、可用性、206 個測試；Build/Format、Core 739、架構 35 通過）；提交待使用者決定；P06-02 執行中","files":[]}

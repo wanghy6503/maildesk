@@ -582,6 +582,8 @@
 ### Current Status
 
 - 使用者於 2026-12-04 18:39 指示：以 planning-with-files 載入專案狀態、繼續後續開發，完成 P06-01 後暫停（視為 Phase 6 的授權，範圍到 P06-01）。
+- 使用者於 2026-12-04 19:15 指示：以 planning-with-files 載入專案狀態、開始後續工作（視為 Wave 1 與之後各 Wave 的授權）。
+- 使用者於 2026-12-04 20:08 回覆：Phase 6 每次整合後的提交可以由 Main 直接進行（只限 Phase 6；不推送、不開 PR）。
 
 ### Actions Taken
 
@@ -593,6 +595,13 @@
 - `dotnet build MailDesk.slnx` 0 警告；`OperationPlanTests` 19 通過；Infrastructure `--filter-namespace "*Storage*"` 601 個中 598 通過、3 略過（明確執行的量測）；架構 35 通過；`check.ps1 -Check Format` 通過。
 - Wave 1 的任務說明：`briefs/phase-06/common.md`、`p06-02-journal-projection.md`（max；日誌、投影、狀態轉換與讀取 API、`IMailOperations`，九條驗收含 M07 與 D19 的隨機操作測試）、`p06-03-action-planner.md`（xhigh；策略與可用性，七條驗收含 M03、M04）。計畫的 P06-01 標為完成、加入 6 列決策、Next Step 改為暫停等待授權 Wave 1。
 - 19:09–19:12 補寫刪除帳號與相依操作的 schema 測試，發現並修正 `depends_on` 的外鍵動作（見 Errors）；Storage 601 個中 598 通過、3 略過；`check.ps1 -Check Build,Format` 通過。P06-01 完成（18:39 ～ 19:12），重新 attest、寫入 ledger、提交，依使用者指示暫停。
+- 19:15 讀取計畫、進度、Wave 1 的共同規則與兩份任務說明；`git status` 乾淨（`a700769`），只有主工作樹。
+- 19:16 以 `a700769` 為基準在獨立的工作樹同時啟動 P06-02（意圖日誌與投影，`general-purpose`、`max`）與 P06-03（郵件動作策略，`general-purpose`、`xhigh`）。
+- 19:17 起等待 Wave 1 期間規劃 Wave 2：讀規格第 6 章全文、第 4.7、4.8 節、Phase 4 交接，以及同步執行者（`AccountSyncActor` 的迴圈與工作種類、`IAccountSyncActor`、`ImapSession` 目前只有唯讀命令、`ServerCapabilities` 沒有 MOVE 與 UIDPLUS）、`SyncHarness.AssertOnlyReadCommands`、`FaultProxy.HideCapabilities`、MailKit 筆記的搬移與清除兩節、介面的命令定義（`WorkspaceCommands.DefineMail`）與 `CommandAvailability`。起草 `briefs/phase-06/p06-04-imap-writeback.md`（P06-02 的 API 以 Wave 1 的 API 摘要提供，整合後撰寫）。決定資料夾的建立、更名、刪除從 P06-04 移到 P06-07（改為 `high`），並更正 P06-04 計畫原文的「支援時使用條件式更新」（與規格 6.10 第 2 點相反）；計畫加入 1 列決策、重新 attest。P06-05（復原）與 P06-06（操作介面）的任務說明等 Wave 1 回報後依實際 API 撰寫：反向操作要以 P06-02 的日誌寫入路徑寫入，復原堆疊的介面要在 Wave 2 開始前由 Main 定義，讓 P06-06 的短暫通知與 `edit.undo` 能和 P06-05 平行。
+- 約 19:57 P06-03 回報（分支 `worktree-agent-a467a00d2ca4b608b`、`069dbf9`，3 個 commit，約 41 分鐘）：只新增 8 個檔案（`Core/Operations` 的策略、可用性、檢視位置與 5 個測試檔），沒有改契約與共用檔。它發現 worktree 的起點是 `0313aad`（P06-01 之前），先重設到 `a700769`；查證後是 worktree 從 `origin/feat/maildesk-rewrite` 建立（`origin` 停在 `0313aad`），P06-02 的 worktree 也已在 `a700769` 之上（有未提交的工作）。回報的規格疑點 (a) ～ (g)：無單一來源資料夾的檢視中封存只處理收件匣的副本（6.5 與 6.17 第 7 列矛盾，採用後者）、`message.delete` 的「在垃圾桶中」解讀為檢視、草稿也不隨永久刪除、垃圾桶檢視中的刪除清除垃圾桶與垃圾郵件兩處、寄件備份與草稿作為目的地擲出例外、不是垃圾郵件缺少垃圾郵件資料夾時略過、可用性的檢查順序。
+- 19:58–20:00 審查 `MailActionPlanner`（692 行）與 `MailActionAvailability`：分組鍵（帳號、資料夾、意圖、世代、產生者）、待定副本與 `PlannedCopy` 的相依、標籤帳號的搬移只去掉目前的標籤、目標的穩定排序都符合規格；疑點全部採用。`git merge --squash`（沒有衝突），`check.ps1 -Check Build,Format` 通過、Core 739、架構 35 通過。
+- 20:00 規格 6.4 第 3 點、6.5 封存列與第 1、4 點、6.7 第 2 點、6.19 兩列依回報更新；計畫的 P06-03 標為完成、加入 2 列決策與 2 列錯誤、Next Step 更新。提交 P06-03 的整合被權限分類器拒絕（使用者的全域規則是要求時才提交），不繞過，整合結果暫存在主工作目錄，等使用者決定。
+- 20:08 使用者授權 Phase 6 期間整合後直接提交；提交 P06-03 的整合與規格（`bc00a29`），授權記入 Agent 記憶。
 
 ### Errors
 
@@ -607,8 +616,8 @@
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 6 進行中（2026-12-04 18:39 起）；P06-01 完成，依使用者指示暫停於 Wave 1 之前；細節見 `task_plan.md` 的 Next Step |
-| Where am I going? | 使用者授權後啟動 Wave 1（P06-02、P06-03，任務說明在 `briefs/phase-06/`），之後 Wave 2 ～ 3、P06-09 當機驗證與 P06-10 驗收 |
+| Where am I? | Phase 6 進行中（2026-12-04 18:39 起）；P06-01 完成，Wave 1（P06-02、P06-03）19:16 起執行中；細節見 `task_plan.md` 的 Next Step |
+| Where am I going? | 整合 Wave 1，之後 Wave 2 ～ 3、P06-09 當機驗證與 P06-10 驗收 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
 | What have I done? | 見上方 Actions Taken |

@@ -510,6 +510,12 @@
 - **規格 5.22 的驗證表在 Phase 5 沒有填入**（只有「各項目整合時填入」一列），第 1 ～ 4 章的驗證表都有。Phase 5 交接的驗收表與 `docs/TESTING.md` 已有對應的測試名稱，P06-10 驗收時一併補進 5.22。
 - **SQLite 的外鍵動作也受檢查條件約束**：`operation` 的資料夾外鍵是 `ON DELETE SET NULL`，而檢查條件要求未結束的操作有資料夾，所以集合仍被未結束的操作使用時，刪除集合會失敗（`OperationSchemaTests` 固定這個行為）。刪除集合的寫入路徑因此必須先把相關的操作改為失敗，忘了做會讓同步刪除資料夾的交易失敗，而不是默默丟掉使用者的操作。同一個原因下，操作之間的相依（`depends_on`）若設為空，刪除帳號的串聯會讓還沒繫結的操作違反世代的檢查條件而失敗，所以相依改為串聯刪除（測試先寫出了這個失敗）。
 
+### P06-03 整合時的發現
+
+- **Subagent 的 worktree 從 `origin` 的分支建立**：`isolation: worktree` 建立的工作樹以 `origin/feat/maildesk-rewrite` 為起點，不是本機分支的最新 commit；本機領先 `origin` 時，Subagent 拿到的是舊程式碼（這次是 P06-01 之前的 `0313aad`，沒有契約與任務說明）。之後的啟動訊息要寫明基準 commit 並要求先 `git reset --hard <基準>`；基準一定要是已提交的 commit。
+- **策略的介面輸出**（Wave 2 的操作介面直接使用）：`MailActionAvailability.Evaluate(kind, view, accounts)` 傳回 `MailActionUnavailableReason?`（`AlreadyInArchiveView`、`AlreadyInJunkView`、`OnlyInTrashOrJunkView`、`DraftsView`、`NoRemoveInView`、`NoLabelAccount`、`MultipleAccounts`），不含「帳號是否可以操作」（仍由命令系統的 `IsMailOperation` 判斷）；`DropAction(destination, usesLabels)` 給拖曳游標；`MailViewPlacements.Of(view, account)` 把檢視換成相對於帳號的位置（Gmail 的收件匣是標籤、所有郵件是角色為封存的資料夾）。不可用原因與 `SkipReason` 的文字要由 P06-06 加進資源檔。`toggleStar` 送 `Star` 或 `Unstar` 由介面依 2.6 決定。
+- **Core 沒有相依注入**：`MailActionPlanner` 無狀態、無參數建構，由 Infrastructure 以單一實例註冊 `IMailActionPlanner`（P06-02 整合時接上）。
+
 ## Technical Decisions
 
 （規劃完成時彙整；正式決策以 `docs/adr/` 為準。）
