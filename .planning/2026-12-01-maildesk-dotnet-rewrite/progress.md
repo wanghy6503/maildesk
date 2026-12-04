@@ -10,7 +10,9 @@
 | Phase 1 基礎建設與技術風險驗證 | 2026-12-01 09:58 | 2026-12-01 15:31 | 5 小時 33 分鐘（含約 2 小時 34 分鐘閒置） | 完成 |
 | Phase 2 設計系統與應用程式外殼 | 2026-12-01 16:25 | 2026-12-03 08:15 | 約 40 小時（含中斷與閒置） | 完成 |
 | Phase 3 領域模型與本機儲存 | 2026-12-03 08:21 | 2026-12-03 12:02 | 3 小時 41 分鐘 | 完成 |
-| Phase 4 帳號連線與同步引擎 | 2026-12-03 12:15 | — | — | 進行中 |
+| Phase 4 帳號連線與同步引擎 | 2026-12-03 12:15 | 2026-12-03 18:44 | 6 小時 29 分鐘 | 完成 |
+| Phase 5 郵件工作區：瀏覽與閱讀 | 2026-12-03 19:12 | 2026-12-04 18:02 | 約 22 小時 50 分鐘（含夜間閒置與等待） | 完成 |
+| Phase 6 郵件操作、離線日誌與復原 | 2026-12-04 18:39 | — | — | 進行中 |
 
 ## Session: 2026-12-01
 
@@ -554,6 +556,7 @@
 - 17:56 完整檢查結束（約 19 分鐘）：Build、Format、Test（架構 35、Core 514、DesignSystem 1,069、Infrastructure 2,370 中 5 略過、Presentation 1,263）、Web（vitest 228、WebView 378 中 5 略過）、Integration 347 通過；E2E 70 個中 65 通過、3 略過、2 失敗。`MailDatabaseTests` 是 `ToString()` 修正造成：輔助樹中每個資料夾多了同名的資料項目節點，「名稱等於『寄件備份』的節點有 2 個」變成 4 個，測試改為只計算導覽項目。`ReadingPaneTests` 的附件另存：目的檔案先出現、讀長度時已不存在（產品只在寫入出錯或被取消時刪除不完整的檔案），截圖中附件顯示「已下載」，設定檔與記錄已隨測試刪除。兩個類別重跑 4 個通過，附件另存再單獨跑兩次通過；記為間歇失敗。
 - 17:58–18:02 抽查新截圖（寬 1440 淺色、下方版面深色、760 的閱讀檢視、Dovecot 旅程的 HTML 郵件），替換 `docs/design/screens/`（刪除舊的 `reading-pane-bottom.png`、`reading-pane-off.png`，新增兩種主題的下方與關閉、閱讀檢視、獨立視窗，共 27 張）並更新說明；`Build,Format` 通過；交接填入檢查結果與完成時間。
 - 18:02 提交 `6093f6a`（真實 Gmail 走查的六項修正與測試、規格）。P05-10 與 Phase 5 標為完成，重新簽署計畫，提交驗收與文件，暫停等待使用者授權 Phase 6。
+- 使用者決定保留 Gmail 驗證用的設定檔，之後以同一個設定檔再驗證。工作階段暫存區可能被清除，所以把設定檔（239 個檔案）與驅動腳本移到存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail`，腳本改為以自己所在的資料夾找設定檔與截圖；含真實郵件的 HTML 擷取與截圖留在暫存區。從新位置啟動一次確認：帳號已同步、清單 15 列、`[Imap]/…` 標籤都在，之後關閉。
 
 ### Errors
 
@@ -574,12 +577,38 @@
 | 12-04 17:52 | 端對端 `MailDatabaseTests` 因 `ToString()` 修正失敗（輔助樹多了同名節點） | 1 | 測試改為只計算導覽項目；改變輔助樹的修正要先搜尋以名稱計數的端對端測試 |
 | 12-04 17:51 | 端對端的附件另存間歇失敗（目的檔案出現後消失） | 1 | 單獨重跑三次通過；成因未查明，記入交接的風險，Phase 6 動到附件流程前先加上記錄 |
 
+## Phase 6：郵件操作、離線日誌與復原
+
+### Current Status
+
+- 使用者於 2026-12-04 18:39 指示：以 planning-with-files 載入專案狀態、繼續後續開發，完成 P06-01 後暫停（視為 Phase 6 的授權，範圍到 P06-01）。
+
+### Actions Taken
+
+- 18:39 讀取計畫、進度、Phase 5 交接；`git status` 只有規劃檔中保留 Gmail 驗證設定檔的紀錄尚未提交。Phase 6 設為 `in_progress`、重新 attest、ledger tick 48；階段時間總表補上 Phase 4、5 的完成時間。
+- 18:39 之前（載入時）讀取 P06-01 的依據：Legacy 報告 01 第 2 章（任務目錄、TaskFactory 的供應者分支、Undo）與第 5 章（Perspective 的拖入與移除語意）、報告 02 第 3.5 ～ 3.6 節與第 5 章（TaskProcessor 的 local／remote 階段、搬移的退回路徑）與 10b、報告 03 的快速動作、右鍵選單、批次工具列、category-picker 與 Undo toast；重寫建議書 3.3、3.5 與 M01 ～ M21；規格第 2、3、4 章；ADR-0006、ADR-0013；儲存的 `MailRules`、`MailStore.Recompute`、`0001` 的資料表、命令定義與 `ToastService`。發現與決策記入 `findings.md` 的「Phase 6 的發現」。Gmail 移到垃圾桶後標籤是否保留以網路搜尋查證，沒有定論，設計改為不依賴它。
+- 規格第 6 章定稿（6.1 ～ 6.19）：原則、操作與批次（五種操作、目標的三種來源與相依、原本的值、六個狀態）、投影（有效副本與標籤、待同步與需要處理在讀取時計算）、來源範圍與目前的標籤、動作策略表（兩種帳號 × 13 個動作）、從檢視移除與拖放、標記與自動標已讀（未讀篩選保留已讀的討論串）、跨帳號與可用性、執行順序、伺服器命令與核對（不用條件式更新、不採用 COPYUID、以同步觀察繫結、沒有 MOVE 也沒有 UIDPLUS 時不提供）、失敗分類、當機與重新啟動、復原（記憶體中的堆疊、等待中的取消、反向操作、不提供重做）、資料夾與標籤管理（需要連線、不進日誌）、介面（15 個新命令、選擇器、快速動作、回饋）、資料表與不變條件 D18 ～ D22、Legacy 規則的對照 67 列。第 2.6、3.7、3.9、3.19、4.7 補上交叉參照；2.6 可用性第 3 點改為「至少一個討論串屬於可以操作的帳號」。另外發現第 5.22 節的驗證表在 Phase 5 沒有填入，記入 `findings.md`，留到 Phase 6 的驗收一併補上。
+- ADR-0015「郵件操作：操作日誌、投影與復原」（已採納，10 點決策與 7 個不採用的替代方案）；ADR-0006 的狀態與第 18 點註明修訂；ADR 索引；用語表加入操作、批次、投影、有效副本、待定副本、繫結、來源範圍、核對（操作）並改寫已確認狀態、操作日誌、復原。
+- 契約：`src/MailDesk.Core/Operations/`（`OperationPlan.cs`：`MailFlagKind`、`CopyRef` 的三種來源、五種 `OperationIntent`、`OperationTarget`、`PlannedOperation` 與 `OperationPlan` 在建構時檢查目標的來源與相依；`OperationFacts.cs`；`MailActions.cs`；`MailOperationServices.cs`：`IMailActionPlanner`、`IMailOperations`、`OperationOutcome`、`OperationSource`）。`0004_operations.sql`：批次、操作、目標三張表，以檢查條件表達種類與欄位的對應、送出中的搬移必有核對資料、未結束的操作不能失去資料夾。測試 `Core.Tests/Operations/OperationPlanTests`（19）、`Infrastructure.Tests/Storage/Operations/OperationSchemaTests`（34）；`StorageSchemaTests` 的資料表清單加入三張新表。
+- `dotnet build MailDesk.slnx` 0 警告；`OperationPlanTests` 19 通過；Infrastructure `--filter-namespace "*Storage*"` 601 個中 598 通過、3 略過（明確執行的量測）；架構 35 通過；`check.ps1 -Check Format` 通過。
+- Wave 1 的任務說明：`briefs/phase-06/common.md`、`p06-02-journal-projection.md`（max；日誌、投影、狀態轉換與讀取 API、`IMailOperations`，九條驗收含 M07 與 D19 的隨機操作測試）、`p06-03-action-planner.md`（xhigh；策略與可用性，七條驗收含 M03、M04）。計畫的 P06-01 標為完成、加入 6 列決策、Next Step 改為暫停等待授權 Wave 1。
+- 19:09–19:12 補寫刪除帳號與相依操作的 schema 測試，發現並修正 `depends_on` 的外鍵動作（見 Errors）；Storage 601 個中 598 通過、3 略過；`check.ps1 -Check Build,Format` 通過。P06-01 完成（18:39 ～ 19:12），重新 attest、寫入 ledger、提交，依使用者指示暫停。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
+| 12-04 19:00 前後 | Core 建置失敗：CA1711 不允許型別名稱以 Flag 結尾（`MailFlag`） | 1 | 改名為 `MailFlagKind` |
+| 12-04 19:00 前後 | `StorageSchemaTests.Every_migration_applies_to_an_empty_database_in_order` 失敗：它列出所有資料表 | 1 | 預期中的改變，清單加入三張新表；新增移轉時先搜尋列舉資料表的測試 |
+| 12-04 19:07 | 更新 `task_plan.md` 時改名暫存檔被拒（EPERM），應是 hook 同時讀取 | 1 | 重試一次成功；確認沒有留下暫存檔、前兩次修改都已寫入 |
+| 12-04 19:09 | 補寫的測試發現：`depends_on` 設為 `ON DELETE SET NULL` 時，刪除帳號的串聯讓還沒繫結的操作違反世代的檢查條件，整個帳號刪除失敗（會破壞移除帳號） | 1 | 改為串聯刪除；規格 6.16 第 1 點寫明清除完成的操作時不刪除有未結束或失敗的操作相依的；`OperationSchemaTests` 加入兩個測試（34 個通過） |
+
 ## 5-Question Reboot Check
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 5 已完成（2026-12-03 19:12 ～ 2026-12-04 18:02），暫停等待使用者授權 Phase 6；細節見 `task_plan.md` 的 Next Step 與 `handoffs/phase-05-workspace-reading.md` |
-| Where am I going? | 使用者授權後進入 Phase 6（郵件操作、離線日誌與復原），開始前先讀 Phase 5 交接的後續工作與風險 |
+| Where am I? | Phase 6 進行中（2026-12-04 18:39 起）；P06-01 完成，依使用者指示暫停於 Wave 1 之前；細節見 `task_plan.md` 的 Next Step |
+| Where am I going? | 使用者授權後啟動 Wave 1（P06-02、P06-03，任務說明在 `briefs/phase-06/`），之後 Wave 2 ～ 3、P06-09 當機驗證與 P06-10 驗收 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
 | What have I done? | 見上方 Actions Taken |

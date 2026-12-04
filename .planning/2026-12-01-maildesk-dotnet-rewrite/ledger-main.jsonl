@@ -45,3 +45,5 @@
 {"tick":45,"ts":"2026-12-03T09:39:08Z","agent":"main","phase":"4","event":"progress","summary":"TESTING.md：Phase 4 情境的證據與測試專案表","files":["docs/TESTING.md"]}
 {"tick":46,"ts":"2026-12-03T10:44:11Z","agent":"main","phase":"4","event":"progress","summary":"P04-11 實帳驗證完成：Gmail 讀取路徑；修正 STATUS 多算、隱藏標籤、比對工具與 SyncCli；PROVIDER_MATRIX；完整檢查通過","files":["src/MailDesk.Core/Sync/FolderRound.cs","src/MailDesk.Infrastructure/Sync/FolderListingWriter.cs","docs/PROVIDER_MATRIX.md"]}
 {"tick":47,"ts":"2026-12-03T10:45:49Z","agent":"main","phase":"4","event":"progress","summary":"Phase 4 完成：驗收通過、Handoff 與 CHANGELOG；暫停等待使用者授權 Phase 5","files":[".planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-04-accounts-sync.md","CHANGELOG.md"]}
+{"tick":48,"ts":"2026-12-04T10:39:50Z","agent":"main","phase":"6","event":"progress","summary":"Phase 6 開始（使用者授權，完成 P06-01 後暫停）；P06-01 操作模型定稿進行中","files":[]}
+{"tick":49,"ts":"2026-12-04T11:12:48Z","agent":"main","phase":"6","event":"progress","summary":"P06-01 完成：規格第 6 章、ADR-0015、0004 移轉、Core 操作契約與測試、Wave 1 任務說明；依指示暫停","files":[]}
