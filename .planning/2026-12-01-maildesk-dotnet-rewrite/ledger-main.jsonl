@@ -52,3 +52,5 @@
 {"tick":52,"ts":"2026-12-04T12:43:38Z","agent":"main","phase":"6","event":"progress","summary":"Wave 1 完成：P06-02 整合（b25be26，Core 752、Infra 2452、AccountRemovalTests 通過）；Wave 1 API 摘要；依使用者指示暫停於 Wave 2 之前","files":[]}
 {"tick":53,"ts":"2026-12-04T16:27:56Z","agent":"main","phase":"6","event":"progress","summary":"Wave 2 開始：IUndoHistory 契約、common.md 分工、P06-05/P06-06 任務說明；Build/Format 通過","files":[]}
 {"tick":54,"ts":"2026-12-04T17:07:30Z","agent":"main","phase":"6","event":"progress","summary":"P06-05 整合（145eea3）：UndoHistory、UndoPlan；架構 35、Storage 700 通過；P06-04、P06-06 執行中","files":[]}
+{"tick":55,"ts":"2026-12-04T17:17:44Z","agent":"main","phase":"6","event":"progress","summary":"新 session 恢復 Wave 2：派新 Subagent 接手 P06-04、P06-06 第一段的既有 worktree（前任無法以 SendMessage 喚醒）；重新 attest","files":[]}
+{"tick":56,"ts":"2026-12-04T17:51:24Z","agent":"main","phase":"6","event":"progress","summary":"P06-04 整合（20f54f9）：IMAP 回寫執行；架構 35、Infra Protocols+Sync 453、Integration Operations+Sync+Accounts 78 通過；worktree 已移除；P06-06 第一段執行中","files":[]}

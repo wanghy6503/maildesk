@@ -8,11 +8,13 @@
 
 ## Next Step
 
-**Wave 2 進行中（12-05 起，使用者指示 Wave 2 完成後暫停）。** Main 已定義 `IUndoHistory` 契約、更新 `common.md` 的分工、撰寫 P06-05、P06-06 的任務說明；以提交後的基準 commit 同時啟動 P06-04、P06-05、P06-06（Subagent 先確認基準，不是時 `git reset --hard <基準>`）。下一步：等三個回報，逐一審查並 squash 整合（每次整合後先建置整個方案）；三個都整合後以 `SendMessage` 請 P06-06 的 Subagent 重設到整合後的 commit，撰寫並執行 J01、J02 的端對端測試（第二段），再整合、驗證、更新 Planning Files 後暫停。Gmail 驗證用的設定檔（含登入權杖與真實郵件）依使用者指示保留，供之後以同一個設定檔再驗證，位置在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。Phase 5 交接的「風險與未驗證項目」：附件另存的間歇失敗在 Phase 6 動到附件流程前先加上記錄。
+**Wave 2 進行中（12-05 01:15 使用者指示繼續兩個未完成的 Subagent，Wave 2 完成後儲存狀態、暫停）。** P06-05（`145eea3`）與 P06-04（`20f54f9`）已整合，兩者的 worktree 已移除。新 session 無法以 `SendMessage` 喚醒上一個 session 的 Subagent，01:18 起由新的 Subagent 接手同一個 worktree：
+- **P06-06 第一段**（執行中）：worktree `.claude/worktrees/agent-ad1b7057b74c09aa9`、分支 `worktree-agent-ad1b7057b74c09aa9`，基準 `061a6ef`。
+- 下一步：等 P06-06 第一段回報，審查並 squash 整合（建置整個方案、Presentation 與 DesignSystem 的測試）；然後以 `SendMessage` 請同一個 Subagent 把 worktree 重設到整合後的 commit，撰寫並執行 J01、J02 的端對端測試（第二段；會在桌面開視窗，執行前告知使用者），再整合、驗證、更新 Planning Files，Wave 2 完成後儲存狀態、暫停。繫結以郵件為鍵的修正在 Wave 3 開始前由 Main 處理（見決策）。Gmail 驗證用的設定檔（含登入權杖與真實郵件）依使用者指示保留，供之後以同一個設定檔再驗證，位置在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。Phase 5 交接的「風險與未驗證項目」：附件另存的間歇失敗在 Phase 6 動到附件流程前先加上記錄。
 
 ## Current Phase
 
-Phase 6：郵件操作、離線日誌與復原——進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，Wave 2（P06-04 ～ 06）進行中（12-05 起），完成後依使用者指示暫停
+Phase 6：郵件操作、離線日誌與復原——進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，Wave 2（P06-04 ～ 06）進行中（12-05 起）：P06-05、P06-04 完成，P06-06 第一段執行中
 
 ## 計畫讀法
 
@@ -405,9 +407,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：純邏輯的動作策略，依能力與檢視產生意圖；已讀與星號一律是明確目標值。
   - AC：表格化測試鎖定策略表的每一列；同信多標籤與合法副本的計數正確（M03）；Gmail 的封存、移除標籤、丟垃圾桶三者副作用不同且正確（M04）。
   - 結果（12-04 19:16 ～ 約 19:57，分支 `worktree-agent-a467a00d2ca4b608b` 的 `069dbf9`；20:00 squash 整合，`bc00a29`）：`Core/Operations/MailActionPlanner`（`IMailActionPlanner` 的實作）、`MailActionAvailability`（`Evaluate` 傳回 7 種不可用原因、`DropAction`）、`MailViewPlacement`；測試 206 個（`MailActionPlannerFolderTests` 57、`MailActionPlannerLabelTests` 40、`MailActionPlannerBatchTests`、`MailActionAvailabilityTests` 72）。主工作目錄 `Build,Format` 通過、Core 739、架構 35 通過。規格 6.4 第 3 點、6.5 封存列與第 1、4 點、6.7 第 2 點、6.19 依回報釐清。
-- [ ] **P06-04 IMAP 回寫執行**（Sub·W2｜`xhigh`｜依賴：P04-04、P06-02）
+- [x] **P06-04 IMAP 回寫執行**（Sub·W2｜`xhigh`｜依賴：P04-04、P06-02）
   - 內容：旗標與標籤更新（只加減單一旗標、不用條件式更新，規格 6.10 第 2 點）、搬移（MOVE 或複製＋標記刪除＋指定 UID 清除；依 ADR-0006 第 18 點，沒有 MOVE 或 UIDPLUS 時不得呼叫 MailKit 的 `MoveToAsync`、`ExpungeAsync(uids)`）、以同步觀察目的資料夾繫結新 UID、結果不明時的核對、明確的清空資料夾。資料夾的建立、更名、刪除移到 P06-07（12-04 決定）。
   - AC：序號變動時操作仍指向正確 UID（M01）；UIDVALIDITY 改變後舊操作停止（M02）；搬移部分成功或回覆遺失時不盲目重做（M09）；協定紀錄斷言整個測試過程沒有送出一般 EXPUNGE。
+  - 結果（12-05 00:28 ～ 約 01:47；01:13 被 Main 停止，01:18 由新的 Subagent 接手同一個 worktree；分支 `worktree-agent-ad8f908927840d1a2` 的 `3f19382`，5 個 commit；01:52 squash 整合，`20f54f9`）：`ImapSession.Write.cs`（SELECT、單一旗標或標籤的 `UID STORE`、`UID MOVE`、`UID COPY`、`UID EXPUNGE <uids>`、只給沒有 UIDPLUS 的清空資料夾的一般 `EXPUNGE`、核對用的 `UID SEARCH`；缺少能力時送出前就拒絕）、`ServerCapabilities.Move`／`UidPlus`、`ImapErrorClassifier` 的寫入回應碼、`GmailLabel.StoreValue`；`AccountSyncActor.Operations.cs`（以 `IChangeSetFeed` 喚醒、每件工作之前先送出、世代不符不送命令、非冪等命令先改為送出中、核對、沒有 MOVE 時依進度從下一步繼續、以目的資料夾的新郵件步驟繫結、Gmail 所有郵件的防護）、`OperationFailurePolicy`。測試：Infrastructure `Protocols`＋`Sync` 433（新增寫入命令、失敗政策），Integration `Operations` 35（Dovecot 上的 M01、M02、M05、M07、M09、每種操作、清空資料夾、重新啟動、6.11 第 1 點每一列；重播伺服器的 Gmail 標籤逐字命令；每個測試斷言沒有一般 EXPUNGE）。主工作目錄 `Build,Format`、架構 35、Infrastructure `Protocols`＋`Sync` 453、Integration `Operations`＋`Sync`＋`Accounts` 78 通過。未在執行者上端對端：SERVERBUG 退避 3 次後失敗、OVERQUOTA、Gmail 的 SetLabel。繫結以郵件為鍵與其他建議見 `findings.md` 的 P06-04 段。
 - [x] **P06-05 復原與重做**（Sub·W2｜`high`｜依賴：P06-02、P06-03）
   - 內容：多層復原堆疊、反向意圖、依實際副本清單的精確還原、不可復原的操作、與 Snackbar 的整合。
   - AC：搬移復原把每份副本送回原資料夾；部分失敗後的復原行為正確；自動標已讀不進入復原堆疊。
@@ -1070,6 +1073,8 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 | 搬移在伺服器完成時只改為等待目的地，來源的已確認副本保留到繫結的交易才移除（規格 6.10 第 5 點，P06-02 回報的矛盾） | 投影要靠來源副本算出待定副本與它的旗標；在伺服器完成時就移除，郵件會在繫結前消失或在目的地顯示為未讀。另一個作法要在 `operation_target` 多存旗標並改移轉。殘餘的視窗（來源同步先發現副本已不在）只會暫時顯示真實的位置，不會漏信 |
 | 「從檢視移除」與拖放解析成的實際動作由 Core 的 `MailActionPlanner.ResolveKind` 提供，`OperationOutcome.Action` 帶回、批次的說明寫實際動作 | 短暫通知要說「已封存」而不是「已從這個檢視移除」；轉換規則只在策略一處，介面與日誌不各自重寫 |
 | 復原的契約是 Core 的 `IUndoHistory`（堆疊與復原合一：`Push(requested, outcome)` 依 `CanUndo` 決定是否加入，`UndoLatestAsync`、`UndoAsync(batch)`），由 P06-05 在 Infrastructure 實作；活動明細的服務（讀取、重試、放棄）延到 Wave 3 與 P06-08 一起定義（12-05） | 復原要在寫入交易中依批次當時的狀態決定，介面不需要讀批次；`Push` 收 `OperationOutcome`，「哪些結果不加入」只在一處判斷，介面不會把自動標已讀推進堆疊。Wave 2 沒有活動明細的使用者，等 P06-04 的失敗原因定案再定義重試的可用性。名稱不用 `IUndoStack`：CA1711 不允許以 Stack 結尾 |
+| 搬移的繫結以郵件為鍵（同一資料夾有同一封郵件的多份副本被一起搬走時只繫結一份）留到 Wave 3 開始前由 Main 修正：`BindMove` 改以目標為鍵、執行者依來源 UID 順序配對目的地的新副本、相依操作對每份繫結副本展開（12-05） | 要改 P06-02 的 API 與 `PlannedOperation` 的檢查，屬於 Main 維護的 Wave 1 程式碼；已確認狀態與伺服器一致，只有復原少移回一份，條件罕見，不擋 Wave 2 的整合 |
+| 網路、驗證、暫時無法服務的失敗不寫入操作的嘗試紀錄；只記錄錯誤、不增加次數的寫入方法與 P06-08 的活動明細一起定義（12-05） | 這些失敗交給帳號狀態、不計入操作的失敗；`RecordAttempt` 一定會增加次數，現在寫入會讓重試次數被網路問題耗盡 |
 | P06-06 分兩段：平行階段只做介面與 ViewModel 測試，J01、J02 的端對端測試在三個任務整合之後由同一個 Subagent 撰寫並執行（12-05） | 平行階段 P06-06 的 worktree 沒有復原的實作與 IMAP 回寫，App 無法啟動、伺服器也不會改變；整合後由已有介面脈絡的 Subagent 寫端對端測試，比 Main 重新熟悉介面便宜 |
 
 ## Errors Encountered

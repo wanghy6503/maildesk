@@ -586,6 +586,8 @@
 - 使用者於 2026-12-04 20:08 回覆：Phase 6 每次整合後的提交可以由 Main 直接進行（只限 Phase 6；不推送、不開 PR）。
 - 使用者於 2026-12-04 20:41 指示：Wave 1 完成後暫停。
 - 使用者於 2026-12-05 00:18 指示：以 planning-with-files 載入專案狀態、開始後續工作，Wave 2 完成後暫停（範圍：Wave 2 的契約、任務說明、P06-04 ～ 06 與整合）。
+- 使用者於 2026-12-05 01:13 指示：儲存狀態，暫停（Wave 2 尚未完成：P06-05 已整合，P06-04、P06-06 停在各自的 worktree）。
+- 使用者於 2026-12-05 01:15 指示：以 planning-with-files 載入專案狀態、繼續 2 個未完成的 Subagent，Wave 2 完成後儲存狀態、暫停。
 
 ### Actions Taken
 
@@ -617,7 +619,14 @@
 - 00:28 以 `061a6ef` 為基準在獨立的工作樹同時啟動 P06-04（IMAP 回寫，`general-purpose`、`xhigh`）、P06-05（復原，`general-purpose`、`high`）、P06-06 第一段（操作介面，`general-purpose`、`xhigh`）；啟動訊息寫明先確認基準、不是時重設。
 - 00:29 三個 Subagent 都在探索階段因 API 的 5 小時用量上限停止（還沒有提交）；00:31 上限重設後以 `SendMessage` 恢復同一組 Subagent（先確認 worktree 狀態、保留未提交的修改），不另開新的。
 - 約 01:03 P06-05 回報（分支 `worktree-agent-a3eef11b3733adb04`、`0f0a22e`，4 個 commit）：`UndoHistory`、`UndoPlan`、`OperationLog.ReadBatch`（任務說明允許的唯一 Wave 1 修改）、`AddMailOperations()` 多一項註冊；契約沒有改。回報的建議：繫結以郵件為鍵（同資料夾多份副本時去重）、已刪除的原本標籤要過濾、帳號移除採復原時丟棄。
-- 01:03–01:06 審查 `UndoHistory`（堆疊的鎖不包住寫入、項目在寫入前離開堆疊、取消之後才讀有效副本）與 `UndoPlan`（由後往前、只反向已套用的目標、送出中與等待目的地以 `PendingCopy` 相依、補標籤以 `PlannedCopy` 相依於移回）。`git merge --squash`（沒有衝突）；`check.ps1 -Check Build,Format` 通過、架構 35、Infrastructure `Storage` 700 通過（4 略過）。提交 `145eea3`；計畫的 P06-05 標為完成，發現記入 `findings.md`。
+- 01:03–01:06 審查 `UndoHistory`（堆疊的鎖不包住寫入、項目在寫入前離開堆疊、取消之後才讀有效副本）與 `UndoPlan`（由後往前、只反向已套用的目標、送出中與等待目的地以 `PendingCopy` 相依、補標籤以 `PlannedCopy` 相依於移回）。`git merge --squash`（沒有衝突）；`check.ps1 -Check Build,Format` 通過、架構 35、Infrastructure `Storage` 700 通過（4 略過）。提交 `145eea3`；計畫的 P06-05 標為完成，發現記入 `findings.md`。確認 P06-05 的工作樹乾淨、分支的 `src` 與 `tests` 與主分支相同後，移除工作樹並刪除本機分支；提交規劃檔（`39802fb`）。
+- 01:13 使用者指示「儲存狀態，暫停」。以 `TaskStop` 停止 P06-04 與 P06-06 的 Subagent；記錄兩個 worktree 的已提交與未提交狀態（P06-04：2 個 commit、4 項未提交，停在修正操作喚醒的緊密迴圈；P06-06：3 個 commit、8 項未提交，停在快速動作、右鍵選單、拖放與自動標已讀的測試）。worktree 與分支保留；計畫的 Next Step 寫明恢復方式（以 `SendMessage` 喚醒同一個 Subagent）。
+- 01:15 新 session 載入：hook 回報計畫檔與 attestation 不一致，`git diff` 確認差異只有 01:13 存檔時的 Next Step 與 Current Phase（存檔後沒有重新 attest），內容正確。`ListAgents` 沒有可達的代理：上一個 session 的 Subagent 無法以 `SendMessage` 喚醒，改為派新的 Subagent 接手**同一個 worktree**（不重設、不另開 worktree，先讀前任的 commit 與未提交的修改再繼續）。兩個 worktree 的狀態與 01:13 的紀錄相同。重新 attest（`331a60e6…`）。
+- 01:18 派新的 Subagent 接手：P06-04（`general-purpose`、`xhigh`，worktree `agent-ad8f908927840d1a2`）、P06-06 第一段（`general-purpose`、`xhigh`，worktree `agent-ad1b7057b74c09aa9`）。啟動訊息：只在指定的 worktree 內修改、主工作目錄只讀；不套用 common.md「起點」的重設規則；先讀前任的 commit 與未提交的修改並判斷方向；P06-04 另外要檢視「繫結以郵件為鍵」並在回報中說明喚醒機制的選擇。
+- 約 01:47 P06-04 回報（分支 `worktree-agent-ad8f908927840d1a2`、`3f19382`，基準之後 5 個 commit：前任 2 個、接手 3 個，約 30 分鐘）：接手者確認前任的方向正確，並修正 4 個問題（沒有操作日誌的組成空轉、所有目標都略過的搬移永遠不繫結、核對時目的地同步失敗被當成沒到達而重做複製、網路類錯誤計入嘗試次數）；送出中也遵守退避、資料夾未列出的操作只延後自己。10 條驗收都有證據（Integration `Operations` 35 連跑 3 次、`Sync` 22、Infrastructure `Protocols` 307＋`Sync` 126）；SERVERBUG、OVERQUOTA 與 Gmail SetLabel 沒有在執行者上端對端。喚醒以 `IChangeSetFeed`。建議：`BindMove` 以目標為鍵（需改 P06-02 的 API）、只記錄錯誤不增加次數的寫入、唯讀的 `ReadRunnable`；規格 6.9、6.10 的五處空白。沒有改共用檔、契約或 P06-02 的程式碼。
+- 01:47–01:52 審查 `ImapSession.Write.cs`（搬移與只清除指定 UID 的命令在缺少能力時送出前就擲出、一般 EXPUNGE 只有 `ExpungeAllAsync`、SELECT 降級唯讀時以沒有權限失敗）、`AccountSyncActor.Operations.cs`（世代不符不送命令、非冪等命令先改為送出中再送出、核對以 `UID SEARCH` 與目的地的識別鍵判斷、沒有 MOVE 時依進度從下一步繼續、Gmail 所有郵件的防護、繫結條件是已同步範圍涵蓋記錄的 UIDNEXT）與執行者迴圈的接線（`NextWork` 的操作工作只在資料夾列出之後、每件工作之前先送操作、恢復連線時喚醒）。沒有阻擋整合的問題；「繫結以郵件為鍵」與其他建議記入 `findings.md`。
+- 01:52 `git merge --squash`（沒有衝突）；`check.ps1 -Check Build,Format` 通過（0 警告）、架構 35、Infrastructure `Protocols`＋`Sync` 453 通過；Integration `Operations`、`Sync`、`Accounts` 背景執行中。
+- 約 01:55 Integration `Operations`＋`Sync`＋`Accounts` 78 通過（Docker 上的 Dovecot，51 秒）。提交 P06-04 的整合（`20f54f9`）。確認 worktree 乾淨、分支與主分支在 `src`、`tests` 的差異恰好是 P06-05 的 7 個檔案後，移除 worktree、刪除本機分支（沒有推送）。計畫的 P06-04 標為完成、加入 2 列決策（繫結以郵件為鍵留到 Wave 3 前由 Main 修正、網路類失敗不寫入嘗試紀錄）、Next Step 更新；重新 attest、ledger tick 56。`SyncHarness.cs` 的編號註解確認是 Phase 4（`c2ae297`）留下的，記入發現、不改。
 
 ### Errors
 
