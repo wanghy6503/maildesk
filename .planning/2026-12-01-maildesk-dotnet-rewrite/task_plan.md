@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**Wave 1 完成，依使用者指示（12-04 20:41）暫停，等待授權啟動 Wave 2。** 恢復後的第一步（Main）：依 `briefs/phase-06/w2-wave1-api.md` 最後一節補上三項契約——介面層只參考 Core，所以在 `Core/Operations` 定義介面層使用的日誌服務（讀取批次、復原一個批次、重試、放棄）與讀取模型、由 Infrastructure 以 `OperationLog` 實作；復原堆疊的介面；把 Wave 2 的分工寫進 `common.md`。接著撰寫 P06-05、P06-06 的任務說明（P06-04 的已完成），提交後以那個 commit 為基準同時啟動 P06-04、P06-05、P06-06。**Wave 2 的基準必須是已提交的 commit**：worktree 是從 `origin/feat/maildesk-rewrite`（`0313aad`）建立的，Subagent 要先 `git reset --hard <基準>`，啟動訊息要寫明。Gmail 驗證用的設定檔（含登入權杖與真實郵件）依使用者指示保留，供之後以同一個設定檔再驗證，位置在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。Phase 5 交接的「風險與未驗證項目」：附件另存的間歇失敗在 Phase 6 動到附件流程前先加上記錄。
+**Wave 2 進行中（12-05 起，使用者指示 Wave 2 完成後暫停）。** Main 已定義 `IUndoHistory` 契約、更新 `common.md` 的分工、撰寫 P06-05、P06-06 的任務說明；以提交後的基準 commit 同時啟動 P06-04、P06-05、P06-06（Subagent 先確認基準，不是時 `git reset --hard <基準>`）。下一步：等三個回報，逐一審查並 squash 整合（每次整合後先建置整個方案）；三個都整合後以 `SendMessage` 請 P06-06 的 Subagent 重設到整合後的 commit，撰寫並執行 J01、J02 的端對端測試（第二段），再整合、驗證、更新 Planning Files 後暫停。Gmail 驗證用的設定檔（含登入權杖與真實郵件）依使用者指示保留，供之後以同一個設定檔再驗證，位置在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。Phase 5 交接的「風險與未驗證項目」：附件另存的間歇失敗在 Phase 6 動到附件流程前先加上記錄。
 
 ## Current Phase
 
-Phase 6：郵件操作、離線日誌與復原——進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，依使用者指示暫停於 Wave 2 之前
+Phase 6：郵件操作、離線日誌與復原——進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，Wave 2（P06-04 ～ 06）進行中（12-05 起），完成後依使用者指示暫停
 
 ## 計畫讀法
 
@@ -1068,6 +1068,8 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 | 寄件備份與草稿作為搬移目的地是呼叫端的錯誤（擲出例外），不是略過的原因 | 移動選擇器與拖放本來就不提供它們；不為不可能經由介面發生的輸入在契約中加一個略過原因 |
 | 搬移在伺服器完成時只改為等待目的地，來源的已確認副本保留到繫結的交易才移除（規格 6.10 第 5 點，P06-02 回報的矛盾） | 投影要靠來源副本算出待定副本與它的旗標；在伺服器完成時就移除，郵件會在繫結前消失或在目的地顯示為未讀。另一個作法要在 `operation_target` 多存旗標並改移轉。殘餘的視窗（來源同步先發現副本已不在）只會暫時顯示真實的位置，不會漏信 |
 | 「從檢視移除」與拖放解析成的實際動作由 Core 的 `MailActionPlanner.ResolveKind` 提供，`OperationOutcome.Action` 帶回、批次的說明寫實際動作 | 短暫通知要說「已封存」而不是「已從這個檢視移除」；轉換規則只在策略一處，介面與日誌不各自重寫 |
+| 復原的契約是 Core 的 `IUndoHistory`（堆疊與復原合一：`Push(requested, outcome)` 依 `CanUndo` 決定是否加入，`UndoLatestAsync`、`UndoAsync(batch)`），由 P06-05 在 Infrastructure 實作；活動明細的服務（讀取、重試、放棄）延到 Wave 3 與 P06-08 一起定義（12-05） | 復原要在寫入交易中依批次當時的狀態決定，介面不需要讀批次；`Push` 收 `OperationOutcome`，「哪些結果不加入」只在一處判斷，介面不會把自動標已讀推進堆疊。Wave 2 沒有活動明細的使用者，等 P06-04 的失敗原因定案再定義重試的可用性。名稱不用 `IUndoStack`：CA1711 不允許以 Stack 結尾 |
+| P06-06 分兩段：平行階段只做介面與 ViewModel 測試，J01、J02 的端對端測試在三個任務整合之後由同一個 Subagent 撰寫並執行（12-05） | 平行階段 P06-06 的 worktree 沒有復原的實作與 IMAP 回寫，App 無法啟動、伺服器也不會改變；整合後由已有介面脈絡的 Subagent 寫端對端測試，比 Main 重新熟悉介面便宜 |
 
 ## Errors Encountered
 

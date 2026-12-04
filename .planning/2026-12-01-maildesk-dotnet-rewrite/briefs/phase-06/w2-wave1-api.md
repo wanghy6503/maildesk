@@ -49,8 +49,8 @@ Wave 1 的兩個項目已整合到 `feat/maildesk-rewrite`（P06-03 `bc00a29`、
 - `GetOpenBatchesAsync(account)`：帳號未結束與失敗的批次（跨帳號的批次在每個帳號各出現一次），活動明細與需要處理用。
 - `CountUnfinishedAsync(account)`：狀態列的「N 個變更等待送出」。
 
-## Wave 2 開始前 Main 要補的契約
+## Wave 2 的契約（Main，12-05 定義）
 
-- **介面層只參考 Core**：`OperationLog` 與 `IOperationReader` 在 Infrastructure，復原（P06-05）、活動明細與需要處理（P06-08）不能直接使用。Wave 2 開始前由 Main 在 `Core/Operations` 定義介面層使用的服務（讀取批次、復原一個批次、重試、放棄）與它的讀取模型，Infrastructure 以 `OperationLog` 實作。
-- **復原堆疊的介面**：讓 P06-06 的短暫通知與 `edit.undo` 能和 P06-05 平行。
+- **復原**：`Core/Operations/MailOperationServices.cs` 的 `IUndoHistory`（`CanUndo`、`Changed`、`Push(requested, outcome)`、`UndoLatestAsync`、`UndoAsync(batch)`）、`UndoEntry`、`UndoOutcome`。P06-05 在 Infrastructure 實作並在 `AddMailOperations()` 註冊；P06-06 的短暫通知與 `edit.undo` 只依介面使用。復原在寫入交易中依批次當時的狀態決定，所以介面不需要讀取批次。
+- **活動明細與需要處理的服務**（讀取未結束與失敗的批次、重試、放棄、未結束的操作數）：Wave 2 沒有使用者，延到 Wave 3 撰寫 P06-08 的任務說明時定義，那時可以依 P06-04 實際的失敗原因決定哪些失敗提供重試（6.11 第 2 點）。
 - **執行者的喚醒**：操作寫入後如何喚醒該帳號的執行者由 P06-04 決定（訂閱來源是本機操作的變更集，或新增通知）。

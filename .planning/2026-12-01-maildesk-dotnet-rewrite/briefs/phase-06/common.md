@@ -9,14 +9,21 @@
 3. 由 Main 定義的跨任務契約（你使用但不修改）：`src/MailDesk.Core/Operations/`（`OperationPlan.cs`、`OperationFacts.cs`、`MailActions.cs`、`MailOperationServices.cs`）與 `src/MailDesk.Infrastructure/Storage/Migrations/0004_operations.sql`。契約的測試在 `tests/MailDesk.Core.Tests/Operations/OperationPlanTests.cs` 與 `tests/MailDesk.Infrastructure.Tests/Storage/Operations/OperationSchemaTests.cs`。
 4. Legacy 的行為只作為參考，規格已經逐列整理並標出刻意修正之處（6.17）；需要細節時讀 `.planning/2026-12-01-maildesk-dotnet-rewrite/research/legacy-01-data-tasks-bridge.md` 第 2、5、6 章與 `legacy-02-sync-engine.md` 第 3.5 ～ 3.6 節、第 5 章。
 
-## Wave 1 的分工
+## Wave 1 的結果
+
+Wave 1（P06-02 意圖日誌與投影、P06-03 郵件動作策略）已整合。它們的公開 API 摘要在 `briefs/phase-06/w2-wave1-api.md`，Wave 2 的每個任務都要先讀；`OperationLog`、`MailOperations`、投影、`MailActionPlanner` 等 Wave 1 的程式碼由 Main 維護，你只使用、不修改（任務說明明確允許的例外除外）。
+
+## Wave 2 的分工
 
 | 項目 | 範圍 | 與你的關係 |
 |------|------|------------|
-| P06-02 意圖日誌與投影 | `src/MailDesk.Infrastructure/Storage/Operations/`（新）、`Storage/Mail/` 中投影、孤兒清除、世代重設與刪除集合的部分、`Storage/Reading/` 與 `Storage/Lists/` 的讀取端、`Storage/Maintenance/`，對應的測試 | 寫入與投影；`IMailOperations` 的實作以 `IMailActionPlanner` 介面取得策略，不依賴 P06-03 的實作 |
-| P06-03 郵件動作策略 | `src/MailDesk.Core/Operations/` 的新檔案（不改上面列的契約檔）、`tests/MailDesk.Core.Tests/Operations/` 的新檔案 | 純邏輯，不碰任何儲存 |
+| P06-04 IMAP 回寫執行 | `Infrastructure/Protocols/Imap/`、`Core/Sync/SyncContracts.cs` 的 `ServerCapabilities`、`Infrastructure/Sync/`，對應的測試與 `Integration.Tests/Operations/`（新） | 同步執行者以 `OperationLog` 的狀態轉換送出操作；不碰介面與復原 |
+| P06-05 復原 | `IUndoHistory` 的實作與反向操作（`Infrastructure/Storage/Operations/` 的新檔案、`AddMailOperations()` 中 `IUndoHistory` 的註冊），對應的測試 | 以 `OperationLog` 寫入反向操作；不碰介面與 IMAP |
+| P06-06 操作介面 | `src/MailDesk.Presentation/`、`src/MailDesk.Desktop/`、`src/MailDesk.DesignSystem/`、`Core/Settings` 中新增的設定區段，對應的測試 | 以 Core 的 `IMailOperations`、`IUndoHistory`、`MailActionAvailability`、`MailActionPlanner.ResolveKind` 執行與說明動作；不碰儲存與 IMAP |
 
-IMAP 的回寫執行（P06-04）、復原（P06-05）、操作介面（P06-06）在 Wave 2，由其他 Subagent 以你們的公開 API 實作。所以你的公開 API 要讓「不讀你的實作就能正確使用」：型別與方法的文件註解寫清楚前置條件、回傳的意義與失敗的方式。
+三個任務之間的契約都在 `src/MailDesk.Core/Operations/`（`MailOperationServices.cs` 的 `IMailOperations`、`OperationOutcome`、`IUndoHistory`、`UndoEntry`、`UndoOutcome`），由 Main 定義，你使用但不修改。介面層（Presentation、Desktop）只參考 Core，不使用 Infrastructure 的型別。
+
+活動明細、需要處理、狀態列的「N 個變更等待送出」與待同步圖示的延遲顯示（P06-08）、資料夾與標籤的管理和選擇器中的「建立並移動」（P06-07）在 Wave 3。你的公開 API 要讓「不讀你的實作就能正確使用」：型別與方法的文件註解寫清楚前置條件、回傳的意義與失敗的方式。
 
 ## 不可違反
 
@@ -24,7 +31,7 @@ IMAP 的回寫執行（P06-04）、復原（P06-05）、操作介面（P06-06）
 - **規格有問題時不要默默偏離**：在回報中列出條文、問題與建議的改法；實作採用你建議的做法時要寫清楚。
 - **同步的寫入路徑不改**：同步仍然只寫已確認狀態（副本、旗標、標籤指派）；投影只在重算時套上操作。需要改動同步寫入的呼叫端時先在回報中提出。
 - **註解規範**：程式碼與設定檔的註解使用台灣繁體中文，不得引用任何文件、檔案路徑、章節或編號（例如「見規格 6.3」「ADR-0015」「M07」都不行）；需要的設計意圖與限制直接寫在註解裡。識別字與例外訊息使用英文。
-- **介面文字**放在資源檔（`XxxStrings.resx` 為台灣繁體中文、`XxxStrings.en.resx` 為英文）；本 Wave 的兩個任務都不應該需要介面文字。
+- **介面文字**放在資源檔（`XxxStrings.resx` 為台灣繁體中文、`XxxStrings.en.resx` 為英文）；Wave 2 只有 P06-06 需要介面文字，P06-04 與 P06-05 不應該需要。
 - **機密與個人資料**：日誌不記錄位址、主旨與內文。測試資料只用 `example.com`、`example.org`、`example.net`。
 - **時間**：需要現在時間的地方注入 `TimeProvider`。
 - **日誌**：`Microsoft.Extensions.Logging` 的 `ILogger` 與 `[LoggerMessage]`。
@@ -38,7 +45,8 @@ IMAP 的回寫執行（P06-04）、復原（P06-05）、操作介面（P06-06）
 - 提交前一定要跑架構測試：`dotnet test --project tests/MailDesk.Architecture.Tests`（專案相依規則、禁止產品程式碼中出現中日韓字串、資源檔的英文版完整）。
 - 只跑相關的測試：`dotnet test --project tests/MailDesk.Infrastructure.Tests --filter-class "*ClassName"`（可重複 `--filter-class`），或 `--filter-namespace "*Storage*"`。
 - 工具 shell 中的 `python` 是 Microsoft Store 的別名，執行會卡住；需要指令稿時用 pwsh 或 node。
-- **使用者正在用這台電腦**：不要擷取螢幕、不要送出作業系統層級的鍵盤或滑鼠輸入、不要把視窗帶到前景。本 Wave 不需要執行端對端測試。
+- **使用者正在用這台電腦**：不要擷取螢幕、不要送出作業系統層級的鍵盤或滑鼠輸入、不要把視窗帶到前景。Wave 2 的平行階段不執行端對端測試（`MailDesk.E2E.Tests`）；P06-06 的端對端測試在三個任務整合之後另外進行。
+- **起點**：你的 worktree 可能是從較舊的 `origin/feat/maildesk-rewrite` 建立的。開始前先確認 `git log -1` 是啟動訊息寫明的基準 commit；不是時執行 `git reset --hard <基準>`（worktree 是新的，沒有需要保留的變更）。
 
 ## 提交與回報
 

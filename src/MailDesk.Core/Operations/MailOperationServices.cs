@@ -67,3 +67,55 @@ public interface IMailOperations
         OperationSource source,
         CancellationToken cancellationToken);
 }
+
+/// <summary>復原堆疊中的一個項目：一個可以復原的批次。</summary>
+/// <param name="Batch">批次。</param>
+/// <param name="Action">批次實際執行的動作，供介面說明。</param>
+/// <param name="ThreadCount">批次處理的討論串數。</param>
+public sealed record UndoEntry(long Batch, MailActionKind Action, int ThreadCount);
+
+/// <summary>復原一個項目的結果。</summary>
+/// <param name="Entry">被復原的項目。</param>
+/// <param name="NotRestored">
+/// 復原當時目標副本已不在原處（之後被移走或刪除）而沒有還原的郵件數；大於零時介面說明有些郵件已不在原處。
+/// 送出中與等待目的地的操作要等它們完成才知道反向操作的目標，那時才略過的郵件不計入。
+/// </param>
+public sealed record UndoOutcome(UndoEntry Entry, int NotRestored);
+
+/// <summary>
+/// 整個應用程式一個的復原堆疊：在記憶體中，最多 50 個項目，超過時捨棄最舊的；重新啟動後是空的。
+/// 不提供重做。可以從任何執行緒呼叫。
+/// </summary>
+/// <remarks>
+/// 復原一個項目時，項目先從堆疊移除，再在一個互動優先級、來源為本機操作的寫入交易中，
+/// 依批次當時的狀態取消還沒送出的操作並寫入反向操作（批次的來源是復原）。
+/// 寫入失敗時擲出例外，項目不放回堆疊。帳號被移除後，項目中屬於它的操作不再復原；
+/// 只剩那些操作的項目從堆疊移除。
+/// </remarks>
+public interface IUndoHistory
+{
+    /// <summary>堆疊中有項目；<c>edit.undo</c> 以它決定可用性。</summary>
+    bool CanUndo { get; }
+
+    /// <summary>項目加入或移除之後引發，在改變堆疊的那個執行緒上；介面要自行轉到介面執行緒。</summary>
+    event EventHandler? Changed;
+
+    /// <summary>
+    /// 執行動作的一方在 <see cref="IMailOperations.PerformAsync"/> 完成後呼叫。
+    /// 結果可以復原（<see cref="OperationOutcome.CanUndo"/> 而且有批次）時加入一個項目並傳回它；
+    /// 否則（自動標已讀、復原、永久刪除、清空資料夾、沒有產生操作）不加入並傳回 <see langword="null"/>。
+    /// 介面以傳回值決定短暫通知是否帶「復原」按鈕。
+    /// </summary>
+    /// <param name="requested">請求的動作；結果沒有帶實際動作時，項目以它說明。</param>
+    /// <param name="outcome">動作的結果。</param>
+    UndoEntry? Push(MailActionKind requested, OperationOutcome outcome);
+
+    /// <summary>復原最上面的項目（<c>edit.undo</c>）；堆疊是空的時傳回 <see langword="null"/>。</summary>
+    ValueTask<UndoOutcome?> UndoLatestAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// 復原指定批次的項目（短暫通知的「復原」按鈕），不論它是否在最上面。
+    /// 項目已不在堆疊中（已經復原、被捨棄或它的帳號都已移除）時傳回 <see langword="null"/>。
+    /// </summary>
+    ValueTask<UndoOutcome?> UndoAsync(long batch, CancellationToken cancellationToken);
+}

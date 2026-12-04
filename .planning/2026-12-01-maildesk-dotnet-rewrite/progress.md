@@ -585,6 +585,7 @@
 - 使用者於 2026-12-04 19:15 指示：以 planning-with-files 載入專案狀態、開始後續工作（視為 Wave 1 與之後各 Wave 的授權）。
 - 使用者於 2026-12-04 20:08 回覆：Phase 6 每次整合後的提交可以由 Main 直接進行（只限 Phase 6；不推送、不開 PR）。
 - 使用者於 2026-12-04 20:41 指示：Wave 1 完成後暫停。
+- 使用者於 2026-12-05 00:18 指示：以 planning-with-files 載入專案狀態、開始後續工作，Wave 2 完成後暫停（範圍：Wave 2 的契約、任務說明、P06-04 ～ 06 與整合）。
 
 ### Actions Taken
 
@@ -609,6 +610,9 @@
 - 20:41 使用者指示：Wave 1 完成後暫停。撰寫 `briefs/phase-06/w2-wave1-api.md`（P06-03 與 P06-02 的公開 API、執行者使用的狀態轉換表、Wave 2 開始前 Main 要補的三項契約：介面層只參考 Core，復原與活動明細需要 Core 的服務介面；復原堆疊的介面；執行者的喚醒），P06-04 任務說明的繫結一點改為 `MoveLeftSource` 保留來源副本。
 - 約 20:45 背景測試結束：Core 752、架構 35、Infrastructure 2,452（2,446 通過、6 個明確執行的量測略過）、Integration `AccountRemovalTests` 1（Docker 上的 Dovecot，P06-02 沒有執行過的那一個）全部通過。提交 P06-02 的整合、`ResolveKind` 與規格（`b25be26`）。計畫的 P06-02 標為完成、加入 2 列決策、Next Step 改為暫停並寫明恢復後的第一步；發現記入 `findings.md`。
 - 使用者 20:41 的指示「Wave 1 完成後暫停」：Wave 1 完成，不啟動 Wave 2，等待授權。提交規劃檔（`e9409d4`）；確認 P06-02 的工作樹乾淨、分支與主分支的差異只有 P06-03 的檔案與整合時的補充後，解鎖並移除工作樹、刪除本機分支（沒有推送到 `origin`）。只剩主工作樹。
+- 12-05 00:18 讀取計畫、進度、`briefs/phase-06/` 的共同規則、Wave 1 的 API 摘要與 P06-04 任務說明；`git status` 乾淨（`3470ecb`），只有主工作樹。規格 6.8、6.9、6.11 ～ 6.15 重讀。
+- 讀介面層的命令系統（`WorkspaceCommands`、`CommandDispatcher`、`ShellCommandContext`）、`ToastService`、`ShellContext`、`WorkspaceContext` 的選取、`ThreadListViewModel`，以及端對端測試的鍵盤輸入（送出前確認前景，否則標為無法驗證）；確認 `AddMailOperations()` 已由 `AddMailboxStorage` 接到桌面程式、清單列已有待同步標示、設計系統的 `MailRow` 已有快速動作、自動標已讀的設定尚未存在。J01、J02 的內容在存放庫外的 UI/UX 建議書第 6 節。
+- Wave 2 的契約：`MailOperationServices.cs` 加入 `IUndoHistory`、`UndoEntry`、`UndoOutcome`（第一次命名 `IUndoStack` 被 CA1711 擋下）；活動明細的服務延到 Wave 3（理由記入決策）。`common.md` 改為 Wave 2 的分工、介面文字與端對端測試的規則、worktree 的起點；`w2-wave1-api.md` 最後一節改寫為 Wave 2 的契約。新任務說明 `p06-05-undo.md`（high，十條驗收）與 `p06-06-operations-ui.md`（xhigh，分兩段：平行階段做介面與 ViewModel 測試，整合後寫 J01、J02 的端對端測試）。計畫加入 2 列決策、Next Step 與 Current Phase 更新。`check.ps1 -Check Build,Format` 通過。
 
 ### Errors
 
