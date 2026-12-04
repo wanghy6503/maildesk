@@ -457,6 +457,23 @@
 - **追蹤像素只依屬性與行內樣式判斷**，不分析樣式表中的規則。
 - **兩份相同的圖片格式判斷**（P05-02 的 `ImageFormats.Detect` 與 P05-04 的 `ImageSignature`）：整合時合併為 `ImageSignature`。連結文字與網址不符的判斷也有兩份（P05-02 的計數在 Infrastructure、P05-04 的確認在 Presentation），層級不同；留給 P05-07 移到 Core 共用。
 
+### Wave 2 的實作發現（P05-06 回報，2026-12-04 13:35）
+
+- **Gmail「重要郵件」在資料夾樹的讀取端排除**（`MailboxDirectoryReader`）：判準是 `[Gmail]`／`[Google Mail]` 之下唯一沒有角色的集合，需要看整個帳號的集合清單，分類器一次只看一個資料夾做不到；超過一個時全部保留。集合仍在儲存中，**郵件的標籤列中的 `\Important` 還沒有濾掉**（屬於閱讀窗格的標籤呈現）。
+- **寄件身分在 Core 還沒有型別**：「我」的判斷只用帳號本身的位址（`ThreadRowText.OwnAddresses`）。
+- **四個帳號動作只有佔位的執行者**：`account.reconfigure`、`signInAgain`、`viewCertificate`、`showHelp` 按下時只顯示「這個動作還不能在這裡完成。」（設定中心在第 14 章）；它們也會出現在命令面板，要隱藏需要命令系統支援「不列入面板」。`account.enable` 呼叫 `SetEnabledAsync`，但外殼沒有傳入失敗處理，失敗時沒有任何回饋。
+- 狀態彈出層是附著在狀態圖示上的單一 `Popup`（自己的最上層視窗），端對端測試關閉主視窗前要先收起；同步中的圖示沒有旋轉動畫；活動面板的工作沒有帳號名稱；`AccountStatusView` 的憑證、診斷、下一次重試時間、失敗的資料夾沒有呈現。視覺部分留給 P05-09。
+
+### Wave 2 的實作發現（P05-07 回報，2026-12-04 15:17）
+
+- **渲染程序當掉後不能用瀏覽器自己的重新載入**：閱讀頁的政策只允許主機預期的那一次頂層導覽，`CoreWebView2.Reload()` 會被取消；舊工作階段的修訂基準也會把新頁面的 `ready`（修訂 0）當成過期。`ReaderPage.Reload()` 以新的工作階段重新導覽（`ReaderReloadTests` 以真實瀏覽器證明）；「程序真的當掉」這個觸發本身沒有自動化。
+- **寄件者放行保存在設定檔**（區段 `remoteContent`），不在資料庫：它是使用者偏好，範例資料模式也要能用，第 14 章的管理介面與連結的「不再詢問」在同一處。
+- **連結文字與網址不符的規則合併到 Core 的 `LinkTextMismatch`**：取兩份的聯集（去掉前後括號與引號、含 `@` 或空白不算網址、長度上限 2048、回報的主機保留開頭的 `www.`），兩邊既有測試都維持通過。
+- **角色名稱有兩份資源**：`ThreadMessage.Locations` 要在地化的位置名稱，Infrastructure 不能相依 Presentation，於是新增 `Infrastructure/Storage/Reading/LocationStrings`（6 個角色），與 `MailboxStrings` 重複。收斂方式（共用資源或改傳 `FolderRole` 由呈現層在地化）待定。
+- **尚未實作或只做一半**：討論串標頭的標籤（5.2 第 1 點；契約的 `Locations` 只是字串，分不出資料夾與標籤，需要在 `ThreadMessage` 或 `ThreadContent` 加標籤清單）；帳號層級的內文結果（5.5 第 3 點）只顯示不含重試的通知，還沒接上 `AccountStatusProjection`；`scrollToCard`／`focusCard` 沒有路徑送出；`ProfileLayout` 沒有快取目錄（`cache/open` 由 `WpfAttachmentFiles` 自行組出）。
+- **整合時修正**：「全部另存」的目的地檢查以 `TrimEnd` 去掉結尾分隔字元，選擇磁碟根目錄（`D:\`）時誤判為離開資料夾而失敗；改為 `Path.TrimEndingDirectorySeparator` 並不分大小寫比較（以 pwsh 對五種路徑驗證，沒有自動化測試：需要寫到磁碟根目錄）。
+- **Infrastructure 全專案執行時有兩個時間敏感的測試間歇失敗**（`LimitRuleTests.Various_deep_shapes_are_limited` 的 3 秒解析預算、`ContentPrefetcherTests` 的預抓等待），單獨執行都通過。
+
 ## Technical Decisions
 
 （規劃完成時彙整；正式決策以 `docs/adr/` 為準。）

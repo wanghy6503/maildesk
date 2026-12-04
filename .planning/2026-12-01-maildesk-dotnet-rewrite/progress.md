@@ -476,6 +476,7 @@
 ### Current Status
 
 - 使用者於 2026-12-03 18:48 指示：以 planning-with-files 讀取狀態、繼續 Phase 5、開始前進行端對端測試並清除舊的工作樹（視為 Phase 5 的授權與使用桌面執行端對端測試的同意）。Phase 5 在開始前的端對端測試通過後標為進行中。
+- 使用者於 2026-12-04 12:47 指示：以 planning-with-files 載入專案狀態、繼續完成 Phase（視為 Wave 2 與之後各 Wave 的授權）。
 
 ### Actions Taken
 
@@ -510,6 +511,18 @@
 - 約 21:38 P05-02 回報（分支 `worktree-agent-a87e79ac54d5a84cc`、`9008535`，約 103 分鐘）：只動了 `Rendering/` 兩個資料夾；它找到解析器在字元數上限內的兩種資源耗盡結構並加上 3 秒的解析時間上限；建議把詞彙表加入架構測試的例外清單（目前以 `\u` 跳脫，測試可過，暫不處理）。
 - 21:39–21:48 `git merge --squash`（沒有衝突）；P05-02 的 `ImageFormats.Detect` 與 P05-04 的 `ImageSignature` 邏輯相同，刪除前者、改用後者，`ImageFormats` 只留上限常數；外殼註冊 `AddMessageRendering()`（範例資料模式沒有郵件儲存，解析是延遲的，留給 P05-07 提供範例資料的部分來源）。`Build,Format`、架構 35、Infrastructure 2,357（2,352 通過、5 個明確執行的量測略過）通過。規格 5.7（`body` 的屬性改由包裝的 `div`、`blockquote` 的 `type=cite`、CSS 的規則與宣告的範圍）、5.9（「于 … 写道」、主旨為轉寄的標頭區塊不摺疊）、5.13 第 4 點（解析時間上限）更新；發現記入 `findings.md`（含深色主題把連結色當成指定文字色，留給 P05-09）。提交（`f11f28f`），移除工作樹並刪除本機與 `origin` 上的分支。
 - 21:48–21:50 Wave 1 全部完成。API 摘要補上 P05-02 一節；撰寫 P05-07 的任務說明（Core 的共用規則、讀取端的新介面、閱讀窗格、附件、`ProcessFailed`、範例資料模式的部分來源）；共同規則加入 Wave 2 的分工；計畫的 P05-02 標為完成、Next Step 改為暫停等待使用者授權 Wave 2（使用者 21:04 的指示）。
+- 12-04 12:47 讀取計畫、進度、Wave 2 的任務說明與共同規則；`git status` 乾淨（`ed71272`），只有主工作樹。
+- 12:48 以 `ed71272` 為基準在獨立的工作樹同時啟動 P05-06（側欄與清單接線，`high`）與 P05-07（閱讀窗格，`xhigh`），兩者都 `general-purpose`。
+- 12:49–12:55 等待 Wave 2 期間起草 P05-08 的任務說明（`briefs/phase-05/p05-08-standalone-reader.md`；「P05-07 提供的元件」一節待整合後補上）：`WindowPlacementStore` 改為可指定區段、獨立視窗共用一組位置；「顯示完整內容」（5.13 第 1 點）歸入 P05-08；主視窗關閉時一併關閉獨立視窗（規格沒有寫明；`application.Run(window)` 是預設的「最後一個視窗關閉才結束」，不處理的話關閉主視窗後程式會只剩獨立視窗繼續同步）。確認 P05-09 的實帳部分沿用 P04-11 的做法：使用者在瀏覽器登入。
+- 約 13:35 P05-06 回報（分支 `worktree-agent-a75f131771fc40d23`、`5708c19`，6 個 commit，約 46 分鐘）：範圍內；外殼共用檔的修改逐一列出（註冊 13 行、`ShellContext` 11 行、轉換器、5 個命令與資源、E2E 的自動化識別碼 3 行）。審查 `MailboxDirectoryReader` 的重要郵件判斷、`AccountCommands`（`account.enable` 在外殼沒有傳入失敗處理，失敗時沒有回饋，記入 `findings.md`）。`git merge --squash`（沒有衝突），看了淺色的帳號狀態截圖：帳號節點有警示圖示、狀態列顯示「有帳號需要處理」。
+- 13:36–約 13:45 在背景執行 `Build,Format`、架構、Presentation、`MailboxDirectoryTests`、`MailboxPaneCompositionTests`、端對端的 `FolderPaneStatusTests`、`ShellStartupTests`、`AccountWizardTests`；同時 Main 的工作階段與 P05-07 都碰到 API 用量上限而中斷（P05-07 停在外殼接線，已提交 `7f1dc03` Core 規則、`63a2e79` 讀取端，其餘未提交）。
+- 14:31 用量重設後繼續：上述檢查全部通過（建置 0 警告、架構 35、Presentation 1,212、Infrastructure 18、整合 1、端對端 11）。提交 P05-06 的整合（`b218e9d`）；以訊息恢復 P05-07（告知 P05-06 已整合、仍以 `ed71272` 為基準、衝突由 Main 解決）；移除 P05-06 的工作樹與本機分支（沒有推送到 `origin`）。計畫的 P05-06 標為完成。
+- 15:17 P05-07 回報（分支 `worktree-agent-a07e0a175c18ca473`、`4ee08be`，6 個 commit，恢復後約 46 分鐘）：範圍內加上幾個小修改並逐一說明——`ReaderPage.Reload()`（瀏覽器自己的重新載入會被政策取消、舊工作階段會拒絕新頁面的 `ready`）、`MailJson.All`、`MailboxDirectoryReader` 兩個私有方法改為 `internal`、兩份連結文字判斷改為呼叫 Core。審查 `ReaderPage.Reload` 與 `WpfAttachmentFiles`：「全部另存」的目的地檢查以 `TrimEnd` 去掉結尾分隔字元，磁碟根目錄會被誤判為離開資料夾。
+- 15:18–15:22 `git merge --squash`：`ShellContext.cs` 與 `ShellCommandBindingTests.cs` 各 3 個衝突區塊，都是兩邊各加的欄位、參數、綁定，以暫存區的 node 指令稿保留兩邊；路徑檢查改為 `Path.TrimEndingDirectorySeparator` 並不分大小寫（先以 pwsh 對五種路徑比較新舊判斷）。
+- 約 15:20 使用者指示：P05-07 做完後暫停。
+- 15:22–15:27 在背景執行整合檢查；同時依回報補充規格 5.3 第 2 點（每一封都要隱藏時不隱藏）與 5.8 第 3 點（放行之後的通知；先讀 `ReadingCardBuilder` 確認追蹤像素的數量在放行後仍顯示），補完 P05-08 任務說明的「P05-07 提供的元件」（確認 `MessageRenderRequest` 已有 `Untruncated`、`ReadingViewModel` 跟隨 `WorkspaceContext` 的選取），發現記入 `findings.md`。
+- 15:27 檢查結果：整個方案建置失敗——P05-07 新增的 `ReadingTesting.cs` 用 P05-06 之前的 `ThreadListViewModel` 建構子（文字合併沒有衝突，編譯才發現）；Infrastructure 全專案 2,364 通過、`LimitRuleTests.Various_deep_shapes_are_limited` 失敗一次；架構 35、Core 507、WebView 366、整合 1、端對端 12 通過。補上 `Mail.NoSync()` 後 `Build,Format` 通過、Presentation 1,244 通過，`LimitRuleTests` 與 `ContentPrefetcherTests` 單獨執行 28 個通過。
+- 15:28–15:29 提交 P05-07 的整合（`1701387`，含規格）；移除工作樹與本機分支（沒有推送到 `origin`）。計畫的 P05-07 標為完成、加入 3 列決策、Next Step 改為暫停等待使用者授權 Wave 3。
 
 ### Errors
 
@@ -520,6 +533,9 @@
 | 18:56 | 一次組成多個 git 命令的 pwsh 單行指令以 `Missing closing ')'` 失敗 | 1 | 改寫成暫存區的指令稿檔案再執行 |
 | 21:17 | 進度檔的時間又以估計值填寫（寫成 21:22 ～ 21:27，實際 21:10 ～ 21:17）：取得時間與寫入放在同一個指令中 | 4 | 更正；取得時間的指令單獨執行、看到輸出後才寫入 |
 | 21:01 | 刪除遠端分支的 `push --delete` 在同一個指令中誤執行兩次 | 1 | 第二次只回報遠端沒有該分支，沒有影響；破壞性的指令一律只寫一次並先確認輸出 |
+| 12-04 13:35 之後 | API 的 5 小時用量上限：P05-07 的 Subagent 在外殼接線中途停止，Main 也暫停到 14:30 重設 | 1 | 已提交的段落保留在 worktree；重設後以 `SendMessage` 恢復同一個 Subagent，不另開新的 |
+| 12-04 15:27 | 整合 P05-07 後整個方案建置失敗：它新增的 `ReadingTesting.cs` 用 P05-06 之前的 `ThreadListViewModel` 建構子（文字上沒有衝突） | 1 | 補上 `Mail.NoSync()`；平行任務整合後一律先建置整個方案，不只看衝突的檔案 |
+| 12-04 15:27 | Infrastructure 全專案執行時 `LimitRuleTests.Various_deep_shapes_are_limited` 失敗（3 秒解析預算受平行負載影響） | 1 | 單獨執行通過；P05-07 回報中也提到同樣的間歇失敗，記入 `findings.md`，P05-10 的完整檢查時再觀察 |
 
 ## 5-Question Reboot Check
 

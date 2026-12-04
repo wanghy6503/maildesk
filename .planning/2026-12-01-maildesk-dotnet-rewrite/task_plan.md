@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 5 進行中：Wave 1 已全部完成（21:48），依使用者指示暫停，等待使用者授權 Wave 2。** P05-01 ～ P05-05 都已整合（`ec4ba0b`、`b6f8f73`、`aaa810c`、`f11f28f`）。Wave 2 的準備已就緒：API 摘要 `briefs/phase-05/w2-wave1-api.md`、任務說明 `p05-06-sidebar-list.md` 與 `p05-07-reading-pane.md`、共同規則的 Wave 2 分工。授權後以最新的 commit 為基準同時啟動 P05-06（`high`）與 P05-07（`xhigh`）。`worktree-agent-*` 分支已全部清除（備份在 `artifacts/branch-backups/`），之後的任務分支在整合後一併刪除本機與 `origin` 上的分支。
+**Phase 5 進行中：Wave 2 已全部完成（P05-06 `b218e9d`、P05-07 `1701387`），依使用者 12-04 約 15:20 的指示「P05-07 做完後暫停」，等待使用者授權 Wave 3。** P05-08 的任務說明已就緒（`briefs/phase-05/p05-08-standalone-reader.md`，含 P05-07 提供的元件與用法），授權後以最新的 commit 為基準在獨立的工作樹啟動 P05-08（`medium`）；之後是 P05-09（Main，實帳部分需要使用者在瀏覽器登入 Gmail）與 P05-10。P05-01 ～ P05-05 已整合（`ec4ba0b`、`b6f8f73`、`aaa810c`、`f11f28f`）。`worktree-agent-*` 分支已全部清除（備份在 `artifacts/branch-backups/`），之後的任務分支在整合後一併刪除本機與 `origin` 上的分支。
 
 ## Current Phase
 
@@ -358,12 +358,14 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：歡迎頁、供應者選擇、OAuth 與手動設定表單、OAuth 用戶端註冊的匯入與設定指引、登入／收信／寄信分別呈現的驗證結果、初次同步進度、錯誤與重試。
   - AC：端對端測試以手動設定在測試伺服器建立帳號並看到收件匣；以假的授權伺服器走完 OAuth 流程。
   - 結果（約 20:15 回報、20:23 整合為 `ec4ba0b`）：`Presentation/Accounts`（精靈的 ViewModel、`IAccountWizardPlatform`、`NewAccountInboxSelection`、149 個資源鍵）與 `Desktop/Accounts`（檢視、Windows 的檔案選擇、剪貼簿與開啟網頁）；進入點 `account.add`、清單空狀態、資料夾窗格底部。ViewModel 146 個、整合 3 個（Dovecot 手動新增並同步、自簽憑證的信任、假授權伺服器的授權碼交換；Dovecot 沒有 XOAUTH2，收信伺服器回報驗證失敗並固定在測試中）、端對端 3 個（只用 UI Automation 的模式，不送按鍵）。OAuth 成功到同步的完整路徑待真實帳號驗證（P05-09）。密碼欄的樣式留給 P05-09。
-- [ ] **P05-06 側欄與清單接線**（Sub·W2｜`high`｜依賴：P03-06、P04-06、P02-08）
+- [x] **P05-06 側欄與清單接線**（Sub·W2｜`high`｜依賴：P03-06、P04-06、P02-08）
   - 內容：資料夾樹與統一檢視、計數、收合、篩選、日期群組、郵件列投影（參與者摘要與時間格式規則）、同步狀態顯示、空信箱／首次同步／離線狀態。
   - AC：同步造成的變更即時出現在清單；參與者摘要與時間格式有 ViewModel 測試。
+  - 結果（12-04 13:35 回報、約 46 分鐘；14:31 整合為 `b218e9d`）：`Presentation/Status`（`SyncStatusViewModel`、`AccountStatusViewModel`、`AccountStatusText`、`AccountCommands`、37 個資源鍵）；資料夾窗格的帳號節點顯示狀態圖示、說明與動作，沒有顯示名稱時顯示位址，收合保存在設定 `folderPane`；清單加上初次同步與離線的空狀態、依檢視角色的「沒有郵件」文案；參與者摘要把帳號自己的位址顯示為「我」；Gmail「重要郵件」在資料夾樹的讀取端排除（分類器一次只看一個資料夾，判斷不了「唯一」）。新增命令 `account.enable`、`reconfigure`、`signInAgain`、`viewCertificate`、`showHelp`（後四個在設定中心之前只以浮動訊息說明）。整合後 `Build,Format`、架構 35、Presentation 1,212、Infrastructure 的 `MailboxDirectoryTests` 18、整合的 `MailboxPaneCompositionTests` 1、端對端 11（`FolderPaneStatusTests`、`ShellStartupTests`、`AccountWizardTests`）通過。郵件標籤列中的 `\Important` 與寄件身分的「我」留給後續（見 `findings.md`）。
 - [ ] **P05-07 閱讀窗格**（Sub·W2｜`xhigh`｜依賴：P05-03、P05-04、P03-06）
   - 內容：討論串標頭與動作、郵件展開規則（未讀、最後一封、最後草稿）、寄件與收件細節、附件（下載、開啟、另存、全部另存、來源區域標記、危險類型警示）、遠端圖片控制、內文未下載與離線狀態。
   - AC：端對端測試：開啟含內嵌圖片與附件的郵件、允許遠端圖片、儲存附件；附件檔名的路徑穿越與保留字測試通過。
+  - 結果（12-04 12:48 啟動、中途因用量上限停止，14:31 恢復後約 46 分鐘於 15:17 回報；15:29 整合為 `1701387`）：`Core/Reading`（`LinkTextMismatch`——內容管線與連結確認兩份重複的判斷改為呼叫它、`AttachmentFileNames`、`DangerousFileTypes`、`SuspiciousMessages`、`IRemoteContentAllowList`）；讀取端（`StorageThreadReader` 的新欄位、`StorageBodySource`、`StorageThreadContentWatcher`、寄件者放行存在設定 `remoteContent`、範例資料的 HTML 郵件與部分內容）；`ReadingViewModel` 改寫（卡片、展開與隱藏、按需下載、通知、放行、可疑郵件、附件、以原色顯示、400 毫秒內即時更新）；`Desktop/Reading`（`ReaderProtocol`、`ReadingPaneHost`、`WpfAttachmentFiles`、`AddReadingPane()`）；`ReaderPage.Reload()` 以新的工作階段復原渲染程序當掉。新命令 `reading.openInNewWindow`（執行留給 P05-08）、`expandAll`、`collapseAll`、`originalColors`。整合時解決與 P05-06 在 `ShellContext`、`ShellCommandBindingTests` 的衝突（兩邊都保留）、補上 `ReadingTesting` 的建構子參數、修正「全部另存」到磁碟根目錄時路徑檢查誤判；規格 5.3 第 2 點、5.8 第 3 點依回報補充。`Build,Format`、架構 35、Core 507、Presentation 1,244、Infrastructure 2,364（`LimitRuleTests` 在全專案執行時間歇失敗一次，單獨執行通過）、WebView 366、端對端 12（`ReadingPaneTests`、`FolderPaneStatusTests`、`ShellStartupTests`、`MailDatabaseTests`）通過。討論串標頭的標籤、帳號層級內文結果接上狀態投影、角色名稱的兩份資源留給後續（見 `findings.md`）。
 - [ ] **P05-08 獨立閱讀視窗**（Sub·W3｜`medium`｜依賴：P05-07）
   - 內容：以共用的閱讀元件開啟獨立視窗，與主視窗共用服務與安全政策。
   - AC：獨立視窗與主閱讀區的請求政策相同（測試證明）；關閉後焦點回到來源郵件。
@@ -1046,6 +1048,9 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 | 受信任頁面的 `frame-src` 是 `http: https:` 而不是 `'none'` | 實測 `'none'` 讓使用者點擊郵件連結時，政策先於主機的取消擋下導覽，郵件被錯誤頁取代；瀏覽器沒有對外網路、頁面只建立 `srcdoc` 框架，放寬不會讓框架載入遠端內容 |
 | Phase 5 的 Wave：W1 為 P05-02、03、04、05；W2 為 06、07；W3 為 08 | 帳號精靈只依賴 Phase 4 的用例，提前到 W1 讓同時執行的任務達到 4 個；閱讀窗格（07）需要 02 ～ 04 的公開 API；06 與 07 都碰外殼，放在同一波由 Main 協調 |
 | 內容管線使用 HtmlSanitizer（以 AngleSharp 解析），預設清單清空後只加入規格列出的元素、屬性與 CSS | ADR-0007 要求以維護中的解析器與消毒器套用 allowlist；HtmlSanitizer 的預設值比規格寬，逐項設定並以測試證明預設清單沒有漏進來 |
+| 寄件者的遠端內容放行保存在設定檔（區段 `remoteContent`），不在資料庫 | 它是使用者偏好而不是郵件資料；範例資料模式沒有資料庫也要能用；第 14 章的管理介面與連結確認的「不再詢問」在同一處讀寫 |
+| 討論串中的郵件依規則每一封都要隱藏時，不隱藏任何一封（規格 5.3 第 2 點補充） | 否則從搜尋結果等檢視開啟一個全部在垃圾郵件或垃圾桶中的討論串時，閱讀區整個空白 |
+| 主視窗關閉時一併關閉所有獨立閱讀視窗（P05-08） | 規格沒有寫明；程式以 `application.Run(window)` 執行，預設在最後一個視窗關閉才結束，不處理的話關閉主視窗後只剩獨立視窗而程式繼續同步 |
 
 ## Errors Encountered
 
