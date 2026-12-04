@@ -1,5 +1,6 @@
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Operations;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -11,7 +12,7 @@ namespace MailDesk.Infrastructure.Storage.Maintenance;
 public readonly record struct CollectionResult(int EvictedMessages, int DeletedFiles);
 
 /// <summary>
-/// 本機資料的背景維護：啟動後清理一次內容檔案區，之後每小時回收久未使用的內容，
+/// 本機資料的背景維護：啟動後清理一次內容檔案區，之後每小時回收久未使用的內容、刪除保留期限已過的操作，
 /// 並在每個交易提交後刪除不再被參照的內容檔案。寫入一律以背景優先級、維護來源的小交易進行，
 /// 不擋住使用者的操作與同步；任何失敗只記錄，不影響應用程式。
 /// 孤兒郵件不在這裡清除：清除的時間界線取決於帳號的每個資料夾是否都已同步過（被搬移的郵件要先在目的資料夾被看到），
@@ -21,6 +22,9 @@ public sealed partial class StorageMaintenance : BackgroundService
 {
     /// <summary>兩次回收之間的間隔。</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromHours(1);
+
+    /// <summary>完成與取消的操作保留這麼久供復原，之後由背景維護刪除。</summary>
+    public static readonly TimeSpan OperationRetention = TimeSpan.FromHours(24);
 
     /// <summary>收信時間超過這麼久的郵件才回收內容。</summary>
     public static readonly TimeSpan EvictReceivedAge = TimeSpan.FromDays(90);
@@ -34,6 +38,7 @@ public sealed partial class StorageMaintenance : BackgroundService
     private readonly IStorageWriter _writer;
     private readonly IStorageReader _reader;
     private readonly MailStore _store;
+    private readonly OperationLog _operations;
     private readonly ContentStore _content;
     private readonly IContentReferenceSource[] _sources;
     private readonly TimeProvider _time;
@@ -43,6 +48,7 @@ public sealed partial class StorageMaintenance : BackgroundService
     /// <param name="writer">寫入者。</param>
     /// <param name="reader">讀取內容參照。</param>
     /// <param name="store">郵件儲存的回收。</param>
+    /// <param name="operations">操作日誌；刪除保留期限已過的操作。</param>
     /// <param name="content">內容檔案區。</param>
     /// <param name="sources">所有參照內容檔案的來源。</param>
     /// <param name="timeProvider">排程與回收的時間界線。</param>
@@ -51,6 +57,7 @@ public sealed partial class StorageMaintenance : BackgroundService
         IStorageWriter writer,
         IStorageReader reader,
         MailStore store,
+        OperationLog operations,
         ContentStore content,
         IEnumerable<IContentReferenceSource> sources,
         TimeProvider timeProvider,
@@ -59,6 +66,7 @@ public sealed partial class StorageMaintenance : BackgroundService
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(operations);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -66,6 +74,7 @@ public sealed partial class StorageMaintenance : BackgroundService
         _writer = writer;
         _reader = reader;
         _store = store;
+        _operations = operations;
         _content = content;
         _sources = [.. sources];
         _time = timeProvider;
@@ -112,6 +121,25 @@ public sealed partial class StorageMaintenance : BackgroundService
         return result;
     }
 
+    /// <summary>
+    /// 刪除結束超過 <see cref="OperationRetention"/> 的完成與取消的操作，以及不再有任何操作的批次。
+    /// 失敗的操作保留到使用者重試或放棄。
+    /// </summary>
+    public async Task<int> PurgeOperationsAsync(CancellationToken cancellationToken)
+    {
+        int purged = await _writer.ExecuteAsync(
+            WritePriority.Background,
+            ChangeOrigin.Maintenance,
+            transaction => _operations.PurgeFinished(transaction, OperationRetention),
+            cancellationToken).ConfigureAwait(false);
+        if (purged > 0)
+        {
+            OperationsPurged(_logger, purged);
+        }
+
+        return purged;
+    }
+
     /// <summary>在背景執行：先清理一次內容檔案區，再立即與之後每 <see cref="Interval"/> 回收一次。</summary>
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
         // 啟動流程在介面執行緒上呼叫，第一個等待之前的工作也不佔用它
@@ -150,6 +178,19 @@ public sealed partial class StorageMaintenance : BackgroundService
 
             try
             {
+                await PurgeOperationsAsync(stoppingToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                OperationPurgeFailed(_logger, exception);
+            }
+
+            try
+            {
                 await Task.Delay(Interval, _time, stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
@@ -183,4 +224,10 @@ public sealed partial class StorageMaintenance : BackgroundService
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Evicting cached content failed; it is retried at the next scheduled run")]
     private static partial void CollectionFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Storage maintenance deleted {PurgedOperations} finished mail operation(s) past their retention")]
+    private static partial void OperationsPurged(ILogger logger, int purgedOperations);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Deleting finished mail operations failed; it is retried at the next scheduled run")]
+    private static partial void OperationPurgeFailed(ILogger logger, Exception exception);
 }

@@ -1,8 +1,11 @@
 using System.Globalization;
 using Dapper;
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Operations;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Operations;
 
 namespace MailDesk.Infrastructure.Tests.Storage.Mail;
 
@@ -193,6 +196,13 @@ public sealed class MailStorePropertyTests
 
         private void RandomOperation(MailFixture fixture, IWriteTransaction t)
         {
+            // 操作日誌的步驟與同步的寫入交錯：投影、狀態轉換與已確認狀態的寫入因此互相穿插
+            if (_random.Next(100) < 35)
+            {
+                JournalStep(fixture, t);
+                return;
+            }
+
             int roll = _random.Next(100);
             switch (roll)
             {
@@ -649,5 +659,286 @@ public sealed class MailStorePropertyTests
 
         private static List<T> Rows<T>(IWriteTransaction t, string sql, object? parameters = null) =>
             t.Connection.Query<T>(sql, parameters, t.Transaction).AsList();
+
+        /// <summary>操作日誌的一步：建立意圖、推進它的狀態、讓它失敗或取消，或清除保留期限已過的操作。</summary>
+        private void JournalStep(MailFixture fixture, IWriteTransaction t)
+        {
+            switch (_random.Next(100))
+            {
+                case < 38:
+                    CreateOperation(fixture, t);
+                    break;
+                case < 48:
+                    CreateDependentOperation(fixture, t);
+                    break;
+                case < 66:
+                    AdvanceOperation(fixture, t);
+                    break;
+                case < 76:
+                    FailOperation(fixture, t);
+                    break;
+                case < 84:
+                    CancelOperation(fixture, t);
+                    break;
+                case < 94:
+                    RetryOrAbandon(fixture, t);
+                    break;
+                default:
+                    PurgeOperations(fixture, t);
+                    break;
+            }
+        }
+
+        private void CreateOperation(MailFixture fixture, IWriteTransaction t)
+        {
+            List<Copy> copies = Rows<Copy>(
+                t,
+                """
+                SELECT p.message_id AS Message, p.folder_id AS Folder, p.uid_validity AS Epoch, p.uid AS Uid, p.flags AS Flags,
+                       m.account_id AS Account, a.uses_labels AS UsesLabels, f.role AS Role
+                FROM placement p JOIN message m ON m.id = p.message_id JOIN account a ON a.id = m.account_id JOIN folder f ON f.id = p.folder_id
+                """);
+            if (copies.Count == 0)
+            {
+                return;
+            }
+
+            Copy copy = Pick(copies);
+            var account = new AccountId(copy.Account);
+            var folder = new FolderId(copy.Folder);
+            var message = new MessageId(copy.Message);
+            PlannedOperation? operation = _random.Next(100) switch
+            {
+                < 40 => Flag(copy, account, folder, message),
+                < 55 => Label(t, copy, account, folder, message),
+                < 85 => MoveTo(t, copy, account, folder, message),
+                < 93 when copy.Role is "junk" or "trash" => new PlannedOperation(
+                    account, folder, new ExpungeIntent(), [new OperationTarget(message, new ConfirmedCopy(folder, (uint)copy.Epoch, (uint)copy.Uid))]),
+                _ => Empty(t, copy, account, folder),
+            };
+            if (operation is null)
+            {
+                return;
+            }
+
+            long batch = fixture.Operations.CreateBatch(t, "Random", 1, OperationSource.User);
+            long id = fixture.Operations.Append(t, batch, operation);
+            _log.Add($"  operation {id} {operation.Intent.GetType().Name} on {folder.Value} targets [{string.Join(",", operation.Targets.Select(x => x.Message.Value))}]");
+        }
+
+        private PlannedOperation Flag(Copy copy, AccountId account, FolderId folder, MessageId message)
+        {
+            MailFlagKind flag = _random.Next(2) == 0 ? MailFlagKind.Seen : MailFlagKind.Flagged;
+            long bit = flag == MailFlagKind.Seen ? 1 : 2;
+            return new PlannedOperation(
+                account,
+                folder,
+                new SetFlagIntent(flag, _random.Next(2) == 0),
+                [new OperationTarget(message, new ConfirmedCopy(folder, (uint)copy.Epoch, (uint)copy.Uid)) { Previous = (copy.Flags & bit) != 0 }]);
+        }
+
+        private PlannedOperation? Label(IWriteTransaction t, Copy copy, AccountId account, FolderId folder, MessageId message)
+        {
+            List<long> labels = Rows<long>(t, "SELECT id FROM folder WHERE account_id = @account AND kind = 'label'", new { account = copy.Account });
+            if (copy.UsesLabels == 0 || copy.Role != "all" || labels.Count == 0)
+            {
+                return null;
+            }
+
+            long label = Pick(labels);
+            bool had = Rows<long>(
+                t, "SELECT 1 FROM message_label WHERE message_id = @message AND label_id = @label", new { message = copy.Message, label }).Count > 0;
+            return new PlannedOperation(
+                account,
+                folder,
+                new SetLabelIntent(new FolderId(label), _random.Next(2) == 0),
+                [new OperationTarget(message, new ConfirmedCopy(folder, (uint)copy.Epoch, (uint)copy.Uid)) { Previous = had }]);
+        }
+
+        private PlannedOperation? MoveTo(IWriteTransaction t, Copy copy, AccountId account, FolderId folder, MessageId message)
+        {
+            List<long> destinations = Rows<long>(
+                t,
+                copy.UsesLabels != 0
+                    ? "SELECT id FROM folder WHERE account_id = @account AND kind = 'folder' AND role IN ('all', 'junk', 'trash') AND id <> @folder"
+                    : "SELECT id FROM folder WHERE account_id = @account AND kind = 'folder' AND id <> @folder",
+                new { account = copy.Account, folder = copy.Folder });
+            return destinations.Count == 0
+                ? null
+                : new PlannedOperation(
+                    account,
+                    folder,
+                    new MoveIntent(new FolderId(Pick(destinations))),
+                    [new OperationTarget(message, new ConfirmedCopy(folder, (uint)copy.Epoch, (uint)copy.Uid))]);
+        }
+
+        private static PlannedOperation Empty(IWriteTransaction t, Copy copy, AccountId account, FolderId folder)
+        {
+            List<(long Message, long Uid)> inFolder = Rows<(long, long)>(
+                t,
+                "SELECT message_id, uid FROM placement WHERE folder_id = @folder AND uid_validity = @epoch ORDER BY uid",
+                new { folder = copy.Folder, epoch = copy.Epoch });
+            long bound = inFolder.Max(p => p.Uid);
+            return new PlannedOperation(
+                account,
+                folder,
+                new EmptyFolderIntent((uint)bound),
+                [.. inFolder.Select(p => new OperationTarget(new MessageId(p.Message), new ConfirmedCopy(folder, (uint)copy.Epoch, (uint)p.Uid)))]);
+        }
+
+        /// <summary>目標是另一個搬移產生的待定副本的操作；它相依於那個搬移，繫結之前沒有世代與 UID。</summary>
+        private void CreateDependentOperation(MailFixture fixture, IWriteTransaction t)
+        {
+            List<(long Id, long Account, long Destination)> moves = Rows<(long, long, long)>(
+                t,
+                """
+                SELECT id, account_id, destination_id FROM operation
+                WHERE kind = 'move' AND destination_id IS NOT NULL AND state IN ('pending', 'sending', 'awaiting_destination')
+                """);
+            if (moves.Count == 0)
+            {
+                return;
+            }
+
+            (long move, long account, long destination) = Pick(moves);
+            List<long> messages = Rows<long>(t, "SELECT message_id FROM operation_target WHERE operation_id = @move", new { move });
+            if (messages.Count == 0)
+            {
+                return;
+            }
+
+            var operation = new PlannedOperation(
+                new AccountId(account),
+                new FolderId(destination),
+                new SetFlagIntent(_random.Next(2) == 0 ? MailFlagKind.Seen : MailFlagKind.Flagged, _random.Next(2) == 0),
+                [new OperationTarget(new MessageId(Pick(messages)), new PendingCopy(move)) { Previous = _random.Next(2) == 0 }]);
+            long batch = fixture.Operations.CreateBatch(t, "RandomDependent", 1, OperationSource.User);
+            long id = fixture.Operations.Append(t, batch, operation, move);
+            _log.Add($"  operation {id} depends on move {move}");
+        }
+
+        private void AdvanceOperation(MailFixture fixture, IWriteTransaction t)
+        {
+            List<Unfinished> open = Rows<Unfinished>(
+                t,
+                """
+                SELECT id AS Id, kind AS Kind, state AS State, folder_id AS Folder, uid_validity AS Epoch, destination_id AS Destination,
+                       account_id AS Account
+                FROM operation WHERE state IN ('pending', 'sending', 'awaiting_destination') AND folder_id IS NOT NULL AND uid_validity IS NOT NULL
+                """);
+            if (open.Count == 0)
+            {
+                return;
+            }
+
+            Unfinished operation = Pick(open);
+            if (operation.Kind == "move" && operation.State == "awaiting_destination")
+            {
+                BindMove(fixture, t, operation);
+                return;
+            }
+
+            if (operation.State == "pending" && operation.Kind is "move" or "expunge" or "empty_folder" && _random.Next(2) == 0)
+            {
+                fixture.Operations.BeginSending(t, operation.Id, operation.Kind == "move" ? 1000 + _random.Next(100) : null);
+                _log.Add($"  operation {operation.Id} sending");
+                return;
+            }
+
+            if (operation.Kind == "move")
+            {
+                fixture.Operations.MoveLeftSource(t, operation.Id, Outcomes(t, operation.Id));
+                _log.Add($"  operation {operation.Id} left its source");
+                return;
+            }
+
+            fixture.Operations.Complete(t, operation.Id, Outcomes(t, operation.Id));
+            _log.Add($"  operation {operation.Id} done");
+        }
+
+        /// <summary>目的資料夾的同步看到新的副本之後繫結；有些郵件沒有出現在目的地。</summary>
+        private void BindMove(MailFixture fixture, IWriteTransaction t, Unfinished operation)
+        {
+            long destination = operation.Destination!.Value;
+            long epoch = _epochs.GetValueOrDefault(destination, 1);
+            var bound = new Dictionary<MessageId, BoundCopy>();
+            foreach (long message in Rows<long>(
+                t, "SELECT message_id FROM operation_target WHERE operation_id = @id AND outcome IS NULL", new { id = operation.Id }))
+            {
+                if (_random.Next(5) == 0)
+                {
+                    continue;
+                }
+
+                long uid = ++_uids;
+                fixture.Store.UpsertPlacement(t, new MessageId(message), new FolderId(destination), epoch, uid, (PlacementFlagSet)_random.Next(0, 4));
+                bound[new MessageId(message)] = new BoundCopy(epoch, uid);
+            }
+
+            fixture.Operations.BindMove(t, operation.Id, bound);
+            _log.Add($"  operation {operation.Id} bound {bound.Count} copy(ies) in {destination} epoch {epoch}");
+        }
+
+        /// <summary>隨機讓一部分目標略過，其餘已套用。</summary>
+        private Dictionary<long, TargetOutcome> Outcomes(IWriteTransaction t, long operation) =>
+            Rows<long>(t, "SELECT id FROM operation_target WHERE operation_id = @id", new { id = operation })
+                .Where(_ => _random.Next(4) == 0)
+                .ToDictionary(id => id, _ => TargetOutcome.Skipped);
+
+        private void FailOperation(MailFixture fixture, IWriteTransaction t)
+        {
+            List<long> open = Rows<long>(t, "SELECT id FROM operation WHERE state IN ('pending', 'sending', 'awaiting_destination')");
+            if (open.Count == 0)
+            {
+                return;
+            }
+
+            long id = Pick(open);
+            int failed = fixture.Operations.Fail(t, id, OperationFailure.Of(MailErrorCategory.Data, OperationReasons.FolderReadOnly));
+            _log.Add($"  operation {id} failed ({failed})");
+        }
+
+        private void CancelOperation(MailFixture fixture, IWriteTransaction t)
+        {
+            List<long> open = Rows<long>(t, "SELECT id FROM operation WHERE state IN ('pending', 'sending', 'awaiting_destination', 'failed')");
+            if (open.Count == 0)
+            {
+                return;
+            }
+
+            long id = Pick(open);
+            int cancelled = fixture.Operations.Cancel(t, id);
+            _log.Add($"  operation {id} cancelled ({cancelled})");
+        }
+
+        private void RetryOrAbandon(MailFixture fixture, IWriteTransaction t)
+        {
+            List<long> batches = Rows<long>(t, "SELECT DISTINCT batch_id FROM operation WHERE state = 'failed'");
+            if (batches.Count == 0)
+            {
+                return;
+            }
+
+            long batch = Pick(batches);
+            if (_random.Next(2) == 0)
+            {
+                IReadOnlyList<long> retried = fixture.Operations.RetryBatch(t, batch);
+                _log.Add($"  batch {batch} retried [{string.Join(",", retried)}]");
+            }
+            else
+            {
+                _log.Add($"  batch {batch} abandoned ({fixture.Operations.AbandonBatch(t, batch)})");
+            }
+        }
+
+        private void PurgeOperations(MailFixture fixture, IWriteTransaction t)
+        {
+            var retention = TimeSpan.FromMinutes(_random.Next(0, 600));
+            _log.Add($"  purge operations finished before {retention}: {fixture.Operations.PurgeFinished(t, retention)}");
+        }
+
+        private readonly record struct Copy(long Message, long Folder, long Epoch, long Uid, long Flags, long Account, long UsesLabels, string Role);
+
+        private readonly record struct Unfinished(long Id, string Kind, string State, long? Folder, long? Epoch, long? Destination, long Account);
     }
 }

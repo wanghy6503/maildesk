@@ -6,6 +6,7 @@ using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Lists;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Maintenance;
+using MailDesk.Infrastructure.Storage.Operations;
 using MailDesk.Infrastructure.Storage.Reading;
 using MailDesk.Infrastructure.Storage.Recipients;
 using MailDesk.Infrastructure.Storage.Search;
@@ -83,10 +84,14 @@ public static class MailboxStorageServiceCollectionExtensions
 
         services.AddSingleton<IRecipientHistoryReader>(provider => new StorageRecipientHistoryReader(provider.GetRequiredService<IStorageReader>()));
 
+        // 操作日誌：介面的入口、唯讀的讀取與背景維護的清除都在這裡取得
+        services.AddMailOperations();
+
         services.TryAddSingleton(provider => new StorageMaintenance(
             provider.GetRequiredService<IStorageWriter>(),
             provider.GetRequiredService<IStorageReader>(),
             provider.GetRequiredService<MailStore>(),
+            provider.GetRequiredService<OperationLog>(),
             provider.GetRequiredService<ContentStore>(),
             provider.GetServices<IContentReferenceSource>(),
             provider.GetRequiredService<TimeProvider>(),

@@ -1,10 +1,12 @@
 using System.Text;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Operations;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Maintenance;
+using MailDesk.Infrastructure.Storage.Operations;
 using MailDesk.Infrastructure.Tests.Storage.Core;
 using MailDesk.Infrastructure.Tests.Storage.Mail;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -142,7 +144,7 @@ public sealed class StorageMaintenanceTests : IDisposable
         await File.WriteAllTextAsync(temporary, "partial", Token);
         var time = new ManualTimeProvider(MailFixture.Start);
         var logger = new RecordingLogger<StorageMaintenance>();
-        using var maintenance = new StorageMaintenance(_mail.Storage, _mail.Storage, Store, _content, _sources, time, logger);
+        using var maintenance = new StorageMaintenance(_mail.Storage, _mail.Storage, Store, new OperationLog(time), _content, _sources, time, logger);
 
         await maintenance.StartAsync(Token);
         await logger.WaitForAsync("CollectionCompleted", 1).WaitAsync(StorageScratch.Timeout, Token);
@@ -168,7 +170,7 @@ public sealed class StorageMaintenanceTests : IDisposable
         var time = new ManualTimeProvider(MailFixture.Start);
         var logger = new RecordingLogger<StorageMaintenance>();
         var writer = new RecordingWriter(_mail.Storage) { FailFirst = true };
-        using var maintenance = new StorageMaintenance(writer, _mail.Storage, Store, _content, _sources, time, logger);
+        using var maintenance = new StorageMaintenance(writer, _mail.Storage, Store, new OperationLog(time), _content, _sources, time, logger);
 
         await maintenance.StartAsync(Token);
         await logger.WaitForAsync("CollectionFailed", 1).WaitAsync(StorageScratch.Timeout, Token);
@@ -196,7 +198,7 @@ public sealed class StorageMaintenanceTests : IDisposable
     }
 
     private StorageMaintenance Maintenance(IStorageWriter? writer = null) =>
-        new(writer ?? _mail.Storage, _mail.Storage, Store, _content, _sources, _mail.Time, NullLogger<StorageMaintenance>.Instance);
+        new(writer ?? _mail.Storage, _mail.Storage, Store, new OperationLog(_mail.Time), _content, _sources, _mail.Time, NullLogger<StorageMaintenance>.Instance);
 
     private string PathOf(ContentHash hash) => Path.Combine(_contentDirectory, hash.Value[..2], hash.Value);
 
@@ -207,6 +209,32 @@ public sealed class StorageMaintenanceTests : IDisposable
         {
             File.SetCreationTimeUtc(PathOf(content.Hash), DateTime.UtcNow.AddHours(-1));
         }
+    }
+
+    [Fact]
+    public async Task Operations_that_finished_longer_ago_than_the_retention_are_deleted_with_their_batches()
+    {
+        await SetUpAsync();
+        StoredMessage message = await DeliverAsync("done", MailFixture.Start);
+        long operation = await _mail.WriteAsync(
+            t => _mail.Operations.Append(
+                t,
+                _mail.Operations.CreateBatch(t, "MarkRead", 1, OperationSource.User),
+                new PlannedOperation(
+                    _account,
+                    _inbox,
+                    new SetFlagIntent(MailFlagKind.Seen, true),
+                    [new OperationTarget(message.Id, new ConfirmedCopy(_inbox, 1, (uint)_uid)) { Previous = false }])),
+            ChangeOrigin.LocalAction);
+        await _mail.WriteAsync(t => _mail.Operations.Complete(t, operation), ChangeOrigin.LocalAction);
+
+        Assert.Equal(0, await Maintenance().PurgeOperationsAsync(Token));
+
+        _mail.Time.Advance(StorageMaintenance.OperationRetention + TimeSpan.FromMinutes(1));
+        Assert.Equal(1, await Maintenance().PurgeOperationsAsync(Token));
+
+        Assert.Empty(_mail.Query<long>("SELECT id FROM operation"));
+        Assert.Empty(_mail.Query<long>("SELECT id FROM operation_batch"));
     }
 
     private async Task SetUpAsync()

@@ -1,4 +1,5 @@
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Storage.Operations;
 
 namespace MailDesk.Infrastructure.Storage.Mail;
 
@@ -122,7 +123,8 @@ public sealed partial class MailStore
     }
 
     /// <summary>
-    /// 刪除資料夾或標籤。先移除其中的副本與標籤指派並重算，讓孤兒、成員關係與計數正確，再刪除集合本身。
+    /// 刪除資料夾或標籤。先讓以它為資料夾、目的地或標籤的未結束操作失敗（它們的來源或目的地已經不存在），
+    /// 再移除其中的副本與標籤指派並重算，讓孤兒、成員關係與計數正確，最後刪除集合本身。
     /// </summary>
     /// <exception cref="InvalidOperationException">集合是檢視集合。</exception>
     public void DeleteCollection(IWriteTransaction transaction, FolderId collection)
@@ -134,6 +136,7 @@ public sealed partial class MailStore
             throw new InvalidOperationException("View collections are removed only with their account.");
         }
 
+        OperationWrites.FailUsingCollection(transaction, row.Id, Now(state));
         List<long> messages = transaction.Query("DELETE FROM placement WHERE folder_id = @id RETURNING message_id", r => r.GetInt64(0), ("@id", row.Id));
         messages.AddRange(transaction.Query("DELETE FROM message_label WHERE label_id = @id RETURNING message_id", r => r.GetInt64(0), ("@id", row.Id)));
         Touch(transaction, state, messages, threads: true, changed: true);
@@ -162,7 +165,8 @@ public sealed partial class MailStore
     }
 
     /// <summary>
-    /// 改變集合的角色。角色決定郵件的旗標與標籤的成員關係，所以其中的郵件與它們的討論串都要重算。
+    /// 改變集合的角色。角色決定郵件的旗標與標籤的成員關係，所以其中的郵件與它們的討論串都要重算；
+    /// 未結束的操作要在這裡搬進來或加上標籤的郵件也一樣，它們的待定副本與待定標籤就在這個集合。
     /// </summary>
     private static void ChangeRole(IWriteTransaction transaction, MailTransactionState state, AccountFacts facts, CollectionRow collection, string role, string source)
     {
@@ -177,7 +181,12 @@ public sealed partial class MailStore
             transaction,
             state,
             transaction.Query(
-                "SELECT message_id FROM placement WHERE folder_id = @id UNION SELECT message_id FROM message_label WHERE label_id = @id",
+                $"""
+                SELECT message_id FROM placement WHERE folder_id = @id
+                UNION SELECT message_id FROM message_label WHERE label_id = @id
+                UNION SELECT t.message_id FROM operation_target t JOIN operation o ON o.id = t.operation_id
+                      WHERE o.state IN {OperationSql.Unfinished} AND (o.destination_id = @id OR o.label_id = @id)
+                """,
                 r => r.GetInt64(0),
                 ("@id", collection.Id)),
             threads: true,

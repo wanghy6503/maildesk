@@ -1,4 +1,5 @@
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Storage.Operations;
 
 namespace MailDesk.Infrastructure.Storage.Mail;
 
@@ -88,6 +89,7 @@ public sealed partial class MailStore
     /// <remarks>
     /// 時間界線由同步決定：帳號的每個被同步的資料夾都成功處理過之後，界線才會晚於被其他用戶端搬走的郵件成為孤兒的時間，
     /// 所以郵件在目的資料夾被看到之前不會被清除。其他帳號的孤兒不受影響。
+    /// 還是未結束操作的目標的郵件也不清除：那些操作還要以它找到或放棄目標。
     /// </remarks>
     public ContentRelease PurgeOrphans(IWriteTransaction transaction, AccountId account, DateTimeOffset orphanedBefore, int limit)
     {
@@ -97,7 +99,14 @@ public sealed partial class MailStore
         // 先讓這個交易中的變動反映到孤兒時間，再依它選取
         Recompute(transaction, state);
         List<MessageRow> purged = transaction.Query(
-            "SELECT id, account_id, thread_id FROM message WHERE account_id = @account AND orphaned_at < @cutoff ORDER BY orphaned_at, id LIMIT @limit",
+            $"""
+            SELECT id, account_id, thread_id FROM message
+            WHERE account_id = @account AND orphaned_at < @cutoff
+              AND NOT EXISTS (
+                  SELECT 1 FROM operation_target t JOIN operation o ON o.id = t.operation_id
+                  WHERE t.message_id = message.id AND o.state IN {OperationSql.Unfinished})
+            ORDER BY orphaned_at, id LIMIT @limit
+            """,
             r => new MessageRow(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2)),
             ("@account", account.Value),
             ("@cutoff", orphanedBefore.ToUnixTimeMilliseconds()),

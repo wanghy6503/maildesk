@@ -1,0 +1,30 @@
+using MailDesk.Core.Operations;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace MailDesk.Infrastructure.Storage.Operations;
+
+/// <summary>把操作日誌、它的讀取與郵件操作的入口註冊進相依注入容器。</summary>
+public static class MailOperationsServiceCollectionExtensions
+{
+    /// <summary>
+    /// 註冊動作策略、操作日誌（寫入端）、日誌的唯讀讀取與 <see cref="IMailOperations"/>。
+    /// </summary>
+    /// <remarks>
+    /// 策略是沒有狀態的純邏輯，以單一實例共用；測試可以先註冊自己的策略取代它。
+    /// 日誌與郵件儲存必須在同一個容器中，重算由郵件儲存作為交易參與者在提交前執行。
+    /// </remarks>
+    public static IServiceCollection AddMailOperations(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IMailActionPlanner, MailActionPlanner>();
+        services.TryAddSingleton(provider => new OperationLog(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IOperationReader>(provider => new StorageOperationReader(provider.GetRequiredService<IStorageReader>()));
+        services.TryAddSingleton<IMailOperations>(provider => new MailOperations(
+            provider.GetRequiredService<IStorageWriter>(),
+            provider.GetRequiredService<OperationLog>(),
+            provider.GetRequiredService<IMailActionPlanner>()));
+        return services;
+    }
+}

@@ -1,7 +1,9 @@
+using System.Globalization;
 using MailDesk.Core.Mailbox;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Operations;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,11 +24,11 @@ public sealed partial class StorageThreadReader : IThreadReader
 {
     private const string ThreadSql = "SELECT account_id, subject FROM thread WHERE id = @thread";
 
-    // 孤兒（沒有副本的郵件）不出現在討論串內容中
+    // 孤兒（沒有任何有效副本的郵件）不出現在討論串內容中；只有待定副本的郵件不是孤兒
     private const string MessagesSql =
         "SELECT m.id, m.addresses, m.received_at, m.is_unread, m.is_draft, m.download_state,"
         + " m.header_message_id, m.in_reply_to, m.snippet FROM message m"
-        + " WHERE m.thread_id = @thread AND EXISTS (SELECT 1 FROM placement p WHERE p.message_id = m.id)"
+        + " WHERE m.thread_id = @thread AND m.orphaned_at IS NULL"
         + " ORDER BY m.received_at, m.id";
 
     private const string AttachmentsSql =
@@ -34,15 +36,8 @@ public sealed partial class StorageThreadReader : IThreadReader
         + " FROM message_part p JOIN message m ON m.id = p.message_id"
         + " WHERE m.thread_id = @thread AND p.role = 'attachment' ORDER BY p.message_id, p.section";
 
-    // 郵件所在的集合：資料夾中的副本與（使用標籤的帳號的）標籤，兩者共用同一張集合表
-    private const string LocationsSql =
-        "SELECT m.id, f.role, f.path, f.delimiter FROM message m"
-        + " JOIN placement p ON p.message_id = m.id JOIN folder f ON f.id = p.folder_id"
-        + " WHERE m.thread_id = @thread"
-        + " UNION ALL"
-        + " SELECT m.id, f.role, f.path, f.delimiter FROM message m"
-        + " JOIN message_label l ON l.message_id = m.id JOIN folder f ON f.id = l.label_id"
-        + " WHERE m.thread_id = @thread";
+    // 投影後的副本與標籤所在的集合；兩者共用同一張集合表，待定副本的集合是產生它的搬移的目的地
+    private const string CollectionsSql = "SELECT id, role, path, delimiter FROM folder WHERE id IN (SELECT value FROM json_each(@ids))";
 
     private const string BodyPartsSql =
         "SELECT p.section, p.content_type, p.charset, p.content_hash FROM message_part p"
@@ -212,48 +207,71 @@ public sealed partial class StorageThreadReader : IThreadReader
         && (string.Equals(type, "message/rfc822", StringComparison.OrdinalIgnoreCase)
             || string.Equals(type, "message/global", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>每封郵件所在的集合：顯示名稱（去重、保留讀到的順序）以及它是否在垃圾郵件或垃圾桶中。</summary>
+    /// <summary>
+    /// 每封郵件依投影所在的集合：顯示名稱（去重、副本在前、標籤依識別碼）以及它是否在垃圾郵件或垃圾桶中。
+    /// </summary>
     private static Dictionary<long, MessageLocations> ReadLocations(SqliteConnection connection, SqliteTransaction transaction, ThreadId thread)
     {
-        var names = new Dictionary<long, List<string>>();
-        var junk = new HashSet<long>();
-        var elsewhere = new HashSet<long>();
-        var placed = new HashSet<long>();
-
-        using SqliteCommand command = Command(connection, transaction, LocationsSql, "@thread", thread.Value);
-        using SqliteDataReader reader = command.ExecuteReader();
-        while (reader.Read())
+        Dictionary<long, ProjectedMessage> projected = OperationProjectionReader.ForThreads(
+            connection,
+            transaction,
+            ("@ids", "[" + thread.Value.ToString(CultureInfo.InvariantCulture) + "]"));
+        if (projected.Count == 0)
         {
-            long message = reader.GetInt64(0);
-            string role = reader.GetString(1);
-            placed.Add(message);
-            if (role == MailSql.JunkRole)
-            {
-                junk.Add(message);
-            }
-            else if (role != MailSql.TrashRole)
-            {
-                elsewhere.Add(message);
-            }
+            return [];
+        }
 
-            if (!names.TryGetValue(message, out List<string>? list))
+        var collections = new Dictionary<long, (string Role, string Name)>();
+        using (SqliteCommand command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = CollectionsSql;
+            command.Parameters.AddWithValue(
+                "@ids",
+                "[" + string.Join(
+                    ',',
+                    projected.Values
+                        .SelectMany(m => m.Copies.Select(c => c.Folder).Concat(m.Labels))
+                        .Distinct()
+                        .Select(id => id.ToString(CultureInfo.InvariantCulture))) + "]");
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
             {
-                list = [];
-                names[message] = list;
-            }
-
-            string name = LocationStrings.For(
-                MailboxDirectoryReader.Role(role),
-                MailboxDirectoryReader.NameOf(reader.GetString(2), reader.StringOrNull(3)));
-            if (!list.Contains(name, StringComparer.Ordinal))
-            {
-                list.Add(name);
+                collections[reader.GetInt64(0)] = (reader.GetString(1), MailboxDirectoryReader.NameOf(reader.GetString(2), reader.StringOrNull(3)));
             }
         }
 
-        return placed.ToDictionary(
-            message => message,
-            message => new MessageLocations(junk.Contains(message), !elsewhere.Contains(message), names[message]));
+        var locations = new Dictionary<long, MessageLocations>();
+        foreach ((long message, ProjectedMessage state) in projected)
+        {
+            if (state.Copies.Count == 0)
+            {
+                continue;
+            }
+
+            bool hasJunk = false;
+            bool elsewhere = false;
+            var names = new List<string>();
+            foreach (long collection in state.Copies.Select(c => c.Folder).Concat(state.Labels.Order()))
+            {
+                if (!collections.TryGetValue(collection, out (string Role, string Name) found))
+                {
+                    continue;
+                }
+
+                hasJunk |= found.Role == MailSql.JunkRole;
+                elsewhere |= found.Role is not (MailSql.JunkRole or MailSql.TrashRole);
+                string name = LocationStrings.For(MailboxDirectoryReader.Role(found.Role), found.Name);
+                if (!names.Contains(name, StringComparer.Ordinal))
+                {
+                    names.Add(name);
+                }
+            }
+
+            locations[message] = new MessageLocations(hasJunk, !elsewhere, names);
+        }
+
+        return locations;
     }
 
     /// <summary>一封郵件所在的集合。</summary>

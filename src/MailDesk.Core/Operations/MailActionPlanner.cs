@@ -72,6 +72,78 @@ public sealed class MailActionPlanner : IMailActionPlanner
     }
 
     /// <summary>
+    /// 動作在一個帳號、目前的檢視中實際執行的動作：「從這個檢視移除」與拖放轉成策略表上的動作，
+    /// 垃圾桶檢視中的刪除轉成永久刪除，其他動作就是它自己。介面以它說明結果（例如「已封存」而不是「已從這個檢視移除」）。
+    /// </summary>
+    /// <param name="action">使用者的動作。</param>
+    /// <param name="view">目前的檢視。</param>
+    /// <param name="account">作用對象所屬的帳號。</param>
+    /// <returns>
+    /// 實際的動作；檢視指名的集合或拖放的目標不屬於這個帳號，或這個檢視沒有定義「從這個檢視移除」時為 <see langword="null"/>。
+    /// </returns>
+    /// <exception cref="ArgumentException">拖放的目標是寄件備份或草稿。</exception>
+    public static MailActionKind? ResolveKind(MailAction action, MailboxView view, AccountFacts account)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(account);
+
+        if (MailViewPlacements.Of(view, account) is not MailViewPlacement placement)
+        {
+            return null;
+        }
+
+        (MailActionKind kind, _, SkipReason? skip) = Resolve(action, view, placement, account);
+        if (skip is not null)
+        {
+            return null;
+        }
+
+        return action.Kind == MailActionKind.Delete && placement == MailViewPlacement.Trash ? MailActionKind.DeletePermanently : kind;
+    }
+
+    /// <summary>把「從這個檢視移除」與拖放換成策略表上的動作；其他動作原樣傳回。</summary>
+    private static (MailActionKind Kind, FolderId? Target, SkipReason? Skip) Resolve(
+        MailAction action,
+        MailboxView view,
+        MailViewPlacement placement,
+        AccountFacts account)
+    {
+        switch (action.Kind)
+        {
+            case MailActionKind.RemoveFromView:
+                return placement switch
+                {
+                    MailViewPlacement.Sent or MailViewPlacement.Drafts or MailViewPlacement.Junk or MailViewPlacement.Trash
+                        => (action.Kind, null, SkipReason.NotApplicableInView),
+                    MailViewPlacement.Starred => (MailActionKind.Unstar, null, null),
+                    MailViewPlacement.Archive or MailViewPlacement.AllMailView => (MailActionKind.Delete, null, null),
+                    MailViewPlacement.Label => (MailActionKind.RemoveLabel, view.Folder, null),
+                    MailViewPlacement.GeneralFolder when account.UsesLabels => (MailActionKind.RemoveLabel, view.Folder, null),
+                    // 統一收件匣、收件匣、一般資料夾與搜尋結果
+                    _ => (MailActionKind.Archive, null, null),
+                };
+
+            case MailActionKind.DropOn:
+                if (account.Find(action.Target!.Value) is not CollectionFacts destination)
+                {
+                    return (action.Kind, null, SkipReason.OtherAccount);
+                }
+
+                if (MailActionAvailability.DropAction(destination, account.UsesLabels) is not MailActionKind dropped)
+                {
+                    throw new ArgumentException("Sent and drafts do not accept a drop.", nameof(action));
+                }
+
+                bool keepsTarget = dropped is MailActionKind.MoveToFolder or MailActionKind.MoveToLabel;
+                return (dropped, keepsTarget ? destination.Id : null, null);
+
+            default:
+                return (action.Kind, action.Target, null);
+        }
+    }
+
+    /// <summary>
     /// 把目標累積成操作：同一個帳號、同一個資料夾與世代（或同一個搬移產生的待定副本）、
     /// 同一種命令的目標合成一個操作。
     /// </summary>
@@ -131,7 +203,7 @@ public sealed class MailActionPlanner : IMailActionPlanner
         /// <summary>產生這個討論串的操作；傳回略過的原因，或 <see langword="null"/> 表示已處理。</summary>
         public SkipReason? Run(MailAction action)
         {
-            (MailActionKind kind, FolderId? target, SkipReason? skip) = Resolve(action);
+            (MailActionKind kind, FolderId? target, SkipReason? skip) = MailActionPlanner.Resolve(action, view, placement, account);
             if (skip is SkipReason reason)
             {
                 return reason;
@@ -160,43 +232,6 @@ public sealed class MailActionPlanner : IMailActionPlanner
                 MailActionKind.RemoveLabel => SetLabelOnly(target!.Value, false),
                 _ => throw new ArgumentOutOfRangeException(nameof(action), action.Kind, "Unknown action."),
             };
-        }
-
-        /// <summary>把「從這個檢視移除」與拖放換成策略表上的動作。</summary>
-        private (MailActionKind Kind, FolderId? Target, SkipReason? Skip) Resolve(MailAction action)
-        {
-            switch (action.Kind)
-            {
-                case MailActionKind.RemoveFromView:
-                    return placement switch
-                    {
-                        MailViewPlacement.Sent or MailViewPlacement.Drafts or MailViewPlacement.Junk or MailViewPlacement.Trash
-                            => (action.Kind, null, SkipReason.NotApplicableInView),
-                        MailViewPlacement.Starred => (MailActionKind.Unstar, null, null),
-                        MailViewPlacement.Archive or MailViewPlacement.AllMailView => (MailActionKind.Delete, null, null),
-                        MailViewPlacement.Label => (MailActionKind.RemoveLabel, view.Folder, null),
-                        MailViewPlacement.GeneralFolder when account.UsesLabels => (MailActionKind.RemoveLabel, view.Folder, null),
-                        // 統一收件匣、收件匣、一般資料夾與搜尋結果
-                        _ => (MailActionKind.Archive, null, null),
-                    };
-
-                case MailActionKind.DropOn:
-                    if (account.Find(action.Target!.Value) is not CollectionFacts destination)
-                    {
-                        return (action.Kind, null, SkipReason.OtherAccount);
-                    }
-
-                    if (MailActionAvailability.DropAction(destination, account.UsesLabels) is not MailActionKind dropped)
-                    {
-                        throw new ArgumentException("Sent and drafts do not accept a drop.", nameof(action));
-                    }
-
-                    bool keepsTarget = dropped is MailActionKind.MoveToFolder or MailActionKind.MoveToLabel;
-                    return (dropped, keepsTarget ? destination.Id : null, null);
-
-                default:
-                    return (action.Kind, action.Target, null);
-            }
         }
 
         // ── 策略表的每一列 ──────────────────────────────────────────────

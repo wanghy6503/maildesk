@@ -7,8 +7,9 @@ using Microsoft.Data.Sqlite;
 namespace MailDesk.Infrastructure.Tests.Storage.Mail;
 
 /// <summary>
-/// 從頭計算的對照：只讀副本、標籤指派、MIME 部分與郵件的標頭，直接依規則算出郵件旗標、討論串彙總、成員關係與計數，
-/// 與資料庫中增量維護的結果比較；同時檢查各項資料不變條件。刻意不使用產品程式碼的任何規則，以免錯誤互相掩蓋。
+/// 從頭計算的對照：只讀副本、標籤指派、操作日誌、MIME 部分與郵件的標頭，直接依規則算出有效副本與有效標籤，
+/// 再算出郵件旗標、討論串彙總、成員關係與計數，與資料庫中增量維護的結果比較；同時檢查各項資料不變條件。
+/// 刻意不使用產品程式碼的任何規則，以免錯誤互相掩蓋。
 /// </summary>
 internal static class MailOracle
 {
@@ -16,17 +17,20 @@ internal static class MailOracle
     private const long Flagged = 2;
     private const long Draft = 4;
 
+    private static readonly string[] Unfinished = ["pending", "sending", "awaiting_destination"];
+
     /// <summary>傳回所有不一致與違反不變條件之處；空的表示一致。</summary>
     public static List<string> Verify(SqliteConnection connection)
     {
         Database db = Database.Load(connection);
         var problems = new List<string>();
         var expectedFlags = new Dictionary<long, Flags>();
+        Dictionary<long, Projection> effective = Project(db);
 
         // 郵件的旗標
         foreach (MessageRow m in db.Messages.Values)
         {
-            Flags flags = ExpectedFlags(db, m);
+            Flags flags = ExpectedFlags(db, effective[m.Id], m);
             expectedFlags[m.Id] = flags;
             var stored = new Flags(m.IsVisible != 0, m.IsUnread != 0, m.IsStarred != 0, m.IsDraft != 0, m.HasAttachments != 0);
             if (stored != flags)
@@ -34,11 +38,11 @@ internal static class MailOracle
                 problems.Add($"message {m.Id}: flags {stored} expected {flags}");
             }
 
-            // D6：孤兒若且唯若沒有副本
-            bool hasPlacement = db.PlacementsByMessage[m.Id].Any();
-            if (hasPlacement == (m.OrphanedAt is not null))
+            // D6：孤兒若且唯若沒有有效副本
+            bool exists = effective[m.Id].Copies.Count > 0;
+            if (exists == (m.OrphanedAt is not null))
             {
-                problems.Add($"message {m.Id}: orphaned_at {m.OrphanedAt?.ToString(CultureInfo.InvariantCulture) ?? "null"} with {db.PlacementsByMessage[m.Id].Count()} placements");
+                problems.Add($"message {m.Id}: orphaned_at {m.OrphanedAt?.ToString(CultureInfo.InvariantCulture) ?? "null"} with {effective[m.Id].Copies.Count} effective copies");
             }
 
             // D10：下載完整性
@@ -55,7 +59,7 @@ internal static class MailOracle
         foreach (ThreadRow t in db.Threads.Values)
         {
             MessageRow[] members = [.. db.MessagesByThread[t.Id]
-                .Where(m => db.PlacementsByMessage[m.Id].Any())
+                .Where(m => effective[m.Id].Copies.Count > 0)
                 .OrderBy(m => m.ReceivedAt).ThenBy(m => m.Id)];
             AccountRow account = db.Accounts[t.AccountId];
             string own = account.Address;
@@ -106,15 +110,15 @@ internal static class MailOracle
             foreach (MessageRow m in members)
             {
                 var collections = new HashSet<long>();
-                PlacementRow[] copies = [.. db.PlacementsByMessage[m.Id]];
-                foreach (PlacementRow p in copies)
+                Projection projection = effective[m.Id];
+                foreach (Copy p in projection.Copies)
                 {
-                    collections.Add(p.FolderId);
+                    collections.Add(p.Folder);
                 }
 
-                if (copies.Any(p => db.Folders[p.FolderId].Role == "all"))
+                if (projection.Copies.Any(p => p.Role == "all"))
                 {
-                    collections.UnionWith(db.LabelsByMessage[m.Id]);
+                    collections.UnionWith(projection.Labels);
                 }
 
                 if (F(m).Visible && F(m).Starred)
@@ -178,7 +182,158 @@ internal static class MailOracle
         }
 
         CheckInvariants(db, problems);
+        CheckOperations(db, effective, problems);
         return problems;
+    }
+
+    /// <summary>
+    /// 有效副本與有效標籤：從已確認的副本與標籤指派開始，依操作的識別碼順序套用以這封郵件為目標的
+    /// 每一個等待中、送出中與等待目的地的操作。目標副本已不在有效副本中時那個目標沒有效果。
+    /// </summary>
+    private static Dictionary<long, Projection> Project(Database db)
+    {
+        var projected = db.Messages.Values.ToDictionary(
+            m => m.Id,
+            m => new Projection(
+                [.. db.PlacementsByMessage[m.Id].Select(p => new Copy(p.FolderId, db.Folders[p.FolderId].Role, p.Flags, p.UidValidity, p.Uid, 0))],
+                [.. db.LabelsByMessage[m.Id]]));
+
+        foreach (TargetRow target in db.Targets.OrderBy(t => t.OperationId).ThenBy(t => t.Id))
+        {
+            OperationRow operation = db.Operations[target.OperationId];
+            if (!Unfinished.Contains(operation.State, StringComparer.Ordinal) || !projected.TryGetValue(target.MessageId, out Projection? state))
+            {
+                continue;
+            }
+
+            Copy[] matched = [.. state.Copies.Where(c => Matches(c, operation, target))];
+            switch (operation.Kind)
+            {
+                case "set_flag":
+                    long bit = operation.Flag == "seen" ? Seen : Flagged;
+                    foreach (Copy copy in matched)
+                    {
+                        state.Copies[state.Copies.IndexOf(copy)] = copy with { Flags = operation.Value == 1 ? copy.Flags | bit : copy.Flags & ~bit };
+                    }
+
+                    break;
+                case "set_label" when matched.Length > 0 && operation.LabelId is { } label:
+                    if (operation.Value == 1)
+                    {
+                        state.Labels.Add(label);
+                    }
+                    else
+                    {
+                        state.Labels.Remove(label);
+                    }
+
+                    break;
+                case "move":
+                    long destination = operation.DestinationId!.Value;
+                    foreach (Copy copy in matched)
+                    {
+                        state.Copies.Remove(copy);
+                        state.Copies.Add(new Copy(destination, db.Folders[destination].Role, copy.Flags, 0, 0, operation.Id));
+                    }
+
+                    break;
+                case "expunge" or "empty_folder":
+                    foreach (Copy copy in matched)
+                    {
+                        state.Copies.Remove(copy);
+                    }
+
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        return projected;
+    }
+
+    private static bool Matches(Copy copy, OperationRow operation, TargetRow target) =>
+        operation.UidValidity is { } epoch && target.Uid is { } uid
+            ? copy.PendingFrom == 0 && copy.Folder == operation.FolderId && copy.Epoch == epoch && copy.Uid == uid
+            : operation.DependsOn is { } producer && copy.PendingFrom == producer;
+
+    /// <summary>D18、D20、D21、D22 與批次的參照。</summary>
+    private static void CheckOperations(Database db, Dictionary<long, Projection> effective, List<string> problems)
+    {
+        ILookup<long, TargetRow> byOperation = db.Targets.ToLookup(t => t.OperationId);
+        foreach (OperationRow o in db.Operations.Values)
+        {
+            // D18：操作的目標、相依的操作、資料夾、目的地與標籤都和操作屬於同一個帳號
+            foreach (long collection in new[] { o.FolderId, o.DestinationId, o.LabelId }.Where(c => c is not null).Select(c => c!.Value))
+            {
+                if (db.Folders[collection].AccountId != o.AccountId)
+                {
+                    problems.Add($"operation {o.Id}: collection {collection} belongs to another account");
+                }
+            }
+
+            if (o.DependsOn is { } producer && db.Operations[producer].AccountId != o.AccountId)
+            {
+                problems.Add($"operation {o.Id}: depends on an operation of another account");
+            }
+
+            TargetRow[] targets = [.. byOperation[o.Id]];
+            foreach (TargetRow target in targets.Where(t => db.Messages[t.MessageId].AccountId != o.AccountId))
+            {
+                problems.Add($"operation {o.Id}: target message {target.MessageId} belongs to another account");
+            }
+
+            if (!Unfinished.Contains(o.State, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
+            // D21：有未結束操作的郵件不被清除，所以未結束的操作一定還有目標
+            if (targets.Length == 0)
+            {
+                problems.Add($"operation {o.Id}: unfinished with no target");
+            }
+
+            // D20：目標是待定副本的操作相依於產生它的操作；繫結之前沒有世代與 UID，繫結之後都有
+            if (o.UidValidity is null)
+            {
+                if (o.DependsOn is null)
+                {
+                    problems.Add($"operation {o.Id}: unfinished without an epoch and without a move to depend on");
+                }
+
+                if (targets.Any(t => t.Uid is not null))
+                {
+                    problems.Add($"operation {o.Id}: a target has a uid before the move it depends on is bound");
+                }
+            }
+            else if (targets.Any(t => t.Uid is null))
+            {
+                problems.Add($"operation {o.Id}: a target has no uid although the operation has an epoch");
+            }
+
+            // D22：送出中的搬移有核對需要的資料
+            if (o is { Kind: "move", State: "sending", DestinationUidNext: null })
+            {
+                problems.Add($"operation {o.Id}: a move that is being sent has no destination UIDNEXT");
+            }
+
+            // 未結束的操作一定還有它的資料夾
+            if (o.FolderId is null)
+            {
+                problems.Add($"operation {o.Id}: unfinished without a folder");
+            }
+        }
+
+        // 使用標籤的帳號每封郵件最多一份有效副本
+        foreach ((long message, Projection projection) in effective)
+        {
+            if (db.Accounts[db.Messages[message].AccountId].UsesLabels != 0
+                && (projection.Copies.Count > 1 || projection.Copies.Any(c => c.Role is not ("all" or "junk" or "trash"))))
+            {
+                problems.Add($"message {message}: breaks the single effective copy rule of accounts that use labels");
+            }
+        }
     }
 
     /// <summary>D1、D4、D5、D8 與參照的帳號。</summary>
@@ -261,16 +416,16 @@ internal static class MailOracle
         }
     }
 
-    private static Flags ExpectedFlags(Database db, MessageRow m)
+    private static Flags ExpectedFlags(Database db, Projection projection, MessageRow m)
     {
-        (long Flags, string Role)[] copies = [.. db.PlacementsByMessage[m.Id].Select(p => (p.Flags, db.Folders[p.FolderId].Role))];
-        if (copies.Length == 0)
+        List<Copy> copies = projection.Copies;
+        if (copies.Count == 0)
         {
             return default;
         }
 
         bool visible = copies.Any(c => c.Role is not ("trash" or "junk"));
-        bool draftLabel = db.LabelsByMessage[m.Id].Any(l => db.Folders[l].Role == "drafts");
+        bool draftLabel = projection.Labels.Any(l => db.Folders[l].Role == "drafts");
         bool draft = visible && (copies.Any(c => (c.Flags & Draft) != 0 || c.Role == "drafts") || draftLabel);
         bool unread = !draft && copies.Any(c => (c.Flags & Seen) == 0);
         bool starred = copies.Any(c => (c.Flags & Flagged) != 0);
@@ -306,6 +461,12 @@ internal static class MailOracle
 
     private readonly record struct Flags(bool Visible, bool Unread, bool Starred, bool Draft, bool HasAttachments);
 
+    /// <summary>一份有效副本；待定副本的世代與 UID 是 0，改以產生它的搬移指認。</summary>
+    private readonly record struct Copy(long Folder, string Role, long Flags, long Epoch, long Uid, long PendingFrom);
+
+    /// <summary>一封郵件投影後的有效副本與有效標籤。</summary>
+    private sealed record Projection(List<Copy> Copies, HashSet<long> Labels);
+
     private readonly record struct Membership(long Count, long Unread, long Last, bool Starred, bool Attachments);
 
     /// <summary>整個郵件資料庫的內容，讀進記憶體後以 LINQ 計算。</summary>
@@ -328,6 +489,10 @@ internal static class MailOracle
         public required List<MembershipRow> Memberships { get; init; }
 
         public required List<ReferenceRow> References { get; init; }
+
+        public required Dictionary<long, OperationRow> Operations { get; init; }
+
+        public required List<TargetRow> Targets { get; init; }
 
         public required ILookup<long, PlacementRow> PlacementsByMessage { get; init; }
 
@@ -379,6 +544,15 @@ internal static class MailOracle
                     """).AsList(),
                 References = connection.Query<ReferenceRow>(
                     "SELECT account_id AS AccountId, header_message_id AS HeaderMessageId, thread_id AS ThreadId FROM thread_reference").AsList(),
+                Operations = connection.Query<OperationRow>(
+                    """
+                    SELECT id AS Id, account_id AS AccountId, batch_id AS BatchId, kind AS Kind, state AS State, folder_id AS FolderId,
+                           uid_validity AS UidValidity, flag AS Flag, value AS Value, label_id AS LabelId, destination_id AS DestinationId,
+                           depends_on AS DependsOn, destination_uid_next AS DestinationUidNext
+                    FROM operation
+                    """).ToDictionary(o => o.Id),
+                Targets = connection.Query<TargetRow>(
+                    "SELECT id AS Id, operation_id AS OperationId, message_id AS MessageId, uid AS Uid FROM operation_target").AsList(),
                 PlacementsByMessage = placements.ToLookup(p => p.MessageId),
                 LabelsByMessage = labels.ToLookup(l => l.MessageId, l => l.LabelId),
                 PartsByMessage = parts.ToLookup(p => p.MessageId),
@@ -407,6 +581,16 @@ internal static class MailOracle
         {
             Database db = Database.Load(connection);
             ILookup<long, MembershipRow> memberships = db.Memberships.ToLookup(r => r.ThreadId);
+
+            // 郵件的狀態只記操作「有沒有套入投影」與「要不要使用者處理」，不記確切的狀態：
+            // 等待中改為送出中、記錄一次失敗的嘗試都不改變投影，刪除保留期限已過的操作也不改變投影
+            ILookup<long, string> operations = db.Targets
+                .Where(t => db.Operations[t.OperationId].State is not ("done" or "cancelled"))
+                .ToLookup(
+                    t => t.MessageId,
+                    t => string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"o{t.OperationId}:{(db.Operations[t.OperationId].State == "failed" ? "attention" : "projected")}:{t.Uid}"));
             return new Snapshot
             {
                 Accounts = connection.Query<(long, string, long)>("SELECT id, address, uses_labels FROM account")
@@ -445,6 +629,11 @@ internal static class MailOracle
                         foreach (PartRow part in db.PartsByMessage[m.Id].OrderBy(p => p.Section, StringComparer.Ordinal))
                         {
                             text.Append(CultureInfo.InvariantCulture, $";s{part.Section}:{part.ContentHash}");
+                        }
+
+                        foreach (string operation in operations[m.Id].Order(StringComparer.Ordinal))
+                        {
+                            text.Append(CultureInfo.InvariantCulture, $";{operation}");
                         }
 
                         return (m.AccountId, m.ThreadId, text.ToString());
@@ -599,6 +788,46 @@ internal static class MailOracle
         public string HeaderMessageId { get; set; } = string.Empty;
 
         public long ThreadId { get; set; }
+    }
+
+    internal sealed class OperationRow
+    {
+        public long Id { get; set; }
+
+        public long AccountId { get; set; }
+
+        public long BatchId { get; set; }
+
+        public string Kind { get; set; } = string.Empty;
+
+        public string State { get; set; } = string.Empty;
+
+        public long? FolderId { get; set; }
+
+        public long? UidValidity { get; set; }
+
+        public string? Flag { get; set; }
+
+        public long? Value { get; set; }
+
+        public long? LabelId { get; set; }
+
+        public long? DestinationId { get; set; }
+
+        public long? DependsOn { get; set; }
+
+        public long? DestinationUidNext { get; set; }
+    }
+
+    internal sealed class TargetRow
+    {
+        public long Id { get; set; }
+
+        public long OperationId { get; set; }
+
+        public long MessageId { get; set; }
+
+        public long? Uid { get; set; }
     }
 #pragma warning restore CA1812
 }

@@ -2,6 +2,7 @@ using Dapper;
 using MailDesk.Core.Mailbox;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Operations;
 using Microsoft.Data.Sqlite;
 
 namespace MailDesk.Infrastructure.Tests.Storage.Mail;
@@ -25,12 +26,16 @@ internal sealed class MailFixture : IDisposable
     {
         Time = new ManualTime(Start);
         Store = new MailStore(Time);
+        Operations = new OperationLog(Time);
         Storage = new TestStorage(Store);
     }
 
     public ManualTime Time { get; }
 
     public MailStore Store { get; }
+
+    /// <summary>操作日誌；郵件儲存是同一個交易的參與者，所以日誌的寫入也在提交前重算。</summary>
+    public OperationLog Operations { get; }
 
     public TestStorage Storage { get; }
 

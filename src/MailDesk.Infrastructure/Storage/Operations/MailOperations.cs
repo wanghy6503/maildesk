@@ -1,0 +1,203 @@
+using MailDesk.Core.Mailbox;
+using MailDesk.Core.Operations;
+using MailDesk.Infrastructure.Storage.Mail;
+using AccountFacts = MailDesk.Core.Operations.AccountFacts;
+
+namespace MailDesk.Infrastructure.Storage.Operations;
+
+/// <summary>
+/// 介面執行郵件操作的入口：在一個互動優先級的寫入交易中讀取作用對象投影後的事實、套用動作策略，
+/// 再把批次、操作與目標寫入日誌並讓目標郵件重算。
+/// </summary>
+/// <remarks>
+/// 事實的讀取與寫入在同一個交易中，所以策略看到的就是寫入當時的狀態；意圖與它在本機造成的效果
+/// 因此一定一起提交。送往伺服器不在這裡，由各帳號的同步執行者之後進行。
+/// </remarks>
+public sealed class MailOperations : IMailOperations
+{
+    private const string ThreadSql = "SELECT id, account_id FROM thread WHERE id IN (SELECT value FROM json_each(@ids))";
+
+    private const string MessageSql =
+        "SELECT id, thread_id, received_at, is_draft FROM message"
+        + " WHERE thread_id IN (SELECT value FROM json_each(@ids)) AND orphaned_at IS NULL"
+        + " ORDER BY received_at, id";
+
+    private const string AccountSql = "SELECT id, uses_labels, enabled FROM account WHERE id IN (SELECT value FROM json_each(@ids))";
+
+    private const string CollectionSql =
+        "SELECT account_id, id, role, kind FROM folder WHERE account_id IN (SELECT value FROM json_each(@ids)) AND kind <> 'view'";
+
+    private readonly IStorageWriter _writer;
+    private readonly OperationLog _log;
+    private readonly IMailActionPlanner _planner;
+
+    /// <param name="writer">寫入者；每次動作是一個互動優先級、來源為本機操作的寫入請求。</param>
+    /// <param name="log">操作日誌。</param>
+    /// <param name="planner">動作策略。</param>
+    public MailOperations(IStorageWriter writer, OperationLog log, IMailActionPlanner planner)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(log);
+        ArgumentNullException.ThrowIfNull(planner);
+        _writer = writer;
+        _log = log;
+        _planner = planner;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<OperationOutcome> PerformAsync(
+        MailAction action,
+        MailboxView view,
+        IReadOnlyList<ThreadId> threads,
+        OperationSource source,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(threads);
+        return await _writer.ExecuteAsync(
+            WritePriority.Interactive,
+            ChangeOrigin.LocalAction,
+            transaction => Perform(transaction, action, view, threads, source),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private OperationOutcome Perform(IWriteTransaction transaction, MailAction action, MailboxView view, IReadOnlyList<ThreadId> threads, OperationSource source)
+    {
+        (List<ThreadFacts> facts, Dictionary<AccountId, AccountFacts> accounts) = ReadFacts(transaction, threads);
+        if (facts.Count == 0)
+        {
+            return new OperationOutcome(null, [], [], [], CanUndo: false);
+        }
+
+        OperationPlan plan = _planner.Plan(action, view, facts, accounts);
+        if (plan.Operations.Count == 0)
+        {
+            return new OperationOutcome(null, plan.Changed, plan.Unchanged, plan.Skipped, CanUndo: false);
+        }
+
+        MailActionKind? resolved = Resolved(action, view, plan.Changed, facts, accounts);
+        long batch = _log.CreateBatch(transaction, (resolved ?? action.Kind).ToString(), plan.Changed.Count, source);
+        var written = new List<long>(plan.Operations.Count);
+        foreach (PlannedOperation operation in plan.Operations)
+        {
+            long? dependsOn = operation.DependsOn switch
+            {
+                PendingCopy pending => pending.Operation,
+                PlannedCopy planned => written[planned.Operation],
+                _ => null,
+            };
+            written.Add(_log.Append(transaction, batch, operation, dependsOn));
+        }
+
+        bool reversible = source == OperationSource.User
+            && !plan.Operations.Any(o => o.Intent is ExpungeIntent or EmptyFolderIntent);
+        return new OperationOutcome(batch, plan.Changed, plan.Unchanged, plan.Skipped, reversible) { Action = resolved };
+    }
+
+    /// <summary>
+    /// 產生了操作的討論串所屬的帳號都把動作解析成同一個實際動作時是那個動作，否則為 <see langword="null"/>；
+    /// 批次的說明與介面的回饋因此寫「封存」而不是「從這個檢視移除」。
+    /// </summary>
+    private static MailActionKind? Resolved(
+        MailAction action,
+        MailboxView view,
+        IReadOnlyList<ThreadId> changed,
+        List<ThreadFacts> facts,
+        Dictionary<AccountId, AccountFacts> accounts)
+    {
+        HashSet<ThreadId> changedThreads = [.. changed];
+        MailActionKind?[] kinds =
+        [
+            .. facts.Where(thread => changedThreads.Contains(thread.Id))
+                .Select(thread => thread.Account)
+                .Distinct()
+                .Select(account => MailActionPlanner.ResolveKind(action, view, accounts[account])),
+        ];
+        return kinds.Length > 0 && kinds.All(kind => kind is not null && kind == kinds[0]) ? kinds[0] : null;
+    }
+
+    /// <summary>
+    /// 讀出作用對象投影後的事實，依呼叫端給的順序；已不存在的討論串略過。
+    /// 郵件只包含存在的（至少有一份有效副本），副本與標籤都是投影後的值。
+    /// </summary>
+    private static (List<ThreadFacts> Threads, Dictionary<AccountId, AccountFacts> Accounts) ReadFacts(IWriteTransaction transaction, IReadOnlyList<ThreadId> threads)
+    {
+        (string Name, object? Value) ids = ("@ids", MailSql.JsonArray(threads.Select(t => t.Value).Distinct()));
+        Dictionary<long, long> accountOf = transaction.Query(ThreadSql, r => (Thread: r.GetInt64(0), Account: r.GetInt64(1)), ids)
+            .ToDictionary(t => t.Thread, t => t.Account);
+        if (accountOf.Count == 0)
+        {
+            return ([], []);
+        }
+
+        Dictionary<long, ProjectedMessage> projected = OperationProjectionReader.ForThreads(transaction, ids);
+        var messages = new Dictionary<long, List<MessageFacts>>();
+        foreach ((long id, long thread, long received, bool draft) in transaction.Query(
+            MessageSql,
+            r => (r.GetInt64(0), r.GetInt64(1), r.GetInt64(2), r.Boolean(3)),
+            ids))
+        {
+            ProjectedMessage state = projected.GetValueOrDefault(id) ?? ProjectedMessage.Empty;
+            if (!messages.TryGetValue(thread, out List<MessageFacts>? list))
+            {
+                messages[thread] = list = [];
+            }
+
+            list.Add(new MessageFacts(
+                new MessageId(id),
+                DateTimeOffset.FromUnixTimeMilliseconds(received),
+                draft,
+                [.. state.Copies.Select(Copy)],
+                [.. state.Labels.Select(label => new FolderId(label))]));
+        }
+
+        var facts = new List<ThreadFacts>();
+        foreach (ThreadId thread in threads.Distinct())
+        {
+            if (accountOf.TryGetValue(thread.Value, out long account))
+            {
+                facts.Add(new ThreadFacts(thread, new AccountId(account), messages.GetValueOrDefault(thread.Value) ?? []));
+            }
+        }
+
+        return (facts, ReadAccounts(transaction, facts.Select(f => f.Account.Value).Distinct()));
+    }
+
+    private static CopyFacts Copy(PlacementFacts copy) => new(
+        copy.PendingFrom == 0 ? new ConfirmedCopy(new FolderId(copy.Folder), (uint)copy.Epoch, (uint)copy.Uid) : new PendingCopy(copy.PendingFrom),
+        new FolderId(copy.Folder),
+        (copy.Flags & (long)PlacementFlagSet.Seen) != 0,
+        (copy.Flags & (long)PlacementFlagSet.Flagged) != 0);
+
+    private static Dictionary<AccountId, AccountFacts> ReadAccounts(IWriteTransaction transaction, IEnumerable<long> accounts)
+    {
+        (string Name, object? Value) ids = ("@ids", MailSql.JsonArray(accounts));
+        ILookup<long, CollectionFacts> collections = transaction.Query(
+                CollectionSql,
+                r => (Account: r.GetInt64(0), Collection: new CollectionFacts(new FolderId(r.GetInt64(1)), Role(r.GetString(2)), r.GetString(3) == MailSql.LabelKind)),
+                ids)
+            .ToLookup(c => c.Account, c => c.Collection);
+        return transaction.Query(
+                AccountSql,
+                r => new AccountFacts(new AccountId(r.GetInt64(0)), r.Boolean(1), r.Boolean(2), [.. collections[r.GetInt64(0)]]),
+                ids)
+            .ToDictionary(a => a.Id);
+    }
+
+    /// <summary>
+    /// 集合的角色。使用標籤的帳號的所有郵件資料夾是封存：它就是那個帳號「離開收件匣之後郵件所在的地方」。
+    /// 檢視集合不在作用對象的事實中。
+    /// </summary>
+    private static FolderRole Role(string role) => role switch
+    {
+        MailSql.GeneralRole => FolderRole.General,
+        "inbox" => FolderRole.Inbox,
+        MailSql.DraftsRole => FolderRole.Drafts,
+        "sent" => FolderRole.Sent,
+        "archive" or MailSql.AllRole => FolderRole.Archive,
+        MailSql.JunkRole => FolderRole.Junk,
+        MailSql.TrashRole => FolderRole.Trash,
+        _ => throw new ArgumentOutOfRangeException(nameof(role), role, null),
+    };
+}

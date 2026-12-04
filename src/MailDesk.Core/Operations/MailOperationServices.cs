@@ -39,7 +39,14 @@ public sealed record OperationOutcome(
     IReadOnlyList<ThreadId> Changed,
     IReadOnlyList<ThreadId> Unchanged,
     IReadOnlyList<SkippedThread> Skipped,
-    bool CanUndo);
+    bool CanUndo)
+{
+    /// <summary>
+    /// 動作實際執行的動作（從這個檢視移除與拖放轉成的動作、垃圾桶檢視中的刪除轉成的永久刪除），供介面說明結果；
+    /// 產生了操作的帳號解析的結果不一致，或沒有產生任何操作時為 <see langword="null"/>，介面改用請求的動作。
+    /// </summary>
+    public MailActionKind? Action { get; init; }
+}
 
 /// <summary>介面執行郵件操作的入口：讀取作用對象的事實、套用策略、在一個交易中寫入日誌與投影。</summary>
 public interface IMailOperations

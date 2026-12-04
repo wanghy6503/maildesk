@@ -5,8 +5,12 @@ namespace MailDesk.Infrastructure.Storage.Mail;
 /// <summary>郵件存在時由副本、標籤與 MIME 部分計算出的旗標；孤兒的旗標都是否。</summary>
 internal readonly record struct MessageFlags(bool Visible, bool Unread, bool Starred, bool Draft, bool HasAttachments);
 
-/// <summary>一份副本：所在的資料夾、它的角色與副本的旗標。</summary>
-internal readonly record struct PlacementFacts(long Folder, string Role, long Flags);
+/// <summary>
+/// 一份有效副本：所在的資料夾、它的角色與副本的旗標，加上指認它是哪一份副本所需的資料。
+/// 已確認的副本有世代與 UID；待定副本（日誌中的搬移在目的地產生、伺服器還沒指派 UID 的副本）
+/// 的世代與 UID 是 0，改以產生它的操作指認。
+/// </summary>
+internal readonly record struct PlacementFacts(long Folder, string Role, long Flags, long Epoch, long Uid, long PendingFrom);
 
 /// <summary>計算討論串彙總所需的一封存在的郵件。</summary>
 internal sealed record ThreadMessage(
@@ -39,13 +43,16 @@ internal sealed record ThreadSummaryRow(
 /// <summary>討論串在一個集合中的成員關係列。</summary>
 internal readonly record struct MembershipRow(long MessageCount, long UnreadCount, long LastMessageAt, bool IsStarred, bool HasAttachments);
 
-/// <summary>郵件旗標、成員關係與討論串彙總的規則。只依輸入計算，不讀寫資料庫。</summary>
+/// <summary>
+/// 郵件旗標、成員關係與討論串彙總的規則。只依輸入計算，不讀寫資料庫。
+/// 副本與標籤一律是投影後的有效副本與有效標籤，所以只有待定副本的郵件也存在。
+/// </summary>
 internal static class MailRules
 {
     /// <summary>
-    /// 郵件的旗標。可見：至少一份副本不在垃圾桶或垃圾郵件。草稿：可見，而且任一副本有草稿旗標、
+    /// 郵件的旗標。可見：至少一份有效副本不在垃圾桶或垃圾郵件。草稿：可見，而且任一副本有草稿旗標、
     /// 在草稿角色的資料夾，或帶有草稿角色的標籤。未讀：不是草稿，而且任一副本沒有已讀旗標。
-    /// 星號：任一副本有星號旗標。有附件：任一 MIME 部分是附件。沒有副本的郵件（孤兒）全部為否。
+    /// 星號：任一副本有星號旗標。有附件：任一 MIME 部分是附件。沒有有效副本的郵件（孤兒）全部為否。
     /// </summary>
     public static MessageFlags ComputeFlags(IReadOnlyCollection<PlacementFacts> placements, bool hasDraftLabel, bool hasAttachmentPart)
     {
@@ -63,8 +70,8 @@ internal static class MailRules
     }
 
     /// <summary>
-    /// 一封存在的郵件出現在哪些集合。成員關係只由這個函式計算：每份副本所在的資料夾；
-    /// 有副本在所有郵件資料夾時，它帶有的每個標籤；可見而且有星號時，帳號的星號檢視集合；可見時，帳號的所有郵件檢視集合。
+    /// 一封存在的郵件出現在哪些集合。成員關係只由這個函式計算：每份有效副本所在的資料夾；
+    /// 有有效副本在所有郵件資料夾時，它的每個有效標籤；可見而且有星號時，帳號的星號檢視集合；可見時，帳號的所有郵件檢視集合。
     /// </summary>
     public static void AddMemberships(ThreadMessage message, AccountViews views, ISet<long> collections)
     {

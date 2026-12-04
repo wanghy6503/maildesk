@@ -59,6 +59,16 @@ internal static class ThreadListReader
         "SELECT id, account_id, subject, snippet, senders, recipients, message_count, starred_count, draft_count, has_attachments"
         + " FROM thread WHERE id IN (SELECT value FROM json_each(@ids))";
 
+    // 待同步：討論串中有郵件是未結束操作的目標；需要處理：有郵件是失敗操作的目標。兩者在讀取時計算，不存在討論串的欄位
+    private const string OperationStateSql =
+        "SELECT m.thread_id,"
+        + " max(CASE WHEN o.state = 'failed' THEN 0 ELSE 1 END),"
+        + " max(CASE WHEN o.state = 'failed' THEN 1 ELSE 0 END)"
+        + " FROM operation_target t JOIN operation o ON o.id = t.operation_id JOIN message m ON m.id = t.message_id"
+        + " WHERE m.thread_id IN (SELECT value FROM json_each(@ids))"
+        + " AND o.state IN ('pending', 'sending', 'awaiting_destination', 'failed')"
+        + " GROUP BY m.thread_id";
+
     private const string FolderSql = "SELECT id FROM folder WHERE id = @folder AND account_id = @account";
 
     private const string RoleSql = "SELECT id FROM folder WHERE role = @role AND (@account IS NULL OR account_id = @account)";
@@ -198,8 +208,8 @@ internal static class ThreadListReader
     }
 
     /// <summary>
-    /// 依成員關係的順序組成清單項目：最後時間與未讀來自成員關係，其餘來自討論串。
-    /// 待同步與需要處理在本機操作與寄送加入之前一律為否。
+    /// 依成員關係的順序組成清單項目：最後時間與未讀來自成員關係，其餘來自討論串，
+    /// 待同步與需要處理由討論串中郵件的未結束與失敗操作計算（寄送的部分之後加入）。
     /// </summary>
     private static List<ThreadSummary> Summaries(SqliteConnection connection, SqliteTransaction transaction, List<Membership> rows)
     {
@@ -208,13 +218,11 @@ internal static class ThreadListReader
             return [];
         }
 
+        string ids = "[" + string.Join(',', rows.Select(r => r.Key.Thread.ToString(CultureInfo.InvariantCulture))) + "]";
         var threads = new Dictionary<long, ThreadRow>(rows.Count);
-        using (SqliteCommand command = connection.CreateCommand())
+        using (SqliteCommand command = Ids(connection, transaction, SummarySql, ids))
+        using (SqliteDataReader reader = command.ExecuteReader())
         {
-            command.Transaction = transaction;
-            command.CommandText = SummarySql;
-            command.Parameters.AddWithValue("@ids", "[" + string.Join(',', rows.Select(r => r.Key.Thread.ToString(CultureInfo.InvariantCulture))) + "]");
-            using SqliteDataReader reader = command.ExecuteReader();
             while (reader.Read())
             {
                 threads[reader.GetInt64(0)] = new ThreadRow(
@@ -230,10 +238,21 @@ internal static class ThreadListReader
             }
         }
 
+        var operations = new Dictionary<long, (bool Pending, bool Attention)>();
+        using (SqliteCommand command = Ids(connection, transaction, OperationStateSql, ids))
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                operations[reader.GetInt64(0)] = (reader.GetInt64(1) != 0, reader.GetInt64(2) != 0);
+            }
+        }
+
         var items = new List<ThreadSummary>(rows.Count);
         foreach (Membership row in rows)
         {
             ThreadRow thread = threads[row.Key.Thread];
+            (bool pending, bool attention) = operations.GetValueOrDefault(row.Key.Thread);
             items.Add(new ThreadSummary(
                 new ThreadId(row.Key.Thread),
                 thread.Account,
@@ -247,11 +266,22 @@ internal static class ThreadListReader
                 thread.IsStarred,
                 thread.HasAttachments,
                 thread.HasDraft,
-                IsPendingSync: false,
-                NeedsAttention: false));
+                pending,
+                attention));
         }
 
         return items;
+    }
+
+    private static SqliteCommand Ids(SqliteConnection connection, SqliteTransaction transaction, string sql, string ids)
+    {
+        SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+#pragma warning disable CA2100 // 只有這個類別中的常數 SQL，值一律以參數傳遞
+        command.CommandText = sql;
+#pragma warning restore CA2100
+        command.Parameters.AddWithValue("@ids", ids);
+        return command;
     }
 
     /// <summary>討論串的寄件者或收件者：<c>[{"name": 顯示名稱或 null, "address": 位址}]</c>。</summary>

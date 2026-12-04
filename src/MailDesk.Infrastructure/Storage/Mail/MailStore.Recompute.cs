@@ -1,4 +1,5 @@
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Storage.Operations;
 
 namespace MailDesk.Infrastructure.Storage.Mail;
 
@@ -43,15 +44,8 @@ public sealed partial class MailStore
             return;
         }
 
-        ILookup<long, PlacementFacts> placements = transaction.Query(
-                "SELECT p.message_id, p.folder_id, f.role, p.flags FROM placement p JOIN folder f ON f.id = p.folder_id WHERE p.message_id IN (SELECT value FROM json_each(@ids))",
-                r => (Message: r.GetInt64(0), Placement: new PlacementFacts(r.GetInt64(1), r.GetString(2), r.GetInt64(3))),
-                ids)
-            .ToLookup(p => p.Message, p => p.Placement);
-        HashSet<long> draftLabels = [.. transaction.Query(
-            "SELECT ml.message_id FROM message_label ml JOIN folder f ON f.id = ml.label_id WHERE f.role = 'drafts' AND ml.message_id IN (SELECT value FROM json_each(@ids))",
-            r => r.GetInt64(0),
-            ids)];
+        Dictionary<long, ProjectedMessage> projected = OperationProjectionReader.ForMessages(transaction, ids);
+        HashSet<long> draftLabels = OperationProjectionReader.DraftLabels(transaction);
         HashSet<long> attachments = [.. transaction.Query(
             "SELECT message_id FROM message_part WHERE role = 'attachment' AND message_id IN (SELECT value FROM json_each(@ids))",
             r => r.GetInt64(0),
@@ -59,11 +53,11 @@ public sealed partial class MailStore
 
         foreach ((long id, long thread, long account, MessageFlags flags, long? orphanedAt) in stored)
         {
-            PlacementFacts[] copies = [.. placements[id]];
-            MessageFlags computed = MailRules.ComputeFlags(copies, draftLabels.Contains(id), attachments.Contains(id));
+            ProjectedMessage copies = projected.GetValueOrDefault(id) ?? ProjectedMessage.Empty;
+            MessageFlags computed = MailRules.ComputeFlags(copies.Copies, copies.Labels.Overlaps(draftLabels), attachments.Contains(id));
 
-            // 失去最後一份副本時記錄成為孤兒的時間，再次出現副本時清除
-            long? orphaned = copies.Length > 0 ? null : orphanedAt ?? Now(state);
+            // 失去最後一份有效副本時記錄成為孤兒的時間，再次出現副本時清除
+            long? orphaned = copies.Copies.Count > 0 ? null : orphanedAt ?? Now(state);
             if (computed == flags && orphaned == orphanedAt)
             {
                 continue;
@@ -138,28 +132,15 @@ public sealed partial class MailStore
             ids);
         Dictionary<long, ThreadMessage> messages = members.ToDictionary(m => m.Message.Id, m => m.Message);
         ILookup<long, ThreadMessage> messagesByThread = members.ToLookup(m => m.Thread, m => m.Message);
-        foreach ((long message, PlacementFacts placement) in transaction.Query(
-            """
-            SELECT p.message_id, p.folder_id, f.role, p.flags
-            FROM message m JOIN placement p ON p.message_id = m.id JOIN folder f ON f.id = p.folder_id
-            WHERE m.thread_id IN (SELECT value FROM json_each(@ids)) AND m.orphaned_at IS NULL
-            """,
-            r => (r.GetInt64(0), new PlacementFacts(r.GetInt64(1), r.GetString(2), r.GetInt64(3))),
-            ids))
+        foreach ((long message, ProjectedMessage projected) in OperationProjectionReader.ForThreads(transaction, ids))
         {
-            messages[message].Placements.Add(placement);
-        }
+            if (!messages.TryGetValue(message, out ThreadMessage? member))
+            {
+                continue;
+            }
 
-        foreach ((long message, long label) in transaction.Query(
-            """
-            SELECT ml.message_id, ml.label_id
-            FROM message m JOIN message_label ml ON ml.message_id = m.id
-            WHERE m.thread_id IN (SELECT value FROM json_each(@ids)) AND m.orphaned_at IS NULL
-            """,
-            r => (r.GetInt64(0), r.GetInt64(1)),
-            ids))
-        {
-            messages[message].Labels.Add(label);
+            member.Placements.AddRange(projected.Copies);
+            member.Labels.AddRange(projected.Labels);
         }
 
         Dictionary<long, Dictionary<long, MembershipRow>> before = transaction.Query(

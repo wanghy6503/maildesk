@@ -3,9 +3,11 @@ using System.Text;
 using Dapper;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Operations;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
+using MailDesk.Infrastructure.Storage.Operations;
 using MailDesk.Integration.Tests.MailKit;
 using MailDesk.Integration.Tests.Mime;
 using MailDesk.ProtocolTesting.Imap;
@@ -64,6 +66,18 @@ public sealed class AccountRemovalTests(DovecotFixture fixture)
             },
             _cancellationToken);
 
+        // 兩個帳號各有一個還沒送出的操作：移除 A 之後它的操作與目標一併消失，B 的完全不變
+        var log = new OperationLog(TimeProvider.System);
+        await environment.Writer.ExecuteAsync(
+            WritePriority.Interactive,
+            ChangeOrigin.LocalAction,
+            transaction =>
+            {
+                MarkRead(transaction, log, accountA, messagesA[0]);
+                MarkRead(transaction, log, accountB, messagesB[0]);
+            },
+            _cancellationToken);
+
         IReadOnlySet<SecretId> secretsA = await environment.Settings.ListSecretsAsync(accountA, _cancellationToken);
         IReadOnlySet<SecretId> secretsB = await environment.Settings.ListSecretsAsync(accountB, _cancellationToken);
         Assert.NotEmpty(secretsA);
@@ -110,6 +124,22 @@ public sealed class AccountRemovalTests(DovecotFixture fixture)
         await environment.WaitForSyncedAsync(accountB, after: requested);
     }
 
+    /// <summary>在日誌中加入一個把郵件的第一份副本設為已讀的操作。</summary>
+    private static void MarkRead(IWriteTransaction transaction, OperationLog log, AccountId account, long message)
+    {
+        (long folderId, long epoch, long uid) = transaction.Connection.Query<(long, long, long)>(
+            "SELECT folder_id, uid_validity, uid FROM placement WHERE message_id = @message ORDER BY id LIMIT 1",
+            new { message },
+            transaction.Transaction).Single();
+        var folder = new FolderId(folderId);
+        long batch = log.CreateBatch(transaction, "MarkRead", 1, OperationSource.User);
+        log.Append(transaction, batch, new PlannedOperation(
+            account,
+            folder,
+            new SetFlagIntent(MailFlagKind.Seen, true),
+            [new OperationTarget(new MessageId(message), new ConfirmedCopy(folder, (uint)epoch, (uint)uid)) { Previous = false }]));
+    }
+
     /// <summary>屬於一個帳號的所有資料列：每個資料表一份清單，每一列是它所有欄位的值。</summary>
     private static async Task<Dictionary<string, List<string>>> SnapshotAsync(AccountEnvironment environment, AccountId account)
     {
@@ -128,6 +158,13 @@ public sealed class AccountRemovalTests(DovecotFixture fixture)
             ["message_part"] = $"SELECT * FROM message_part WHERE message_id IN ({Messages}) ORDER BY message_id, section",
             ["search_unigram"] = $"SELECT rowid, * FROM search_unigram WHERE rowid IN ({Messages}) ORDER BY rowid",
             ["recipient"] = "SELECT * FROM recipient WHERE account_id = @Id ORDER BY address",
+            ["operation"] = "SELECT * FROM operation WHERE account_id = @Id ORDER BY id",
+            ["operation_target"] =
+                "SELECT t.* FROM operation_target t JOIN operation o ON o.id = t.operation_id WHERE o.account_id = @Id ORDER BY t.id",
+
+            // 批次可以跨帳號，所以只看這個帳號還有操作的批次：帳號的操作都刪除之後它們就不再屬於這個帳號
+            ["operation_batch"] =
+                "SELECT b.* FROM operation_batch b WHERE EXISTS (SELECT 1 FROM operation o WHERE o.batch_id = b.id AND o.account_id = @Id) ORDER BY b.id",
         };
         var snapshot = new Dictionary<string, List<string>>();
         foreach ((string table, string sql) in tables)

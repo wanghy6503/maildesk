@@ -1,4 +1,5 @@
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Storage.Operations;
 
 namespace MailDesk.Infrastructure.Storage.Mail;
 
@@ -119,11 +120,15 @@ public sealed partial class MailStore
         return messages.Count > 0;
     }
 
-    /// <summary>移除資料夾中世代不是 <paramref name="uidValidity"/> 的所有副本；資料夾的 UIDVALIDITY 改變時使用。</summary>
+    /// <summary>
+    /// 移除資料夾中世代不是 <paramref name="uidValidity"/> 的所有副本；資料夾的 UIDVALIDITY 改變時使用。
+    /// 同一個交易中，這個資料夾舊世代的等待中與送出中操作改為失敗：它們的 UID 不再指向同一封郵件。
+    /// </summary>
     /// <returns>移除的副本數。</returns>
     public int RemovePlacementsOutsideEpoch(IWriteTransaction transaction, FolderId folder, long uidValidity)
     {
         MailTransactionState state = Begin(transaction);
+        OperationWrites.FailOutsideEpoch(transaction, folder.Value, uidValidity, Now(state));
         List<long> messages = transaction.Query(
             "DELETE FROM placement WHERE folder_id = @folder AND uid_validity <> @uidValidity RETURNING message_id",
             r => r.GetInt64(0),
