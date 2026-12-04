@@ -8,13 +8,15 @@
 
 ## Next Step
 
-**Wave 2 進行中（12-05 01:15 使用者指示繼續兩個未完成的 Subagent，Wave 2 完成後儲存狀態、暫停）。** P06-05（`145eea3`）與 P06-04（`20f54f9`）已整合，兩者的 worktree 已移除。新 session 無法以 `SendMessage` 喚醒上一個 session 的 Subagent，01:18 起由新的 Subagent 接手同一個 worktree：
-- **P06-06 第一段**已整合（`b63368f`）。**第二段執行中**（01:58 起，同一個 Subagent、同一個 worktree `.claude/worktrees/agent-ad1b7057b74c09aa9`，重設到 `b63368f`）：J01、J02 的端對端測試（斷言 Dovecot 上的結果）與整套端對端的回歸；已告知使用者桌面會斷續開啟測試視窗。
-- 下一步：等第二段回報，審查並 squash 整合（`Build,Format`、架構、Presentation、端對端的 J01、J02），更新 Planning Files（P06-06 標為完成、Wave 2 完成），提交，然後依使用者指示儲存狀態、暫停。繫結以郵件為鍵的修正在 Wave 3 開始前由 Main 處理（見決策）。Gmail 驗證用的設定檔（含登入權杖與真實郵件）依使用者指示保留，供之後以同一個設定檔再驗證，位置在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。Phase 5 交接的「風險與未驗證項目」：附件另存的間歇失敗在 Phase 6 動到附件流程前先加上記錄。
+**Wave 2 完成（12-05 02:50），依使用者指示（12-05 01:15「完成 wave 2 後，儲存狀態，暫停」）暫停，等待授權 Wave 3。** P06-04（`20f54f9`）、P06-05（`145eea3`）、P06-06（`b63368f`、`5a0b2d8`）都已整合，所有 Subagent 的 worktree 與本機分支已移除，只剩主工作樹（沒有推送）。恢復後依序：
+1. **Main 修正繫結以郵件為鍵**（見決策與 `findings.md` 的 P06-04 段）：`BindMove` 改以目標為鍵、執行者依來源 UID 的順序配對目的地 UID ≥ 記錄值的新副本、`BindDependents` 與 `PlannedOperation` 允許同一個搬移的多份待定副本；`Two_copies_of_one_message_moved_together_…` 改為斷言兩份各自繫結、復原移回兩份。
+2. **Wave 3 的契約與任務說明**（`briefs/phase-06/`）：P06-07（資料夾與標籤管理；含 Gmail 的 `\Important`、`\Sent`、`\Draft` 標籤值是否進選擇器、選擇器的「建立並移動／套用」列）與 P06-08（活動與需要處理；Core 的活動明細服務、只記錄錯誤不增加次數的寫入、停用帳號是否算「需要處理」）。任務說明要明確提醒：註解不寫規格章節、情境或旅程編號，整合時以掃描檢查。
+3. **P06-10 前要補的端對端**：永久刪除確認對話框（Phase 驗收）、滑鼠路徑（放開時才選取、拖放）、標籤選擇器的替代驗證、設定的兩張卡片；閱讀區卡片的逐封按鈕與 `SetFocusedMessage` 另排（見 `findings.md` 的 P06-06 段）。
+Gmail 驗證用的設定檔（含登入權杖與真實郵件）依使用者指示保留，供之後以同一個設定檔再驗證，位置在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。Phase 5 交接的「風險與未驗證項目」：附件另存的間歇失敗在 Phase 6 動到附件流程前先加上記錄。
 
 ## Current Phase
 
-Phase 6：郵件操作、離線日誌與復原——進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，Wave 2（P06-04 ～ 06）進行中（12-05 起）：P06-05、P06-04 完成，P06-06 第一段已整合、第二段（端對端）執行中
+Phase 6：郵件操作、離線日誌與復原——進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，Wave 2（P06-04 ～ 06）完成（12-05 00:28 ～ 02:50）；依使用者指示暫停，Wave 3（P06-07、P06-08）待授權
 
 ## 計畫讀法
 
@@ -415,10 +417,11 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：多層復原堆疊、反向意圖、依實際副本清單的精確還原、不可復原的操作、與 Snackbar 的整合。
   - AC：搬移復原把每份副本送回原資料夾；部分失敗後的復原行為正確；自動標已讀不進入復原堆疊。
   - 結果（12-05 00:28 ～ 約 01:03，中間因用量上限停約 2 分鐘；分支 `worktree-agent-a3eef11b3733adb04` 的 `0f0a22e`；01:06 squash 整合，`145eea3`）：`Storage/Operations/UndoHistory`（`IUndoHistory` 的實作，堆疊 50、在寫入交易中以 `OperationLog.ReadBatch` 讀出批次當時的狀態、取消等待中與失敗的、反向批次只在有反向操作時建立）、`UndoPlan`（反向的純函式：設定旗標與標籤設回原本的值、搬移以繫結的副本移回、送出中與等待目的地以待定副本相依、Gmail 移回後補上仍存在的原本標籤）。帳號移除後的項目在復原時發現批次沒有操作就丟棄並繼續下一個（變更集不帶帳號移除的區別）。測試：`UndoPlanTests` 34、`UndoHistoryTests`、`UndoPropertyTests` 8（隨機動作、模擬執行者的轉換與復原交錯，快照回到動作之前）。主工作目錄 `Build,Format`、架構 35、Infrastructure `Storage` 700 通過（4 個明確執行的量測略過）。Snackbar 的整合在 P06-06。
-- [ ] **P06-06 操作介面**（Sub·W2｜`xhigh`｜依賴：P06-03、P02-06、P02-08）
+- [x] **P06-06 操作介面**（Sub·W2｜`xhigh`｜依賴：P06-03、P02-06、P02-08）
   - 內容：已讀、星號、封存、刪除、垃圾郵件、搬移（可搜尋並建立的選擇器）、標籤（三態選擇器）、永久刪除（獨立確認）、從檢視移除；滑過快速動作（可自訂）、右鍵選單、拖放到資料夾、跨帳號批次（顯示將處理與略過的數量與原因）、移除後前進到相鄰項目、可設定延遲的自動標已讀。
   - AC：ViewModel 測試；以測試伺服器完成 J01 與 J02 的端對端測試；全程可用鍵盤操作；命令不可用時可取得原因。
-  - 第一段結果（12-05 00:28 ～ 約 01:52；01:13 被 Main 停止，01:18 由新的 Subagent 接手同一個 worktree；分支 `worktree-agent-ad1b7057b74c09aa9` 的 `d667459`，7 個 commit；01:58 squash 整合，`b63368f`）：命令（從檢視移除、垃圾郵件與不是垃圾郵件、標籤、永久刪除、逐封的已讀、星號、刪除、復原與兩種快捷鍵範本）、`MailCommandAvailability`（七種原因與帳號停用，命令列、選單、快速動作、命令面板同一個原因）、`MailOperationService`（永久刪除確認、復原堆疊、短暫通知）、移動與標籤選擇器、`QuickActionsViewModel`、`MailMenus`、`MailDropTargets`、`AutoMarkRead` 與未讀篩選的保留、移除後前進、`WorkspaceOperationFacts`；設定 `quickActions` 與自動標已讀延遲；Desktop 的接線（`AddMailOperationsInterface()`、`MailOperationsShell`、覆蓋介面、清單放開時才選取）。主工作目錄 `Build,Format`、架構 35、Presentation 1,444、DesignSystem 1,071、Core `Settings`＋`Operations` 248 通過。限制與建議見 `findings.md` 的 P06-06 段。第二段（J01、J02 端對端與整套端對端的回歸）01:58 開始。
+  - 第一段結果（12-05 00:28 ～ 約 01:52；01:13 被 Main 停止，01:18 由新的 Subagent 接手同一個 worktree；分支 `worktree-agent-ad1b7057b74c09aa9` 的 `d667459`，7 個 commit；01:58 squash 整合，`b63368f`）：命令（從檢視移除、垃圾郵件與不是垃圾郵件、標籤、永久刪除、逐封的已讀、星號、刪除、復原與兩種快捷鍵範本）、`MailCommandAvailability`（七種原因與帳號停用，命令列、選單、快速動作、命令面板同一個原因）、`MailOperationService`（永久刪除確認、復原堆疊、短暫通知）、移動與標籤選擇器、`QuickActionsViewModel`、`MailMenus`、`MailDropTargets`、`AutoMarkRead` 與未讀篩選的保留、移除後前進、`WorkspaceOperationFacts`；設定 `quickActions` 與自動標已讀延遲；Desktop 的接線（`AddMailOperationsInterface()`、`MailOperationsShell`、覆蓋介面、清單放開時才選取）。主工作目錄 `Build,Format`、架構 35、Presentation 1,444、DesignSystem 1,071、Core `Settings`＋`Operations` 248 通過。限制與建議見 `findings.md` 的 P06-06 段。
+  - 第二段結果（12-05 01:58 ～ 約 02:40，同一個 Subagent、worktree 重設到 `b63368f`，3 個 commit；02:50 squash 整合，`5a0b2d8`）：`OperationJourneyTests`（J01、J02，只用 UI Automation，每一步以 IMAP 查 Dovecot：自動標已讀寫入 `\Seen` 且不通知、標為未讀、封存與移除後前進、通知的復原、待同步到完成、有 `UID MOVE` 沒有一般 `EXPUNGE`；跨帳號批次面板的數量與帳號數、移動與標籤的不可用原因、略過的數量與原因、復原、伺服器上只有可操作帳號的郵件被封存）、明確執行的 `OperationKeyboardTests`（快速動作、右鍵選單鍵、移動選擇器的搜尋與 Enter、Ctrl+Z 兩次）；修正 `Toast` 的自動化介面與清單右鍵選單（右鍵選單鍵打不開）；`ReadingJourneyTests` 的設定檔改為手動標已讀。Subagent 的 worktree 整套端對端 73 個全部通過（含明確執行的鍵盤測試，沒有因前景略過）。Main 整合時改寫 9 處引用章節或旅程編號的註解；主工作目錄 `Build,Format`、架構 35、Presentation 1,444、DesignSystem 1,072、端對端 `OperationJourneyTests` 2 通過。未在端對端驗證：滑鼠路徑（放開時才選取、拖放）、標籤選擇器、永久刪除確認對話框、快捷鍵觸發不可用命令的說明、設定的兩張卡片、閱讀窗格的逐封選單（見 `findings.md`）。
 - [ ] **P06-07 資料夾與標籤管理**（Sub·W3｜`high`｜依賴：P06-04）
   - 內容：建立、更名、刪除、巢狀（含 IMAP 的 CREATE／RENAME／DELETE、執行者立即執行的入口與集合的寫入，規格 6.14）；資料夾角色對應；清空垃圾桶與垃圾郵件；全部標為已讀。
   - AC：對測試伺服器的端對端測試通過；使用者指定的角色不被同步覆蓋。

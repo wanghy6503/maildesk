@@ -629,7 +629,10 @@
 - 約 01:55 Integration `Operations`＋`Sync`＋`Accounts` 78 通過（Docker 上的 Dovecot，51 秒）。提交 P06-04 的整合（`20f54f9`）。確認 worktree 乾淨、分支與主分支在 `src`、`tests` 的差異恰好是 P06-05 的 7 個檔案後，移除 worktree、刪除本機分支（沒有推送）。計畫的 P06-04 標為完成、加入 2 列決策（繫結以郵件為鍵留到 Wave 3 前由 Main 修正、網路類失敗不寫入嘗試紀錄）、Next Step 更新；重新 attest、ledger tick 56。`SyncHarness.cs` 的編號註解確認是 Phase 4（`c2ae297`）留下的，記入發現、不改。提交規劃檔（`c9ca37b`）。
 - 約 01:52 P06-06 第一段回報（分支 `worktree-agent-ad1b7057b74c09aa9`、`d667459`，基準之後 7 個 commit：前任 3 個、接手 4 個，約 35 分鐘）：接手者保留並接續前任未提交的修改，把快速動作、右鍵選單、拖放、選擇器的覆蓋介面、自動標已讀接到 Desktop，修正 `c40e147` 之後偵錯建置啟動時 `edit.undo` 沒有執行者的例外。驗收 1 ～ 4：Presentation 1,444、DesignSystem 1,071、Core 設定 10、架構 35、`Build,Format` 通過；Desktop 只確認能建置。限制：郵件卡片的逐封按鈕沒做（在網頁）、逐封命令作用在最後一封、標籤三態以名稱比對、永久刪除確認以討論串數。附上第二段的 J01（7 步）、J02（5 步）計畫。
 - 01:52–01:58 審查：範圍只在 `Presentation`、`Desktop`、`DesignSystem`、`Core/Settings` 的新檔與測試，沒有改共用檔；`MailOperationService`（永久刪除含垃圾桶檢視的刪除先確認、完成後才 `Push`、自動標已讀不進堆疊也不通知、例外交給呼叫端）、`AddMailOperationsInterface()` 的選擇性解析、清單改為放開時才選取與列中按鈕、`ThreadListViewModel` 的未讀篩選保留。`git merge --squash`（沒有衝突）；`check.ps1 -Check Build,Format` 通過、架構 35、Presentation 1,444、DesignSystem 1,071、Core `Settings`＋`Operations` 248 通過。提交 `b63368f`。發現記入 `findings.md`。
-- 01:58 告知使用者第二段會在桌面斷續開啟測試視窗（約 30 ～ 60 分鐘、不擷取螢幕、只在前景時送出輸入）；以 `SendMessage` 請同一個 Subagent 做第二段：確認 worktree 乾淨後重設到 `b63368f`，撰寫並執行 J01、J02 的端對端測試（斷言伺服器上的結果），並重跑整套端對端測試確認沒有回歸。
+- 01:58 告知使用者第二段會在桌面斷續開啟測試視窗（約 30 ～ 60 分鐘、不擷取螢幕、只在前景時送出輸入）；以 `SendMessage` 請同一個 Subagent 做第二段：確認 worktree 乾淨後重設到 `b63368f`，撰寫並執行 J01、J02 的端對端測試（斷言伺服器上的結果），並重跑整套端對端測試確認沒有回歸。提交規劃檔（`3f9064a`）。
+- 約 02:40 P06-06 第二段回報（`32ebbd5`，`b63368f` 之後 3 個 commit，約 46 分鐘）：worktree 乾淨、已重設到 `b63368f`。J01、J02（`OperationJourneyTests`，只用 UI Automation）與明確執行的 `OperationKeyboardTests` 通過，伺服器上的結果以 IMAP 查 Dovecot。整套端對端 73 個全部通過（含明確執行的鍵盤測試，沒有因前景略過）；開始時的基準 70 個中 `ReadingJourneyTests` 因自動標已讀送出 `UID STORE \Seen` 而失敗，該旅程的設定檔改為手動標已讀。修正兩個產品錯誤：`Toast` 沒有自動化介面、清單右鍵選單用右鍵選單鍵打不開。未驗證：滑鼠路徑、標籤選擇器、永久刪除確認、快捷鍵觸發不可用命令的說明、設定的兩張卡片、逐封選單。範圍外觀察：停用的帳號顯示為需要處理（Phase 4 的分類）。
+- 02:41–02:50 審查三個 commit（`Toast.OnCreateAutomationPeer`、`OnRowContextMenu` 直接開啟、端對端輔助與旅程）；`git merge --squash`（沒有衝突）。掃描發現 P06-06 有 9 處註解引用規格章節或旅程編號（S11、2.5 第 6 點、6.15 第 3 點、2.6、2.4 第 2 點、J01、J02），Main 改寫為直接說明規則；同一次掃描找到更早的 4 處（Phase 2、4、5 與 Wave 1），依「只改自己造成的」不動，記入 `findings.md`。`check.ps1 -Check Build,Format` 通過、架構 35、Presentation 1,444、DesignSystem 1,072；端對端 `OperationJourneyTests` 2 通過（主工作目錄，1 分 40 秒，只用 UI Automation）。提交 `5a0b2d8`。確認 worktree 乾淨、分支與主分支的差異只有改寫的 8 個檔案的註解後，移除 worktree、刪除本機分支（沒有推送）；只剩主工作樹。
+- 02:50 **Wave 2 完成**（00:28 ～ 02:50）。計畫的 P06-06 標為完成、Current Phase 與 Next Step 改為暫停並寫明恢復後的三步（修正繫結以郵件為鍵、Wave 3 的契約與任務說明、P06-10 前要補的端對端）；發現記入 `findings.md`；重新 attest、ledger、提交規劃檔。依使用者 01:15 的指示儲存狀態、暫停。
 
 ### Errors
 
@@ -645,8 +648,8 @@
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 6 進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，依使用者指示暫停於 Wave 2 之前；細節見 `task_plan.md` 的 Next Step |
-| Where am I going? | 使用者授權後，Main 先補 Wave 2 的三項契約與 P06-05、P06-06 的任務說明，再啟動 Wave 2（P06-04 ～ 06）；之後 Wave 3、P06-09 當機驗證與 P06-10 驗收 |
+| Where am I? | Phase 6 進行中（2026-12-04 18:39 起）；P06-01、Wave 1（P06-02、P06-03）與 Wave 2（P06-04 ～ 06）完成，依使用者指示暫停於 Wave 3 之前；細節見 `task_plan.md` 的 Next Step |
+| Where am I going? | 使用者授權後，Main 先修正繫結以郵件為鍵、撰寫 Wave 3 的契約與任務說明，再啟動 Wave 3（P06-07、P06-08）；之後補端對端、P06-09 當機驗證與 P06-10 驗收 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
 | What have I done? | 見上方 Actions Taken |
