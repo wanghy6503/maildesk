@@ -95,7 +95,7 @@ public sealed class ThreadRowViewModel : ObservableObject
     internal void Update(ThreadSummary summary, ThreadRowContext context)
     {
         Summary = summary;
-        Participants = ThreadRowText.Participants(summary);
+        Participants = ThreadRowText.Participants(summary, ThreadRowText.OwnAddresses(context.Account));
         AvatarAddress = (summary.Senders.Count > 0 ? summary.Senders : summary.Recipients) is [{ Address: var address }, ..] ? address : null;
         Subject = summary.Subject.Length > 0 ? summary.Subject : MailboxStrings.Table["NoSubject"];
         TimeText = ThreadRowText.Time(summary.LastActivity, context.Now, context.Zone);

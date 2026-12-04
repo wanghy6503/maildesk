@@ -13,7 +13,12 @@ public static class ThreadRowText
     /// 參與者摘要：一位時顯示名稱；多位時顯示前兩位並以人數表示其餘；
     /// 只有自己寄出的郵件時改為顯示收件者；名稱缺漏時使用地址。
     /// </summary>
-    public static string Participants(ThreadSummary thread)
+    /// <param name="thread">討論串。</param>
+    /// <param name="ownAddresses">
+    /// 帳號自己的位址（帳號的位址與已知的寄件身分），大小寫不計；其中的位址顯示為「我」。
+    /// 省略時所有參與者都以名稱或位址顯示。
+    /// </param>
+    public static string Participants(ThreadSummary thread, IReadOnlyCollection<string>? ownAddresses = null)
     {
         ArgumentNullException.ThrowIfNull(thread);
         bool toRecipients = thread.Senders.Count == 0;
@@ -25,12 +30,20 @@ public static class ThreadRowText
 
         string names = people.Count switch
         {
-            1 => Name(people[0]),
-            2 => MailboxStrings.Table.Format("ParticipantsTwo", Name(people[0]), Name(people[1])),
-            _ => MailboxStrings.Table.Format("ParticipantsMany", Name(people[0]), Name(people[1]), people.Count - NamedParticipants),
+            1 => Name(people[0], ownAddresses),
+            2 => MailboxStrings.Table.Format("ParticipantsTwo", Name(people[0], ownAddresses), Name(people[1], ownAddresses)),
+            _ => MailboxStrings.Table.Format(
+                "ParticipantsMany",
+                Name(people[0], ownAddresses),
+                Name(people[1], ownAddresses),
+                people.Count - NamedParticipants),
         };
         return toRecipients ? MailboxStrings.Table.Format("ParticipantsRecipients", names) : names;
     }
+
+    /// <summary>一個帳號自己的位址：帳號的位址，加上已知的寄件身分（本階段還沒有寄件身分）。</summary>
+    public static IReadOnlyCollection<string> OwnAddresses(Account? account) =>
+        account is null || account.Address.Length == 0 ? [] : [account.Address];
 
     /// <summary>
     /// 清單上的時間：今天顯示時分；六天內顯示星期；今年內顯示月日；更早顯示年月日。
@@ -56,6 +69,8 @@ public static class ThreadRowText
         return TimeZoneInfo.ConvertTime(time, zone).DateTime.ToString("f", CultureInfo.CurrentCulture);
     }
 
-    private static string Name(EmailAddress person) =>
-        string.IsNullOrWhiteSpace(person.DisplayName) ? person.Address : person.DisplayName;
+    private static string Name(EmailAddress person, IReadOnlyCollection<string>? ownAddresses) =>
+        ownAddresses is { Count: > 0 } && ownAddresses.Contains(person.Address, StringComparer.OrdinalIgnoreCase)
+            ? MailboxStrings.Table["ParticipantMe"]
+            : string.IsNullOrWhiteSpace(person.DisplayName) ? person.Address : person.DisplayName;
 }

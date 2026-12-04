@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccountStatus_Disabled" xml:space="preserve">
+    <value>這個帳號已停用，不會收發郵件。</value>
+  </data>
+  <data name="AccountStatus_NeedsSetup" xml:space="preserve">
+    <value>這個帳號的設定無法使用，需要重新設定。</value>
+  </data>
+  <data name="AccountStatus_NeedsSetup_SettingsUnusable" xml:space="preserve">
+    <value>找不到可用的連線設定，需要重新設定這個帳號。</value>
+  </data>
+  <data name="AccountStatus_NeedsSetup_SecretMissing" xml:space="preserve">
+    <value>找不到這個帳號的密碼或權杖，需要重新設定。</value>
+  </data>
+  <data name="AccountStatus_NeedsSetup_ClientRegistrationInvalid" xml:space="preserve">
+    <value>這個帳號的授權設定無效，需要重新設定。</value>
+  </data>
+  <data name="AccountStatus_NeedsReauthorization" xml:space="preserve">
+    <value>需要重新登入這個帳號。</value>
+  </data>
+  <data name="AccountStatus_NeedsReauthorization_CredentialRejected" xml:space="preserve">
+    <value>伺服器拒絕了密碼或權杖，請重新登入。</value>
+  </data>
+  <data name="AccountStatus_NeedsReauthorization_AuthorizationRevoked" xml:space="preserve">
+    <value>授權已失效，請重新登入。</value>
+  </data>
+  <data name="AccountStatus_NeedsReauthorization_SecretUndecryptable" xml:space="preserve">
+    <value>已保存的密碼無法解開，請重新登入。</value>
+  </data>
+  <data name="AccountStatus_NeedsAttention" xml:space="preserve">
+    <value>同步多次失敗，可以稍後重試。</value>
+  </data>
+  <data name="AccountStatus_NeedsAttention_CertificateUntrusted" xml:space="preserve">
+    <value>伺服器的憑證不受信任，請檢視後決定是否繼續。</value>
+  </data>
+  <data name="AccountStatus_NeedsAttention_AppPasswordRequired" xml:space="preserve">
+    <value>這個供應者要求使用應用程式密碼登入。</value>
+  </data>
+  <data name="AccountStatus_NeedsAttention_ScopeNotGranted" xml:space="preserve">
+    <value>授權沒有包含讀取郵件的權限。</value>
+  </data>
+  <data name="AccountStatus_NeedsAttention_ProtocolDisabled" xml:space="preserve">
+    <value>這個帳號沒有啟用郵件通訊協定。</value>
+  </data>
+  <data name="AccountStatus_NeedsAttention_AccessBlocked" xml:space="preserve">
+    <value>供應者或管理員阻擋了這次存取。</value>
+  </data>
+  <data name="AccountStatus_NeedsAttention_AuthorizationDenied" xml:space="preserve">
+    <value>授權在登入畫面被拒絕。</value>
+  </data>
+  <data name="AccountStatus_Connecting" xml:space="preserve">
+    <value>正在連線。</value>
+  </data>
+  <data name="AccountStatus_Syncing" xml:space="preserve">
+    <value>正在同步郵件。</value>
+  </data>
+  <data name="AccountStatus_Synced" xml:space="preserve">
+    <value>已是最新狀態。</value>
+  </data>
+  <data name="AccountStatus_Offline" xml:space="preserve">
+    <value>暫時無法連線，稍後會自動重試。</value>
+  </data>
+  <data name="AccountStatus_Offline_NoNetwork" xml:space="preserve">
+    <value>目前沒有網路，連上網路後會自動繼續。</value>
+  </data>
+  <data name="AccountStatus_Offline_ConnectionFailed" xml:space="preserve">
+    <value>無法連線到伺服器，稍後會自動重試。</value>
+  </data>
+  <data name="AccountStatus_Offline_ServerUnavailable" xml:space="preserve">
+    <value>伺服器暫時無法服務，稍後會自動重試。</value>
+  </data>
+  <data name="AccountStatus_Offline_TooManyConnections" xml:space="preserve">
+    <value>伺服器拒絕更多連線，稍後會自動重試。</value>
+  </data>
+  <data name="AccountStatus_Offline_CredentialRejected" xml:space="preserve">
+    <value>密碼或權杖被拒，正在重試。</value>
+  </data>
+  <data name="AccountAction_Enable" xml:space="preserve">
+    <value>啟用</value>
+  </data>
+  <data name="AccountAction_Reconfigure" xml:space="preserve">
+    <value>重新設定</value>
+  </data>
+  <data name="AccountAction_SignInAgain" xml:space="preserve">
+    <value>重新登入</value>
+  </data>
+  <data name="AccountAction_ViewCertificate" xml:space="preserve">
+    <value>檢視憑證</value>
+  </data>
+  <data name="AccountAction_ShowHelp" xml:space="preserve">
+    <value>說明</value>
+  </data>
+  <data name="AccountAction_Retry" xml:space="preserve">
+    <value>立即重試</value>
+  </data>
+  <data name="AccountAction_SyncNow" xml:space="preserve">
+    <value>立即同步</value>
+  </data>
+  <data name="AccountActionNotHere" xml:space="preserve">
+    <value>這個動作還不能在這裡完成。</value>
+  </data>
+  <data name="ActivitySyncing" xml:space="preserve">
+    <value>正在同步郵件</value>
+  </data>
+  <data name="ActivityListingFolders" xml:space="preserve">
+    <value>正在讀取資料夾</value>
+  </data>
+  <data name="SummaryOffline" xml:space="preserve">
+    <value>目前離線</value>
+  </data>
+  <data name="SummaryNeedsAttention" xml:space="preserve">
+    <value>有帳號需要處理</value>
+  </data>
+</root>

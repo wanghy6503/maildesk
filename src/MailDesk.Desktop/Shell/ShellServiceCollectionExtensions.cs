@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
+using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.Reading;
@@ -24,6 +25,7 @@ using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Startup;
+using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -84,6 +86,7 @@ internal static class ShellServiceCollectionExtensions
             provider.GetRequiredService<WorkspaceContext>(),
             provider.GetRequiredService<IThreadListSource>(),
             provider.GetRequiredService<IMailboxDirectory>(),
+            provider.GetRequiredService<SyncStatusViewModel>(),
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<SynchronizationContext>()));
         services.AddSingleton<ReadingViewModel>();
@@ -97,6 +100,16 @@ internal static class ShellServiceCollectionExtensions
         services.AddSingleton<StatusBarService>();
         services.AddSingleton<AttentionService>();
         services.AddSingleton<ConfirmationService>();
+
+        // 帳號的同步狀態：範例資料模式沒有同步服務與帳號用例，帳號節點就沒有狀態圖示
+        services.AddSingleton(provider => new SyncStatusViewModel(
+            provider.GetService<IMailSyncService>(),
+            provider.GetRequiredService<StatusBarService>(),
+            provider.GetRequiredService<SynchronizationContext>()));
+        services.AddSingleton(provider => new AccountCommands(
+            provider.GetRequiredService<SyncStatusViewModel>(),
+            provider.GetService<IAccountUseCases>(),
+            provider.GetRequiredService<ToastService>()));
 
         services.AddSingleton<CommandPaletteViewModel>();
         services.AddSingleton<ShortcutHelpViewModel>();

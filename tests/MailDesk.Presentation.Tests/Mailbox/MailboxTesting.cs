@@ -1,5 +1,9 @@
 using System.Globalization;
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Sync;
+using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Status;
 
 namespace MailDesk.Presentation.Tests.Mailbox;
 
@@ -114,6 +118,13 @@ internal static class Mail
     public static MailboxDirectory Directory(params Account[] accounts) => new(
         [.. accounts.Select(account => new AccountFolders(account, []))],
         new Dictionary<MailboxViewKind, FolderCounts>());
+
+    /// <summary>沒有同步服務的狀態呈現模型；不需要帳號狀態的測試用它。</summary>
+    public static SyncStatusViewModel NoSync() => new(null, new StatusBarService(), new InlineSynchronizationContext());
+
+    /// <summary>接在指定的同步服務上的狀態呈現模型，通知立即套用。</summary>
+    public static SyncStatusViewModel Sync(IMailSyncService service, StatusBarService? statusBar = null) =>
+        new(service, statusBar ?? new StatusBarService(), new InlineSynchronizationContext());
 }
 
 /// <summary>由測試控制內容與時機的討論串清單來源。</summary>
@@ -194,6 +205,74 @@ internal sealed class FakeDirectory : IMailboxDirectory
     {
         Value = value;
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+}
+
+/// <summary>由測試決定何時發布每個帳號狀態的同步服務。</summary>
+internal sealed class FakeMailSyncService : IMailSyncService
+{
+    private readonly Dictionary<AccountId, AccountSyncStatus> _statuses = [];
+    private readonly List<Action<AccountSyncStatus>> _handlers = [];
+
+    public List<AccountId> SyncNowCalls { get; } = [];
+
+    public List<AccountId> RetryCalls { get; } = [];
+
+    public IReadOnlyList<AccountSyncStatus> Statuses => [.. _statuses.Values];
+
+    public AccountSyncStatus? StatusOf(AccountId account) => _statuses.GetValueOrDefault(account);
+
+    public IDisposable Subscribe(Action<AccountSyncStatus> handler)
+    {
+        _handlers.Add(handler);
+        return new Unsubscribe(() => _handlers.Remove(handler));
+    }
+
+    /// <summary>發布一個狀態，像同步執行者那樣通知訂閱者。</summary>
+    public void Publish(AccountSyncStatus status)
+    {
+        _statuses[status.Account] = status;
+        foreach (Action<AccountSyncStatus> handler in _handlers.ToList())
+        {
+            handler(status);
+        }
+    }
+
+    /// <summary>發布一個只指定狀態與錯誤的快照。</summary>
+    public void Publish(
+        AccountId account,
+        AccountSyncState state,
+        MailError? error = null,
+        SyncActivity? activity = null,
+        DateTimeOffset? lastFullRoundCompletedAt = null) =>
+        Publish(new AccountSyncStatus
+        {
+            Account = account,
+            State = state,
+            Error = error,
+            Activity = activity,
+            LastFullRoundCompletedAt = lastFullRoundCompletedAt,
+        });
+
+    public Task StartAccountAsync(AccountId account, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task StopAccountAsync(AccountId account, AccountStopReason reason, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public void SyncNow(AccountId account) => SyncNowCalls.Add(account);
+
+    public void Retry(AccountId account) => RetryCalls.Add(account);
+
+    public void SettingsChanged(AccountId account)
+    {
+    }
+
+    public void SystemResumed()
+    {
+    }
+
+    private sealed class Unsubscribe(Action dispose) : IDisposable
+    {
+        public void Dispose() => dispose();
     }
 }
 

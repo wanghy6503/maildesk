@@ -12,6 +12,7 @@ using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Startup;
+using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.Logging;
 using AppearanceMapping = MailDesk.Desktop.Startup.Appearance;
@@ -27,6 +28,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private readonly ThemeService _theme;
     private readonly ShortcutResolver _resolver;
     private readonly AccountWizardEntry _accountWizard;
+    private readonly AccountCommands _accountCommands;
     private readonly ILogger<ShellContext> _logger;
     private readonly CancellationTokenSource _closing = new();
     private readonly TaskWatcher _folderLoad;
@@ -58,8 +60,12 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         ConfirmationService confirmations,
         WebRegionEnvironmentOptions webEnvironment,
         AccountWizardEntry accountWizard,
+        SyncStatusViewModel sync,
+        AccountCommands accountCommands,
         ILogger<ShellContext> logger)
     {
+        Sync = sync;
+        _accountCommands = accountCommands;
         Options = options;
         WebEnvironment = webEnvironment;
         _settings = settings;
@@ -133,6 +139,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
     public ConfirmationService Confirmations { get; }
 
+    /// <summary>所有帳號的同步狀態；資料夾窗格的帳號節點與狀態列的摘要都取自它。</summary>
+    public SyncStatusViewModel Sync { get; }
+
     public ShortcutResolver Resolver => _resolver;
 
     /// <summary>目前檢視的名稱：導覽中所在的項目，搜尋結果則是搜尋文字。</summary>
@@ -166,6 +175,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         Palette.BindCommand();
         ShortcutHelp.BindCommand();
         _accountWizard.Bind(Commands.Registry);
+        _accountCommands.Bind(Commands.Registry);
+        Sync.CommandRequested += (_, commandId) => Execute(commandId);
 
         VerifyCommandsAreComplete();
         LogIgnoredShortcuts();

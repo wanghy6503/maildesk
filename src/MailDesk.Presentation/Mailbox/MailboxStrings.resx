@@ -128,4 +128,61 @@
   <data name="EmptyNoFilterResultsDescription" xml:space="preserve">
     <value>改選「全部」可以看到這個檢視的所有郵件。</value>
   </data>
+  <data name="ParticipantMe" xml:space="preserve">
+    <value>我</value>
+  </data>
+  <data name="EmptyInitialSyncTitle" xml:space="preserve">
+    <value>正在下載郵件…</value>
+  </data>
+  <data name="EmptyInitialSyncDescription" xml:space="preserve">
+    <value>第一次同步完成後，郵件會出現在這裡。</value>
+  </data>
+  <data name="EmptyOfflineTitle" xml:space="preserve">
+    <value>目前離線</value>
+  </data>
+  <data name="EmptyOfflineDescription" xml:space="preserve">
+    <value>連上網路後會自動繼續同步。</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Inbox" xml:space="preserve">
+    <value>收件匣是空的</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Inbox" xml:space="preserve">
+    <value>新的郵件會出現在這裡。</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Drafts" xml:space="preserve">
+    <value>沒有草稿</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Drafts" xml:space="preserve">
+    <value>還沒寄出的郵件會留在這裡。</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Sent" xml:space="preserve">
+    <value>沒有寄出的郵件</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Sent" xml:space="preserve">
+    <value>寄出的郵件會留在這裡。</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Archive" xml:space="preserve">
+    <value>封存是空的</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Archive" xml:space="preserve">
+    <value>封存起來的郵件會留在這裡。</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Junk" xml:space="preserve">
+    <value>沒有垃圾郵件</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Junk" xml:space="preserve">
+    <value>被判定為垃圾的郵件會放在這裡。</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Trash" xml:space="preserve">
+    <value>垃圾桶是空的</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Trash" xml:space="preserve">
+    <value>刪除的郵件會先放在這裡。</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Starred" xml:space="preserve">
+    <value>沒有加上星號的郵件</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Starred" xml:space="preserve">
+    <value>加上星號的郵件會集中在這裡。</value>
+  </data>
 </root>

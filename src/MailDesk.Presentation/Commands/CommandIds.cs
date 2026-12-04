@@ -8,6 +8,21 @@ public static class CommandIds
 
     public const string AddAccount = "account.add";
 
+    /// <summary>重新啟用停用中的帳號。</summary>
+    public const string AccountEnable = "account.enable";
+
+    /// <summary>重新設定帳號的連線設定；設定的介面由設定中心提供。</summary>
+    public const string AccountReconfigure = "account.reconfigure";
+
+    /// <summary>重新登入：重新輸入密碼或重新完成授權；介面由設定中心提供。</summary>
+    public const string AccountSignInAgain = "account.signInAgain";
+
+    /// <summary>檢視不受信任的伺服器憑證並決定是否放行；介面由設定中心提供。</summary>
+    public const string AccountViewCertificate = "account.viewCertificate";
+
+    /// <summary>查看說明：供應者或組織的設定要由使用者在供應者那邊處理。</summary>
+    public const string AccountShowHelp = "account.showHelp";
+
     public const string ThemeSystem = "view.theme.system";
     public const string ThemeLight = "view.theme.light";
     public const string ThemeDark = "view.theme.dark";

@@ -6,16 +6,20 @@ using MailDesk.DesignSystem.Mail;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Status;
 
 namespace MailDesk.Desktop.Views;
 
 /// <summary>資料夾窗格：上方是跨帳號的檢視，下方是各帳號的資料夾樹。</summary>
 internal sealed partial class FolderPaneView : UserControl
 {
+    private AccountStatusViewModel? _openStatus;
+
     public FolderPaneView()
     {
         InitializeComponent();
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnItemClick));
+        StatusActions.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnStatusActionClick));
     }
 
     private ShellContext? Context => DataContext as ShellContext;
@@ -67,5 +71,39 @@ internal sealed partial class FolderPaneView : UserControl
                 account.IsExpanded = !account.IsExpanded;
                 break;
         }
+    }
+
+    /// <summary>按下帳號的狀態圖示：在它下方顯示說明與可以執行的動作。</summary>
+    private void OnAccountStatusClick(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not Button { DataContext: AccountNodeViewModel { Status: { } status } } button)
+        {
+            return;
+        }
+
+        // 再按一次同一個帳號的圖示收起彈出層
+        if (StatusPopup.IsOpen && ReferenceEquals(_openStatus, status))
+        {
+            StatusPopup.IsOpen = false;
+            return;
+        }
+
+        _openStatus = status;
+        StatusPopup.DataContext = status;
+        StatusPopup.PlacementTarget = button;
+        StatusPopup.IsOpen = true;
+    }
+
+    private void OnStatusActionClick(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is not FrameworkElement { DataContext: AccountActionItem item } || _openStatus is not { } status)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        StatusPopup.IsOpen = false;
+        status.Execute(item.Action);
     }
 }

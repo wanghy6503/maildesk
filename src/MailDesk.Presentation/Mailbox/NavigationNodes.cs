@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Status;
 
 namespace MailDesk.Presentation.Mailbox;
 
@@ -117,16 +118,21 @@ public sealed class AccountNodeViewModel : ObservableObject
     private Account _account;
     private bool _isExpanded = true;
 
-    internal AccountNodeViewModel(Account account)
+    internal AccountNodeViewModel(Account account, AccountStatusViewModel? status)
     {
         _account = account;
+        Status = status;
     }
 
     public AccountId Id => _account.Id;
 
-    public string Name => _account.Name;
+    /// <summary>顯示名稱；帳號沒有名稱時顯示位址，節點不會變成空白。</summary>
+    public string Name => string.IsNullOrWhiteSpace(_account.Name) ? _account.Address : _account.Name;
 
     public string Address => _account.Address;
+
+    /// <summary>同步狀態；沒有帳號與同步的模式中為 <see langword="null"/>。</summary>
+    public AccountStatusViewModel? Status { get; }
 
     /// <summary>識別色的索引，1 到 8。</summary>
     public int IdentityColor => _account.IdentityColor;

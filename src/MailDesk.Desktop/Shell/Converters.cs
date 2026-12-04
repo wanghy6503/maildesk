@@ -4,6 +4,7 @@ using System.Windows.Data;
 using MailDesk.Core.Mailbox;
 using MailDesk.DesignSystem.Mail;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Status;
 
 namespace MailDesk.Desktop.Shell;
 
@@ -49,6 +50,23 @@ internal sealed class PresenceVisibilityConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value is null ? Visibility.Collapsed : Visibility.Visible;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>帳號同步狀態的圖示；沒有要讓使用者注意的事時不顯示圖示。</summary>
+internal sealed class AccountStatusIconConverter : IValueConverter
+{
+    public static AccountStatusIconConverter Instance { get; } = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        AccountStatusIcon.Syncing => "ArrowSync24",
+        AccountStatusIcon.Offline => "PlugDisconnected24",
+        AccountStatusIcon.NeedsAttention => "Warning24",
+        _ => string.Empty,
+    };
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

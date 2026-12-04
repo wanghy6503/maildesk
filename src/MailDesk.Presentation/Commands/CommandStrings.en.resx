@@ -42,6 +42,21 @@
   <data name="account.add" xml:space="preserve">
     <value>Add account</value>
   </data>
+  <data name="account.enable" xml:space="preserve">
+    <value>Enable account</value>
+  </data>
+  <data name="account.reconfigure" xml:space="preserve">
+    <value>Reconfigure account</value>
+  </data>
+  <data name="account.signInAgain" xml:space="preserve">
+    <value>Sign in again</value>
+  </data>
+  <data name="account.viewCertificate" xml:space="preserve">
+    <value>View server certificate</value>
+  </data>
+  <data name="account.showHelp" xml:space="preserve">
+    <value>Help with this account</value>
+  </data>
   <data name="view.theme.system" xml:space="preserve">
     <value>Theme: Use system setting</value>
   </data>

@@ -26,48 +26,91 @@
     </DataTemplate>
   </UserControl.Resources>
 
-  <DockPanel>
-    <!-- 窗格底部固定的「新增帳號」，不隨資料夾樹捲動 -->
-    <mail:NavItem x:Name="AddAccountItem"
-                  Margin="0,4,0,8"
-                  DockPanel.Dock="Bottom"
-                  AutomationProperties.AutomationId="MailDesk.FolderPane.AddAccount"
-                  Icon="PersonAdd24"
-                  Label="{loc:Text {x:Type accounts:AccountWizardStrings}, Title}" />
+  <Grid>
+    <DockPanel>
+      <!-- 窗格底部固定的「新增帳號」，不隨資料夾樹捲動 -->
+      <mail:NavItem x:Name="AddAccountItem"
+                    Margin="0,4,0,8"
+                    DockPanel.Dock="Bottom"
+                    AutomationProperties.AutomationId="MailDesk.FolderPane.AddAccount"
+                    Icon="PersonAdd24"
+                    Label="{loc:Text {x:Type accounts:AccountWizardStrings}, Title}" />
 
-    <ScrollViewer x:Name="Scroller"
-                  HorizontalScrollBarVisibility="Disabled"
-                  VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,8">
-        <!-- 上方是跨帳號的檢視 -->
-        <ItemsControl x:Name="CrossAccountItems" ItemsSource="{Binding Folders.CrossAccountItems}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate DataType="{x:Type mailbox:CrossAccountItemViewModel}">
-              <mail:NavItem Count="{Binding UnreadCount}"
-                            Icon="{Binding Kind, Converter={x:Static shell:MailIconConverter.Instance}}"
-                            IsCurrent="{Binding IsCurrent}"
-                            Label="{Binding Name}" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
-        <!-- 下方是各帳號的資料夾樹 -->
-        <ItemsControl x:Name="AccountItems" ItemsSource="{Binding Folders.Accounts}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate DataType="{x:Type mailbox:AccountNodeViewModel}">
-              <StackPanel Margin="0,8,0,0">
-                <mail:NavItem Icon="Person24"
-                              IsExpandable="True"
-                              IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
+      <ScrollViewer x:Name="Scroller"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,8">
+          <!-- 上方是跨帳號的檢視 -->
+          <ItemsControl x:Name="CrossAccountItems" ItemsSource="{Binding Folders.CrossAccountItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type mailbox:CrossAccountItemViewModel}">
+                <mail:NavItem Count="{Binding UnreadCount}"
+                              Icon="{Binding Kind, Converter={x:Static shell:MailIconConverter.Instance}}"
+                              IsCurrent="{Binding IsCurrent}"
                               Label="{Binding Name}" />
-                <ItemsControl ItemTemplate="{DynamicResource MailDesk.FolderNode}"
-                              ItemsSource="{Binding Folders}"
-                              Visibility="{Binding IsExpanded, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
-              </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- 下方是各帳號的資料夾樹 -->
+          <ItemsControl x:Name="AccountItems" ItemsSource="{Binding Folders.Accounts}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type mailbox:AccountNodeViewModel}">
+                <StackPanel Margin="0,8,0,0">
+                  <Grid>
+                    <mail:NavItem Icon="Person24"
+                                  IsExpandable="True"
+                                  IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
+                                  Label="{Binding Name}" />
+                    <!-- 同步狀態的圖示疊在帳號列右側；按下它顯示說明與可以執行的動作 -->
+                    <Button Margin="0,0,8,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="MailDesk.FolderPane.AccountStatus"
+                            AutomationProperties.Name="{Binding Status.Message}"
+                            Content="{Binding Status.Icon, Converter={x:Static shell:AccountStatusIconConverter.Instance}}"
+                            Style="{DynamicResource Md.Mail.IconButton}"
+                            Visibility="{Binding Status.HasIcon, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}"
+                            Click="OnAccountStatusClick" />
+                  </Grid>
+                  <ItemsControl ItemTemplate="{DynamicResource MailDesk.FolderNode}"
+                                ItemsSource="{Binding Folders}"
+                                Visibility="{Binding IsExpanded, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- 帳號狀態的說明與動作：整個窗格共用一個彈出層，開啟時附著在按下的那個狀態圖示上 -->
+    <Popup x:Name="StatusPopup"
+           AllowsTransparency="True"
+           Placement="Bottom"
+           PopupAnimation="Fade"
+           StaysOpen="False">
+      <Border Padding="{DynamicResource Md.Inset.12}" Style="{DynamicResource Md.FloatingSurface}">
+        <StackPanel MaxWidth="280">
+          <TextBlock AutomationProperties.AutomationId="MailDesk.FolderPane.AccountStatusMessage"
+                     Style="{DynamicResource Md.Text.Body}"
+                     Text="{Binding Message}"
+                     TextWrapping="Wrap" />
+          <ItemsControl x:Name="StatusActions"
+                        Margin="0,8,0,0"
+                        AutomationProperties.AutomationId="MailDesk.FolderPane.AccountStatusActions"
+                        ItemsSource="{Binding Actions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Margin="0,4,0,0"
+                        HorizontalAlignment="Stretch"
+                        Content="{Binding Label}"
+                        Style="{DynamicResource Md.Button.Standard}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </Popup>
+  </Grid>
 </UserControl>

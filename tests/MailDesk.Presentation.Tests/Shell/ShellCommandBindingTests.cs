@@ -2,11 +2,14 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
+using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Tests.Accounts;
 using MailDesk.Presentation.Tests.Commands;
+using MailDesk.Presentation.Tests.Feedback;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Presentation.Tests.Shell;
@@ -88,6 +91,10 @@ public sealed class ShellCommandBindingTests
         new CommandPaletteViewModel(dispatcher, shortcuts, new RecordingPresenter()).BindCommand();
         new ShortcutHelpViewModel(_registry, shortcuts, new RecordingPresenter()).BindCommand();
         new AccountWizardViewModel(new FakeAccountUseCases(), new FakeOAuthClientRegistry(), new FakeWizardPlatform(), TimeProvider.System, new RecordingPresenter()).BindCommand(_registry);
+        new AccountCommands(
+            new SyncStatusViewModel(null, new StatusBarService(), new SynchronizationContext()),
+            new FakeAccountUseCases(),
+            new ToastService(TimeProvider.System, new RecordingAnnouncer())).Bind(_registry);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Tests.Mailbox;
+using MailDesk.Presentation.Tests.Shell;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Presentation.Tests.Accounts;
@@ -26,7 +27,7 @@ public sealed class NewAccountInboxSelectionTests
     [Fact]
     public async Task The_inbox_is_selected_once_the_first_sync_lists_it()
     {
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
         await tree.ActivateAsync(_cancellationToken);
         using var selection = new NewAccountInboxSelection(tree, _workspace);
 
@@ -45,7 +46,7 @@ public sealed class NewAccountInboxSelectionTests
     public async Task An_inbox_that_is_already_listed_is_selected_immediately()
     {
         _directory.Value = WithNewAccount(Folder(InboxId, FolderRole.Inbox));
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
         await tree.ActivateAsync(_cancellationToken);
         using var selection = new NewAccountInboxSelection(tree, _workspace);
 
@@ -57,7 +58,7 @@ public sealed class NewAccountInboxSelectionTests
     [Fact]
     public async Task Navigating_elsewhere_while_waiting_gives_up_the_selection()
     {
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
         await tree.ActivateAsync(_cancellationToken);
         using var selection = new NewAccountInboxSelection(tree, _workspace);
         selection.Select(NewAccount);

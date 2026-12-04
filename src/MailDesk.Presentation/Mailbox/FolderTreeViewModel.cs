@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Settings;
+using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Presentation.Mailbox;
@@ -16,18 +19,37 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
 {
     private readonly IMailboxDirectory _directory;
     private readonly WorkspaceContext _workspace;
+    private readonly SyncStatusViewModel _status;
+    private readonly ISettingsStore _settings;
     private readonly SynchronizationContext _uiContext;
     private readonly Dictionary<AccountId, AccountNodeViewModel> _accountNodes = [];
     private readonly Dictionary<FolderId, FolderNodeViewModel> _folderNodes = [];
+    private readonly HashSet<long> _collapsedAccounts;
+    private bool _restoringCollapse;
 
-    public FolderTreeViewModel(IMailboxDirectory directory, WorkspaceContext workspace, SynchronizationContext uiContext)
+    /// <param name="directory">帳號、資料夾樹與計數的讀取介面。</param>
+    /// <param name="workspace">工作脈絡；目前所在的項目取自它。</param>
+    /// <param name="status">帳號的同步狀態；每個帳號節點取得自己的狀態。</param>
+    /// <param name="settings">設定的讀寫；帳號節點的收合狀態保存在其中。</param>
+    /// <param name="uiContext">讀取介面的通知要轉送到的同步內容，通常是介面執行緒的同步內容。</param>
+    public FolderTreeViewModel(
+        IMailboxDirectory directory,
+        WorkspaceContext workspace,
+        SyncStatusViewModel status,
+        ISettingsStore settings,
+        SynchronizationContext uiContext)
     {
         ArgumentNullException.ThrowIfNull(directory);
         ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(status);
+        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(uiContext);
         _directory = directory;
         _workspace = workspace;
+        _status = status;
+        _settings = settings;
         _uiContext = uiContext;
+        _collapsedAccounts = [.. settings.Read(FolderPanePreferences.SectionName, new FolderPanePreferences()).CollapsedAccounts];
         CrossAccountItems =
         [
             new CrossAccountItemViewModel(MailboxViewKind.UnifiedInbox, MailboxStrings.Table["NavUnifiedInbox"]),
@@ -69,6 +91,38 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
     {
         _directory.Changed -= OnDirectoryChanged;
         _workspace.ViewChanged -= OnViewChanged;
+        foreach (AccountNodeViewModel node in _accountNodes.Values)
+        {
+            node.PropertyChanged -= OnAccountNodeChanged;
+        }
+    }
+
+    /// <summary>還原保存的收合狀態；還原本身不算使用者的操作，不寫回設定。</summary>
+    private void RestoreCollapse(AccountNodeViewModel node)
+    {
+        _restoringCollapse = true;
+        try
+        {
+            node.IsExpanded = !_collapsedAccounts.Contains(node.Id.Value);
+        }
+        finally
+        {
+            _restoringCollapse = false;
+        }
+    }
+
+    private void OnAccountNodeChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_restoringCollapse || sender is not AccountNodeViewModel node || e.PropertyName != nameof(AccountNodeViewModel.IsExpanded))
+        {
+            return;
+        }
+
+        bool changed = node.IsExpanded ? _collapsedAccounts.Remove(node.Id.Value) : _collapsedAccounts.Add(node.Id.Value);
+        if (changed)
+        {
+            _settings.Write(FolderPanePreferences.SectionName, new FolderPanePreferences { CollapsedAccounts = [.. _collapsedAccounts] });
+        }
     }
 
     private void OnDirectoryChanged(object? sender, EventArgs e) =>
@@ -90,7 +144,9 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
         {
             if (!_accountNodes.TryGetValue(entry.Account.Id, out AccountNodeViewModel? node))
             {
-                node = new AccountNodeViewModel(entry.Account);
+                node = new AccountNodeViewModel(entry.Account, _status.For(entry.Account.Id));
+                RestoreCollapse(node);
+                node.PropertyChanged += OnAccountNodeChanged;
                 _accountNodes[entry.Account.Id] = node;
             }
 
@@ -107,6 +163,7 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
 
         foreach (AccountId gone in _accountNodes.Keys.Where(id => !accounts.Exists(node => node.Id == id)).ToList())
         {
+            _accountNodes[gone].PropertyChanged -= OnAccountNodeChanged;
             _accountNodes.Remove(gone);
         }
 

@@ -327,6 +327,67 @@ public sealed class MailboxDirectoryTests : IDisposable
         Assert.Equal(0, _notifications);
     }
 
+    [Fact]
+    public async Task Gmails_important_mailbox_is_the_only_system_mailbox_without_a_role_and_is_not_shown()
+    {
+        AccountId account = await _mail.AddAccountAsync(usesLabels: true);
+        await _mail.CollectionAsync(account, "INBOX", CollectionRole.Inbox, CollectionKind.Label);
+        await _mail.CollectionAsync(account, "[Gmail]/All Mail", CollectionRole.All);
+        await _mail.CollectionAsync(account, "[Gmail]/Sent Mail", CollectionRole.Sent, CollectionKind.Label);
+        await _mail.CollectionAsync(account, "[Gmail]/Spam", CollectionRole.Junk);
+        await _mail.CollectionAsync(account, "[Gmail]/Trash", CollectionRole.Trash);
+        await _mail.CollectionAsync(account, "[Gmail]/Important", CollectionRole.General, CollectionKind.Label);
+        await _mail.CollectionAsync(account, "Receipts", CollectionRole.General, CollectionKind.Label);
+
+        MailboxDirectory snapshot = await GetAsync();
+
+        string[] names = [.. Assert.Single(snapshot.Accounts).Folders.Select(folder => folder.Name)];
+        Assert.DoesNotContain("Important", names);
+        Assert.Contains("Receipts", names);
+        Assert.Contains("All Mail", names);
+        Assert.Contains("Sent Mail", names);
+    }
+
+    [Fact]
+    public async Task The_same_rule_applies_to_the_google_mail_container()
+    {
+        AccountId account = await _mail.AddAccountAsync(usesLabels: true);
+        await _mail.CollectionAsync(account, "[Google Mail]/All Mail", CollectionRole.All);
+        await _mail.CollectionAsync(account, "[Google Mail]/Important", CollectionRole.General, CollectionKind.Label);
+
+        MailboxDirectory snapshot = await GetAsync();
+
+        Assert.Equal(["All Mail"], Assert.Single(snapshot.Accounts).Folders.Select(folder => folder.Name));
+    }
+
+    [Fact]
+    public async Task Several_system_mailboxes_without_a_role_are_all_kept()
+    {
+        AccountId account = await _mail.AddAccountAsync(usesLabels: true);
+        await _mail.CollectionAsync(account, "[Gmail]/All Mail", CollectionRole.All);
+        await _mail.CollectionAsync(account, "[Gmail]/Important", CollectionRole.General, CollectionKind.Label);
+        await _mail.CollectionAsync(account, "[Gmail]/Unknown", CollectionRole.General, CollectionKind.Label);
+
+        MailboxDirectory snapshot = await GetAsync();
+
+        Assert.Equal(
+            ["All Mail", "Important", "Unknown"],
+            Assert.Single(snapshot.Accounts).Folders.Select(folder => folder.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_account_that_is_not_gmail_keeps_every_folder_without_a_role()
+    {
+        AccountId account = await _mail.AddAccountAsync();
+        await _mail.CollectionAsync(account, "INBOX", CollectionRole.Inbox);
+        await _mail.CollectionAsync(account, "Projects");
+        await _mail.CollectionAsync(account, "Projects/Website");
+
+        MailboxDirectory snapshot = await GetAsync();
+
+        Assert.Equal(["INBOX", "Projects"], Assert.Single(snapshot.Accounts).Folders.Select(folder => folder.Name));
+    }
+
     private static MailFolder Single(MailboxDirectory snapshot) => Assert.Single(Assert.Single(snapshot.Accounts).Folders);
 
     private ValueTask<MailboxDirectory> GetAsync() => _directory.GetAsync(TestContext.Current.CancellationToken);

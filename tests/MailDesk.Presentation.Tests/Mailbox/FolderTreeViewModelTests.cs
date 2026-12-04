@@ -1,5 +1,9 @@
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Sync;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Status;
+using MailDesk.Presentation.Tests.Shell;
 using MailDesk.Presentation.Workspace;
 using static MailDesk.Presentation.Tests.Workspace.WorkspaceTesting;
 
@@ -22,7 +26,7 @@ public sealed class FolderTreeViewModelTests : IDisposable
     public async Task Without_accounts_only_the_cross_account_views_are_shown()
     {
         _directory.Value = Mail.Directory();
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
 
         await tree.ActivateAsync(_cancellationToken);
 
@@ -38,7 +42,7 @@ public sealed class FolderTreeViewModelTests : IDisposable
     public async Task Accounts_show_their_folder_trees_and_counts()
     {
         _directory.Value = Directory(unread: 3);
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
 
         await tree.ActivateAsync(_cancellationToken);
 
@@ -59,7 +63,7 @@ public sealed class FolderTreeViewModelTests : IDisposable
     public async Task The_item_for_the_current_view_is_marked_whatever_the_filter()
     {
         _directory.Value = Directory(unread: 3);
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
         await tree.ActivateAsync(_cancellationToken);
         Assert.True(tree.CrossAccountItems[0].IsCurrent);
 
@@ -77,7 +81,7 @@ public sealed class FolderTreeViewModelTests : IDisposable
     public async Task Count_updates_keep_the_nodes_and_their_expansion()
     {
         _directory.Value = Directory(unread: 3);
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
         await tree.ActivateAsync(_cancellationToken);
         FolderNodeViewModel projects = tree.Accounts[0].Folders[1];
         projects.IsExpanded = true;
@@ -102,7 +106,7 @@ public sealed class FolderTreeViewModelTests : IDisposable
         _directory.Value = new MailboxDirectory(
             [new AccountFolders(Mail.PersonalAccount, [label])],
             new Dictionary<MailboxViewKind, FolderCounts>());
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
         await tree.ActivateAsync(_cancellationToken);
 
         tree.Navigate(tree.Accounts[0].Folders[0]);
@@ -115,7 +119,7 @@ public sealed class FolderTreeViewModelTests : IDisposable
     public async Task Folders_with_a_role_show_the_localized_role_name_instead_of_the_server_name()
     {
         _directory.Value = ServerNamedDirectory();
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
 
         await tree.ActivateAsync(_cancellationToken);
 
@@ -129,7 +133,7 @@ public sealed class FolderTreeViewModelTests : IDisposable
     {
         using CultureScope english = CultureScope.English();
         _directory.Value = ServerNamedDirectory();
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
 
         await tree.ActivateAsync(_cancellationToken);
 
@@ -143,7 +147,7 @@ public sealed class FolderTreeViewModelTests : IDisposable
     {
         var general = new MailFolder(new FolderId(301), "Posteingang", FolderRole.General, false, default, []);
         _directory.Value = new MailboxDirectory([new AccountFolders(Mail.WorkAccount, [general])], new Dictionary<MailboxViewKind, FolderCounts>());
-        using var tree = new FolderTreeViewModel(_directory, _workspace, new InlineSynchronizationContext());
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
         await tree.ActivateAsync(_cancellationToken);
         FolderNodeViewModel node = tree.Accounts[0].Folders[0];
         Assert.Equal("Posteingang", node.Name);
@@ -156,6 +160,80 @@ public sealed class FolderTreeViewModelTests : IDisposable
         _directory.Change(new MailboxDirectory([new AccountFolders(Mail.WorkAccount, [general])], new Dictionary<MailboxViewKind, FolderCounts>()));
         await tree.CurrentLoad;
         Assert.Equal("Posteingang", node.Name);
+    }
+
+    [Fact]
+    public async Task An_account_without_a_display_name_shows_its_address()
+    {
+        var unnamed = new Account(Mail.Work, string.Empty, "me@example.com", 1);
+        _directory.Value = Mail.Directory(unnamed);
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), new InMemorySettingsStore(), new InlineSynchronizationContext());
+
+        await tree.ActivateAsync(_cancellationToken);
+
+        Assert.Equal("me@example.com", tree.Accounts[0].Name);
+    }
+
+    [Fact]
+    public async Task The_account_node_follows_the_sync_status_through_every_state()
+    {
+        using CultureScope chinese = CultureScope.Chinese();
+        var sync = new FakeMailSyncService();
+        using SyncStatusViewModel status = Mail.Sync(sync);
+        _directory.Value = Directory(unread: 0);
+        using var tree = new FolderTreeViewModel(_directory, _workspace, status, new InMemorySettingsStore(), new InlineSynchronizationContext());
+        await tree.ActivateAsync(_cancellationToken);
+        AccountStatusViewModel node = tree.Accounts[0].Status!;
+
+        sync.Publish(Mail.Work, AccountSyncState.Connecting);
+        Assert.Equal(AccountStatusIcon.Syncing, node.Icon);
+
+        sync.Publish(Mail.Work, AccountSyncState.NeedsAttention, new MailError(MailErrorReason.CertificateUntrusted));
+        Assert.Equal(AccountStatusIcon.NeedsAttention, node.Icon);
+        Assert.Equal("伺服器的憑證不受信任，請檢視後決定是否繼續。", node.Message);
+        Assert.Equal([AccountAction.ViewCertificate], node.Actions.Select(item => item.Action));
+
+        sync.Publish(Mail.Work, AccountSyncState.Offline, new MailError(MailErrorReason.Unreachable));
+        Assert.Equal(AccountStatusIcon.Offline, node.Icon);
+        Assert.Equal([AccountAction.Retry], node.Actions.Select(item => item.Action));
+
+        sync.Publish(Mail.Work, AccountSyncState.Synced);
+        Assert.False(node.HasIcon);
+        Assert.Equal([AccountAction.SyncNow], node.Actions.Select(item => item.Action));
+    }
+
+    [Fact]
+    public async Task Collapsing_an_account_is_saved_and_restored_when_the_pane_is_built_again()
+    {
+        var settings = new InMemorySettingsStore();
+        _directory.Value = Directory(unread: 0);
+        using (var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), settings, new InlineSynchronizationContext()))
+        {
+            await tree.ActivateAsync(_cancellationToken);
+            Assert.True(tree.Accounts[0].IsExpanded);
+
+            tree.Accounts[0].IsExpanded = false;
+        }
+
+        using var restored = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), settings, new InlineSynchronizationContext());
+        await restored.ActivateAsync(_cancellationToken);
+
+        Assert.False(restored.Accounts[0].IsExpanded);
+        Assert.Equal(1, settings.Writes[FolderPanePreferences.SectionName]);
+    }
+
+    [Fact]
+    public async Task Rebuilding_the_pane_does_not_save_the_collapse_state_again()
+    {
+        var settings = new InMemorySettingsStore();
+        _directory.Value = Directory(unread: 0);
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), settings, new InlineSynchronizationContext());
+        await tree.ActivateAsync(_cancellationToken);
+
+        _directory.Change(Directory(unread: 3));
+        await tree.CurrentLoad;
+
+        Assert.False(settings.Writes.ContainsKey(FolderPanePreferences.SectionName));
     }
 
     /// <summary>伺服器以自己的語言命名有角色的資料夾，例如 Gmail 的所有郵件在讀取契約中以封存呈現。</summary>

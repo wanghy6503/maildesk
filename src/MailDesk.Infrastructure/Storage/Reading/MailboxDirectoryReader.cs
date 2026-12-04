@@ -24,6 +24,9 @@ internal static class MailboxDirectoryReader
     private const string CollectionSql =
         "SELECT id, account_id, kind, path, delimiter, role, thread_count, unread_thread_count FROM folder";
 
+    /// <summary>Gmail 把系統信箱放在這個容器之下；容器本身不能選取，不會被建立成集合。</summary>
+    private static readonly string[] SystemContainers = ["[Gmail]", "[Google Mail]"];
+
     /// <summary>同一層中有角色的項目依這個順序排在一般項目之前。</summary>
     private static readonly string[] RoleOrder =
     [
@@ -77,7 +80,7 @@ internal static class MailboxDirectoryReader
         {
             accounts.Add(new AccountFolders(
                 new Account(new AccountId(account.Id), account.Name, account.Address, account.IdentityColor),
-                Tree([.. byAccount[account.Id]], order)));
+                Tree(WithoutGmailImportant([.. byAccount[account.Id]]), order)));
         }
 
         return new MailboxDirectory(accounts, CrossAccountCounts(rows.Collections));
@@ -117,6 +120,21 @@ internal static class MailboxDirectoryReader
 
         return totals;
     }
+
+    /// <summary>
+    /// Gmail 的「重要郵件」不顯示在資料夾窗格：它是伺服器自動維護的信箱，而且資料夾清單不回報它的特殊用途屬性，
+    /// 只能從位置與缺少角色認出來——系統信箱的容器之下唯一沒有角色的那一個。超過一個時無法確定是哪一個，全部保留。
+    /// </summary>
+    private static List<CollectionRow> WithoutGmailImportant(List<CollectionRow> rows)
+    {
+        List<CollectionRow> candidates = [.. rows.Where(IsSystemContainerChildWithoutRole)];
+        return candidates.Count == 1 ? [.. rows.Where(row => row.Id != candidates[0].Id)] : rows;
+    }
+
+    private static bool IsSystemContainerChildWithoutRole(CollectionRow row) =>
+        row.Role == MailSql.GeneralRole
+        && !string.IsNullOrEmpty(row.Delimiter)
+        && Array.Exists(SystemContainers, container => row.Path.StartsWith(container + row.Delimiter, StringComparison.Ordinal));
 
     /// <summary>
     /// 一個帳號的資料夾樹。路徑等於另一個同種類項目的路徑加上分隔字元再加上一段名稱者是它的子項目；

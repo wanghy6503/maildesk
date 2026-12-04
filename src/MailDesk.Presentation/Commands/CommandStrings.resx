@@ -42,6 +42,21 @@
   <data name="account.add" xml:space="preserve">
     <value>新增帳號</value>
   </data>
+  <data name="account.enable" xml:space="preserve">
+    <value>啟用帳號</value>
+  </data>
+  <data name="account.reconfigure" xml:space="preserve">
+    <value>重新設定帳號</value>
+  </data>
+  <data name="account.signInAgain" xml:space="preserve">
+    <value>重新登入帳號</value>
+  </data>
+  <data name="account.viewCertificate" xml:space="preserve">
+    <value>檢視伺服器憑證</value>
+  </data>
+  <data name="account.showHelp" xml:space="preserve">
+    <value>帳號問題的說明</value>
+  </data>
   <data name="view.theme.system" xml:space="preserve">
     <value>外觀：跟隨系統</value>
   </data>

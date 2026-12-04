@@ -28,6 +28,11 @@ public static class WorkspaceCommands
             Define(CommandIds.CommandPalette, general, CommandScope.Application, "AppsList24"),
             Define(CommandIds.ShowShortcuts, general, CommandScope.Application, "Keyboard24"),
             Define(CommandIds.AddAccount, general, CommandScope.Application, "PersonAdd24"),
+            Define(CommandIds.AccountEnable, general, CommandScope.Application, "PlugConnected24"),
+            Define(CommandIds.AccountReconfigure, general, CommandScope.Application, "Settings24"),
+            Define(CommandIds.AccountSignInAgain, general, CommandScope.Application, "Key24"),
+            Define(CommandIds.AccountViewCertificate, general, CommandScope.Application, "Certificate24"),
+            Define(CommandIds.AccountShowHelp, general, CommandScope.Application, "QuestionCircle24"),
 
             Define(CommandIds.ThemeSystem, view, CommandScope.Application, "DesktopMac24"),
             Define(CommandIds.ThemeLight, view, CommandScope.Application, "WeatherSunny24"),

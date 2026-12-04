@@ -17,6 +17,9 @@ internal static class ShellIds
     public const string NavRailMail = "MailDesk.NavRail.Mail";
     public const string NavRailSettings = "MailDesk.NavRail.Settings";
     public const string FolderPane = "MailDesk.FolderPane";
+    public const string AccountStatus = "MailDesk.FolderPane.AccountStatus";
+    public const string AccountStatusMessage = "MailDesk.FolderPane.AccountStatusMessage";
+    public const string AccountStatusActions = "MailDesk.FolderPane.AccountStatusActions";
     public const string FolderFlyout = "MailDesk.FolderFlyout";
     public const string FolderSplitter = "MailDesk.FolderSplitter";
     public const string ListPane = "MailDesk.ListPane";

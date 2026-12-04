@@ -52,6 +52,50 @@ public sealed class ThreadRowTests
     }
 
     [Fact]
+    public void The_accounts_own_address_is_shown_as_me()
+    {
+        using CultureScope culture = CultureScope.Chinese();
+        var self = new EmailAddress("青嶼科技", Mail.WorkAccount.Address);
+
+        Assert.Equal("我", ThreadRowText.Participants(Mail.Thread(1, senders: [self]), ThreadRowText.OwnAddresses(Mail.WorkAccount)));
+        Assert.Equal(
+            "我、張郁庭",
+            ThreadRowText.Participants(Mail.Thread(1, senders: [self, Alice]), ThreadRowText.OwnAddresses(Mail.WorkAccount)));
+        Assert.Equal(
+            "收件者：我",
+            ThreadRowText.Participants(Mail.Thread(1, senders: [], recipients: [self]), ThreadRowText.OwnAddresses(Mail.WorkAccount)));
+    }
+
+    [Fact]
+    public void The_accounts_own_address_is_matched_without_regard_to_case()
+    {
+        using CultureScope culture = CultureScope.Chinese();
+        var shouting = new EmailAddress("青嶼科技", Mail.WorkAccount.Address.ToUpperInvariant());
+
+        Assert.Equal("我", ThreadRowText.Participants(Mail.Thread(1, senders: [shouting]), ThreadRowText.OwnAddresses(Mail.WorkAccount)));
+    }
+
+    [Fact]
+    public void Another_accounts_address_is_not_shown_as_me()
+    {
+        using CultureScope culture = CultureScope.Chinese();
+        var other = new EmailAddress("個人信箱", Mail.PersonalAccount.Address);
+
+        Assert.Equal("個人信箱", ThreadRowText.Participants(Mail.Thread(1, senders: [other]), ThreadRowText.OwnAddresses(Mail.WorkAccount)));
+    }
+
+    [Fact]
+    public async Task Rows_show_me_for_the_account_the_thread_belongs_to()
+    {
+        using CultureScope culture = CultureScope.Chinese();
+        var self = new EmailAddress("青嶼科技", Mail.WorkAccount.Address);
+
+        ThreadRowViewModel row = await Row(Mail.Thread(1, account: Mail.Work, senders: [self, Alice]), showsAccount: false);
+
+        Assert.Equal("我、張郁庭", row.Participants);
+    }
+
+    [Fact]
     public void Participant_summaries_follow_the_interface_language()
     {
         using CultureScope culture = CultureScope.English();
@@ -169,7 +213,7 @@ public sealed class ThreadRowTests
         var workspace = new WorkspaceContext(showsAccount ? Inbox : new MailboxView(MailboxViewKind.UnifiedInbox, Mail.Work));
         var source = new FakeThreadSource { Data = _ => [summary] };
         var directory = new FakeDirectory();
-        using var list = new ThreadListViewModel(workspace, source, directory, new FixedTimeProvider(Now), new InlineSynchronizationContext());
+        using var list = new ThreadListViewModel(workspace, source, directory, Mail.NoSync(), new FixedTimeProvider(Now), new InlineSynchronizationContext());
         await list.ActivateAsync(TestContext.Current.CancellationToken);
         return list.Rows.Single();
     }

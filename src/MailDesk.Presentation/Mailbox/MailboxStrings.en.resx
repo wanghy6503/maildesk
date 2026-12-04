@@ -123,4 +123,61 @@
   <data name="EmptyNoFilterResultsDescription" xml:space="preserve">
     <value>Choose All to see everything in this view.</value>
   </data>
+  <data name="ParticipantMe" xml:space="preserve">
+    <value>Me</value>
+  </data>
+  <data name="EmptyInitialSyncTitle" xml:space="preserve">
+    <value>Downloading mail…</value>
+  </data>
+  <data name="EmptyInitialSyncDescription" xml:space="preserve">
+    <value>Your mail will appear here once the first sync finishes.</value>
+  </data>
+  <data name="EmptyOfflineTitle" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="EmptyOfflineDescription" xml:space="preserve">
+    <value>Syncing continues once you are back online.</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Inbox" xml:space="preserve">
+    <value>Your inbox is empty</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Inbox" xml:space="preserve">
+    <value>New mail will appear here.</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Drafts" xml:space="preserve">
+    <value>No drafts</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Drafts" xml:space="preserve">
+    <value>Messages you have not sent yet stay here.</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Sent" xml:space="preserve">
+    <value>Nothing sent yet</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Sent" xml:space="preserve">
+    <value>Messages you send stay here.</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Archive" xml:space="preserve">
+    <value>The archive is empty</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Archive" xml:space="preserve">
+    <value>Messages you archive stay here.</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Junk" xml:space="preserve">
+    <value>No junk mail</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Junk" xml:space="preserve">
+    <value>Messages treated as junk are kept here.</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Trash" xml:space="preserve">
+    <value>The bin is empty</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Trash" xml:space="preserve">
+    <value>Deleted messages are kept here first.</value>
+  </data>
+  <data name="EmptyNoThreadsTitle_Starred" xml:space="preserve">
+    <value>No starred mail</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Starred" xml:space="preserve">
+    <value>Messages you star are collected here.</value>
+  </data>
 </root>

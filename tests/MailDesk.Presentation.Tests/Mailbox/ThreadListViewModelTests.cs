@@ -1,6 +1,8 @@
 using System.Collections.Specialized;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Sync;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Workspace;
 using static MailDesk.Presentation.Tests.Workspace.WorkspaceTesting;
 
@@ -14,8 +16,16 @@ public sealed class ThreadListViewModelTests : IDisposable
     private readonly FakeThreadSource _source = new();
     private readonly FakeDirectory _directory = new();
     private readonly FixedTimeProvider _time = new(FixedTimeProvider.Thursday);
+    private readonly FakeMailSyncService _sync = new();
+    private readonly SyncStatusViewModel _status;
 
-    public void Dispose() => _culture.Dispose();
+    public ThreadListViewModelTests() => _status = Mail.Sync(_sync);
+
+    public void Dispose()
+    {
+        _status.Dispose();
+        _culture.Dispose();
+    }
 
     [Fact]
     public async Task Activation_loads_the_first_page_in_list_order_and_hands_the_items_to_the_workspace()
@@ -310,6 +320,79 @@ public sealed class ThreadListViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task The_empty_list_follows_whether_there_are_accounts_an_initial_sync_and_being_offline()
+    {
+        using ThreadListViewModel list = await Activated();
+        Assert.Equal(ThreadListEmptyKind.NoThreads, list.EmptyKind);
+
+        _sync.Publish(Mail.Work, AccountSyncState.Syncing);
+        Assert.Equal(ThreadListEmptyKind.InitialSync, list.EmptyKind);
+        Assert.Equal("正在下載郵件…", list.EmptyTitle);
+
+        // 完成一輪之後不再是初次同步
+        _sync.Publish(Mail.Work, AccountSyncState.Offline, lastFullRoundCompletedAt: FixedTimeProvider.Thursday);
+        Assert.Equal(ThreadListEmptyKind.Offline, list.EmptyKind);
+        Assert.Equal("目前離線", list.EmptyTitle);
+
+        _sync.Publish(Mail.Work, AccountSyncState.Synced, lastFullRoundCompletedAt: FixedTimeProvider.Thursday);
+        Assert.Equal(ThreadListEmptyKind.NoThreads, list.EmptyKind);
+
+        _directory.Change(Mail.Directory());
+        Assert.Equal(ThreadListEmptyKind.NoAccounts, list.EmptyKind);
+    }
+
+    [Fact]
+    public async Task Another_accounts_initial_sync_does_not_change_a_single_account_view()
+    {
+        _workspace.NavigateTo(new MailboxView(MailboxViewKind.UnifiedInbox, Mail.Personal));
+        using ThreadListViewModel list = await Activated();
+
+        _sync.Publish(Mail.Work, AccountSyncState.Syncing);
+
+        Assert.Equal(ThreadListEmptyKind.NoThreads, list.EmptyKind);
+
+        _sync.Publish(Mail.Personal, AccountSyncState.Syncing);
+
+        Assert.Equal(ThreadListEmptyKind.InitialSync, list.EmptyKind);
+    }
+
+    [Fact]
+    public async Task An_empty_view_uses_the_wording_of_its_role()
+    {
+        _directory.Value = new MailboxDirectory(
+            [new AccountFolders(Mail.WorkAccount, [new MailFolder(new FolderId(401), "Deleted Items", FolderRole.Trash, false, default, [])])],
+            new Dictionary<MailboxViewKind, FolderCounts>());
+        using ThreadListViewModel list = await Activated();
+        Assert.Equal("收件匣是空的", list.EmptyTitle);
+
+        _workspace.NavigateTo(new MailboxView(MailboxViewKind.Drafts));
+        await list.CurrentLoad;
+        Assert.Equal("沒有草稿", list.EmptyTitle);
+
+        _workspace.NavigateTo(new MailboxView(MailboxViewKind.Starred));
+        await list.CurrentLoad;
+        Assert.Equal("沒有加上星號的郵件", list.EmptyTitle);
+
+        _workspace.NavigateTo(new MailboxView(MailboxViewKind.Folder, Mail.Work, new FolderId(401)));
+        await list.CurrentLoad;
+        Assert.Equal("垃圾桶是空的", list.EmptyTitle);
+    }
+
+    [Fact]
+    public async Task A_view_without_wording_of_its_own_uses_the_general_message()
+    {
+        _directory.Value = new MailboxDirectory(
+            [new AccountFolders(Mail.WorkAccount, [new MailFolder(new FolderId(402), "Receipts", FolderRole.General, true, default, [])])],
+            new Dictionary<MailboxViewKind, FolderCounts>());
+        using ThreadListViewModel list = await Activated();
+
+        _workspace.NavigateTo(new MailboxView(MailboxViewKind.Label, Mail.Work, new FolderId(402)));
+        await list.CurrentLoad;
+
+        Assert.Equal("這裡沒有郵件", list.EmptyTitle);
+    }
+
+    [Fact]
     public async Task There_is_no_empty_message_while_the_first_page_is_loading()
     {
         _source.HoldLoads = true;
@@ -369,7 +452,7 @@ public sealed class ThreadListViewModelTests : IDisposable
     }
 
     private ThreadListViewModel Create(int pageSize = 50, SynchronizationContext? uiContext = null) =>
-        new(_workspace, _source, _directory, _time, uiContext ?? new InlineSynchronizationContext(), pageSize);
+        new(_workspace, _source, _directory, _status, _time, uiContext ?? new InlineSynchronizationContext(), pageSize);
 
     private async Task<ThreadListViewModel> Activated()
     {

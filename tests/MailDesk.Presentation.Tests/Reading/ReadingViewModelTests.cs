@@ -131,7 +131,7 @@ public sealed class ReadingViewModelTests : IDisposable
     public async Task Select_all_explains_that_only_loaded_threads_are_included()
     {
         _source.Data = _ => Mail.Threads(30);
-        var list = new ThreadListViewModel(_workspace, _source, _directory, _time, new InlineSynchronizationContext(), pageSize: 10);
+        var list = new ThreadListViewModel(_workspace, _source, _directory, Mail.NoSync(), _time, new InlineSynchronizationContext(), pageSize: 10);
         await list.ActivateAsync(_cancellationToken);
         using (list)
         using (var reading = new ReadingViewModel(_workspace, list, _reader, _time))
@@ -235,7 +235,7 @@ public sealed class ReadingViewModelTests : IDisposable
     private async Task<(ThreadListViewModel List, ReadingViewModel Reading)> Create(IReadOnlyList<ThreadSummary> threads)
     {
         _source.Data = _ => threads;
-        var list = new ThreadListViewModel(_workspace, _source, _directory, _time, new InlineSynchronizationContext());
+        var list = new ThreadListViewModel(_workspace, _source, _directory, Mail.NoSync(), _time, new InlineSynchronizationContext());
         await list.ActivateAsync(_cancellationToken);
         return (list, new ReadingViewModel(_workspace, list, _reader, _time));
     }

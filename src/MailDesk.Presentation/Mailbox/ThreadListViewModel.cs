@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Presentation.Mailbox;
@@ -9,8 +10,18 @@ namespace MailDesk.Presentation.Mailbox;
 /// <summary>清單為什麼是空的；各有不同的說明文字。</summary>
 public enum ThreadListEmptyKind
 {
+    /// <summary>還沒有任何帳號。</summary>
     NoAccounts,
+
+    /// <summary>帳號正在做第一次完整的同步，郵件還在下載。</summary>
+    InitialSync,
+
+    /// <summary>帳號離線，看到的內容可能不完整。</summary>
+    Offline,
+
+    /// <summary>檢視中本來就沒有郵件。</summary>
     NoThreads,
+
     NoSearchResults,
     NoFilterResults,
 }
@@ -28,11 +39,13 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     private readonly WorkspaceContext _workspace;
     private readonly IThreadListSource _source;
     private readonly IMailboxDirectory _directory;
+    private readonly SyncStatusViewModel _status;
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext _uiContext;
     private readonly int _pageSize;
     private readonly Dictionary<ThreadId, ThreadRowViewModel> _rowsById = [];
     private Dictionary<AccountId, Account> _accounts = [];
+    private Dictionary<FolderId, FolderRole> _folderRoles = [];
     private IThreadListQuery? _query;
     private CancellationTokenSource _loadCancellation = new();
     private bool _activated;
@@ -45,6 +58,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     /// <param name="workspace">工作脈絡。</param>
     /// <param name="source">討論串清單的讀取介面。</param>
     /// <param name="directory">帳號的讀取介面，用來顯示帳號標記與判斷是否沒有帳號。</param>
+    /// <param name="status">帳號的同步狀態；初次同步與離線的空狀態依它決定。</param>
     /// <param name="timeProvider">時間來源；時間文字與日期群組以它的「現在」與時區為準。</param>
     /// <param name="uiContext">讀取介面的通知要轉送到的同步內容，通常是介面執行緒的同步內容。</param>
     /// <param name="pageSize">每次載入的討論串數量。</param>
@@ -52,6 +66,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         WorkspaceContext workspace,
         IThreadListSource source,
         IMailboxDirectory directory,
+        SyncStatusViewModel status,
         TimeProvider timeProvider,
         SynchronizationContext uiContext,
         int pageSize = 50)
@@ -59,18 +74,21 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(directory);
+        ArgumentNullException.ThrowIfNull(status);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(uiContext);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
         _workspace = workspace;
         _source = source;
         _directory = directory;
+        _status = status;
         _timeProvider = timeProvider;
         _uiContext = uiContext;
         _pageSize = pageSize;
         _workspace.ViewChanged += OnViewChanged;
         _workspace.SelectionChanged += OnSelectionChanged;
         _directory.Changed += OnDirectoryChanged;
+        _status.StatusChanged += OnSyncStatusChanged;
     }
 
     /// <summary>已載入的列，依清單順序排列。只以插入、移除、移動與列內更新改變，不整批重建。</summary>
@@ -115,7 +133,9 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     public string? EmptyTitle => EmptyKind switch
     {
         ThreadListEmptyKind.NoAccounts => MailboxStrings.Table["EmptyNoAccountsTitle"],
-        ThreadListEmptyKind.NoThreads => MailboxStrings.Table["EmptyNoThreadsTitle"],
+        ThreadListEmptyKind.InitialSync => MailboxStrings.Table["EmptyInitialSyncTitle"],
+        ThreadListEmptyKind.Offline => MailboxStrings.Table["EmptyOfflineTitle"],
+        ThreadListEmptyKind.NoThreads => MailboxStrings.Table["EmptyNoThreadsTitle" + ViewSuffix()],
         ThreadListEmptyKind.NoSearchResults => MailboxStrings.Table.Format("EmptyNoSearchResultsTitle", _workspace.CurrentView.SearchText),
         ThreadListEmptyKind.NoFilterResults => MailboxStrings.Table["EmptyNoFilterResultsTitle"],
         _ => null,
@@ -124,7 +144,9 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     public string? EmptyDescription => EmptyKind switch
     {
         ThreadListEmptyKind.NoAccounts => MailboxStrings.Table["EmptyNoAccountsDescription"],
-        ThreadListEmptyKind.NoThreads => MailboxStrings.Table["EmptyNoThreadsDescription"],
+        ThreadListEmptyKind.InitialSync => MailboxStrings.Table["EmptyInitialSyncDescription"],
+        ThreadListEmptyKind.Offline => MailboxStrings.Table["EmptyOfflineDescription"],
+        ThreadListEmptyKind.NoThreads => MailboxStrings.Table["EmptyNoThreadsDescription" + ViewSuffix()],
         ThreadListEmptyKind.NoSearchResults => MailboxStrings.Table["EmptyNoSearchResultsDescription"],
         ThreadListEmptyKind.NoFilterResults => MailboxStrings.Table["EmptyNoFilterResultsDescription"],
         _ => null,
@@ -191,6 +213,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         _workspace.ViewChanged -= OnViewChanged;
         _workspace.SelectionChanged -= OnSelectionChanged;
         _directory.Changed -= OnDirectoryChanged;
+        _status.StatusChanged -= OnSyncStatusChanged;
         _loadCancellation.Cancel();
         _loadCancellation.Dispose();
         CloseQuery();
@@ -364,6 +387,9 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     {
         MailboxDirectory directory = await _directory.GetAsync(cancellationToken);
         _accounts = directory.Accounts.ToDictionary(entry => entry.Account.Id, entry => entry.Account);
+        _folderRoles = directory.Accounts
+            .SelectMany(entry => Flatten(entry.Folders))
+            .ToDictionary(folder => folder.Id, folder => folder.Role);
         _accountsLoaded = true;
         OnPropertyChanged(nameof(HasAccounts));
         RefreshTimes();
@@ -376,13 +402,55 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         EmptyKind = Rows.Count > 0 ? null
             : _accountsLoaded && !HasAccounts ? ThreadListEmptyKind.NoAccounts
             : IsLoading || !_accountsLoaded ? null
+            : _status.IsInitialSync(view.Account) ? ThreadListEmptyKind.InitialSync
+            : _status.IsOffline(view.Account) ? ThreadListEmptyKind.Offline
             : view.IsSearch ? ThreadListEmptyKind.NoSearchResults
             : view.Filter != ThreadFilter.All ? ThreadListEmptyKind.NoFilterResults
             : ThreadListEmptyKind.NoThreads;
 
-        // 搜尋文字不同時標題也不同，即使種類相同
+        // 搜尋文字與檢視的角色不同時標題也不同，即使種類相同
         OnPropertyChanged(nameof(EmptyTitle));
+        OnPropertyChanged(nameof(EmptyDescription));
     }
+
+    /// <summary>
+    /// 「這裡沒有郵件」依檢視的角色有各自的文案；沒有對應文案的角色（使用者自建的資料夾與標籤）沒有後綴，
+    /// 使用一般的文案。
+    /// </summary>
+    private string ViewSuffix()
+    {
+        MailboxView view = _workspace.CurrentView;
+        FolderRole role = view.Kind switch
+        {
+            MailboxViewKind.UnifiedInbox => FolderRole.Inbox,
+            MailboxViewKind.Drafts => FolderRole.Drafts,
+            MailboxViewKind.Sent => FolderRole.Sent,
+            MailboxViewKind.Starred => FolderRole.General,
+            MailboxViewKind.AllMail => FolderRole.General,
+            _ => view.Folder is { } folder ? _folderRoles.GetValueOrDefault(folder) : FolderRole.General,
+        };
+
+        if (view.Kind == MailboxViewKind.Starred)
+        {
+            return "_Starred";
+        }
+
+        return role switch
+        {
+            FolderRole.Inbox => "_Inbox",
+            FolderRole.Drafts => "_Drafts",
+            FolderRole.Sent => "_Sent",
+            FolderRole.Archive => "_Archive",
+            FolderRole.Junk => "_Junk",
+            FolderRole.Trash => "_Trash",
+            _ => string.Empty,
+        };
+    }
+
+    private void OnSyncStatusChanged(object? sender, EventArgs e) => UpdateEmptyState();
+
+    private static IEnumerable<MailFolder> Flatten(IEnumerable<MailFolder> folders) =>
+        folders.SelectMany(folder => Flatten(folder.Children).Prepend(folder));
 
     private bool IsCurrent(long generation) => _query is not null && _query.Generation == generation;
 
