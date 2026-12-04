@@ -1,6 +1,7 @@
 using MailDesk.Core.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Infrastructure.Storage.Operations;
 
@@ -8,7 +9,7 @@ namespace MailDesk.Infrastructure.Storage.Operations;
 public static class MailOperationsServiceCollectionExtensions
 {
     /// <summary>
-    /// 註冊動作策略、操作日誌（寫入端）、日誌的唯讀讀取與 <see cref="IMailOperations"/>。
+    /// 註冊動作策略、操作日誌（寫入端）、日誌的唯讀讀取、<see cref="IMailOperations"/> 與 <see cref="IUndoHistory"/>。
     /// </summary>
     /// <remarks>
     /// 策略是沒有狀態的純邏輯，以單一實例共用；測試可以先註冊自己的策略取代它。
@@ -25,6 +26,10 @@ public static class MailOperationsServiceCollectionExtensions
             provider.GetRequiredService<IStorageWriter>(),
             provider.GetRequiredService<OperationLog>(),
             provider.GetRequiredService<IMailActionPlanner>()));
+        services.TryAddSingleton<IUndoHistory>(provider => new UndoHistory(
+            provider.GetRequiredService<IStorageWriter>(),
+            provider.GetRequiredService<OperationLog>(),
+            provider.GetRequiredService<ILogger<UndoHistory>>()));
         return services;
     }
 }

@@ -144,6 +144,21 @@ public sealed class OperationLog
         Load(transaction, [operation]).FirstOrDefault();
 
     /// <summary>
+    /// 讀出一個批次的所有操作（含已經結束的）與它們的目標，依識別碼排序；批次已經沒有操作時是空的。
+    /// </summary>
+    /// <remarks>
+    /// 復原在寫入交易中以它取得批次當時的狀態：操作的狀態在執行者手上會繼續改變，
+    /// 所以取消與反向要依這裡讀到的狀態決定，不能用交易之外讀到的結果。
+    /// </remarks>
+    public IReadOnlyList<LoggedOperation> ReadBatch(IWriteTransaction transaction, long batch) =>
+        Load(
+            transaction,
+            transaction.Query(
+                "SELECT id FROM operation WHERE batch_id = @batch ORDER BY id",
+                r => r.GetInt64(0),
+                ("@batch", batch)));
+
+    /// <summary>
     /// 送出非冪等的命令之前，把操作改為送出中並寫入核對需要的資料。投影不變，所以不重算。
     /// </summary>
     /// <param name="transaction">寫入交易。</param>
