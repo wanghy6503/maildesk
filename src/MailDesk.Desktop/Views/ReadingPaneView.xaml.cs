@@ -1,9 +1,8 @@
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
+using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Reading;
@@ -12,13 +11,18 @@ using Button = MailDesk.DesignSystem.Controls.Button;
 namespace MailDesk.Desktop.Views;
 
 /// <summary>
-/// 閱讀窗格：沒有帳號或沒有選取時是空狀態，選取多個時是批次面板，選取一個時是標頭加上顯示內容的網頁區。
+/// 閱讀窗格：沒有帳號或沒有選取時是空狀態，選取多個時是批次面板，
+/// 選取一個時是原生的討論串標頭加上承載閱讀頁的網頁區。
 /// </summary>
 internal sealed partial class ReadingPaneView : UserControl
 {
     /// <summary>標頭的動作，依序排列。</summary>
     private static readonly string[] HeaderCommands =
     [
+        CommandIds.ReadingOpenInNewWindow,
+        CommandIds.ReadingExpandAll,
+        CommandIds.ReadingCollapseAll,
+        CommandIds.ReadingOriginalColors,
         CommandIds.Reply,
         CommandIds.ReplyAll,
         CommandIds.Forward,
@@ -28,13 +32,13 @@ internal sealed partial class ReadingPaneView : UserControl
     ];
 
     private readonly Dictionary<Button, string> _actions = [];
-    private bool _renderQueued;
-    private string _rendered = string.Empty;
+    private ReadingPaneHost? _host;
 
     public ReadingPaneView()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        Unloaded += OnUnloaded;
     }
 
     private ShellContext? Context => DataContext as ShellContext;
@@ -63,7 +67,6 @@ internal sealed partial class ReadingPaneView : UserControl
         if (e.OldValue is ShellContext old)
         {
             old.Reading.PropertyChanged -= OnReadingChanged;
-            old.Reading.Messages.CollectionChanged -= OnMessagesChanged;
         }
 
         if (e.NewValue is not ShellContext context)
@@ -71,9 +74,8 @@ internal sealed partial class ReadingPaneView : UserControl
             return;
         }
 
-        Page.EnvironmentOptions = context.WebEnvironment;
         Page.Theme = context.Theme;
-        Page.NavigateToString(ReadingPage.Blank());
+        _host ??= context.CreateReadingPane(Page);
 
         Actions.Children.Clear();
         _actions.Clear();
@@ -85,8 +87,13 @@ internal sealed partial class ReadingPaneView : UserControl
         }
 
         context.Reading.PropertyChanged += OnReadingChanged;
-        context.Reading.Messages.CollectionChanged += OnMessagesChanged;
         UpdateState();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        _host?.Dispose();
+        _host = null;
     }
 
     private void OnReadingChanged(object? sender, PropertyChangedEventArgs e)
@@ -96,25 +103,8 @@ internal sealed partial class ReadingPaneView : UserControl
             UpdateState();
         }
 
-        QueueRender();
+        RefreshActions();
     }
-
-    private void OnMessagesChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        foreach (MessageViewModel message in e.OldItems?.Cast<MessageViewModel>() ?? [])
-        {
-            message.PropertyChanged -= OnMessageChanged;
-        }
-
-        foreach (MessageViewModel message in e.NewItems?.Cast<MessageViewModel>() ?? [])
-        {
-            message.PropertyChanged += OnMessageChanged;
-        }
-
-        QueueRender();
-    }
-
-    private void OnMessageChanged(object? sender, PropertyChangedEventArgs e) => QueueRender();
 
     private void UpdateState()
     {
@@ -129,40 +119,5 @@ internal sealed partial class ReadingPaneView : UserControl
         }
 
         RefreshActions();
-    }
-
-    /// <summary>
-    /// 內容的每一次變動都重畫會在載入的過程中產生多次導覽；集中到這一輪訊息處理完之後再畫一次，
-    /// 快速切換時只會看到最後一個選取的內容。
-    /// </summary>
-    private void QueueRender()
-    {
-        if (_renderQueued)
-        {
-            return;
-        }
-
-        _renderQueued = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.Background, Render);
-    }
-
-    private void Render()
-    {
-        _renderQueued = false;
-        if (Context is not { } context)
-        {
-            return;
-        }
-
-        string html = context.Reading.State == ReadingState.Thread
-            ? ReadingPage.Render(context.Reading.Messages)
-            : ReadingPage.Blank();
-        if (html == _rendered)
-        {
-            return;
-        }
-
-        _rendered = html;
-        Page.NavigateToString(html);
     }
 }

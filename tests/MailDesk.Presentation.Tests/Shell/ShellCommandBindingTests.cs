@@ -3,6 +3,8 @@ using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
@@ -10,6 +12,7 @@ using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Tests.Accounts;
 using MailDesk.Presentation.Tests.Commands;
 using MailDesk.Presentation.Tests.Feedback;
+using MailDesk.Presentation.Tests.Reading;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Presentation.Tests.Shell;
@@ -18,7 +21,7 @@ namespace MailDesk.Presentation.Tests.Shell;
 /// 外殼在啟動時綁定的命令必須覆蓋登錄表中每一個不是郵件操作的命令。
 /// 這裡用的是外殼真正呼叫的同一組綁定，漏掉一個就會失敗。
 /// </summary>
-public sealed class ShellCommandBindingTests
+public sealed class ShellCommandBindingTests : IDisposable
 {
     private sealed class StubEscapeContext : IEscapeContext
     {
@@ -74,6 +77,8 @@ public sealed class ShellCommandBindingTests
     private readonly WorkspaceContext _workspace = new(new MailboxView(MailboxViewKind.UnifiedInbox));
     private readonly ShellViewModel _shell;
     private readonly AppearanceController _appearance;
+    private readonly ThreadListViewModel _list;
+    private readonly ReadingViewModel _reading;
 
     public ShellCommandBindingTests()
     {
@@ -95,6 +100,14 @@ public sealed class ShellCommandBindingTests
             new SyncStatusViewModel(null, new StatusBarService(), new SynchronizationContext()),
             new FakeAccountUseCases(),
             new ToastService(TimeProvider.System, new RecordingAnnouncer())).Bind(_registry);
+        (_list, _reading) = ReadingTesting.Create(_workspace);
+        new ReadingCommandBindings(_reading, _ => { }).Bind(_registry);
+    }
+
+    public void Dispose()
+    {
+        _reading.Dispose();
+        _list.Dispose();
     }
 
     [Fact]

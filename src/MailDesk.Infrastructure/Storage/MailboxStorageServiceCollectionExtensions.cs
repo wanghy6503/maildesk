@@ -1,4 +1,5 @@
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Reading;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Storage.Content;
@@ -69,6 +70,16 @@ public static class MailboxStorageServiceCollectionExtensions
             provider.GetRequiredService<ContentStore>(),
             provider.GetRequiredService<ILogger<StorageThreadReader>>(),
             provider.GetRequiredService<BodyTextDecoder>()));
+
+        // 閱讀區的內文來源與討論串變化通知；放行的寄件者保存在設定檔，所以不隨郵件資料庫註冊
+        services.AddSingleton<IMessageBodySource>(provider => new StorageBodySource(
+            provider.GetRequiredService<IStorageReader>(),
+            provider.GetRequiredService<IStorageWriter>(),
+            provider.GetRequiredService<MailStore>(),
+            provider.GetRequiredService<ContentStore>(),
+            provider.GetRequiredService<BodyTextDecoder>(),
+            provider.GetRequiredService<ILogger<StorageBodySource>>()));
+        services.AddSingleton<IThreadContentWatcher>(provider => new StorageThreadContentWatcher(provider.GetRequiredService<IChangeSetFeed>()));
 
         services.AddSingleton<IRecipientHistoryReader>(provider => new StorageRecipientHistoryReader(provider.GetRequiredService<IStorageReader>()));
 

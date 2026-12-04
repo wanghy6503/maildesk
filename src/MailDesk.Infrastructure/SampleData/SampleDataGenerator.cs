@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Reading;
 
 namespace MailDesk.Infrastructure.SampleData;
 
@@ -9,14 +11,21 @@ internal sealed record SampleFolder(FolderId Id, string Name, FolderRole Role, b
 /// <summary>範例帳號與它的資料夾，資料夾依顯示順序排列，子資料夾緊接在父資料夾之後。</summary>
 internal sealed record SampleAccount(Account Account, EmailAddress Self, IReadOnlyList<SampleFolder> Folders);
 
-/// <summary>範例資料中的一個討論串：清單的摘要、所在的資料夾與郵件。</summary>
+/// <summary>範例資料中的一個討論串：清單的摘要、所在的資料夾、郵件，以及每封郵件的 MIME 部分。</summary>
 internal sealed record SampleThread(
     ThreadSummary Summary,
     IReadOnlySet<FolderId> Folders,
     IReadOnlyList<ThreadMessage> Messages,
-    IReadOnlyDictionary<MessageId, MessageBody> Bodies);
+    IReadOnlyDictionary<MessageId, MessageBody> Bodies,
+    IReadOnlyDictionary<MessageId, SampleMessageContent> Parts);
 
 internal sealed record SampleData(IReadOnlyList<SampleAccount> Accounts, IReadOnlyList<SampleThread> Threads);
+
+/// <summary>一個討論串的郵件、可顯示的內文與 MIME 部分。</summary>
+internal sealed record SampleMessages(
+    IReadOnlyList<ThreadMessage> Messages,
+    IReadOnlyDictionary<MessageId, MessageBody> Bodies,
+    IReadOnlyDictionary<MessageId, SampleMessageContent> Parts);
 
 /// <summary>
 /// 以固定的亂數種子產生範例資料。時間以呼叫端給的「現在」為基準往回分佈：
@@ -43,19 +52,21 @@ internal sealed class SampleDataGenerator
     public static SampleData Create(DateTimeOffset now, TimeZoneInfo zone) => new SampleDataGenerator(now, zone).Generate();
 
     /// <summary>依討論串的摘要補上郵件，供以程式新增的討論串使用。</summary>
-    public static (IReadOnlyList<ThreadMessage> Messages, IReadOnlyDictionary<MessageId, MessageBody> Bodies) MessagesFor(
-        ThreadSummary summary,
-        EmailAddress self,
-        long firstMessageId)
+    public static SampleMessages MessagesFor(ThreadSummary summary, EmailAddress self, long firstMessageId)
     {
         var messages = new List<ThreadMessage>(summary.MessageCount);
         var bodies = new Dictionary<MessageId, MessageBody>();
+        var parts = new Dictionary<MessageId, SampleMessageContent>();
         for (int k = 0; k < summary.MessageCount; k++)
         {
             bool last = k == summary.MessageCount - 1;
             EmailAddress from = summary.Senders.Count > 0 ? summary.Senders[k % summary.Senders.Count] : self;
             IReadOnlyList<EmailAddress> to = from == self ? summary.Recipients : [self];
             var id = new MessageId(firstMessageId + k);
+            bool downloaded = summary.Snippet is not null;
+            IReadOnlyList<AttachmentInfo> attachments = summary.HasAttachments && k == 0
+                ? [new AttachmentInfo("attachment.pdf", 48_000, "application/pdf") { Section = "2" }]
+                : [];
             messages.Add(new ThreadMessage(
                 id,
                 from,
@@ -64,16 +75,33 @@ internal sealed class SampleDataGenerator
                 summary.LastActivity.AddHours(k - summary.MessageCount + 1),
                 summary.IsUnread && last,
                 summary.HasDraft && last,
-                summary.HasAttachments && k == 0 ? [new AttachmentInfo("attachment.pdf", 48_000, "application/pdf")] : [],
-                summary.Snippet is null ? BodyAvailability.HeadersOnly : BodyAvailability.Available));
-            if (summary.Snippet is not null)
+                attachments,
+                downloaded ? BodyAvailability.Available : BodyAvailability.HeadersOnly)
             {
-                bodies[id] = new MessageBody(id, summary.Snippet, MessageBodyFormat.PlainText);
+                MessageIdHeader = HeaderId(id),
+                InReplyTo = k == 0 ? null : HeaderId(new MessageId(id.Value - 1)),
+                Snippet = summary.Snippet ?? string.Empty,
+            });
+            if (downloaded)
+            {
+                bodies[id] = new MessageBody(id, summary.Snippet!, MessageBodyFormat.PlainText);
             }
+
+            parts[id] = new SampleMessageContent(
+                downloaded ? BodyReadState.Available : BodyReadState.NotDownloaded,
+                [new SamplePart("1", "text/plain", null, Text(summary.Snippet ?? string.Empty))],
+                [],
+                [.. attachments.Select(attachment => new SamplePart(attachment.Section, attachment.ContentType, null, default))]);
         }
 
-        return (messages, bodies);
+        return new SampleMessages(messages, bodies, parts);
     }
+
+    /// <summary>範例郵件的 Message-ID：由郵件的識別碼決定，重新產生的資料完全相同。</summary>
+    private static string HeaderId(MessageId message) =>
+        string.Create(CultureInfo.InvariantCulture, $"<sample-{message.Value}@example.com>");
+
+    private static ReadOnlyMemory<byte> Text(string value) => Encoding.UTF8.GetBytes(value);
 
     private SampleData Generate()
     {
@@ -154,6 +182,26 @@ internal sealed class SampleDataGenerator
             Starred = true,
             Attachments = true,
             Folders = [new(101), new(108)],
+        };
+
+        // HTML 的範例：內嵌圖片、被阻擋的遠端圖片、追蹤像素、末端引文與附件
+        yield return new Plan(0, SampleContent.DesignReviewHtml, At(0), [zh[11]])
+        {
+            MessageCount = 2,
+            RepliesFromSelf = true,
+            Unread = true,
+            Attachments = true,
+            HtmlBody = SampleContent.DesignReviewHtmlBody,
+            InlinePictures = true,
+            Folders = [new(101), new(108)],
+        };
+
+        // 整封都是排版表格與遠端圖片的電子報，而且回覆至是另一個網域（可疑郵件的第一項檢查）
+        yield return new Plan(1, SampleContent.NewsletterHtml, At(2), [SampleContent.EnglishPeople[4]])
+        {
+            HtmlBody = SampleContent.NewsletterHtmlBody,
+            ReplyTo = new EmailAddress(null, "reply@mailer.example.net"),
+            Folders = [new(201), new(204), new(211)],
         };
         yield return new Plan(
             0,
@@ -398,8 +446,11 @@ internal sealed class SampleDataGenerator
             dates[k] = dates[k + 1].AddMinutes(-_random.Next(17, 381));
         }
 
+        (bool hasJunk, bool onlyDiscarded, IReadOnlyList<string> locations) = Placement(account, plan.Folders!);
+
         var messages = new List<ThreadMessage>(count);
         var bodies = new Dictionary<MessageId, MessageBody>();
+        var parts = new Dictionary<MessageId, SampleMessageContent>();
         string lastText = plan.Topic.Body;
         for (int k = 0; k < count; k++)
         {
@@ -418,7 +469,10 @@ internal sealed class SampleDataGenerator
                 lastText = text;
             }
 
+            // HTML 的範例只用在討論串的第一封郵件；之後的回覆照常是純文字
+            string? html = k == 0 ? plan.HtmlBody : null;
             var id = new MessageId(_nextMessage++);
+            IReadOnlyList<AttachmentInfo> attachments = plan.Attachments && k == 0 ? [Attachment(plan.Topic, html is not null)] : [];
             messages.Add(new ThreadMessage(
                 id,
                 Address(from),
@@ -427,12 +481,25 @@ internal sealed class SampleDataGenerator
                 dates[k],
                 plan.Unread && k == lastFromOthers,
                 draft,
-                plan.Attachments && k == 0 ? [Attachment(plan.Topic)] : [],
-                plan.HeadersOnly ? BodyAvailability.HeadersOnly : BodyAvailability.Available));
+                attachments,
+                plan.HeadersOnly ? BodyAvailability.HeadersOnly : BodyAvailability.Available)
+            {
+                MessageIdHeader = HeaderId(id),
+                InReplyTo = k == 0 ? null : HeaderId(new MessageId(id.Value - 1)),
+                Snippet = plan.HeadersOnly ? string.Empty : Snippet(text),
+                ReplyTo = plan.ReplyTo is { } replyTo && k == 0 ? [replyTo] : [],
+                Bcc = fromSelf && draft ? [Address(self)] : [],
+                HasJunkPlacement = hasJunk,
+                OnlyInJunkOrTrash = onlyDiscarded,
+                Locations = locations,
+            });
             if (!plan.HeadersOnly)
             {
-                bodies[id] = new MessageBody(id, $"{text}\n\n{from.Name ?? from.Address}", MessageBodyFormat.PlainText);
+                string body = html ?? $"{text}\n\n{from.Name ?? from.Address}";
+                bodies[id] = new MessageBody(id, body, html is null ? MessageBodyFormat.PlainText : MessageBodyFormat.Html);
             }
+
+            parts[id] = Content(plan, html, attachments, $"{text}\n\n{from.Name ?? from.Address}");
         }
 
         var summary = new ThreadSummary(
@@ -450,12 +517,43 @@ internal sealed class SampleDataGenerator
             plan.Draft,
             plan.PendingSync,
             plan.NeedsAttention);
-        return new SampleThread(summary, plan.Folders!.ToHashSet(), messages, bodies);
+        return new SampleThread(summary, plan.Folders!.ToHashSet(), messages, bodies, parts);
+    }
+
+    /// <summary>討論串所在的集合：是否有副本在垃圾郵件、是否全部都在垃圾郵件或垃圾桶，以及顯示用的名稱。</summary>
+    private static (bool HasJunk, bool OnlyDiscarded, IReadOnlyList<string> Names) Placement(SampleAccount account, IReadOnlyList<FolderId> folders)
+    {
+        List<SampleFolder> placed = [.. folders.Select(id => account.Folders.First(folder => folder.Id == id))];
+        return (
+            placed.Any(folder => folder.Role == FolderRole.Junk),
+            placed.Count > 0 && placed.All(folder => folder.Role is FolderRole.Junk or FolderRole.Trash),
+            [.. placed.Select(folder => folder.Name)]);
+    }
+
+    /// <summary>一封郵件的 MIME 部分：內文一段，HTML 的範例另外帶兩張已下載的內嵌圖片。</summary>
+    private static SampleMessageContent Content(Plan plan, string? html, IReadOnlyList<AttachmentInfo> attachments, string plainText)
+    {
+        SamplePart body = html is null
+            ? new SamplePart("1", "text/plain", null, Text(plainText))
+            : new SamplePart("1", "text/html", null, Text(html));
+        IReadOnlyList<SamplePart> inline = html is null || !plan.InlinePictures
+            ? []
+            :
+            [
+                new SamplePart("2", "image/png", "<diagram@studio.example.com>", SampleContent.DiagramPicture),
+                new SamplePart("3", "image/png", "<logo@studio.example.com>", SampleContent.LogoPicture),
+            ];
+        return new SampleMessageContent(
+            plan.HeadersOnly ? BodyReadState.NotDownloaded : BodyReadState.Available,
+            [body],
+            inline,
+            [.. attachments.Select(attachment => new SamplePart(attachment.Section, attachment.ContentType, null, default))]);
     }
 
     private string Pick(IReadOnlyList<string> values) => values[_random.Next(values.Count)];
 
-    private AttachmentInfo Attachment(SampleTopic topic)
+    /// <summary>附件的中繼資料；內嵌圖片占用 2 與 3 兩個部分編號時，附件從 4 開始。</summary>
+    private AttachmentInfo Attachment(SampleTopic topic, bool afterInlinePictures)
     {
         string name = topic.Attachment ?? "attachment.pdf";
         string type = Path.GetExtension(name).ToLowerInvariant() switch
@@ -467,7 +565,7 @@ internal sealed class SampleDataGenerator
             ".md" => "text/markdown",
             _ => "application/octet-stream",
         };
-        return new AttachmentInfo(name, _random.Next(20_000, 4_000_000), type);
+        return new AttachmentInfo(name, _random.Next(20_000, 4_000_000), type) { Section = afterInlinePictures ? "4" : "2" };
     }
 
     private static EmailAddress Address(SamplePerson person) => new(person.Name, person.Address);
@@ -510,6 +608,15 @@ internal sealed class SampleDataGenerator
         public bool NoSubject { get; init; }
 
         public bool HeadersOnly { get; init; }
+
+        /// <summary>第一封郵件改以這段 HTML 作為內文；沒有時整個討論串都是純文字。</summary>
+        public string? HtmlBody { get; init; }
+
+        /// <summary>HTML 的內文以 <c>cid:</c> 參照兩張已下載的內嵌圖片。</summary>
+        public bool InlinePictures { get; init; }
+
+        /// <summary>第一封郵件的回覆至；用來展示可疑郵件的檢查。</summary>
+        public EmailAddress? ReplyTo { get; init; }
 
         public IReadOnlyList<FolderId>? Folders { get; set; }
     }

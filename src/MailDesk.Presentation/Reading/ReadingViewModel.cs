@@ -1,7 +1,11 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MailDesk.Core.Content;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Reading;
+using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Workspace;
 
@@ -15,43 +19,138 @@ public enum ReadingState
     Batch,
 }
 
+/// <summary>附件可以執行的動作。</summary>
+public enum ReadingAttachmentAction
+{
+    Open,
+    Save,
+    Cancel,
+}
+
+/// <summary>與一張卡片有關的事件。</summary>
+public sealed class ReadingCardEventArgs(MessageId message) : EventArgs
+{
+    public MessageId Message { get; } = message;
+}
+
 /// <summary>
 /// 閱讀區：內容是工作脈絡中選取的函式。沒有選取時是空狀態；只選取一個時是該討論串；
 /// 選取兩個以上時是批次面板；顯示中的討論串被其他來源移出檢視時保留內容並標示。
 /// </summary>
-/// <remarks>所有成員都必須在介面執行緒上呼叫。</remarks>
+/// <remarks>
+/// <para>
+/// 討論串的郵件依 5.3 的規則排列、隱藏與展開；展開的郵件以內容管線產生框架內容。
+/// 這一層不寫入任何郵件狀態（開啟討論串不把郵件標為已讀）。
+/// </para>
+/// <para>
+/// 外觀層訂閱 <see cref="ThreadShown"/>、<see cref="CardChanged"/>、<see cref="CardRemoved"/> 與 <see cref="Cleared"/>，
+/// 把 <see cref="Items"/> 與 <see cref="HiddenNotice"/> 送給閱讀頁；使用者在頁面上的動作呼叫這裡的方法。
+/// </para>
+/// <para>所有成員都必須在介面執行緒上呼叫；觀察器的通知會先回到介面執行緒。</para>
+/// </remarks>
 public sealed class ReadingViewModel : ObservableObject, IDisposable
 {
+    /// <summary>資料變動之後重新讀取的延遲：同一輪同步的多次寫入合併成一次重新讀取。</summary>
+    public static readonly TimeSpan RefreshDelay = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>第一封之後連續這麼多封摺疊的郵件合成一個群組。</summary>
+    private const int GroupThreshold = 3;
+
     private readonly WorkspaceContext _workspace;
     private readonly ThreadListViewModel _list;
     private readonly IThreadReader _reader;
+    private readonly IMailboxDirectory _directory;
+    private readonly IMessageBodySource _bodies;
+    private readonly IMessageRenderer _renderer;
+    private readonly IThreadContentWatcher _watcher;
+    private readonly IRemoteContentAllowList _remoteContent;
+    private readonly ConfirmationService _confirmations;
+    private readonly IAttachmentFiles _files;
+    private readonly IMessageContentService? _content;
     private readonly TimeProvider _timeProvider;
+    private readonly SynchronizationContext _ui;
+    private readonly StringTable _text = StringTable.For<ReadingStrings>();
+    private readonly ReadingCardBuilder _cards;
+    private readonly List<ReadingMessageState> _messages = [];
+    private readonly Dictionary<string, List<MessageId>> _groups = new(StringComparer.Ordinal);
+
     private CancellationTokenSource _loadCancellation = new();
+    private IDisposable? _watch;
+    private ITimer? _refresh;
     private ThreadId? _thread;
+    private AccountId _account;
     private ReadingState _state;
     private string? _subject;
     private bool _hasSubject;
     private bool _isLoading;
     private bool _isRetained;
+    private bool _showHidden;
+    private bool _viewingDiscarded;
+    private bool _showOriginalColors;
+    private ReaderColorScheme _colorScheme = ReaderColorScheme.Light;
     private int _batchCount;
     private int _batchAccountCount;
     private bool _batchIsSelectAll;
+    private bool _disposed;
 
-    public ReadingViewModel(WorkspaceContext workspace, ThreadListViewModel list, IThreadReader reader, TimeProvider timeProvider)
+    public ReadingViewModel(
+        WorkspaceContext workspace,
+        ThreadListViewModel list,
+        IThreadReader reader,
+        IMailboxDirectory directory,
+        IMessageBodySource bodies,
+        IMessageRenderer renderer,
+        IThreadContentWatcher watcher,
+        IRemoteContentAllowList remoteContent,
+        ConfirmationService confirmations,
+        IAttachmentFiles files,
+        TimeProvider timeProvider,
+        SynchronizationContext synchronizationContext,
+        IMessageContentService? content = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(directory);
+        ArgumentNullException.ThrowIfNull(bodies);
+        ArgumentNullException.ThrowIfNull(renderer);
+        ArgumentNullException.ThrowIfNull(watcher);
+        ArgumentNullException.ThrowIfNull(remoteContent);
+        ArgumentNullException.ThrowIfNull(confirmations);
+        ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(synchronizationContext);
         _workspace = workspace;
         _list = list;
         _reader = reader;
+        _directory = directory;
+        _bodies = bodies;
+        _renderer = renderer;
+        _watcher = watcher;
+        _remoteContent = remoteContent;
+        _confirmations = confirmations;
+        _files = files;
+        _content = content;
         _timeProvider = timeProvider;
+        _ui = synchronizationContext;
+        _cards = new ReadingCardBuilder(_text, timeProvider);
         _workspace.PropertyChanged += OnWorkspacePropertyChanged;
         _workspace.SelectionChanged += OnSelectionChanged;
         _list.PropertyChanged += OnListPropertyChanged;
         Refresh();
     }
+
+    /// <summary>討論串的內容整個換掉：呼叫端重送完整的狀態。</summary>
+    public event EventHandler? ThreadShown;
+
+    /// <summary>一張卡片的內容改變。</summary>
+    public event EventHandler<ReadingCardEventArgs>? CardChanged;
+
+    /// <summary>一封郵件已經不在討論串中，卡片要移除。</summary>
+    public event EventHandler<ReadingCardEventArgs>? CardRemoved;
+
+    /// <summary>不再顯示任何討論串。</summary>
+    public event EventHandler? Cleared;
 
     public ReadingState State
     {
@@ -59,9 +158,12 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _state, value);
     }
 
-    public string EmptyTitle => ReadingStrings.Table[HasNoAccounts ? "NoAccountsTitle" : "EmptyTitle"];
+    public string EmptyTitle => _text[HasNoAccounts ? "NoAccountsTitle" : "EmptyTitle"];
 
-    public string EmptyDescription => ReadingStrings.Table[HasNoAccounts ? "NoAccountsDescription" : "EmptyDescription"];
+    public string EmptyDescription => _text[HasNoAccounts ? "NoAccountsDescription" : "EmptyDescription"];
+
+    /// <summary>目前顯示的討論串；沒有時為 <see langword="null"/>。</summary>
+    public ThreadId? Thread => _thread;
 
     /// <summary>討論串的主旨；沒有主旨時是「（沒有主旨）」。</summary>
     public string? Subject
@@ -76,8 +178,35 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _hasSubject, value);
     }
 
-    /// <summary>討論串的郵件，依時間由舊到新排列。</summary>
-    public ObservableCollection<MessageViewModel> Messages { get; } = [];
+    /// <summary>閱讀頁上的卡片與摺疊群組，依顯示順序。</summary>
+    public IReadOnlyList<ReadingItem> Items { get; private set; } = [];
+
+    /// <summary>被隱藏的郵件的提示；沒有隱藏任何郵件時為 <see langword="null"/>。</summary>
+    public string? HiddenNotice { get; private set; }
+
+    /// <summary>討論串中有郵件在垃圾郵件中；決定連結確認是否提供「這個網域不再詢問」。</summary>
+    public bool ShowsJunkMail { get; private set; }
+
+    /// <summary>這個討論串的郵件一律以原色顯示（這次執行有效）。</summary>
+    public bool ShowOriginalColors
+    {
+        get => _showOriginalColors;
+        private set => SetProperty(ref _showOriginalColors, value);
+    }
+
+    /// <summary>閱讀區目前的配色；外觀層在主題改變時設定，設定後重新產生所有框架。</summary>
+    public ReaderColorScheme ColorScheme
+    {
+        get => _colorScheme;
+        set
+        {
+            if (_colorScheme != value)
+            {
+                _colorScheme = value;
+                RerenderAll();
+            }
+        }
+    }
 
     public bool IsLoading
     {
@@ -98,7 +227,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string? RetainedNotice => IsRetained ? ReadingStrings.Table["RetainedNotice"] : null;
+    public string? RetainedNotice => IsRetained ? _text["RetainedNotice"] : null;
 
     public int BatchCount
     {
@@ -113,41 +242,228 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _batchAccountCount, value);
     }
 
-    public string? BatchTitle => State == ReadingState.Batch ? ReadingStrings.Table.Format("BatchTitle", BatchCount) : null;
+    public string? BatchTitle => State == ReadingState.Batch ? _text.Format("BatchTitle", BatchCount) : null;
 
     public string? BatchAccountsText => State != ReadingState.Batch ? null
-        : BatchAccountCount == 1 ? ReadingStrings.Table["BatchAccountsOne"]
-        : ReadingStrings.Table.Format("BatchAccountsMany", BatchAccountCount);
+        : BatchAccountCount == 1 ? _text["BatchAccountsOne"]
+        : _text.Format("BatchAccountsMany", BatchAccountCount);
 
     /// <summary>範圍說明：選取是由全選產生時，指出只包含已載入的項目與其數量；其他情況為 <see langword="null"/>。</summary>
     public string? BatchScopeText => State == ReadingState.Batch && _batchIsSelectAll
-        ? ReadingStrings.Table.Format("BatchScopeLoaded", BatchCount)
+        ? _text.Format("BatchScopeLoaded", BatchCount)
         : null;
 
     /// <summary>最近一次的討論串載入；供呼叫端等待或觀察失敗。</summary>
     public Task CurrentLoad { get; private set; } = Task.CompletedTask;
+
+    /// <summary>還有可以展開的郵件。</summary>
+    public bool CanExpandAll => Displayed().Any(state => !state.Expanded);
+
+    /// <summary>還有可以摺疊的郵件（最後一封顯示的郵件不能摺疊）。</summary>
+    public bool CanCollapseAll => Displayed().SkipLast(1).Any(state => state.Expanded);
+
     // 帳號讀取完成而且確定沒有任何帳號時，空狀態改為說明尚未新增帳號；讀取完成之前不先下結論
     private bool HasNoAccounts => _list.EmptyKind == ThreadListEmptyKind.NoAccounts;
 
-    /// <summary>展開或收合一封郵件；展開時取得尚未取得的內文。</summary>
-    public async Task SetExpandedAsync(MessageViewModel message, bool expanded, CancellationToken cancellationToken)
+    /// <summary>展開或摺疊一封郵件；展開時取得尚未取得的內文。</summary>
+    public async Task SetExpandedAsync(MessageId message, bool expanded, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(message);
-        message.IsExpanded = expanded;
+        if (Find(message) is not { } state || state.Expanded == expanded)
+        {
+            return;
+        }
+
+        // 最後一封顯示的郵件不能摺疊
+        if (!expanded && Displayed().LastOrDefault() == state)
+        {
+            return;
+        }
+
+        state.Expanded = expanded;
+        state.ChosenByUser = true;
+        RaiseCardChanged(state);
         if (expanded)
         {
-            await LoadBodyAsync(message, cancellationToken);
+            await EnsureBodyAsync(state, cancellationToken);
+        }
+    }
+
+    /// <summary>展開一個摺疊群組中的所有郵件。</summary>
+    public async Task ExpandGroupAsync(string groupId, CancellationToken cancellationToken)
+    {
+        if (!_groups.TryGetValue(groupId, out List<MessageId>? members))
+        {
+            return;
+        }
+
+        foreach (MessageId message in members)
+        {
+            if (Find(message) is { } state)
+            {
+                state.Expanded = true;
+                state.ChosenByUser = true;
+            }
+        }
+
+        Rebuild();
+        await LoadExpandedBodiesAsync(cancellationToken);
+    }
+
+    /// <summary>全部展開。</summary>
+    public async Task ExpandAllAsync(CancellationToken cancellationToken)
+    {
+        foreach (ReadingMessageState state in Displayed())
+        {
+            state.Expanded = true;
+            state.ChosenByUser = true;
+        }
+
+        Rebuild();
+        await LoadExpandedBodiesAsync(cancellationToken);
+    }
+
+    /// <summary>全部摺疊；最後一封顯示的郵件保持展開。</summary>
+    public void CollapseAll()
+    {
+        List<ReadingMessageState> displayed = [.. Displayed()];
+        for (int index = 0; index < displayed.Count - 1; index++)
+        {
+            displayed[index].Expanded = false;
+            displayed[index].ChosenByUser = true;
+        }
+
+        Rebuild();
+    }
+
+    /// <summary>切換「以原色顯示」，並重新產生所有框架。</summary>
+    public void ToggleOriginalColors()
+    {
+        ShowOriginalColors = !ShowOriginalColors;
+        RerenderAll();
+    }
+
+    /// <summary>顯示被隱藏的郵件。</summary>
+    public async Task ShowHiddenAsync(CancellationToken cancellationToken)
+    {
+        if (_showHidden)
+        {
+            return;
+        }
+
+        _showHidden = true;
+        Rebuild();
+        await LoadExpandedBodiesAsync(cancellationToken);
+    }
+
+    /// <summary>執行一則行內通知的動作。</summary>
+    public async Task NoticeActionAsync(MessageId message, ReadingNoticeKind kind, string action, CancellationToken cancellationToken)
+    {
+        if (Find(message) is not { } state)
+        {
+            return;
+        }
+
+        switch (action)
+        {
+            case ReadingActions.ShowRemoteOnce when kind == ReadingNoticeKind.RemoteContent:
+                state.RemoteAllowedOnce = true;
+                await RenderAsync(state, cancellationToken);
+                break;
+            case ReadingActions.ShowRemoteAlways when kind == ReadingNoticeKind.RemoteContent:
+                _remoteContent.Allow(state.Message.From.Address);
+                foreach (ReadingMessageState other in SameSender(state))
+                {
+                    await RenderAsync(other, cancellationToken);
+                }
+
+                break;
+            case ReadingActions.ShowFullContent when kind == ReadingNoticeKind.Truncated:
+                state.Untruncated = true;
+                await RenderAsync(state, cancellationToken);
+                break;
+            case ReadingActions.Retry when kind == ReadingNoticeKind.BodyUnavailable:
+                state.Phase = BodyPhase.Idle;
+                state.Outcome = null;
+                state.RequestedDownload = false;
+                await EnsureBodyAsync(state, cancellationToken);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>執行一個附件的動作。</summary>
+    public async Task AttachmentActionAsync(MessageId message, string section, ReadingAttachmentAction action, CancellationToken cancellationToken)
+    {
+        if (Find(message) is not { } state || _content is null)
+        {
+            return;
+        }
+
+        AttachmentState attachment = state.AttachmentFor(section);
+        switch (action)
+        {
+            case ReadingAttachmentAction.Cancel:
+                attachment.Download?.Cancel();
+                break;
+            case ReadingAttachmentAction.Save:
+                await SaveAsync(state, section, cancellationToken);
+                break;
+            case ReadingAttachmentAction.Open:
+                await OpenAsync(state, section, cancellationToken);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>把一封郵件的全部附件存到使用者選擇的資料夾。</summary>
+    public async Task SaveAllAttachmentsAsync(MessageId message, CancellationToken cancellationToken)
+    {
+        if (Find(message) is not { } state || _content is null || _files.ChooseSaveFolder() is not { } folder)
+        {
+            return;
+        }
+
+        foreach (string section in Sections(state))
+        {
+            await DownloadAsync(
+                state,
+                section,
+                (stream, progress, token) => _content.DownloadPartAsync(state.Id, section, stream, progress, token),
+                (write, token) => _files.WriteAsync(folder, FileNameFor(state, section), write, token),
+                cancellationToken);
         }
     }
 
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
         _workspace.SelectionChanged -= OnSelectionChanged;
         _list.PropertyChanged -= OnListPropertyChanged;
+        StopWatching();
         _loadCancellation.Cancel();
         _loadCancellation.Dispose();
     }
+
+    private static int CompareByDate(ReadingMessageState first, ReadingMessageState second)
+    {
+        int byDate = first.Message.Date.CompareTo(second.Message.Date);
+        return byDate != 0 ? byDate : first.Id.Value.CompareTo(second.Id.Value);
+    }
+
+    private IEnumerable<ReadingMessageState> Displayed() => _messages.Where(state => _showHidden || !state.Hidden);
+
+    private IEnumerable<ReadingMessageState> SameSender(ReadingMessageState state) =>
+        _messages.Where(other => string.Equals(other.Message.From.Address, state.Message.From.Address, StringComparison.OrdinalIgnoreCase));
+
+    private ReadingMessageState? Find(MessageId message) => _messages.FirstOrDefault(state => state.Id == message);
 
     private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -206,7 +522,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
             ClearThread();
             _thread = thread;
             IsLoading = true;
-            CurrentLoad = LoadThreadAsync(thread, _loadCancellation.Token);
+            CurrentLoad = LoadThreadAsync(thread, reload: false, _loadCancellation.Token);
         }
 
         IsRetained = retained;
@@ -214,53 +530,66 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
 
     private void ClearThread()
     {
+        StopWatching();
         _loadCancellation.Cancel();
         _loadCancellation.Dispose();
         _loadCancellation = new CancellationTokenSource();
+        foreach (ReadingMessageState state in _messages)
+        {
+            foreach (AttachmentState attachment in state.Attachments.Values)
+            {
+                attachment.Download?.Cancel();
+            }
+        }
+
+        bool had = _thread is not null;
         _thread = null;
-        Messages.Clear();
+        _messages.Clear();
+        _groups.Clear();
+        Items = [];
+        HiddenNotice = null;
+        ShowsJunkMail = false;
+        ShowOriginalColors = false;
+        _showHidden = false;
         Subject = null;
         HasSubject = false;
         IsLoading = false;
         IsRetained = false;
+        if (had)
+        {
+            Cleared?.Invoke(this, EventArgs.Empty);
+        }
     }
 
-    private async Task LoadThreadAsync(ThreadId thread, CancellationToken cancellationToken)
+    private async Task LoadThreadAsync(ThreadId thread, bool reload, CancellationToken cancellationToken)
     {
         try
         {
             ThreadContent? content = await _reader.GetThreadAsync(thread, cancellationToken);
-            if (_thread != thread || content is null)
+            if (_thread != thread)
             {
                 return;
             }
 
+            if (content is null)
+            {
+                // 討論串已經消失：保留空白的閱讀區，清單的選取由工作脈絡處理
+                _messages.Clear();
+                Rebuild();
+                return;
+            }
+
+            _account = content.Account;
             HasSubject = content.Subject.Length > 0;
-            Subject = HasSubject ? content.Subject : ReadingStrings.Table["NoSubject"];
+            Subject = HasSubject ? content.Subject : _text["NoSubject"];
+            _cards.SelfAddress = await SelfAddressAsync(content.Account, cancellationToken);
+            _viewingDiscarded = await ViewingDiscardedAsync(cancellationToken);
 
-            // 預設展開未讀的郵件、最後一封郵件與最後一封草稿
-            int last = content.Messages.Count - 1;
-            int lastDraft = -1;
-            for (int i = 0; i < content.Messages.Count; i++)
-            {
-                if (content.Messages[i].IsDraft)
-                {
-                    lastDraft = i;
-                }
-            }
-
-            DateTimeOffset now = _timeProvider.GetUtcNow();
-            for (int i = 0; i < content.Messages.Count; i++)
-            {
-                ThreadMessage message = content.Messages[i];
-                bool expanded = message.IsUnread || i == last || i == lastDraft;
-                Messages.Add(new MessageViewModel(message, now, _timeProvider.LocalTimeZone, expanded));
-            }
-
-            foreach (MessageViewModel message in Messages.Where(m => m.IsExpanded).ToList())
-            {
-                await LoadBodyAsync(message, cancellationToken);
-            }
+            MergeMessages(content.Messages, reload);
+            Rebuild();
+            StartWatching(thread);
+            await RequestBodiesAsync(cancellationToken);
+            await LoadExpandedBodiesAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -275,16 +604,546 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task LoadBodyAsync(MessageViewModel message, CancellationToken cancellationToken)
+    /// <summary>
+    /// 把讀到的郵件併進目前的狀態：重新讀取時保留使用者對每封郵件的展開選擇，新出現的郵件依預設規則決定。
+    /// </summary>
+    private void MergeMessages(IReadOnlyList<ThreadMessage> messages, bool reload)
     {
-        if (message.HasBody || !message.IsBodyAvailable)
+        var byId = _messages.ToDictionary(state => state.Id);
+        var current = new List<ReadingMessageState>(messages.Count);
+        foreach (ThreadMessage message in messages)
+        {
+            if (byId.TryGetValue(message.Id, out ReadingMessageState? existing))
+            {
+                existing.Message = message;
+                current.Add(existing);
+                byId.Remove(message.Id);
+            }
+            else
+            {
+                current.Add(new ReadingMessageState(message));
+            }
+        }
+
+        foreach (MessageId removed in byId.Keys)
+        {
+            CardRemoved?.Invoke(this, new ReadingCardEventArgs(removed));
+        }
+
+        _messages.Clear();
+        _messages.AddRange(Order(current));
+        ApplyHiding();
+        ApplyDefaultExpansion(reload);
+    }
+
+    /// <summary>5.3 第 1 點的順序：依日期由舊到新，草稿回覆排在它所回覆的郵件之後。</summary>
+    private static List<ReadingMessageState> Order(List<ReadingMessageState> messages)
+    {
+        var byDate = new List<ReadingMessageState>(messages);
+        byDate.Sort(CompareByDate);
+
+        var drafts = new List<ReadingMessageState>();
+        var rest = new List<ReadingMessageState>(byDate.Count);
+        foreach (ReadingMessageState state in byDate)
+        {
+            (state.Message.IsDraft && state.Message.InReplyTo is { Length: > 0 } ? drafts : rest).Add(state);
+        }
+
+        foreach (ReadingMessageState draft in drafts)
+        {
+            int target = rest.FindIndex(state => state.Message.MessageIdHeader == draft.Message.InReplyTo);
+            if (target < 0)
+            {
+                // 回覆的對象不在這個討論串中：依日期排入
+                target = rest.FindLastIndex(state => CompareByDate(state, draft) <= 0);
+            }
+
+            rest.Insert(target + 1, draft);
+        }
+
+        return rest;
+    }
+
+    /// <summary>
+    /// 5.3 第 2 點：所有副本都在垃圾郵件或垃圾桶的郵件預設不顯示；目前的檢視是垃圾郵件或垃圾桶時反過來。
+    /// </summary>
+    private void ApplyHiding()
+    {
+        foreach (ReadingMessageState state in _messages)
+        {
+            state.Hidden = _viewingDiscarded ? !state.Message.OnlyInJunkOrTrash : state.Message.OnlyInJunkOrTrash;
+        }
+
+        // 全部都會被隱藏時不隱藏任何一封：空白的閱讀區比「全部隱藏」更難理解
+        if (_messages.Count > 0 && _messages.All(state => state.Hidden))
+        {
+            foreach (ReadingMessageState state in _messages)
+            {
+                state.Hidden = false;
+            }
+        }
+    }
+
+    /// <summary>5.3 第 3 點：未讀的郵件、最後一封顯示的郵件與最後一封草稿預設展開。</summary>
+    private void ApplyDefaultExpansion(bool reload)
+    {
+        List<ReadingMessageState> displayed = [.. Displayed()];
+        ReadingMessageState? lastDraft = displayed.LastOrDefault(state => state.Message.IsDraft);
+        for (int index = 0; index < displayed.Count; index++)
+        {
+            ReadingMessageState state = displayed[index];
+            if (reload && state.ChosenByUser)
+            {
+                continue;
+            }
+
+            state.Expanded = state.Message.IsUnread || index == displayed.Count - 1 || state == lastDraft;
+        }
+
+        // 最後一封顯示的郵件不能摺疊
+        if (displayed.Count > 0)
+        {
+            displayed[^1].Expanded = true;
+        }
+    }
+
+    /// <summary>以目前的狀態產生整份卡片清單，並通知呼叫端重送。</summary>
+    private void Rebuild()
+    {
+        List<ReadingMessageState> displayed = [.. Displayed()];
+        int hidden = _messages.Count - displayed.Count;
+        HiddenNotice = hidden > 0 ? _cards.HiddenNotice(hidden, _viewingDiscarded) : null;
+        ShowsJunkMail = displayed.Any(state => state.Message.HasJunkPlacement);
+
+        _groups.Clear();
+        var items = new List<ReadingItem>(displayed.Count);
+        var pending = new List<ReadingMessageState>();
+        for (int index = 0; index < displayed.Count; index++)
+        {
+            ReadingMessageState state = displayed[index];
+            bool last = index == displayed.Count - 1;
+
+            // 第一封之後連續 3 封以上摺疊的郵件合成一列
+            if (!state.Expanded && index > 0 && !last)
+            {
+                pending.Add(state);
+                continue;
+            }
+
+            Flush(items, pending, displayed);
+            items.Add(new ReadingCardItem(_cards.Build(state, collapsible: true, lastDisplayed: last)));
+        }
+
+        Flush(items, pending, displayed);
+        Items = items;
+        ThreadShown?.Invoke(this, EventArgs.Empty);
+        OnPropertyChanged(nameof(CanExpandAll));
+        OnPropertyChanged(nameof(CanCollapseAll));
+    }
+
+    private void Flush(List<ReadingItem> items, List<ReadingMessageState> pending, List<ReadingMessageState> displayed)
+    {
+        if (pending.Count == 0)
         {
             return;
         }
 
-        if (await _reader.GetBodyAsync(message.Id, cancellationToken) is { } body)
+        if (pending.Count >= GroupThreshold)
         {
-            message.SetBody(body);
+            string groupId = string.Create(CultureInfo.InvariantCulture, $"g{pending[0].Id.Value}");
+            _groups[groupId] = [.. pending.Select(state => state.Id)];
+            items.Add(new ReadingGroupItem(groupId, _cards.GroupLabel(pending.Count)));
+        }
+        else
+        {
+            foreach (ReadingMessageState state in pending)
+            {
+                items.Add(new ReadingCardItem(_cards.Build(state, collapsible: true, lastDisplayed: state == displayed[^1])));
+            }
+        }
+
+        pending.Clear();
+    }
+
+    private void RaiseCardChanged(ReadingMessageState state)
+    {
+        List<ReadingMessageState> displayed = [.. Displayed()];
+        int index = displayed.IndexOf(state);
+        if (index < 0)
+        {
+            return;
+        }
+
+        ReadingCard card = _cards.Build(state, collapsible: true, lastDisplayed: index == displayed.Count - 1);
+        Items = [.. Items.Select(item => item is ReadingCardItem existing && existing.Card.Message == state.Id ? new ReadingCardItem(card) : item)];
+        CardChanged?.Invoke(this, new ReadingCardEventArgs(state.Id));
+        OnPropertyChanged(nameof(CanExpandAll));
+        OnPropertyChanged(nameof(CanCollapseAll));
+    }
+
+    private async Task<string> SelfAddressAsync(AccountId account, CancellationToken cancellationToken)
+    {
+        MailboxDirectory directory = await _directory.GetAsync(cancellationToken);
+        return directory.Accounts.FirstOrDefault(entry => entry.Account.Id == account)?.Account.Address ?? string.Empty;
+    }
+
+    /// <summary>目前的檢視是垃圾郵件或垃圾桶：隱藏的規則反過來。</summary>
+    private async Task<bool> ViewingDiscardedAsync(CancellationToken cancellationToken)
+    {
+        MailboxView view = _workspace.CurrentView;
+        if (view.Kind is not (MailboxViewKind.Folder or MailboxViewKind.Label) || view.Folder is not { } folder)
+        {
+            return false;
+        }
+
+        MailboxDirectory directory = await _directory.GetAsync(cancellationToken);
+        return directory.Accounts
+            .SelectMany(account => Flatten(account.Folders))
+            .FirstOrDefault(entry => entry.Id == folder)?.Role is FolderRole.Junk or FolderRole.Trash;
+    }
+
+    private static IEnumerable<MailFolder> Flatten(IEnumerable<MailFolder> folders) =>
+        folders.SelectMany(folder => Flatten(folder.Children).Prepend(folder));
+
+    /// <summary>對展開而只有標頭的郵件請求內文與內嵌部分；最後一封展開的是被顯示的那一封。</summary>
+    private async Task RequestBodiesAsync(CancellationToken cancellationToken)
+    {
+        if (_content is null)
+        {
+            return;
+        }
+
+        List<ReadingMessageState> wanted =
+        [
+            .. Displayed().Where(state => state.Expanded && state.Message.Body == BodyAvailability.HeadersOnly && state.Phase == BodyPhase.Idle),
+        ];
+        if (wanted.Count == 0)
+        {
+            return;
+        }
+
+        foreach (ReadingMessageState state in wanted)
+        {
+            state.RequestedDownload = true;
+            state.Phase = BodyPhase.Loading;
+            state.LoadingSince = _timeProvider.GetUtcNow();
+            RaiseCardChanged(state);
+        }
+
+        await RequestAsync([.. wanted.Select(state => state.Id)], wanted[^1].Id, cancellationToken);
+    }
+
+    private async Task RequestAsync(IReadOnlyList<MessageId> messages, MessageId displayed, CancellationToken cancellationToken)
+    {
+        if (_content is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<MessageContentResult> results = await _content.RequestBodiesAsync(new BodyRequest(messages, displayed), cancellationToken);
+        foreach (MessageContentResult result in results)
+        {
+            if (Find(result.Message) is not { } state)
+            {
+                continue;
+            }
+
+            if (result.Outcome == ContentOutcome.Completed)
+            {
+                state.Phase = BodyPhase.Idle;
+                state.Outcome = null;
+            }
+            else
+            {
+                state.Phase = BodyPhase.Unavailable;
+                state.Outcome = result.Outcome;
+                RaiseCardChanged(state);
+            }
+        }
+    }
+
+    private async Task LoadExpandedBodiesAsync(CancellationToken cancellationToken)
+    {
+        foreach (ReadingMessageState state in Displayed().Where(state => state.Expanded).ToList())
+        {
+            await EnsureBodyAsync(state, cancellationToken);
+        }
+    }
+
+    private async Task EnsureBodyAsync(ReadingMessageState state, CancellationToken cancellationToken)
+    {
+        if (state.Phase is BodyPhase.Ready or BodyPhase.Unavailable or BodyPhase.Loading)
+        {
+            return;
+        }
+
+        await ReadAndRenderAsync(state, cancellationToken);
+    }
+
+    private async Task ReadAndRenderAsync(ReadingMessageState state, CancellationToken cancellationToken)
+    {
+        BodyReadResult result = await _bodies.ReadBodiesAsync(state.Id, cancellationToken);
+        state.InlineParts = result.InlineParts;
+        switch (result.State)
+        {
+            case BodyReadState.Available:
+                state.HasNoText = result.Bodies.Count == 0;
+                state.Phase = BodyPhase.Ready;
+                state.Outcome = null;
+                await RenderAsync(state, result.Bodies, cancellationToken);
+                break;
+
+            case BodyReadState.NotDownloaded when !state.RequestedDownload:
+                state.RequestedDownload = true;
+                state.Phase = BodyPhase.Loading;
+                state.LoadingSince ??= _timeProvider.GetUtcNow();
+                RaiseCardChanged(state);
+                await RequestAsync([state.Id], state.Id, cancellationToken);
+                if (state.Phase == BodyPhase.Idle)
+                {
+                    await ReadAndRenderAsync(state, cancellationToken);
+                }
+
+                break;
+
+            case BodyReadState.NotDownloaded:
+                // 下載回報完成，內文卻還是讀不到：不再請求，由使用者按「重試」
+                state.Phase = BodyPhase.Unavailable;
+                state.Outcome = ContentOutcome.Failed;
+                state.LoadingSince = null;
+                RaiseCardChanged(state);
+                break;
+
+            case BodyReadState.Missing when !state.RetriedAfterMissing:
+                // 參照已由讀取端修正；重新請求一次下載
+                state.RetriedAfterMissing = true;
+                state.Phase = BodyPhase.Idle;
+                await ReadAndRenderAsync(state, cancellationToken);
+                break;
+
+            case BodyReadState.Missing:
+                state.Phase = BodyPhase.Unavailable;
+                state.Outcome = ContentOutcome.Failed;
+                RaiseCardChanged(state);
+                break;
+
+            default:
+                _messages.Remove(state);
+                CardRemoved?.Invoke(this, new ReadingCardEventArgs(state.Id));
+                Rebuild();
+                break;
+        }
+    }
+
+    private Task RenderAsync(ReadingMessageState state, CancellationToken cancellationToken) =>
+        RenderAsync(state, null, cancellationToken);
+
+    private async Task RenderAsync(ReadingMessageState state, IReadOnlyList<BodyText>? bodies, CancellationToken cancellationToken)
+    {
+        if (bodies is null)
+        {
+            BodyReadResult result = await _bodies.ReadBodiesAsync(state.Id, cancellationToken);
+            if (result.State != BodyReadState.Available)
+            {
+                return;
+            }
+
+            state.InlineParts = result.InlineParts;
+            bodies = result.Bodies;
+        }
+
+        var context = new MessageRenderContext(
+            _account,
+            state.Message.From.Address.ToLowerInvariant(),
+            state.Message.HasJunkPlacement,
+            state.RemoteAllowedOnce || _remoteContent.Allows(state.Message.From.Address),
+            ShowOriginalColors,
+            _colorScheme);
+        state.Rendered = await _renderer.RenderAsync(
+            new MessageRenderRequest(state.Id, bodies, state.InlineParts, context, state.Untruncated),
+            cancellationToken);
+        state.Phase = BodyPhase.Ready;
+        state.LoadingSince = null;
+        RaiseCardChanged(state);
+    }
+
+    /// <summary>配色或「以原色顯示」改變時，重新產生每一封已展開的郵件的框架。</summary>
+    private void RerenderAll()
+    {
+        if (_thread is null)
+        {
+            return;
+        }
+
+        CurrentLoad = RerenderAsync(_loadCancellation.Token);
+    }
+
+    private async Task RerenderAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            foreach (ReadingMessageState state in Displayed().Where(state => state.Phase == BodyPhase.Ready && !state.HasNoText).ToList())
+            {
+                await RenderAsync(state, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // 討論串已經換掉
+        }
+    }
+
+    private void StartWatching(ThreadId thread)
+    {
+        _watch ??= _watcher.Watch(thread, OnContentChanged);
+        _refresh ??= _timeProvider.CreateTimer(_ => _ui.Post(_ => ReloadAsync(), null), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    }
+
+    private void StopWatching()
+    {
+        _watch?.Dispose();
+        _watch = null;
+        _refresh?.Dispose();
+        _refresh = null;
+    }
+
+    /// <summary>變更可能在任何執行緒上通知；合併為一次延遲的重新讀取。</summary>
+    private void OnContentChanged() => _refresh?.Change(RefreshDelay, Timeout.InfiniteTimeSpan);
+
+    private void ReloadAsync()
+    {
+        if (_disposed || _thread is not { } thread)
+        {
+            return;
+        }
+
+        CurrentLoad = LoadThreadAsync(thread, reload: true, _loadCancellation.Token);
+    }
+
+    private static IEnumerable<string> Sections(ReadingMessageState state) =>
+        state.Message.Attachments.Select(attachment => attachment.Section)
+            .Concat(state.Rendered?.InlineSectionsForAttachments ?? [])
+            .Where(section => section.Length > 0)
+            .Distinct(StringComparer.Ordinal);
+
+    private string FileNameFor(ReadingMessageState state, string section)
+    {
+        AttachmentInfo? attachment = state.Message.Attachments.FirstOrDefault(item => item.Section == section);
+        string contentType = attachment?.ContentType
+            ?? state.InlineParts.FirstOrDefault(part => part.Section == section)?.ContentType
+            ?? string.Empty;
+        return AttachmentFileNames.ForDisk(attachment?.FileName, AttachmentFileNames.DefaultName(_text["AttachmentDefaultName"], contentType));
+    }
+
+    private async Task SaveAsync(ReadingMessageState state, string section, CancellationToken cancellationToken)
+    {
+        if (_content is null || _files.ChooseSaveFile(FileNameFor(state, section)) is not { } path)
+        {
+            return;
+        }
+
+        await DownloadAsync(
+            state,
+            section,
+            (stream, progress, token) => _content.DownloadPartAsync(state.Id, section, stream, progress, token),
+            async (write, token) =>
+            {
+                await _files.WriteToAsync(path, write, token);
+                return path;
+            },
+            cancellationToken);
+    }
+
+    private async Task OpenAsync(ReadingMessageState state, string section, CancellationToken cancellationToken)
+    {
+        if (_content is null)
+        {
+            return;
+        }
+
+        string fileName = FileNameFor(state, section);
+        if (AttachmentFileNames.IsDangerous(fileName) && !await ConfirmDangerousAsync(fileName))
+        {
+            return;
+        }
+
+        string folder = _files.CreateOpenFolder();
+        string? written = await DownloadAsync(
+            state,
+            section,
+            (stream, progress, token) => _content.DownloadPartAsync(state.Id, section, stream, progress, token),
+            (write, token) => _files.WriteAsync(folder, fileName, write, token),
+            cancellationToken);
+        if (written is not null)
+        {
+            _files.Open(written);
+        }
+    }
+
+    /// <summary>危險類型開啟前一律確認，確認畫面顯示真正的副檔名，不提供「不再詢問」。</summary>
+    private async Task<bool> ConfirmDangerousAsync(string fileName)
+    {
+        ConfirmationResult result = await _confirmations.ConfirmAsync(new ConfirmationRequest(
+            _text["DangerousTitle"],
+            _text.Format("DangerousMessage", fileName, AttachmentFileNames.ActualExtension(fileName)),
+            _text["DangerousOpen"])
+        {
+            IsDestructive = true,
+        });
+        return result.Choice == ConfirmationChoice.Primary;
+    }
+
+    /// <summary>下載一個部分並寫到磁碟，一路更新附件的狀態與進度。</summary>
+    private async Task<string?> DownloadAsync(
+        ReadingMessageState state,
+        string section,
+        Func<Stream, IProgress<ContentDownloadProgress>, CancellationToken, Task<ContentOutcome>> download,
+        Func<Func<Stream, CancellationToken, Task>, CancellationToken, Task<string>> write,
+        CancellationToken cancellationToken)
+    {
+        AttachmentState attachment = state.AttachmentFor(section);
+        attachment.Download?.Cancel();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        attachment.Download = cancellation;
+        attachment.State = ReadingAttachmentState.Downloading;
+        attachment.Progress = null;
+        RaiseCardChanged(state);
+
+        var reporter = new Progress<ContentDownloadProgress>(value =>
+        {
+            attachment.Progress = value.EstimatedTotal is > 0 ? Math.Min(100, 100.0 * value.BytesReceived / value.EstimatedTotal.Value) : null;
+            RaiseCardChanged(state);
+        });
+
+        try
+        {
+            ContentOutcome outcome = ContentOutcome.Failed;
+            string path = await write(
+                async (stream, token) => outcome = await download(stream, reporter, token),
+                cancellation.Token);
+            attachment.State = outcome == ContentOutcome.Completed ? ReadingAttachmentState.Downloaded : ReadingAttachmentState.Failed;
+            return outcome == ContentOutcome.Completed ? path : null;
+        }
+        catch (OperationCanceledException)
+        {
+            attachment.State = ReadingAttachmentState.NotDownloaded;
+            return null;
+        }
+        catch (IOException)
+        {
+            attachment.State = ReadingAttachmentState.Failed;
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            attachment.State = ReadingAttachmentState.Failed;
+            return null;
+        }
+        finally
+        {
+            attachment.Download = null;
+            attachment.Progress = null;
+            RaiseCardChanged(state);
         }
     }
 

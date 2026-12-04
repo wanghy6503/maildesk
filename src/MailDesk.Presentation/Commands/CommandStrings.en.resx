@@ -192,6 +192,18 @@
   <data name="reading.previousConversation" xml:space="preserve">
     <value>Previous conversation</value>
   </data>
+  <data name="reading.openInNewWindow" xml:space="preserve">
+    <value>Open in a new window</value>
+  </data>
+  <data name="reading.expandAll" xml:space="preserve">
+    <value>Expand all</value>
+  </data>
+  <data name="reading.collapseAll" xml:space="preserve">
+    <value>Collapse all</value>
+  </data>
+  <data name="reading.originalColors" xml:space="preserve">
+    <value>Show original colours</value>
+  </data>
   <data name="mail.compose" xml:space="preserve">
     <value>New mail</value>
   </data>

@@ -4,11 +4,13 @@ using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
+using MailDesk.Desktop.Reading;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Startup;
@@ -29,6 +31,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private readonly ShortcutResolver _resolver;
     private readonly AccountWizardEntry _accountWizard;
     private readonly AccountCommands _accountCommands;
+    private readonly ReaderHost _readerHost;
+    private readonly LinkConfirmation _links;
+    private readonly ILoggerFactory _loggerFactory;
+    private readonly ReadingCommandBindings _readingCommands;
     private readonly ILogger<ShellContext> _logger;
     private readonly CancellationTokenSource _closing = new();
     private readonly TaskWatcher _folderLoad;
@@ -62,12 +68,19 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         AccountWizardEntry accountWizard,
         SyncStatusViewModel sync,
         AccountCommands accountCommands,
+        ReaderHost readerHost,
+        LinkConfirmation links,
+        ILoggerFactory loggerFactory,
         ILogger<ShellContext> logger)
     {
         Sync = sync;
         _accountCommands = accountCommands;
         Options = options;
         WebEnvironment = webEnvironment;
+        _readerHost = readerHost;
+        _links = links;
+        _loggerFactory = loggerFactory;
+        _readingCommands = new ReadingCommandBindings(reading, ReportLoadFailure);
         _settings = settings;
         _theme = theme;
         _resolver = resolver;
@@ -177,6 +190,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _accountWizard.Bind(Commands.Registry);
         _accountCommands.Bind(Commands.Registry);
         Sync.CommandRequested += (_, commandId) => Execute(commandId);
+        _readingCommands.Bind(Commands.Registry);
 
         VerifyCommandsAreComplete();
         LogIgnoredShortcuts();
@@ -222,6 +236,12 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>狀態列沒有活動時的文字：範例資料、沒有帳號，或已有帳號（同步的狀態接上之前只表示就緒）。</summary>
     private void UpdateIdleText() =>
         Status.IdleText = ShellStrings.Table[Options.SampleData ? "StatusSampleData" : Folders.HasAccounts ? "StatusReady" : "StatusNoAccounts"];
+
+    /// <summary>
+    /// 把一個網頁區變成閱讀窗格的閱讀頁。每個承載閱讀內容的網頁區一個，網頁區卸載時處置傳回的物件。
+    /// </summary>
+    public ReadingPaneHost CreateReadingPane(WebRegion region) =>
+        new(Reading, _readerHost, region, _links, ReadingStrings.Get, _loggerFactory.CreateLogger<ReadingPaneHost>());
 
     /// <summary>執行命令；不可用時以浮動訊息說明原因。</summary>
     public void Execute(string commandId)

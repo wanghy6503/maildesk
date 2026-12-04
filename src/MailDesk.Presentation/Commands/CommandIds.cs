@@ -72,6 +72,10 @@ public static class CommandIds
 
     public const string ReadingNextConversation = "reading.nextConversation";
     public const string ReadingPreviousConversation = "reading.previousConversation";
+    public const string ReadingOpenInNewWindow = "reading.openInNewWindow";
+    public const string ReadingExpandAll = "reading.expandAll";
+    public const string ReadingCollapseAll = "reading.collapseAll";
+    public const string ReadingOriginalColors = "reading.originalColors";
 
     public const string Compose = "mail.compose";
     public const string Sync = "mail.sync";

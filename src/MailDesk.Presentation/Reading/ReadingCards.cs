@@ -1,0 +1,159 @@
+using MailDesk.Core.Mailbox;
+using MailDesk.Core.Reading;
+
+namespace MailDesk.Presentation.Reading;
+
+/// <summary>行內通知的種類；同一張卡片中每種最多一則，依這裡的順序排列。</summary>
+public enum ReadingNoticeKind
+{
+    /// <summary>可疑郵件。</summary>
+    Suspicious,
+
+    /// <summary>遠端內容已阻擋。</summary>
+    RemoteContent,
+
+    /// <summary>內容過大，只顯示部分。</summary>
+    Truncated,
+
+    /// <summary>內文無法顯示的原因。</summary>
+    BodyUnavailable,
+
+    /// <summary>部分內容無法顯示（資料問題）。</summary>
+    DataProblem,
+}
+
+/// <summary>行內通知的一個動作。</summary>
+/// <param name="Id">動作的識別；使用者按下時原樣送回。</param>
+/// <param name="Label">已在地化的文字。</param>
+public sealed record ReadingNoticeAction(string Id, string Label);
+
+/// <summary>一則行內通知。文字都已在地化，由頁面以文字節點呈現。</summary>
+public sealed record ReadingNotice(
+    ReadingNoticeKind Kind,
+    string Text,
+    IReadOnlyList<string> Details,
+    IReadOnlyList<ReadingNoticeAction> Actions);
+
+/// <summary>附件的狀態。</summary>
+public enum ReadingAttachmentState
+{
+    NotDownloaded,
+    Downloading,
+    Downloaded,
+    Failed,
+}
+
+/// <summary>附件列上的一個附件。</summary>
+/// <param name="Section">MIME 部分編號，也是它在閱讀頁上的識別。</param>
+/// <param name="Name">顯示用的檔名（已移除控制字元與雙向格式字元）。</param>
+/// <param name="SizeText">已格式化的大小。</param>
+/// <param name="State">狀態。</param>
+/// <param name="Progress">下載進度（0 ～ 100）；不在下載中或進度未知時為 <see langword="null"/>。</param>
+/// <param name="Icon">類型圖示的名稱。</param>
+public sealed record ReadingAttachment(
+    string Section,
+    string Name,
+    string SizeText,
+    ReadingAttachmentState State,
+    double? Progress,
+    string Icon);
+
+/// <summary>卡片的內文狀態。</summary>
+public enum ReadingBodyKind
+{
+    /// <summary>摺疊的卡片沒有內文。</summary>
+    None,
+
+    /// <summary>骨架；<see cref="ReadingBody.Text"/> 是額外的說明。</summary>
+    Loading,
+
+    /// <summary>只有一段說明文字。</summary>
+    Message,
+
+    /// <summary>郵件內容，在沙箱框架中顯示。</summary>
+    Frame,
+}
+
+/// <summary>卡片的內文。</summary>
+/// <param name="Kind">種類。</param>
+public sealed record ReadingBody(ReadingBodyKind Kind)
+{
+    public static readonly ReadingBody None = new(ReadingBodyKind.None);
+
+    /// <summary><see cref="ReadingBodyKind.Loading"/> 或 <see cref="ReadingBodyKind.Message"/> 的說明；沒有時為 <see langword="null"/>。</summary>
+    public string? Text { get; init; }
+
+    /// <summary>框架文件的內容。</summary>
+    public string? FrameContent { get; init; }
+
+    /// <summary>框架文件自己的內容安全政策。</summary>
+    public string? FrameCsp { get; init; }
+
+    /// <summary>內容中有可以摺疊的末端引文。</summary>
+    public bool HasQuote { get; init; }
+
+    /// <summary>引文預設摺疊。</summary>
+    public bool QuoteCollapsed { get; init; }
+
+    /// <summary>色彩處理方式。</summary>
+    public ColorTreatment Colors { get; init; }
+}
+
+/// <summary>詳細標頭的一列。</summary>
+public sealed record ReadingDetailRow(string Label, string Value);
+
+/// <summary>討論串中的一張郵件卡片。所有文字都已在地化，頁面以文字節點呈現。</summary>
+/// <param name="Message">郵件。</param>
+public sealed record ReadingCard(MessageId Message)
+{
+    /// <summary>展開顯示內文。</summary>
+    public required bool Expanded { get; init; }
+
+    /// <summary>可以摺疊；最後一封顯示的郵件不能摺疊。</summary>
+    public required bool Collapsible { get; init; }
+
+    public required bool Draft { get; init; }
+
+    /// <summary>寄件者的顯示名稱，沒有時是位址。</summary>
+    public required string Sender { get; init; }
+
+    /// <summary>展開時顯示在名稱旁的位址；與名稱相同時是空字串。</summary>
+    public required string SenderAddress { get; init; }
+
+    /// <summary>頭像的文字（名稱的第一個字）。</summary>
+    public required string AvatarText { get; init; }
+
+    /// <summary>頭像的識別色（1 ～ 8），由寄件者位址決定。</summary>
+    public required int AvatarColor { get; init; }
+
+    /// <summary>內文摘要的第一行。</summary>
+    public required string Snippet { get; init; }
+
+    public required bool HasAttachments { get; init; }
+
+    public required string Time { get; init; }
+
+    public required string FullTime { get; init; }
+
+    /// <summary>收件者摘要，按下時展開詳細標頭。</summary>
+    public required string Recipients { get; init; }
+
+    public IReadOnlyList<ReadingDetailRow> Details { get; init; } = [];
+
+    public IReadOnlyList<ReadingNotice> Notices { get; init; } = [];
+
+    public IReadOnlyList<ReadingAttachment> Attachments { get; init; } = [];
+
+    public ReadingBody Body { get; init; } = ReadingBody.None;
+}
+
+/// <summary>閱讀頁上的一列：一張卡片，或一個摺疊群組。</summary>
+public abstract record ReadingItem;
+
+/// <summary>一張郵件卡片。</summary>
+public sealed record ReadingCardItem(ReadingCard Card) : ReadingItem;
+
+/// <summary>連續數封摺疊的郵件合成的一列；按下時群組內全部展開。</summary>
+/// <param name="GroupId">群組的識別。</param>
+/// <param name="Label">「N 封較早的郵件」。</param>
+public sealed record ReadingGroupItem(string GroupId, string Label) : ReadingItem;

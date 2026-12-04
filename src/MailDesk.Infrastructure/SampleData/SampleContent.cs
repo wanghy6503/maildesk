@@ -120,4 +120,64 @@ internal static class SampleContent
     public const string ChineseDraft = "（草稿）我再確認一下細節，晚點回覆。";
 
     public const string EnglishDraft = "(Draft) Let me double-check the numbers before replying.";
+
+    /// <summary>內嵌在 HTML 郵件中的示意圖：160×96 的條紋 PNG。</summary>
+    public static readonly byte[] DiagramPicture = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAKAAAABgCAIAAAAVRe7OAAABT0lEQVR42u3bsQnDAAADwd8kG3i1bOEmi3hMz2AIGMSB6ivUf5/v79GO83o0/rt+3tn28862n3e2/byz7eedbT/vbPt5Z9vPO9t+3tn28862n3e2/byz7eedbT/vbPt5Z9vPO9t+3tn28862n3e2/byz7eedbT/vbPt5Z9vPO/pg7+uDva8P5uuD+fpgvj6Yrw/WB3tHH+x9fbD39cF8fTBfH8zXB+uDvaMP9r4+2Pv6YL4+mK8P5uuD+fpgfbD39cHe1wfz9cF8fTBfH8zXB+uDvaMP9r4+2Pv6YL4+mK8P5uuD9cHe0Qd7Xx/sfX0wXx/M1wfz9cF8fbA+2Dv6YO/rg/n6YL4+mK8P5uuD9cHe0Qd7Xx/sfX0wXx/M1wfz9cH6YO/og72vD/a+PpivD+b/3b8Bere6SFLdAKMAAAAASUVORK5CYII=");
+
+    /// <summary>郵件簽名檔中的小標誌：64×64 的橘色 PNG。</summary>
+    public static readonly byte[] LogoPicture = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsAtkU1uaxAi+hcEKLNP1WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELgu1b5F4anx/6gAAAABJRU5ErkJggg==");
+
+    /// <summary>
+    /// 範例的 HTML 郵件。內文含內嵌圖片（<c>cid:</c>）、一張遠端圖片（預設被阻擋）、一個追蹤像素與末端引文，
+    /// 用來展示內容管線的各項規則。圖片以 <see cref="DiagramPicture"/>、<see cref="LogoPicture"/> 內嵌。
+    /// </summary>
+    public static readonly SampleTopic DesignReviewHtml = new(
+        "官網改版：首頁視覺提案（含設計稿）",
+        "附上首頁的兩個視覺方向，請看附件的完整說明。",
+        "首頁視覺提案.pdf");
+
+    public const string DesignReviewHtmlBody = """
+        <div style="font-family:'Noto Sans TC',sans-serif;line-height:1.7">
+          <p>雨晴您好：</p>
+          <p>附上首頁的兩個視覺方向，示意圖如下，完整的說明在附件的簡報中。</p>
+          <p><img src="cid:diagram@studio.example.com" width="160" height="96" alt="首頁版面示意"></p>
+          <p>另外，這是我們放在官網上的形象照（遠端圖片，預設不會載入）：</p>
+          <p><img src="https://images.studio.example.com/hero-2027.png" width="320" height="180" alt="形象照"></p>
+          <p>再麻煩您回覆，謝謝！</p>
+          <p style="color:#888;font-size:12px">--<br>晨曦設計工作室 <img src="cid:logo@studio.example.com" width="24" height="24" alt=""></p>
+          <img src="https://track.example.net/open?id=7b2c" width="1" height="1" alt="">
+          <div class="gmail_quote">
+            <p>在 2026年11月28日，林雨晴 &lt;yuqing.lin@example.com&gt; 寫道：</p>
+            <blockquote type="cite"><p>想請你們先出兩個方向就好，下週三開會時一起看。</p></blockquote>
+          </div>
+        </div>
+        """;
+
+    /// <summary>英文的 HTML 電子報：整封都是遠端圖片與排版表格，沒有內嵌部分。</summary>
+    public static readonly SampleTopic NewsletterHtml = new(
+        "Harborlight weekly: three things worth your time",
+        "This week: a new pricing page, two guides and an event.");
+
+    public const string NewsletterHtmlBody = """
+        <table width="100%" style="background:#f4f6f8;padding:24px 0"><tr><td align="center">
+          <table width="560" style="background:#ffffff;border-radius:12px;padding:24px;font-family:Helvetica,Arial,sans-serif;color:#1b2733">
+            <tr><td><h1 style="margin:0 0 8px;font-size:22px">Harborlight weekly</h1>
+              <p style="margin:0;color:#5b6b7c">Three things worth your time.</p></td></tr>
+            <tr><td style="padding-top:16px">
+              <img src="https://cdn.harborlight.example.com/weekly/header.png" width="512" height="160" alt="Header">
+            </td></tr>
+            <tr><td style="padding-top:16px;font-size:15px;line-height:1.7">
+              <p><b>1.</b> The pricing page has a new comparison table.</p>
+              <p><b>2.</b> Two guides on retention analytics are out.</p>
+              <p><b>3.</b> Office hours next Thursday — <a href="https://harborlight.example.com/events">harborlight.example.com/events</a>.</p>
+            </td></tr>
+            <tr><td style="padding-top:16px;color:#8a97a4;font-size:12px">
+              You are receiving this because you signed up at harborlight.example.com.
+              <a href="https://tracking.example.net/u/9f3">Unsubscribe</a>
+            </td></tr>
+          </table>
+        </td></tr></table>
+        """;
 }

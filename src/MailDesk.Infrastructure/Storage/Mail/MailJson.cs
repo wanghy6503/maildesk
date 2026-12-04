@@ -62,9 +62,23 @@ internal static class MailJson
     /// <summary>讀出郵件位址中計算討論串參與者需要的 From、To 與 Cc；缺少的項目視為空的。</summary>
     public static (List<EmailAddress> From, List<EmailAddress> To, List<EmailAddress> Cc) Participants(string json)
     {
+        MessageAddresses addresses = All(json);
+        return ((List<EmailAddress>)addresses.From, (List<EmailAddress>)addresses.To, (List<EmailAddress>)addresses.Cc);
+    }
+
+    /// <summary>讀出郵件的全部位址；缺少的項目視為空的。</summary>
+    public static MessageAddresses All(string json)
+    {
         using var document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
-        return (ReadList(root, "from"), ReadList(root, "to"), ReadList(root, "cc"));
+        return new MessageAddresses
+        {
+            From = ReadList(root, "from"),
+            To = ReadList(root, "to"),
+            Cc = ReadList(root, "cc"),
+            Bcc = ReadList(root, "bcc"),
+            ReplyTo = ReadList(root, "replyTo"),
+        };
     }
 
     private static void WriteList(Utf8JsonWriter writer, string name, IEnumerable<EmailAddress> addresses)

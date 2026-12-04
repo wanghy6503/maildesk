@@ -1,4 +1,7 @@
+using System.Text;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Reading;
+using MailDesk.Infrastructure.Reading;
 
 namespace MailDesk.Infrastructure.SampleData;
 
@@ -7,7 +10,11 @@ namespace MailDesk.Infrastructure.SampleData;
 /// 另外提供以程式新增、更新、移除討論串的方法，讓測試與展示可以觸發即時變動；
 /// 變動以同步的方式在呼叫的執行緒上通知訂閱者。
 /// </summary>
-public sealed class SampleMailbox : IMailboxDirectory, IThreadListSource, IThreadReader
+/// <remarks>
+/// 範例郵件的 MIME 部分全部在記憶體中：內文與內嵌圖片視為已下載，附件視為尚未下載。
+/// 沒有郵件資料庫，所以沒有按需下載；<see cref="IMessagePartContent.OpenAsync"/> 對尚未下載的部分回傳 <see langword="null"/>。
+/// </remarks>
+public sealed class SampleMailbox : IMailboxDirectory, IThreadListSource, IThreadReader, IMessageBodySource, IThreadContentWatcher, IMessagePartContent
 {
     private readonly Lock _gate = new();
     private readonly IReadOnlyList<SampleAccount> _accounts;
@@ -109,6 +116,66 @@ public sealed class SampleMailbox : IMailboxDirectory, IThreadListSource, IThrea
         }
     }
 
+    /// <inheritdoc/>
+    public ValueTask<BodyReadResult> ReadBodiesAsync(MessageId message, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            if (FindContent(message) is not { } content)
+            {
+                return ValueTask.FromResult(new BodyReadResult(BodyReadState.NotFound, [], []));
+            }
+
+            IReadOnlyList<InlinePartInfo> inline =
+            [
+                .. content.Inline.Select(part => new InlinePartInfo(
+                    part.Section,
+                    part.ContentId,
+                    part.ContentType,
+                    part.Content.Length,
+                    part.IsDownloaded)),
+            ];
+            IReadOnlyList<BodyText> bodies = content.State != BodyReadState.Available
+                ? []
+                :
+                [
+                    .. content.Bodies.Select(part => new BodyText(
+                        part.Section,
+                        part.ContentType == "text/html" ? BodyTextFormat.Html : BodyTextFormat.PlainText,
+                        Encoding.UTF8.GetString(part.Content.Span))),
+                ];
+            return ValueTask.FromResult(new BodyReadResult(content.State, bodies, inline));
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>範例資料沒有逐個討論串的變更追蹤：任何一次變動都通知每一個觀察者，呼叫端重新讀取即可。</remarks>
+    public IDisposable Watch(ThreadId thread, Action changed)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        void Handler(object? sender, EventArgs e) => changed();
+        Changed += Handler;
+        return new Subscription(() => Changed -= Handler);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<OpenedPart?> OpenAsync(MessageId message, string section, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(section);
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            if (FindContent(message)?.Find(section) is not { IsDownloaded: true } part)
+            {
+                return ValueTask.FromResult<OpenedPart?>(null);
+            }
+
+            Stream content = new MemoryStream(part.Content.ToArray(), writable: false);
+            return ValueTask.FromResult<OpenedPart?>(new OpenedPart(content, part.ContentType, part.Content.Length));
+        }
+    }
+
     /// <summary>新增一個討論串；郵件依摘要自動產生。</summary>
     /// <param name="thread">討論串的摘要；識別碼不得與既有的重複。</param>
     /// <param name="folders">所在的資料夾與標籤，必須屬於摘要的帳號。</param>
@@ -131,9 +198,9 @@ public sealed class SampleMailbox : IMailboxDirectory, IThreadListSource, IThrea
                 throw new ArgumentException("Every folder must belong to the thread's account.", nameof(folders));
             }
 
-            var (messages, bodies) = SampleDataGenerator.MessagesFor(thread, account.Self, _nextMessage);
-            _nextMessage += messages.Count;
-            _threads[thread.Id] = new SampleThread(thread, placed, messages, bodies);
+            SampleMessages created = SampleDataGenerator.MessagesFor(thread, account.Self, _nextMessage);
+            _nextMessage += created.Messages.Count;
+            _threads[thread.Id] = new SampleThread(thread, placed, created.Messages, created.Bodies, created.Parts);
             changes = Recompute(removals: null);
         }
 
@@ -268,6 +335,31 @@ public sealed class SampleMailbox : IMailboxDirectory, IThreadListSource, IThrea
         lock (_gate)
         {
             _queries.Remove(query);
+        }
+    }
+
+    // 呼叫端必須持有鎖
+    private SampleMessageContent? FindContent(MessageId message)
+    {
+        foreach (SampleThread thread in _threads.Values)
+        {
+            if (thread.Parts.TryGetValue(message, out SampleMessageContent? content))
+            {
+                return content;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>取消訂閱時執行一次的動作。</summary>
+    private sealed class Subscription(Action unsubscribe) : IDisposable
+    {
+        private Action? _unsubscribe = unsubscribe;
+
+        public void Dispose()
+        {
+            Interlocked.Exchange(ref _unsubscribe, null)?.Invoke();
         }
     }
 

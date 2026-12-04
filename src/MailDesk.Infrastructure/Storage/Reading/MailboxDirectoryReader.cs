@@ -197,21 +197,23 @@ internal static class MailboxDirectoryReader
         return index > 0 ? row.Path[..index] : null;
     }
 
+    private static string Name(CollectionRow row) => NameOf(row.Path, row.Delimiter);
+
     /// <summary>路徑的最後一段；以分隔字元結尾的路徑沒有最後一段可取，保留完整路徑。</summary>
-    private static string Name(CollectionRow row)
+    internal static string NameOf(string path, string? delimiter)
     {
-        if (string.IsNullOrEmpty(row.Delimiter))
+        if (string.IsNullOrEmpty(delimiter))
         {
-            return row.Path;
+            return path;
         }
 
-        int index = row.Path.LastIndexOf(row.Delimiter, StringComparison.Ordinal);
-        string last = index >= 0 ? row.Path[(index + row.Delimiter.Length)..] : row.Path;
-        return last.Length > 0 ? last : row.Path;
+        int index = path.LastIndexOf(delimiter, StringComparison.Ordinal);
+        string last = index >= 0 ? path[(index + delimiter.Length)..] : path;
+        return last.Length > 0 ? last : path;
     }
 
     /// <summary>資料庫的角色對應到讀取契約；使用標籤的帳號的所有郵件資料夾以封存呈現。</summary>
-    private static FolderRole Role(string role) => role switch
+    internal static FolderRole Role(string role) => role switch
     {
         "inbox" => FolderRole.Inbox,
         MailSql.DraftsRole => FolderRole.Drafts,

@@ -192,6 +192,18 @@
   <data name="reading.previousConversation" xml:space="preserve">
     <value>上一個討論串</value>
   </data>
+  <data name="reading.openInNewWindow" xml:space="preserve">
+    <value>在新視窗中開啟</value>
+  </data>
+  <data name="reading.expandAll" xml:space="preserve">
+    <value>全部展開</value>
+  </data>
+  <data name="reading.collapseAll" xml:space="preserve">
+    <value>全部摺疊</value>
+  </data>
+  <data name="reading.originalColors" xml:space="preserve">
+    <value>以原色顯示</value>
+  </data>
   <data name="mail.compose" xml:space="preserve">
     <value>新增郵件</value>
   </data>

@@ -21,7 +21,6 @@ using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
-using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Startup;
@@ -89,7 +88,8 @@ internal static class ShellServiceCollectionExtensions
             provider.GetRequiredService<SyncStatusViewModel>(),
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<SynchronizationContext>()));
-        services.AddSingleton<ReadingViewModel>();
+        // 閱讀窗格的 ViewModel、遠端內容的放行與附件的檔案存取
+        services.AddReadingPane();
 
         // 回饋：顯示的部分都由主視窗實作
         services.AddSingleton<IAnnouncer>(provider => provider.GetRequiredService<MainWindow>());

@@ -24,13 +24,25 @@ public sealed partial class StorageThreadReader : IThreadReader
 
     // 孤兒（沒有副本的郵件）不出現在討論串內容中
     private const string MessagesSql =
-        "SELECT m.id, m.addresses, m.received_at, m.is_unread, m.is_draft, m.download_state FROM message m"
+        "SELECT m.id, m.addresses, m.received_at, m.is_unread, m.is_draft, m.download_state,"
+        + " m.header_message_id, m.in_reply_to, m.snippet FROM message m"
         + " WHERE m.thread_id = @thread AND EXISTS (SELECT 1 FROM placement p WHERE p.message_id = m.id)"
         + " ORDER BY m.received_at, m.id";
 
     private const string AttachmentsSql =
-        "SELECT p.message_id, p.file_name, p.size, p.content_type FROM message_part p JOIN message m ON m.id = p.message_id"
+        "SELECT p.message_id, p.file_name, p.size, p.content_type, p.section, p.content_hash"
+        + " FROM message_part p JOIN message m ON m.id = p.message_id"
         + " WHERE m.thread_id = @thread AND p.role = 'attachment' ORDER BY p.message_id, p.section";
+
+    // 郵件所在的集合：資料夾中的副本與（使用標籤的帳號的）標籤，兩者共用同一張集合表
+    private const string LocationsSql =
+        "SELECT m.id, f.role, f.path, f.delimiter FROM message m"
+        + " JOIN placement p ON p.message_id = m.id JOIN folder f ON f.id = p.folder_id"
+        + " WHERE m.thread_id = @thread"
+        + " UNION ALL"
+        + " SELECT m.id, f.role, f.path, f.delimiter FROM message m"
+        + " JOIN message_label l ON l.message_id = m.id JOIN folder f ON f.id = l.label_id"
+        + " WHERE m.thread_id = @thread";
 
     private const string BodyPartsSql =
         "SELECT p.section, p.content_type, p.charset, p.content_hash FROM message_part p"
@@ -142,9 +154,17 @@ public sealed partial class StorageThreadReader : IThreadReader
                     attachments[message] = list;
                 }
 
-                list.Add(new AttachmentInfo(reader.StringOrNull(1) ?? string.Empty, reader.Int64OrNull(2) ?? 0, reader.GetString(3)));
+                string contentType = reader.GetString(3);
+                list.Add(new AttachmentInfo(reader.StringOrNull(1) ?? string.Empty, reader.Int64OrNull(2) ?? 0, contentType)
+                {
+                    Section = reader.GetString(4),
+                    IsDownloaded = reader.StringOrNull(5) is not null,
+                    IsMessage = IsMessageType(contentType),
+                });
             }
         }
+
+        Dictionary<long, MessageLocations> locations = ReadLocations(connection, transaction, thread);
 
         var messages = new List<ThreadMessage>();
         using (SqliteCommand command = Command(connection, transaction, MessagesSql, "@thread", thread.Value))
@@ -153,21 +173,93 @@ public sealed partial class StorageThreadReader : IThreadReader
             while (reader.Read())
             {
                 long id = reader.GetInt64(0);
-                (List<EmailAddress> from, List<EmailAddress> to, List<EmailAddress> cc) = MailJson.Participants(reader.GetString(1));
+                MessageAddresses addresses = MailJson.All(reader.GetString(1));
+                MessageLocations placed = locations.GetValueOrDefault(id) ?? MessageLocations.None;
                 messages.Add(new ThreadMessage(
                     new MessageId(id),
-                    from.Count > 0 ? from[0] : new EmailAddress(null, string.Empty),
-                    to,
-                    cc,
+                    addresses.From.Count > 0 ? addresses.From[0] : new EmailAddress(null, string.Empty),
+                    addresses.To,
+                    addresses.Cc,
                     DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(2)),
                     IsUnread: reader.Boolean(3),
                     IsDraft: reader.Boolean(4),
                     attachments.TryGetValue(id, out List<AttachmentInfo>? list) ? list : [],
-                    reader.GetInt64(5) > 0 ? BodyAvailability.Available : BodyAvailability.HeadersOnly));
+                    reader.GetInt64(5) > 0 ? BodyAvailability.Available : BodyAvailability.HeadersOnly)
+                {
+                    MessageIdHeader = Bracketed(reader.StringOrNull(6)),
+                    InReplyTo = Bracketed(reader.StringOrNull(7)),
+                    Snippet = reader.StringOrNull(8) ?? string.Empty,
+                    ReplyTo = addresses.ReplyTo,
+                    Bcc = addresses.Bcc,
+                    HasJunkPlacement = placed.HasJunk,
+                    OnlyInJunkOrTrash = placed.OnlyDiscarded,
+                    Locations = placed.Names,
+                });
             }
         }
 
         return messages.Count == 0 ? null : new ThreadContent(thread, new AccountId(account), subject, messages);
+    }
+
+    /// <summary>資料庫保存去掉角括號的識別；讀取契約的標頭值含角括號。</summary>
+    private static string? Bracketed(string? headerMessageId) =>
+        headerMessageId is null or "" ? headerMessageId
+        : headerMessageId.StartsWith('<') ? headerMessageId
+        : "<" + headerMessageId + ">";
+
+    private static bool IsMessageType(string contentType) =>
+        contentType.Split(';', 2)[0].Trim() is { } type
+        && (string.Equals(type, "message/rfc822", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(type, "message/global", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>每封郵件所在的集合：顯示名稱（去重、保留讀到的順序）以及它是否在垃圾郵件或垃圾桶中。</summary>
+    private static Dictionary<long, MessageLocations> ReadLocations(SqliteConnection connection, SqliteTransaction transaction, ThreadId thread)
+    {
+        var names = new Dictionary<long, List<string>>();
+        var junk = new HashSet<long>();
+        var elsewhere = new HashSet<long>();
+        var placed = new HashSet<long>();
+
+        using SqliteCommand command = Command(connection, transaction, LocationsSql, "@thread", thread.Value);
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            long message = reader.GetInt64(0);
+            string role = reader.GetString(1);
+            placed.Add(message);
+            if (role == MailSql.JunkRole)
+            {
+                junk.Add(message);
+            }
+            else if (role != MailSql.TrashRole)
+            {
+                elsewhere.Add(message);
+            }
+
+            if (!names.TryGetValue(message, out List<string>? list))
+            {
+                list = [];
+                names[message] = list;
+            }
+
+            string name = LocationStrings.For(
+                MailboxDirectoryReader.Role(role),
+                MailboxDirectoryReader.NameOf(reader.GetString(2), reader.StringOrNull(3)));
+            if (!list.Contains(name, StringComparer.Ordinal))
+            {
+                list.Add(name);
+            }
+        }
+
+        return placed.ToDictionary(
+            message => message,
+            message => new MessageLocations(junk.Contains(message), !elsewhere.Contains(message), names[message]));
+    }
+
+    /// <summary>一封郵件所在的集合。</summary>
+    private sealed record MessageLocations(bool HasJunk, bool OnlyDiscarded, IReadOnlyList<string> Names)
+    {
+        public static readonly MessageLocations None = new(false, false, []);
     }
 
     private static List<BodyPart> ReadBodyParts(SqliteConnection connection, SqliteTransaction transaction, MessageId message)

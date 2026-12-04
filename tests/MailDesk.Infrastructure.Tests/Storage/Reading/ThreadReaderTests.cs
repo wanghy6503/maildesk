@@ -102,7 +102,10 @@ public sealed class ThreadReaderTests : IDisposable
         ThreadMessage shown = Assert.Single(Assert.IsType<ThreadContent>(await _reader.GetThreadAsync(message.Thread, Token)).Messages);
 
         Assert.Equal(
-            [new AttachmentInfo("報價單.pdf", 12345, "application/pdf"), new AttachmentInfo(string.Empty, 0, "application/octet-stream")],
+            [
+                new AttachmentInfo("報價單.pdf", 12345, "application/pdf") { Section = "3" },
+                new AttachmentInfo(string.Empty, 0, "application/octet-stream") { Section = "4" },
+            ],
             shown.Attachments);
     }
 

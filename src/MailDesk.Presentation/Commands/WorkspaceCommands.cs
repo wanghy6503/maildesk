@@ -83,6 +83,10 @@ public static class WorkspaceCommands
 
             Define(CommandIds.ReadingNextConversation, reading, CommandScope.Reading, "ArrowDown24"),
             Define(CommandIds.ReadingPreviousConversation, reading, CommandScope.Reading, "ArrowUp24"),
+            Define(CommandIds.ReadingOpenInNewWindow, reading, CommandScope.Window, "WindowNew24", CommandTargetKind.SingleConversation),
+            Define(CommandIds.ReadingExpandAll, reading, CommandScope.Window, "ArrowExpand24"),
+            Define(CommandIds.ReadingCollapseAll, reading, CommandScope.Window, "ArrowMinimize24"),
+            Define(CommandIds.ReadingOriginalColors, reading, CommandScope.Window, "Color24"),
 
             DefineMail(CommandIds.Compose, CommandTargetKind.None, "Compose24"),
             DefineMail(CommandIds.Sync, CommandTargetKind.None, "ArrowSync24"),

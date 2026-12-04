@@ -52,6 +52,7 @@ public sealed class ReaderPage
     private readonly ILogger _logger;
     private CoreWebView2? _core;
     private ReaderBridge? _bridge;
+    private ReaderBrowserPolicy? _policy;
 
     internal ReaderPage(
         WebRegion region,
@@ -130,6 +131,25 @@ public sealed class ReaderPage
         }
     }
 
+    /// <summary>
+    /// 以新的工作階段重新載入閱讀頁。渲染程序當掉之後呼叫：頁面的內容已經消失，
+    /// 重新載入之後 <see cref="Ready"/> 會再引發一次，呼叫端在那時重送完整的狀態。
+    /// </summary>
+    /// <remarks>
+    /// 不能用瀏覽器自己的重新載入：政策只允許主機預期的那一次頁面載入，其他的頂層導覽一律取消。
+    /// 瀏覽器還沒建立（或已卸載）時不做任何事並傳回 <see langword="false"/>。
+    /// </remarks>
+    public bool Reload()
+    {
+        if (_core is null || _policy is null)
+        {
+            return false;
+        }
+
+        Load();
+        return true;
+    }
+
     private static bool IsTrustedDocument(CoreWebView2 core) =>
         Uri.TryCreate(core.Source, UriKind.Absolute, out Uri? source)
         && string.Equals(source.GetLeftPart(UriPartial.Authority), ReaderBrowser.Origin, StringComparison.OrdinalIgnoreCase);
@@ -147,6 +167,18 @@ public sealed class ReaderPage
         core.WebMessageReceived += OnWebMessageReceived;
 
         _core = core;
+        _policy = policy;
+        Load();
+    }
+
+    /// <summary>以新的工作階段載入閱讀頁。</summary>
+    private void Load()
+    {
+        if (_policy is not { } policy)
+        {
+            return;
+        }
+
         _bridge = new ReaderBridge(_schema, ReaderBridge.NewSession());
         IsReady = false;
         policy.Navigate($"{ReaderBrowser.Origin}{ReaderBrowser.PagePath}?session={_bridge.Session}");
@@ -157,6 +189,7 @@ public sealed class ReaderPage
         IsReady = false;
         _core = null;
         _bridge = null;
+        _policy = null;
     }
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)

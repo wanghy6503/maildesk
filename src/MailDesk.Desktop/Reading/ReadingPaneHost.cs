@@ -1,0 +1,227 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using System.Windows.Threading;
+using MailDesk.Core.Mailbox;
+using MailDesk.DesignSystem.Web;
+using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Reading.Links;
+using Microsoft.Extensions.Logging;
+using Microsoft.Web.WebView2.Core;
+
+namespace MailDesk.Desktop.Reading;
+
+/// <summary>
+/// 把閱讀區的 ViewModel 接到承載閱讀頁的網頁區：ViewModel 的變化成為頁面的訊息，
+/// 頁面上的動作成為 ViewModel 的方法呼叫。閱讀窗格與獨立閱讀視窗都使用它。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 建立時以 <see cref="ReaderHost.Attach"/> 取得閱讀頁；頁面每次就緒（第一次載入、卸載後重新載入，
+/// 或渲染程序當掉之後重新載入）都重送 <c>init</c> 與完整的討論串。
+/// </para>
+/// <para>只能在介面執行緒上使用。</para>
+/// </remarks>
+public sealed class ReadingPaneHost : IDisposable
+{
+    private readonly ReadingViewModel _reading;
+    private readonly ReaderPage _page;
+    private readonly Func<string, string> _text;
+    private readonly ILogger _logger;
+    private readonly CancellationTokenSource _closing = new();
+    private bool _disposed;
+
+    /// <param name="reading">閱讀區的 ViewModel。</param>
+    /// <param name="host">閱讀主機。</param>
+    /// <param name="region">尚未載入的網頁區。</param>
+    /// <param name="links">連結確認；它的對話框顯示在網頁區所在的視窗。</param>
+    /// <param name="text">以資源鍵取得已在地化的文字。</param>
+    /// <param name="logger">日誌。</param>
+    public ReadingPaneHost(
+        ReadingViewModel reading,
+        ReaderHost host,
+        WebRegion region,
+        LinkConfirmation links,
+        Func<string, string> text,
+        ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(region);
+        ArgumentNullException.ThrowIfNull(links);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(logger);
+        _reading = reading;
+        _text = text;
+        _logger = logger;
+        _page = host.Attach(region, ReaderProtocol.Schema, links);
+        _page.Ready += OnReady;
+        _page.MessageReceived += OnMessageReceived;
+        region.CoreWebView2Initialized += OnBrowserCreated;
+        _reading.ThreadShown += OnThreadShown;
+        _reading.CardChanged += OnCardChanged;
+        _reading.CardRemoved += OnCardRemoved;
+        _reading.Cleared += OnCleared;
+    }
+
+    /// <summary>承載閱讀頁的那一頁；測試與獨立閱讀視窗可能需要它。</summary>
+    public ReaderPage Page => _page;
+
+    /// <summary>重送 <c>init</c> 與目前的討論串；頁面就緒時與重新載入之後都要呼叫。</summary>
+    public void SendFullState()
+    {
+        if (!_page.IsReady)
+        {
+            return;
+        }
+
+        // 系統關閉視窗動畫時視為要求減少動態效果
+        bool reducedMotion = !System.Windows.SystemParameters.ClientAreaAnimation;
+        Post(ReaderHostMessages.Init, ReaderProtocol.Init(_text, CultureInfo.CurrentUICulture, reducedMotion));
+        SendThread();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _page.Ready -= OnReady;
+        _page.MessageReceived -= OnMessageReceived;
+        _reading.ThreadShown -= OnThreadShown;
+        _reading.CardChanged -= OnCardChanged;
+        _reading.CardRemoved -= OnCardRemoved;
+        _reading.Cleared -= OnCleared;
+        _closing.Cancel();
+        _closing.Dispose();
+    }
+
+    private void OnBrowserCreated(object? sender, EventArgs e)
+    {
+        if (_page.Region.CoreWebView2 is { } core)
+        {
+            core.ProcessFailed += OnProcessFailed;
+        }
+    }
+
+    /// <summary>
+    /// 渲染程序當掉時以新的工作階段重新載入閱讀頁；頁面就緒之後重送完整的狀態。
+    /// 瀏覽器程序整個結束時由網頁區重新建立瀏覽器，這裡只記錄。
+    /// </summary>
+    private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
+    {
+        string kind = e.ProcessFailedKind.ToString();
+        ReadingPaneLog.RenderProcessFailed(_logger, kind);
+        if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited)
+        {
+            return;
+        }
+
+        // 事件處理常式執行期間瀏覽器被阻塞；重新載入排到處理常式結束之後
+        _page.Region.Dispatcher.BeginInvoke(DispatcherPriority.Normal, () => _page.Reload());
+    }
+
+    private void OnReady(object? sender, EventArgs e) => SendFullState();
+
+    private void OnThreadShown(object? sender, EventArgs e) => SendThread();
+
+    private void OnCardChanged(object? sender, ReadingCardEventArgs e)
+    {
+        if (Card(e.Message) is { } card)
+        {
+            Post(ReaderHostMessages.UpdateCard, ReaderProtocol.UpdateCard(card));
+        }
+    }
+
+    private void OnCardRemoved(object? sender, ReadingCardEventArgs e) =>
+        Post(ReaderHostMessages.RemoveCard, ReaderProtocol.ForMessage(Identifier(e.Message)));
+
+    private void OnCleared(object? sender, EventArgs e) => Post(ReaderHostMessages.Clear, null);
+
+    private ReadingCard? Card(MessageId message) =>
+        _reading.Items.OfType<ReadingCardItem>().FirstOrDefault(item => item.Card.Message == message)?.Card;
+
+    private static string Identifier(MessageId message) => message.Value.ToString(CultureInfo.InvariantCulture);
+
+    private void SendThread()
+    {
+        if (_reading.Thread is not { } thread)
+        {
+            Post(ReaderHostMessages.Clear, null);
+            return;
+        }
+
+        _page.ShowsJunkMail = _reading.ShowsJunkMail;
+        string threadId = thread.Value.ToString(CultureInfo.InvariantCulture);
+        Post(ReaderHostMessages.ShowThread, ReaderProtocol.ShowThread(threadId, _reading.HiddenNotice, _reading.Items));
+    }
+
+    /// <summary>送出之前先以協定的規則驗證：不合規是主機端的錯誤，頁面會整則拒絕。</summary>
+    private void Post(string type, JsonObject? fields)
+    {
+        if (!_page.IsReady)
+        {
+            return;
+        }
+
+        try
+        {
+            ReaderProtocol.Validate(type, fields);
+        }
+        catch (ReaderProtocolException exception)
+        {
+            ReadingPaneLog.HostMessageInvalid(_logger, type, exception.Message);
+            return;
+        }
+
+        _page.Post(type, fields);
+    }
+
+    private void OnMessageReceived(object? sender, ReaderMessageEventArgs e)
+    {
+        if (!ReaderPageActions.TryRead(e.Message, out ReaderPageAction? action))
+        {
+            ReadingPaneLog.PageMessageInvalid(_logger, e.Message.Type);
+            return;
+        }
+
+        // 瀏覽器的事件處理常式執行期間瀏覽器被阻塞；動作排到處理常式結束之後
+        _page.Region.Dispatcher.BeginInvoke(DispatcherPriority.Normal, () => _ = HandleAsync(action));
+    }
+
+    private async Task HandleAsync(ReaderPageAction action)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        CancellationToken token = _closing.Token;
+        switch (action.Type)
+        {
+            case ReaderPageMessages.ToggleCard:
+                await _reading.SetExpandedAsync(action.Message, action.Expanded, token);
+                break;
+            case ReaderPageMessages.ExpandGroup:
+                await _reading.ExpandGroupAsync(action.GroupId, token);
+                break;
+            case ReaderPageMessages.ShowHidden:
+                await _reading.ShowHiddenAsync(token);
+                break;
+            case ReaderPageMessages.NoticeAction:
+                await _reading.NoticeActionAsync(action.Message, action.NoticeKind, action.NoticeAction, token);
+                break;
+            case ReaderPageMessages.AttachmentAction:
+                await _reading.AttachmentActionAsync(action.Message, action.AttachmentId, action.AttachmentAction, token);
+                break;
+            case ReaderPageMessages.SaveAllAttachments:
+                await _reading.SaveAllAttachmentsAsync(action.Message, token);
+                break;
+            default:
+                // detailsToggled 只是告知：詳細標頭的開合只在頁面內
+                break;
+        }
+    }
+}

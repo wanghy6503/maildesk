@@ -1,0 +1,167 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.Json.Nodes;
+using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Reading;
+
+namespace MailDesk.Desktop.Reading;
+
+/// <summary>閱讀頁送來的一個使用者動作，欄位的值都已驗證。</summary>
+/// <param name="Type">訊息型別（<see cref="ReaderPageMessages"/>）。</param>
+public sealed record ReaderPageAction(string Type)
+{
+    /// <summary>動作作用的郵件。</summary>
+    public MessageId Message { get; init; }
+
+    /// <summary>討論串的識別（<c>expandGroup</c>、<c>showHidden</c>）。</summary>
+    public string ThreadId { get; init; } = string.Empty;
+
+    /// <summary>摺疊群組的識別（<c>expandGroup</c>）。</summary>
+    public string GroupId { get; init; } = string.Empty;
+
+    /// <summary>展開與否（<c>toggleCard</c>），或詳細標頭是否展開（<c>detailsToggled</c>）。</summary>
+    public bool Expanded { get; init; }
+
+    /// <summary>通知的種類（<c>noticeAction</c>）。</summary>
+    public ReadingNoticeKind NoticeKind { get; init; }
+
+    /// <summary>通知的動作識別（<c>noticeAction</c>）。</summary>
+    public string NoticeAction { get; init; } = string.Empty;
+
+    /// <summary>附件的部分編號（<c>attachmentAction</c>）。</summary>
+    public string AttachmentId { get; init; } = string.Empty;
+
+    /// <summary>附件的動作（<c>attachmentAction</c>）。</summary>
+    public ReadingAttachmentAction AttachmentAction { get; init; }
+}
+
+/// <summary>讀取閱讀頁送來的訊息：外框已由橋接驗證，這裡驗證每個欄位的值。</summary>
+public static class ReaderPageActions
+{
+    private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem"];
+
+    private static readonly string[] AttachmentActions = ["open", "save", "cancel"];
+
+    /// <summary>讀取一則頁面訊息；欄位不合規時傳回 <see langword="false"/>（呼叫端記錄並忽略）。</summary>
+    public static bool TryRead(ReaderMessage message, [NotNullWhen(true)] out ReaderPageAction? action)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        action = null;
+        JsonObject fields = message.Fields;
+        switch (message.Type)
+        {
+            case ReaderPageMessages.ToggleCard:
+                if (Message(fields, out MessageId toggled) && Flag(fields, "expanded", out bool expanded))
+                {
+                    action = new ReaderPageAction(message.Type) { Message = toggled, Expanded = expanded };
+                }
+
+                break;
+
+            case ReaderPageMessages.ExpandGroup:
+                if (Identifier(fields, "threadId", out string? thread) && Identifier(fields, "groupId", out string? group))
+                {
+                    action = new ReaderPageAction(message.Type) { ThreadId = thread, GroupId = group };
+                }
+
+                break;
+
+            case ReaderPageMessages.ShowHidden:
+                if (Identifier(fields, "threadId", out string? shown))
+                {
+                    action = new ReaderPageAction(message.Type) { ThreadId = shown };
+                }
+
+                break;
+
+            case ReaderPageMessages.NoticeAction:
+                if (Message(fields, out MessageId noticed)
+                    && OneOf(fields, "kind", NoticeKinds, out int kind)
+                    && Identifier(fields, "action", out string? chosen))
+                {
+                    action = new ReaderPageAction(message.Type)
+                    {
+                        Message = noticed,
+                        NoticeKind = (ReadingNoticeKind)kind,
+                        NoticeAction = chosen,
+                    };
+                }
+
+                break;
+
+            case ReaderPageMessages.AttachmentAction:
+                if (Message(fields, out MessageId attached)
+                    && Identifier(fields, "attachmentId", out string? attachment)
+                    && OneOf(fields, "action", AttachmentActions, out int which))
+                {
+                    action = new ReaderPageAction(message.Type)
+                    {
+                        Message = attached,
+                        AttachmentId = attachment,
+                        AttachmentAction = (ReadingAttachmentAction)which,
+                    };
+                }
+
+                break;
+
+            case ReaderPageMessages.SaveAllAttachments:
+                if (Message(fields, out MessageId saved))
+                {
+                    action = new ReaderPageAction(message.Type) { Message = saved };
+                }
+
+                break;
+
+            case ReaderPageMessages.DetailsToggled:
+                if (Message(fields, out MessageId detailed) && Flag(fields, "open", out bool open))
+                {
+                    action = new ReaderPageAction(message.Type) { Message = detailed, Expanded = open };
+                }
+
+                break;
+
+            default:
+                // rejected 由呼叫端記錄；其他型別不會通過橋接的登記
+                break;
+        }
+
+        return action is not null;
+    }
+
+    private static bool Message(JsonObject fields, out MessageId message)
+    {
+        message = default;
+        if (!Identifier(fields, "messageId", out string? text)
+            || !long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long value))
+        {
+            return false;
+        }
+
+        message = new MessageId(value);
+        return true;
+    }
+
+    private static bool Identifier(JsonObject fields, string key, [NotNullWhen(true)] out string? value)
+    {
+        value = fields[key] is JsonValue node && node.TryGetValue(out string? text) && ReaderProtocol.IsIdentifier(text) ? text : null;
+        return value is not null;
+    }
+
+    private static bool Flag(JsonObject fields, string key, out bool value)
+    {
+        if (fields[key] is JsonValue node && node.TryGetValue(out bool flag))
+        {
+            value = flag;
+            return true;
+        }
+
+        value = false;
+        return false;
+    }
+
+    private static bool OneOf(JsonObject fields, string key, string[] allowed, out int index)
+    {
+        index = fields[key] is JsonValue node && node.TryGetValue(out string? text) ? System.Array.IndexOf(allowed, text) : -1;
+        return index >= 0;
+    }
+}
