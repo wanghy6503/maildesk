@@ -7,8 +7,8 @@ namespace MailDesk.Presentation.Operations;
 public static class MailMenus
 {
     /// <summary>
-    /// 清單的右鍵選單。作用對象依 2.2 S11：在選取中的項目上按右鍵不改變選取，不在選取中時只選取該項目，
-    /// 所以選單的項目作用在一般的「選取的討論串」作用對象上；呼叫端先依 S11 調整選取，再以調整後的選取產生選單。
+    /// 清單的右鍵選單。在選取中的項目上按右鍵不改變選取，不在選取中時只選取該項目，
+    /// 所以選單的項目作用在一般的「選取的討論串」作用對象上；呼叫端先依這個規則調整選取，再以調整後的選取產生選單。
     /// </summary>
     /// <param name="read">這一次會送出的已讀動作（<see cref="MailActionKind.MarkRead"/> 或 <see cref="MailActionKind.MarkUnread"/>）；選單只放對應的那一個命令。</param>
     /// <param name="star">這一次會送出的星號動作（<see cref="MailActionKind.Star"/> 或 <see cref="MailActionKind.Unstar"/>）；選單項目的文字依它。</param>

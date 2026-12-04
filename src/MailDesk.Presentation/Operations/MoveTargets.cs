@@ -12,7 +12,7 @@ namespace MailDesk.Presentation.Operations;
 public sealed record MoveTarget(FolderId Id, string Name, string Path, bool IsLabel);
 
 /// <summary>
-/// 依 6.15 第 3 點挑出可以作為移動目的地的集合：帳號的收件匣、封存、垃圾郵件、垃圾桶與一般資料夾；
+/// 挑出可以作為移動目的地的集合：帳號的收件匣、封存、垃圾郵件、垃圾桶與一般資料夾；
 /// 使用標籤的帳號是收件匣、所有郵件、垃圾郵件、垃圾桶與一般標籤。排除目前的集合、寄件備份與草稿。
 /// </summary>
 public static class MoveTargets

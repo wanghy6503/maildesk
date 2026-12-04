@@ -44,6 +44,27 @@ public sealed class ToastTests
     }
 
     [Fact]
+    public void Assistive_technology_sees_the_toast_as_a_group_named_by_its_message_with_its_automation_id()
+    {
+        (string type, string name, string id, string named) = WpfThread.Invoke(_ =>
+        {
+            var toast = new Toast { Message = "Archived 3 conversations", ActionText = "Undo" };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(toast, "MailDesk.Toast");
+            Layout(toast);
+            System.Windows.Automation.Peers.AutomationPeer peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(toast);
+            var renamed = new Toast { Message = "Sending" };
+            System.Windows.Automation.AutomationProperties.SetName(renamed, "Explicit");
+            return (peer.GetAutomationControlType().ToString(), peer.GetName(), peer.GetAutomationId(),
+                System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(renamed).GetName());
+        });
+
+        Assert.Equal("Group", type);
+        Assert.Equal("Archived 3 conversations", name);
+        Assert.Equal("MailDesk.Toast", id);
+        Assert.Equal("Explicit", named);
+    }
+
+    [Fact]
     public void The_buttons_raise_the_toast_events()
     {
         List<string> raised = WpfThread.Invoke(_ =>

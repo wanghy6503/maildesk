@@ -56,7 +56,7 @@ public sealed record LabelChoice(FolderId Id, string Name, LabelState State)
 /// <remarks>
 /// <para>
 /// 全程可用鍵盤操作：輸入文字篩選、上下方向鍵移動反白、Enter 切換、Esc 由覆蓋介面關閉。
-/// 關閉時焦點依 2.5 第 6 點回到開啟它之前的元素，由外殼的覆蓋介面處理。
+/// 關閉時焦點回到開啟它之前的元素，由外殼的覆蓋介面處理。
 /// </para>
 /// <para>「建立並套用」需要標籤的建立，屬於資料夾與標籤管理；加入時是清單最後多一列。</para>
 /// </remarks>

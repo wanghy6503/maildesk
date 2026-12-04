@@ -70,7 +70,7 @@ public sealed class MailCommandBindings : IDisposable
         registry.Bind(CommandIds.Undo, _ => Run(_operations.UndoLatestAsync(CancellationToken.None)));
     }
 
-    /// <summary>2.6：選取中有任何一個討論串沒有星號時全部加上星號，否則全部移除。</summary>
+    /// <summary>星號的切換：選取中有任何一個討論串沒有星號時全部加上星號，否則全部移除。</summary>
     public MailActionKind StarKind(IReadOnlyList<ThreadId> threads)
     {
         ArgumentNullException.ThrowIfNull(threads);

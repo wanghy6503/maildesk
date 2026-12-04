@@ -60,7 +60,8 @@ public sealed class ReadingJourneyTests(AccountWizardDovecot dovecot) : IClassFi
             using AppSession session = AppSession.Launch(new AppLaunchOptions
             {
                 Theme = AppTheme.Light,
-                PrepareProfile = ProfileSettings.InChinese().Window(20, 20, 1440, 900).Prepare,
+                // 自動標已讀會把開啟的郵件標為已讀；這個旅程驗證的是閱讀本身不寫入伺服器
+                PrepareProfile = ProfileSettings.InChinese().ManualMarkRead().Window(20, 20, 1440, 900).Prepare,
             });
             var shell = new Shell(session);
             try

@@ -450,6 +450,11 @@ internal sealed partial class ListPaneView : UserControl
             : null;
     }
 
+    /// <summary>
+    /// 右鍵或右鍵選單鍵：在選取中的列上不改變選取、不在選取中時只選取這一列，以當下的可用性產生選單並直接開啟。
+    /// 選單不能只在這裡指定給列：系統在這個事件之前就決定了要開啟哪個元素的選單，
+    /// 列原本沒有選單時什麼都不會出現（右鍵選單鍵永遠如此，滑鼠則是每一列的第一次）。
+    /// </summary>
     private void OnRowContextMenu(object sender, ContextMenuEventArgs e)
     {
         if (sender is not MailRow { DataContext: ThreadRowViewModel row } control || Context is not { } context)
@@ -457,9 +462,18 @@ internal sealed partial class ListPaneView : UserControl
             return;
         }
 
+        e.Handled = true;
         control.Focus();
         context.Workspace.ContextClick(row.Id);
-        var menu = new ContextMenu { PlacementTarget = control };
+
+        // 由鍵盤開啟時沒有游標位置（座標是 -1），選單放在列的下方
+        bool fromKeyboard = e.CursorLeft < 0 || e.CursorTop < 0;
+        var menu = new ContextMenu
+        {
+            PlacementTarget = control,
+            Placement = fromKeyboard ? PlacementMode.Bottom : PlacementMode.MousePoint,
+        };
+        AutomationProperties.SetAutomationId(menu, "MailDesk.ListPane.RowMenu");
         foreach (Control item in CommandMenuItems.Create(
             context.MailOperations.ThreadListMenu().Expand(context.Commands, context.Shortcuts.Keymap),
             context.ShowUnavailableReason))
@@ -467,6 +481,6 @@ internal sealed partial class ListPaneView : UserControl
             menu.Items.Add(item);
         }
 
-        control.ContextMenu = menu;
+        menu.IsOpen = true;
     }
 }

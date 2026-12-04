@@ -14,6 +14,7 @@ internal sealed class ProfileSettings
     public const string AppearanceSection = "appearance";
     public const string ShortcutsSection = "shortcuts";
     public const string LanguageSection = "language";
+    public const string ReadingSection = "reading";
 
     /// <summary>閱讀窗格位置在設定檔中的數值；沒有字串轉換器的列舉以序數保存。</summary>
     public const int ReadingPaneRight = 0;
@@ -40,6 +41,12 @@ internal sealed class ProfileSettings
     /// <summary>視窗位置與大小，單位與 WPF 相同（與螢幕縮放無關的裝置獨立單位）。</summary>
     public ProfileSettings Window(double left, double top, double width, double height) =>
         With(WindowSection, new { left, top, width, height, isMaximized = false });
+
+    /// <summary>
+    /// 不自動標已讀：閱讀區顯示討論串時不寫入任何郵件狀態。只驗證閱讀、不驗證郵件操作的旅程用它，
+    /// 伺服器上因此不會出現任何寫入。
+    /// </summary>
+    public ProfileSettings ManualMarkRead() => With(ReadingSection, new { autoMarkRead = "Manual" });
 
     /// <summary>直接交給啟動選項的 <see cref="AppLaunchOptions.PrepareProfile"/>。</summary>
     public Action<string> Prepare => WriteTo;

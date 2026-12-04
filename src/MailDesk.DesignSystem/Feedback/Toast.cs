@@ -1,6 +1,8 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using MailDesk.DesignSystem.Mail;
 
 namespace MailDesk.DesignSystem.Feedback;
 
@@ -131,6 +133,12 @@ public class Toast : Control
         get => (bool)GetValue(IsCountdownProperty);
         set => SetValue(IsCountdownProperty, value);
     }
+
+    /// <summary>
+    /// 通知在輔助技術中是一個以訊息為名稱的群組，裡面是動作與關閉按鈕；沒有自己的自動化介面時，
+    /// 呼叫端設定的自動化識別碼與名稱都不會出現，輔助技術只看到零散的文字與按鈕。
+    /// </summary>
+    protected override AutomationPeer OnCreateAutomationPeer() => new NamedAutomationPeer(this, AutomationControlType.Group, () => Message);
 
     public override void OnApplyTemplate()
     {

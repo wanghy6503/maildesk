@@ -140,7 +140,7 @@ public sealed class MailCommandBindingTests
         Assert.Equal(Ops.Ids(1, 2), harness.List.Rows.Select(row => row.Id));
         Assert.False(harness.List.Rows[0].IsUnread);
 
-        // 2.4 第 2 點對留下的討論串不適用：選取不前進到相鄰項目
+        // 「移除後前進到相鄰項目」對留下的討論串不適用：選取不前進
         Assert.Equal(Ops.Ids(1), harness.Workspace.SelectedThreads);
     }
 
