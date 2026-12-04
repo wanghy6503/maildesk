@@ -608,7 +608,7 @@
 - 20:38–20:40 `git merge --squash`（沒有衝突）。3.7 的補充：`MailActionPlanner` 的轉換抽成公開的 `ResolveKind(action, view, account)`（垃圾桶檢視的刪除轉成永久刪除）；`OperationOutcome` 加入 init 屬性 `Action`；`MailOperations` 在產生操作的帳號解析一致時填入，批次的 `action` 寫實際動作的名稱；`AddMailOperations()` 以單一實例註冊 `IMailActionPlanner`。測試 `MailActionResolutionTests`（Core）與 `MailOperationsTests` 2 個。`check.ps1 -Check Build,Format` 通過；背景執行 Core、架構、Infrastructure 全部與 Integration 的 `AccountRemovalTests`（Docker 可用）。
 - 20:41 使用者指示：Wave 1 完成後暫停。撰寫 `briefs/phase-06/w2-wave1-api.md`（P06-03 與 P06-02 的公開 API、執行者使用的狀態轉換表、Wave 2 開始前 Main 要補的三項契約：介面層只參考 Core，復原與活動明細需要 Core 的服務介面；復原堆疊的介面；執行者的喚醒），P06-04 任務說明的繫結一點改為 `MoveLeftSource` 保留來源副本。
 - 約 20:45 背景測試結束：Core 752、架構 35、Infrastructure 2,452（2,446 通過、6 個明確執行的量測略過）、Integration `AccountRemovalTests` 1（Docker 上的 Dovecot，P06-02 沒有執行過的那一個）全部通過。提交 P06-02 的整合、`ResolveKind` 與規格（`b25be26`）。計畫的 P06-02 標為完成、加入 2 列決策、Next Step 改為暫停並寫明恢復後的第一步；發現記入 `findings.md`。
-- 使用者 20:41 的指示「Wave 1 完成後暫停」：Wave 1 完成，不啟動 Wave 2，等待授權。
+- 使用者 20:41 的指示「Wave 1 完成後暫停」：Wave 1 完成，不啟動 Wave 2，等待授權。提交規劃檔（`e9409d4`）；確認 P06-02 的工作樹乾淨、分支與主分支的差異只有 P06-03 的檔案與整合時的補充後，解鎖並移除工作樹、刪除本機分支（沒有推送到 `origin`）。只剩主工作樹。
 
 ### Errors
 
