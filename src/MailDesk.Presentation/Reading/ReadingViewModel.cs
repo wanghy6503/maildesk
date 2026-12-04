@@ -181,6 +181,21 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     /// <summary>目前顯示的討論串；沒有時為 <see langword="null"/>。</summary>
     public ThreadId? Thread => _thread;
 
+    /// <summary>
+    /// 目前顯示的討論串中最後一封顯示的郵件；沒有顯示討論串時為 <see langword="null"/>。
+    /// 「單一郵件」的命令在沒有任何郵件取得焦點時作用在它身上。
+    /// </summary>
+    public MessageId? LastMessage => Displayed().LastOrDefault()?.Id;
+
+    /// <summary>目前顯示的討論串中還有未讀的郵件；自動標已讀在時間到時以它再確認一次。</summary>
+    public bool HasUnreadMessages => _messages.Exists(state => state.Message.IsUnread);
+
+    /// <summary>
+    /// 目前顯示的討論串所屬的帳號；還沒讀到內容或沒有顯示討論串時為 <see langword="null"/>。
+    /// 討論串不在清單已載入的範圍時，郵件操作以它判斷作用對象屬於哪個帳號。
+    /// </summary>
+    public AccountId? Account => _thread is not null && _messages.Count > 0 ? _account : null;
+
     /// <summary>討論串的主旨；沒有主旨時是「（沒有主旨）」。</summary>
     public string? Subject
     {

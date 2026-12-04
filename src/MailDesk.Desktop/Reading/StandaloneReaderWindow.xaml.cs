@@ -26,6 +26,7 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
     private ReadingViewModel? _reading;
     // 閱讀頁的接線；視窗關閉時處置
     private Action? _release;
+    private IDisposable? _autoMarkRead;
     private ILogger? _logger;
     private WindowPlacement? _placement;
     private string _appName = string.Empty;
@@ -52,12 +53,14 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
 
     /// <summary>
     /// 接上閱讀區與閱讀頁；顯示之前呼叫一次。<paramref name="createReading"/> 以這個視窗的確認服務建立閱讀區，
-    /// <paramref name="createLinks"/> 以同一個確認服務建立連結確認，兩者的對話框都顯示在這個視窗上。
+    /// <paramref name="createLinks"/> 以同一個確認服務建立連結確認，兩者的對話框都顯示在這個視窗上；
+    /// <paramref name="createAutoMarkRead"/> 為閱讀區接上自動標已讀（沒有操作日誌時傳回 <see langword="null"/>），視窗關閉時處置。
     /// </summary>
     public void Attach(
         ThreadId thread,
         Func<ConfirmationService, ReadingViewModel> createReading,
         Func<ConfirmationService, LinkConfirmation> createLinks,
+        Func<ReadingViewModel, IDisposable?> createAutoMarkRead,
         ReaderHost readerHost,
         ThemeService theme,
         CommandRegistry commands,
@@ -69,6 +72,7 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         _logger = loggerFactory.CreateLogger<StandaloneReaderWindow>();
         var confirmations = new ConfirmationService(this);
         _reading = createReading(confirmations);
+        _autoMarkRead = createAutoMarkRead(_reading);
         theme.Attach(this);
 
         // 網頁區的主題要在建立閱讀頁之前設定：閱讀區的配色依它決定
@@ -127,6 +131,8 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
 
         _release?.Invoke();
         _release = null;
+        _autoMarkRead?.Dispose();
+        _autoMarkRead = null;
         _reading?.Dispose();
 
         // 關閉之後系統才把作用中的視窗交給下一個視窗；等這一輪的啟用處理完，焦點的搬動才不會被它蓋掉

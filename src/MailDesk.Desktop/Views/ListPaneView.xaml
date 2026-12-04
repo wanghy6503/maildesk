@@ -74,7 +74,11 @@
                         TimeFullText="{Binding FullTimeText}"
                         TimeText="{Binding TimeText}"
                         ContextMenuOpening="OnRowContextMenu"
-                        PreviewMouseLeftButtonDown="OnRowMouseDown" />
+                        DataContextChanged="OnRowDataContextChanged"
+                        MouseEnter="OnRowMouseEnter"
+                        PreviewMouseLeftButtonDown="OnRowMouseDown"
+                        PreviewMouseLeftButtonUp="OnRowMouseUp"
+                        PreviewMouseMove="OnRowMouseMove" />
           <DataTemplate.Triggers>
             <!-- 只有一個帳號的檢視不顯示帳號標記 -->
             <DataTrigger Binding="{Binding ShowsAccount}" Value="False">

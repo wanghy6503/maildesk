@@ -30,6 +30,9 @@
   <data name="Category.Reading" xml:space="preserve">
     <value>閱讀</value>
   </data>
+  <data name="Category.Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
   <data name="Category.Mail" xml:space="preserve">
     <value>郵件</value>
   </data>
@@ -204,6 +207,9 @@
   <data name="reading.originalColors" xml:space="preserve">
     <value>以原色顯示</value>
   </data>
+  <data name="edit.undo" xml:space="preserve">
+    <value>復原</value>
+  </data>
   <data name="mail.compose" xml:space="preserve">
     <value>新增郵件</value>
   </data>
@@ -237,6 +243,30 @@
   <data name="mail.move" xml:space="preserve">
     <value>移動</value>
   </data>
+  <data name="mail.removeFromView" xml:space="preserve">
+    <value>從這個檢視移除</value>
+  </data>
+  <data name="mail.markJunk" xml:space="preserve">
+    <value>標為垃圾郵件</value>
+  </data>
+  <data name="mail.markNotJunk" xml:space="preserve">
+    <value>不是垃圾郵件</value>
+  </data>
+  <data name="mail.label" xml:space="preserve">
+    <value>標籤</value>
+  </data>
+  <data name="mail.deletePermanently" xml:space="preserve">
+    <value>永久刪除</value>
+  </data>
+  <data name="message.markUnread" xml:space="preserve">
+    <value>將這封標為未讀</value>
+  </data>
+  <data name="message.toggleStar" xml:space="preserve">
+    <value>加上或移除這封的星號</value>
+  </data>
+  <data name="message.delete" xml:space="preserve">
+    <value>刪除這封</value>
+  </data>
   <data name="Unavailable.NoAccounts" xml:space="preserve">
     <value>尚未新增帳號</value>
   </data>
@@ -254,6 +284,33 @@
   </data>
   <data name="Unavailable.SelectFolder" xml:space="preserve">
     <value>請先在導覽中選取資料夾</value>
+  </data>
+  <data name="Unavailable.AlreadyInArchiveView" xml:space="preserve">
+    <value>這些郵件已經在封存中</value>
+  </data>
+  <data name="Unavailable.AlreadyInJunkView" xml:space="preserve">
+    <value>這些郵件已經在垃圾郵件中</value>
+  </data>
+  <data name="Unavailable.OnlyInTrashOrJunkView" xml:space="preserve">
+    <value>只有垃圾桶與垃圾郵件中的郵件可以永久刪除</value>
+  </data>
+  <data name="Unavailable.DraftsView" xml:space="preserve">
+    <value>草稿不會隨討論串搬移</value>
+  </data>
+  <data name="Unavailable.NoRemoveInView" xml:space="preserve">
+    <value>這個檢視沒有可以移除的意義</value>
+  </data>
+  <data name="Unavailable.NoLabelAccount" xml:space="preserve">
+    <value>選取的郵件都不屬於使用標籤的帳號</value>
+  </data>
+  <data name="Unavailable.MultipleAccounts" xml:space="preserve">
+    <value>請先只選取同一個帳號的郵件</value>
+  </data>
+  <data name="Unavailable.NothingToUndo" xml:space="preserve">
+    <value>沒有可以復原的操作</value>
+  </data>
+  <data name="Unavailable.AccountsDisabled" xml:space="preserve">
+    <value>選取的郵件所屬的帳號都已停用</value>
   </data>
   <data name="Unavailable.NotProvided" xml:space="preserve">
     <value>這個命令尚未提供</value>

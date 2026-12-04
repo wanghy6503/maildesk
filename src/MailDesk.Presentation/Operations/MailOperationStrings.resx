@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Action.MarkRead" xml:space="preserve">
+    <value>標為已讀</value>
+  </data>
+  <data name="Action.MarkUnread" xml:space="preserve">
+    <value>標為未讀</value>
+  </data>
+  <data name="Action.Star" xml:space="preserve">
+    <value>加上星號</value>
+  </data>
+  <data name="Action.Unstar" xml:space="preserve">
+    <value>移除星號</value>
+  </data>
+  <data name="Action.Archive" xml:space="preserve">
+    <value>封存</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>移到垃圾桶</value>
+  </data>
+  <data name="Action.DeletePermanently" xml:space="preserve">
+    <value>永久刪除</value>
+  </data>
+  <data name="Action.MarkJunk" xml:space="preserve">
+    <value>標為垃圾郵件</value>
+  </data>
+  <data name="Action.MarkNotJunk" xml:space="preserve">
+    <value>標為不是垃圾郵件</value>
+  </data>
+  <data name="Action.MoveToFolder" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Action.MoveToLabel" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Action.AddLabel" xml:space="preserve">
+    <value>加上標籤</value>
+  </data>
+  <data name="Action.RemoveLabel" xml:space="preserve">
+    <value>移除標籤</value>
+  </data>
+  <data name="Action.RemoveFromView" xml:space="preserve">
+    <value>從這個檢視移除</value>
+  </data>
+  <data name="Action.DropOn" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Done.MarkRead" xml:space="preserve">
+    <value>已將 {0} 個討論串標為已讀</value>
+  </data>
+  <data name="Done.MarkUnread" xml:space="preserve">
+    <value>已將 {0} 個討論串標為未讀</value>
+  </data>
+  <data name="Done.Star" xml:space="preserve">
+    <value>已為 {0} 個討論串加上星號</value>
+  </data>
+  <data name="Done.Unstar" xml:space="preserve">
+    <value>已移除 {0} 個討論串的星號</value>
+  </data>
+  <data name="Done.Archive" xml:space="preserve">
+    <value>已封存 {0} 個討論串</value>
+  </data>
+  <data name="Done.Delete" xml:space="preserve">
+    <value>已將 {0} 個討論串移到垃圾桶</value>
+  </data>
+  <data name="Done.DeletePermanently" xml:space="preserve">
+    <value>已永久刪除 {0} 個討論串</value>
+  </data>
+  <data name="Done.MarkJunk" xml:space="preserve">
+    <value>已將 {0} 個討論串標為垃圾郵件</value>
+  </data>
+  <data name="Done.MarkNotJunk" xml:space="preserve">
+    <value>已將 {0} 個討論串標為不是垃圾郵件</value>
+  </data>
+  <data name="Done.MoveToFolder" xml:space="preserve">
+    <value>已移動 {0} 個討論串</value>
+  </data>
+  <data name="Done.MoveToLabel" xml:space="preserve">
+    <value>已移動 {0} 個討論串</value>
+  </data>
+  <data name="Done.AddLabel" xml:space="preserve">
+    <value>已為 {0} 個討論串加上標籤</value>
+  </data>
+  <data name="Done.RemoveLabel" xml:space="preserve">
+    <value>已移除 {0} 個討論串的標籤</value>
+  </data>
+  <data name="Done.RemoveFromView" xml:space="preserve">
+    <value>已從這個檢視移除 {0} 個討論串</value>
+  </data>
+  <data name="Done.DropOn" xml:space="preserve">
+    <value>已移動 {0} 個討論串</value>
+  </data>
+  <data name="Skip.AccountUnavailable" xml:space="preserve">
+    <value>帳號目前無法操作</value>
+  </data>
+  <data name="Skip.NoArchiveFolder" xml:space="preserve">
+    <value>帳號沒有封存資料夾</value>
+  </data>
+  <data name="Skip.NoTrashFolder" xml:space="preserve">
+    <value>帳號沒有垃圾桶</value>
+  </data>
+  <data name="Skip.NoJunkFolder" xml:space="preserve">
+    <value>帳號沒有垃圾郵件資料夾</value>
+  </data>
+  <data name="Skip.NoInbox" xml:space="preserve">
+    <value>帳號沒有收件匣</value>
+  </data>
+  <data name="Skip.LabelsNotSupported" xml:space="preserve">
+    <value>帳號不使用標籤</value>
+  </data>
+  <data name="Skip.OtherAccount" xml:space="preserve">
+    <value>屬於其他帳號</value>
+  </data>
+  <data name="Skip.NotApplicableInView" xml:space="preserve">
+    <value>在這個檢視中不適用</value>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>沒有需要變更的討論串</value>
+  </data>
+  <data name="Skipped" xml:space="preserve">
+    <value>略過 {0} 個：{1}</value>
+  </data>
+  <data name="SkipSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="Join" xml:space="preserve">
+    <value>{0}；{1}</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>復原</value>
+  </data>
+  <data name="Undone" xml:space="preserve">
+    <value>已復原 {0} 個討論串的{1}</value>
+  </data>
+  <data name="Undone.NotRestored" xml:space="preserve">
+    <value>有 {0} 封郵件已不在原處，沒有復原</value>
+  </data>
+  <data name="Undone.Nothing" xml:space="preserve">
+    <value>沒有可以復原的操作</value>
+  </data>
+  <data name="Confirm.DeleteTitle" xml:space="preserve">
+    <value>永久刪除？</value>
+  </data>
+  <data name="Confirm.DeleteMessage" xml:space="preserve">
+    <value>這些郵件會從伺服器上刪除，無法復原。</value>
+  </data>
+  <data name="Confirm.DeletePrimary" xml:space="preserve">
+    <value>永久刪除 {0} 個討論串</value>
+  </data>
+  <data name="Confirm.DeleteOnePrimary" xml:space="preserve">
+    <value>永久刪除這封郵件</value>
+  </data>
+  <data name="Drop.Hint" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="QuickActions.None" xml:space="preserve">
+    <value>（不顯示）</value>
+  </data>
+  <data name="PathSeparator" xml:space="preserve">
+    <value> / </value>
+  </data>
+  <data name="Picker.Results" xml:space="preserve">
+    <value>{0} 個符合的項目</value>
+  </data>
+  <data name="Move.Title" xml:space="preserve">
+    <value>移動到</value>
+  </data>
+  <data name="Move.Search" xml:space="preserve">
+    <value>搜尋資料夾或標籤</value>
+  </data>
+  <data name="Move.Empty" xml:space="preserve">
+    <value>沒有符合的資料夾或標籤</value>
+  </data>
+  <data name="Label.Title" xml:space="preserve">
+    <value>標籤</value>
+  </data>
+  <data name="Label.Search" xml:space="preserve">
+    <value>搜尋標籤</value>
+  </data>
+  <data name="Label.Empty" xml:space="preserve">
+    <value>沒有符合的標籤</value>
+  </data>
+  <data name="Label.State.None" xml:space="preserve">
+    <value>都沒有</value>
+  </data>
+  <data name="Label.State.Some" xml:space="preserve">
+    <value>部分帶有</value>
+  </data>
+  <data name="Label.State.All" xml:space="preserve">
+    <value>全部帶有</value>
+  </data>
+  <data name="QuickAction.Archive" xml:space="preserve">
+    <value>封存</value>
+  </data>
+  <data name="QuickAction.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="QuickAction.MarkJunk" xml:space="preserve">
+    <value>標為垃圾郵件</value>
+  </data>
+  <data name="QuickAction.ToggleRead" xml:space="preserve">
+    <value>標為已讀或未讀</value>
+  </data>
+  <data name="QuickAction.ToggleStar" xml:space="preserve">
+    <value>加上或移除星號</value>
+  </data>
+  <data name="QuickAction.RemoveFromView" xml:space="preserve">
+    <value>從這個檢視移除</value>
+  </data>
+  <data name="QuickAction.Move" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="QuickActions.Slot" xml:space="preserve">
+    <value>第 {0} 個按鈕</value>
+  </data>
+  <data name="AutoMarkRead.Immediate" xml:space="preserve">
+    <value>立即</value>
+  </data>
+  <data name="AutoMarkRead.HalfSecond" xml:space="preserve">
+    <value>0.5 秒</value>
+  </data>
+  <data name="AutoMarkRead.TwoSeconds" xml:space="preserve">
+    <value>2 秒</value>
+  </data>
+  <data name="AutoMarkRead.Manual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+</root>

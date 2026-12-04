@@ -2,7 +2,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using MailDesk.Core.Mailbox;
 using MailDesk.DesignSystem.Mail;
+using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Mailbox;
@@ -13,6 +15,9 @@ namespace MailDesk.Desktop.Views;
 /// <summary>資料夾窗格：上方是跨帳號的檢視，下方是各帳號的資料夾樹。</summary>
 internal sealed partial class FolderPaneView : UserControl
 {
+    // 游標旁的說明與游標之間的距離
+    private const double HintOffset = 16;
+
     private AccountStatusViewModel? _openStatus;
 
     public FolderPaneView()
@@ -47,6 +52,79 @@ internal sealed partial class FolderPaneView : UserControl
                 yield return found;
             }
         }
+    }
+
+    /// <summary>
+    /// 拖曳經過一個項目：游標旁說明放開時會執行的動作，不接受時游標顯示不允許；
+    /// 懸停在收合的資料夾上一段時間後展開它。
+    /// </summary>
+    private void OnDragOver(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        NavigationItemViewModel? target = TargetOf(e.OriginalSource);
+        Context?.MailOperations.DropExpansion.Hover(target as FolderNodeViewModel);
+        string? hint = Context?.MailOperations.Drops is { } drops && target is not null && ThreadDragData.TryRead(e.Data, out IReadOnlyList<ThreadId>? threads)
+            ? drops.HintFor(threads, target)
+            : null;
+        e.Effects = hint is null ? DragDropEffects.None : DragDropEffects.Move;
+        if (hint is null)
+        {
+            DropHint.IsOpen = false;
+            return;
+        }
+
+        Point position = e.GetPosition(this);
+        DropHintText.Text = hint;
+        DropHint.PlacementTarget = this;
+        DropHint.HorizontalOffset = position.X + HintOffset;
+        DropHint.VerticalOffset = position.Y + HintOffset;
+        DropHint.IsOpen = true;
+    }
+
+    private void OnDragLeave(object sender, DragEventArgs e)
+    {
+        // 移到窗格內的另一個項目時也會先離開；只有真的離開窗格才收起說明
+        if (!IsMouseOverPane(e))
+        {
+            EndDrag();
+        }
+    }
+
+    private void OnDrop(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        NavigationItemViewModel? target = TargetOf(e.OriginalSource);
+        EndDrag();
+        if (Context?.MailOperations.Drops is { } drops && target is not null && ThreadDragData.TryRead(e.Data, out IReadOnlyList<ThreadId>? threads))
+        {
+            drops.Drop(threads, target);
+        }
+    }
+
+    private bool IsMouseOverPane(DragEventArgs e)
+    {
+        Point position = e.GetPosition(this);
+        return position.X >= 0 && position.Y >= 0 && position.X < ActualWidth && position.Y < ActualHeight;
+    }
+
+    private void EndDrag()
+    {
+        DropHint.IsOpen = false;
+        Context?.MailOperations.DropExpansion.Hover(null);
+    }
+
+    /// <summary>事件來源所在的導覽項目；不在導覽項目上（例如帳號列或空白處）時為 <see langword="null"/>。</summary>
+    private static NavigationItemViewModel? TargetOf(object source)
+    {
+        for (DependencyObject? node = source as DependencyObject; node is not null; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+        {
+            if (node is NavItem { DataContext: NavigationItemViewModel item })
+            {
+                return item;
+            }
+        }
+
+        return null;
     }
 
     private void OnItemClick(object sender, RoutedEventArgs e)

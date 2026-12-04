@@ -321,23 +321,55 @@ public sealed class MailRowTests
     }
 
     [Fact]
-    public void At_most_three_quick_actions_are_accepted()
+    public void At_most_four_quick_actions_are_accepted()
     {
-        bool rejected = WpfThread.Invoke(_ =>
+        (bool four, bool five) = WpfThread.Invoke(_ =>
         {
             CommandItem item = new() { Id = "a", Label = "A" };
+            var row = new MailRow { QuickActions = [item, item, item, item] };
             try
             {
-                new MailRow().QuickActions = [item, item, item, item];
-                return false;
+                row.QuickActions = [item, item, item, item, item];
+                return (row.HasQuickActions, false);
             }
             catch (ArgumentException)
             {
-                return true;
+                return (row.HasQuickActions, true);
             }
         });
 
-        Assert.True(rejected);
+        Assert.True(four);
+        Assert.True(five);
+    }
+
+    [Theory]
+    [InlineData(380)]
+    [InlineData(720)]
+    public void Quick_actions_appear_on_the_keyboard_lead_while_the_list_has_focus_in_both_layouts(double width)
+    {
+        (Visibility focusedLead, Visibility unfocusedLead, Visibility otherRow, Visibility time) = WpfThread.Invoke(service =>
+        {
+            service.Apply(MailTestHost.Light);
+            CommandItem[] actions =
+            [
+                new() { Id = "mail.archive", Label = "Archive", Icon = "Archive20" },
+                new() { Id = "mail.delete", Label = "Delete", Icon = "Delete20" },
+                new() { Id = "mail.markRead", Label = "Mark as read", Icon = "MailRead20" },
+                new() { Id = "mail.toggleStar", Label = "Add star", Icon = "Star20" },
+            ];
+            MailRow Row(bool lead, bool focused) => MailTestHost.Layout(
+                new MailRow { Sender = "Ming", TimeText = "14:32", QuickActions = actions, IsLead = lead, IsRegionFocused = focused },
+                width);
+            Visibility Of(MailRow row) => MailTestHost.Part<ItemsControl>(row, "QuickActions").Visibility;
+
+            MailRow shown = Row(lead: true, focused: true);
+            return (Of(shown), Of(Row(lead: true, focused: false)), Of(Row(lead: false, focused: true)), MailTestHost.Part<TextBlock>(shown, "TimeText").Visibility);
+        });
+
+        Assert.Equal(Visibility.Visible, focusedLead);
+        Assert.Equal(Visibility.Hidden, time);
+        Assert.Equal(Visibility.Collapsed, unfocusedLead);
+        Assert.Equal(Visibility.Collapsed, otherRow);
     }
 
     [Fact]

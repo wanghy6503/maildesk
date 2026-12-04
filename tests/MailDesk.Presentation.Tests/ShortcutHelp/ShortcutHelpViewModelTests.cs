@@ -32,7 +32,7 @@ public sealed class ShortcutHelpViewModelTests
 
         help.Open();
 
-        Assert.Equal(["一般", "檢視", "工作區", "導覽", "清單", "閱讀", "郵件"], help.Groups.Select(group => group.Category));
+        Assert.Equal(["一般", "檢視", "工作區", "導覽", "清單", "閱讀", "編輯", "郵件"], help.Groups.Select(group => group.Category));
         Assert.Equal(["Delete", "Shift+3"], Entry(help, "郵件", "刪除").Shortcuts);
         Assert.Equal(["Ctrl+Shift+I", "G I"], Entry(help, "導覽", "前往收件匣").Shortcuts);
         Assert.Equal(["Down", "J"], Entry(help, "清單", "下一個討論串").Shortcuts);

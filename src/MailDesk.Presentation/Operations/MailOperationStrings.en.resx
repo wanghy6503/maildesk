@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Action.MarkRead" xml:space="preserve">
+    <value>mark as read</value>
+  </data>
+  <data name="Action.MarkUnread" xml:space="preserve">
+    <value>mark as unread</value>
+  </data>
+  <data name="Action.Star" xml:space="preserve">
+    <value>star</value>
+  </data>
+  <data name="Action.Unstar" xml:space="preserve">
+    <value>unstar</value>
+  </data>
+  <data name="Action.Archive" xml:space="preserve">
+    <value>archive</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>move to the bin</value>
+  </data>
+  <data name="Action.DeletePermanently" xml:space="preserve">
+    <value>permanent delete</value>
+  </data>
+  <data name="Action.MarkJunk" xml:space="preserve">
+    <value>mark as junk</value>
+  </data>
+  <data name="Action.MarkNotJunk" xml:space="preserve">
+    <value>mark as not junk</value>
+  </data>
+  <data name="Action.MoveToFolder" xml:space="preserve">
+    <value>move</value>
+  </data>
+  <data name="Action.MoveToLabel" xml:space="preserve">
+    <value>move</value>
+  </data>
+  <data name="Action.AddLabel" xml:space="preserve">
+    <value>add a label</value>
+  </data>
+  <data name="Action.RemoveLabel" xml:space="preserve">
+    <value>remove a label</value>
+  </data>
+  <data name="Action.RemoveFromView" xml:space="preserve">
+    <value>remove from this view</value>
+  </data>
+  <data name="Action.DropOn" xml:space="preserve">
+    <value>move</value>
+  </data>
+  <data name="Done.MarkRead" xml:space="preserve">
+    <value>Marked {0} conversations as read</value>
+  </data>
+  <data name="Done.MarkUnread" xml:space="preserve">
+    <value>Marked {0} conversations as unread</value>
+  </data>
+  <data name="Done.Star" xml:space="preserve">
+    <value>Starred {0} conversations</value>
+  </data>
+  <data name="Done.Unstar" xml:space="preserve">
+    <value>Unstarred {0} conversations</value>
+  </data>
+  <data name="Done.Archive" xml:space="preserve">
+    <value>Archived {0} conversations</value>
+  </data>
+  <data name="Done.Delete" xml:space="preserve">
+    <value>Moved {0} conversations to the bin</value>
+  </data>
+  <data name="Done.DeletePermanently" xml:space="preserve">
+    <value>Permanently deleted {0} conversations</value>
+  </data>
+  <data name="Done.MarkJunk" xml:space="preserve">
+    <value>Marked {0} conversations as junk</value>
+  </data>
+  <data name="Done.MarkNotJunk" xml:space="preserve">
+    <value>Marked {0} conversations as not junk</value>
+  </data>
+  <data name="Done.MoveToFolder" xml:space="preserve">
+    <value>Moved {0} conversations</value>
+  </data>
+  <data name="Done.MoveToLabel" xml:space="preserve">
+    <value>Moved {0} conversations</value>
+  </data>
+  <data name="Done.AddLabel" xml:space="preserve">
+    <value>Added the label to {0} conversations</value>
+  </data>
+  <data name="Done.RemoveLabel" xml:space="preserve">
+    <value>Removed the label from {0} conversations</value>
+  </data>
+  <data name="Done.RemoveFromView" xml:space="preserve">
+    <value>Removed {0} conversations from this view</value>
+  </data>
+  <data name="Done.DropOn" xml:space="preserve">
+    <value>Moved {0} conversations</value>
+  </data>
+  <data name="Skip.AccountUnavailable" xml:space="preserve">
+    <value>the account cannot be used right now</value>
+  </data>
+  <data name="Skip.NoArchiveFolder" xml:space="preserve">
+    <value>the account has no archive folder</value>
+  </data>
+  <data name="Skip.NoTrashFolder" xml:space="preserve">
+    <value>the account has no bin</value>
+  </data>
+  <data name="Skip.NoJunkFolder" xml:space="preserve">
+    <value>the account has no junk folder</value>
+  </data>
+  <data name="Skip.NoInbox" xml:space="preserve">
+    <value>the account has no inbox</value>
+  </data>
+  <data name="Skip.LabelsNotSupported" xml:space="preserve">
+    <value>the account does not use labels</value>
+  </data>
+  <data name="Skip.OtherAccount" xml:space="preserve">
+    <value>they belong to another account</value>
+  </data>
+  <data name="Skip.NotApplicableInView" xml:space="preserve">
+    <value>it does not apply in this view</value>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>Nothing needed changing</value>
+  </data>
+  <data name="Skipped" xml:space="preserve">
+    <value>Skipped {0}: {1}</value>
+  </data>
+  <data name="SkipSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Join" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Undone" xml:space="preserve">
+    <value>Undid {1} for {0} conversations</value>
+  </data>
+  <data name="Undone.NotRestored" xml:space="preserve">
+    <value>{0} messages were no longer where they had been and were not restored</value>
+  </data>
+  <data name="Undone.Nothing" xml:space="preserve">
+    <value>There is nothing to undo</value>
+  </data>
+  <data name="Confirm.DeleteTitle" xml:space="preserve">
+    <value>Delete permanently?</value>
+  </data>
+  <data name="Confirm.DeleteMessage" xml:space="preserve">
+    <value>These messages will be deleted from the server. This cannot be undone.</value>
+  </data>
+  <data name="Confirm.DeletePrimary" xml:space="preserve">
+    <value>Permanently delete {0} conversations</value>
+  </data>
+  <data name="Confirm.DeleteOnePrimary" xml:space="preserve">
+    <value>Permanently delete this message</value>
+  </data>
+  <data name="Drop.Hint" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="QuickActions.None" xml:space="preserve">
+    <value>(None)</value>
+  </data>
+  <data name="PathSeparator" xml:space="preserve">
+    <value> / </value>
+  </data>
+  <data name="Picker.Results" xml:space="preserve">
+    <value>{0} matching items</value>
+  </data>
+  <data name="Move.Title" xml:space="preserve">
+    <value>Move to</value>
+  </data>
+  <data name="Move.Search" xml:space="preserve">
+    <value>Search folders and labels</value>
+  </data>
+  <data name="Move.Empty" xml:space="preserve">
+    <value>No folder or label matches</value>
+  </data>
+  <data name="Label.Title" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="Label.Search" xml:space="preserve">
+    <value>Search labels</value>
+  </data>
+  <data name="Label.Empty" xml:space="preserve">
+    <value>No label matches</value>
+  </data>
+  <data name="Label.State.None" xml:space="preserve">
+    <value>on none</value>
+  </data>
+  <data name="Label.State.Some" xml:space="preserve">
+    <value>on some</value>
+  </data>
+  <data name="Label.State.All" xml:space="preserve">
+    <value>on all</value>
+  </data>
+  <data name="QuickAction.Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="QuickAction.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="QuickAction.MarkJunk" xml:space="preserve">
+    <value>Mark as junk</value>
+  </data>
+  <data name="QuickAction.ToggleRead" xml:space="preserve">
+    <value>Mark as read or unread</value>
+  </data>
+  <data name="QuickAction.ToggleStar" xml:space="preserve">
+    <value>Add or remove star</value>
+  </data>
+  <data name="QuickAction.RemoveFromView" xml:space="preserve">
+    <value>Remove from this view</value>
+  </data>
+  <data name="QuickAction.Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="QuickActions.Slot" xml:space="preserve">
+    <value>Button {0}</value>
+  </data>
+  <data name="AutoMarkRead.Immediate" xml:space="preserve">
+    <value>Immediately</value>
+  </data>
+  <data name="AutoMarkRead.HalfSecond" xml:space="preserve">
+    <value>0.5 seconds</value>
+  </data>
+  <data name="AutoMarkRead.TwoSeconds" xml:space="preserve">
+    <value>2 seconds</value>
+  </data>
+  <data name="AutoMarkRead.Manual" xml:space="preserve">
+    <value>Manually</value>
+  </data>
+</root>

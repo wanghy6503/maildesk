@@ -1,0 +1,92 @@
+<UserControl x:Class="MailDesk.Desktop.Operations.MovePickerView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:operations="clr-namespace:MailDesk.Presentation.Operations;assembly=MailDesk.Presentation"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=operations:MovePickerViewModel}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Top"
+             Margin="{DynamicResource Md.Inset.48}"
+             MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
+             MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}"
+             AutomationProperties.AutomationId="MailDesk.MovePicker"
+             AutomationProperties.Name="{Binding Title}">
+  <Border Padding="{DynamicResource Md.Inset.8}" Style="{DynamicResource Md.FloatingSurface}">
+    <DockPanel>
+      <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+        <TextBlock Margin="8,0,0,0"
+                   VerticalAlignment="Center"
+                   Style="{DynamicResource Md.Text.Subtitle}"
+                   Text="{Binding Title}" />
+        <!-- 以指標操作的使用者也要關得掉，不是只有 Esc -->
+        <controls:Button HorizontalAlignment="Right"
+                         AutomationProperties.AutomationId="MailDesk.MovePicker.Close"
+                         AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, Close}"
+                         Command="{Binding CloseCommand}"
+                         Style="{DynamicResource Md.Button.Icon}"
+                         ToolTip="{loc:Text {x:Type shell:ShellStrings}, Close}">
+          <ui:SymbolIcon Symbol="Dismiss24" />
+        </controls:Button>
+      </Grid>
+
+      <!-- 搜尋框擁有焦點時，上下鍵移動反白、Enter 選擇；文字輸入中這些按鍵不會被快捷鍵攔下 -->
+      <ui:TextBox x:Name="SearchBox"
+                  DockPanel.Dock="Top"
+                  AutomationProperties.AutomationId="MailDesk.MovePicker.Search"
+                  AutomationProperties.Name="{Binding SearchPlaceholder}"
+                  PlaceholderText="{Binding SearchPlaceholder}"
+                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                  PreviewKeyDown="OnSearchKeyDown" />
+
+      <Grid Margin="0,8,0,0">
+        <ListBox x:Name="Targets"
+                 MaxHeight="420"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 AutomationProperties.AutomationId="MailDesk.MovePicker.Targets"
+                 AutomationProperties.Name="{Binding Title}"
+                 ItemsSource="{Binding Items}"
+                 SelectedIndex="{Binding HighlightedIndex}"
+                 PreviewKeyDown="OnListKeyDown"
+                 MouseDoubleClick="OnListDoubleClick">
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type operations:MoveTarget}">
+              <StackPanel AutomationProperties.Name="{Binding Path}">
+                <TextBlock Style="{DynamicResource Md.Text.Body}"
+                           Text="{Binding Name}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding Path}"
+                           TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock Margin="8"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Text="{Binding EmptyText}">
+          <TextBlock.Style>
+            <Style BasedOn="{StaticResource Md.Text.Body}" TargetType="TextBlock">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding HasItems, ElementName=Targets}" Value="False">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </Grid>
+    </DockPanel>
+  </Border>
+</UserControl>

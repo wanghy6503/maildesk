@@ -68,6 +68,27 @@
                                    AutomationProperties.LabeledBy="{Binding ElementName=ReadingPaneCard}" />
       </controls:SettingsCard>
 
+      <controls:SettingsCard x:Name="AutoMarkReadCard"
+                             Description="{loc:Text {x:Type shell:ShellStrings}, AutoMarkReadDescription}"
+                             Header="{loc:Text {x:Type shell:ShellStrings}, AutoMarkReadLabel}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="MailRead24" />
+        </controls:SettingsCard.Icon>
+        <controls:SegmentedControl x:Name="AutoMarkReadChoice"
+                                   AutomationProperties.AutomationId="MailDesk.Settings.AutoMarkRead"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=AutoMarkReadCard}" />
+      </controls:SettingsCard>
+
+      <controls:SettingsCard x:Name="QuickActionsCard"
+                             Description="{loc:Text {x:Type shell:ShellStrings}, QuickActionsDescription}"
+                             Header="{loc:Text {x:Type shell:ShellStrings}, QuickActionsLabel}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="Flash24" />
+        </controls:SettingsCard.Icon>
+        <!-- 四個位置各選一個動作，依序就是按鈕的順序；選「不顯示」的位置不佔按鈕 -->
+        <StackPanel x:Name="QuickActionSlots" AutomationProperties.AutomationId="MailDesk.Settings.QuickActions" />
+      </controls:SettingsCard>
+
       <controls:SettingsCard x:Name="TemplateCard" Header="{loc:Text {x:Type shell:ShellStrings}, ShortcutTemplateLabel}">
         <controls:SettingsCard.Icon>
           <ui:SymbolIcon Symbol="Keyboard24" />

@@ -58,6 +58,8 @@ public static class ShortcutTemplates
         Bind(CommandIds.MarkUnread, "Ctrl+U"),
         Bind(CommandIds.ToggleStar, "Insert"),
         Bind(CommandIds.Move, "Ctrl+Shift+V"),
+        Bind(CommandIds.DeletePermanently, "Shift+Delete"),
+        Bind(CommandIds.Undo, "Ctrl+Z"),
     ];
 
     private static readonly ImmutableArray<CommandShortcut> GmailAdditions =
@@ -84,6 +86,10 @@ public static class ShortcutTemplates
         Bind(CommandIds.MarkUnread, "Shift+U"),
         Bind(CommandIds.ToggleStar, "S"),
         Bind(CommandIds.Move, "V"),
+        Bind(CommandIds.RemoveFromView, "Y"),
+        Bind(CommandIds.MarkJunk, "Shift+1"),
+        Bind(CommandIds.Label, "L"),
+        Bind(CommandIds.Undo, "Z"),
     ];
 
     private static readonly ImmutableArray<CommandShortcut> Gmail = [.. Outlook, .. GmailAdditions];

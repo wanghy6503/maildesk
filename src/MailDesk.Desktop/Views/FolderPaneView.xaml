@@ -7,7 +7,11 @@
              xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
              xmlns:mailbox="clr-namespace:MailDesk.Presentation.Mailbox;assembly=MailDesk.Presentation"
              xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
-             AutomationProperties.AutomationId="MailDesk.FolderPane">
+             AutomationProperties.AutomationId="MailDesk.FolderPane"
+             AllowDrop="True"
+             DragOver="OnDragOver"
+             DragLeave="OnDragLeave"
+             Drop="OnDrop">
   <UserControl.Resources>
     <!-- 資料夾樹：同一個範本套用在子資料夾上，縮排由導覽項目的層級決定 -->
     <DataTemplate x:Key="MailDesk.FolderNode" DataType="{x:Type mailbox:FolderNodeViewModel}">
@@ -83,6 +87,18 @@
         </StackPanel>
       </ScrollViewer>
     </DockPanel>
+
+    <!-- 拖放時游標旁的說明：放到游標所在的項目上會執行的動作 -->
+    <Popup x:Name="DropHint"
+           AllowsTransparency="True"
+           IsHitTestVisible="False"
+           Placement="Relative">
+      <Border Padding="{DynamicResource Md.Inset.8}" Style="{DynamicResource Md.FloatingSurface}">
+        <TextBlock x:Name="DropHintText"
+                   AutomationProperties.AutomationId="MailDesk.FolderPane.DropHint"
+                   Style="{DynamicResource Md.Text.Body}" />
+      </Border>
+    </Popup>
 
     <!-- 帳號狀態的說明與動作：整個窗格共用一個彈出層，開啟時附著在按下的那個狀態圖示上 -->
     <Popup x:Name="StatusPopup"

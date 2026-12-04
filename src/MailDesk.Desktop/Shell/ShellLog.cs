@@ -17,4 +17,7 @@ internal static partial class ShellLog
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Retrying the load failed")]
     public static partial void RetryFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A mail action or its undo failed")]
+    public static partial void OperationFailed(ILogger logger, Exception exception);
 }

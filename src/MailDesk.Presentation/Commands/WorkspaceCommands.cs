@@ -14,14 +14,15 @@ public static class WorkspaceCommands
         string navigation = text["Category.Navigation"];
         string list = text["Category.List"];
         string reading = text["Category.Reading"];
+        string edit = text["Category.Edit"];
         string mail = text["Category.Mail"];
 
         // 標題的資源索引鍵就是命令的識別字
         CommandDefinition Define(string id, string category, CommandScope scope, string? icon = null, CommandTargetKind target = CommandTargetKind.None) =>
             new(id, text[id], category, icon, scope, target);
 
-        CommandDefinition DefineMail(string id, CommandTargetKind target, string icon) =>
-            new(id, text[id], mail, icon, CommandScope.Window, target, IsMailOperation: true);
+        CommandDefinition DefineMail(string id, CommandTargetKind target, string icon, CommandScope scope = CommandScope.Window) =>
+            new(id, text[id], mail, icon, scope, target, IsMailOperation: true);
 
         return
         [
@@ -88,6 +89,8 @@ public static class WorkspaceCommands
             Define(CommandIds.ReadingCollapseAll, reading, CommandScope.Window, "ArrowMinimize24"),
             Define(CommandIds.ReadingOriginalColors, reading, CommandScope.Window, "Color24"),
 
+            Define(CommandIds.Undo, edit, CommandScope.Window, "ArrowUndo24"),
+
             DefineMail(CommandIds.Compose, CommandTargetKind.None, "Compose24"),
             DefineMail(CommandIds.Sync, CommandTargetKind.None, "ArrowSync24"),
             DefineMail(CommandIds.Reply, CommandTargetKind.SingleMessage, "ArrowReply24"),
@@ -99,6 +102,15 @@ public static class WorkspaceCommands
             DefineMail(CommandIds.MarkUnread, CommandTargetKind.SelectedConversations, "MailUnread24"),
             DefineMail(CommandIds.ToggleStar, CommandTargetKind.SelectedConversations, "Star24"),
             DefineMail(CommandIds.Move, CommandTargetKind.SelectedConversations, "FolderArrowRight24"),
+            DefineMail(CommandIds.RemoveFromView, CommandTargetKind.SelectedConversations, "EyeOff24"),
+            DefineMail(CommandIds.MarkJunk, CommandTargetKind.SelectedConversations, "ShieldProhibited24"),
+            DefineMail(CommandIds.MarkNotJunk, CommandTargetKind.SelectedConversations, "ShieldCheckmark24"),
+            DefineMail(CommandIds.Label, CommandTargetKind.SelectedConversations, "Tag24"),
+            DefineMail(CommandIds.DeletePermanently, CommandTargetKind.SelectedConversations, "DeleteDismiss24"),
+
+            DefineMail(CommandIds.MessageMarkUnread, CommandTargetKind.SingleMessage, "MailUnread24", CommandScope.Reading),
+            DefineMail(CommandIds.MessageToggleStar, CommandTargetKind.SingleMessage, "Star24", CommandScope.Reading),
+            DefineMail(CommandIds.MessageDelete, CommandTargetKind.SingleMessage, "Delete24", CommandScope.Reading),
         ];
     }
 }

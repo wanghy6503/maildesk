@@ -88,7 +88,7 @@ public sealed class MailRow : Control
     /// <summary>是否固定顯示勾選方塊（有多選時）；沒有時只在滑過時顯示。單行版型一律顯示。</summary>
     public static readonly DependencyProperty ShowCheckBoxProperty = Register(nameof(ShowCheckBox), false);
 
-    /// <summary>滑過時顯示的快速動作，最多三個。</summary>
+    /// <summary>滑過時、以及清單擁有焦點時的前導項目上顯示的快速動作，最多四個；作用在這一列，不是作用在選取。</summary>
     public static readonly DependencyProperty QuickActionsProperty = DependencyProperty.Register(
         nameof(QuickActions),
         typeof(IReadOnlyList<CommandItem>),
@@ -153,7 +153,7 @@ public sealed class MailRow : Control
     private static readonly DependencyProperty PaddingHorizontalProperty = DependencyProperty.Register(
         "PaddingHorizontal", typeof(double), typeof(MailRow), new PropertyMetadata(0d, OnPaddingTokenChanged));
 
-    private const int MaxQuickActions = 3;
+    private const int MaxQuickActions = 4;
 
     // 密度不是元件的屬性：生效中的複合版型列高低於標準密度的值時，就是緊密密度
     private static readonly double StandardCompositeHeight = DesignTokens.Default.Density("Standard").Values

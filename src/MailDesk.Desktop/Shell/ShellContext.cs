@@ -4,6 +4,7 @@ using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
+using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
@@ -72,9 +73,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         ReaderHost readerHost,
         LinkConfirmation links,
         StandaloneReaderWindows readerWindows,
+        MailOperationsShell mailOperations,
         ILoggerFactory loggerFactory,
         ILogger<ShellContext> logger)
     {
+        MailOperations = mailOperations;
         _readerWindows = readerWindows;
         Sync = sync;
         _accountCommands = accountCommands;
@@ -155,6 +158,15 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
     public ConfirmationService Confirmations { get; }
 
+    /// <summary>郵件操作的介面：可用性、執行者、選擇器、快速動作、拖放與自動標已讀。</summary>
+    public MailOperationsShell MailOperations { get; }
+
+    /// <summary>
+    /// 命令的可用性可能已經改變（選取、檢視、最近的內容區域、復原堆疊、帳號），命令列與標頭的按鈕要重新取得；
+    /// 一律在介面執行緒上引發。
+    /// </summary>
+    public event EventHandler? CommandAvailabilityChanged;
+
     /// <summary>所有帳號的同步狀態；資料夾窗格的帳號節點與狀態列的摘要都取自它。</summary>
     public SyncStatusViewModel Sync { get; }
 
@@ -196,6 +208,16 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _readingCommands.Bind(Commands.Registry);
         _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);
         Reading.OpenFullContent = (thread, message) => _readerWindows.Open(thread, message);
+        _folderLoad.Watch(MailOperations.StartAsync(Commands.Registry, Closing));
+        MailOperations.Availability.Changed += (_, _) => RaiseCommandAvailabilityChanged();
+        MailOperations.Facts.Changed += (_, _) => RaiseCommandAvailabilityChanged();
+        Workspace.Focus.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FocusRegions.LastContentRegion))
+            {
+                RaiseCommandAvailabilityChanged();
+            }
+        };
 
         VerifyCommandsAreComplete();
         LogIgnoredShortcuts();
@@ -221,12 +243,14 @@ internal sealed class ShellContext : ObservableObject, IDisposable
             OnPropertyChanged(nameof(LocationName));
             OnPropertyChanged(nameof(SearchText));
             WatchCurrentLoads();
+            RaiseCommandAvailabilityChanged();
         };
         Workspace.SelectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(IsMultiSelect));
             UpdateStatusCounts();
             _readingLoad.Watch(Reading.CurrentLoad);
+            RaiseCommandAvailabilityChanged();
         };
         List.Rows.CollectionChanged += (_, _) => UpdateStatusCounts();
         UpdateStatusCounts();
@@ -259,6 +283,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     }
 
     public void ShowUnavailableReason(string reason) => Toasts.Show(new Toast(reason));
+
+    private void RaiseCommandAvailabilityChanged() => CommandAvailabilityChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>清單接近底部時向後延伸一頁。</summary>
     public void LoadMore() => _listLoad.Watch(List.LoadMoreAsync(Closing));

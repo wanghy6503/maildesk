@@ -11,6 +11,12 @@ public sealed class CommandMenu(IReadOnlyList<string> entries)
 
     public IReadOnlyList<string> Entries { get; } = entries;
 
+    /// <summary>
+    /// 取代命令標題的文字，鍵是命令識別字。切換類的命令在選單中說的是這一次會做什麼
+    /// （例如「移除星號」），而不是命令本身的標題；沒有列出的命令用登錄表中的標題。
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Titles { get; init; } = new Dictionary<string, string>();
+
     /// <summary>以此刻的可用性展開成項目。選單每次開啟時展開一次，可用性才會是當下的結果。</summary>
     public IReadOnlyList<CommandMenuItem> Expand(CommandDispatcher commands, Keymap keymap)
     {
@@ -20,7 +26,12 @@ public sealed class CommandMenu(IReadOnlyList<string> entries)
         [
             .. Entries.Select(entry => entry == Separator
                 ? CommandMenuItem.Separator
-                : new CommandMenuCommand(commands, commands.Registry.Get(entry), keymap.ShortcutText(entry), commands.GetAvailability(entry))),
+                : new CommandMenuCommand(
+                    commands,
+                    commands.Registry.Get(entry),
+                    Titles.GetValueOrDefault(entry),
+                    keymap.ShortcutText(entry),
+                    commands.GetAvailability(entry))),
         ];
     }
 }
@@ -40,11 +51,11 @@ public sealed class CommandMenuCommand : CommandMenuItem
 {
     private readonly CommandDispatcher _commands;
 
-    internal CommandMenuCommand(CommandDispatcher commands, CommandDefinition definition, string shortcutText, CommandAvailability availability)
+    internal CommandMenuCommand(CommandDispatcher commands, CommandDefinition definition, string? title, string shortcutText, CommandAvailability availability)
     {
         _commands = commands;
         CommandId = definition.Id;
-        Title = definition.Title;
+        Title = title ?? definition.Title;
         Icon = definition.Icon;
         ShortcutText = shortcutText;
         IsAvailable = availability.IsAvailable;

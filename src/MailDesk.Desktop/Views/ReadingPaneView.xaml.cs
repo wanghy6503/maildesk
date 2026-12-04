@@ -1,10 +1,14 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Workspace;
 using Button = MailDesk.DesignSystem.Controls.Button;
@@ -67,6 +71,12 @@ internal sealed partial class ReadingPaneView : UserControl
         {
             CommandButton.Refresh(context, _back, CommandIds.Back);
         }
+
+        // 批次面板的命令依選取與帳號決定可用性，跨帳號時移動與標籤說明要先選取同一個帳號的郵件
+        if (Batch.Visibility == Visibility.Visible)
+        {
+            Batch.Commands = CommandItems.For(context, MailMenus.Batch);
+        }
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -98,6 +108,8 @@ internal sealed partial class ReadingPaneView : UserControl
             _actions[button] = commandId;
             Actions.Children.Add(button);
         }
+
+        Actions.Children.Add(CreateMessageMenuButton(context));
 
         context.Reading.PropertyChanged += OnReadingChanged;
         UpdateState();
@@ -144,11 +156,32 @@ internal sealed partial class ReadingPaneView : UserControl
         Batch.Visibility = state == ReadingState.Batch ? Visibility.Visible : Visibility.Collapsed;
         Thread.Visibility = state == ReadingState.Thread ? Visibility.Visible : Visibility.Collapsed;
         Retained.Visibility = Context?.Reading.IsRetained == true ? Visibility.Visible : Visibility.Collapsed;
-        if (state == ReadingState.Batch && Context is { } context)
-        {
-            Batch.Commands = CommandItems.For(context, HeaderCommands);
-        }
-
         RefreshActions();
+    }
+
+    /// <summary>
+    /// 逐封的命令（標為未讀、星號、刪除這封）：作用在閱讀區中有焦點的郵件，沒有時是最後一封顯示的郵件。
+    /// 選單每次開啟時以當下的可用性展開。
+    /// </summary>
+    private static Button CreateMessageMenuButton(ShellContext context)
+    {
+        string label = ShellStrings.Table["MessageCommands"];
+        Button button = CommandButton.Create("MoreVertical24", label, null);
+        button.ToolTip = label;
+        AutomationProperties.SetAutomationId(button, "MailDesk.ReadingPane.MessageCommands");
+        button.Click += (_, _) =>
+        {
+            ContextMenu menu = new() { PlacementTarget = button, Placement = PlacementMode.Bottom };
+            AutomationProperties.SetAutomationId(menu, "MailDesk.ReadingPane.MessageCommands.Menu");
+            foreach (Control item in CommandMenuItems.Create(
+                MailMenus.Message.Expand(context.Commands, context.Shortcuts.Keymap),
+                context.ShowUnavailableReason))
+            {
+                menu.Items.Add(item);
+            }
+
+            menu.IsOpen = true;
+        };
+        return button;
     }
 }

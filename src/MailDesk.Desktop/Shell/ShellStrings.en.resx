@@ -201,4 +201,25 @@
   <data name="Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="OperationFailedTitle" xml:space="preserve">
+    <value>The mail action was not completed</value>
+  </data>
+  <data name="OperationFailedMessage" xml:space="preserve">
+    <value>Something went wrong while carrying out or undoing it, so your mail was left as it was. Details are in the diagnostic log.</value>
+  </data>
+  <data name="MessageCommands" xml:space="preserve">
+    <value>This message</value>
+  </data>
+  <data name="AutoMarkReadLabel" xml:space="preserve">
+    <value>Mark as read automatically</value>
+  </data>
+  <data name="AutoMarkReadDescription" xml:space="preserve">
+    <value>How long a conversation stays in the reading pane before it is marked as read.</value>
+  </data>
+  <data name="QuickActionsLabel" xml:space="preserve">
+    <value>Quick actions on list rows</value>
+  </data>
+  <data name="QuickActionsDescription" xml:space="preserve">
+    <value>Buttons shown on a row under the pointer or on the lead row, up to four in this order.</value>
+  </data>
 </root>

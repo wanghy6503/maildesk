@@ -201,4 +201,25 @@
   <data name="Close" xml:space="preserve">
     <value>關閉</value>
   </data>
+  <data name="OperationFailedTitle" xml:space="preserve">
+    <value>郵件操作沒有完成</value>
+  </data>
+  <data name="OperationFailedMessage" xml:space="preserve">
+    <value>執行或復原時發生問題，郵件維持原狀。詳細資訊已記錄在診斷日誌。</value>
+  </data>
+  <data name="MessageCommands" xml:space="preserve">
+    <value>這封郵件</value>
+  </data>
+  <data name="AutoMarkReadLabel" xml:space="preserve">
+    <value>自動標為已讀</value>
+  </data>
+  <data name="AutoMarkReadDescription" xml:space="preserve">
+    <value>閱讀區顯示一個討論串多久之後把它標為已讀。</value>
+  </data>
+  <data name="QuickActionsLabel" xml:space="preserve">
+    <value>清單列的快速動作</value>
+  </data>
+  <data name="QuickActionsDescription" xml:space="preserve">
+    <value>滑過清單列或在前導項目上顯示的按鈕，依序最多四個。</value>
+  </data>
 </root>

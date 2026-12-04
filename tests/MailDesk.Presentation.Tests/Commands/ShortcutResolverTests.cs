@@ -97,6 +97,9 @@ public sealed class ShortcutResolverTests
     public void Editing_combinations_go_to_a_focused_text_input_even_when_bound(string chord)
     {
         CommandHarness harness = new();
+
+        // 編輯用的組合可能已經是某個命令的預設綁定（Ctrl+Z 是復原）；先清掉才換成折疊窗格持有
+        Assert.Empty(harness.Shortcuts.SetCustomBindings(CommandIds.Undo, []));
         Assert.Empty(harness.Shortcuts.SetCustomBindings(CommandIds.ToggleFolderPane, Keys(chord)));
 
         Assert.Equal(KeyResolutionKind.Executed, harness.Press(chord).Kind);

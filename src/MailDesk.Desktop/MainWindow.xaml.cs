@@ -10,12 +10,14 @@ using MailDesk.DesignSystem.Overlays;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.CommandPalette;
 using MailDesk.Desktop.Input;
+using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.ShortcutHelp;
 using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Workspace;
@@ -86,6 +88,13 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         AttachFocus(context);
 
         context.Shell.PropertyChanged += (_, _) => ApplyLayout();
+
+        // 選取、檢視、最近的內容區域、復原堆疊與帳號改變時，命令列與閱讀窗格標頭的可用性跟著更新
+        context.CommandAvailabilityChanged += (_, _) =>
+        {
+            _commandBar.Refresh();
+            ReadingPane.RefreshActions();
+        };
         context.Workspace.PropertyChanged += OnWorkspaceChanged;
 
         // 從浮動的資料夾面板切換檢視之後把面板收起來，使用者才看得到結果
@@ -229,6 +238,8 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             CommandPaletteViewModel => new CommandPaletteView(),
             ShortcutHelpViewModel => new ShortcutHelpView(),
             AccountWizardViewModel => new AccountWizardView(),
+            MovePickerViewModel => new MovePickerView(),
+            LabelPickerViewModel => new LabelPickerView(),
             _ => throw new NotSupportedException($"No view is registered for {overlay.GetType().Name}."),
         };
 

@@ -23,4 +23,16 @@ public interface ICommandContext
 
     /// <summary>依種類解析出作用對象；該種類的作用對象不存在時回傳 <see langword="null"/>，不回傳空的集合。</summary>
     CommandTarget? GetTarget(CommandTargetKind kind);
+
+    /// <summary>
+    /// 命令在帳號狀態與作用對象之外還有沒有不可用的原因，例如封存的檢視中不能封存、復原堆疊是空的；
+    /// 帳號與作用對象都通過之後詢問一次，可用時回傳 <see langword="null"/>。
+    /// </summary>
+    /// <remarks>
+    /// 只能依賴目前的檢視與作用對象所屬的帳號：需要讀取郵件才知道的條件不影響可用性，執行之後才回報。
+    /// 沒有額外條件的工作脈絡不需要實作。
+    /// </remarks>
+    /// <param name="commandId">命令的識別字。</param>
+    /// <param name="target">已經解析出的作用對象；不需要作用對象的命令為 <see langword="null"/>。</param>
+    string? FindUnavailableReason(string commandId, CommandTarget? target) => null;
 }

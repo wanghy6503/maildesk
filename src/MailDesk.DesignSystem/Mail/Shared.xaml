@@ -95,7 +95,7 @@
             interaction:Availability.Reason="{Binding UnavailableReason, Mode=OneTime}" />
   </DataTemplate>
 
-  <!-- 郵件列的快速動作：只在滑過時出現；鍵盤使用者由命令與右鍵選單取得相同的功能，所以不是 Tab 鍵的停駐點 -->
+  <!-- 郵件列的快速動作：滑過時與鍵盤的前導項目上出現；鍵盤使用者由命令與右鍵選單取得相同的功能，所以不是 Tab 鍵的停駐點 -->
   <DataTemplate x:Key="Md.Mail.RowCommandIconTemplate" DataType="{x:Type mail:CommandItem}">
     <Button AutomationProperties.AutomationId="{Binding Id, Mode=OneTime}"
             AutomationProperties.Name="{Binding Label, Mode=OneTime}"

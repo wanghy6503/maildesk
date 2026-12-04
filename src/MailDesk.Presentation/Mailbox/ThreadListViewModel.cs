@@ -44,6 +44,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     private readonly SynchronizationContext _uiContext;
     private readonly int _pageSize;
     private readonly Dictionary<ThreadId, ThreadRowViewModel> _rowsById = [];
+    private readonly HashSet<ThreadId> _readHere = [];
     private Dictionary<AccountId, Account> _accounts = [];
     private Dictionary<FolderId, FolderRole> _folderRoles = [];
     private IThreadListQuery? _query;
@@ -208,6 +209,34 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     /// <summary>已載入的討論串摘要；不在已載入的範圍時為 <see langword="null"/>。</summary>
     public ThreadSummary? FindThread(ThreadId thread) => _rowsById.GetValueOrDefault(thread)?.Summary;
 
+    /// <summary>
+    /// 這些討論串被這個應用程式標為已讀。未讀篩選的檢視中它們留在清單原位、顯示為已讀，
+    /// 直到離開這個檢視或改變篩選；否則閱讀中的討論串會因為自動標已讀而離開清單，選取跟著跳走。
+    /// </summary>
+    public void RetainAsRead(IReadOnlyList<ThreadId> threads)
+    {
+        ArgumentNullException.ThrowIfNull(threads);
+        if (_workspace.CurrentView.Filter != ThreadFilter.Unread)
+        {
+            return;
+        }
+
+        foreach (ThreadId thread in threads)
+        {
+            _readHere.Add(thread);
+        }
+    }
+
+    /// <summary>這些討論串被其他本機操作改變，離開檢視時不再留下它們。</summary>
+    public void ReleaseRetained(IReadOnlyList<ThreadId> threads)
+    {
+        ArgumentNullException.ThrowIfNull(threads);
+        foreach (ThreadId thread in threads)
+        {
+            _readHere.Remove(thread);
+        }
+    }
+
     public void Dispose()
     {
         _workspace.ViewChanged -= OnViewChanged;
@@ -243,6 +272,9 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         CloseQuery();
         Rows.Clear();
         _rowsById.Clear();
+
+        // 留在未讀篩選中的已讀討論串只留到離開這個檢視或改變篩選為止（兩者都換掉檢視描述）
+        _readHere.Clear();
 
         IThreadListQuery query = _source.Open(_workspace.CurrentView);
         query.Changed += OnQueryChanged;
@@ -302,20 +334,30 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
             }
         }
 
-        HashSet<ThreadId> keep = [.. change.Order];
+        HashSet<ThreadId> order = [.. change.Order];
         for (int i = Rows.Count - 1; i >= 0; i--)
         {
-            if (!keep.Contains(Rows[i].Id))
+            ThreadRowViewModel gone = Rows[i];
+            if (order.Contains(gone.Id) || Retain(gone, now))
             {
-                _rowsById.Remove(Rows[i].Id);
-                Rows.RemoveAt(i);
+                continue;
             }
+
+            _rowsById.Remove(gone.Id);
+            _readHere.Remove(gone.Id);
+            Rows.RemoveAt(i);
         }
 
         Dictionary<ThreadId, ThreadSummary> added = change.Added.ToDictionary(summary => summary.Id);
         int index = 0;
         foreach (ThreadId id in change.Order)
         {
+            // 留下的已讀討論串不在查詢的順序中；跳過它們佔住的位置，其餘的列才排在正確的地方
+            while (index < Rows.Count && !order.Contains(Rows[index].Id))
+            {
+                index++;
+            }
+
             if (_rowsById.TryGetValue(id, out ThreadRowViewModel? row))
             {
                 if (Rows[index] != row)
@@ -338,6 +380,24 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         HasMore = change.HasMore;
         _workspace.SetItems(ItemIds(), change.Removed);
         UpdateEmptyState();
+    }
+
+    /// <summary>
+    /// 本機標為已讀而被未讀篩選排除的討論串留在原位，並改為顯示已讀；其他討論串照常離開清單。
+    /// </summary>
+    private bool Retain(ThreadRowViewModel row, DateTimeOffset now)
+    {
+        if (!_readHere.Contains(row.Id))
+        {
+            return false;
+        }
+
+        if (row.Summary.IsUnread)
+        {
+            row.Update(row.Summary with { IsUnread = false }, ContextFor(row.Summary, now));
+        }
+
+        return true;
     }
 
     private void Append(IReadOnlyList<ThreadSummary> items)

@@ -1,15 +1,21 @@
 using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Startup;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Desktop.Shell;
 
 /// <summary>
-/// 命令的工作脈絡：帳號狀態由啟動選項與已載入的帳號決定，作用對象來自工作脈絡。
+/// 命令的工作脈絡：帳號狀態由啟動選項與已載入的帳號決定，作用對象來自工作脈絡，
+/// 郵件操作與復原的其他原因來自 <see cref="MailCommandAvailability"/>。
 /// </summary>
-internal sealed class ShellCommandContext(StartupOptions options, FolderTreeViewModel folders, WorkspaceContext workspace) : ICommandContext
+internal sealed class ShellCommandContext(
+    StartupOptions options,
+    FolderTreeViewModel folders,
+    WorkspaceContext workspace,
+    MailCommandAvailability mail) : ICommandContext
 {
     public MailAccountState AccountState => options.SampleData
         ? MailAccountState.SampleData
@@ -23,6 +29,8 @@ internal sealed class ShellCommandContext(StartupOptions options, FolderTreeView
         CommandTargetKind.Folder => Target<FolderId>(kind, workspace.TargetFolder is { } folder ? [folder] : []),
         _ => null,
     };
+
+    public string? FindUnavailableReason(string commandId, CommandTarget? target) => mail.FindUnavailableReason(commandId, target);
 
     private static CommandTarget? Target<T>(CommandTargetKind kind, IReadOnlyList<T> items)
         where T : notnull =>

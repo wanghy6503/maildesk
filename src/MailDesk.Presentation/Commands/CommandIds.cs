@@ -77,6 +77,9 @@ public static class CommandIds
     public const string ReadingCollapseAll = "reading.collapseAll";
     public const string ReadingOriginalColors = "reading.originalColors";
 
+    /// <summary>復原最近一個可以復原的批次。</summary>
+    public const string Undo = "edit.undo";
+
     public const string Compose = "mail.compose";
     public const string Sync = "mail.sync";
     public const string Reply = "mail.reply";
@@ -88,4 +91,20 @@ public static class CommandIds
     public const string MarkUnread = "mail.markUnread";
     public const string ToggleStar = "mail.toggleStar";
     public const string Move = "mail.move";
+
+    /// <summary>依目前的檢視轉成封存、刪除、移除星號或去掉標籤。</summary>
+    public const string RemoveFromView = "mail.removeFromView";
+
+    public const string MarkJunk = "mail.markJunk";
+    public const string MarkNotJunk = "mail.markNotJunk";
+
+    /// <summary>開啟標籤選擇器。</summary>
+    public const string Label = "mail.label";
+
+    /// <summary>只在垃圾桶與垃圾郵件的檢視可用；執行前一定要確認。</summary>
+    public const string DeletePermanently = "mail.deletePermanently";
+
+    public const string MessageMarkUnread = "message.markUnread";
+    public const string MessageToggleStar = "message.toggleStar";
+    public const string MessageDelete = "message.delete";
 }

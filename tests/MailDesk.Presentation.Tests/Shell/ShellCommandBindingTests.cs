@@ -4,6 +4,7 @@ using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Shell;
@@ -12,6 +13,7 @@ using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Tests.Accounts;
 using MailDesk.Presentation.Tests.Commands;
 using MailDesk.Presentation.Tests.Feedback;
+using MailDesk.Presentation.Tests.Operations;
 using MailDesk.Presentation.Tests.Reading;
 using MailDesk.Presentation.Workspace;
 
@@ -79,6 +81,7 @@ public sealed class ShellCommandBindingTests : IDisposable
     private readonly AppearanceController _appearance;
     private readonly ThreadListViewModel _list;
     private readonly ReadingViewModel _reading;
+    private readonly MailCommandBindings _mail;
 
     public ShellCommandBindingTests()
     {
@@ -102,10 +105,24 @@ public sealed class ShellCommandBindingTests : IDisposable
             new ToastService(TimeProvider.System, new RecordingAnnouncer())).Bind(_registry);
         (_list, _reading) = ReadingTesting.Create(_workspace);
         new ReadingCommandBindings(_reading, _ => { }).Bind(_registry);
+
+        _mail = new MailCommandBindings(
+            new MailOperationService(
+                new FakeMailOperations(),
+                new FakeUndoHistory(),
+                new FakeOperationFacts(),
+                _workspace,
+                new ToastService(TimeProvider.System, new RecordingAnnouncer()),
+                new ConfirmationService(new RecordingConfirmationPresenter()),
+                _ => { }),
+            _list,
+            _ => { });
+        _mail.Bind(_registry);
     }
 
     public void Dispose()
     {
+        _mail.Dispose();
         _reading.Dispose();
         _list.Dispose();
     }

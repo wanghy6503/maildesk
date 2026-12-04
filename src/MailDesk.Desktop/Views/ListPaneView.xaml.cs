@@ -11,6 +11,7 @@ using System.Windows.Threading;
 using MailDesk.Core.Mailbox;
 using MailDesk.DesignSystem.Mail;
 using MailDesk.Desktop.Input;
+using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Mailbox;
@@ -23,29 +24,12 @@ namespace MailDesk.Desktop.Views;
 /// </summary>
 internal sealed partial class ListPaneView : UserControl
 {
-    /// <summary>右鍵選單的內容。</summary>
-    private static readonly string[] ContextMenuEntries =
-    [
-        CommandIds.ListOpen,
-        CommandIds.ReadingOpenInNewWindow,
-        CommandMenu.Separator,
-        CommandIds.Reply,
-        CommandIds.ReplyAll,
-        CommandIds.Forward,
-        CommandMenu.Separator,
-        CommandIds.Archive,
-        CommandIds.Delete,
-        CommandIds.Move,
-        CommandMenu.Separator,
-        CommandIds.MarkRead,
-        CommandIds.MarkUnread,
-        CommandIds.ToggleStar,
-    ];
-
     // 接近底部這麼多個畫面高度時開始載入更多
     private const double LoadMoreMargin = 0.5;
 
     private ScrollViewer? _scroller;
+    private MailRow? _pressed;
+    private Point _pressedAt;
     private ThreadRowViewModel? _anchor;
     private double _anchorOffset;
     private bool _restoring;
@@ -85,6 +69,11 @@ internal sealed partial class ListPaneView : UserControl
             old.Workspace.ViewChanged -= OnViewChanged;
             old.List.Rows.CollectionChanged -= OnRowsChanged;
             old.List.PropertyChanged -= OnListChanged;
+            old.CommandAvailabilityChanged -= OnAvailabilityChanged;
+            if (old.MailOperations.QuickActions is { } oldActions)
+            {
+                oldActions.Changed -= OnAvailabilityChanged;
+            }
         }
 
         if (e.NewValue is not ShellContext context)
@@ -100,6 +89,12 @@ internal sealed partial class ListPaneView : UserControl
         context.Workspace.ViewChanged += OnViewChanged;
         context.List.Rows.CollectionChanged += OnRowsChanged;
         context.List.PropertyChanged += OnListChanged;
+        context.CommandAvailabilityChanged += OnAvailabilityChanged;
+        if (context.MailOperations.QuickActions is { } actions)
+        {
+            actions.Changed += OnAvailabilityChanged;
+        }
+
         UpdateFilters();
         UpdateEmptyAction();
     }
@@ -329,6 +324,12 @@ internal sealed partial class ListPaneView : UserControl
             return;
         }
 
+        // 列中的按鈕（快速動作、勾選方塊）自己處理點擊，按下它們不改變選取
+        if (IsInsideButton(e.OriginalSource as DependencyObject, control))
+        {
+            return;
+        }
+
         control.Focus();
         ModifierKeys modifiers = Keyboard.Modifiers;
         if (modifiers.HasFlag(ModifierKeys.Shift))
@@ -341,10 +342,112 @@ internal sealed partial class ListPaneView : UserControl
         }
         else
         {
-            context.Workspace.Click(row.Id);
+            // 一般的點擊在放開時才選取：按下之後拖曳時選取不變（拖曳選取中的項目帶走整個選取，否則只帶走它）
+            _pressed = control;
+            _pressedAt = e.GetPosition(this);
         }
 
         e.Handled = true;
+    }
+
+    private static bool IsInsideButton(DependencyObject? node, MailRow row)
+    {
+        for (; node is not null && !ReferenceEquals(node, row); node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+        {
+            if (node is ButtonBase)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void OnRowMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        MailRow? pressed = _pressed;
+        _pressed = null;
+        if (pressed is not null && ReferenceEquals(sender, pressed) && pressed.DataContext is ThreadRowViewModel row && Context is { } context)
+        {
+            context.Workspace.Click(row.Id);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>按住拖曳超過系統的門檻時開始拖曳；放到資料夾窗格的項目上由那裡決定動作。</summary>
+    private void OnRowMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_pressed is not { DataContext: ThreadRowViewModel row } control
+            || !ReferenceEquals(sender, control)
+            || e.LeftButton != MouseButtonState.Pressed
+            || Context is not { } context)
+        {
+            return;
+        }
+
+        Vector moved = e.GetPosition(this) - _pressedAt;
+        if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        _pressed = null;
+        IReadOnlyList<ThreadId> threads = context.Workspace.GetDragItems(row.Id);
+        DragDrop.DoDragDrop(control, ThreadDragData.Create(threads), DragDropEffects.Move);
+    }
+
+    // 回收的列換成另一個討論串時，快速動作要跟著換；列的狀態（已讀、星號）改變時按鈕的文字與動作也要跟著改變
+    private void OnRowDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.OldValue is ThreadRowViewModel old)
+        {
+            old.PropertyChanged -= OnRowStateChanged;
+        }
+
+        if (e.NewValue is ThreadRowViewModel row)
+        {
+            row.PropertyChanged += OnRowStateChanged;
+        }
+
+        if (sender is MailRow control)
+        {
+            UpdateQuickActions(control);
+        }
+    }
+
+    private void OnRowStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // 整列換內容時以空白的屬性名稱通知
+        if (e.PropertyName is null or "" or nameof(ThreadRowViewModel.IsUnread) or nameof(ThreadRowViewModel.IsStarred) && FindRow((sender as ThreadRowViewModel)?.Id) is { } control)
+        {
+            UpdateQuickActions(control);
+        }
+    }
+
+    private void OnRowMouseEnter(object sender, MouseEventArgs e)
+    {
+        if (sender is MailRow control)
+        {
+            UpdateQuickActions(control);
+        }
+    }
+
+    // 可用性（選取、檢視、帳號、復原堆疊）或使用者選擇的按鈕改變：已實現的列都重新取得
+    private void OnAvailabilityChanged(object? sender, EventArgs e)
+    {
+        foreach (MailRow control in Realized(Rows))
+        {
+            UpdateQuickActions(control);
+        }
+    }
+
+    /// <summary>以該列目前的狀態與可用性產生快速動作；沒有操作日誌時沒有快速動作。</summary>
+    private void UpdateQuickActions(MailRow control)
+    {
+        control.QuickActions = control.DataContext is ThreadRowViewModel row && Context is { MailOperations.QuickActions: { } actions } context
+            ? QuickActionItems.For(actions, row.Id, context.ShowUnavailableReason)
+            : null;
     }
 
     private void OnRowContextMenu(object sender, ContextMenuEventArgs e)
@@ -358,7 +461,7 @@ internal sealed partial class ListPaneView : UserControl
         context.Workspace.ContextClick(row.Id);
         var menu = new ContextMenu { PlacementTarget = control };
         foreach (Control item in CommandMenuItems.Create(
-            new CommandMenu(ContextMenuEntries).Expand(context.Commands, context.Shortcuts.Keymap),
+            context.MailOperations.ThreadListMenu().Expand(context.Commands, context.Shortcuts.Keymap),
             context.ShowUnavailableReason))
         {
             menu.Items.Add(item);

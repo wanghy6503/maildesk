@@ -30,6 +30,9 @@
   <data name="Category.Reading" xml:space="preserve">
     <value>Reading</value>
   </data>
+  <data name="Category.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
   <data name="Category.Mail" xml:space="preserve">
     <value>Mail</value>
   </data>
@@ -204,6 +207,9 @@
   <data name="reading.originalColors" xml:space="preserve">
     <value>Show original colours</value>
   </data>
+  <data name="edit.undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
   <data name="mail.compose" xml:space="preserve">
     <value>New mail</value>
   </data>
@@ -237,6 +243,30 @@
   <data name="mail.move" xml:space="preserve">
     <value>Move</value>
   </data>
+  <data name="mail.removeFromView" xml:space="preserve">
+    <value>Remove from this view</value>
+  </data>
+  <data name="mail.markJunk" xml:space="preserve">
+    <value>Mark as junk</value>
+  </data>
+  <data name="mail.markNotJunk" xml:space="preserve">
+    <value>Not junk</value>
+  </data>
+  <data name="mail.label" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="mail.deletePermanently" xml:space="preserve">
+    <value>Delete permanently</value>
+  </data>
+  <data name="message.markUnread" xml:space="preserve">
+    <value>Mark this message as unread</value>
+  </data>
+  <data name="message.toggleStar" xml:space="preserve">
+    <value>Star or unstar this message</value>
+  </data>
+  <data name="message.delete" xml:space="preserve">
+    <value>Delete this message</value>
+  </data>
   <data name="Unavailable.NoAccounts" xml:space="preserve">
     <value>No account has been added yet</value>
   </data>
@@ -254,6 +284,33 @@
   </data>
   <data name="Unavailable.SelectFolder" xml:space="preserve">
     <value>Select a folder in the navigation pane first</value>
+  </data>
+  <data name="Unavailable.AlreadyInArchiveView" xml:space="preserve">
+    <value>These messages are already in the archive</value>
+  </data>
+  <data name="Unavailable.AlreadyInJunkView" xml:space="preserve">
+    <value>These messages are already in junk</value>
+  </data>
+  <data name="Unavailable.OnlyInTrashOrJunkView" xml:space="preserve">
+    <value>Only mail in the bin or junk can be deleted permanently</value>
+  </data>
+  <data name="Unavailable.DraftsView" xml:space="preserve">
+    <value>Drafts do not move with the conversation</value>
+  </data>
+  <data name="Unavailable.NoRemoveInView" xml:space="preserve">
+    <value>There is nothing to remove from in this view</value>
+  </data>
+  <data name="Unavailable.NoLabelAccount" xml:space="preserve">
+    <value>None of the selected mail belongs to an account that uses labels</value>
+  </data>
+  <data name="Unavailable.MultipleAccounts" xml:space="preserve">
+    <value>Select mail from a single account first</value>
+  </data>
+  <data name="Unavailable.NothingToUndo" xml:space="preserve">
+    <value>There is nothing to undo</value>
+  </data>
+  <data name="Unavailable.AccountsDisabled" xml:space="preserve">
+    <value>The accounts of the selected mail are turned off</value>
   </data>
   <data name="Unavailable.NotProvided" xml:space="preserve">
     <value>This command isn't available yet</value>

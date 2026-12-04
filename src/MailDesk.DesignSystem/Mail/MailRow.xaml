@@ -349,6 +349,16 @@
         <Setter TargetName="QuickActions" Property="Visibility" Value="Visible" />
         <Setter TargetName="TimeText" Property="Visibility" Value="Hidden" />
       </MultiTrigger>
+      <!-- 鍵盤的前導項目（清單擁有焦點時）同樣顯示快速動作 -->
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="IsLead" Value="True" />
+          <Condition Property="IsRegionFocused" Value="True" />
+          <Condition Property="HasQuickActions" Value="True" />
+        </MultiTrigger.Conditions>
+        <Setter TargetName="QuickActions" Property="Visibility" Value="Visible" />
+        <Setter TargetName="TimeText" Property="Visibility" Value="Hidden" />
+      </MultiTrigger>
 
       <!-- 滑過與選取。選取有自己的滑過色，避免兩層疊加後看不出選取 -->
       <Trigger Property="interaction:InteractionState.IsHovered" Value="True">
@@ -602,6 +612,16 @@
       <MultiTrigger>
         <MultiTrigger.Conditions>
           <Condition Property="interaction:InteractionState.IsHovered" Value="True" />
+          <Condition Property="HasQuickActions" Value="True" />
+        </MultiTrigger.Conditions>
+        <Setter TargetName="QuickActions" Property="Visibility" Value="Visible" />
+        <Setter TargetName="TimeText" Property="Visibility" Value="Hidden" />
+      </MultiTrigger>
+      <!-- 鍵盤的前導項目（清單擁有焦點時）同樣顯示快速動作 -->
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="IsLead" Value="True" />
+          <Condition Property="IsRegionFocused" Value="True" />
           <Condition Property="HasQuickActions" Value="True" />
         </MultiTrigger.Conditions>
         <Setter TargetName="QuickActions" Property="Visibility" Value="Visible" />

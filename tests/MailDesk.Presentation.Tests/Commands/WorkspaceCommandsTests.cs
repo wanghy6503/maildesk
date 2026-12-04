@@ -69,6 +69,7 @@ public sealed class WorkspaceCommandsTests
         ("reading.expandAll", "全部展開", Win, CommandTargetKind.None),
         ("reading.collapseAll", "全部摺疊", Win, CommandTargetKind.None),
         ("reading.originalColors", "以原色顯示", Win, CommandTargetKind.None),
+        ("edit.undo", "復原", Win, CommandTargetKind.None),
         ("mail.compose", "新增郵件", Win, CommandTargetKind.None),
         ("mail.sync", "立即同步", Win, CommandTargetKind.None),
         ("mail.reply", "回覆", Win, CommandTargetKind.SingleMessage),
@@ -80,6 +81,14 @@ public sealed class WorkspaceCommandsTests
         ("mail.markUnread", "標為未讀", Win, CommandTargetKind.SelectedConversations),
         ("mail.toggleStar", "加上或移除星號", Win, CommandTargetKind.SelectedConversations),
         ("mail.move", "移動", Win, CommandTargetKind.SelectedConversations),
+        ("mail.removeFromView", "從這個檢視移除", Win, CommandTargetKind.SelectedConversations),
+        ("mail.markJunk", "標為垃圾郵件", Win, CommandTargetKind.SelectedConversations),
+        ("mail.markNotJunk", "不是垃圾郵件", Win, CommandTargetKind.SelectedConversations),
+        ("mail.label", "標籤", Win, CommandTargetKind.SelectedConversations),
+        ("mail.deletePermanently", "永久刪除", Win, CommandTargetKind.SelectedConversations),
+        ("message.markUnread", "將這封標為未讀", Read, CommandTargetKind.SingleMessage),
+        ("message.toggleStar", "加上或移除這封的星號", Read, CommandTargetKind.SingleMessage),
+        ("message.delete", "刪除這封", Read, CommandTargetKind.SingleMessage),
     ];
 
     [Fact]
@@ -100,11 +109,21 @@ public sealed class WorkspaceCommandsTests
     }
 
     [Fact]
-    public void Exactly_the_mail_commands_are_mail_operations()
+    public void Exactly_the_commands_that_change_mail_are_mail_operations()
     {
         IReadOnlyList<CommandDefinition> definitions = WorkspaceCommands.Create();
 
-        Assert.All(definitions, definition => Assert.Equal(definition.Id.StartsWith("mail.", StringComparison.Ordinal), definition.IsMailOperation));
+        Assert.All(definitions, definition => Assert.Equal(
+            definition.Id.StartsWith("mail.", StringComparison.Ordinal) || definition.Id.StartsWith("message.", StringComparison.Ordinal),
+            definition.IsMailOperation));
+    }
+
+    [Fact]
+    public void Undo_is_not_a_mail_operation_because_an_empty_stack_explains_itself()
+    {
+        CommandRegistry registry = new(WorkspaceCommands.Create());
+
+        Assert.False(registry.Get(CommandIds.Undo).IsMailOperation);
     }
 
     [Fact]

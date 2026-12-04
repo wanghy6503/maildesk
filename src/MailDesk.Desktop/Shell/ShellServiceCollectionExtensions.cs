@@ -6,6 +6,7 @@ using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
+using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Downloads;
@@ -120,6 +121,9 @@ internal static class ShellServiceCollectionExtensions
         services.AddReaderHost();
         services.AddMessageRendering();
         services.AddStandaloneReader();
+
+        // 郵件操作的介面：命令的可用性、執行者、選擇器、快速動作、拖放與自動標已讀
+        services.AddMailOperationsInterface();
         services.AddSingleton<ShellContext>();
         return services;
     }
