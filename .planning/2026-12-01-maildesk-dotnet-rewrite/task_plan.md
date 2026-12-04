@@ -8,11 +8,11 @@
 
 ## Next Step
 
-**Phase 5 進行中：Wave 2 已全部完成（P05-06 `b218e9d`、P05-07 `1701387`），依使用者 12-04 約 15:20 的指示「P05-07 做完後暫停」，等待使用者授權 Wave 3。** P05-08 的任務說明已就緒（`briefs/phase-05/p05-08-standalone-reader.md`，含 P05-07 提供的元件與用法），授權後以最新的 commit 為基準在獨立的工作樹啟動 P05-08（`medium`）；之後是 P05-09（Main，實帳部分需要使用者在瀏覽器登入 Gmail）與 P05-10。P05-01 ～ P05-05 已整合（`ec4ba0b`、`b6f8f73`、`aaa810c`、`f11f28f`）。`worktree-agent-*` 分支已全部清除（備份在 `artifacts/branch-backups/`），之後的任務分支在整合後一併刪除本機與 `origin` 上的分支。
+**Phase 5 已完成（2026-12-04 18:02），依指示暫停，等待使用者授權 Phase 6（郵件操作、離線日誌與復原）。** 交接在 `handoffs/phase-05-workspace-reading.md`；提交 `6093f6a`（真實 Gmail 走查的修正）與 Phase 5 的驗收提交在 `feat/maildesk-rewrite`（未推送）。Gmail 驗證用的設定檔留在工作階段暫存區（只供本機除錯，不屬於存放庫）。開始 Phase 6 前先讀交接的「後續工作」與「風險與未驗證項目」（附件另存的間歇失敗要先加上記錄）。
 
 ## Current Phase
 
-Phase 5：郵件工作區：瀏覽與閱讀（2026-12-03 19:12 開始；18:48 ～ 19:12 為開始前的端對端測試、修正與工作樹清理）
+Phase 5：郵件工作區：瀏覽與閱讀——已完成（2026-12-03 19:12 ～ 2026-12-04 18:02）；Phase 6 待使用者授權
 
 ## 計畫讀法
 
@@ -335,8 +335,8 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 
 - **里程碑：** M1　**前置：** Phase 2、Phase 4
 - **目標：** 完成「新增帳號 → 看到信箱 → 安全地閱讀郵件與附件」的完整流程，落實 ADR-0007 的閱讀器。本 Phase 只讀不寫，郵件狀態變更在 Phase 6。
-- **時間：** 開始 2026-12-03 19:12｜完成 —｜耗時 —
-- **Handoff：** `handoffs/phase-05-workspace-reading.md`（尚未建立）
+- **時間：** 開始 2026-12-03 19:12｜完成 2026-12-04 18:02｜耗時約 22 小時 50 分鐘（含夜間閒置、等待 API 用量上限重設，以及等待使用者回覆與登入）
+- **Handoff：** `handoffs/phase-05-workspace-reading.md`
 
 - [x] **P05-01 閱讀體驗與安全政策定稿**（Main｜`max`｜依賴：—）
   - 內容：閱讀窗格規格（討論串標頭、郵件卡片、展開規則、引文摺疊、附件、行內通知）、內容管線各步驟與順序、橋接協定、`docs/THREAT_BOUNDARIES.md` 第一版；以實測定案郵件框架的程序配置（保留瀏覽器的程序隔離並把資源內嵌在框架文件，或關閉隔離由主機提供每個請求），並更新 ADR-0007。
@@ -362,26 +362,29 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：資料夾樹與統一檢視、計數、收合、篩選、日期群組、郵件列投影（參與者摘要與時間格式規則）、同步狀態顯示、空信箱／首次同步／離線狀態。
   - AC：同步造成的變更即時出現在清單；參與者摘要與時間格式有 ViewModel 測試。
   - 結果（12-04 13:35 回報、約 46 分鐘；14:31 整合為 `b218e9d`）：`Presentation/Status`（`SyncStatusViewModel`、`AccountStatusViewModel`、`AccountStatusText`、`AccountCommands`、37 個資源鍵）；資料夾窗格的帳號節點顯示狀態圖示、說明與動作，沒有顯示名稱時顯示位址，收合保存在設定 `folderPane`；清單加上初次同步與離線的空狀態、依檢視角色的「沒有郵件」文案；參與者摘要把帳號自己的位址顯示為「我」；Gmail「重要郵件」在資料夾樹的讀取端排除（分類器一次只看一個資料夾，判斷不了「唯一」）。新增命令 `account.enable`、`reconfigure`、`signInAgain`、`viewCertificate`、`showHelp`（後四個在設定中心之前只以浮動訊息說明）。整合後 `Build,Format`、架構 35、Presentation 1,212、Infrastructure 的 `MailboxDirectoryTests` 18、整合的 `MailboxPaneCompositionTests` 1、端對端 11（`FolderPaneStatusTests`、`ShellStartupTests`、`AccountWizardTests`）通過。郵件標籤列中的 `\Important` 與寄件身分的「我」留給後續（見 `findings.md`）。
-- [ ] **P05-07 閱讀窗格**（Sub·W2｜`xhigh`｜依賴：P05-03、P05-04、P03-06）
+- [x] **P05-07 閱讀窗格**（Sub·W2｜`xhigh`｜依賴：P05-03、P05-04、P03-06）
   - 內容：討論串標頭與動作、郵件展開規則（未讀、最後一封、最後草稿）、寄件與收件細節、附件（下載、開啟、另存、全部另存、來源區域標記、危險類型警示）、遠端圖片控制、內文未下載與離線狀態。
   - AC：端對端測試：開啟含內嵌圖片與附件的郵件、允許遠端圖片、儲存附件；附件檔名的路徑穿越與保留字測試通過。
   - 結果（12-04 12:48 啟動、中途因用量上限停止，14:31 恢復後約 46 分鐘於 15:17 回報；15:29 整合為 `1701387`）：`Core/Reading`（`LinkTextMismatch`——內容管線與連結確認兩份重複的判斷改為呼叫它、`AttachmentFileNames`、`DangerousFileTypes`、`SuspiciousMessages`、`IRemoteContentAllowList`）；讀取端（`StorageThreadReader` 的新欄位、`StorageBodySource`、`StorageThreadContentWatcher`、寄件者放行存在設定 `remoteContent`、範例資料的 HTML 郵件與部分內容）；`ReadingViewModel` 改寫（卡片、展開與隱藏、按需下載、通知、放行、可疑郵件、附件、以原色顯示、400 毫秒內即時更新）；`Desktop/Reading`（`ReaderProtocol`、`ReadingPaneHost`、`WpfAttachmentFiles`、`AddReadingPane()`）；`ReaderPage.Reload()` 以新的工作階段復原渲染程序當掉。新命令 `reading.openInNewWindow`（執行留給 P05-08）、`expandAll`、`collapseAll`、`originalColors`。整合時解決與 P05-06 在 `ShellContext`、`ShellCommandBindingTests` 的衝突（兩邊都保留）、補上 `ReadingTesting` 的建構子參數、修正「全部另存」到磁碟根目錄時路徑檢查誤判；規格 5.3 第 2 點、5.8 第 3 點依回報補充。`Build,Format`、架構 35、Core 507、Presentation 1,244、Infrastructure 2,364（`LimitRuleTests` 在全專案執行時間歇失敗一次，單獨執行通過）、WebView 366、端對端 12（`ReadingPaneTests`、`FolderPaneStatusTests`、`ShellStartupTests`、`MailDatabaseTests`）通過。討論串標頭的標籤、帳號層級內文結果接上狀態投影、角色名稱的兩份資源留給後續（見 `findings.md`）。
-- [ ] **P05-08 獨立閱讀視窗**（Sub·W3｜`medium`｜依賴：P05-07）
+- [x] **P05-08 獨立閱讀視窗**（Sub·W3｜`medium`｜依賴：P05-07）
   - 內容：以共用的閱讀元件開啟獨立視窗，與主視窗共用服務與安全政策。
   - AC：獨立視窗與主閱讀區的請求政策相同（測試證明）；關閉後焦點回到來源郵件。
-- [ ] **P05-09 讀信旅程驗收與視覺審查**（Main｜`xhigh`｜依賴：P05-02 ～ P05-08）
+  - 結果（12-04 15:37 啟動、約 28 分鐘於 16:05 回報；16:11 整合為 `67c90a4`）：`Presentation/Reading`（`ReadingViewModel` 可固定顯示一個討論串、`IsThreadGone`、`OpenFullContent` 與 `ShowFullContentAsync`；協調者 `StandaloneReaderWindows`：去重、位置共用設定 `readerWindow` 並錯開、關閉後焦點、`CloseAll`）、`Desktop/Reading`（`StandaloneReaderWindow`、`AddStandaloneReader()`）、`Shell/DialogConfirmations`、`WindowPlacementStore` 可指定區段、清單右鍵選單加入「在新視窗中開啟」。依 Main 在 P05-09 審查中發現的缺陷，`ReadingPaneHost` 依網頁區的主題設定閱讀區配色（之前從未接上，深色與高對比主題下 HTML 郵件一律放在白色紙面上）。整合後 `Build,Format`、架構 35、Presentation 1,263、WebView 14（`StandaloneReaderPolicyTests` 5：同一使用者資料夾、資產以外 403、攻擊樣本零請求、新視窗與下載拒絕、連結交給這個視窗的確認；與既有的 Reader 請求、導覽、重新載入）、端對端 `StandaloneReaderTests` 與 `ReadingPaneTests` 3 通過、1 略過（焦點回到清單需要 MailDesk 在前景，否則標為未驗證；Subagent 執行時在前景下驗證通過）。獨立視窗的快捷鍵路由、附件對話框的擁有者留給後續（見 `findings.md`）。
+- [x] **P05-09 讀信旅程驗收與視覺審查**（Main｜`xhigh`｜依賴：P05-02 ～ P05-08）
   - 內容：以測試伺服器與真實 Gmail 帳號走完 J01 的唯讀路徑與 J07；輸出清單與閱讀的截圖（兩種主題、三種版面、窄視窗）並審查；量測已快取郵件的開啟時間。
   - AC：旅程通過；截圖審查清單通過；開信 p95 有量測紀錄。
-- [ ] **P05-10 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
+  - 結果（12-04 15:40 ～ 17:37）：Dovecot 的 J01 唯讀旅程（`ReadingJourneyTests`：經代理新增帳號、同步、HTML 郵件與內嵌圖片、附件列出、整段逐字稿沒有寫入、離線重新啟動仍可讀）；截圖組 26 張審查（修正密碼欄樣式、單窗格的返回按鈕、標頭與卡片對齊，並發現閱讀區配色從未接上、交給 P05-08）；開信 p95 約 126 ～ 132 毫秒（`OpenTimeTests`，目標 300）。真實 Gmail（使用者自己在精靈完成匯入與登入）：OAuth 到同步、收件匣、開啟 HTML 郵件後未讀不變；審查找到並修正六項——郵件框架出現自己的捲軸（根元素可捲動的三個成因）、GitHub 通知因檔名連結被標為可疑、篩選晶片的自動化切換不篩選、資料夾窗格的自動化名稱是型別名稱、有角色的標籤用標籤圖示、隱藏上層的標籤與同名項目無法分辨。修復連線（重新登入）以假授權伺服器與 Dovecot 的測試涵蓋，沒有以真實帳號讓授權失效；附件的實際下載沒有以真實帳號驗證。細節見 `findings.md` 的 P05-09 段。
+- [x] **P05-10 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
   - 內容：執行檢查、撰寫 Handoff、更新 CHANGELOG 與 Planning Files、提交 commit。
   - AC：見下方 Phase 驗收。
+  - 結果（12-04 16:25 ～ 18:05）：第一次完整檢查的三個時間敏感測試改為穩定（`4081d6b`）；真實 Gmail 的修正（`6093f6a`）之後重跑完整檢查：Build、Format、Test、Web、Integration 通過，E2E 70 個中 65 通過、3 個明確執行的略過、2 個失敗——`MailDatabaseTests` 由修正造成（輔助樹多了同名的資料項目節點，計數改為只看導覽項目），`ReadingPaneTests` 的附件另存間歇失敗（目的檔案出現後消失，單獨三次通過，記入交接的風險）；重跑通過。交接、CHANGELOG、TESTING、PROVIDER_MATRIX、FEATURE_MATRIX（並補上 Phase 2、4 沒有填的狀態）、定版截圖 27 張。
 
 **Phase 驗收**
 
-- [ ] `check.ps1 -Check Build,Format,Test,Web,Integration,E2E` 通過。
-- [ ] 主閱讀區與獨立視窗遵守同一內容政策（U04 的閱讀部分）；攻擊樣本集零突破。
-- [ ] 可從乾淨的設定檔新增帳號並閱讀真實郵件；截圖組通過審查。
-- **Status:** in_progress
+- [x] `check.ps1 -Check Build,Format,Test,Web,Integration,E2E` 通過（E2E 的兩個失敗修正或重跑後通過，見 P05-10）。
+- [x] 主閱讀區與獨立視窗遵守同一內容政策（U04 的閱讀部分）；攻擊樣本集零突破。
+- [x] 可從乾淨的設定檔新增帳號並閱讀真實郵件；截圖組通過審查。
+- **Status:** complete
 
 ### Phase 6: 郵件操作、離線日誌與復原
 

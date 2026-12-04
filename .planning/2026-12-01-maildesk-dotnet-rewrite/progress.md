@@ -523,6 +523,37 @@
 - 15:22–15:27 在背景執行整合檢查；同時依回報補充規格 5.3 第 2 點（每一封都要隱藏時不隱藏）與 5.8 第 3 點（放行之後的通知；先讀 `ReadingCardBuilder` 確認追蹤像素的數量在放行後仍顯示），補完 P05-08 任務說明的「P05-07 提供的元件」（確認 `MessageRenderRequest` 已有 `Untruncated`、`ReadingViewModel` 跟隨 `WorkspaceContext` 的選取），發現記入 `findings.md`。
 - 15:27 檢查結果：整個方案建置失敗——P05-07 新增的 `ReadingTesting.cs` 用 P05-06 之前的 `ThreadListViewModel` 建構子（文字合併沒有衝突，編譯才發現）；Infrastructure 全專案 2,364 通過、`LimitRuleTests.Various_deep_shapes_are_limited` 失敗一次；架構 35、Core 507、WebView 366、整合 1、端對端 12 通過。補上 `Mail.NoSync()` 後 `Build,Format` 通過、Presentation 1,244 通過，`LimitRuleTests` 與 `ContentPrefetcherTests` 單獨執行 28 個通過。
 - 15:28–15:29 提交 P05-07 的整合（`1701387`，含規格）；移除工作樹與本機分支（沒有推送到 `origin`）。計畫的 P05-07 標為完成、加入 3 列決策、Next Step 改為暫停等待使用者授權 Wave 3。
+- 15:36 使用者指示：以 planning-with-files 載入專案狀態、繼續完成本 Phase（視為 Wave 3 與 P05-09、P05-10 的授權）。讀取計畫、進度、P05-08 的任務說明與共同規則；`git status` 乾淨（`0dac40a`）。計畫中 P05-07 的勾選在上一段遺漏，補上。
+- 15:37 以 `0dac40a` 為基準在獨立的工作樹啟動 P05-08（獨立閱讀視窗，`general-purpose`、`medium`）；告知外殼共用檔可做最小修改、端對端測試不得搶前景或擷取螢幕、只跑新增的端對端類別。Next Step 更新。
+- 15:38–15:41 規劃 P05-09：讀 UI/UX 建議書第 6 節的 J01、J07，12.4 的效能驗收（已快取開信至少 50 次、p95 ≤ 300 毫秒），設計系統第 13 節的審查清單，以及端對端與 WebView 測試的既有輔助（`ShellScreenshotTests`、`ReadingPaneTests`、`AccountWizardTests`、`ReaderWindow`、`DevTools`、`FaultProxy`）。開信時間的量測等 P05-08 整合後再做（它也要為獨立視窗建立承載 `ReadingPaneHost` 的 WebView 測試，避免重複）。
+- 15:41–15:44 新增 `tests/MailDesk.E2E.Tests/ReadingJourneyTests.cs`（J01 的唯讀路徑：Dovecot 經過 `FaultProxy`，精靈新增帳號、開信、不寫入伺服器、新信不搶選取、離線重新啟動）；`ReadingPaneTests.AssertPictureIsOnScreen` 改為 `internal` 供重用。E2E 專案建置 0 警告；`--filter-class "*ReadingJourneyTests"` 1 個通過（47 秒）。
+- 15:44–15:46 審查旅程的四張截圖：深色主題下沒有指定顏色的 HTML 郵件放在白色紙面上，查出 `ReadingViewModel.ColorScheme` 從未在產品程式中設定；以訊息請 P05-08 在 `ReadingPaneHost` 一併修正（它的要點 7 本來就是主題同步）。其餘發現記入 `findings.md`。
+- 15:46–15:50 截圖組要涵蓋閱讀窗格關閉與窄視窗時的閱讀檢視，但「開啟」只有 Enter、滑鼠單擊（窗格不可見時）與右鍵選單，UI Automation 的「選取」刻意只切換選取。郵件列的自動化對應加上叫用樣式（清單項目的預設動作＝開啟，`MailRow.OpenRequestedEvent`；`ListPaneView` 處理為只選取該列再執行 `list.open`），`MailRowTests` 加一個測試（25 個通過）。`Shell.OpenRow`、`Shell.WaitForReadingContent`；`ShellScreenshotTests` 的下方與關閉兩種版面改為兩種主題，新增「閱讀窗格關閉時開啟」與「760 寬開啟」兩種主題。背景執行 `ShellScreenshotTests`。
+- 15:52 審查 P05-05 留下的精靈截圖：密碼欄是原生 `PasswordBox`（刻意：密碼留在控制項的受保護記憶體、只讀取一次；WPF-UI 的密碼框把密碼存成一般字串），套到 WPF-UI 的預設樣式（較深的底色、只有底線）。`Styles/TextInputs.xaml` 加入原生密碼框的隱含樣式，外觀與文字框相同。
+- 16:00 第一輪截圖 23 個中 19 個失敗（10 分鐘）：`WaitForReadingContent` 以 Text 型別計數，網頁節點的型別不是 Text，一律逾時；改為等網頁的輔助節點數量出現並連續三次不變。重新建置後背景重跑 `ShellScreenshotTests` 與 `AccountWizardTests`（後者輸出密碼欄的新截圖）。
+- 約 16:05 P05-08 回報（分支 `worktree-agent-a591c3d87765dfdf5`、`c5280c6`，3 個 commit，約 28 分鐘）：範圍內，外殼共用檔的修改逐一列出（`ReadingPaneHost` 的配色接線、`ShellContext`、註冊一行、右鍵選單一項、`WindowPlacementStore` 可指定區段、`DialogConfirmations` 抽出、`ReaderWindow` 測試輔助加 `standalone` 選項）。審查 `ReadingPaneHost`、`ReadingViewModel` 的固定討論串與 `StandaloneReaderWindows`；看了它的深色截圖（郵件以主題色顯示）。
+- 16:07 截圖組與精靈重跑 26 個全部通過（6 分 46 秒）。審查：密碼欄與其他欄位一致；**760 寬與閱讀窗格關閉時的閱讀檢視沒有可見的返回按鈕**（只有 Esc 與 Alt+Left；UI/UX 建議書 5.2 要求「明確返回動作」），在 `ReadingPaneView` 的標頭主旨前加入 `workspace.back` 的按鈕，只在閱讀檢視佔據清單時顯示；`OpenFirstThread` 加上返回按鈕可見的斷言。閱讀頁的捲軸是瀏覽器的傳統樣式（有箭頭），與 WPF 的細捲軸不同，記入發現。
+- 16:08–16:11 暫存 P05-09 的變更後 `git merge --squash` P05-08（沒有衝突）：`Build,Format` 通過、架構 35、Presentation 1,263、WebView 14（`StandaloneReaderPolicyTests` 與 Reader 的請求、導覽、重新載入）、端對端 `StandaloneReaderTests` 與 `ReadingPaneTests` 3 通過 1 略過（焦點的驗證需要前景）。提交（`67c90a4`），解鎖並移除工作樹、刪除本機分支（沒有推送到 `origin`）；取回暫存（`ListPaneView` 自動合併）。計畫的 P05-08 標為完成。
+- 16:12–16:19 方案建置 0 警告；`MailRowTests` 25、`ShellScreenshotTests` 23 加 `ReadingJourneyTests` 1 全部通過（5 分 34 秒，含返回按鈕的斷言）。撰寫開信時間的量測（`tests/MailDesk.WebView.Tests/ReadingPane/`：`ReadingCorpus` 一萬封、最新 600 封有內文，偶數封是約 20 KB 的 HTML 加兩張 `cid:` 圖片、奇數封是帶引文的純文字；`OpenTimeTests` 以產品的郵件儲存、內容管線、`ReadingViewModel`、`ReadingPaneHost` 與閱讀頁，從 `WorkspaceContext.Click` 量到每一個展開的郵件框架的 `data-frame-state` 變為 `loaded`，以開發者工具協定的繫結在頁面上回報；暖身 5 次後對 60 個不同的討論串量測；明確執行）。
+- 16:19–16:21 量測兩次：**中位數 108.9／103.1 毫秒、p95 132.4／125.6 毫秒、最大 146.2／135.6 毫秒**（目標 p95 ≤ 300）；其中 ViewModel 讀取與產生框架文件的部分中位數 8.1／7.2 毫秒、p95 17.8／13.1 毫秒，其餘約 100 毫秒是閱讀頁建立卡片、指定框架文件並載入。每次開啟展開 1 ～ 2 個框架。環境：Windows 10.0.26300、.NET 11.0.0、16 個邏輯處理器、WebView2 158.0.4370.45，桌面同時有使用者的工作。證據在建置輸出的 `evidence/reading-open-time.jsonl`。
+- 16:21–16:26 審查新截圖（760 深色的返回按鈕、高對比、最大字級、下方版面）：下方版面中卡片依規格最寬 960 置中，原生標頭沒有跟著，主旨與卡片對不齊。`ReadingPaneView` 與 `StandaloneReaderWindow` 的標頭內容最寬 944 並置中（註解寫明與卡片寬度的關係）；規格 2.3 第 4 點（叫用＝開啟、返回按鈕）、5.12 第 6 點（標頭與卡片同寬）、5.15 第 5 ～ 7 點（錯開、主視窗關閉時一併關閉、標頭與顯示完整內容）補充。重跑下方版面與 760 開啟的四張截圖：4 通過，標頭與卡片對齊。截圖審查結果記入 `findings.md`。
+- 16:24 `Build,Format` 通過、架構 35、DesignSystem 1,068 通過後提交 P05-09 目前的部分（`9cc6de0`：旅程、截圖組、量測、四項修正與規格）。
+- 16:25 背景執行 Phase 驗收的完整檢查 `check.ps1 -Check Build,Format,Test,Web,Integration,E2E`（輸出在工作階段暫存區的 `phase5-full-check.log`）；期間只改文件。
+- 16:25–16:27 `docs/TESTING.md`（WebView 與 E2E 專案的內容、開信時間量測的指令、U04 的閱讀部分已驗證）、`CHANGELOG.md`（新增 7 項、開發基礎 1 項、決策 1 項）、交接草稿 `handoffs/phase-05-workspace-reading.md`（完整檢查與真實 Gmail 的結果待填）。功能矩陣的狀態等 Gmail 實帳驗證後一起填（F02、F32 取決於它）。
+- 16:28 使用者回覆三題都依建議：等通知再登入、可以看含真實郵件內容的截圖、沿用 Phase 4 的 Gmail 帳號。精靈第一步要輸入位址（Phase 4 的命令列是登入後才取得位址），所以請使用者自己輸入位址並按下一步；匯入用戶端與之後的檢查由 Main 以 UI Automation 操作。在工作階段暫存區寫好驅動腳本（`gmail/journey.ps1`：找元素、叫用、設定數值、只擷取 MailDesk 視窗的畫面）。
+- 16:31 完整檢查的中途結果：Test 範圍 Infrastructure 2,370 中 `LimitRuleTests.Various_deep_shapes_are_limited` 失敗（第三次在全專案執行時失敗：3000 層的結構解析超過 3 秒的預算，結果成了「無法顯示這段內容」）；Web 376、Integration 347 通過；E2E 中 `The_settings_flyout_shows_the_appearance_and_layout_preferences` 的閱讀頁等待逾時（只有 2 個輔助節點）。以 AngleSharp 直接量：3000 層的 `<ul><li>` 1,091 毫秒、`<blockquote>` 437 毫秒（同時有端對端測試在跑），1000 層全部 ≤ 19 毫秒。測試的深度改為 1000（仍是上限的四倍；時間上限由 `PerformanceTests` 專門測），`LimitRuleTests` 15 個通過。
+- 16:46 完整檢查結束（約 21 分鐘）：Build、Format、Web（vitest 227、WebView 376 中 371 通過 5 略過）、Integration 347 通過；Test 範圍只有上述 `LimitRuleTests`（Core、DesignSystem、Presentation 1,263、架構都通過）；E2E 70 個中 65 通過、3 略過、2 失敗——設定飛出面板截圖的閱讀頁等待（診斷截圖顯示頁面已正常顯示，瀏覽器這一次沒有把網頁內容交給輔助技術，只有 2 個節點），以及 `FolderPaneStatusTests` 的狀態彈出層沒有讀到（彈出層在視窗失去作用中狀態時自行收起；這個 P05-06 的測試只按一次、沒有重試）。修正：`WaitForReadingContent` 在瀏覽器完全沒有提供節點時改為固定多等 2 秒並記錄（這個等待只為截圖拍到載入完成的畫面，內容由閱讀的測試斷言）；`FolderPaneStatusTests` 讀不到時重新開啟最多三次，收起前先確認還開著。
+- 16:48 方案建置後 Infrastructure 全專案 2,370（2,365 通過、5 略過）通過；背景重跑 `FolderPaneStatusTests` 與 `ShellScreenshotTests`。
+- 16:53 重跑 26 個中 24 通過：`FolderPaneStatusTests` 2 個都通過；資料夾飛出面板與設定飛出面板兩張截圖失敗（前兩輪都通過，彈出層在視窗失去作用中狀態時自行收起，使用者正在用電腦），單獨重跑兩個都通過（`docs/TESTING.md` 記載的處理方式）。格式檢查通過後提交三個測試的穩定化（`4081d6b`）。
+- 16:56–16:59 真實 Gmail：以工作階段暫存區的全新設定檔目錄（`gmail/profile`）啟動 Debug 建置的 MailDesk（`--theme light`，沒有 `--unattended`），叫用 `account.add`，精靈停在輸入位址的步驟（介面跟隨 Windows 的顯示語言，是英文）。驅動腳本的截圖型別要另外參考 `System.Private.Windows.Core` 與 `GdiPlus` 才編譯得過。背景執行 `gmail/wizard.ps1`：等使用者輸入位址並按 Continue，之後匯入用戶端檔案、按登入，等精靈關閉。請使用者操作。
+- 16:57–17:06 使用者自己完成匯入與登入（腳本的檔案對話框因此沒有出現，停止驅動）。精靈關閉、帳號同步、收件匣出現。以叫用樣式開啟幾個討論串、切換深色主題，只擷取 MailDesk 視窗（截圖與郵件內容都在工作階段暫存區）。發現記入 `findings.md`，其中郵件框架出現自己的捲軸是缺陷。
+- 17:04–17:15 本機除錯：從驗證用設定檔取出三封郵件的 HTML 部分，經產品的內容管線（暫存區的 `render.cs`）產生框架文件，確認管線輸出沒有問題。
+- 17:08–17:22 找成因與修正。WebView 測試以合成內容重現「重新指定框架文件」的假設：預設的閱讀區（關閉了框架的程序隔離）與產品配置（保留隔離）下都通過，排除。關閉 Gmail 驗證用的 MailDesk（它鎖住建置輸出）。以暫時的本機測試把真實框架文件放進產品配置，附加到框架的開發者工具目標量測，找到三個成因（見 `findings.md`），`frame.ts` 的基本樣式加一條規則；回歸測試 `Frame_shows_the_whole_message_without_a_scrollbar_of_its_own_and_wide_content_scrolls_sideways`（修正前三種內容各自失敗、修正後通過）、`Frame_height_follows_the_content_after_the_frame_document_is_replaced`（排除假設時寫的，保留為重建路徑的涵蓋）、`ReaderSession.EvaluateInFrameAsync`、vitest 1 個。暫時的測試已刪除。`npm run check` 通過（vitest 228）；背景執行整個 WebView 專案。
+- 17:22–17:37 其餘 Gmail 發現的處理（細節見 `findings.md`）：WebView 全專案 373 通過、5 略過（明確執行的量測）。修正四項——資料夾圖示依角色（`Converters.cs`）、自動化名稱（`NavigationNodes.cs` 的 `ToString()`，`FolderTreeViewModelTests`）、隱藏上層的標籤以完整路徑為名稱（`MailboxDirectoryReader`、規格第 3 章第 7 點，`MailboxDirectoryTests` 18；第一次寫法讓 `[Gmail]/Important` 也變成完整路徑，加上系統容器的例外）、篩選晶片的自動化切換（`FilterChip`，`AttachmentAndCountTests` 35）。重新以 Gmail 設定檔開啟淺色：圖示、`[Imap]/…`、0 個型別名稱、篩選 8 → 1 列、框架沒有捲軸都確認；但兩封新的 GitHub 通知都顯示「看起來可疑」，查出是檔名連結（`CITATION.cff` 等）被當成主機，`LinkTextMismatch` 加上副檔名例外、規格 5.10 第 3 點補充、`LinkTextMismatchTests` 37 通過。方案建置 0 警告後以深色重開：可疑通知消失、框架沒有捲軸。關閉 App（設定檔留在工作階段暫存區）。
+- 17:37 P05-09 標為完成。背景執行 Phase 驗收的完整檢查 `check.ps1 -Check Build,Format,Test,Web,Integration,E2E`（輸出在工作階段暫存區的 `phase5-full-check-2.log`），期間只改文件：交接（真實 Gmail 的結果、修正、風險、框架根元素的設計原因、框架版面的測試方法）、CHANGELOG（資料夾窗格與內容呈現兩條補充）、`docs/PROVIDER_MATRIX.md`（應用程式中的新增與閱讀、尚未驗證的附件與修復連線）、`docs/FEATURE_MATRIX.md` 的狀態欄（F01、F02、F04、F05、F12、F21、F22、F23、F31、F32、F33、F36；Phase 2、4 交接時沒有填，這次一併補上）。
+- 17:56 完整檢查結束（約 19 分鐘）：Build、Format、Test（架構 35、Core 514、DesignSystem 1,069、Infrastructure 2,370 中 5 略過、Presentation 1,263）、Web（vitest 228、WebView 378 中 5 略過）、Integration 347 通過；E2E 70 個中 65 通過、3 略過、2 失敗。`MailDatabaseTests` 是 `ToString()` 修正造成：輔助樹中每個資料夾多了同名的資料項目節點，「名稱等於『寄件備份』的節點有 2 個」變成 4 個，測試改為只計算導覽項目。`ReadingPaneTests` 的附件另存：目的檔案先出現、讀長度時已不存在（產品只在寫入出錯或被取消時刪除不完整的檔案），截圖中附件顯示「已下載」，設定檔與記錄已隨測試刪除。兩個類別重跑 4 個通過，附件另存再單獨跑兩次通過；記為間歇失敗。
+- 17:58–18:02 抽查新截圖（寬 1440 淺色、下方版面深色、760 的閱讀檢視、Dovecot 旅程的 HTML 郵件），替換 `docs/design/screens/`（刪除舊的 `reading-pane-bottom.png`、`reading-pane-off.png`，新增兩種主題的下方與關閉、閱讀檢視、獨立視窗，共 27 張）並更新說明；`Build,Format` 通過；交接填入檢查結果與完成時間。
+- 18:02 提交 `6093f6a`（真實 Gmail 走查的六項修正與測試、規格）。P05-10 與 Phase 5 標為完成，重新簽署計畫，提交驗收與文件，暫停等待使用者授權 Phase 6。
 
 ### Errors
 
@@ -536,13 +567,19 @@
 | 12-04 13:35 之後 | API 的 5 小時用量上限：P05-07 的 Subagent 在外殼接線中途停止，Main 也暫停到 14:30 重設 | 1 | 已提交的段落保留在 worktree；重設後以 `SendMessage` 恢復同一個 Subagent，不另開新的 |
 | 12-04 15:27 | 整合 P05-07 後整個方案建置失敗：它新增的 `ReadingTesting.cs` 用 P05-06 之前的 `ThreadListViewModel` 建構子（文字上沒有衝突） | 1 | 補上 `Mail.NoSync()`；平行任務整合後一律先建置整個方案，不只看衝突的檔案 |
 | 12-04 15:27 | Infrastructure 全專案執行時 `LimitRuleTests.Various_deep_shapes_are_limited` 失敗（3 秒解析預算受平行負載影響） | 1 | 單獨執行通過；P05-07 回報中也提到同樣的間歇失敗，記入 `findings.md`，P05-10 的完整檢查時再觀察 |
+| 12-04 16:00 | 截圖測試 19 個逾時：等待閱讀內容的條件以 UI Automation 的 Text 型別計數，網頁節點不是這個型別 | 1 | 改為等網頁節點數量出現並穩定；新寫的等待條件先對一個測試試跑，再跑整組 |
+| 12-04 16:31 | `LimitRuleTests.Various_deep_shapes_are_limited` 第三次在全專案執行時失敗 | 3 | 前兩次以「單獨執行通過」帶過；這次量測確認是 3000 層的解析時間超線性成長、在負載下碰到 3 秒預算，測試的深度改為 1000，讓它只測深度規則 |
+| 12-04 17:10 | 以「重新指定 `srcdoc`」的假設寫的重現測試在兩種程序配置下都通過 | 1 | 假設不成立；改把真實郵件的框架文件放進產品配置、附加到框架的開發者工具目標量測，找到真正的成因 |
+| 12-04 17:30 | 隱藏上層的標籤改以完整路徑命名後，`[Gmail]/Important` 也變成完整路徑 | 1 | 加上 Gmail 系統容器的例外；改動既有規則時先跑該讀取端的全部測試 |
+| 12-04 17:52 | 端對端 `MailDatabaseTests` 因 `ToString()` 修正失敗（輔助樹多了同名節點） | 1 | 測試改為只計算導覽項目；改變輔助樹的修正要先搜尋以名稱計數的端對端測試 |
+| 12-04 17:51 | 端對端的附件另存間歇失敗（目的檔案出現後消失） | 1 | 單獨重跑三次通過；成因未查明，記入交接的風險，Phase 6 動到附件流程前先加上記錄 |
 
 ## 5-Question Reboot Check
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 4 已完成（2026-12-03 12:15 ～ 18:44），暫停等待使用者授權 Phase 5；細節見 `task_plan.md` 的 Next Step 與 `handoffs/phase-04-accounts-sync.md` |
-| Where am I going? | 使用者授權後進入 Phase 5（郵件工作區：瀏覽與閱讀），開始前先執行端對端測試 |
+| Where am I? | Phase 5 已完成（2026-12-03 19:12 ～ 2026-12-04 18:02），暫停等待使用者授權 Phase 6；細節見 `task_plan.md` 的 Next Step 與 `handoffs/phase-05-workspace-reading.md` |
+| Where am I going? | 使用者授權後進入 Phase 6（郵件操作、離線日誌與復原），開始前先讀 Phase 5 交接的後續工作與風險 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
 | What have I done? | 見上方 Actions Taken |

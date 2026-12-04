@@ -12,8 +12,8 @@
 | `tests/MailDesk.DesignSystem.Tests` | 設計 tokens 的產生物與來源一致、色彩對比、系統強調色的調整、主題服務、WPF 元件的行為 | 無（WPF 的測試在同一條 STA 執行緒上執行，不顯示視窗） | `Test` |
 | `tests/MailDesk.Architecture.Tests` | 產品專案的相依方向；介面文字都經過資源檔且每個資源檔都有完整的英文版本 | 無 | `Test` |
 | `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器（Dovecot）、重播伺服器（Gmail 與伺服器特例）、可編寫行為的 SMTP 伺服器與 TLS 測試中繼驗證協定行為；IMAP 配接器、同步執行者、MIME 樣本、內容下載、帳號用例與命令列診斷的端到端行為 | Docker（Linux 容器） | `Integration` |
-| `tests/MailDesk.WebView.Tests` | 在真實 WebView2 內驗證閱讀沙箱與編輯器 | WebView2 Runtime、已建置的網頁資產 | `Web` |
-| `tests/MailDesk.E2E.Tests` | 啟動真正的執行檔，以 UI Automation 操作並截圖 | 互動式桌面工作階段 | `E2E` |
+| `tests/MailDesk.WebView.Tests` | 在真實 WebView2 內驗證閱讀沙箱、閱讀主機的政策（主閱讀區與獨立閱讀視窗）、閱讀頁與編輯器；明確執行的量測（郵件框架的程序配置、捲動、已快取的開信時間） | WebView2 Runtime、已建置的網頁資產 | `Web` |
+| `tests/MailDesk.E2E.Tests` | 啟動真正的執行檔，以 UI Automation 操作並截圖；包含在 Dovecot 上新增帳號並閱讀的旅程 | 互動式桌面工作階段；精靈與讀信旅程另需 Docker | `E2E` |
 | `tests/MailDesk.ProtocolTesting` | 協定測試共用的基礎設施（不是測試專案） | — | — |
 | `tests/MailDesk.StorageCrashHost` | 當機一致性測試的子程序：以產品的儲存程式碼寫入，停在指定位置等待被強制終止（不是測試專案） | — | — |
 
@@ -48,6 +48,9 @@ dotnet test --project tests/MailDesk.Infrastructure.Tests --filter-method "*Reda
 # 需要前景與模擬按鍵的鍵盤走訪（標為明確執行，平常的檢查不會執行）：
 # 先告知正在使用電腦的人，執行期間不碰滑鼠與鍵盤、輸入法切到英文
 dotnet test --project tests/MailDesk.E2E.Tests -- --filter-class "*ShellKeyboardTests" --explicit only
+
+# 已快取郵件的開信時間（明確執行；一萬封的資料庫、60 個討論串，結果寫在建置輸出的 evidence/reading-open-time.jsonl）
+dotnet test --project tests/MailDesk.WebView.Tests -- --filter-class "*OpenTimeTests" --explicit only
 ```
 
 端對端測試的視窗不取得焦點，使用者可以照常使用電腦；但飛出面板與選單在視窗失去作用中狀態時會自行收起（與一般 Windows 應用程式相同），桌面上其他程式頻繁啟動時，開啟彈出層的測試可能需要重試。測試輔助在找不到彈出層時會重新開啟，最多三次；仍然失敗時單獨重跑該測試，或在使用者讓出前景時執行。
@@ -162,6 +165,6 @@ Assert.Equal(0, session.Close());
 | U01 | 12 組 Windows 基線場景：資訊、操作、焦點與資料結果符合保留範圍 | 16 | | 尚未開始 |
 | U02 | 中文、注音、倉頡輸入與 Excel 貼上：編輯器不吃字、不重複組字，表格與附件合理保存 | 7 | 模擬的注音組字與貼上已在 Phase 1 的原型驗證，見 [網頁內容驗證紀錄](notes/web-content-verification.md)；真實輸入法待人工確認 | 尚未開始 |
 | U03 | 100%、125%、150%、200% 縮放與多螢幕：不截字、不重疊，欄寬、選單、拖放與焦點正常 | 14 | 175% 已在 Phase 1 驗證，見 [介面技術堆疊驗證紀錄](notes/ui-stack-verification.md) | 尚未開始 |
-| U04 | 顯示原文、顯示全部、列印、回覆、獨立視窗：全部遵守同一套 HTML 與遠端資源政策 | 5、14 | | 尚未開始 |
+| U04 | 顯示原文、顯示全部、列印、回覆、獨立視窗：全部遵守同一套 HTML 與遠端資源政策 | 5、14 | 閱讀部分（Phase 5）：所有郵件內容都經過同一個內容管線（`IMessageRenderer`），閱讀窗格與獨立閱讀視窗都以 `ReaderHost.Attach` 取得同一個使用者資料夾的閱讀頁；WebView 的 `ReaderHosting/StandaloneReaderPolicyTests`（獨立視窗配置下資產以外 403、攻擊樣本零請求與零連線、新視窗與下載拒絕、連結交給這個視窗的確認）與主閱讀區的 `ReaderRequestTests`、`ReaderNavigationTests`、`Reader/ReaderPageTests`（25 個攻擊樣本零突破）；「顯示完整內容」只放寬字元數上限（Presentation 的 `Reading/StandaloneReadingTests`）。顯示原文、列印與回覆在之後的 Phase | 閱讀部分已驗證 |
 | U05 | 乾淨的 Windows 上安裝、升級、還原：不依賴開發機上隱含的套件；移轉與復原有證據 | 16 | | 尚未開始 |
 | U06 | 匯出設定、診斷與備份：機密不外洩，明文、加密與內容完整性的說明正確 | 15 | | 尚未開始 |
