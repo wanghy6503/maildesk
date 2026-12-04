@@ -613,6 +613,11 @@
 - 12-05 00:18 讀取計畫、進度、`briefs/phase-06/` 的共同規則、Wave 1 的 API 摘要與 P06-04 任務說明；`git status` 乾淨（`3470ecb`），只有主工作樹。規格 6.8、6.9、6.11 ～ 6.15 重讀。
 - 讀介面層的命令系統（`WorkspaceCommands`、`CommandDispatcher`、`ShellCommandContext`）、`ToastService`、`ShellContext`、`WorkspaceContext` 的選取、`ThreadListViewModel`，以及端對端測試的鍵盤輸入（送出前確認前景，否則標為無法驗證）；確認 `AddMailOperations()` 已由 `AddMailboxStorage` 接到桌面程式、清單列已有待同步標示、設計系統的 `MailRow` 已有快速動作、自動標已讀的設定尚未存在。J01、J02 的內容在存放庫外的 UI/UX 建議書第 6 節。
 - Wave 2 的契約：`MailOperationServices.cs` 加入 `IUndoHistory`、`UndoEntry`、`UndoOutcome`（第一次命名 `IUndoStack` 被 CA1711 擋下）；活動明細的服務延到 Wave 3（理由記入決策）。`common.md` 改為 Wave 2 的分工、介面文字與端對端測試的規則、worktree 的起點；`w2-wave1-api.md` 最後一節改寫為 Wave 2 的契約。新任務說明 `p06-05-undo.md`（high，十條驗收）與 `p06-06-operations-ui.md`（xhigh，分兩段：平行階段做介面與 ViewModel 測試，整合後寫 J01、J02 的端對端測試）。計畫加入 2 列決策、Next Step 與 Current Phase 更新。`check.ps1 -Check Build,Format` 通過。
+- 00:27 重新 attest、ledger tick 53，提交 Wave 2 的基準（`061a6ef`）。
+- 00:28 以 `061a6ef` 為基準在獨立的工作樹同時啟動 P06-04（IMAP 回寫，`general-purpose`、`xhigh`）、P06-05（復原，`general-purpose`、`high`）、P06-06 第一段（操作介面，`general-purpose`、`xhigh`）；啟動訊息寫明先確認基準、不是時重設。
+- 00:29 三個 Subagent 都在探索階段因 API 的 5 小時用量上限停止（還沒有提交）；00:31 上限重設後以 `SendMessage` 恢復同一組 Subagent（先確認 worktree 狀態、保留未提交的修改），不另開新的。
+- 約 01:03 P06-05 回報（分支 `worktree-agent-a3eef11b3733adb04`、`0f0a22e`，4 個 commit）：`UndoHistory`、`UndoPlan`、`OperationLog.ReadBatch`（任務說明允許的唯一 Wave 1 修改）、`AddMailOperations()` 多一項註冊；契約沒有改。回報的建議：繫結以郵件為鍵（同資料夾多份副本時去重）、已刪除的原本標籤要過濾、帳號移除採復原時丟棄。
+- 01:03–01:06 審查 `UndoHistory`（堆疊的鎖不包住寫入、項目在寫入前離開堆疊、取消之後才讀有效副本）與 `UndoPlan`（由後往前、只反向已套用的目標、送出中與等待目的地以 `PendingCopy` 相依、補標籤以 `PlannedCopy` 相依於移回）。`git merge --squash`（沒有衝突）；`check.ps1 -Check Build,Format` 通過、架構 35、Infrastructure `Storage` 700 通過（4 略過）。提交 `145eea3`；計畫的 P06-05 標為完成，發現記入 `findings.md`。
 
 ### Errors
 
@@ -621,6 +626,7 @@
 | 12-04 19:00 前後 | Core 建置失敗：CA1711 不允許型別名稱以 Flag 結尾（`MailFlag`） | 1 | 改名為 `MailFlagKind` |
 | 12-04 19:00 前後 | `StorageSchemaTests.Every_migration_applies_to_an_empty_database_in_order` 失敗：它列出所有資料表 | 1 | 預期中的改變，清單加入三張新表；新增移轉時先搜尋列舉資料表的測試 |
 | 12-04 19:07 | 更新 `task_plan.md` 時改名暫存檔被拒（EPERM），應是 hook 同時讀取 | 1 | 重試一次成功；確認沒有留下暫存檔、前兩次修改都已寫入 |
+| 12-05 00:29 | Wave 2 的三個 Subagent 啟動約 1 分鐘後都因 API 的 5 小時用量上限停止 | 1 | 00:31 上限重設，以 `SendMessage` 恢復同一組 Subagent；啟動多個長任務前先確認剩餘用量的重設時間 |
 | 12-04 19:09 | 補寫的測試發現：`depends_on` 設為 `ON DELETE SET NULL` 時，刪除帳號的串聯讓還沒繫結的操作違反世代的檢查條件，整個帳號刪除失敗（會破壞移除帳號） | 1 | 改為串聯刪除；規格 6.16 第 1 點寫明清除完成的操作時不刪除有未結束或失敗的操作相依的；`OperationSchemaTests` 加入兩個測試（34 個通過） |
 
 ## 5-Question Reboot Check

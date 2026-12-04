@@ -51,3 +51,4 @@
 {"tick":51,"ts":"2026-12-04T12:01:28Z","agent":"main","phase":"6","event":"progress","summary":"P06-03 完成並整合到主工作目錄（策略、可用性、206 個測試；Build/Format、Core 739、架構 35 通過）；提交待使用者決定；P06-02 執行中","files":[]}
 {"tick":52,"ts":"2026-12-04T12:43:38Z","agent":"main","phase":"6","event":"progress","summary":"Wave 1 完成：P06-02 整合（b25be26，Core 752、Infra 2452、AccountRemovalTests 通過）；Wave 1 API 摘要；依使用者指示暫停於 Wave 2 之前","files":[]}
 {"tick":53,"ts":"2026-12-04T16:27:56Z","agent":"main","phase":"6","event":"progress","summary":"Wave 2 開始：IUndoHistory 契約、common.md 分工、P06-05/P06-06 任務說明；Build/Format 通過","files":[]}
+{"tick":54,"ts":"2026-12-04T17:07:30Z","agent":"main","phase":"6","event":"progress","summary":"P06-05 整合（145eea3）：UndoHistory、UndoPlan；架構 35、Storage 700 通過；P06-04、P06-06 執行中","files":[]}
