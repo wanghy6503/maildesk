@@ -135,10 +135,12 @@ public sealed class LimitRuleTests
     [Fact]
     public async Task Various_deep_shapes_are_limited()
     {
+        // 1000 層已是深度上限的四倍；再深的清單與引用區塊解析時間隨深度超線性成長（3000 層的清單在忙碌的機器上要一秒以上），
+        // 測到的就變成解析的時間上限而不是深度上限，時間上限另有專門的測試
         foreach (string shape in new[] { "<table><tr><td>", "<blockquote>", "<b>", "<font>", "<ul><li>", "<span>" })
         {
             var html = new StringBuilder();
-            for (int i = 0; i < 3000; i++)
+            for (int i = 0; i < 1000; i++)
             {
                 html.Append(shape);
             }

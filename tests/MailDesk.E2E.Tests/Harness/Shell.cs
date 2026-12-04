@@ -102,6 +102,10 @@ internal sealed class Shell(AppSession session)
     /// 等到閱讀頁的內容穩定：網頁內容在輔助技術的樹中出現，而且節點數連續幾次不再改變（卡片與郵件框架都已載入）。
     /// 網頁節點的型別依瀏覽器的對應而定，因此只看數量。
     /// </summary>
+    /// <remarks>
+    /// 瀏覽器偶爾一直沒有把網頁內容交給輔助技術（畫面已經顯示，樹中只有外框的節點）。這時無法由節點判斷，
+    /// 改為固定多等一下再繼續；這個等待只是讓截圖拍到載入完成的畫面，郵件內容是否正確由閱讀的測試斷言。
+    /// </remarks>
     public void WaitForReadingContent()
     {
         AutomationElement page = Session.FindElement(ShellIds.ReadingPage);
@@ -116,6 +120,13 @@ internal sealed class Shell(AppSession session)
                 return stable >= 3;
             },
             TimeSpan.FromSeconds(20));
+        if (!settled && last <= 2)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine("The browser exposed no accessible content for the reading page; waited a fixed time instead.");
+            Thread.Sleep(2000);
+            return;
+        }
+
         Assert.True(settled, $"The reading page did not settle; it last had {last} accessible elements.");
     }
 

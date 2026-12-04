@@ -50,15 +50,30 @@ public sealed class FolderPaneStatusTests
                 Wait.UntilTrue(() => status.Name == NeedsSetupMessage, TimeSpan.FromSeconds(20)),
                 $"The account status button showed '{status.Name}' instead of the needs-setup message.");
 
-            // 按下狀態圖示顯示說明與可以執行的動作
-            status.Patterns.Invoke.Pattern.Invoke();
-            Assert.Equal(NeedsSetupMessage, session.FindElement(ShellIds.AccountStatusMessage).Name);
-            AutomationElement actions = session.FindElement(ShellIds.AccountStatusActions);
-            string[] texts = [.. actions.FindAllDescendants().Select(item => item.Properties.Name.ValueOrDefault ?? string.Empty)];
-            Assert.Contains(ReconfigureAction, texts, StringComparer.Ordinal);
+            // 按下狀態圖示顯示說明與可以執行的動作。彈出層在視窗失去作用中狀態時會自行收起（桌面上有其他程式在用時隨時可能），
+            // 所以讀不到時重新開啟，最多三次
+            string? message = null;
+            string[]? texts = null;
+            for (int attempt = 0; attempt < 3 && texts is null; attempt++)
+            {
+                status.Patterns.Invoke.Pattern.Invoke();
+                if (session.TryFindElement(ShellIds.AccountStatusMessage, TimeSpan.FromSeconds(3)) is { } shown
+                    && session.TryFindElement(ShellIds.AccountStatusActions, TimeSpan.FromSeconds(1)) is { } actions)
+                {
+                    message = shown.Name;
+                    texts = [.. actions.FindAllDescendants().Select(item => item.Properties.Name.ValueOrDefault ?? string.Empty)];
+                }
+            }
 
-            // 再按一次收起彈出層；彈出層是自己的最上層視窗，留著它會擋住視窗關閉
-            status.Patterns.Invoke.Pattern.Invoke();
+            Assert.Equal(NeedsSetupMessage, message);
+            Assert.Contains(ReconfigureAction, texts ?? [], StringComparer.Ordinal);
+
+            // 還開著時再按一次收起彈出層；彈出層是自己的最上層視窗，留著它會擋住視窗關閉。已經自行收起時再按反而會打開它
+            if (session.TryFindElement(ShellIds.AccountStatusMessage, TimeSpan.FromMilliseconds(200)) is not null)
+            {
+                status.Patterns.Invoke.Pattern.Invoke();
+            }
+
             Assert.True(
                 Wait.UntilTrue(() => session.TryFindElement(ShellIds.AccountStatusMessage, TimeSpan.FromMilliseconds(200)) is null, TimeSpan.FromSeconds(5)),
                 "The account status popup stayed open after its icon was invoked again.");
