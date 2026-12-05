@@ -44,4 +44,4 @@
 ## 驗證方式
 
 - Phase 1：`dotnet --list-sdks` 顯示 11.0.x；全方案以 .NET 11 建置零警告；self-contained 發行物可在開發機啟動。
-- Phase 16：在乾淨環境驗證安裝與啟動。
+- Phase 12：在乾淨環境驗證安裝與啟動。

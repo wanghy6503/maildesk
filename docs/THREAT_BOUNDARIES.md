@@ -2,7 +2,7 @@
 
 本文件列出 MailDesk 的信任區、它們之間的資料流，以及每條邊界上的威脅與對策。行為的細節以 [規格](SPEC.md) 為準（本文件引用章節編號），決策的理由見 [ADR-0007](adr/0007-html-rendering-and-compose-editor.md)、[ADR-0009](adr/0009-secrets-oauth-and-security-boundaries.md) 與 [ADR-0012](adr/0012-web-content-hosting-and-overlays.md)。
 
-第一版（Phase 5）涵蓋閱讀路徑：郵件從伺服器到畫面、附件與連結離開應用程式。撰寫（Phase 7）、寄送（Phase 8）、AI（Phase 11）與 MCP（Phase 12）在各自的 Phase 補上。
+第一版（Phase 5）涵蓋閱讀路徑：郵件從伺服器到畫面、附件與連結離開應用程式。撰寫與寄送（Phase 7）、AI 與 MCP（Phase 10）在各自的 Phase 補上。
 
 ## 1. 要保護的事物
 

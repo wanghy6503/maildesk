@@ -87,7 +87,7 @@ Legacy 的同步引擎以 IMAP／SMTP 為主（Gmail 與 Microsoft 帳號也走 
 
 - MailKit 5 是重大版本（寄送回傳結果物件、capability 改為集合、大小欄位改 64 位元），實作前必須閱讀套件內附的移轉指南。
 - 需要可重現的 IMAP 與 SMTP 測試環境，以及能在指定協定節點切斷連線的故障注入工具。
-- 實際帳號的登入、權杖刷新、收信、寄信與寄件副本政策，必須在 Phase 4 與 Phase 8 以真實帳號驗證；無法取得帳號時標為待環境驗證，不以模擬結果代替。
+- 實際帳號的登入、權杖刷新、收信、寄信與寄件副本政策，必須在 Phase 4 與 Phase 7 以真實帳號驗證；無法取得帳號時標為待環境驗證，不以模擬結果代替。
 
 ## 驗證方式
 
@@ -110,4 +110,4 @@ Legacy 的同步引擎以 IMAP／SMTP 為主（Gmail 與 Microsoft 帳號也走 
 | SMTP | 寄送回傳結果物件；任一收件者被拒就在 DATA 之前中止；內容傳送後斷線屬於結果不明，不自動重送 |
 | 凍結的 MIME | 只有規範形式會原樣送出與附加，見決策第 21 點 |
 
-尚未驗證：TLS 與憑證驗證、真實 OAuth 權杖與供應者實際接受的格式、真實供應者的特例（Gmail 標籤、Microsoft 365、iCloud 等）、IDLE 的長時間行為與 NAT 切斷、SMTP 的 SIZE、CHUNKING、SMTPUTF8 與 DSN。這些在 Phase 4 與 Phase 8 以真實帳號驗證。
+尚未驗證：TLS 與憑證驗證、真實 OAuth 權杖與供應者實際接受的格式、真實供應者的特例（Gmail 標籤、Microsoft 365、iCloud 等）、IDLE 的長時間行為與 NAT 切斷、SMTP 的 SIZE、CHUNKING、SMTPUTF8 與 DSN。這些在 Phase 4 與 Phase 7 以真實帳號驗證。

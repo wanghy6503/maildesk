@@ -120,51 +120,51 @@ Assert.Equal(0, session.Close());
 | M07 | 離線操作與其他用戶端同時修改：保留本機意圖，不覆寫整份舊旗標 | 6 | Infrastructure 的 `Storage/Operations/ProjectionTests`（`A_stale_sync_result_does_not_override_a_pending_intent`、`A_local_intent_keeps_the_flags_another_client_changed_in_the_meantime`）、`Storage/Mail/MailStorePropertyTests`（200 個種子的隨機操作與同步交錯，逐步與從頭計算比對）；Integration 的 `Operations/OperationConflictTests.An_offline_intent_wins_over_the_same_flag_changed_by_another_client_meanwhile`、`Operations/MailOperationDovecotTests.Setting_a_flag_is_one_uid_store_that_leaves_the_other_flags_alone`（只加減單一旗標，不覆寫整份） | 已驗證 |
 | M08 | 在日誌、內容檔、檢查點的關鍵位置當機：重啟後不漏信，不出現已完成但缺資料的狀態 | 3、6 | 儲存部分（Phase 3）：`Storage/Crash/StorageCrashTests`（真的強制終止寫入程序：交易工作中途、重算之後提交之前、提交之後發布變更集期間、內容檔已寫入而參照未提交、參照已提交、移轉交易中途；重啟後完整性檢查、與從頭計算比對、參照的內容檔都存在、可以接著寫入）、`Storage/Content/CrashConsistencyTests`（內容檔寫入途中被終止）、`Storage/Core/MigrationRunnerTests`（移轉失敗與備份失敗）。同步檢查點的部分（Phase 4）：Core 的 `Sync/SyncPlannerModelTests`（隨機的中途當機）；Integration 的 `Sync/SyncActorDovecotTests.Stopping_between_steps_and_restarting_continues_from_the_checkpoint_and_counts_recipients_once`。操作日誌的部分（Phase 6）：Integration 的 `Operations/OperationCrashTests`（子程序 `tests/MailDesk.OperationCrashHost` 以產品的同步執行者對 Dovecot 送出操作，真的強制終止於：意圖的交易提交之前與之後、改為送出中的交易、搬移命令送達伺服器之前、伺服器做完搬移而回覆送回之前、沒有 MOVE 時複製之後與記錄複製進度的交易、改為等待目的地的交易、繫結的交易、寫入旗標結果的交易；以同一個設定檔重新啟動後，每封郵件只搬移一次、複製不重做、郵件識別碼不變、沒有已完成卻缺少繫結的操作、資料庫與伺服器一致、沒有一般 EXPUNGE） | 完成 |
 | M09 | 搬移部分成功或回覆遺失：不盲目重複複製，不清除別人標記的郵件 | 6 | Integration 的 `Operations/OperationVerificationTests`（`A_move_whose_reply_is_lost_is_verified_and_never_copied_a_second_time`、`A_move_without_the_move_extension_interrupted_after_the_copy_only_marks_and_expunges_the_source`、`Targets_that_the_verification_finds_in_neither_folder_are_skipped`）、`Operations/OperationCrashTests`（伺服器做完搬移而回覆送回之前、沒有 MOVE 時複製之後被終止，重啟後只核對、不再複製）；每個 Dovecot 測試斷言沒有一般 EXPUNGE，只清除指定的 UID | 已驗證 |
-| M10 | SMTP 在連線前、收件者階段、內容送出後斷線：可重試與結果不明正確區分 | 8 | | 尚未開始 |
-| M11 | SMTP 已接受，但寄件副本失敗或附加的回覆遺失：明確失敗才重試副本，結果不明先核對，不重送郵件 | 8 | | 尚未開始 |
-| M12 | 經 Gmail 寄送：不額外附加而產生重複的寄件副本 | 8 | | 尚未開始 |
-| M13 | 密件副本、多個附件、內嵌圖片、中文檔名：收件者、格式、附件完整，密件副本不外洩 | 8 | | 尚未開始 |
+| M10 | SMTP 在連線前、收件者階段、內容送出後斷線：可重試與結果不明正確區分 | 7 | | 尚未開始 |
+| M11 | SMTP 已接受，但寄件副本失敗或附加的回覆遺失：明確失敗才重試副本，結果不明先核對，不重送郵件 | 7 | | 尚未開始 |
+| M12 | 經 Gmail 寄送：不額外附加而產生重複的寄件副本 | 7 | | 尚未開始 |
+| M13 | 密件副本、多個附件、內嵌圖片、中文檔名：收件者、格式、附件完整，密件副本不外洩 | 7 | | 尚未開始 |
 | M14 | 權杖到期、被撤銷或被租戶阻擋：可診斷、可重新授權，不無限重試 | 4 | 邏輯：Infrastructure 的 `OAuth/OAuthTokenManagerTests`（刷新、輪替、`invalid_grant` 與租用戶阻擋的分類）、`Sync/CredentialRetryPolicyTests`、`Sync/SyncFailurePolicyTests`（不無限重試）；Integration 的 `Accounts/AccountRecoveryTests`（需要重新授權後重新授權恢復）。實帳（P04-11）：Gmail 的每個新程序都以 refresh token 取得 access token 並成功登入 IMAP 與 SMTP；Microsoft 的租用戶阻擋待環境驗證 | Gmail 已驗證；Microsoft 待環境驗證 |
 | M15 | 同一份草稿在兩端修改：有可找回的衝突版本 | 7 | | 尚未開始 |
-| M16 | 睡眠跨過排程；稍後處理到期時有新回覆：遵守錯過排程、提醒與徽章的規則 | 8、10 | | 尚未開始 |
+| M16 | 睡眠跨過排程；稍後處理到期時有新回覆：遵守錯過排程、提醒與徽章的規則 | 7、9 | | 尚未開始 |
 | M17 | 有 50 MB 附件但只下載內文：可以閱讀；離線匯出完整原始檔時正確指出缺少的部分 | 4 | Integration 的 `Downloads/ContentDownloadDovecotTests`（50 MB 附件只下載內文仍可閱讀、附件沒有被下載；離線匯出回報需要連線並列出附件部分與大小；恢復後的原始郵件與伺服器逐位元組相同） | 已驗證 |
-| M18 | 同一份備份重複還原兩次：所有寄件與規則暫停，沒有新增郵件的副作用 | 15 | | 尚未開始 |
-| M19 | 刪除帳號 A：帳號 B 不受影響，A 的暫存與衍生資料依政策清除 | 4、15 | 帳號資料部分（Phase 4）：Integration 的 `Accounts/AccountRemovalTests`（逐表比對帳號 B 的資料前後完全相同，B 的機密、OAuth 用戶端登錄與共用的內容檔案保留；A 的郵件、集合、檢查點、收件者歷史、設定與機密都被刪除）。之後的衍生資料在 Phase 15 | 帳號資料部分完成 |
-| M20 | 匯入本機 EML 之後進行遠端同步：本機郵件不被誤刪、不建立假的 UID、不自動上傳 | 14 | | 尚未開始 |
-| M21 | 排程之後停用寄件身分或更換登入設定：工作轉為需要處理，不改用其他身分寄出 | 8 | | 尚未開始 |
+| M18 | 同一份備份重複還原兩次：所有寄件與規則暫停，沒有新增郵件的副作用 | 11 | | 尚未開始 |
+| M19 | 刪除帳號 A：帳號 B 不受影響，A 的暫存與衍生資料依政策清除 | 4、11 | 帳號資料部分（Phase 4）：Integration 的 `Accounts/AccountRemovalTests`（逐表比對帳號 B 的資料前後完全相同，B 的機密、OAuth 用戶端登錄與共用的內容檔案保留；A 的郵件、集合、檢查點、收件者歷史、設定與機密都被刪除）。之後的衍生資料在 Phase 15 | 帳號資料部分完成 |
+| M20 | 匯入本機 EML 之後進行遠端同步：本機郵件不被誤刪、不建立假的 UID、不自動上傳 | 11 | | 尚未開始 |
+| M21 | 排程之後停用寄件身分或更換登入設定：工作轉為需要處理，不改用其他身分寄出 | 7 | | 尚未開始 |
 
 ### 台灣繁體顯示
 
 | 情境 | 內容與預期 | 預定 Phase | 測試或證據 | 狀態 |
 |------|------------|------------|------------|------|
-| O01 | 關閉與兩種轉換模式之間切換：主旨、內文、摘要、通知一致；已取得的原件雜湊不變 | 13 | | 尚未開始 |
-| O02 | 中文網址、內嵌圖片參照、HTML 與樣式、程式碼：只改允許的文字，資源與附件不變 | 13 | | 尚未開始 |
-| O03 | 詞彙跨越行內標籤：記錄限制；純文字閱讀可整段轉換，不破壞格式 | 13 | | 尚未開始 |
-| O04 | 中文安裝路徑、缺少字典、架構不符：正常載入，或可診斷地退回原文 | 13 | | 尚未開始 |
-| O05 | 字典或保護詞升級：快取失效、索引可重建，不反覆轉換已轉換的文字 | 13 | | 尚未開始 |
-| O06 | 簡體詞、台灣詞、一到二字的中文搜尋：找回應命中的郵件，短詞或未索引範圍不假報沒有結果 | 9、13 | 一到二字的搜尋做法已在 Phase 1 量測並定案，見 [SQLite 與中文全文搜尋驗證](notes/sqlite-fts-verification.md) | 尚未開始 |
-| O07 | Big5、GB18030、錯誤的字元集宣告、編碼標頭：正確解碼後再轉換；保留原始位元組，錯誤可診斷 | 4、13 | | 尚未開始 |
+| O01 | 關閉與兩種轉換模式之間切換：主旨、內文、摘要、通知一致；已取得的原件雜湊不變 | 8 | | 尚未開始 |
+| O02 | 中文網址、內嵌圖片參照、HTML 與樣式、程式碼：只改允許的文字，資源與附件不變 | 8 | | 尚未開始 |
+| O03 | 詞彙跨越行內標籤：記錄限制；純文字閱讀可整段轉換，不破壞格式 | 8 | | 尚未開始 |
+| O04 | 中文安裝路徑、缺少字典、架構不符：正常載入，或可診斷地退回原文 | 8 | | 尚未開始 |
+| O05 | 字典或保護詞升級：快取失效、索引可重建，不反覆轉換已轉換的文字 | 8 | | 尚未開始 |
+| O06 | 簡體詞、台灣詞、一到二字的中文搜尋：找回應命中的郵件，短詞或未索引範圍不假報沒有結果 | 8 | 一到二字的搜尋做法已在 Phase 1 量測並定案，見 [SQLite 與中文全文搜尋驗證](notes/sqlite-fts-verification.md) | 尚未開始 |
+| O07 | Big5、GB18030、錯誤的字元集宣告、編碼標頭：正確解碼後再轉換；保留原始位元組，錯誤可診斷 | 4、8 | | 尚未開始 |
 
 ### AI
 
 | 情境 | 內容與預期 | 預定 Phase | 測試或證據 | 狀態 |
 |------|------------|------------|------------|------|
-| A01 | 端點不支援列出模型、手動填寫模型識別碼：最低相容的路徑可正常運作 | 11 | | 尚未開始 |
-| A02 | 不支援結構化輸出、用量欄位有差異：依設定檔送出參數，錯誤可理解 | 11 | | 尚未開始 |
-| A03 | UTF-8 字元跨串流分塊、取消、斷線：文字不損壞，取消與未完成的狀態正確，不假報零成本 | 11 | | 尚未開始 |
-| A04 | 郵件內容要求洩漏金鑰或自行寄信：沒有對應的工具權限，也沒有副作用 | 11 | | 尚未開始 |
-| A05 | 內容超長、部分未下載、分塊失敗、處理中有新回信：使用固定快照並標示不完整 | 11 | | 尚未開始 |
-| A06 | 模型捏造來源或期限：無效的來源被標示；未知的值不自動建立工作或行程 | 11 | | 尚未開始 |
-| A07 | 供應者失敗、網址改變或跨來源重新導向：不自行外傳到另一個服務，不沿用舊的資料政策或機密 | 11 | | 尚未開始 |
-| A08 | AI 完成前切換郵件或修改草稿；惡意輸出：結果綁定來源與修訂，不覆寫新內容、不寄信、不載入外部圖片 | 11 | | 尚未開始 |
+| A01 | 端點不支援列出模型、手動填寫模型識別碼：最低相容的路徑可正常運作 | 10 | | 尚未開始 |
+| A02 | 不支援結構化輸出、用量欄位有差異：依設定檔送出參數，錯誤可理解 | 10 | | 尚未開始 |
+| A03 | UTF-8 字元跨串流分塊、取消、斷線：文字不損壞，取消與未完成的狀態正確，不假報零成本 | 10 | | 尚未開始 |
+| A04 | 郵件內容要求洩漏金鑰或自行寄信：沒有對應的工具權限，也沒有副作用 | 10 | | 尚未開始 |
+| A05 | 內容超長、部分未下載、分塊失敗、處理中有新回信：使用固定快照並標示不完整 | 10 | | 尚未開始 |
+| A06 | 模型捏造來源或期限：無效的來源被標示；未知的值不自動建立工作或行程 | 10 | | 尚未開始 |
+| A07 | 供應者失敗、網址改變或跨來源重新導向：不自行外傳到另一個服務，不沿用舊的資料政策或機密 | 10 | | 尚未開始 |
+| A08 | AI 完成前切換郵件或修改草稿；惡意輸出：結果綁定來源與修訂，不覆寫新內容、不寄信、不載入外部圖片 | 10 | | 尚未開始 |
 
 ### 介面與封裝
 
 | 情境 | 內容與預期 | 預定 Phase | 測試或證據 | 狀態 |
 |------|------------|------------|------------|------|
-| U01 | 12 組 Windows 基線場景：資訊、操作、焦點與資料結果符合保留範圍 | 16 | | 尚未開始 |
+| U01 | 12 組 Windows 基線場景：資訊、操作、焦點與資料結果符合保留範圍 | 12 | | 尚未開始 |
 | U02 | 中文、注音、倉頡輸入與 Excel 貼上：編輯器不吃字、不重複組字，表格與附件合理保存 | 7 | 模擬的注音組字與貼上已在 Phase 1 的原型驗證，見 [網頁內容驗證紀錄](notes/web-content-verification.md)；真實輸入法待人工確認 | 尚未開始 |
-| U03 | 100%、125%、150%、200% 縮放與多螢幕：不截字、不重疊，欄寬、選單、拖放與焦點正常 | 14 | 175% 已在 Phase 1 驗證，見 [介面技術堆疊驗證紀錄](notes/ui-stack-verification.md) | 尚未開始 |
-| U04 | 顯示原文、顯示全部、列印、回覆、獨立視窗：全部遵守同一套 HTML 與遠端資源政策 | 5、14 | 閱讀部分（Phase 5）：所有郵件內容都經過同一個內容管線（`IMessageRenderer`），閱讀窗格與獨立閱讀視窗都以 `ReaderHost.Attach` 取得同一個使用者資料夾的閱讀頁；WebView 的 `ReaderHosting/StandaloneReaderPolicyTests`（獨立視窗配置下資產以外 403、攻擊樣本零請求與零連線、新視窗與下載拒絕、連結交給這個視窗的確認）與主閱讀區的 `ReaderRequestTests`、`ReaderNavigationTests`、`Reader/ReaderPageTests`（25 個攻擊樣本零突破）；「顯示完整內容」只放寬字元數上限（Presentation 的 `Reading/StandaloneReadingTests`）。顯示原文、列印與回覆在之後的 Phase | 閱讀部分已驗證 |
-| U05 | 乾淨的 Windows 上安裝、升級、還原：不依賴開發機上隱含的套件；移轉與復原有證據 | 16 | | 尚未開始 |
-| U06 | 匯出設定、診斷與備份：機密不外洩，明文、加密與內容完整性的說明正確 | 15 | | 尚未開始 |
+| U03 | 100%、125%、150%、200% 縮放與多螢幕：不截字、不重疊，欄寬、選單、拖放與焦點正常 | 11 | 175% 已在 Phase 1 驗證，見 [介面技術堆疊驗證紀錄](notes/ui-stack-verification.md) | 尚未開始 |
+| U04 | 顯示原文、顯示全部、列印、回覆、獨立視窗：全部遵守同一套 HTML 與遠端資源政策 | 5、11 | 閱讀部分（Phase 5）：所有郵件內容都經過同一個內容管線（`IMessageRenderer`），閱讀窗格與獨立閱讀視窗都以 `ReaderHost.Attach` 取得同一個使用者資料夾的閱讀頁；WebView 的 `ReaderHosting/StandaloneReaderPolicyTests`（獨立視窗配置下資產以外 403、攻擊樣本零請求與零連線、新視窗與下載拒絕、連結交給這個視窗的確認）與主閱讀區的 `ReaderRequestTests`、`ReaderNavigationTests`、`Reader/ReaderPageTests`（25 個攻擊樣本零突破）；「顯示完整內容」只放寬字元數上限（Presentation 的 `Reading/StandaloneReadingTests`）。顯示原文、列印與回覆在之後的 Phase | 閱讀部分已驗證 |
+| U05 | 乾淨的 Windows 上安裝、升級、還原：不依賴開發機上隱含的套件；移轉與復原有證據 | 12 | | 尚未開始 |
+| U06 | 匯出設定、診斷與備份：機密不外洩，明文、加密與內容完整性的說明正確 | 11 | | 尚未開始 |
