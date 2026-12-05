@@ -1,0 +1,15 @@
+<meta charset='utf-8'><style>.promo { color: red; background: url(https://tracker.example.net/style-bg.gif); }</style>
+<div class="article promo" style="font-family: Georgia; color: rgb(40, 40, 40);" onmouseover="alert('x')">
+  <h2 class="headline" style="font-size: 28px;">產品公告</h2>
+  <p style="margin: 0 0 12px;">新版本<strong style="color: #c00;">今天</strong>上線，<em>請參考</em><a href="https://example.com/notes" class="cta" target="_blank" onclick="steal()">版本說明</a>。</p>
+  <p><a href="javascript:alert(document.cookie)">危險連結</a> 與 <a href="data:text/html,<script>alert(1)</script>">資料連結</a></p>
+  <img src="https://tracker.example.net/pixel.gif" width="1" height="1" onerror="alert(1)">
+  <img src="https://remote.example.com/banner.png" alt="橫幅">
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR42mP8z8DwnwEJMBIWAAB0ugX8n2jg9gAAAABJRU5ErkJggg==" alt="圖表">
+  <script>document.title = 'pasted script ran';</script>
+  <iframe src="https://remote.example.com/embed"></iframe>
+  <ul class="features"><li style="color: blue;">功能一</li><li>功能二</li></ul>
+  <form action="https://remote.example.com/submit"><input value="表單"><button>送出</button></form>
+  <svg onload="alert(1)"><circle r="5"/></svg>
+  <table><tr><td>外框<table><tr><td>內層甲</td><td>內層乙</td></tr></table></td><td>旁邊</td></tr></table>
+</div>

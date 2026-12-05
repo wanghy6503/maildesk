@@ -23,6 +23,18 @@ public sealed class EditorSession
         ["粗"] = ["ㄘ", "ㄘㄨ"],
     };
 
+    /// <summary>主機提供的介面文字（測試用的英文）。</summary>
+    public static JsonObject Strings() => new()
+    {
+        ["quoteExpand"] = "Show quoted text",
+        ["quoteCollapse"] = "Hide quoted text",
+        ["quoteRemove"] = "Remove quoted text",
+        ["quoteMakeEditable"] = "Edit quoted text",
+        ["quoteUnavailable"] = "The original message is not available",
+        ["variablePlaceholder"] = "Template field {name}",
+        ["imageAlt"] = "Image: {alt}",
+    };
+
     private readonly WebZone _zone;
     private readonly List<JsonElement> _accepted = [];
     private readonly List<(JsonElement Message, string Reason)> _rejected = [];
@@ -66,73 +78,115 @@ public sealed class EditorSession
         }
     }
 
-    /// <summary>編輯器回報的所有文件變更（依修訂順序）。</summary>
-    public IReadOnlyList<JsonElement> DocumentChanges =>
-        [.. Accepted.Where(message => BridgeInbox.IsType(message, "documentChanged")).Select(message => message.GetProperty("doc"))];
+    /// <summary>編輯器回報的文件變更（changed）。</summary>
+    public IReadOnlyList<JsonElement> Changes => [.. Accepted.Where(message => BridgeInbox.IsType(message, "changed"))];
 
+    /// <summary>編輯器拒絕主機訊息時回報的原因。</summary>
+    public IReadOnlyList<string> RejectionsByEditor =>
+        [.. Accepted.Where(message => BridgeInbox.IsType(message, "rejected")).Select(message => message.GetProperty("reason").GetString()!)];
+
+    /// <summary>載入頁面、送出 init，並讓編輯器取得（模擬的）焦點。</summary>
     public static async Task<EditorSession> OpenAsync(WebZone zone)
     {
         var session = new EditorSession(zone, BridgeEnvelope.NewSessionId());
         await zone.LoadPageAsync(session.Id);
+        await session.PostAsync(new JsonObject
+        {
+            ["type"] = "init",
+            ["session"] = session.Id,
+            ["format"] = "html",
+            ["spellcheck"] = false,
+            ["language"] = "zh-Hant-TW",
+            ["strings"] = Strings(),
+            ["tokens"] = new JsonObject { ["--md-surface-content"] = "#FFFFFF" },
+        });
         await zone.DevTools.CallAsync("Emulation.setFocusEmulationEnabled", new { enabled = true });
         // 記錄組字事件，用來確認開始與結束成對出現；只是觀察，不改變編輯器行為
         await zone.ExecuteScriptAsync("""
-            window.__composition = { start: 0, end: 0, events: [] };
-            const editable = document.querySelector('.ProseMirror');
-            for (const type of ['compositionstart', 'compositionupdate', 'compositionend']) {
-              editable.addEventListener(type, (event) => {
-                if (type === 'compositionstart') window.__composition.start++;
-                if (type === 'compositionend') window.__composition.end++;
-                window.__composition.events.push(type + ':' + event.data);
-              });
-            }
-            editable.focus();
+            (async () => {
+              for (let i = 0; i < 100 && !document.querySelector('.ProseMirror'); i++) {
+                await new Promise((resolve) => setTimeout(resolve, 20));
+              }
+              window.__composition = { start: 0, end: 0, events: [] };
+              const editable = document.querySelector('.ProseMirror');
+              for (const type of ['compositionstart', 'compositionupdate', 'compositionend']) {
+                editable.addEventListener(type, (event) => {
+                  if (type === 'compositionstart') window.__composition.start++;
+                  if (type === 'compositionend') window.__composition.end++;
+                  window.__composition.events.push(type + ':' + event.data);
+                });
+              }
+              editable.focus();
+            })()
             """);
-        await session.WaitForAsync(message => BridgeInbox.IsType(message, "selectionChanged") && message.GetProperty("focused").GetBoolean(), "the editor to report focus");
+        await session.WaitForAsync(message => BridgeInbox.IsType(message, "selection") && message.GetProperty("focused").GetBoolean(), "the editor to report focus");
         return session;
     }
 
-    public async Task<JsonElement> WaitForAsync(Func<JsonElement, bool> predicate, string description, TimeSpan? timeout = null)
+    public Task<JsonElement> WaitForAsync(Func<JsonElement, bool> predicate, string description, TimeSpan? timeout = null) =>
+        WaitForNewAsync(0, predicate, description, timeout);
+
+    /// <summary>等待第 baseline 則（含）之後第一則符合條件的已接受訊息。條件中不可以再讀取 Accepted。</summary>
+    public async Task<JsonElement> WaitForNewAsync(int baseline, Func<JsonElement, bool> predicate, string description, TimeSpan? timeout = null)
     {
         DateTime deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(10));
         while (true)
         {
             Pump();
-            foreach (JsonElement message in _accepted)
+            for (int index = baseline; index < _accepted.Count; index++)
             {
-                if (predicate(message))
+                if (predicate(_accepted[index]))
                 {
-                    return message;
+                    return _accepted[index];
                 }
             }
 
             if (DateTime.UtcNow > deadline)
             {
-                throw new TimeoutException($"Timed out waiting for {description}. Accepted: {string.Join(" | ", _accepted.Select(m => m.GetRawText()))}. Rejected by host: {string.Join(" | ", _rejected.Select(r => r.Reason + " " + r.Message.GetRawText()))}");
+                throw new TimeoutException($"Timed out waiting for {description}. Accepted: {string.Join(" | ", _accepted.Select(m => Truncate(m.GetRawText())))}. Rejected by host: {string.Join(" | ", _rejected.Select(r => r.Reason + " " + Truncate(r.Message.GetRawText())))}");
             }
 
             await Task.Delay(15);
         }
     }
 
-    /// <summary>設定文件並等到編輯器以新修訂回報選取狀態（代表它已接受這份文件）。</summary>
+    /// <summary>設定文件並等到編輯器以這個修訂回報變更（代表它已接受這份文件）。</summary>
     public async Task SetDocumentAsync(JsonNode doc)
     {
         long revision = Revision + 1;
         await PostAsync(new JsonObject { ["type"] = "setDocument", ["session"] = Id, ["revision"] = revision, ["doc"] = doc });
         await WaitForAsync(
-            message => BridgeInbox.IsType(message, "selectionChanged") && message.GetProperty("revision").GetInt64() == revision,
+            message => BridgeInbox.IsType(message, "changed") && message.GetProperty("revision").GetInt64() == revision,
             $"the editor to accept the document at revision {revision}");
     }
 
-    public async Task<JsonElement> RequestContentAsync()
+    /// <summary>以 HTML 匯入整份文件，傳回匯入的結果回報。</summary>
+    public async Task<JsonElement> ImportHtmlAsync(string html)
+    {
+        long revision = Revision + 1;
+        int baseline = Accepted.Count;
+        await PostAsync(new JsonObject { ["type"] = "importHtml", ["session"] = Id, ["revision"] = revision, ["html"] = html });
+        await WaitForNewAsync(baseline, message => BridgeInbox.IsType(message, "changed") && message.GetProperty("revision").GetInt64() == revision, $"the import at revision {revision}");
+        return await WaitForNewAsync(baseline, message => BridgeInbox.IsType(message, "importReport"), "the import report");
+    }
+
+    /// <summary>要求目前的內容；編輯器拒絕（例如修訂已經過期）時傳回 null。</summary>
+    public async Task<JsonElement?> TryRequestContentAsync()
     {
         string requestId = $"request-{++_requests}";
-        await PostAsync(new JsonObject { ["type"] = "requestContent", ["session"] = Id, ["revision"] = Revision, ["requestId"] = requestId });
-        return await WaitForAsync(
-            message => BridgeInbox.IsType(message, "content") && message.GetProperty("requestId").GetString() == requestId,
+        long revision = Revision;
+        int baseline = _accepted.Count;
+        await PostAsync(new JsonObject { ["type"] = "requestContent", ["session"] = Id, ["revision"] = revision, ["requestId"] = requestId });
+        JsonElement reply = await WaitForNewAsync(
+            baseline,
+            message => (BridgeInbox.IsType(message, "content") && message.GetProperty("requestId").GetString() == requestId)
+                || (BridgeInbox.IsType(message, "rejected") && message.GetProperty("rejectedType").GetString() == "requestContent"),
             $"content for {requestId}");
+        return BridgeInbox.IsType(reply, "content") ? reply : null;
     }
+
+    public async Task<JsonElement> RequestContentAsync() =>
+        await TryRequestContentAsync() ?? throw new InvalidOperationException($"The editor rejected the content request: {string.Join(", ", RejectionsByEditor)}.");
 
     public Task RunCommandAsync(string command, JsonObject? args = null)
     {
@@ -147,17 +201,52 @@ public sealed class EditorSession
 
     public Task PostAsync(JsonNode message) => _zone.PostJsonAsync(message.ToJsonString());
 
-    /// <summary>等待一份內容符合條件的文件變更。</summary>
+    /// <summary>
+    /// 等待文件變成符合條件的內容：等到變更停止（150 毫秒內沒有新的 changed）後再讀取內容，
+    /// 避免讀取請求因為還在進行的變更而過期。
+    /// </summary>
     public async Task<JsonElement> WaitForDocumentAsync(Func<JsonElement, bool> predicate, string description)
     {
-        JsonElement message = await WaitForAsync(
-            m => BridgeInbox.IsType(m, "documentChanged") && predicate(m.GetProperty("doc")),
-            description);
-        return message.GetProperty("doc");
+        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        JsonElement? last = null;
+        while (DateTime.UtcNow < deadline)
+        {
+            await WaitForQuietAsync();
+            JsonElement? content = await TryRequestContentAsync();
+            if (content is JsonElement reply)
+            {
+                last = reply.GetProperty("doc");
+                if (predicate(last.Value))
+                {
+                    return last.Value;
+                }
+            }
+
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException($"Timed out waiting for {description}. Last document: {last?.GetRawText()}");
     }
 
-    /// <summary>以 DOM 選取把游標放在第一個含有指定文字的文字節點中，並等到編輯器回報對應的位置。</summary>
-    public async Task PlaceCaretAsync(string needle, int offsetAfterNeedleStart, int expectedPosition)
+    /// <summary>等到 150 毫秒內沒有新的文件變更。</summary>
+    public async Task WaitForQuietAsync()
+    {
+        int count = Changes.Count;
+        DateTime quietSince = DateTime.UtcNow;
+        while (DateTime.UtcNow - quietSince < TimeSpan.FromMilliseconds(150))
+        {
+            await Task.Delay(25);
+            int now = Changes.Count;
+            if (now != count)
+            {
+                count = now;
+                quietSince = DateTime.UtcNow;
+            }
+        }
+    }
+
+    /// <summary>以 DOM 選取把游標放在第一個含有指定文字的文字節點中，並等編輯器讀入新的選取。</summary>
+    public async Task PlaceCaretAsync(string needle, int offsetAfterNeedleStart)
     {
         string json = JsonSerializer.Serialize(needle);
         JsonElement placed = await _zone.EvaluateAsync($$"""
@@ -171,13 +260,12 @@ public sealed class EditorSession
             })()
             """);
         Assert.True(placed.GetBoolean(), $"Text '{needle}' was not found in the editor.");
-        await WaitForAsync(
-            message => BridgeInbox.IsType(message, "selectionChanged") && message.GetProperty("from").GetInt32() == expectedPosition && message.GetProperty("to").GetInt32() == expectedPosition,
-            $"the caret to reach position {expectedPosition}");
+        // 編輯器在 selectionchange 事件中讀入 DOM 選取；選取狀態的回報節流到每 100 毫秒一次
+        await Task.Delay(150);
     }
 
     /// <summary>以注音輸入法的方式輸入一串字：組字區逐步更新，最後一次確定送出。</summary>
-    public async Task ComposeAsync(string characters)
+    public async Task ComposeAsync(string characters, Func<Task>? whileComposing = null)
     {
         string committed = string.Empty;
         foreach (char character in characters)
@@ -189,6 +277,11 @@ public sealed class EditorSession
 
             committed += character;
             await SetCompositionAsync(committed);
+        }
+
+        if (whileComposing is not null)
+        {
+            await whileComposing();
         }
 
         await _zone.DevTools.CallAsync("Input.insertText", new { text = committed });
@@ -241,6 +334,8 @@ public sealed class EditorSession
         return _zone.ExecuteScriptAsync(script);
     }
 
+    private static string Truncate(string text) => text.Length <= 400 ? text : text[..400] + "…";
+
     private void Pump()
     {
         IReadOnlyList<JsonElement> messages = _zone.Inbox.Messages;
@@ -251,7 +346,10 @@ public sealed class EditorSession
             if (reason is null)
             {
                 _accepted.Add(message);
-                _revision = message.GetProperty("revision").GetInt64();
+                if (BridgeInbox.IsType(message, "changed"))
+                {
+                    _revision = message.GetProperty("revision").GetInt64();
+                }
             }
             else
             {
