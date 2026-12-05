@@ -119,12 +119,6 @@ public enum RecordedCopyState
     Invalid,
 }
 
-/// <summary>一個上傳完成或核對找到的副本。</summary>
-/// <param name="UidValidity">信箱的世代（APPENDUID 回報的）。</param>
-/// <param name="Uid">UID。</param>
-/// <param name="GmailMessageId">使用標籤的帳號的 X-GM-MSGID（十進位）；其他帳號為 <see langword="null"/>。</param>
-public sealed record UploadedCopy(long UidValidity, long Uid, string? GmailMessageId);
-
 /// <summary>草稿同步記錄的失敗：錯誤類別與原因的名稱。</summary>
 /// <param name="Category">錯誤類別。</param>
 /// <param name="Reason">原因。</param>

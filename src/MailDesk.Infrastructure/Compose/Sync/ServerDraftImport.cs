@@ -76,8 +76,7 @@ internal static class ServerDraftImport
             contents[copy.Message] = content;
         }
 
-        bool synced = row.Revision == row.SyncedRevision && row.RemoteState == DraftSyncSql.Synced && row.Record is not null;
-        ServerChangeAction action = DraftSyncRules.Decide(synced, row.IsOpen, others.Count, RecordedCopyState.Present);
+        ServerChangeAction action = DraftSyncRules.Decide(row.IsSynced, row.IsOpen, others.Count, RecordedCopyState.Present);
         List<ServerDraftCopy> conflicts = others;
         if (action == ServerChangeAction.Adopt)
         {

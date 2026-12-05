@@ -549,7 +549,7 @@ internal sealed partial class DraftSyncWork : IAccountOutboundWork
         {
             IReadOnlyList<ServerDraftCopy> others = Others(connection, transaction, mailbox, draft, rows);
             RecordedCopyState recorded = DraftSyncStore.ReadRecordedState(connection, transaction, _account, mailbox, draft.Record);
-            ServerChangeAction action = DraftSyncRules.Decide(IsSynced(draft), draft.IsOpen, others.Count, recorded);
+            ServerChangeAction action = DraftSyncRules.Decide(draft.IsSynced, draft.IsOpen, others.Count, recorded);
             if (action != ServerChangeAction.None)
             {
                 changes.Add(new ServerChange(draft, action, others, recorded));
@@ -571,11 +571,8 @@ internal sealed partial class DraftSyncWork : IAccountOutboundWork
         IReadOnlyList<DraftSyncRow> rows = DraftSyncStore.ReadRows(transaction.Connection, transaction.Transaction, _account);
         IReadOnlyList<ServerDraftCopy> others = Others(transaction.Connection, transaction.Transaction, mailbox, current, rows);
         RecordedCopyState recorded = DraftSyncStore.ReadRecordedState(transaction.Connection, transaction.Transaction, _account, mailbox, current.Record);
-        return DraftSyncRules.Decide(IsSynced(current), current.IsOpen, others.Count, recorded) == action;
+        return DraftSyncRules.Decide(current.IsSynced, current.IsOpen, others.Count, recorded) == action;
     }
-
-    private static bool IsSynced(DraftSyncRow draft) =>
-        draft.Revision == draft.SyncedRevision && draft.RemoteState == DraftSyncSql.Synced && draft.Record is not null;
 
     /// <summary>別人的副本：Message-ID 相同、沒有被同一帳號任何一列（草稿或墓碑）記錄的草稿副本。</summary>
     private IReadOnlyList<ServerDraftCopy> Others(SqliteConnection connection, SqliteTransaction transaction, DraftsMailbox mailbox, DraftSyncRow draft, IReadOnlyList<DraftSyncRow> rows)
