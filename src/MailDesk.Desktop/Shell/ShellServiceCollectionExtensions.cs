@@ -21,6 +21,7 @@ using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
 using MailDesk.Infrastructure.Rendering;
 using MailDesk.Infrastructure.SampleData;
+using MailDesk.Infrastructure.Scheduling;
 using MailDesk.Infrastructure.Secrets;
 using MailDesk.Infrastructure.Sending;
 using MailDesk.Infrastructure.Storage;
@@ -68,11 +69,12 @@ internal static class ShellServiceCollectionExtensions
             services.AddAccountUseCases();
             services.AddFolderManagement();
 
-            // 撰寫：收件者的自動完成、本機草稿與寄送的狀態機（寄送的背景工作在之後加入）
+            // 撰寫：收件者的自動完成、本機草稿、MIME 組裝、寄送的狀態機與本機排程（寄送的背景工作在之後加入）
             services.AddRecipientSuggestions();
             services.AddCompose();
             services.AddMessageAssembly();
             services.AddSending();
+            services.AddScheduling();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容

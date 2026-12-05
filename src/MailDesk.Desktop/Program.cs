@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Windows.Threading;
+using MailDesk.Core.Scheduling;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Theming;
@@ -166,17 +167,29 @@ internal static class Program
 
         // 系統從睡眠恢復時，既有的連線多半已經失效：讓同步重設退避、捨棄連線並重新連線。範例資料沒有同步。
         // 在介面執行緒上訂閱，通知由它的訊息迴圈送達
+        // 本機排程只為最早的到期時間設一個計時器，睡眠與系統時間的改變不會反映在計時器上：
+        // 恢復與時間改變時重新評估，睡眠跨過的排程因此被判為已錯過，不會在醒來後默默補做
         PowerModeChangedEventHandler? resumed = null;
-        if (host.Services.GetService<IMailSyncService>() is { } sync)
+        EventHandler? timeChanged = null;
+        IMailSyncService? sync = host.Services.GetService<IMailSyncService>();
+        ILocalScheduler? scheduler = host.Services.GetService<ILocalScheduler>();
+        if (sync is not null || scheduler is not null)
         {
             resumed = (_, e) =>
             {
                 if (e.Mode == PowerModes.Resume)
                 {
-                    sync.SystemResumed();
+                    sync?.SystemResumed();
+                    scheduler?.Reevaluate();
                 }
             };
             SystemEvents.PowerModeChanged += resumed;
+        }
+
+        if (scheduler is not null)
+        {
+            timeChanged = (_, _) => scheduler.Reevaluate();
+            SystemEvents.TimeChanged += timeChanged;
         }
 
         string version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
@@ -185,6 +198,11 @@ internal static class Program
         if (resumed is not null)
         {
             SystemEvents.PowerModeChanged -= resumed;
+        }
+
+        if (timeChanged is not null)
+        {
+            SystemEvents.TimeChanged -= timeChanged;
         }
 
         // 視窗關閉後訊息迴圈已經停止，等待中的喚起通知不會再被處理；限時等待，不讓結束流程卡住
