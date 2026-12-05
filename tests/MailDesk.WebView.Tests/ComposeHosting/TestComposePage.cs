@@ -9,7 +9,7 @@ namespace MailDesk.WebView.Tests.ComposeHosting;
 /// 協定：頁面載入後送帶工作階段的 <c>ready</c>；未知的型別（包含主機的界線訊息）以 <c>unknown-type</c> 拒絕；
 /// <c>setDocument</c> 保存文件並回報來源為主機的 <c>changed</c>；<c>requestContent</c> 以保存的文件回覆 <c>content</c>；
 /// <c>setImageSources</c> 為每個來源建立一個 <c>img</c>；檔案選擇欄位改變時以附加物件送出 <c>filesDropped</c>。
-/// 收到的每則主機訊息型別記在 <c>window.received</c>。
+/// 收到的每則主機訊息型別記在 <c>window.received</c>；<c>window.hold</c> 成立時不處理也不回應任何訊息（模擬沒有回應的頁面）。
 /// </remarks>
 internal static class TestComposePage
 {
@@ -42,6 +42,7 @@ internal static class TestComposePage
         function reject(reason, type) { post({ type: 'rejected', reason, rejectedType: type }); }
         chrome.webview.addEventListener('message', (event) => {
           const message = event.data;
+          if (window.hold) { return; }
           if (!known.has(message.type)) { reject('unknown-type', String(message.type).slice(0, 64)); return; }
           if (message.session !== session) { reject('wrong-session', message.type); return; }
           window.received.push(message.type);

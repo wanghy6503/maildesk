@@ -89,7 +89,7 @@ public static partial class ComposeEditorProtocol
     /// <param name="session">工作階段，與頁面網址中的相同。</param>
     /// <param name="format">格式。</param>
     /// <param name="spellcheck">是否啟用拼字檢查。</param>
-    /// <param name="language">BCP 47 語言標記，拼字檢查與頁面語言使用。</param>
+    /// <param name="language">語言標記（例如 <c>zh-TW</c>），拼字檢查與頁面語言使用。</param>
     /// <param name="strings">介面文字，鍵必須恰好是 <see cref="StringKeys"/>。</param>
     /// <param name="tokens">CSS 變數；必須已經以 <see cref="ComposeEditorAppearance.FilterTokens"/> 濾過，否則編輯器整則拒絕。</param>
     /// <exception cref="ArgumentException">工作階段不合法，或介面文字的鍵不是協定的鍵。</exception>

@@ -7,7 +7,7 @@ namespace MailDesk.Presentation.Compose.Editor;
 /// <summary>連線的設定。</summary>
 public sealed record ComposeEditorOptions
 {
-    /// <summary>編輯器的語言（BCP 47），頁面語言與拼字檢查使用；見 <see cref="ComposeEditorAppearance.LanguageFor"/>。</summary>
+    /// <summary>編輯器的語言標記（例如 <c>zh-TW</c>），頁面語言與拼字檢查使用；見 <see cref="ComposeEditorAppearance.LanguageFor"/>。</summary>
     public string Language { get; init; } = "en-US";
 
     /// <summary>是否啟用拼字檢查。</summary>

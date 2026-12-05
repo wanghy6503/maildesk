@@ -36,7 +36,7 @@ public static class ComposeBrowser
     /// </summary>
     /// <param name="userDataFolder">編輯器專用的使用者資料資料夾，不與閱讀區或其他網頁區共用。</param>
     /// <param name="blackHolePort">本機黑洞監聽的埠。</param>
-    /// <param name="language">編輯器的語言（BCP 47）。</param>
+    /// <param name="language">編輯器的語言標記，例如 <c>zh-TW</c>。</param>
     public static WebRegionEnvironmentOptions EnvironmentOptions(string userDataFolder, int blackHolePort, string language)
     {
         ArgumentException.ThrowIfNullOrEmpty(userDataFolder);

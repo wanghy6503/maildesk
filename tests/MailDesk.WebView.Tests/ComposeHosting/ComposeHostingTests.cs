@@ -253,6 +253,31 @@ public sealed class ComposeHostingTests
     });
 
     [Fact]
+    public Task A_crashed_page_ends_pending_requests_and_is_initialized_again_in_the_same_browser() => ComposeWindow.RunAsync(async w =>
+    {
+        string session = w.View.Session!;
+        Assert.Equal(ComposeEditorStatus.Applied, await w.Editor.SetDocumentAsync("""{"type":"doc","content":[]}""", Token));
+        w.Editor.SetImageSources(new Dictionary<string, ComposeEditorImage> { ["a@example.com"] = ComposeEditorImage.FromBytes(Pixel) });
+        await w.WaitForScriptAsync("document.querySelectorAll('#images img').length === 1", "the image sources arrive");
+        await w.EvaluateAsync("window.hold = true");
+        Task<ComposeEditorContentResult> pending = w.Editor.RequestContentAsync(Token);
+
+        // 開發者工具的 Page.crash 讓渲染程序當掉，與真實的渲染程序結束相同
+        _ = w.DevToolsAsync("Page.crash", new { });
+        ComposeEditorContentResult lost = await pending;
+        await ComposeWindow.WaitUntilAsync(() => w.ReadyCount == 2, "the editor is initialized again", 20000);
+        await w.WaitForScriptAsync("document.querySelectorAll('#images img').length === 1", "the image sources are sent again");
+        string received = await w.EvaluateAsync("JSON.stringify(window.received)");
+
+        EvidenceFile.Append(Evidence, new { check = "renderer crash", lost.Status, losses = w.Losses, received, before = session, after = w.View.Session });
+        Assert.Equal(ComposeEditorStatus.PageLost, lost.Status);
+        Assert.Equal([ComposeEditorPageLossReason.ProcessFailed], w.Losses);
+        Assert.NotEqual(session, w.View.Session);
+        Assert.Equal("\"[\\\"init\\\",\\\"setImageSources\\\"]\"", received);
+        Assert.Equal(ComposeEditorStatus.Applied, await w.Editor.SetDocumentAsync("""{"type":"doc","content":[]}""", Token));
+    });
+
+    [Fact]
     public Task Leaving_the_editor_with_tab_hands_focus_to_the_compose_view() => ComposeWindow.RunAsync(async w =>
     {
         List<string> order = [];
