@@ -45,6 +45,9 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 - 23:28 以 `isolation: worktree` 啟動 P07-11（`max`）、P07-02（`high`）、P07-04（`high`），基準 `2ee14eb`。
 - 約 23:49 P07-04 回報（約 21 分鐘，Core 1,088 通過）；審查範圍與註解（沒有命中）、`git merge --squash`、`Build,Format`、Core、架構測試通過，提交 `5828a00`。採納它對規格的建議（身分為空的草稿歸屬排序第一的帳號、轉寄標頭省略空列與純文字轉寄、名稱只在兩邊都有時比較），寫回規格並建立 `w2-api.md`（`121c964`）。
 - 23:56 啟動 P07-05a（本機草稿儲存，`max`），基準 `121c964`。P07-05 拆成本機（a）與伺服器同步（b）兩段，b 在 a 整合後啟動。
+- 12-06 00:5x P07-11 回報（約 79 分鐘）：Core 914（轉換規則窮舉 43）、Sending 88、當機測試 2 通過；它擁有的 `0007_sending.sql` 加了主旨、收件者、延後、需要處理的原因、送出後待處理與觸發程序（寄送刪除時刪除排程），新增 `tests/MailDesk.SubmissionCrashHost`（Main 加入方案檔）。審查（範圍內、註解沒有命中）、`git merge --squash`；`Build,Format`、Core 1,131、Infrastructure（Sending、Storage）812、Integration 的 `SubmissionCrashTests` 2、架構 35 通過，提交 `6a4a4bc`。它回報 `Rendering.PerformanceTests` 的 1 MB 電子報在完整執行時約 1 秒（上限 200 毫秒），推論是平行的 Subagent 造成負載，記入 Errors 觀察。
+- 約 01:00 P07-02 回報（約 84 分鐘）：vitest 175、WebView `Editor` 42 通過；`check.ps1 -Check Web` 因 `WebRegion` 11 個失敗而失敗。審查、合併；`npm run check`（382）、`Build,Format`、WebView `Editor`＋`Reader` 266 通過，提交 `b32bba2`。在主工作目錄單獨跑 `WebRegion` 同樣 11 個失敗（等待 WPF 面板的淺色表面逾時），這組測試不使用 `src/web` 的輸出，判斷是半夜螢幕關閉或鎖定時 `PrintWindow` 取不到像素的環境問題，Phase 結束的完整檢查在使用者在場時重跑。協定的 13 點補充寫入 `editor-protocol.md` 第 8 節，API 摘要加入 `w2-api.md`（`d5f0a59`）。
+- 12-06 01:07 啟動 P07-03（`high`）、P07-06（`high`），基準 `5d2da93`。
 
 ### Errors
 
@@ -52,6 +55,8 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 |-----------|-------|---------|------------|
 | 23:15 | `writable_schema` 改寫 `operation` 的檢查條件後，同一條連線仍用舊的定義（插入 `answered` 被拒） | 1 | 改用 `PRAGMA writable_schema = RESET` 讓連線重新讀取 schema；`integrity_check` 為 ok |
 | 23:18 | Infrastructure 完整執行時 `StorageCrashTests` 間歇失敗（3 個、1 個），單獨執行通過 | 1 | 第三次完整執行全部通過；記為偶發，下一次完整檢查觀察 |
+| 12-06 00:55 | P07-11 的完整執行中 `Rendering.PerformanceTests` 的 1 MB 電子報約 1 秒（上限 200 毫秒）；另有 `CrashConsistencyTests`、`StorageCrashTests`、`ContentPrefetcherTests` 偶發失敗 | — | 推論是平行 Subagent 的負載；Phase 結束的完整檢查在沒有平行工作時觀察 |
+| 12-06 01:05 | `WebRegion` 的 11 個 WebView 測試在主工作目錄也失敗（等待 WPF 面板的淺色表面逾時） | 1 | 與 `src/web` 無關；推論是螢幕關閉或鎖定時取不到像素，Phase 結束時使用者在場再跑 |
 
 ## 5-Question Reboot Check
 
