@@ -247,6 +247,12 @@ public sealed class ReadingPaneHost : IDisposable
             case ReaderPageMessages.SaveAllAttachments:
                 await _reading.SaveAllAttachmentsAsync(action.Message, token);
                 break;
+            case ReaderPageMessages.CardFocused:
+                _reading.SetFocusedMessage(action.FocusedMessage);
+                break;
+            case ReaderPageMessages.CardAction:
+                await _reading.CardActionAsync(action.Message, action.CardAction, token);
+                break;
             default:
                 // detailsToggled 只是告知：詳細標頭的開合只在頁面內
                 break;

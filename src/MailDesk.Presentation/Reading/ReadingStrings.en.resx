@@ -276,4 +276,34 @@
   <data name="NoticeWarning" xml:space="preserve">
     <value>Warning</value>
   </data>
+  <data name="MessageActions" xml:space="preserve">
+    <value>Actions for this message</value>
+  </data>
+  <data name="Reply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="ReplyAll" xml:space="preserve">
+    <value>Reply all</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="MoreActions" xml:space="preserve">
+    <value>More actions</value>
+  </data>
+  <data name="ContinueDraft" xml:space="preserve">
+    <value>Continue editing</value>
+  </data>
+  <data name="DiscardDraft" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="ConflictVersion" xml:space="preserve">
+    <value>Conflicting version</value>
+  </data>
+  <data name="ConflictVersionOf" xml:space="preserve">
+    <value>Conflicting version (original draft: {0})</value>
+  </data>
+  <data name="CommandNotProvided" xml:space="preserve">
+    <value>This feature isn't available yet</value>
+  </data>
 </root>

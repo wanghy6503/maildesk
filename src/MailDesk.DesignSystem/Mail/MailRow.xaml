@@ -131,6 +131,12 @@
                             VerticalAlignment="Center"
                             Text="{x:Static mail:MailStrings.Draft}"
                             Visibility="Collapsed" />
+            <mail:StatusTag x:Name="ConflictTag"
+                            Margin="4,0,0,0"
+                            VerticalAlignment="Center"
+                            Text="{x:Static mail:MailStrings.ConflictDraft}"
+                            Variant="Warning"
+                            Visibility="Collapsed" />
           </mail:LeadingTrimPanel>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
             <ui:SymbolIcon x:Name="AttachmentIcon"
@@ -269,6 +275,9 @@
     <ControlTemplate.Triggers>
       <Trigger Property="HasDraft" Value="True">
         <Setter TargetName="DraftTag" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="HasConflictDraft" Value="True">
+        <Setter TargetName="ConflictTag" Property="Visibility" Value="Visible" />
       </Trigger>
       <Trigger Property="HasAttachment" Value="True">
         <Setter TargetName="AttachmentIcon" Property="Visibility" Value="Visible" />
@@ -485,6 +494,12 @@
                           VerticalAlignment="Center"
                           Text="{x:Static mail:MailStrings.Draft}"
                           Visibility="Collapsed" />
+          <mail:StatusTag x:Name="ConflictTag"
+                          Margin="4,0,0,0"
+                          VerticalAlignment="Center"
+                          Text="{x:Static mail:MailStrings.ConflictDraft}"
+                          Variant="Warning"
+                          Visibility="Collapsed" />
         </mail:LeadingTrimPanel>
         <TextBlock x:Name="SubjectPreviewText"
                    Grid.Column="4"
@@ -580,6 +595,9 @@
     <ControlTemplate.Triggers>
       <Trigger Property="HasDraft" Value="True">
         <Setter TargetName="DraftTag" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="HasConflictDraft" Value="True">
+        <Setter TargetName="ConflictTag" Property="Visibility" Value="Visible" />
       </Trigger>
       <Trigger Property="HasAttachment" Value="True">
         <Setter TargetName="AttachmentIcon" Property="Visibility" Value="Visible" />

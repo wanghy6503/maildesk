@@ -30,6 +30,9 @@
   <data name="HasDraft" xml:space="preserve">
     <value>含草稿</value>
   </data>
+  <data name="ConflictDraft" xml:space="preserve">
+    <value>衝突的版本</value>
+  </data>
   <data name="HasAttachment" xml:space="preserve">
     <value>有附件</value>
   </data>

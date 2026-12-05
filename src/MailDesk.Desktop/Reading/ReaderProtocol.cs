@@ -18,6 +18,8 @@ public static class ReaderLimits
 
     public const int NoticeActions = 4;
 
+    public const int CardActions = 6;
+
     public const int DetailRows = 16;
 
     /// <summary>名稱、摘要、通知與字串表的文字。</summary>
@@ -63,6 +65,12 @@ public static class ReaderPageMessages
     public const string AttachmentAction = "attachmentAction";
     public const string SaveAllAttachments = "saveAllAttachments";
     public const string DetailsToggled = "detailsToggled";
+
+    /// <summary>鍵盤焦點移到某一張卡片之內，或離開所有卡片（郵件識別碼為 null）。</summary>
+    public const string CardFocused = "cardFocused";
+
+    /// <summary>按下卡片上的動作（回覆、全部回覆、轉寄、更多、繼續編輯、捨棄）。</summary>
+    public const string CardAction = "cardAction";
 }
 
 /// <summary>協定不符時擲出；主機端的錯誤，不應該送出去。</summary>
@@ -84,6 +92,7 @@ public static class ReaderProtocol
         "PageTitle", "CardList", "ShowHidden", "Draft", "HasAttachments", "DetailsLabel", "MessageContent", "Loading",
         "QuotedText", "Attachments", "OpenAttachment", "SaveAttachment", "CancelDownload", "SaveAllAttachments",
         "NotDownloaded", "Downloading", "Downloaded", "DownloadFailed", "NoticeInfo", "NoticeWarning",
+        "MessageActions", "Reply", "ReplyAll", "Forward", "MoreActions", "ContinueDraft", "DiscardDraft",
     ];
 
     /// <summary>字串表在頁面上的鍵；順序與 <see cref="StringKeys"/> 相同。</summary>
@@ -92,14 +101,18 @@ public static class ReaderProtocol
         "pageTitle", "cardList", "showHidden", "draft", "hasAttachments", "detailsLabel", "messageContent", "loading",
         "quotedText", "attachments", "openAttachment", "saveAttachment", "cancelDownload", "saveAllAttachments",
         "notDownloaded", "downloading", "downloaded", "downloadFailed", "noticeInfo", "noticeWarning",
+        "messageActions", "reply", "replyAll", "forward", "moreActions", "continueDraft", "discardDraft",
     ];
 
     /// <summary>卡片除了識別碼以外的欄位，依頁面定義的順序。</summary>
     private static readonly string[] CardFields =
     [
-        "expanded", "collapsible", "draft", "sender", "senderAddress", "avatar", "snippet", "hasAttachments",
-        "time", "fullTime", "recipients", "details", "notices", "attachments", "body",
+        "expanded", "collapsible", "draft", "conflict", "sender", "senderAddress", "avatar", "snippet", "hasAttachments",
+        "time", "fullTime", "recipients", "details", "notices", "attachments", "actions", "body",
     ];
+
+    /// <summary>卡片動作在頁面上的名稱，依 <see cref="ReadingCardAction"/> 的順序。</summary>
+    private static readonly string[] CardActionNames = ["reply", "replyAll", "forward", "more", "continueDraft", "discardDraft"];
 
     private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem"];
 
@@ -126,7 +139,17 @@ public static class ReaderProtocol
         [ReaderPageMessages.AttachmentAction] = ["messageId", "attachmentId", "action"],
         [ReaderPageMessages.SaveAllAttachments] = ["messageId"],
         [ReaderPageMessages.DetailsToggled] = ["messageId", "open"],
+        [ReaderPageMessages.CardFocused] = ["messageId"],
+        [ReaderPageMessages.CardAction] = ["messageId", "action"],
     };
+
+    /// <summary>卡片動作在頁面上的名稱對應的動作；名稱不認得時傳回 <see langword="false"/>。</summary>
+    public static bool TryReadCardAction(string? name, out ReadingCardAction action)
+    {
+        int index = name is null ? -1 : System.Array.IndexOf(CardActionNames, name);
+        action = index >= 0 ? (ReadingCardAction)index : default;
+        return index >= 0;
+    }
 
     /// <summary>
     /// 頁面可以送出的訊息與欄位，以及取代頁面內容的主機訊息（送出之後，頁面依舊內容送來的訊息是過期的）。
@@ -241,6 +264,7 @@ public static class ReaderProtocol
             ["expanded"] = card.Expanded,
             ["collapsible"] = card.Collapsible,
             ["draft"] = card.Draft,
+            ["conflict"] = card.Conflict,
             ["sender"] = card.Sender,
             ["senderAddress"] = card.SenderAddress,
             ["avatar"] = new JsonObject
@@ -260,6 +284,11 @@ public static class ReaderProtocol
             })]),
             ["notices"] = new JsonArray([.. card.Notices.Select(Notice)]),
             ["attachments"] = new JsonArray([.. card.Attachments.Select(Attachment)]),
+            ["actions"] = new JsonArray([.. card.Actions.Select(action => (JsonNode)new JsonObject
+            {
+                ["id"] = CardActionNames[(int)action.Action],
+                ["unavailableReason"] = action.UnavailableReason,
+            })]),
             ["body"] = Body(card.Body),
         };
     }
@@ -421,6 +450,16 @@ public static class ReaderProtocol
                 case "attachments":
                     ValidateAttachments(Array(card, field, ReaderLimits.Attachments));
                     break;
+                case "conflict":
+                    if (card[field] is not null)
+                    {
+                        NonEmpty(card, field, ReaderLimits.Text);
+                    }
+
+                    break;
+                case "actions":
+                    ValidateCardActions(Array(card, field, ReaderLimits.CardActions));
+                    break;
                 default:
                     ValidateBody(card["body"]);
                     break;
@@ -505,6 +544,26 @@ public static class ReaderProtocol
                 {
                     throw new ReaderProtocolException("The download progress must be null or 0 to 100.");
                 }
+            }
+        }
+    }
+
+    private static void ValidateCardActions(JsonArray actions)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (JsonNode? node in actions)
+        {
+            JsonObject action = node as JsonObject ?? throw new ReaderProtocolException("Every card action must be an object.");
+            Keys(action, "card action", ["id", "unavailableReason"]);
+            Unique(ids, OneOf(action, "id", CardActionNames));
+            if (!action.ContainsKey("unavailableReason"))
+            {
+                throw new ReaderProtocolException("A card action must have 'unavailableReason'.");
+            }
+
+            if (action["unavailableReason"] is not null)
+            {
+                NonEmpty(action, "unavailableReason", ReaderLimits.Text);
             }
         }
     }

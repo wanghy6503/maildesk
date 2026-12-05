@@ -13,6 +13,7 @@ export const limits = {
   notices: 8,
   noticeDetails: 10,
   noticeActions: 4,
+  cardActions: 6,
   detailRows: 16,
   /** 名稱、摘要、通知與字串表的文字。 */
   text: 1000,
@@ -45,6 +46,11 @@ export const attachmentIcons = [
   'executable',
 ] as const;
 export const attachmentActions = ['open', 'save', 'cancel'] as const;
+/**
+ * 卡片上的動作。一般郵件的卡片是回覆、全部回覆、轉寄與「更多」（逐封命令的選單由主機以原生選單呈現）；
+ * 草稿卡片是繼續編輯與捨棄。按鈕的文字來自字串表，頁面只決定呈現的位置。
+ */
+export const cardActionIds = ['reply', 'replyAll', 'forward', 'more', 'continueDraft', 'discardDraft'] as const;
 export const colorModes = ['theme', 'originalOnPaper', 'mailAdapts'] as const;
 export const avatarColors = ['identity-1', 'identity-2', 'identity-3', 'identity-4', 'identity-5', 'identity-6', 'identity-7', 'identity-8'] as const;
 
@@ -52,6 +58,7 @@ export type NoticeKind = (typeof noticeKinds)[number];
 export type AttachmentState = (typeof attachmentStates)[number];
 export type AttachmentIcon = (typeof attachmentIcons)[number];
 export type AttachmentAction = (typeof attachmentActions)[number];
+export type CardActionId = (typeof cardActionIds)[number];
 export type ColorMode = (typeof colorModes)[number];
 export type AvatarColor = (typeof avatarColors)[number];
 
@@ -85,6 +92,15 @@ export interface Attachment {
   readonly icon: AttachmentIcon;
 }
 
+export interface CardAction {
+  readonly id: CardActionId;
+  /**
+   * 不可用的原因；可用時為 null。不可用的按鈕仍然可以取得焦點與按下（主機收到後說明原因、不執行），
+   * 使用者因此能以鍵盤讀到原因。
+   */
+  readonly unavailableReason: string | null;
+}
+
 export type Body =
   /** 下載中：骨架；text 是額外的說明（例如下載很久時），沒有時為 null。 */
   | { readonly kind: 'loading'; readonly text: string | null }
@@ -110,7 +126,10 @@ export interface Card {
   readonly expanded: boolean;
   /** 最後一封顯示的郵件不能摺疊。 */
   readonly collapsible: boolean;
+  /** 草稿以草稿卡片呈現：展開時是收件者、摘要與動作，沒有內文、通知、附件與詳細標頭。 */
   readonly draft: boolean;
+  /** 衝突副本的標示（「衝突的版本」與它的來源）；不是衝突副本時為 null。 */
+  readonly conflict: string | null;
   /** 寄件者的顯示名稱，沒有時是位址。 */
   readonly sender: string;
   /** 展開時顯示在名稱旁的位址；與名稱相同或沒有時為空字串。 */
@@ -127,6 +146,8 @@ export interface Card {
   readonly details: readonly DetailRow[];
   readonly notices: readonly Notice[];
   readonly attachments: readonly Attachment[];
+  /** 卡片的動作，依呈現的順序；只在展開時顯示。 */
+  readonly actions: readonly CardAction[];
   /** 摺疊的卡片可以不帶內文（展開時主機再以 updateCard 送來）；展開而沒有內文時顯示骨架。 */
   readonly body: Body | null;
 }
@@ -176,7 +197,10 @@ export type PageMessage =
   | { readonly type: 'noticeAction'; readonly messageId: string; readonly kind: NoticeKind; readonly action: string }
   | { readonly type: 'attachmentAction'; readonly messageId: string; readonly attachmentId: string; readonly action: AttachmentAction }
   | { readonly type: 'saveAllAttachments'; readonly messageId: string }
-  | { readonly type: 'detailsToggled'; readonly messageId: string; readonly open: boolean };
+  | { readonly type: 'detailsToggled'; readonly messageId: string; readonly open: boolean }
+  /** 鍵盤焦點移到某一張卡片之內（點擊也會移動焦點）；移到卡片以外的頁面元素時 messageId 為 null。 */
+  | { readonly type: 'cardFocused'; readonly messageId: string | null }
+  | { readonly type: 'cardAction'; readonly messageId: string; readonly action: CardActionId };
 
 const hostTypes: ReadonlySet<string> = new Set(['init', 'showThread', 'updateCard', 'removeCard', 'scrollToCard', 'focusCard', 'clear']);
 const pageTypes: ReadonlySet<string> = new Set([
@@ -189,6 +213,8 @@ const pageTypes: ReadonlySet<string> = new Set([
   'attachmentAction',
   'saveAllAttachments',
   'detailsToggled',
+  'cardFocused',
+  'cardAction',
 ]);
 const rejectReasons: readonly RejectReason[] = ['malformed', 'unknown-type', 'wrong-session', 'stale-revision', 'invalid-payload', 'composing'];
 
@@ -276,6 +302,15 @@ function readAttachment(value: unknown): Attachment {
   };
 }
 
+function readCardAction(value: unknown): CardAction {
+  const action = object(value, ['id', 'unavailableReason']);
+  const reason = required(action, 'unavailableReason');
+  return {
+    id: oneOf(required(action, 'id'), cardActionIds),
+    unavailableReason: reason === null ? null : nonEmptyText(reason, limits.text),
+  };
+}
+
 function readBody(value: unknown): Body | null {
   if (value === null) {
     return null;
@@ -314,6 +349,7 @@ const cardFieldReaders: { readonly [K in keyof CardChanges]-?: (value: unknown) 
   expanded: bool,
   collapsible: bool,
   draft: bool,
+  conflict: (value) => (value === null ? null : nonEmptyText(value, limits.text)),
   sender: (value) => nonEmptyText(value, limits.text),
   senderAddress: (value) => text(value, limits.text),
   avatar: (value) => {
@@ -328,6 +364,7 @@ const cardFieldReaders: { readonly [K in keyof CardChanges]-?: (value: unknown) 
   details: (value) => list(value, limits.detailRows, readDetailRow),
   notices: (value) => unique(list(value, limits.notices, readNotice), (notice) => notice.kind),
   attachments: (value) => unique(list(value, limits.attachments, readAttachment), (attachment) => attachment.id),
+  actions: (value) => unique(list(value, limits.cardActions, readCardAction), (action) => action.id),
   body: readBody,
 };
 
@@ -490,6 +527,19 @@ function readPagePayload(message: JsonObject & { type: string }): void {
       const details = object(message, [...base, 'messageId', 'open']);
       identifier(required(details, 'messageId'));
       bool(required(details, 'open'));
+      return;
+    }
+    case 'cardFocused': {
+      const focused = required(object(message, [...base, 'messageId']), 'messageId');
+      if (focused !== null) {
+        identifier(focused);
+      }
+      return;
+    }
+    case 'cardAction': {
+      const action = object(message, [...base, 'messageId', 'action']);
+      identifier(required(action, 'messageId'));
+      oneOf(required(action, 'action'), cardActionIds);
       return;
     }
     default:

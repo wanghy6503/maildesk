@@ -30,6 +30,9 @@
   <data name="HasDraft" xml:space="preserve">
     <value>Has a draft</value>
   </data>
+  <data name="ConflictDraft" xml:space="preserve">
+    <value>Conflicting version</value>
+  </data>
   <data name="HasAttachment" xml:space="preserve">
     <value>Has attachments</value>
   </data>

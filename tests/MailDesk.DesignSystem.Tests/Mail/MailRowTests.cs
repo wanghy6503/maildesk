@@ -70,6 +70,23 @@ public sealed class MailRowTests
         Assert.Equal("Ming, (No subject), 14:32, Has a draft, Starred", english);
     }
 
+    [Theory]
+    [InlineData(380)]
+    [InlineData(720)]
+    public void A_conflicting_draft_copy_shows_its_tag_in_both_layouts_and_is_read_after_the_draft(double width)
+    {
+        (bool shown, bool hiddenWithout, string name) = WpfThread.Invoke(_ => InCulture("zh-TW", () =>
+        {
+            MailRow row = MailTestHost.Layout(new MailRow { Sender = "Ming", Subject = "季報", TimeText = "14:32", HasDraft = true, HasConflictDraft = true }, width);
+            MailRow plain = MailTestHost.Layout(new MailRow { Sender = "Ming", Subject = "季報", TimeText = "14:32", HasDraft = true }, width);
+            return (Visible(row, "ConflictTag"), !Visible(plain, "ConflictTag"), Peer(row).GetName());
+        }));
+
+        Assert.True(shown);
+        Assert.True(hiddenWithout);
+        Assert.Equal("Ming，季報，14:32，含草稿，衝突的版本", name);
+    }
+
     [Fact]
     public void A_name_supplied_by_the_caller_replaces_the_composed_name()
     {

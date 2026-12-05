@@ -33,6 +33,12 @@ public sealed record ReaderPageAction(string Type)
 
     /// <summary>附件的動作（<c>attachmentAction</c>）。</summary>
     public ReadingAttachmentAction AttachmentAction { get; init; }
+
+    /// <summary>有焦點的郵件（<c>cardFocused</c>）；焦點離開所有卡片時為 <see langword="null"/>。</summary>
+    public MessageId? FocusedMessage { get; init; }
+
+    /// <summary>卡片的動作（<c>cardAction</c>），作用在 <see cref="Message"/>。</summary>
+    public ReadingCardAction CardAction { get; init; }
 }
 
 /// <summary>讀取閱讀頁送來的訊息：外框已由橋接驗證，這裡驗證每個欄位的值。</summary>
@@ -116,6 +122,29 @@ public static class ReaderPageActions
                 if (Message(fields, out MessageId detailed) && Flag(fields, "open", out bool open))
                 {
                     action = new ReaderPageAction(message.Type) { Message = detailed, Expanded = open };
+                }
+
+                break;
+
+            case ReaderPageMessages.CardFocused:
+                if (fields["messageId"] is null && fields.ContainsKey("messageId"))
+                {
+                    action = new ReaderPageAction(message.Type) { FocusedMessage = null };
+                }
+                else if (Message(fields, out MessageId focused))
+                {
+                    action = new ReaderPageAction(message.Type) { Message = focused, FocusedMessage = focused };
+                }
+
+                break;
+
+            case ReaderPageMessages.CardAction:
+                if (Message(fields, out MessageId acted)
+                    && fields["action"] is JsonValue chosenAction
+                    && chosenAction.TryGetValue(out string? actionName)
+                    && ReaderProtocol.TryReadCardAction(actionName, out ReadingCardAction cardAction))
+                {
+                    action = new ReaderPageAction(message.Type) { Message = acted, CardAction = cardAction };
                 }
 
                 break;

@@ -1,9 +1,11 @@
 using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MailDesk.Core.Compose;
 using MailDesk.Core.Content;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
+using MailDesk.Presentation.Drafts;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Mailbox;
@@ -97,6 +99,9 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     private bool _batchIsSelectAll;
     private bool _isThreadGone;
     private bool _disposed;
+    private IReadingMessageCommands? _messageCommands;
+    private DraftActions? _draftActions;
+    private MessageId? _focusedMessage;
 
     /// <summary>
     /// 建立閱讀區。最後的 <c>thread</c> 指定時一直顯示那個討論串，不跟隨工作脈絡的選取（獨立閱讀視窗），
@@ -275,6 +280,40 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     /// 沒有設定時（獨立閱讀視窗自己）就地以不截斷的方式重新產生那封郵件。
     /// </summary>
     public Action<ThreadId, MessageId>? OpenFullContent { get; set; }
+
+    /// <summary>
+    /// 一般郵件卡片上的回覆、全部回覆、轉寄與「更多」的執行者；設定後重新計算每張卡片的動作。
+    /// 沒有設定時（獨立閱讀視窗）一般郵件的卡片不顯示這些按鈕。
+    /// </summary>
+    public IReadingMessageCommands? MessageCommands
+    {
+        get => _messageCommands;
+        set
+        {
+            _messageCommands = value;
+            RefreshCardActions();
+        }
+    }
+
+    /// <summary>
+    /// 草稿卡片的「繼續編輯」與「捨棄」，以及衝突副本的標示；設定後重新計算每張卡片的動作，衝突的標示在下一次讀取討論串時取得。
+    /// 沒有設定時（以範例資料啟動）草稿卡片沒有動作。
+    /// </summary>
+    public DraftActions? DraftActions
+    {
+        get => _draftActions;
+        set
+        {
+            _draftActions = value;
+            RefreshCardActions();
+        }
+    }
+
+    /// <summary>
+    /// 閱讀頁回報的有焦點的郵件；沒有任何卡片有焦點時為 <see langword="null"/>。
+    /// 閱讀窗格同時把它交給工作脈絡，逐封的命令因此作用在它（沒有時是最後一封顯示的郵件）。
+    /// </summary>
+    public MessageId? FocusedMessage => _focusedMessage;
 
     public int BatchCount
     {
@@ -509,6 +548,74 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// 閱讀頁回報鍵盤焦點所在的卡片（點擊卡片內的按鈕也會先移動焦點）；焦點離開所有卡片時傳入 <see langword="null"/>。
+    /// 不在目前討論串中的郵件視為沒有焦點。
+    /// </summary>
+    public void SetFocusedMessage(MessageId? message)
+    {
+        MessageId? focused = message is { } id && Find(id) is not null ? id : null;
+        _focusedMessage = focused;
+        if (_fixedThread is null)
+        {
+            _workspace.SetFocusedMessage(focused);
+        }
+    }
+
+    /// <summary>
+    /// 重新計算每張卡片的動作與可用性，只通知有改變的卡片。命令的可用性改變時（選取、帳號、檢視、復原堆疊等）由外殼呼叫。
+    /// </summary>
+    public void RefreshCardActions()
+    {
+        foreach (ReadingMessageState state in Displayed().ToList())
+        {
+            IReadOnlyList<ReadingCardActionState> actions = ActionsFor(state);
+            if (!actions.SequenceEqual(state.Actions))
+            {
+                state.Actions = actions;
+                RaiseCardChanged(state);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 執行卡片上的一個動作。一般郵件的回覆、全部回覆、轉寄與「更多」以那張卡片的郵件為作用對象經由命令系統執行；
+    /// 草稿卡片的「繼續編輯」開啟本機草稿（伺服器上其他用戶端的草稿先採用），「捨棄」之後 10 秒內可以復原。
+    /// 動作不適用於這張卡片（例如對草稿按回覆）或沒有對應的執行者時不做任何事。
+    /// </summary>
+    public async Task CardActionAsync(MessageId message, ReadingCardAction action, CancellationToken cancellationToken)
+    {
+        if (Find(message) is not { } state || _thread is not { } thread)
+        {
+            return;
+        }
+
+        SetFocusedMessage(message);
+        if (state.Message.IsDraft)
+        {
+            await DraftActionAsync(state, action, cancellationToken);
+            return;
+        }
+
+        switch (action)
+        {
+            case ReadingCardAction.Reply:
+                _messageCommands?.Execute(ReadingMessageCommandIds.Reply, thread, message);
+                break;
+            case ReadingCardAction.ReplyAll:
+                _messageCommands?.Execute(ReadingMessageCommandIds.ReplyAll, thread, message);
+                break;
+            case ReadingCardAction.Forward:
+                _messageCommands?.Execute(ReadingMessageCommandIds.Forward, thread, message);
+                break;
+            case ReadingCardAction.More:
+                _messageCommands?.ShowMenu(thread, message);
+                break;
+            default:
+                break;
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -532,6 +639,81 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     }
 
     private IEnumerable<ReadingMessageState> Displayed() => _messages.Where(state => _showHidden || !state.Hidden);
+
+    private async Task DraftActionAsync(ReadingMessageState state, ReadingCardAction action, CancellationToken cancellationToken)
+    {
+        if (_draftActions is not { } drafts)
+        {
+            return;
+        }
+
+        DraftId? local = state.Message.Draft;
+        switch (action)
+        {
+            case ReadingCardAction.ContinueDraft when local is { } draft:
+                await drafts.OpenAsync(draft, cancellationToken);
+                break;
+            case ReadingCardAction.ContinueDraft:
+                await drafts.ContinueServerDraftAsync(state.Id, cancellationToken);
+                break;
+            case ReadingCardAction.DiscardDraft when local is { } draft:
+                await drafts.DiscardAsync(draft, cancellationToken);
+                break;
+            case ReadingCardAction.DiscardDraft:
+                await drafts.DiscardServerDraftAsync(state.Id, cancellationToken);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>
+    /// 一張卡片的動作：草稿卡片是繼續編輯與捨棄；一般郵件是回覆、全部回覆、轉寄（可用性取自命令系統）與「更多」。
+    /// 沒有對應的執行者時沒有動作。
+    /// </summary>
+    private IReadOnlyList<ReadingCardActionState> ActionsFor(ReadingMessageState state)
+    {
+        if (state.Message.IsDraft)
+        {
+            return _draftActions is { } drafts
+                ? [new(ReadingCardAction.ContinueDraft, drafts.OpenUnavailableReason), new(ReadingCardAction.DiscardDraft, null)]
+                : [];
+        }
+
+        if (_messageCommands is not { } commands || _thread is not { } thread)
+        {
+            return [];
+        }
+
+        return
+        [
+            new(ReadingCardAction.Reply, commands.FindUnavailableReason(ReadingMessageCommandIds.Reply, thread, state.Id)),
+            new(ReadingCardAction.ReplyAll, commands.FindUnavailableReason(ReadingMessageCommandIds.ReplyAll, thread, state.Id)),
+            new(ReadingCardAction.Forward, commands.FindUnavailableReason(ReadingMessageCommandIds.Forward, thread, state.Id)),
+            new(ReadingCardAction.More, null),
+        ];
+    }
+
+    /// <summary>本機草稿是衝突副本時的標示：「衝突的版本」加上原本的草稿的主旨（原本的草稿已不存在時只有前者）。</summary>
+    private async Task LoadConflictsAsync(CancellationToken cancellationToken)
+    {
+        foreach (ReadingMessageState state in _messages)
+        {
+            if (state.Message.Draft is not { } draft || _draftActions is not { } drafts)
+            {
+                state.Conflict = null;
+                continue;
+            }
+
+            DraftConflict? conflict = await drafts.FindConflictAsync(draft, cancellationToken);
+            state.Conflict = conflict switch
+            {
+                null => null,
+                { OriginalSubject: { } subject } => _text.Format("ConflictVersionOf", subject.Length > 0 ? subject : _text["NoSubject"]),
+                _ => _text["ConflictVersion"],
+            };
+        }
+    }
 
     private IEnumerable<ReadingMessageState> SameSender(ReadingMessageState state) =>
         _messages.Where(other => string.Equals(other.Message.From.Address, state.Message.From.Address, StringComparison.OrdinalIgnoreCase));
@@ -624,6 +806,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         bool had = _thread is not null;
         _thread = null;
         _messages.Clear();
+        SetFocusedMessage(null);
         _groups.Clear();
         _fullContent.Clear();
         Items = [];
@@ -667,6 +850,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
             _viewingDiscarded = await ViewingDiscardedAsync(cancellationToken);
 
             MergeMessages(content.Messages, reload);
+            await LoadConflictsAsync(cancellationToken);
             Rebuild();
             StartWatching(thread);
             await RequestBodiesAsync(cancellationToken);
@@ -713,6 +897,11 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
 
         _messages.Clear();
         _messages.AddRange(Order(current));
+        if (_focusedMessage is { } focused && byId.ContainsKey(focused))
+        {
+            SetFocusedMessage(null);
+        }
+
         ApplyHiding();
         ApplyDefaultExpansion(reload);
     }
@@ -797,6 +986,11 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         ShowsJunkMail = displayed.Any(state => state.Message.HasJunkPlacement);
 
         _groups.Clear();
+        foreach (ReadingMessageState state in displayed)
+        {
+            state.Actions = ActionsFor(state);
+        }
+
         var items = new List<ReadingItem>(displayed.Count);
         var pending = new List<ReadingMessageState>();
         for (int index = 0; index < displayed.Count; index++)
@@ -898,7 +1092,10 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
 
         List<ReadingMessageState> wanted =
         [
-            .. Displayed().Where(state => state.Expanded && state.Message.Body == BodyAvailability.HeadersOnly && state.Phase == BodyPhase.Idle),
+            .. Displayed().Where(state => state.Expanded
+                && !state.Message.IsDraft
+                && state.Message.Body == BodyAvailability.HeadersOnly
+                && state.Phase == BodyPhase.Idle),
         ];
         if (wanted.Count == 0)
         {
@@ -955,7 +1152,8 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
 
     private async Task EnsureBodyAsync(ReadingMessageState state, CancellationToken cancellationToken)
     {
-        if (state.Phase is BodyPhase.Ready or BodyPhase.Unavailable or BodyPhase.Loading)
+        // 草稿以草稿卡片顯示：不下載也不顯示內文（本機草稿郵件本來就沒有 MIME 部分）
+        if (state.Message.IsDraft || state.Phase is BodyPhase.Ready or BodyPhase.Unavailable or BodyPhase.Loading)
         {
             return;
         }

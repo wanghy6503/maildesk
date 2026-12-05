@@ -4,8 +4,8 @@
 
 import { frameDocument, type FrameTokens } from './frame';
 import { createIcon, type IconName } from './icons';
-import type { Attachment, Card, CardChanges, ColorMode, HostMessage, Notice, NoticeKind, PageMessage, ThreadItem } from './protocol';
-import { stringKeys, type StringTable } from './string-keys';
+import type { Attachment, Card, CardAction, CardActionId, CardChanges, ColorMode, HostMessage, Notice, NoticeKind, PageMessage, ThreadItem } from './protocol';
+import { stringKeys, type StringKey, type StringTable } from './string-keys';
 
 type ShowThread = Extract<HostMessage, { type: 'showThread' }>;
 
@@ -59,6 +59,23 @@ const attachmentStateKey = {
   failed: 'downloadFailed',
 } as const;
 
+const cardActionLabel: Readonly<Record<CardActionId, StringKey>> = {
+  reply: 'reply',
+  replyAll: 'replyAll',
+  forward: 'forward',
+  more: 'moreActions',
+  continueDraft: 'continueDraft',
+  discardDraft: 'discardDraft',
+};
+
+/** 一般郵件的動作以圖示按鈕呈現；草稿的動作是文字按鈕，不需要圖示。 */
+const cardActionIcon: Readonly<Partial<Record<CardActionId, IconName>>> = {
+  reply: 'reply',
+  replyAll: 'replyAll',
+  forward: 'forward',
+  more: 'dots',
+};
+
 export function emptyStrings(): StringTable {
   return Object.fromEntries(stringKeys.map((key) => [key, ''])) as unknown as StringTable;
 }
@@ -108,7 +125,7 @@ function newElementId(prefix: string): string {
   return `${prefix}-${String(nextElementId)}`;
 }
 
-type Section = 'header' | 'extras' | 'notices' | 'body' | 'attachments';
+type Section = 'header' | 'actions' | 'extras' | 'notices' | 'body' | 'attachments';
 
 interface ItemView {
   readonly key: string;
@@ -178,6 +195,7 @@ class CardView implements ItemView {
   private readonly owner: ThreadView;
   private readonly document: Document;
   private readonly header: HTMLDivElement;
+  private readonly actions: HTMLDivElement;
   private readonly extras: HTMLDivElement;
   private readonly notices: HTMLDivElement;
   private readonly body: HTMLDivElement;
@@ -187,7 +205,7 @@ class CardView implements ItemView {
   private detailsOpen = false;
   /** 使用者在頁面中切換引文後的選擇；沒有切換過時依主機的預設值。 */
   private quoteHiddenByUser: boolean | null = null;
-  private readonly rendered: Record<Section, string> = { header: '', extras: '', notices: '', body: '', attachments: '' };
+  private readonly rendered: Record<Section, string> = { header: '', actions: '', extras: '', notices: '', body: '', attachments: '' };
 
   constructor(owner: ThreadView, card: Card) {
     this.owner = owner;
@@ -204,11 +222,12 @@ class CardView implements ItemView {
     this.rovingButton.addEventListener('click', () => {
       this.onToggle();
     });
+    this.actions = this.create('div', 'card-actions');
     this.extras = this.create('div', 'card-extras');
     this.notices = this.create('div', 'notices');
     this.body = this.create('div', 'card-body');
     this.attachments = this.create('div', 'attachments');
-    this.header.append(this.rovingButton, this.extras);
+    this.header.append(this.rovingButton, this.actions, this.extras);
     this.element.append(this.header, this.notices, this.body, this.attachments);
     this.render(true);
   }
@@ -233,7 +252,7 @@ class CardView implements ItemView {
   }
 
   needsFrame(): boolean {
-    return this.card.expanded && this.card.body?.kind === 'frame' && this.element.isConnected;
+    return this.card.expanded && !this.card.draft && this.card.body?.kind === 'frame' && this.element.isConnected;
   }
 
   /** 框架還沒建立，或目前的文件已不符合最新的輸入。 */
@@ -365,10 +384,15 @@ class CardView implements ItemView {
     this.element.dataset.messageId = card.messageId;
     this.element.classList.toggle('expanded', card.expanded);
     const sections: [Section, string, () => void][] = [
-      ['header', JSON.stringify([card.expanded, card.collapsible, card.draft, card.sender, card.senderAddress, card.avatar, card.snippet, card.hasAttachments, card.time, card.fullTime]), () => {
+      ['header', JSON.stringify([card.expanded, card.collapsible, card.draft, card.conflict, card.sender, card.senderAddress, card.avatar, card.snippet, card.hasAttachments, card.time, card.fullTime]), () => {
         this.renderToggle();
       }],
-      ['extras', JSON.stringify([card.expanded, card.recipients, card.details, this.detailsOpen]), () => {
+      ['actions', JSON.stringify([card.expanded, card.draft, card.draft ? [] : card.actions]), () => {
+        this.rebuild(this.actions, () => {
+          this.renderActions();
+        });
+      }],
+      ['extras', JSON.stringify([card.expanded, card.draft, card.recipients, card.details, this.detailsOpen, card.draft ? [card.snippet, card.actions] : null]), () => {
         this.rebuild(this.extras, () => {
           this.renderExtras();
         });
@@ -390,7 +414,7 @@ class CardView implements ItemView {
       }],
     ];
     // 強制重畫時（字串改變）框架不重建：框架文件與介面字串無關，名稱由 refreshText 就地更新
-    const keepFrame = this.card.expanded && this.card.body?.kind === 'frame';
+    const keepFrame = this.card.expanded && !this.card.draft && this.card.body?.kind === 'frame';
     for (const [name, key, draw] of sections) {
       if ((force && !(name === 'body' && keepFrame && this.rendered.body === key)) || this.rendered[name] !== key) {
         this.rendered[name] = key;
@@ -401,8 +425,8 @@ class CardView implements ItemView {
 
   /** 內文區的結構；框架的內容改變不算結構改變（框架保留，只重新指定文件）。 */
   private bodyShape(): unknown {
-    const { body, expanded } = this.card;
-    if (!expanded) {
+    const { body, expanded, draft } = this.card;
+    if (!expanded || draft) {
       return null;
     }
     if (body?.kind === 'frame') {
@@ -435,6 +459,9 @@ class CardView implements ItemView {
     if (card.draft) {
       parts.push(this.create('span', 'draft-tag', strings.draft));
     }
+    if (card.conflict !== null) {
+      parts.push(this.create('span', 'conflict-tag', card.conflict));
+    }
     const time = this.create('span', 'time', card.time);
     time.title = card.fullTime;
     parts.push(time);
@@ -447,8 +474,79 @@ class CardView implements ItemView {
     }
   }
 
+  /** 一般郵件展開時，標頭右側的回覆、全部回覆、轉寄與「更多」。草稿的動作在草稿卡片的內容中。 */
+  private renderActions(): void {
+    const { card } = this;
+    if (!card.expanded || card.draft || card.actions.length === 0) {
+      this.actions.replaceChildren();
+      this.actions.removeAttribute('role');
+      this.actions.removeAttribute('aria-label');
+      return;
+    }
+    this.actions.setAttribute('role', 'group');
+    this.actions.setAttribute('aria-label', this.owner.strings.messageActions);
+    this.actions.replaceChildren(...card.actions.map((action) => this.actionButton(action)));
+  }
+
+  /**
+   * 一個卡片動作的按鈕。不可用的按鈕不設為停用：停用的按鈕無法以鍵盤到達，使用者就讀不到原因；
+   * 改以 aria-disabled 與提示文字表達，按下時仍送給主機，由主機說明原因而不執行。
+   */
+  private actionButton(action: CardAction): HTMLButtonElement {
+    const label = this.owner.strings[cardActionLabel[action.id]];
+    const icon = cardActionIcon[action.id];
+    const button = this.create('button', icon === undefined ? 'button card-action-text' : 'card-action');
+    button.type = 'button';
+    button.dataset.focusKey = `action:${action.id}`;
+    button.dataset.action = action.id;
+    if (icon === undefined) {
+      button.textContent = label;
+    } else {
+      button.setAttribute('aria-label', label);
+      button.append(this.icon(icon));
+    }
+    if (action.id === 'more') {
+      button.setAttribute('aria-haspopup', 'menu');
+    }
+    if (action.unavailableReason === null) {
+      button.title = label;
+    } else {
+      button.title = action.unavailableReason;
+      button.setAttribute('aria-disabled', 'true');
+      button.setAttribute('aria-description', action.unavailableReason);
+    }
+    button.addEventListener('click', () => {
+      this.owner.post({ type: 'cardAction', messageId: this.card.messageId, action: action.id });
+    });
+    return button;
+  }
+
+  /** 展開的草稿卡片：收件者、摘要與動作；不下載也不顯示內文。 */
+  private renderDraftExtras(): void {
+    const { card } = this;
+    const parts: HTMLElement[] = [];
+    if (card.recipients !== '') {
+      parts.push(this.create('p', 'draft-recipients', card.recipients));
+    }
+    if (card.snippet !== '') {
+      parts.push(this.create('p', 'draft-snippet', card.snippet));
+    }
+    if (card.actions.length > 0) {
+      const actions = this.create('div', 'draft-actions');
+      actions.setAttribute('role', 'group');
+      actions.setAttribute('aria-label', this.owner.strings.messageActions);
+      actions.append(...card.actions.map((action) => this.actionButton(action)));
+      parts.push(actions);
+    }
+    this.extras.replaceChildren(...parts);
+  }
+
   private renderExtras(): void {
     const { card } = this;
+    if (card.expanded && card.draft) {
+      this.renderDraftExtras();
+      return;
+    }
     if (!card.expanded || card.recipients === '') {
       this.extras.replaceChildren();
       return;
@@ -476,7 +574,7 @@ class CardView implements ItemView {
 
   private renderNotices(): void {
     const { card } = this;
-    if (!card.expanded) {
+    if (!card.expanded || card.draft) {
       this.notices.replaceChildren();
       return;
     }
@@ -518,10 +616,10 @@ class CardView implements ItemView {
   }
 
   private renderBody(): void {
-    const { body, expanded } = this.card;
+    const { body, expanded, draft } = this.card;
     this.removeFrame();
     this.slot = null;
-    if (!expanded) {
+    if (!expanded || draft) {
       this.body.replaceChildren();
       return;
     }
@@ -583,7 +681,7 @@ class CardView implements ItemView {
   private renderAttachments(): void {
     const { card } = this;
     const strings = this.owner.strings;
-    if (!card.expanded || card.attachments.length === 0) {
+    if (!card.expanded || card.draft || card.attachments.length === 0) {
       this.attachments.replaceChildren();
       this.attachments.removeAttribute('role');
       this.attachments.removeAttribute('aria-label');
@@ -675,6 +773,8 @@ export class ThreadView {
   private readonly framesByElement = new Map<HTMLIFrameElement, CardView>();
   private resizeGeneration = 0;
   private hiddenButton: HTMLButtonElement | null = null;
+  /** 最後一次告知主機的有焦點的郵件；同一張卡片內移動焦點不重複告知。 */
+  private reportedFocus: string | null = null;
 
   constructor(env: ViewEnvironment) {
     this.env = env;
@@ -688,6 +788,10 @@ export class ThreadView {
         this.rovingKey = view.key;
         this.updateRoving();
       }
+      this.reportFocus(this.cardContaining(event.target as Node | null));
+    });
+    env.hiddenBar.addEventListener('focusin', () => {
+      this.reportFocus(null);
     });
   }
 
@@ -802,6 +906,8 @@ export class ThreadView {
     this.order = [];
     this.rovingKey = null;
     this.threadId = null;
+    // 主機換掉內容時自己忘掉有焦點的郵件，這裡不必再告知
+    this.reportedFocus = null;
     this.renderHidden(null);
   }
 
@@ -989,6 +1095,23 @@ export class ThreadView {
       .sort((a, b) => a.distance - b.distance)
       .slice(0, count)
       .map((entry) => entry.view);
+  }
+
+  /** 包含這個節點的卡片的郵件識別碼；節點在摺疊群組或卡片以外時為 null。 */
+  private cardContaining(node: Node | null): string | null {
+    const view = this.order.find((item) => item.element.contains(node));
+    return view instanceof CardView ? view.card.messageId : null;
+  }
+
+  /**
+   * 告知主機哪一封郵件有焦點：逐封的命令（回覆這封、將這封標為未讀等）作用在它。
+   * 點擊卡片內的按鈕也會先移動焦點，所以主機在收到卡片的動作之前已經知道是哪一封。
+   */
+  private reportFocus(messageId: string | null): void {
+    if (messageId !== this.reportedFocus) {
+      this.reportedFocus = messageId;
+      this.post({ type: 'cardFocused', messageId });
+    }
   }
 
   private updateRoving(): void {

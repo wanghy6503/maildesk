@@ -16,6 +16,9 @@ public static class MailStrings
 
     public static string Draft => Get(nameof(Draft));
 
+    /// <summary>草稿的衝突副本的標示。</summary>
+    public static string ConflictDraft => Get(nameof(ConflictDraft));
+
     public static string HasAttachment => Get(nameof(HasAttachment));
 
     public static string Starred => Get(nameof(Starred));

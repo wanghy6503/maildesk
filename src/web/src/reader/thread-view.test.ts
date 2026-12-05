@@ -149,7 +149,10 @@ describe('ThreadView text', () => {
     expect(card.textContent).toContain(strings.downloadFailed);
     expect(card.textContent).toContain(strings.noticeWarning);
     expect(frameOf(list, '1003')?.title).toBe(strings.messageContent);
-    expect(cardElement(list, '1006').textContent).toContain(strings.draft);
+    expect(cardElement(list, '1008').textContent).toContain(strings.draft);
+    expect(cardElement(list, '1006').textContent).not.toContain(strings.draft);
+    expect(byFocusKey(card, 'action:reply').getAttribute('aria-label')).toBe(strings.reply);
+    expect(byFocusKey(cardElement(list, '1008'), 'action:continueDraft').textContent).toBe(strings.continueDraft);
     expect(cardElement(list, '1001').textContent).not.toContain(strings.hasAttachments);
   });
 
@@ -387,24 +390,24 @@ describe('ThreadView interaction', () => {
     const { document, list, view } = setup();
     showFixture(view);
     const buttons = rovingButtons(list);
-    expect(buttons).toHaveLength(6);
-    expect(buttons.map((button) => button.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
+    expect(buttons).toHaveLength(7);
+    expect(buttons.map((button) => button.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1]);
 
     const press = (key: string): boolean => (document.activeElement ?? document.body).dispatchEvent(new FakeEvent('keydown', { bubbles: true, key }));
     buttons[0]?.focus();
     expect(press('ArrowDown')).toBe(false);
     expect(document.activeElement).toBe(buttons[1]);
     press('End');
-    expect(document.activeElement).toBe(buttons[5]);
+    expect(document.activeElement).toBe(buttons[6]);
     press('ArrowDown');
-    expect(document.activeElement).toBe(buttons[5]);
+    expect(document.activeElement).toBe(buttons[6]);
     press('Home');
     expect(document.activeElement).toBe(buttons[0]);
     press('ArrowUp');
     expect(document.activeElement).toBe(buttons[0]);
     press('ArrowDown');
     press('ArrowDown');
-    expect(buttons.map((button) => button.tabIndex)).toEqual([-1, -1, 0, -1, -1, -1]);
+    expect(buttons.map((button) => button.tabIndex)).toEqual([-1, -1, 0, -1, -1, -1, -1]);
     expect(press('a')).toBe(true);
   });
 
@@ -505,6 +508,116 @@ describe('ThreadView interaction', () => {
     view.clear();
     expect(list.children).toEqual([]);
     expect(hiddenBar.hidden).toBe(true);
+  });
+});
+
+describe('ThreadView per-message actions and focus', () => {
+  it('tells the host which card has the keyboard focus, once per card, and when focus leaves the cards', () => {
+    const { list, hiddenBar, view, posted } = setup();
+    showFixture(view);
+
+    byFocusKey(cardElement(list, '1003'), 'toggle').focus();
+    byFocusKey(cardElement(list, '1003'), 'recipients').focus();
+    view.focus('1004');
+    (list.children.find((child) => child.className === 'group')?.children[0] as FakeElement).focus();
+    (hiddenBar.children.find((child) => child.tagName === 'BUTTON') as FakeElement).focus();
+
+    expect(posted.filter((message) => message.type === 'cardFocused')).toEqual([
+      { type: 'cardFocused', messageId: '1003' },
+      { type: 'cardFocused', messageId: '1004' },
+      { type: 'cardFocused', messageId: null },
+    ]);
+  });
+
+  it('moves the focus to the next card when the focused card is removed, and reports it', () => {
+    const { list, view, posted } = setup();
+    showFixture(view);
+    view.focus('1005');
+
+    view.remove('1005');
+
+    expect(posted.filter((message) => message.type === 'cardFocused').at(-1)).toEqual({ type: 'cardFocused', messageId: '1006' });
+    expect(list.ownerDocument.activeElement).toBe(byFocusKey(cardElement(list, '1006'), 'toggle'));
+  });
+
+  it('shows reply, reply all, forward and more on expanded cards only, and sends the chosen action with the focus first', () => {
+    const { list, view, posted } = setup();
+    showFixture(view);
+    const strings = read('init', fixture('host.init')).strings;
+
+    const actions = cardElement(list, '1003').descendants().filter((element) => element.dataset.action !== undefined);
+    expect(actions.map((element) => element.dataset.action)).toEqual(['reply', 'replyAll', 'forward', 'more']);
+    expect(actions.map((element) => element.getAttribute('aria-label'))).toEqual([strings.reply, strings.replyAll, strings.forward, strings.moreActions]);
+    expect(actions[3]?.getAttribute('aria-haspopup')).toBe('menu');
+    expect(cardElement(list, '1001').descendants().filter((element) => element.dataset.action !== undefined)).toEqual([]);
+
+    const forward = byFocusKey(cardElement(list, '1003'), 'action:forward');
+    forward.focus();
+    forward.click();
+
+    expect(posted.slice(-2)).toEqual([
+      { type: 'cardFocused', messageId: '1003' },
+      { type: 'cardAction', messageId: '1003', action: 'forward' },
+    ]);
+  });
+
+  it('keeps an unavailable action reachable and explains why, and still lets the host explain it when pressed', () => {
+    const { list, view, posted } = setup();
+    showFixture(view);
+
+    const replyAll = byFocusKey(cardElement(list, '1004'), 'action:replyAll');
+
+    expect(replyAll.getAttribute('aria-disabled')).toBe('true');
+    expect(replyAll.title).toBe('這封郵件沒有其他收件者');
+    expect(replyAll.getAttribute('aria-description')).toBe('這封郵件沒有其他收件者');
+    expect(replyAll.hasAttribute('disabled')).toBe(false);
+    replyAll.click();
+    expect(posted.at(-1)).toEqual({ type: 'cardAction', messageId: '1004', action: 'replyAll' });
+    expect(byFocusKey(cardElement(list, '1004'), 'action:reply').hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('renders a draft as a draft card: recipients, snippet, conflict and its own actions, without any frame', () => {
+    const { list, view, posted, runTasks } = setup();
+    showFixture(view);
+    runTasks();
+    const draft = cardElement(list, '1008');
+
+    expect(frameOf(list, '1008')).toBeUndefined();
+    expect(draft.descendants().find((element) => element.className === 'draft-recipients')?.textContent).toBe('寄給 王小明');
+    expect(draft.descendants().find((element) => element.className === 'draft-snippet')?.textContent).toBe('週五前會整理好意見。');
+    expect(draft.descendants().find((element) => element.className === 'conflict-tag')?.textContent).toBe('衝突的版本（原本的草稿：Re: 本週會議紀錄）');
+    expect(draft.descendants().filter((element) => element.dataset.action !== undefined).map((element) => element.dataset.action)).toEqual(['continueDraft', 'discardDraft']);
+    expect(draft.descendants().some((element) => element.className.includes('skeleton'))).toBe(false);
+
+    byFocusKey(draft, 'action:discardDraft').click();
+    expect(posted.at(-1)).toEqual({ type: 'cardAction', messageId: '1008', action: 'discardDraft' });
+  });
+
+  it('shows a collapsed draft as one line with its draft and conflict tags', () => {
+    const { list, view } = setup();
+    showFixture(view, (message) => {
+      const items = message.items as Record<string, unknown>[];
+      Object.assign(items[6] as Record<string, unknown>, { expanded: false });
+    });
+    const draft = cardElement(list, '1008');
+
+    expect(draft.descendants().filter((element) => element.dataset.action !== undefined)).toEqual([]);
+    expect(byFocusKey(draft, 'toggle').textContent).toContain('衝突的版本');
+    expect(byFocusKey(draft, 'toggle').textContent).toContain('週五前會整理好意見。');
+  });
+
+  it('updates the actions in place when their availability changes', () => {
+    const { list, view } = setup();
+    showFixture(view);
+    const reply = byFocusKey(cardElement(list, '1003'), 'action:reply');
+    reply.focus();
+
+    view.update('1003', { actions: [{ id: 'reply', unavailableReason: '沒有帳號' }, { id: 'more', unavailableReason: null }] });
+
+    const updated = byFocusKey(cardElement(list, '1003'), 'action:reply');
+    expect(updated.getAttribute('aria-disabled')).toBe('true');
+    expect(list.ownerDocument.activeElement).toBe(updated);
+    expect(cardElement(list, '1003').descendants().filter((element) => element.dataset.action !== undefined).map((element) => element.dataset.action)).toEqual(['reply', 'more']);
   });
 });
 

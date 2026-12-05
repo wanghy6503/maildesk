@@ -1,5 +1,6 @@
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
@@ -11,6 +12,8 @@ using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Compose;
+using MailDesk.Presentation.Drafts;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
@@ -46,6 +49,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private readonly TaskWatcher _listLoad;
     private readonly TaskWatcher _readingLoad;
     private readonly DispatcherTimer _clock;
+    private readonly IDraftService? _drafts;
+    private readonly IComposeLauncher? _composeLauncher;
+    private WebRegion? _readingRegion;
     private string _statusCounts = string.Empty;
     private bool _disposed;
 
@@ -81,8 +87,12 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         FolderManagementShell folderManagement,
         ComposeShell compose,
         ILoggerFactory loggerFactory,
-        ILogger<ShellContext> logger)
+        ILogger<ShellContext> logger,
+        IDraftService? drafts = null,
+        IComposeLauncher? composeLauncher = null)
     {
+        _drafts = drafts;
+        _composeLauncher = composeLauncher;
         MailOperations = mailOperations;
         Activity = activity;
         FolderManagement = folderManagement;
@@ -226,6 +236,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _readingCommands.Bind(Commands.Registry);
         _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);
         Reading.OpenFullContent = (thread, message) => _readerWindows.Open(thread, message);
+        AttachReadingCards();
         _folderLoad.Watch(MailOperations.StartAsync(Commands.Registry, Closing));
         MailOperations.Availability.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         MailOperations.Facts.Changed += (_, _) => RaiseCommandAvailabilityChanged();
@@ -293,8 +304,28 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>
     /// 把一個網頁區變成閱讀窗格的閱讀頁。每個承載閱讀內容的網頁區一個，網頁區卸載時處置傳回的物件。
     /// </summary>
-    public ReadingPaneHost CreateReadingPane(WebRegion region) =>
-        new(Reading, _readerHost, region, _links, ReadingStrings.Get, _loggerFactory.CreateLogger<ReadingPaneHost>());
+    public ReadingPaneHost CreateReadingPane(WebRegion region)
+    {
+        _readingRegion = region;
+        return new(Reading, _readerHost, region, _links, ReadingStrings.Get, _loggerFactory.CreateLogger<ReadingPaneHost>());
+    }
+
+    /// <summary>
+    /// 閱讀窗格卡片上的動作：逐封命令經由命令系統執行，可用性隨命令的可用性更新；草稿卡片的繼續編輯與捨棄，
+    /// 以及當機後啟動時列出上次沒有正常關閉的草稿（以範例資料啟動時沒有草稿服務，兩者都不接上）。
+    /// </summary>
+    private void AttachReadingCards()
+    {
+        Reading.MessageCommands = new ReadingMessageCommands(Commands, Workspace, () => Shortcuts.Keymap, ShowUnavailableReason, () => _readingRegion);
+        CommandAvailabilityChanged += (_, _) => Reading.RefreshCardActions();
+        if (_drafts is null)
+        {
+            return;
+        }
+
+        Reading.DraftActions = new DraftActions(_drafts, _composeLauncher, Toasts, ReportLoadFailure);
+        _readingLoad.Watch(new DraftRecoveryNotice(_drafts, _composeLauncher, Notifications, ReportLoadFailure).CheckAsync(Closing));
+    }
 
     /// <summary>執行命令；不可用時以浮動訊息說明原因。</summary>
     public void Execute(string commandId)

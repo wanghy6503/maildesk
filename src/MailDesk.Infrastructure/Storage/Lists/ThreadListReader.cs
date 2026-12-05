@@ -69,6 +69,11 @@ internal static class ThreadListReader
         + " AND o.state IN ('pending', 'sending', 'awaiting_destination', 'failed')"
         + " GROUP BY m.thread_id";
 
+    // 衝突的版本：討論串中有編輯中的衝突副本。草稿不多，讀取時計算，不存在討論串的欄位
+    private const string ConflictDraftSql =
+        "SELECT DISTINCT thread_id FROM draft"
+        + " WHERE thread_id IN (SELECT value FROM json_each(@ids)) AND state = 'editing' AND conflict_of IS NOT NULL";
+
     private const string FolderSql = "SELECT id FROM folder WHERE id = @folder AND account_id = @account";
 
     private const string RoleSql = "SELECT id FROM folder WHERE role = @role AND (@account IS NULL OR account_id = @account)";
@@ -248,6 +253,16 @@ internal static class ThreadListReader
             }
         }
 
+        var conflicts = new HashSet<long>();
+        using (SqliteCommand command = Ids(connection, transaction, ConflictDraftSql, ids))
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                conflicts.Add(reader.GetInt64(0));
+            }
+        }
+
         var items = new List<ThreadSummary>(rows.Count);
         foreach (Membership row in rows)
         {
@@ -267,7 +282,10 @@ internal static class ThreadListReader
                 thread.HasAttachments,
                 thread.HasDraft,
                 pending,
-                attention));
+                attention)
+            {
+                HasConflictDraft = conflicts.Contains(row.Key.Thread),
+            });
         }
 
         return items;

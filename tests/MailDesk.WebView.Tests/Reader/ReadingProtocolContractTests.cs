@@ -27,7 +27,7 @@ public sealed class ReadingProtocolContractTests
     {
         string[] all = [.. Directory.GetFiles(Fixtures, "*.json").Select(Path.GetFileName).OfType<string>()];
 
-        Assert.Equal(17, all.Length);
+        Assert.Equal(20, all.Length);
         Assert.Equal([.. all.Order(StringComparer.Ordinal)], [.. Names("host.*.json").Concat(Names("page.*.json")).Order(StringComparer.Ordinal)]);
     }
 
@@ -84,7 +84,7 @@ public sealed class ReadingProtocolContractTests
             Assert.Equal(Canonical(original), Canonical(written));
         }
 
-        Assert.Equal(5, cards);
+        Assert.Equal(6, cards);
     }
 
     /// <summary>更新一張卡片的範例同樣可以逆向還原，而且驗證通過。</summary>
@@ -126,6 +126,50 @@ public sealed class ReadingProtocolContractTests
 
         Assert.True(read, $"{name} could not be read.");
         Assert.Equal(type, action!.Type);
+    }
+
+    /// <summary>卡片焦點與卡片動作的範例讀出主機要用的值：焦點離開所有卡片是 null，動作名稱對應到動作。</summary>
+    [Fact]
+    public void The_host_reads_the_focused_card_and_the_card_action_from_the_examples()
+    {
+        Assert.True(ReaderPageActions.TryRead(Message("page.cardFocused.json"), out ReaderPageAction? focused));
+        Assert.Equal(new MessageId(1003), focused!.FocusedMessage);
+
+        Assert.True(ReaderPageActions.TryRead(Message("page.cardFocused.none.json"), out ReaderPageAction? none));
+        Assert.Null(none!.FocusedMessage);
+
+        Assert.True(ReaderPageActions.TryRead(Message("page.cardAction.json"), out ReaderPageAction? action));
+        Assert.Equal((new MessageId(1003), ReadingCardAction.ReplyAll), (action!.Message, action.CardAction));
+
+        var unknown = new ReaderMessage(ReaderPageMessages.CardAction, 2, new JsonObject { ["messageId"] = "1003", ["action"] = "openWindow" });
+        Assert.False(ReaderPageActions.TryRead(unknown, out _));
+
+        static ReaderMessage Message(string name)
+        {
+            (string type, JsonObject fields) = Read(name);
+            return new ReaderMessage(type, 2, fields);
+        }
+    }
+
+    /// <summary>主機端對卡片動作與衝突標示的驗證和頁面相同。</summary>
+    [Fact]
+    public void The_host_validator_rejects_card_actions_and_conflicts_the_page_would_reject()
+    {
+        (_, JsonObject show) = Read("host.showThread.json");
+
+        void Rejects(Action<JsonObject> change)
+        {
+            JsonObject edited = show.DeepClone().AsObject();
+            change(edited["items"]!.AsArray()[2]!.AsObject());
+            Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.ShowThread, edited));
+        }
+
+        Rejects(card => card["actions"]!.AsArray()[0]!["id"] = "openWindow");
+        Rejects(card => card["actions"]!.AsArray()[1]!["id"] = "reply");
+        Rejects(card => card["actions"]!.AsArray()[0]!["unavailableReason"] = " ");
+        Rejects(card => card["actions"]!.AsArray()[0]!.AsObject().Remove("unavailableReason"));
+        Rejects(card => card["conflict"] = string.Empty);
+        Rejects(card => card.Remove("actions"));
     }
 
     [Fact]
@@ -207,6 +251,7 @@ public sealed class ReadingProtocolContractTests
         Expanded = (bool)card["expanded"]!,
         Collapsible = (bool)card["collapsible"]!,
         Draft = (bool)card["draft"]!,
+        Conflict = (string?)card["conflict"],
         Sender = (string)card["sender"]!,
         SenderAddress = (string)card["senderAddress"]!,
         AvatarText = (string)card["avatar"]!["text"]!,
@@ -219,8 +264,16 @@ public sealed class ReadingProtocolContractTests
         Details = [.. card["details"]!.AsArray().Select(row => new ReadingDetailRow((string)row!["label"]!, (string)row["value"]!))],
         Notices = [.. card["notices"]!.AsArray().Select(ReadNotice)],
         Attachments = [.. card["attachments"]!.AsArray().Select(ReadAttachment)],
+        Actions = [.. card["actions"]!.AsArray().Select(ReadAction)],
         Body = ReadBody(card["body"]),
     };
+
+    private static ReadingCardActionState ReadAction(JsonNode? node)
+    {
+        JsonObject action = node!.AsObject();
+        Assert.True(HostProtocol.TryReadCardAction((string?)action["id"], out ReadingCardAction kind));
+        return new ReadingCardActionState(kind, (string?)action["unavailableReason"]);
+    }
 
     private static ReadingNotice ReadNotice(JsonNode? node)
     {

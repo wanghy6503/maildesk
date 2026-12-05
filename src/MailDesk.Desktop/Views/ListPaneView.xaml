@@ -58,6 +58,7 @@
                         AvatarName="{Binding Participants}"
                         HasAttachment="{Binding HasAttachments}"
                         HasDraft="{Binding HasDraft}"
+                        HasConflictDraft="{Binding Summary.HasConflictDraft}"
                         IsLead="{Binding IsLead}"
                         IsPendingSync="{Binding IsPendingSync}"
                         PendingSyncText="{Binding PendingSyncText}"
