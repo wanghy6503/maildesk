@@ -61,6 +61,8 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 - 12-06 02:36 啟動 P07-12（`high`），基準 `dca568e`。
 - 約 04:20 P07-12 回報（約 37 分鐘）：Sending.Transport 73、Integration（M10 的每種故障）24、SMTP 登入檢查與當機 8 通過；超出範圍的最小修改：同步執行者與監督者加入 `OutgoingAuthenticationFailed`（SMTP 驗證失敗回報帳號狀態）。審查、合併；`Build,Format`、Infrastructure `Sync`＋`Sending`＋`Protocols` 625、Integration `Sending`＋`Sync` 55、E2E 啟動煙霧 4（寄送工作者已是主機服務）、架構 35 通過，提交 `5ac7800`；規格補充（需要設定也不提交、內容送完後的 552、混合 4xx 與 5xx 的收件者、期限、驗證的兩次重試）與 API 摘要（`af7009e`）。
 - 12-06 03:21 啟動 P07-09（`high`），基準 `af7009e`。
+- 約 05:30 P07-07 回報（約 63 分鐘）：Compose 的 ViewModel、啟動器、命令 63 個與身分查詢 5 個通過，端對端只撰寫。審查（範圍內與允許的共用檔、`MailMenus.cs`）、合併；`ShellServiceCollectionExtensions` 的接線衝突兩邊保留；`Build,Format`、Presentation 1,824、E2E 啟動煙霧 4、架構 35 通過。Main 執行它寫的端對端：C01 失敗——草稿已建立，但內嵌撰寫區的容器是沒有輔助介面的 `Border`，以自動化識別碼找不到；改以「撰寫檢視在主視窗之中」判斷後 C01、C02 通過；明確執行的 C03 以真正的鍵盤（前景確認）通過，Shift+Tab 回到工具列的格式按鈕（工具列容器同樣沒有輔助介面，斷言改為接受格式按鈕）。提交 `e660db1`；規格與協定的補充與 API 摘要（`83801b3`）。
+- 12-06 03:45 啟動 P07-15（`high`），基準 `83801b3`。
 
 ### Errors
 
