@@ -200,6 +200,12 @@ Phase 1 ～ 6 的發現已搬到 `archive/findings-phases-01-06.md`。各 Phase 
 - 預設快捷鍵範本是 Outlook，單鍵快捷鍵（L、V 等）只在 Gmail 範本（Phase 6 交接）。
 - 寄件身分加入之後，「帳號本身的位址」要包含所有身分的位址，身分改變時重算該帳號的所有討論串（規格第 3 章）；清單參與者摘要的「我」目前只看帳號位址（Phase 5 的 P05-06 留給後續）。
 
+## Phase 8 準備（2026-12-06）
+
+- Legacy 搜尋（`research/legacy-03-workspace-ui.md` 第 5 章）：Gmail 風格語法 → AST → 本機 FTS5 或遠端 IMAP／X-GM-RAW；遠端只把命中的郵件抓回本機，結果一律由本機查詢產生，上限 1000。已知缺陷：`NOT` 的優先序錯誤（`is:unread NOT hello AND in:inbox`）、不支援前置 `-`、`has:attachment` 掃 JSON、`before:` 不送遠端、解析失敗退回整串全文。值得沿用：聚焦時預填目前檢視的範圍、建議清單（運算子、聯絡人、資料夾、日期）、清空時回到搜尋前的檢視、未明確要求時排除垃圾桶與垃圾郵件並提供「也搜尋垃圾桶與垃圾郵件」。
+- 現有索引（規格 3.15）：`search_unigram`（中日韓逐字）與 `search_trigram`（非中日韓三字元），欄位主旨、寄件者、收件者、內文（最多 15,000 字元）、變體（保留給簡繁轉換，目前空字串）；孤兒保留在索引中，搜尋要排除不存在的郵件。
+- OpenCC 引擎的選擇交給前置調查（`briefs/phase-08/opencc-evaluation.md`，結果寫到 `research/opencc-evaluation.md`）。
+
 ## Technical Decisions
 
 （規劃完成時彙整；正式決策以 `docs/adr/` 為準。）
