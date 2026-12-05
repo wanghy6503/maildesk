@@ -11,7 +11,7 @@ namespace MailDesk.Infrastructure.Tests.Compose;
 /// 經協調服務建立每一種草稿：欄位以推導規則為準、來源內文先下載並以內容管線消毒成引文、附件與內嵌資源的複製
 /// （含以附件轉寄的原始郵件與離線時的失敗）、簽名、重複按回覆只得到一份，以及採用伺服器上的草稿。
 /// </summary>
-public sealed class DraftCreationTests : IDisposable
+public sealed class DraftCreationTests : IAsyncDisposable
 {
     private const string SourceHtml = "<p>Original <b>text</b><img src=\"cid:logo@example.net\" alt=\"logo\"><script>alert(1)</script></p>";
 
@@ -21,7 +21,7 @@ public sealed class DraftCreationTests : IDisposable
 
     private DraftService Service => _fixture.Service;
 
-    public void Dispose() => _fixture.Dispose();
+    public ValueTask DisposeAsync() => _fixture.DisposeAsync();
 
     [Fact]
     public async Task A_new_message_takes_the_account_identity_of_the_viewed_account_and_a_Message_ID_of_its_domain()

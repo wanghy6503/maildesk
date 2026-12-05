@@ -7,6 +7,7 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Drafts;
+using MailDesk.Infrastructure.Storage.Mail;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
@@ -141,9 +142,20 @@ public sealed partial class DraftComposer
             Attachments = [.. seed.PartsToCopy.Select(part => Copy(part, loaded!.Message.Message))],
         };
 
-        (DraftId created, IReadOnlyDictionary<DraftId, DraftChangeKinds> changes) = await WriteAsync(t => _store.Create(t, draft), cancellationToken).ConfigureAwait(false);
-        DraftCreated(_logger, created.Value, account.Value, seed.Kind);
-        return new ComposeResult<DraftCreateResult>(new DraftCreateResult(DraftCreateStatus.Created, created), changes);
+        // 來源郵件可能在讀取之後、寫入之前被清除；那時不建立草稿（草稿與附件列都參照它）
+        (DraftId? created, IReadOnlyDictionary<DraftId, DraftChangeKinds> changes) = await WriteAsync(
+            t => draft.Source is { } source && t.Int64OrNull("SELECT id FROM message WHERE id = @id", ("@id", source.Message.Value)) is null
+                ? (DraftId?)null
+                : _store.Create(t, draft),
+            cancellationToken).ConfigureAwait(false);
+        if (created is not { } id)
+        {
+            SourceNotFound(_logger, sourceId!.Value.Value);
+            return new ComposeResult<DraftCreateResult>(new DraftCreateResult(DraftCreateStatus.SourceNotFound, null), Empty);
+        }
+
+        DraftCreated(_logger, id.Value, account.Value, seed.Kind);
+        return new ComposeResult<DraftCreateResult>(new DraftCreateResult(DraftCreateStatus.Created, id), changes);
     }
 
     /// <summary>

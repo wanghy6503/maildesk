@@ -111,7 +111,7 @@ public sealed class DraftStore : IDraftSubmissionParticipant
 
         CreateLocalMessage(transaction, Load(transaction, id)!);
         _mail.TouchMessagesWithMessageId(transaction, draft.Account, header);
-        Changes(transaction).Record(id, DraftChangeKinds.Saved | DraftChangeKinds.State | DraftChangeKinds.Attachments);
+        Changes(transaction).Record(id, DraftChangeKinds.Saved | DraftChangeKinds.State | (draft.Attachments.Count > 0 ? DraftChangeKinds.Attachments : DraftChangeKinds.None));
         return new DraftId(id);
     }
 

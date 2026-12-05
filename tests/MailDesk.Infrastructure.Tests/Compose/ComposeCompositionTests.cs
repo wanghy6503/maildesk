@@ -64,6 +64,7 @@ public sealed class ComposeCompositionTests : IDisposable
         ThreadMessage local = Assert.Single(content.Messages);
         Assert.Equal((state.LocalMessage, created.Draft, true), (local.Id, local.Draft, local.IsDraft));
         Assert.Empty(await drafts.RecoverAfterCrashAsync(Token));
+        await services.GetRequiredService<DraftAttachmentWorker>().WhenIdleAsync();
     }
 
     private sealed class UnusedContentService : IMessageContentService

@@ -73,6 +73,28 @@ public sealed partial class DraftAttachmentWorker
         }
     }
 
+    /// <summary>
+    /// 等到目前所有草稿的附件處理都結束（之後才開始的不算）。關閉儲存之前呼叫，處理就不會在寫入者釋放之後還要寫入。
+    /// </summary>
+    public async Task WhenIdleAsync()
+    {
+        while (true)
+        {
+            Task[] running;
+            lock (_gate)
+            {
+                running = [.. _loops.Values.Select(loop => loop.Completion)];
+            }
+
+            if (running.Length == 0)
+            {
+                return;
+            }
+
+            await Task.WhenAll(running).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>等到草稿沒有加入中的附件；草稿不存在時立即完成。</summary>
     /// <exception cref="OperationCanceledException">在附件完成之前被取消。</exception>
     public async Task WaitAsync(DraftId draft, CancellationToken cancellationToken)

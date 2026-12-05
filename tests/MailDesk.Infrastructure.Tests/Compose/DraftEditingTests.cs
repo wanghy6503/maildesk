@@ -11,7 +11,7 @@ namespace MailDesk.Infrastructure.Tests.Compose;
 /// 撰寫檢視經由草稿服務做的事：保存、從檔案加入附件（資料夾、超過上限、讀取失敗與重試）、貼上的圖片、
 /// 引文的顯示用 HTML、變動通知，以及捨棄 10 秒之後的刪除與當機後的清單。
 /// </summary>
-public sealed class DraftEditingTests : IDisposable
+public sealed class DraftEditingTests : IAsyncDisposable
 {
     private readonly ComposeFixture _fixture = new();
 
@@ -19,7 +19,7 @@ public sealed class DraftEditingTests : IDisposable
 
     private DraftService Service => _fixture.Service;
 
-    public void Dispose() => _fixture.Dispose();
+    public ValueTask DisposeAsync() => _fixture.DisposeAsync();
 
     [Fact]
     public async Task A_save_through_the_service_writes_a_new_revision_and_reports_a_conflict_for_a_stale_one()

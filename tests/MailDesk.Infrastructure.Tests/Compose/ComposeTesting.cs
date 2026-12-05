@@ -25,7 +25,7 @@ namespace MailDesk.Infrastructure.Tests.Compose;
 /// 草稿服務的測試環境：記憶體中的資料庫（寫入立即執行）、暫存的內容檔案區、真正的內文來源、可以切換離線的假伺服器，
 /// 以及以固定的台灣繁體中文文字、UTC+8 與固定亂數組成的草稿服務。
 /// </summary>
-internal sealed class ComposeFixture : IDisposable
+internal sealed class ComposeFixture : IAsyncDisposable
 {
     public static readonly DateTimeOffset Start = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -47,7 +47,7 @@ internal sealed class ComposeFixture : IDisposable
         Server = new FakeServer(Storage, Store, Content);
         Feed = new DraftChangeFeed(NullLogger<DraftChangeFeed>.Instance);
         var bodies = new StorageBodySource(Storage, Storage, Store, Content, new BodyTextDecoder(NullLogger<BodyTextDecoder>.Instance), NullLogger<StorageBodySource>.Instance);
-        var worker = new DraftAttachmentWorker(Storage, Storage, Content, Server, Feed, NullLogger<DraftAttachmentWorker>.Instance);
+        Worker = new DraftAttachmentWorker(Storage, Storage, Content, Server, Feed, NullLogger<DraftAttachmentWorker>.Instance);
         Formatting = ComposeStrings.Formatting(CultureInfo.GetCultureInfo("zh-TW"), TimeZoneInfo.CreateCustomTimeZone("UTC+8", TimeSpan.FromHours(8), "UTC+8", "UTC+8"));
         Composer = new DraftComposer(Storage, Storage, Drafts, bodies, Server, Fill, () => Formatting, NullLogger<DraftComposer>.Instance);
         Service = new DraftService(
@@ -55,7 +55,7 @@ internal sealed class ComposeFixture : IDisposable
             Storage,
             Drafts,
             Composer,
-            worker,
+            Worker,
             new DraftQuoteRenderer(Storage, Content, NullLogger<MessageRenderer>.Instance),
             Content,
             Feed,
@@ -82,6 +82,8 @@ internal sealed class ComposeFixture : IDisposable
 
     public DraftChangeFeed Feed { get; }
 
+    public DraftAttachmentWorker Worker { get; }
+
     public ComposeFormatting Formatting { get; }
 
     public DraftComposer Composer { get; }
@@ -92,8 +94,10 @@ internal sealed class ComposeFixture : IDisposable
 
     public static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public void Dispose()
+    /// <summary>先等附件的處理在執行緒集區上結束，再釋放只有一條連線的測試用儲存與暫存目錄。</summary>
+    public async ValueTask DisposeAsync()
     {
+        await Worker.WhenIdleAsync();
         Database.Dispose();
         if (Directory.Exists(_scratch))
         {
