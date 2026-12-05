@@ -1,7 +1,7 @@
 // 編輯器的 schema 就是允許清單：只有這裡列出的節點與標記能存在於文件模型中，
 // 貼上或主機送來的內容只要不符合就會被丟棄或拒絕。
 // 這裡的節點與標記都不註冊快捷鍵與輸入規則：格式命令由主機的命令系統下發，
-// 編輯器自己只處理文字編輯的按鍵（見 keys.ts）。
+// 編輯器自己只處理文字編輯的按鍵（Enter、Backspace、Tab 等，由另外的按鍵擴充處理）。
 // 色彩、字級、對齊與縮排在編輯器中只以類別呈現，因為編輯器頁面的內容安全政策不允許行內樣式。
 
 import { Mark, Node, getSchema, type AnyExtension, type NodeViewRenderer } from '@tiptap/core';

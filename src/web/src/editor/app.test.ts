@@ -156,7 +156,7 @@ class Harness {
 }
 
 describe('handshake and envelope', () => {
-  it('announces readiness and accepts nothing but init before init', () => {
+  it('announces readiness and accepts nothing but init before init', async () => {
     const page = new Harness();
     expect(page.sent).toEqual([{ type: 'ready' }]);
     page.send({ type: 'requestContent', session, revision: 0, requestId: 'r1' });
@@ -164,6 +164,10 @@ describe('handshake and envelope', () => {
     page.start();
     expect(page.app.editor).toBeDefined();
     expect(page.rejections()).toEqual(['not-initialized']);
+    await settle();
+    // 建立編輯器不是文件的變更：修訂維持 0，直到主機設定第一份文件
+    expect(page.of('changed')).toEqual([]);
+    expect(page.content().revision).toBe(0);
   });
 
   it('uses the session from the page address before init and requires init to match it', () => {
@@ -275,6 +279,20 @@ describe('composition', () => {
     expect(page.last('changed')).toMatchObject({ revision: revision + 1, origin: 'user' });
     // 測試直接以交易模擬組字期間的 DOM 變更，所以內容是模擬插入的文字
     expect((page.content().doc as JsonNode).content?.[0]?.content).toEqual([text('前ㄓㄨ')]);
+  });
+
+  it('reports once when a host message arrives right after the composition ends', async () => {
+    const page = new Harness().start();
+    page.setDocument(doc(p(text('前'))));
+    const changes = page.of('changed').length;
+    const revision = page.revision;
+    page.compositionStart();
+    page.type('中');
+    page.compositionEnd('中');
+    page.send({ type: 'requestContent', session, revision, requestId: 'right-after' });
+    await settle();
+    expect(page.of('changed')).toHaveLength(changes + 1);
+    expect(page.last('rejected')).toMatchObject({ reason: 'stale-revision', rejectedType: 'requestContent' });
   });
 
   it('reports once after a cancelled composition even when nothing changed', async () => {
@@ -596,6 +614,12 @@ describe('import and paste', () => {
     page.setDocument(doc(p()));
     page.paste('<p>乾淨</p>', '乾淨');
     expect(page.of('pasteReport')).toHaveLength(0);
+  });
+
+  it('gives the focus back with Tab in the plain format', () => {
+    const page = new Harness().start('plain');
+    page.key('Tab');
+    expect(page.last('focusLeave')).toEqual({ type: 'focusLeave', direction: 'next', session });
   });
 
   it('pastes only text in the plain format', async () => {

@@ -106,6 +106,8 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
 
   let pendingDocument = false;
   let pendingUser = false;
+  /** 組字已結束、但還沒送出組字之後的那一次 changed。 */
+  let compositionEnded = false;
   let handlingHost = false;
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
   let selectionTimer: ReturnType<typeof setTimeout> | undefined;
@@ -154,6 +156,7 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
       revision += 1;
       post({ type: 'changed', revision, origin: pendingUser ? 'user' : 'host' });
       pendingUser = false;
+      compositionEnded = false;
     }
     scheduleSelection();
   }
@@ -616,10 +619,11 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
   }
 
   // 組字結束後編輯器還會把最後的 DOM 變更讀回文件模型，稍後再回報才不會漏掉確定的文字；
-  // 不論內容是否改變都回報一次，讓主機知道組字已經結束
+  // 不論內容是否改變都回報一次，讓主機知道組字已經結束；這段時間內若已因主機的訊息送出過，就不再重複
   element.addEventListener('compositionend', () => {
+    compositionEnded = true;
     setTimeout(() => {
-      if (editor !== undefined && !isComposing()) {
+      if (compositionEnded && editor !== undefined && !isComposing()) {
         pendingDocument = true;
         pendingUser = true;
         flush();
