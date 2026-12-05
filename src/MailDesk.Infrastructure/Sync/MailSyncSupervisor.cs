@@ -187,6 +187,12 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
 
     public void SettingsChanged(AccountId account) => ActorOf(account)?.SettingsChanged();
 
+    /// <summary>
+    /// 請帳號的同步執行者執行寄出類工作（詳見 <see cref="IAccountSyncActor.WakeOutbound"/>）；
+    /// 帳號的執行者沒有在執行（停用、移除或尚未啟動）時不做任何事，執行者下次啟動時會先檢查一次。
+    /// </summary>
+    public void WakeOutbound(AccountId account) => ActorOf(account)?.WakeOutbound();
+
     public void SystemResumed()
     {
         foreach (IAccountSyncActor actor in Actors())

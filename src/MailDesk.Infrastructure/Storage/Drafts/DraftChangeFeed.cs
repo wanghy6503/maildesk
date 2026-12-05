@@ -17,6 +17,7 @@ public sealed partial class DraftChangeFeed
     private readonly Lock _gate = new();
     private readonly ILogger<DraftChangeFeed> _logger;
     private Watcher[] _watchers = [];
+    private Action<IReadOnlyDictionary<DraftId, DraftChangeKinds>>[] _subscribers = [];
 
     public DraftChangeFeed(ILogger<DraftChangeFeed> logger)
     {
@@ -37,6 +38,27 @@ public sealed partial class DraftChangeFeed
         return watcher;
     }
 
+    /// <summary>
+    /// 監看所有草稿的變動（草稿同步以它得知要重新檢查哪些草稿）：每次發布都以那次的全部變動呼叫，包括只記錄了
+    /// <see cref="DraftChangeKinds.None"/> 的草稿（介面看不到差別、但同步要知道，例如撰寫檢視關閉）。釋放傳回的物件後不再通知。
+    /// </summary>
+    public IDisposable SubscribeAll(Action<IReadOnlyDictionary<DraftId, DraftChangeKinds>> changed)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        lock (_gate)
+        {
+            _subscribers = [.. _subscribers, changed];
+        }
+
+        return new Subscription(() =>
+        {
+            lock (_gate)
+            {
+                _subscribers = [.. _subscribers.Where(existing => existing != changed)];
+            }
+        });
+    }
+
     /// <summary>通知已提交的變動。</summary>
     public void Publish(IReadOnlyDictionary<DraftId, DraftChangeKinds> changes)
     {
@@ -44,6 +66,20 @@ public sealed partial class DraftChangeFeed
         if (changes.Count == 0)
         {
             return;
+        }
+
+        foreach (Action<IReadOnlyDictionary<DraftId, DraftChangeKinds>> subscriber in Volatile.Read(ref _subscribers))
+        {
+#pragma warning disable CA1031 // 一個訂閱者的失敗不能影響其他訂閱者與寫入的呼叫端
+            try
+            {
+                subscriber(changes);
+            }
+            catch (Exception exception)
+            {
+                SubscriberFailed(_logger, exception);
+            }
+#pragma warning restore CA1031
         }
 
         foreach (Watcher watcher in Volatile.Read(ref _watchers))
@@ -76,6 +112,16 @@ public sealed partial class DraftChangeFeed
 
     [LoggerMessage(Level = LogLevel.Error, Message = "A watcher of draft {DraftId} failed while handling a change; it was skipped")]
     private static partial void WatcherFailed(ILogger logger, long draftId, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A subscriber of all draft changes failed while handling a change; it was skipped")]
+    private static partial void SubscriberFailed(ILogger logger, Exception exception);
+
+    private sealed class Subscription(Action dispose) : IDisposable
+    {
+        private Action? _dispose = dispose;
+
+        public void Dispose() => Interlocked.Exchange(ref _dispose, null)?.Invoke();
+    }
 
     private sealed class Watcher(DraftChangeFeed owner, DraftId draft, Action<DraftChangeKinds> changed) : IDisposable
     {

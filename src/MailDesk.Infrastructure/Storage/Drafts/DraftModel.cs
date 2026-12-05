@@ -24,6 +24,19 @@ public sealed record NewDraft(AccountId Account, DraftKind Kind, string MessageI
     /// <summary>待轉換的匯入 HTML（已消毒）。</summary>
     public string? ImportHtml { get; init; }
 
+    /// <summary>
+    /// 第一個修訂就有的序列化結果（從伺服器匯入的內容），上傳與摘要使用它；推導出的草稿在第一次保存之前沒有，為 <see langword="null"/>。
+    /// </summary>
+    public string? BodyHtml { get; init; }
+
+    /// <summary>第一個修訂就有的純文字序列化結果；同 <see cref="BodyHtml"/>。</summary>
+    public string? BodyText { get; init; }
+
+    /// <summary>
+    /// 建立之後沒有任何使用者修改（撰寫檢視關閉時刪除、不上傳）。衝突副本保存的是別人的修改，所以不是未修改。
+    /// </summary>
+    public bool IsPristine { get; init; } = true;
+
     /// <summary>來源郵件與推導時使用的標頭；新信為 <see langword="null"/>。</summary>
     public SourceMessage? Source { get; init; }
 
@@ -94,6 +107,29 @@ public sealed record DraftContent(
     string Document,
     string Html,
     string Text);
+
+/// <summary>
+/// 從伺服器上的一份草稿郵件匯入、成為一份草稿新內容的欄位（採用其他用戶端修改的版本）。
+/// </summary>
+/// <param name="Identity">依寄件者比對的寄件身分；沒有符合時是帳號身分。</param>
+/// <param name="Addresses">收件者、副本與密件副本（取自郵件的標頭）。</param>
+/// <param name="Subject">主旨。</param>
+/// <param name="Format">內文格式。</param>
+/// <param name="ImportHtml">待轉換的匯入 HTML（已消毒）。</param>
+/// <param name="BodyHtml">在撰寫檢視轉換之前上傳與摘要使用的 HTML。</param>
+/// <param name="BodyText">在撰寫檢視轉換之前上傳與摘要使用的純文字。</param>
+public sealed record ImportedDraftContent(
+    IdentityId? Identity,
+    DraftAddresses Addresses,
+    string Subject,
+    DraftFormat Format,
+    string ImportHtml,
+    string BodyHtml,
+    string BodyText)
+{
+    /// <summary>取代草稿原有附件的附件與內嵌圖片，依附件清單的順序。</summary>
+    public IReadOnlyList<NewDraftAttachment> Attachments { get; init; } = [];
+}
 
 /// <summary>保存的結果：狀態與寫入之後（或衝突時目前）的修訂。</summary>
 /// <param name="Status">結果。</param>

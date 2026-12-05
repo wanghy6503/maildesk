@@ -168,7 +168,7 @@ public sealed class LocalDraftMessageTests : IDisposable
     }
 
     [Fact]
-    public async Task A_submitted_draft_no_longer_supersedes_and_returning_it_to_editing_hides_the_server_copy_again()
+    public async Task A_submitted_draft_keeps_its_server_copy_hidden_and_so_does_the_draft_returned_to_editing()
     {
         TestAccount account = await _mail.ImapAsync();
         DraftId draft = await _mail.CreateDraftAsync(_mail.NewMessage(account, "<same@example.com>"));
@@ -176,14 +176,35 @@ public sealed class LocalDraftMessageTests : IDisposable
 
         await _mail.WriteAsync(t => _mail.Drafts.MarkSubmitted(t, draft), ChangeOrigin.LocalAction);
 
-        Assert.False(_mail.MessageState(server.Id).Superseded);
-        Assert.Equal([account.AllMailView.Value, account.Drafts!.Value.Value], _mail.Memberships(server.Thread).Keys.Order());
+        // 倒數與延後寄送期間，伺服器上的同一份草稿不在清單中重新出現
+        Assert.True(_mail.MessageState(server.Id).Superseded);
+        Assert.Empty(_mail.Memberships(server.Thread));
+        Assert.Equal((0L, 0L), _mail.Counts(account.Drafts!.Value));
         _mail.AssertConsistent();
 
         await _mail.WriteAsync(t => _mail.Drafts.ReturnToEditing(t, draft), ChangeOrigin.LocalAction);
 
         Assert.True(_mail.MessageState(server.Id).Superseded);
         Assert.Empty(_mail.Memberships(server.Thread));
+        Assert.Equal((1L, 0L), _mail.Counts(account.Drafts.Value));
+        _mail.AssertConsistent();
+    }
+
+    [Fact]
+    public async Task A_sent_draft_without_a_server_copy_record_stops_hiding_the_copy_when_it_is_deleted()
+    {
+        TestAccount account = await _mail.ImapAsync();
+        DraftId draft = await _mail.CreateDraftAsync(_mail.NewMessage(account, "<same@example.com>"));
+        StoredMessage server = await _mail.ServerCopyAsync(account, "<same@example.com>");
+        await _mail.WriteAsync(t => _mail.Drafts.MarkSubmitted(t, draft), ChangeOrigin.LocalAction);
+        Assert.True(_mail.MessageState(server.Id).Superseded);
+
+        // 草稿沒有記錄伺服器副本，所以提交成功時直接刪除；伺服器上那份不屬於任何草稿的郵件照常顯示
+        await _mail.WriteAsync(t => _mail.Drafts.CompleteSent(t, draft), ChangeOrigin.LocalAction);
+
+        Assert.False(_mail.DraftExists(draft));
+        Assert.False(_mail.MessageState(server.Id).Superseded);
+        Assert.Equal((1L, 0L), _mail.Counts(account.Drafts!.Value));
         _mail.AssertConsistent();
     }
 

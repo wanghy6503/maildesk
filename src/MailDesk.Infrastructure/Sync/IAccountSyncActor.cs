@@ -38,6 +38,12 @@ public interface IAccountSyncActor : IAsyncDisposable
     void ConnectionsMayBeStale();
 
     /// <summary>
+    /// 請執行者在下一個步驟之間（或等待中時立即）執行寄出類工作（草稿同步、寄件副本），例如草稿保存、捨棄或寄送成功之後。
+    /// 帳號沒有連上伺服器時，要求留到恢復連線之後；沒有登錄任何寄出類工作時不做任何事。
+    /// </summary>
+    void WakeOutbound();
+
+    /// <summary>
     /// 在下載連線上執行一個下載工作：依優先級排隊，同一優先級依排入的順序；下載連線需要時建立、閒置 5 分鐘後關閉。
     /// 伺服器因連線數上限拒絕下載連線時，改在命令連線上、同步的步驟之間執行。
     /// </summary>

@@ -32,6 +32,9 @@ public sealed partial class AccountSyncActor
 
                 // 這個資料夾剛完成一次成功的新郵件步驟：等著在這裡繫結的搬移現在可以繫結
                 await BindPendingMovesAsync(folder.Id);
+
+                // 寄出類工作依同步寫入的已確認狀態判斷（例如草稿資料夾中其他用戶端的修改），由它們決定要不要重新檢查
+                NotifyFolderSynced(folder.Id);
                 if (state.Failures > 0)
                 {
                     state.Failures = 0;
@@ -150,7 +153,8 @@ public sealed partial class AccountSyncActor
     }
 
     /// <summary>
-    /// 完整的一輪中、步驟之間：控制要求與使用者的立即同步中斷這一輪；IDLE 通知（與輪詢）的快速同步與命令連線上的下載在這裡執行。
+    /// 完整的一輪中、步驟之間：控制要求與使用者的立即同步中斷這一輪；操作、資料夾命令、寄出類工作、
+    /// IDLE 通知（與輪詢）的快速同步與命令連線上的下載在這裡執行。
     /// </summary>
     /// <returns>是否捨棄目前資料夾的一輪（有它自己的快速同步），以及命令連線是否被用來開啟其他資料夾。</returns>
     private async Task<(bool Abandon, bool Disturbed)> ServicePendingWorkAsync(SyncFolder current)
@@ -184,13 +188,26 @@ public sealed partial class AccountSyncActor
             throw new RoundInterruptedException();
         }
 
+        // 寄出類工作排在操作與資料夾命令之後；它重新列出了資料夾時同樣從新的清單重新開始一輪
+        bool ranOutbound = await RunOutboundAsync();
+        bool abandonForOutbound = _outboundSyncedFolders.Contains(current.Id);
+        if (_outboundListed)
+        {
+            lock (_gate)
+            {
+                _quickRequests.InsertRange(0, quick);
+            }
+
+            throw new RoundInterruptedException();
+        }
+
         if (_pollInsteadOfIdle && _nextPollAt is { } poll && Now >= poll && IdleFolder() is { } idleFolder && !quick.Contains(idleFolder.Path, StringComparer.Ordinal))
         {
             quick.Add(idleFolder.Path);
         }
 
-        bool abandon = abandonForOperations;
-        bool disturbed = ranOperations;
+        bool abandon = abandonForOperations || abandonForOutbound;
+        bool disturbed = ranOperations || ranOutbound;
         foreach (string path in quick)
         {
             if (FolderByPath(path) is not { } folder)

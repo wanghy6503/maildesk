@@ -2,7 +2,7 @@
 -- （識別鍵 d: 加草稿識別碼），讓它以一般郵件的方式出現在清單、計數與討論串中。
 -- 時間一律是 UTC 的 Unix 毫秒；布林值是 0 或 1；字串常值只用單引號。
 
--- 被取代的伺服器副本：同一帳號中 Message-ID 等於某份編輯中或已捨棄草稿、本身是草稿、而且不是本機草稿郵件的郵件。
+-- 被取代的伺服器副本：同一帳號中 Message-ID 等於某份編輯中、已捨棄或已提交草稿、本身是草稿、而且不是本機草稿郵件的郵件。
 -- 它的副本照常保存（不是孤兒），但不計入成員關係、討論串的彙總與討論串內容；由重算與旗標一起維護
 ALTER TABLE message ADD COLUMN is_superseded INTEGER NOT NULL DEFAULT 0 CHECK (is_superseded IN (0, 1));
 
@@ -60,6 +60,9 @@ CREATE TABLE draft (
     remote_next_attempt_at INTEGER,
     remote_error_category  TEXT,
     remote_error_reason    TEXT,
+    -- 已捨棄的草稿（墓碑）：記錄的副本與它負責的別人的副本已在伺服器上刪除的時間。墓碑留到同步寫入的已確認狀態
+    -- 也看不到那些副本才刪除，所以在那之前它們仍被取代、也不會被當成別人的副本
+    remote_deleted_at      INTEGER,
     discarded_at           INTEGER,
     created_at             INTEGER NOT NULL,
     updated_at             INTEGER NOT NULL,

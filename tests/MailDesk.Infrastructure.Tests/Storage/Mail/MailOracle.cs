@@ -19,8 +19,8 @@ internal static class MailOracle
 
     private static readonly string[] Unfinished = ["pending", "sending", "awaiting_destination"];
 
-    /// <summary>草稿的這兩種狀態使伺服器上 Message-ID 相同的草稿郵件被取代。</summary>
-    private static readonly string[] Superseding = ["editing", "discarded"];
+    /// <summary>草稿的這三種狀態（也就是每一種狀態）都使伺服器上 Message-ID 相同的草稿郵件被取代。</summary>
+    private static readonly string[] Superseding = ["editing", "discarded", "submitted"];
 
     /// <summary>傳回所有不一致與違反不變條件之處；空的表示一致。</summary>
     public static List<string> Verify(SqliteConnection connection)
@@ -42,7 +42,7 @@ internal static class MailOracle
                 problems.Add($"message {m.Id}: flags {stored} expected {flags}");
             }
 
-            // 被取代的伺服器副本：是草稿、不是本機草稿郵件、同一帳號有編輯中或已捨棄的草稿與它 Message-ID 相同
+            // 被取代的伺服器副本：是草稿、不是本機草稿郵件、同一帳號有編輯中、已捨棄或已提交的草稿與它 Message-ID 相同
             bool replaced = flags.Draft
                 && !m.IdentityKey.StartsWith("d:", StringComparison.Ordinal)
                 && m.HeaderMessageId is not null

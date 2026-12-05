@@ -302,7 +302,7 @@ public sealed class DraftStoreTests : IDisposable
             Drafts.MarkSubmitted(t, plain);
             Drafts.MarkSubmitted(t, synced);
         });
-        Assert.False(_mail.MessageState(server.Id).Superseded);
+        Assert.True(_mail.MessageState(server.Id).Superseded);
 
         await _mail.WriteAsync(t =>
         {

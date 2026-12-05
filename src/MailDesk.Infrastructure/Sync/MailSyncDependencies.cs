@@ -3,6 +3,7 @@ using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Operations;
+using MailDesk.Infrastructure.Sync.Outbound;
 using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Infrastructure.Sync;
@@ -39,6 +40,12 @@ public sealed record MailSyncDependencies
     /// 不必等下一次排程的同步。為 <see langword="null"/> 時只在每一輪開始與排定的重試時間檢查日誌。
     /// </summary>
     public IChangeSetFeed? Changes { get; init; }
+
+    /// <summary>
+    /// 寄出類工作（草稿同步、寄件副本）的來源：每個執行者為自己的帳號各建立一個，在操作日誌與資料夾命令之後依順序執行。
+    /// 預設沒有任何來源，執行者只同步與送出郵件操作。
+    /// </summary>
+    public IReadOnlyList<IOutboundWorkSource> Outbound { get; init; } = [];
 
     /// <summary>內容檔案區：清除孤兒之後刪除不再被參照的檔案。</summary>
     public required ContentStore Content { get; init; }
