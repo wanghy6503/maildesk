@@ -187,6 +187,12 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
 
     public void SettingsChanged(AccountId account) => ActorOf(account)?.SettingsChanged();
 
+    /// <summary>
+    /// 寄送工作者回報帳號的 SMTP 驗證失敗（重試已經用完，或寄信的憑證無法取得）：帳號依錯誤進入需要重新授權等狀態；
+    /// 詳見 <see cref="IAccountSyncActor.OutgoingAuthenticationFailed"/>。帳號的同步執行者沒有在執行時不做任何事。
+    /// </summary>
+    public void OutgoingAuthenticationFailed(AccountId account, MailError failure) => ActorOf(account)?.OutgoingAuthenticationFailed(failure);
+
     public void SystemResumed()
     {
         foreach (IAccountSyncActor actor in Actors())

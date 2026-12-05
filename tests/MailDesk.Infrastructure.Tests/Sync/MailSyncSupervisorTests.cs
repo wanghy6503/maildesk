@@ -267,6 +267,8 @@ public sealed class MailSyncSupervisorTests : IDisposable
 
         public void ConnectionsMayBeStale() => Record("Stale");
 
+        public void OutgoingAuthenticationFailed(MailError failure) => Record("OutgoingAuthenticationFailed");
+
         public Task<T> RunDownloadAsync<T>(DownloadPriority priority, Func<ImapSession, CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
             work(null!, cancellationToken);
 
