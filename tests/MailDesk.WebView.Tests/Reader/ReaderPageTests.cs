@@ -187,6 +187,10 @@ public sealed class ReaderPageTests(WebViewTestRun run)
             ReaderProtocol.FrameCsp,
             notices: [ReaderCards.Notice("remoteContent", "已阻擋遠端內容", ("show-remote-once", "顯示這封郵件的遠端內容"))],
             attachments: [ReaderCards.Attachment("1.2", "報告.pdf"), ReaderCards.Attachment("1.3", "照片.jpg")]);
+        expanded["actions"] = new JsonArray(
+            new JsonObject { ["id"] = "reply", ["unavailableReason"] = null },
+            new JsonObject { ["id"] = "replyAll", ["unavailableReason"] = "沒有其他收件者" },
+            new JsonObject { ["id"] = "more", ["unavailableReason"] = null });
         await session.ShowThreadAsync([collapsed, expanded]);
         await session.WaitForFrameLoadedAsync("c2");
         Assert.Equal(string.Empty, await session.FrameStateAsync("c1"));
@@ -212,6 +216,12 @@ public sealed class ReaderPageTests(WebViewTestRun run)
         JsonElement saveAll = await ClickAndWaitAsync(zone, session, "[data-message-id=\"c2\"] [data-focus-key=\"save-all\"]", "saveAllAttachments");
         Assert.Equal("c2", saveAll.GetProperty("messageId").GetString());
 
+        // 卡片標頭的逐封動作；不可用的動作仍然送出，由主機說明原因
+        JsonElement reply = await ClickAndWaitAsync(zone, session, "[data-message-id=\"c2\"] [data-focus-key=\"action:reply\"]", "cardAction");
+        Assert.Equal(("c2", "reply"), (reply.GetProperty("messageId").GetString(), reply.GetProperty("action").GetString()));
+        JsonElement unavailable = await ClickAndWaitAsync(zone, session, "[data-message-id=\"c2\"] [data-focus-key=\"action:replyAll\"]", "cardAction");
+        Assert.Equal("replyAll", unavailable.GetProperty("action").GetString());
+
         // 主機把焦點交給第一張卡片後，以方向鍵移到第二張並按 Enter：頁面要求主機摺疊它
         await zone.DevTools.CallAsync("Emulation.setFocusEmulationEnabled", new { enabled = true });
         try
@@ -219,7 +229,11 @@ public sealed class ReaderPageTests(WebViewTestRun run)
             await session.SendAsync(new JsonObject { ["type"] = "focusCard", ["messageId"] = "c1" });
             // 主機的訊息與開發者工具的輸入走不同的路徑：等頁面處理完 focusCard 才按鍵
             await WaitUntilAsync(zone, "document.activeElement !== null && document.activeElement.closest('[data-message-id=\"c1\"]') !== null", "the first card to receive focus");
+            int focusedBefore = FocusReports(zone, "c2");
             await KeyAsync(zone, "ArrowDown", "ArrowDown", 40, null);
+
+            // 焦點移到第二張卡片時，頁面告知主機逐封命令的作用對象
+            await zone.Inbox.WaitForAsync(_ => FocusReports(zone, "c2") > focusedBefore, "the page to report the second card as focused");
             await KeyAsync(zone, "Enter", "Enter", 13, "\r");
             JsonElement keyed = await zone.Inbox.WaitForAsync(
                 message => BridgeInbox.IsType(message, "toggleCard") && message.GetProperty("messageId").GetString() == "c2",
@@ -310,6 +324,9 @@ public sealed class ReaderPageTests(WebViewTestRun run)
         run.Remote.Reset();
         run.ProxySink.Reset();
     }
+
+    private static int FocusReports(WebZone zone, string messageId) =>
+        zone.Inbox.Messages.Count(message => BridgeInbox.IsType(message, "cardFocused") && message.GetProperty("messageId").GetString() == messageId);
 
     private static async Task<JsonElement> ClickAndWaitAsync(WebZone zone, ReaderSession session, string selector, string type)
     {
