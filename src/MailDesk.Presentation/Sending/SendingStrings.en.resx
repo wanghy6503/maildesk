@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Blocker.Title" xml:space="preserve">
+    <value>Can’t send</value>
+  </data>
+  <data name="Blocker.Edit" xml:space="preserve">
+    <value>Edit message</value>
+  </data>
+  <data name="Blocker.NoIdentity" xml:space="preserve">
+    <value>Choose who the message is from.</value>
+  </data>
+  <data name="Blocker.IdentityUnavailable" xml:space="preserve">
+    <value>The sender can’t be used: the identity was deleted, or its account is turned off or removed. Choose another sender.</value>
+  </data>
+  <data name="Blocker.NoRecipients" xml:space="preserve">
+    <value>Add at least one recipient in To, Cc or Bcc.</value>
+  </data>
+  <data name="Blocker.InvalidAddress" xml:space="preserve">
+    <value>“{0}” isn’t a valid email address.</value>
+  </data>
+  <data name="Blocker.NonAsciiAddress" xml:space="preserve">
+    <value>Can’t send to “{0}”: addresses with non-English characters before the @ aren’t supported.</value>
+  </data>
+  <data name="Blocker.FailedAttachment" xml:space="preserve">
+    <value>The attachment “{0}” couldn’t be added. Try again or remove it.</value>
+  </data>
+  <data name="Blocker.AttachmentsTooLarge" xml:space="preserve">
+    <value>The attachments are larger than the {0} MB limit.</value>
+  </data>
+  <data name="Warning.Title" xml:space="preserve">
+    <value>Send anyway?</value>
+  </data>
+  <data name="Warning.Send" xml:space="preserve">
+    <value>Send anyway</value>
+  </data>
+  <data name="Warning.EmptySubject" xml:space="preserve">
+    <value>The subject is empty.</value>
+  </data>
+  <data name="Warning.MissingAttachment" xml:space="preserve">
+    <value>The message mentions an attachment, but nothing is attached.</value>
+  </data>
+  <data name="Warning.UnfilledVariables" xml:space="preserve">
+    <value>{0} template fields are still empty.</value>
+  </data>
+  <data name="Notice.AddingAttachments" xml:space="preserve">
+    <value>Adding attachments…</value>
+  </data>
+  <data name="Notice.AttachmentsTimedOut" xml:space="preserve">
+    <value>Attachments are still being added. Try sending again later.</value>
+  </data>
+  <data name="Freeze.DraftNotEditable" xml:space="preserve">
+    <value>This draft was already sent or discarded.</value>
+  </data>
+  <data name="Freeze.DraftChanged" xml:space="preserve">
+    <value>The draft changed before it was sent. Check it and send again.</value>
+  </data>
+  <data name="Freeze.IdentityUnavailable" xml:space="preserve">
+    <value>The sender can’t be used. Choose another sender and send again.</value>
+  </data>
+  <data name="Freeze.NoRecipients" xml:space="preserve">
+    <value>Add at least one recipient.</value>
+  </data>
+  <data name="Freeze.AttachmentsNotReady" xml:space="preserve">
+    <value>Some attachments are still being added or couldn’t be added. Try again later.</value>
+  </data>
+  <data name="Freeze.AttachmentContentMissing" xml:space="preserve">
+    <value>An attachment’s content is no longer on this computer. Remove it and add it again.</value>
+  </data>
+  <data name="Freeze.SendTimeInPast" xml:space="preserve">
+    <value>The chosen send time has passed. Choose another time.</value>
+  </data>
+  <data name="Freeze.Failed" xml:space="preserve">
+    <value>The message couldn’t be sent. Try again later.</value>
+  </data>
+  <data name="Countdown.Recipients.One" xml:space="preserve">
+    <value>To {0}</value>
+  </data>
+  <data name="Countdown.Recipients.Two" xml:space="preserve">
+    <value>To {0} and {1}</value>
+  </data>
+  <data name="Countdown.Recipients.More" xml:space="preserve">
+    <value>To {0}, {1} and others ({2} recipients)</value>
+  </data>
+  <data name="Countdown.Remaining" xml:space="preserve">
+    <value>Sending in {0} s</value>
+  </data>
+  <data name="Countdown.Announcement" xml:space="preserve">
+    <value>{0}, sending in {1} seconds.</value>
+  </data>
+  <data name="Countdown.SendNow" xml:space="preserve">
+    <value>Send now</value>
+  </data>
+  <data name="Countdown.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Toast.Scheduled" xml:space="preserve">
+    <value>Will be sent {0}</value>
+  </data>
+  <data name="Toast.Queued" xml:space="preserve">
+    <value>Sending</value>
+  </data>
+  <data name="Toast.Cancelled" xml:space="preserve">
+    <value>Sending canceled. The draft is open again.</value>
+  </data>
+  <data name="Toast.CannotCancel" xml:space="preserve">
+    <value>Sending already started and can’t be canceled.</value>
+  </data>
+  <data name="Toast.Sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="Toast.NeedsAttention" xml:space="preserve">
+    <value>Couldn’t send: {0}</value>
+  </data>
+  <data name="Toast.OutcomeUnknown" xml:space="preserve">
+    <value>Not sure whether the message was sent</value>
+  </data>
+  <data name="Reason.SenderDeleted" xml:space="preserve">
+    <value>the sender was deleted</value>
+  </data>
+  <data name="Reason.AccountDisabled" xml:space="preserve">
+    <value>the account is turned off</value>
+  </data>
+  <data name="Reason.OutgoingSettingsChanged" xml:space="preserve">
+    <value>the sending settings changed after it was scheduled</value>
+  </data>
+  <data name="Reason.RecipientsRejected" xml:space="preserve">
+    <value>the server rejected recipients</value>
+  </data>
+  <data name="Reason.MessageTooLarge" xml:space="preserve">
+    <value>the message is too large</value>
+  </data>
+  <data name="Reason.SenderRejected" xml:space="preserve">
+    <value>the server refused to send from this sender</value>
+  </data>
+  <data name="Reason.AuthenticationMethodDisabled" xml:space="preserve">
+    <value>the server doesn’t allow this account to sign in over SMTP</value>
+  </data>
+  <data name="Reason.CertificateUntrusted" xml:space="preserve">
+    <value>the server’s certificate isn’t trusted</value>
+  </data>
+  <data name="Reason.ServerRejected" xml:space="preserve">
+    <value>the server rejected the message</value>
+  </data>
+  <data name="Reason.TooManyTemporaryFailures" xml:space="preserve">
+    <value>it still couldn’t be sent after several tries</value>
+  </data>
+  <data name="Reason.ScheduleMissed" xml:space="preserve">
+    <value>the scheduled time has passed</value>
+  </data>
+  <data name="Error.Size" xml:space="preserve">
+    <value>The message is larger than the server allows</value>
+  </data>
+  <data name="Error.MailFrom" xml:space="preserve">
+    <value>The server rejected the sender</value>
+  </data>
+  <data name="Error.RcptTo" xml:space="preserve">
+    <value>The server rejected a recipient</value>
+  </data>
+  <data name="Error.Data" xml:space="preserve">
+    <value>The server refused to accept the message content</value>
+  </data>
+  <data name="Error.MessageData" xml:space="preserve">
+    <value>The server rejected the message after receiving it</value>
+  </data>
+  <data name="Error.Unexpected" xml:space="preserve">
+    <value>An unexpected error occurred while sending</value>
+  </data>
+  <data name="Error.Interrupted" xml:space="preserve">
+    <value>The app closed while the message was being sent</value>
+  </data>
+  <data name="Error.Other" xml:space="preserve">
+    <value>The connection to the outgoing server failed</value>
+  </data>
+  <data name="SendLater.Title" xml:space="preserve">
+    <value>Send later</value>
+  </data>
+  <data name="SendLater.LaterToday" xml:space="preserve">
+    <value>Later today</value>
+  </data>
+  <data name="SendLater.TomorrowMorning" xml:space="preserve">
+    <value>Tomorrow morning</value>
+  </data>
+  <data name="SendLater.TomorrowAfternoon" xml:space="preserve">
+    <value>Tomorrow afternoon</value>
+  </data>
+  <data name="SendLater.NextMonday" xml:space="preserve">
+    <value>Next Monday morning</value>
+  </data>
+  <data name="SendLater.Custom" xml:space="preserve">
+    <value>Pick a date and time</value>
+  </data>
+  <data name="SendLater.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="SendLater.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="SendLater.TimeHint" xml:space="preserve">
+    <value>Use 24-hour time, for example 14:30</value>
+  </data>
+  <data name="SendLater.Schedule" xml:space="preserve">
+    <value>Schedule send</value>
+  </data>
+  <data name="SendLater.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SendLater.MissingDate" xml:space="preserve">
+    <value>Choose a date.</value>
+  </data>
+  <data name="SendLater.InvalidTime" xml:space="preserve">
+    <value>Enter the time as hours:minutes, for example 14:30.</value>
+  </data>
+  <data name="SendLater.NotInFuture" xml:space="preserve">
+    <value>The send time must be in the future.</value>
+  </data>
+</root>

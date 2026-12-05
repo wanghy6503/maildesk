@@ -232,7 +232,8 @@
                      AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Editor.Name}" />
     </Border>
 
-    <ItemsControl Grid.Row="5"
+    <ItemsControl x:Name="AttachmentList"
+                  Grid.Row="5"
                   Margin="16,8,16,0"
                   AutomationProperties.AutomationId="MailDesk.Compose.Attachments"
                   AutomationProperties.Name="{Binding AttachmentsLabel, Mode=OneTime}"

@@ -14,12 +14,19 @@ public enum CountdownOutcome
 
     /// <summary>使用者要求立即執行。</summary>
     RunNow,
+
+    /// <summary>發起者在使用者介入之前關閉了倒數（例如等待的事情已經由別處完成）。</summary>
+    Closed,
 }
 
 /// <summary>
 /// 送出前的倒數這類「若不取消就會執行」的短暫通知。每秒更新一次剩餘秒數；
 /// 結果由 <see cref="Completion"/> 回報，發起倒數的一方依結果決定是否執行。
 /// </summary>
+/// <remarks>
+/// 以 <see cref="CountdownOptions.ClosesWhenElapsed"/> 為否開始的倒數在歸零時不結束，停在零秒，
+/// 直到使用者取消、立即執行，或發起者以 <see cref="Close"/> 關閉：發起者等待的事情（例如排程的寄送）由別處決定完成的時刻。
+/// </remarks>
 /// <remarks>
 /// 倒數結束、取消、立即執行可能在同一個時刻發生（例如最後一秒使用者剛好按下取消）。
 /// 先完成的那一個決定結果，之後的都不再生效，所以發起者不會同時收到「取消」與「執行」。
@@ -34,6 +41,8 @@ public sealed class Countdown : ObservableObject
     private readonly TimeProvider _time;
     private readonly Action<Action> _post;
     private readonly Action<Countdown> _onFinished;
+    private readonly string? _remainingFormat;
+    private readonly bool _closesWhenElapsed;
     private ITimer? _timer;
     private int _finished;
     private int _remainingSeconds;
@@ -46,7 +55,9 @@ public sealed class Countdown : ObservableObject
         StringTable text,
         TimeProvider time,
         Action<Action> post,
-        Action<Countdown> onFinished)
+        Action<Countdown> onFinished,
+        string? remainingFormat = null,
+        bool closesWhenElapsed = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
         ArgumentOutOfRangeException.ThrowIfLessThan(seconds, 1);
@@ -61,6 +72,8 @@ public sealed class Countdown : ObservableObject
         _time = time;
         _post = post;
         _onFinished = onFinished;
+        _remainingFormat = remainingFormat;
+        _closesWhenElapsed = closesWhenElapsed;
     }
 
     public string Message { get; }
@@ -88,7 +101,9 @@ public sealed class Countdown : ObservableObject
     public double Progress => (double)(TotalSeconds - RemainingSeconds) / TotalSeconds;
 
     /// <summary>剩餘秒數的顯示文字。只用於畫面，不朗讀。</summary>
-    public string RemainingText => _text.Format("CountdownRemaining", RemainingSeconds);
+    public string RemainingText => _remainingFormat is null
+        ? _text.Format("CountdownRemaining", RemainingSeconds)
+        : string.Format(System.Globalization.CultureInfo.CurrentCulture, _remainingFormat, RemainingSeconds);
 
     public bool IsFinished => Volatile.Read(ref _finished) == 1;
 
@@ -101,19 +116,33 @@ public sealed class Countdown : ObservableObject
     /// <returns>這次要求決定了結果時為 <see langword="true"/>；倒數已經有結果時為 <see langword="false"/>。</returns>
     public bool RunNow() => Finish(CountdownOutcome.RunNow);
 
+    /// <summary>發起者關閉倒數（不是使用者的決定）。</summary>
+    /// <returns>這次關閉決定了結果時為 <see langword="true"/>；倒數已經有結果時為 <see langword="false"/>。</returns>
+    public bool Close() => Finish(CountdownOutcome.Closed);
+
     internal void Start() => _timer = _time.CreateTimer(_ => _post(Tick), null, OneSecond, OneSecond);
 
     private void Tick()
     {
-        if (IsFinished)
+        if (IsFinished || RemainingSeconds == 0)
         {
             return;
         }
 
         RemainingSeconds--;
-        if (RemainingSeconds == 0)
+        if (RemainingSeconds > 0)
+        {
+            return;
+        }
+
+        if (_closesWhenElapsed)
         {
             Finish(CountdownOutcome.Elapsed);
+        }
+        else
+        {
+            // 停在零秒等待發起者或使用者，不再需要每秒更新
+            _timer?.Dispose();
         }
     }
 

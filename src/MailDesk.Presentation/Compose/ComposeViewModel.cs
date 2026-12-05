@@ -44,6 +44,12 @@ public enum ComposeFocusTarget
     To,
     Subject,
     Body,
+
+    /// <summary>寄件者的選擇器（寄送被沒有寄件者或寄件者無法使用擋下時）。</summary>
+    Identity,
+
+    /// <summary>附件清單（寄送被失敗的附件或附件的總和擋下時）。</summary>
+    Attachments,
 }
 
 /// <summary>
@@ -472,6 +478,12 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
 
     /// <summary>要求把焦點移到收件者欄位。</summary>
     public void FocusTo() => FocusRequested?.Invoke(this, ComposeFocusTarget.To);
+
+    /// <summary>要求把焦點移到一個欄位（寄送的檢查把焦點帶回有問題的欄位）。</summary>
+    public void RequestFocus(ComposeFocusTarget target) => FocusRequested?.Invoke(this, target);
+
+    /// <summary>寄送流程的行內訊息（正在加入附件、無法凍結的原因）；傳入 <see langword="null"/> 清除。</summary>
+    public void ShowNotice(string? notice) => Notice = notice;
 
     /// <summary>
     /// 執行一個 <c>format.*</c> 命令：格式命令下發給編輯器（使草稿成為已修改），連結引發 <see cref="LinkRequested"/>。
