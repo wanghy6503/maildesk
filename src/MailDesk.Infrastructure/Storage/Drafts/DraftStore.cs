@@ -479,33 +479,57 @@ public sealed class DraftStore : IDraftSubmissionParticipant
             transaction.Execute("UPDATE draft SET pristine = 0 WHERE id = @id", ("@id", draft.Value));
         }
 
+        Changes(transaction).Record(draft.Value, DraftChangeKinds.Attachments);
         return id;
     }
 
-    /// <summary>草稿中加入中與就緒的附件與內嵌圖片合計的位元組數（加入中的是預估值）；可以排除一個附件。</summary>
-    public static long AttachmentBytes(IWriteTransaction transaction, DraftId draft, long? except = null)
+    /// <summary>草稿中加入中與就緒的附件與內嵌圖片合計的位元組數（加入中的是預估值）；加入新的檔案之前以它檢查上限。</summary>
+    public static long AttachmentBytes(IWriteTransaction transaction, DraftId draft)
     {
         ArgumentNullException.ThrowIfNull(transaction);
         return transaction.Int64(
-            "SELECT coalesce(sum(size), 0) FROM draft_attachment WHERE draft_id = @draft AND state IN ('adding', 'ready') AND id IS NOT @except",
-            ("@draft", draft.Value),
-            ("@except", except));
+            "SELECT coalesce(sum(size), 0) FROM draft_attachment WHERE draft_id = @draft AND state IN ('adding', 'ready')",
+            ("@draft", draft.Value));
     }
 
-    /// <summary>加入中的附件已取得內容：改為就緒。內容檔案必須已經完整存在。</summary>
-    /// <returns>附件仍是加入中（沒有在期間被移除）。</returns>
-    public static bool CompleteAttachment(IWriteTransaction transaction, long attachment, string contentHash, long size)
+    /// <summary>
+    /// 加入中的附件已取得內容：總和沒有超過上限時改為就緒，否則改為失敗（超過大小）。總和是已就緒的附件、排在它之前仍在加入中的附件
+    /// （依加入的順序完成，所以通常沒有）與它自己的實際大小；排在它之後的不算，所以轉寄的多個附件依順序取用額度。
+    /// 內容檔案必須已經完整存在。
+    /// </summary>
+    public static AttachmentCompletion CompleteAttachment(IWriteTransaction transaction, long attachment, string contentHash, long size)
     {
         ArgumentNullException.ThrowIfNull(transaction);
         ArgumentException.ThrowIfNullOrEmpty(contentHash);
         ArgumentOutOfRangeException.ThrowIfNegative(size);
-        List<long> drafts = transaction.Query(
-            "UPDATE draft_attachment SET state = 'ready', content_hash = @hash, size = @size, error_reason = NULL WHERE id = @id AND state = 'adding' RETURNING draft_id",
-            r => r.GetInt64(0),
+        List<(long Draft, long Ordinal)> rows = transaction.Query(
+            "SELECT draft_id, ordinal FROM draft_attachment WHERE id = @id AND state = 'adding'",
+            r => (r.GetInt64(0), r.GetInt64(1)),
+            ("@id", attachment));
+        if (rows.Count == 0)
+        {
+            return AttachmentCompletion.Gone;
+        }
+
+        (long draft, long ordinal) = rows[0];
+        long others = transaction.Int64(
+            """
+            SELECT coalesce(sum(size), 0) FROM draft_attachment
+            WHERE draft_id = @draft AND id <> @id AND (state = 'ready' OR (state = 'adding' AND ordinal < @ordinal))
+            """,
+            ("@draft", draft),
+            ("@id", attachment),
+            ("@ordinal", ordinal));
+        bool fits = others + size <= MaxAttachmentBytes;
+        transaction.Execute(
+            fits
+                ? "UPDATE draft_attachment SET state = 'ready', content_hash = @hash, size = @size, error_reason = NULL WHERE id = @id"
+                : "UPDATE draft_attachment SET state = 'failed', content_hash = NULL, size = @size, error_reason = 'too_large' WHERE id = @id",
             ("@hash", contentHash),
             ("@size", size),
             ("@id", attachment));
-        return RecordAttachments(transaction, drafts);
+        Changes(transaction).Record(draft, DraftChangeKinds.Attachments);
+        return fits ? AttachmentCompletion.Ready : AttachmentCompletion.TooLarge;
     }
 
     /// <summary>加入中的附件無法取得內容：改為失敗並記下原因。</summary>

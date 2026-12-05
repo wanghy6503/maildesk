@@ -101,6 +101,19 @@ public sealed record DraftContent(
 /// <param name="SavedAt">寫入的時間；沒有寫入時為 <see langword="null"/>。</param>
 public readonly record struct DraftSaveOutcome(DraftSaveStatus Status, long Revision, DateTimeOffset? SavedAt);
 
+/// <summary>加入中的附件取得內容之後的結果。</summary>
+public enum AttachmentCompletion
+{
+    /// <summary>已就緒。</summary>
+    Ready,
+
+    /// <summary>加入它會讓總和超過上限，改為失敗。</summary>
+    TooLarge,
+
+    /// <summary>附件已不是加入中（期間被移除，或草稿已刪除），沒有改變任何資料。</summary>
+    Gone,
+}
+
 /// <summary>啟動時仍是開啟中、有內容的一份編輯中草稿。</summary>
 /// <param name="Draft">草稿。</param>
 /// <param name="Account">帳號。</param>

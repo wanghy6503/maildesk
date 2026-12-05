@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Attribution" xml:space="preserve">
+    <value>{0} {1} 寫道：</value>
+    <comment>回覆的引言：{0} 是日期時間，{1} 是寄件者（名稱加角括號位址）</comment>
+  </data>
+  <data name="ForwardTitle" xml:space="preserve">
+    <value>---------- 轉寄的郵件 ----------</value>
+  </data>
+  <data name="ForwardFrom" xml:space="preserve">
+    <value>寄件者</value>
+  </data>
+  <data name="ForwardDate" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="ForwardSubject" xml:space="preserve">
+    <value>主旨</value>
+  </data>
+  <data name="ForwardTo" xml:space="preserve">
+    <value>收件者</value>
+  </data>
+  <data name="ForwardCc" xml:space="preserve">
+    <value>副本</value>
+  </data>
+  <data name="DateTimeFormat" xml:space="preserve">
+    <value>yyyy年M月d日 tt h:mm</value>
+    <comment>引言與轉寄標頭中日期時間的 .NET 格式字串</comment>
+  </data>
+  <data name="UntitledMessage" xml:space="preserve">
+    <value>無主旨</value>
+    <comment>以附件轉寄時，來源沒有主旨所用的 .eml 檔名主體</comment>
+  </data>
+</root>

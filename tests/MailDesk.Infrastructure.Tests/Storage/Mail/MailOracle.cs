@@ -207,8 +207,8 @@ internal static class MailOracle
     }
 
     /// <summary>
-    /// D24：編輯中的草稿恰好有一封本機草稿郵件（識別鍵 d: 加草稿識別碼、同一帳號、草稿記錄它的討論串），
-    /// 已捨棄與已提交的草稿沒有；每封本機草稿郵件都屬於一份編輯中的草稿。D26：身分屬於草稿的帳號。
+    /// 編輯中的草稿恰好有一封本機草稿郵件（識別鍵 d: 加草稿識別碼、同一帳號、草稿記錄它的討論串），
+    /// 已捨棄與已提交的草稿沒有；每封本機草稿郵件都屬於一份編輯中的草稿；草稿的身分屬於草稿的帳號。
     /// </summary>
     private static void CheckDrafts(Database db, List<string> problems)
     {

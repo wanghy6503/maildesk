@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Attribution" xml:space="preserve">
+    <value>On {0}, {1} wrote:</value>
+  </data>
+  <data name="ForwardTitle" xml:space="preserve">
+    <value>---------- Forwarded message ----------</value>
+  </data>
+  <data name="ForwardFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="ForwardDate" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="ForwardSubject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="ForwardTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="ForwardCc" xml:space="preserve">
+    <value>Cc</value>
+  </data>
+  <data name="DateTimeFormat" xml:space="preserve">
+    <value>ddd, MMM d, yyyy 'at' h:mm tt</value>
+  </data>
+  <data name="UntitledMessage" xml:space="preserve">
+    <value>Untitled</value>
+  </data>
+</root>
