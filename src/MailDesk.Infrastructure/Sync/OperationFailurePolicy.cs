@@ -26,8 +26,8 @@ public enum OperationFailureAction
 /// <summary>一個錯誤的處理方式、要記錄的失敗，以及是否要排定重新列出資料夾。</summary>
 /// <param name="Action">處理方式。</param>
 /// <param name="Failure">
-/// 寫入操作日誌的失敗。<see cref="OperationFailureAction.LeavePending"/> 不計入操作的失敗，所以不寫入操作（寫入會增加嘗試次數），
-/// 只出現在診斷日誌與帳號的狀態中。
+/// 寫入操作日誌的失敗。<see cref="OperationFailureAction.LeavePending"/> 不計入操作的失敗，只記下最後一次的錯誤，
+/// 不增加嘗試次數。
 /// </param>
 /// <param name="ListFolders">資料夾在伺服器上已不存在，要重新列出資料夾。</param>
 public sealed record OperationFailureDecision(OperationFailureAction Action, OperationFailure Failure, bool ListFolders = false);

@@ -398,6 +398,24 @@ public sealed class OperationLog
     }
 
     /// <summary>
+    /// 只記錄這次的錯誤：不增加嘗試次數、不改下次嘗試的時間、狀態不變。用於不計入操作失敗的錯誤（網路、驗證、
+    /// 暫時無法服務），讓活動明細看得到操作為什麼還沒送出，而重試次數不會被連線問題耗盡。
+    /// </summary>
+    /// <param name="transaction">寫入交易。</param>
+    /// <param name="operation">操作。</param>
+    /// <param name="error">這次的錯誤。</param>
+    public void RecordError(IWriteTransaction transaction, long operation, OperationFailure error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        transaction.Execute(
+            "UPDATE operation SET error_category = @category, error_reason = @reason, error_code = @code WHERE id = @id",
+            ("@category", error.Category),
+            ("@reason", error.Reason),
+            ("@code", error.Code),
+            ("@id", operation));
+    }
+
+    /// <summary>
     /// 把操作改為失敗（需要使用者處理），並取消相依於它的操作。還沒有結果的目標記為失敗。
     /// </summary>
     /// <returns>改為失敗的操作數：操作已經完成或取消時是 0。</returns>

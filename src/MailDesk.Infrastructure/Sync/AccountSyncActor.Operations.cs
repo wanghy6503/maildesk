@@ -237,8 +237,9 @@ public sealed partial class AccountSyncActor
         switch (decision.Action)
         {
             case OperationFailureAction.LeavePending:
-                // 不計入操作的失敗，所以不寫入嘗試次數；送出中的操作維持送出中，重新連線之後先核對
+                // 不計入操作的失敗：只記下錯誤供活動明細說明，不增加嘗試次數；送出中的操作維持送出中，重新連線之後先核對
                 LogFailure(work, decision);
+                await WriteAsync(transaction => log.RecordError(transaction, operation.Id, decision.Failure));
                 throw new AccountFailureException(exception.Error, _currentCommandStale, exception);
 
             case OperationFailureAction.RetryWithBackoff:

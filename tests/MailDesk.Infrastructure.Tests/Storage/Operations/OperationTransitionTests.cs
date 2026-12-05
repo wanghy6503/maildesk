@@ -221,6 +221,25 @@ public sealed class OperationTransitionTests : IDisposable
     }
 
     [Fact]
+    public async Task Recording_an_error_keeps_the_attempts_and_the_next_attempt_and_shows_the_last_error()
+    {
+        (AccountId account, FolderId inbox, _, _) = await ImapAsync();
+        StoredMessage message = await _fixture.DeliverAsync(account, inbox, TestMail.Message("<a@test>"), uid: 5);
+        long operation = await _fixture.AppendAsync(OperationTesting.SetFlag(account, inbox, message.Id, 1, 5, MailFlagKind.Seen, true, false));
+        OperationFailure offline = OperationFailure.Of(new MailError(MailErrorReason.ConnectionLost, "x"));
+
+        await _fixture.WriteAsync(t => _fixture.Operations.RecordError(t, operation, offline));
+
+        Assert.Equal("pending", _fixture.State(operation));
+        Assert.Equal(
+            (0L, (long?)null, offline.Category, offline.Reason),
+            _fixture.Query<(long, long?, string, string)>(
+                "SELECT attempts, next_attempt_at, error_category, error_reason FROM operation WHERE id = @id", new { id = operation }).Single());
+        Assert.Equal([operation], (await Runnable(account)).Select(o => o.Id));
+        _fixture.AssertConsistent();
+    }
+
+    [Fact]
     public async Task Only_the_earliest_unfinished_operation_of_a_message_can_run()
     {
         (AccountId account, FolderId inbox, _, _) = await ImapAsync();
