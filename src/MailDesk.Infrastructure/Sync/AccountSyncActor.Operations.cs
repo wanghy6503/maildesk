@@ -288,7 +288,7 @@ public sealed partial class AccountSyncActor
             case OperationKind.SetFlag:
                 if (work.PresentUids.Length > 0)
                 {
-                    await OperationCommandAsync((session, ct) => session.StoreFlagAsync(work.PresentUids, Flag(operation.Flag!.Value), operation.Value!.Value, ct));
+                    await OperationCommandAsync((session, ct) => StoreAsync(session, work.PresentUids, operation.Flag!.Value, operation.Value!.Value, ct));
                 }
 
                 return await FinishAsync(log, work);
@@ -810,13 +810,14 @@ public sealed partial class AccountSyncActor
 
     private double Elapsed(OperationWork work) => _time.GetElapsedTime(work.Started).TotalMilliseconds;
 
-    // 已轉寄是關鍵字而不是系統旗標，送出它需要關鍵字的命令；在那之前以不支援失敗，不誤送成其他旗標
-    private static ImapFlagSet Flag(MailFlagKind flag) => flag switch
+    /// <summary>已轉寄是關鍵字 <c>$Forwarded</c> 而不是系統旗標，以關鍵字的命令送出；其他是系統旗標。</summary>
+    private static Task StoreAsync(ImapSession session, uint[] uids, MailFlagKind flag, bool value, CancellationToken cancellationToken) => flag switch
     {
-        MailFlagKind.Seen => ImapFlagSet.Seen,
-        MailFlagKind.Flagged => ImapFlagSet.Flagged,
-        MailFlagKind.Answered => ImapFlagSet.Answered,
-        _ => throw new NotSupportedException($"Flag {flag} has no system flag."),
+        MailFlagKind.Seen => session.StoreFlagAsync(uids, ImapFlagSet.Seen, value, cancellationToken),
+        MailFlagKind.Flagged => session.StoreFlagAsync(uids, ImapFlagSet.Flagged, value, cancellationToken),
+        MailFlagKind.Answered => session.StoreFlagAsync(uids, ImapFlagSet.Answered, value, cancellationToken),
+        MailFlagKind.Forwarded => session.StoreKeywordAsync(uids, ImapSession.ForwardedKeyword, value, cancellationToken),
+        _ => throw new ArgumentOutOfRangeException(nameof(flag), flag, null),
     };
 
     private SyncFolder? FolderById(FolderId folder) => _folders?.FirstOrDefault(candidate => candidate.Id == folder);

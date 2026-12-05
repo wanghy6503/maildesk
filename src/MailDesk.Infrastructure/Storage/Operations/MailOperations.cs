@@ -62,8 +62,21 @@ public sealed class MailOperations : IMailOperations
             cancellationToken).ConfigureAwait(false);
     }
 
-    private OperationOutcome Perform(IWriteTransaction transaction, MailAction action, MailboxView view, IReadOnlyList<ThreadId> threads, OperationSource source)
+    /// <summary>
+    /// 在呼叫端的寫入交易中執行一個動作：與 <see cref="PerformAsync"/> 相同的事實讀取、策略與日誌寫入，
+    /// 讓系統的處理（例如寄出之後標上已回覆）可以和它自己的狀態轉換一起提交或一起回復。
+    /// </summary>
+    /// <param name="transaction">寫入交易；它的來源決定變更集的來源（介面的動作是本機操作）。</param>
+    /// <param name="action">動作。</param>
+    /// <param name="view">目前的檢視。</param>
+    /// <param name="threads">作用對象，依清單順序；已不存在的討論串略過。</param>
+    /// <param name="source">批次的來源。</param>
+    public OperationOutcome Perform(IWriteTransaction transaction, MailAction action, MailboxView view, IReadOnlyList<ThreadId> threads, OperationSource source)
     {
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentNullException.ThrowIfNull(action);
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(threads);
         (List<ThreadFacts> facts, Dictionary<AccountId, AccountFacts> accounts) = ReadFacts(transaction, threads);
         if (facts.Count == 0)
         {
@@ -168,7 +181,11 @@ public sealed class MailOperations : IMailOperations
         copy.PendingFrom == 0 ? new ConfirmedCopy(new FolderId(copy.Folder), (uint)copy.Epoch, (uint)copy.Uid) : new PendingCopy(copy.PendingFrom),
         new FolderId(copy.Folder),
         (copy.Flags & (long)PlacementFlagSet.Seen) != 0,
-        (copy.Flags & (long)PlacementFlagSet.Flagged) != 0);
+        (copy.Flags & (long)PlacementFlagSet.Flagged) != 0)
+    {
+        Answered = (copy.Flags & (long)PlacementFlagSet.Answered) != 0,
+        Forwarded = (copy.Flags & (long)PlacementFlagSet.Forwarded) != 0,
+    };
 
     private static Dictionary<AccountId, AccountFacts> ReadAccounts(IWriteTransaction transaction, IEnumerable<long> accounts)
     {

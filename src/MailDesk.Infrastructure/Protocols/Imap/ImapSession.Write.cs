@@ -22,6 +22,9 @@ namespace MailDesk.Infrastructure.Protocols.Imap;
 /// </remarks>
 public sealed partial class ImapSession
 {
+    /// <summary>已轉寄的關鍵字 <c>$Forwarded</c>（各用戶端共用的登記名稱）；同步讀取時不分大小寫。</summary>
+    public const string ForwardedKeyword = "$Forwarded";
+
     /// <summary>
     /// 以 SELECT（讀寫）開啟資料夾並回傳它的狀態；其他行為與 <see cref="ExamineAsync"/> 相同。
     /// 執行郵件操作之前用它，之後的同步步驟照常以 <see cref="ExamineAsync"/> 開啟。
@@ -81,6 +84,34 @@ public sealed partial class ImapSession
             (chunk, ct) => value
                 ? folder.AddFlagsAsync(chunk, flags, true, ct)
                 : folder.RemoveFlagsAsync(chunk, flags, true, ct),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// 加上或去掉一個關鍵字：<c>UID STORE &lt;uids&gt; +FLAGS.SILENT (&lt;關鍵字&gt;)</c> 或 <c>-FLAGS.SILENT</c>，例如已轉寄的
+    /// <c>$Forwarded</c>。只動這一個關鍵字，系統旗標與其他關鍵字保留；不使用 <c>UNCHANGEDSINCE</c>。冪等。
+    /// </summary>
+    /// <param name="uids">目標的 UID，在開啟的資料夾中。</param>
+    /// <param name="keyword">關鍵字，不能是以 <c>\</c> 開頭的系統旗標，也不能含有空白或括號。</param>
+    /// <param name="value">加上（<see langword="true"/>）或去掉（<see langword="false"/>）。</param>
+    /// <param name="cancellationToken">取消。</param>
+    /// <exception cref="MailErrorException">失敗。</exception>
+    /// <exception cref="ArgumentException">關鍵字不合法，或 UID 含有 0 或 4294967295。</exception>
+    /// <exception cref="InvalidOperationException">沒有以讀寫開啟資料夾。</exception>
+    public Task StoreKeywordAsync(IEnumerable<uint> uids, string keyword, bool value, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(keyword);
+        if (keyword[0] == '\\' || keyword.Any(c => c <= ' ' || c is '(' or ')' or '{' or '%' or '*' or '"' or '\\' or ']' || c > '~'))
+        {
+            throw new ArgumentException("A keyword is an atom that is not a system flag.", nameof(keyword));
+        }
+
+        IMailFolder folder = RequireWritableFolder();
+        string[] keywords = [keyword];
+        return ChunkedAsync(
+            ImapOperation.Store,
+            uids,
+            (chunk, ct) => folder.StoreAsync(chunk, new StoreFlagsRequest(value ? StoreAction.Add : StoreAction.Remove, keywords) { Silent = true }, ct),
             cancellationToken);
     }
 

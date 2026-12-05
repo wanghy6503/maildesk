@@ -27,6 +27,7 @@ using MailDesk.Infrastructure.Scheduling;
 using MailDesk.Infrastructure.Secrets;
 using MailDesk.Infrastructure.Sending;
 using MailDesk.Infrastructure.Sending.Freezing;
+using MailDesk.Infrastructure.Sending.SentCopy;
 using MailDesk.Infrastructure.Sending.Transport;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Identities;
@@ -74,7 +75,8 @@ internal static class ShellServiceCollectionExtensions
             services.AddAccountUseCases();
             services.AddFolderManagement();
 
-            // 撰寫：收件者的自動完成、寄件身分、本機草稿與它和伺服器的同步、MIME 組裝、寄送的狀態機、凍結、本機排程，以及 SMTP 傳輸與寄送工作者（主機服務，在同步之後登錄，所以先於同步停止）
+            // 撰寫：收件者的自動完成、寄件身分、本機草稿與它和伺服器的同步、MIME 組裝、寄送的狀態機、凍結、本機排程、SMTP 傳輸與寄送工作者（主機服務，在同步之後登錄，所以先於同步停止），
+            // 以及提交成功之後在同步執行者中做的寄件副本、核對與送出後的處理
             services.AddRecipientSuggestions();
             services.AddIdentityDirectory();
             services.AddCompose();
@@ -84,6 +86,7 @@ internal static class ShellServiceCollectionExtensions
             services.AddSendFreezing();
             services.AddScheduling();
             services.AddSmtpSending();
+            services.AddSentCopy();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容

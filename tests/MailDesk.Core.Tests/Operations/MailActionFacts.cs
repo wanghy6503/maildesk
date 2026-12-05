@@ -9,7 +9,7 @@ namespace MailDesk.Core.Tests.Operations;
 /// 以及把計畫寫成一行文字的描述，讓策略表的每一列期望值直接讀得出來。
 /// </summary>
 /// <remarks>
-/// 描述的格式是「意圖 @資料夾 來源 目標…」，意圖以 <c>seen+</c>、<c>star-</c>、<c>label+:名稱</c>、
+/// 描述的格式是「意圖 @資料夾 來源 目標…」，意圖以 <c>seen+</c>、<c>star-</c>、<c>answered+</c>、<c>forwarded+</c>、<c>label+:名稱</c>、
 /// <c>move&gt;名稱</c>、<c>expunge</c> 表示；來源是 <c>e</c> 加世代、<c>j</c> 加日誌中的搬移、
 /// <c>p</c> 加同一個計畫中的搬移；目標是 <c>m</c> 加郵件、副本、原本的值（<c>+</c> 已有、<c>-</c> 沒有），
 /// 搬移記錄原本的標籤時再加上方括號。沒有產生操作時是 <c>unchanged</c>，略過時是 <c>skip</c> 加原因。
@@ -129,8 +129,8 @@ internal static class MailActionFacts
 
     // ── 事實 ────────────────────────────────────────────────────────────
 
-    public static CopyFacts Copy(FolderId folder, uint uid, bool seen = true, bool flagged = false) =>
-        new(new ConfirmedCopy(folder, Epoch(folder), uid), folder, seen, flagged);
+    public static CopyFacts Copy(FolderId folder, uint uid, bool seen = true, bool flagged = false, bool answered = false, bool forwarded = false) =>
+        new(new ConfirmedCopy(folder, Epoch(folder), uid), folder, seen, flagged) { Answered = answered, Forwarded = forwarded };
 
     /// <summary>日誌中一個搬移已經在目的地產生、還沒有繫結的副本。</summary>
     public static CopyFacts Pending(long operation, FolderId folder, bool seen = true, bool flagged = false) =>
@@ -169,7 +169,7 @@ internal static class MailActionFacts
     {
         string intent = operation.Intent switch
         {
-            SetFlagIntent flag => (flag.Flag == MailFlagKind.Seen ? "seen" : "star") + Sign(flag.Value),
+            SetFlagIntent flag => FlagName(flag.Flag) + Sign(flag.Value),
             SetLabelIntent label => $"label{Sign(label.Value)}:{Name(label.Label)}",
             MoveIntent move => $"move>{Name(move.Destination)}",
             ExpungeIntent => "expunge",
@@ -201,6 +201,15 @@ internal static class MailActionFacts
         string labels = target.PreviousLabels is null ? string.Empty : $"[{string.Join(',', target.PreviousLabels.Select(Name))}]";
         return $"m{target.Message.Value}{copy}{previous}{labels}";
     }
+
+    private static string FlagName(MailFlagKind flag) => flag switch
+    {
+        MailFlagKind.Seen => "seen",
+        MailFlagKind.Flagged => "star",
+        MailFlagKind.Answered => "answered",
+        MailFlagKind.Forwarded => "forwarded",
+        _ => "?",
+    };
 
     private static string Sign(bool value) => value ? "+" : "-";
 

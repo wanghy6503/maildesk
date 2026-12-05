@@ -27,7 +27,9 @@ namespace MailDesk.OperationCrashHost;
 /// <see cref="Protocol.Resume"/> 以同一個設定檔目錄重新啟動，執行到沒有未結束的操作。
 /// 草稿的情境（<see cref="Protocol.DraftUpload"/>、<see cref="Protocol.DraftPauseInBind"/>、<see cref="Protocol.DraftResume"/>）
 /// 另外帶著草稿同步：同步完成後寫入一份草稿、上傳它的修訂，而不是寫入郵件操作。
-/// 用法：<c>MailDesk.OperationCrashHost &lt;情境&gt; &lt;設定檔目錄&gt; &lt;主機&gt; &lt;連接埠&gt; &lt;使用者&gt; &lt;密碼&gt;</c>。
+/// 寄件副本的情境（<see cref="Protocol.SentCopyAppend"/>、<see cref="Protocol.SentCopyResume"/>）帶著寄件副本工作，
+/// 另外兩個參數是 SMTP 伺服器的主機與連接埠。
+/// 用法：<c>MailDesk.OperationCrashHost &lt;情境&gt; &lt;設定檔目錄&gt; &lt;主機&gt; &lt;連接埠&gt; &lt;使用者&gt; &lt;密碼&gt; [&lt;SMTP 主機&gt; &lt;SMTP 連接埠&gt;]</c>。
 /// </summary>
 internal static partial class Program
 {
@@ -35,14 +37,16 @@ internal static partial class Program
 
     public static async Task<int> Main(string[] args)
     {
-        if (args.Length != 6)
+        string scenario = args.Length > 0 ? args[0] : string.Empty;
+        if (args.Length != (IsSentCopyScenario(scenario) ? 8 : 6))
         {
-            await Console.Error.WriteLineAsync("Usage: MailDesk.OperationCrashHost <scenario> <profile directory> <host> <port> <user> <password>");
+            await Console.Error.WriteLineAsync("Usage: MailDesk.OperationCrashHost <scenario> <profile directory> <host> <port> <user> <password> [<smtp host> <smtp port>]");
             return 2;
         }
 
-        string scenario = args[0];
-        if (Pause.ConditionOf(scenario) is null && scenario is not (Protocol.PauseAfterIntent or Protocol.RunMove or Protocol.Resume or Protocol.DraftUpload or Protocol.DraftResume))
+        if (Pause.ConditionOf(scenario) is null
+            && scenario is not (Protocol.PauseAfterIntent or Protocol.RunMove or Protocol.Resume or Protocol.DraftUpload or Protocol.DraftResume)
+            && !IsSentCopyScenario(scenario))
         {
             await Console.Error.WriteLineAsync($"Unknown scenario {scenario}");
             return 2;
@@ -61,13 +65,15 @@ internal static partial class Program
         using var writer = new StorageWriter(connections, [store, new SearchIndex(content), new RecipientHistoryRecorder(), pause], TimeProvider.System, NullLogger<StorageWriter>.Instance);
         using var reader = new StorageReader(connections);
         var settings = new AccountSettingsStore(writer, reader, NullLogger<AccountSettingsStore>.Instance);
-        AccountId account = await AccountAsync(writer, reader, store, settings, args[2], int.Parse(args[3], CultureInfo.InvariantCulture), args[4]);
+        (string Host, int Port)? smtp = IsSentCopyScenario(scenario) ? (args[6], int.Parse(args[7], CultureInfo.InvariantCulture)) : null;
+        AccountId account = await AccountAsync(writer, reader, store, settings, args[2], int.Parse(args[3], CultureInfo.InvariantCulture), args[4], smtp);
 
         var credentials = new PasswordSource(args[5]);
         var status = new StatusWatch();
         var drafts = new DraftStore(store, TimeProvider.System);
         var draftChanges = new DraftChangeFeed(NullLogger<DraftChangeFeed>.Instance);
         using DraftSyncWorkSource? draftSync = IsDraftScenario(scenario) ? CreateDraftSync(reader, writer, store, content, drafts, draftChanges) : null;
+        using SentCopyParts? sentCopy = IsSentCopyScenario(scenario) ? CreateSentCopy(reader, writer, log, content, credentials) : null;
         await using var actor = new AccountSyncActor(
             account,
             new MailSyncDependencies
@@ -86,7 +92,7 @@ internal static partial class Program
                 Loggers = NullLoggerFactory.Instance,
                 Network = new SystemNetworkAvailability(),
                 Random = () => 0.5,
-                Outbound = draftSync is null ? [] : [draftSync],
+                Outbound = draftSync is not null ? [draftSync] : sentCopy is not null ? [sentCopy.Source] : [],
             },
             status.Publish);
         using var stop = new CancellationTokenSource();
@@ -95,13 +101,26 @@ internal static partial class Program
         await status.WaitForRoundAsync(DateTimeOffset.MinValue);
         Signal(Protocol.Synced);
 
-        if (scenario is Protocol.Resume or Protocol.DraftResume)
+        if (scenario is Protocol.Resume or Protocol.DraftResume or Protocol.SentCopyResume)
         {
-            await (scenario == Protocol.Resume ? FinishAsync(reader, actor, status) : FinishDraftAsync(reader, actor, status));
+            await (scenario switch
+            {
+                Protocol.Resume => FinishAsync(reader, actor, status),
+                Protocol.DraftResume => FinishDraftAsync(reader, actor, status),
+                _ => FinishSentCopyAsync(reader, settings, sentCopy!, actor, status),
+            });
             Signal(Protocol.Done);
             await stop.CancelAsync();
             await run.WaitAsync(Timeout);
             return 0;
+        }
+
+        if (sentCopy is not null)
+        {
+            await SubmitAsync(writer, reader, sentCopy, content, settings, account, actor);
+            Signal(Protocol.Submitted);
+            await Task.Delay(System.Threading.Timeout.Infinite, CancellationToken.None);
+            return 3;
         }
 
         if (draftSync is not null)
@@ -135,8 +154,10 @@ internal static partial class Program
         Console.Out.Flush();
     }
 
-    /// <summary>設定檔已有帳號時沿用（重新啟動）；否則新增一個以密碼連到伺服器的帳號。</summary>
-    private static async Task<AccountId> AccountAsync(StorageWriter writer, StorageReader reader, MailStore store, AccountSettingsStore settings, string host, int port, string user)
+    /// <summary>
+    /// 設定檔已有帳號時沿用（重新啟動）；否則新增一個以密碼連到伺服器的帳號。<paramref name="smtp"/> 不是空的時候寄件伺服器是它（明文連線）。
+    /// </summary>
+    private static async Task<AccountId> AccountAsync(StorageWriter writer, StorageReader reader, MailStore store, AccountSettingsStore settings, string host, int port, string user, (string Host, int Port)? smtp)
     {
         long? existing = await reader.ReadAsync(
             (connection, transaction) => connection.QuerySingleOrDefault<long?>("SELECT id FROM account LIMIT 1", transaction: transaction),
@@ -153,7 +174,9 @@ internal static partial class Program
             CancellationToken.None);
         var connection = new AccountConnectionSettings(
             new ServerSettings(host, port, ConnectionSecurity.None, user, AuthenticationMethod.Password, SecretId.New(), null),
-            new ServerSettings("smtp.example.com", 465, ConnectionSecurity.SslOnConnect, user, AuthenticationMethod.Password, SecretId.New()));
+            smtp is { } outgoing
+                ? new ServerSettings(outgoing.Host, outgoing.Port, ConnectionSecurity.None, user, AuthenticationMethod.Password, SecretId.New())
+                : new ServerSettings("smtp.example.com", 465, ConnectionSecurity.SslOnConnect, user, AuthenticationMethod.Password, SecretId.New()));
         if (!await settings.WriteAsync(account, connection, CancellationToken.None))
         {
             throw new InvalidOperationException("The account settings were not written.");

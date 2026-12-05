@@ -82,6 +82,12 @@ public sealed record CopyFacts
     public bool Seen { get; }
 
     public bool Flagged { get; }
+
+    /// <summary>已回覆（<c>\Answered</c>）。</summary>
+    public bool Answered { get; init; }
+
+    /// <summary>已轉寄（<c>$Forwarded</c>）。</summary>
+    public bool Forwarded { get; init; }
 }
 
 /// <summary>討論串中的一封郵件（投影後）。</summary>
