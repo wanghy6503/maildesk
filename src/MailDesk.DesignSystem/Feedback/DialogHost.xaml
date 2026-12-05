@@ -19,7 +19,7 @@
             <Grid x:Name="PART_Overlay" Visibility="Collapsed">
               <!-- 遮罩攔下所有滑鼠操作，背後的內容在對話框關閉前無法操作 -->
               <Border Background="{DynamicResource Md.Brush.Surface.Scrim}" />
-              <Border x:Name="Surface"
+              <fb:DialogSurface x:Name="Surface"
                       MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
                       MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
                       Margin="24"
@@ -27,6 +27,8 @@
                       HorizontalAlignment="Center"
                       VerticalAlignment="Center"
                       AutomationProperties.AutomationId="Dialog"
+                      AutomationProperties.IsDialog="True"
+                      AutomationProperties.HelpText="{Binding Dialog.Message, RelativeSource={RelativeSource TemplatedParent}}"
                       AutomationProperties.Name="{Binding Dialog.Title, RelativeSource={RelativeSource TemplatedParent}}"
                       Background="{DynamicResource Md.Brush.Surface.Raised}"
                       BorderBrush="{DynamicResource Md.Brush.Border.Default}"
@@ -69,7 +71,7 @@
                                FocusVisualStyle="{DynamicResource Md.Feedback.FocusVisual.Raised}" />
                   </WrapPanel>
                 </StackPanel>
-              </Border>
+              </fb:DialogSurface>
             </Grid>
           </Grid>
           <ControlTemplate.Triggers>

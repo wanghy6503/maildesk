@@ -127,6 +127,36 @@ public sealed class DialogHostTests
     }
 
     [Fact]
+    public void The_open_dialog_is_exposed_to_assistive_technology_as_a_dialog_named_by_its_title_and_described_by_its_message()
+    {
+        (string? id, string? name, string? help, string? type, bool isDialog) = WpfThread.Invoke(theme =>
+        {
+            var host = new DialogHost();
+            Window window = ShowWindow(host);
+            try
+            {
+                _ = host.ShowAsync(Delete);
+                Pump();
+                var surface = (FrameworkElement)host.Template.FindName("Surface", host);
+                System.Windows.Automation.Peers.AutomationPeer peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(surface);
+                (string?, string?, string?, string?, bool) result = (peer.GetAutomationId(), peer.GetName(), peer.GetHelpText(), peer.GetAutomationControlType().ToString(), peer.IsDialog());
+                host.Cancel();
+                return result;
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        Assert.Equal("Dialog", id);
+        Assert.Equal(Delete.Title, name);
+        Assert.Equal(Delete.Message, help);
+        Assert.Equal("Window", type);
+        Assert.True(isDialog);
+    }
+
+    [Fact]
     public void A_destructive_confirmation_focuses_cancel_and_makes_it_the_default_button()
     {
         (string? focused, bool cancelIsDefault, bool primaryIsDefault) = WpfThread.Invoke(theme =>
