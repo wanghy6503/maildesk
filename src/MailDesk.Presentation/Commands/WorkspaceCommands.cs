@@ -111,6 +111,14 @@ public static class WorkspaceCommands
             DefineMail(CommandIds.MessageMarkUnread, CommandTargetKind.SingleMessage, "MailUnread24", CommandScope.Reading),
             DefineMail(CommandIds.MessageToggleStar, CommandTargetKind.SingleMessage, "Star24", CommandScope.Reading),
             DefineMail(CommandIds.MessageDelete, CommandTargetKind.SingleMessage, "Delete24", CommandScope.Reading),
+
+            // 資料夾與標籤管理：作用對象是資料夾窗格的項目，在導覽作用域中解析按鍵
+            DefineMail(CommandIds.FolderMarkAllRead, CommandTargetKind.Folder, "MailReadMultiple24", CommandScope.Navigation),
+            DefineMail(CommandIds.FolderCreate, CommandTargetKind.Folder, "FolderAdd24", CommandScope.Navigation),
+            DefineMail(CommandIds.FolderRename, CommandTargetKind.Folder, "Rename24", CommandScope.Navigation),
+            DefineMail(CommandIds.FolderDelete, CommandTargetKind.Folder, "FolderProhibited24", CommandScope.Navigation),
+            DefineMail(CommandIds.FolderEmpty, CommandTargetKind.Folder, "Broom24", CommandScope.Navigation),
+            DefineMail(CommandIds.FolderAssignRole, CommandTargetKind.Folder, "FolderLink24", CommandScope.Navigation),
         ];
     }
 }

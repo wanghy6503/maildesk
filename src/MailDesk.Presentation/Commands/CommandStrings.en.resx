@@ -315,4 +315,22 @@
   <data name="Unavailable.NotProvided" xml:space="preserve">
     <value>This command isn't available yet</value>
   </data>
+  <data name="folder.markAllRead" xml:space="preserve">
+    <value>Mark all as read</value>
+  </data>
+  <data name="folder.create" xml:space="preserve">
+    <value>New folder</value>
+  </data>
+  <data name="folder.rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="folder.delete" xml:space="preserve">
+    <value>Delete folder</value>
+  </data>
+  <data name="folder.empty" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="folder.assignRole" xml:space="preserve">
+    <value>Set folder purpose</value>
+  </data>
 </root>

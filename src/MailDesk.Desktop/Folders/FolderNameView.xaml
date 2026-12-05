@@ -1,0 +1,74 @@
+<UserControl x:Class="MailDesk.Desktop.Folders.FolderNameView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:folders="clr-namespace:MailDesk.Presentation.Folders;assembly=MailDesk.Presentation"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=folders:FolderNameViewModel}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Top"
+             Margin="{DynamicResource Md.Inset.48}"
+             MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
+             MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}"
+             AutomationProperties.AutomationId="MailDesk.FolderName"
+             AutomationProperties.Name="{Binding Title}">
+  <Border Padding="{DynamicResource Md.Inset.16}" Style="{DynamicResource Md.FloatingSurface}">
+    <StackPanel>
+      <TextBlock Style="{DynamicResource Md.Text.Subtitle}" Text="{Binding Title}" />
+      <TextBlock Margin="0,4,0,0"
+                 AutomationProperties.AutomationId="MailDesk.FolderName.Description"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding Description}"
+                 TextWrapping="Wrap" />
+
+      <!-- 名稱的問題就地顯示在輸入框旁；Enter 送出，Esc 由覆蓋介面取消 -->
+      <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Body}" Text="{Binding NameLabel}" />
+      <ui:TextBox x:Name="NameBox"
+                  AutomationProperties.AutomationId="MailDesk.FolderName.Name"
+                  AutomationProperties.Name="{Binding NameLabel}"
+                  controls:FieldInfo.Error="{Binding NameError}"
+                  Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                  PreviewKeyDown="OnNameKeyDown" />
+
+      <!-- 伺服器的失敗：對話框保持開啟，改了名稱可以重試 -->
+      <mail:InlineNotice Margin="0,12,0,0"
+                         AutomationProperties.AutomationId="MailDesk.FolderName.Error"
+                         AutomationProperties.LiveSetting="Assertive"
+                         Severity="Error"
+                         Title="{Binding ServerError}"
+                         Visibility="{Binding ServerError, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <StackPanel Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+        <StackPanel Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Visibility="{Binding IsBusy, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+          <ui:ProgressRing Width="16" Height="16" IsIndeterminate="True" />
+          <TextBlock Margin="8,0,0,0"
+                     AutomationProperties.AutomationId="MailDesk.FolderName.Busy"
+                     VerticalAlignment="Center"
+                     Style="{DynamicResource Md.Text.BodySmall}"
+                     Text="{Binding BusyText}" />
+        </StackPanel>
+        <controls:Button AutomationProperties.AutomationId="MailDesk.FolderName.Submit"
+                         Command="{Binding SubmitCommand}"
+                         Content="{Binding SubmitText}"
+                         IsEnabled="{Binding CanSubmit}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.FolderName.Cancel"
+                         Command="{Binding CloseCommand}"
+                         Content="{Binding CancelText}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

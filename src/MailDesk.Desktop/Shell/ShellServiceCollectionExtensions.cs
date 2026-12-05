@@ -7,10 +7,12 @@ using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
+using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Downloads;
+using MailDesk.Infrastructure.Folders;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
@@ -59,6 +61,7 @@ internal static class ShellServiceCollectionExtensions
             services.AddMailSync();
             services.AddContentDownloads();
             services.AddAccountUseCases();
+            services.AddFolderManagement();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容
@@ -128,6 +131,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 活動明細與需要處理：等待送出與失敗的變更、狀態列、閱讀區的行內通知
         services.AddActivityDetails();
+
+        // 資料夾與標籤管理的介面：命令的作用對象、可用性、執行者、名稱輸入、指定用途與資料夾窗格的右鍵選單
+        services.AddFolderManagementInterface();
         services.AddSingleton<ShellContext>();
         return services;
     }

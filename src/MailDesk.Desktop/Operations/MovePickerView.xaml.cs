@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -67,4 +68,6 @@ internal sealed partial class MovePickerView : UserControl
     }
 
     private void OnListDoubleClick(object sender, MouseButtonEventArgs e) => Picker?.ChooseHighlighted();
+
+    private void OnCreateClick(object sender, RoutedEventArgs e) => Picker?.CreateAndMove();
 }

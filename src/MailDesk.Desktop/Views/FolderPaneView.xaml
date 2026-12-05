@@ -9,6 +9,7 @@
              xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              AutomationProperties.AutomationId="MailDesk.FolderPane"
              AllowDrop="True"
+             ContextMenuOpening="OnContextMenuOpening"
              DragOver="OnDragOver"
              DragLeave="OnDragLeave"
              Drop="OnDrop">

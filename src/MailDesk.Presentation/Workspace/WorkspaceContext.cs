@@ -139,12 +139,6 @@ public sealed class WorkspaceContext : ObservableObject
             ? new MessageTarget(shown, message)
             : TargetThread is { } thread ? new MessageTarget(thread, null) : null;
 
-    /// <summary>「資料夾」作用對象：最近的內容區域是導覽時，為導覽中目前所在的資料夾或標籤。</summary>
-    public FolderId? TargetFolder =>
-        Focus.LastContentRegion == FocusRegion.Navigation && CurrentView.Kind is MailboxViewKind.Folder or MailboxViewKind.Label
-            ? CurrentView.Folder
-            : null;
-
     private bool IsListOrReadingContent => Focus.LastContentRegion is FocusRegion.List or FocusRegion.Reading;
 
     /// <summary>切換到另一個檢視；目前檢視的狀態保存在記憶體，回到該檢視時還原。</summary>

@@ -68,6 +68,8 @@ internal sealed partial class LabelPickerView : UserControl
         }
     }
 
+    private void OnCreateClick(object sender, RoutedEventArgs e) => Picker?.CreateAndApply();
+
     // 點擊一個標籤就切換它；點在清單的空白處不做任何事
     private void OnListClick(object sender, MouseButtonEventArgs e)
     {

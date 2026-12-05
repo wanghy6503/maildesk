@@ -5,6 +5,7 @@ using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
+using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Presentation.CommandPalette;
@@ -76,11 +77,13 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         StandaloneReaderWindows readerWindows,
         MailOperationsShell mailOperations,
         ActivityShell activity,
+        FolderManagementShell folderManagement,
         ILoggerFactory loggerFactory,
         ILogger<ShellContext> logger)
     {
         MailOperations = mailOperations;
         Activity = activity;
+        FolderManagement = folderManagement;
         _readerWindows = readerWindows;
         Sync = sync;
         _accountCommands = accountCommands;
@@ -167,6 +170,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>活動明細、需要處理、狀態列的等待送出與閱讀區的行內通知。</summary>
     public ActivityShell Activity { get; }
 
+    /// <summary>資料夾與標籤管理的介面：作用對象、可用性、執行者、名稱輸入、指定用途與資料夾窗格的右鍵選單。</summary>
+    public FolderManagementShell FolderManagement { get; }
+
     /// <summary>
     /// 命令的可用性可能已經改變（選取、檢視、最近的內容區域、復原堆疊、帳號），命令列與標頭的按鈕要重新取得；
     /// 一律在介面執行緒上引發。
@@ -217,6 +223,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _folderLoad.Watch(MailOperations.StartAsync(Commands.Registry, Closing));
         MailOperations.Availability.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         MailOperations.Facts.Changed += (_, _) => RaiseCommandAvailabilityChanged();
+        FolderManagement.Start(Commands.Registry);
+        FolderManagement.Status.Changed += (_, _) => RaiseCommandAvailabilityChanged();
+        FolderManagement.Targets.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         Workspace.Focus.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(FocusRegions.LastContentRegion))

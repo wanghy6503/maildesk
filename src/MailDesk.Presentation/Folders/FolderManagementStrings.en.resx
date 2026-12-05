@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Unavailable.AccountUnavailable" xml:space="preserve">
+    <value>The account is turned off</value>
+  </data>
+  <data name="Unavailable.AccountNotConnected" xml:space="preserve">
+    <value>The account isn't connected to the server</value>
+  </data>
+  <data name="Unavailable.OperationsUnavailable" xml:space="preserve">
+    <value>There's no operation log to record changes in</value>
+  </data>
+  <data name="Unavailable.Inbox" xml:space="preserve">
+    <value>The inbox can't be renamed, deleted, or given another purpose</value>
+  </data>
+  <data name="Unavailable.HasRole" xml:space="preserve">
+    <value>A folder with a purpose can't be renamed or deleted</value>
+  </data>
+  <data name="Unavailable.HasChildren" xml:space="preserve">
+    <value>Delete or move the folders inside it first</value>
+  </data>
+  <data name="Unavailable.UsedByOpenOperation" xml:space="preserve">
+    <value>Changes waiting to be sent still use this folder; delete it after they finish</value>
+  </data>
+  <data name="Unavailable.LabelAccount" xml:space="preserve">
+    <value>This account uses labels; the server decides folder purposes</value>
+  </data>
+  <data name="Unavailable.NotTrashOrJunk" xml:space="preserve">
+    <value>Only Trash and Junk can be emptied</value>
+  </data>
+  <data name="Unavailable.NotSynced" xml:space="preserve">
+    <value>This folder hasn't finished syncing</value>
+  </data>
+  <data name="Unavailable.AlreadyEmpty" xml:space="preserve">
+    <value>This folder is already empty</value>
+  </data>
+  <data name="Unavailable.NotApplicable" xml:space="preserve">
+    <value>This item doesn't have this command</value>
+  </data>
+  <data name="Failure.NameRejected" xml:space="preserve">
+    <value>The server doesn't accept this name; try another one</value>
+  </data>
+  <data name="Failure.AlreadyExists" xml:space="preserve">
+    <value>The server already has a folder with this name</value>
+  </data>
+  <data name="Failure.Rejected" xml:space="preserve">
+    <value>The server refused to delete this folder</value>
+  </data>
+  <data name="Failure.NotFound" xml:space="preserve">
+    <value>This folder no longer exists on the server; the folder list will be refreshed</value>
+  </data>
+  <data name="Failure.NoPermission" xml:space="preserve">
+    <value>You don't have permission to make this change on the server</value>
+  </data>
+  <data name="Failure.NotConnected" xml:space="preserve">
+    <value>The account isn't connected to the server</value>
+  </data>
+  <data name="Failure.ServerFailure" xml:space="preserve">
+    <value>The server couldn't finish this right now; try again later</value>
+  </data>
+  <data name="Failure.Unknown" xml:space="preserve">
+    <value>The connection was lost, so it isn't known whether this finished; the folder list will be refreshed</value>
+  </data>
+  <data name="Failure.Unexpected" xml:space="preserve">
+    <value>This couldn't be finished; try again later</value>
+  </data>
+  <data name="Name.Empty" xml:space="preserve">
+    <value>Enter a name</value>
+  </data>
+  <data name="Name.ContainsSeparator" xml:space="preserve">
+    <value>The name can't contain "{0}"</value>
+  </data>
+  <data name="Name.Duplicate" xml:space="preserve">
+    <value>Something at this level already has this name</value>
+  </data>
+  <data name="Name.Label" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Create.Title" xml:space="preserve">
+    <value>New folder</value>
+  </data>
+  <data name="Create.LabelTitle" xml:space="preserve">
+    <value>New label</value>
+  </data>
+  <data name="Create.TopLevel" xml:space="preserve">
+    <value>Location: top level of {0}</value>
+  </data>
+  <data name="Create.Under" xml:space="preserve">
+    <value>Location: inside {0}</value>
+  </data>
+  <data name="Create.Submit" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Create.Working" xml:space="preserve">
+    <value>Creating…</value>
+  </data>
+  <data name="Rename.Title" xml:space="preserve">
+    <value>Rename folder</value>
+  </data>
+  <data name="Rename.LabelTitle" xml:space="preserve">
+    <value>Rename label</value>
+  </data>
+  <data name="Rename.Current" xml:space="preserve">
+    <value>Current name: {0}</value>
+  </data>
+  <data name="Rename.Submit" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Rename.Working" xml:space="preserve">
+    <value>Renaming…</value>
+  </data>
+  <data name="Delete.Working" xml:space="preserve">
+    <value>Deleting the folder "{0}"…</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Done.Create" xml:space="preserve">
+    <value>Created the folder "{0}"</value>
+  </data>
+  <data name="Done.CreateLabel" xml:space="preserve">
+    <value>Created the label "{0}"</value>
+  </data>
+  <data name="Done.Rename" xml:space="preserve">
+    <value>Renamed to "{0}"</value>
+  </data>
+  <data name="Done.Delete" xml:space="preserve">
+    <value>Deleted the folder "{0}"</value>
+  </data>
+  <data name="Done.DeleteLabel" xml:space="preserve">
+    <value>Deleted the label "{0}"</value>
+  </data>
+  <data name="Done.Empty" xml:space="preserve">
+    <value>Emptied {0}</value>
+  </data>
+  <data name="Done.EmptyNothing" xml:space="preserve">
+    <value>There's nothing to empty in {0}</value>
+  </data>
+  <data name="Done.AssignRole" xml:space="preserve">
+    <value>"{0}" is now used as {1}</value>
+  </data>
+  <data name="Done.UnassignRole" xml:space="preserve">
+    <value>"{0}" no longer has a purpose</value>
+  </data>
+  <data name="Done.NothingUnread" xml:space="preserve">
+    <value>There's no unread mail</value>
+  </data>
+  <data name="Confirm.DeleteTitle" xml:space="preserve">
+    <value>Delete the folder "{0}"?</value>
+  </data>
+  <data name="Confirm.DeleteLabelTitle" xml:space="preserve">
+    <value>Delete the label "{0}"?</value>
+  </data>
+  <data name="Confirm.DeleteMessage" xml:space="preserve">
+    <value>The folder and the mail in it will be deleted from the server. This can't be undone.</value>
+  </data>
+  <data name="Confirm.DeleteLabelMessage" xml:space="preserve">
+    <value>The label will be deleted from the server. The mail only loses this label and isn't deleted. This can't be undone.</value>
+  </data>
+  <data name="Confirm.DeletePrimary" xml:space="preserve">
+    <value>Delete the folder and its mail</value>
+  </data>
+  <data name="Confirm.DeleteLabelPrimary" xml:space="preserve">
+    <value>Delete the label</value>
+  </data>
+  <data name="Confirm.DeleteFailedTitle" xml:space="preserve">
+    <value>Couldn't delete "{0}"</value>
+  </data>
+  <data name="Confirm.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Confirm.EmptyTitle" xml:space="preserve">
+    <value>Empty {0}?</value>
+  </data>
+  <data name="Confirm.EmptyMessage" xml:space="preserve">
+    <value>The mail in {0} will be permanently deleted from the server. This can't be undone.</value>
+  </data>
+  <data name="Confirm.EmptyPrimary" xml:space="preserve">
+    <value>Permanently delete the mail in {0}</value>
+  </data>
+  <data name="Role.Title" xml:space="preserve">
+    <value>Set folder purpose</value>
+  </data>
+  <data name="Role.Prompt" xml:space="preserve">
+    <value>Purpose of "{0}"</value>
+  </data>
+  <data name="Role.Sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="Role.Drafts" xml:space="preserve">
+    <value>Drafts</value>
+  </data>
+  <data name="Role.Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Role.Junk" xml:space="preserve">
+    <value>Junk</value>
+  </data>
+  <data name="Role.Trash" xml:space="preserve">
+    <value>Trash</value>
+  </data>
+  <data name="Role.General" xml:space="preserve">
+    <value>No purpose</value>
+  </data>
+  <data name="Role.Current" xml:space="preserve">
+    <value>Current purpose</value>
+  </data>
+  <data name="Picker.CreateAndMove" xml:space="preserve">
+    <value>Create "{0}" and move</value>
+  </data>
+  <data name="Picker.CreateAndApply" xml:space="preserve">
+    <value>Create "{0}" and apply</value>
+  </data>
+  <data name="Picker.Creating" xml:space="preserve">
+    <value>Creating "{0}"…</value>
+  </data>
+  <data name="Picker.CreateFailed" xml:space="preserve">
+    <value>Couldn't create "{0}": {1}</value>
+  </data>
+</root>

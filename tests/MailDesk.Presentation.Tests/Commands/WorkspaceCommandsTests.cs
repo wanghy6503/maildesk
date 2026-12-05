@@ -8,6 +8,7 @@ public sealed class WorkspaceCommandsTests
     private const CommandScope Win = CommandScope.Window;
     private const CommandScope List = CommandScope.List;
     private const CommandScope Read = CommandScope.Reading;
+    private const CommandScope Nav = CommandScope.Navigation;
 
     // 預期的命令：識別字、台灣繁體中文的標題、作用域、作用對象
     private static readonly (string Id, string Title, CommandScope Scope, CommandTargetKind Target)[] Expected =
@@ -89,6 +90,12 @@ public sealed class WorkspaceCommandsTests
         ("message.markUnread", "將這封標為未讀", Read, CommandTargetKind.SingleMessage),
         ("message.toggleStar", "加上或移除這封的星號", Read, CommandTargetKind.SingleMessage),
         ("message.delete", "刪除這封", Read, CommandTargetKind.SingleMessage),
+        ("folder.markAllRead", "全部標為已讀", Nav, CommandTargetKind.Folder),
+        ("folder.create", "新增資料夾", Nav, CommandTargetKind.Folder),
+        ("folder.rename", "重新命名", Nav, CommandTargetKind.Folder),
+        ("folder.delete", "刪除資料夾", Nav, CommandTargetKind.Folder),
+        ("folder.empty", "清空", Nav, CommandTargetKind.Folder),
+        ("folder.assignRole", "指定用途", Nav, CommandTargetKind.Folder),
     ];
 
     [Fact]
@@ -108,13 +115,16 @@ public sealed class WorkspaceCommandsTests
         }
     }
 
+    /// <summary>郵件操作與資料夾管理都需要可以操作的帳號：沒有帳號或以範例資料啟動時以帳號的狀態說明。</summary>
     [Fact]
-    public void Exactly_the_commands_that_change_mail_are_mail_operations()
+    public void Exactly_the_commands_that_change_mail_or_folders_are_mail_operations()
     {
         IReadOnlyList<CommandDefinition> definitions = WorkspaceCommands.Create();
 
         Assert.All(definitions, definition => Assert.Equal(
-            definition.Id.StartsWith("mail.", StringComparison.Ordinal) || definition.Id.StartsWith("message.", StringComparison.Ordinal),
+            definition.Id.StartsWith("mail.", StringComparison.Ordinal)
+                || definition.Id.StartsWith("message.", StringComparison.Ordinal)
+                || definition.Id.StartsWith("folder.", StringComparison.Ordinal),
             definition.IsMailOperation));
     }
 

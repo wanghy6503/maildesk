@@ -46,6 +46,50 @@
                   Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                   PreviewKeyDown="OnSearchKeyDown" />
 
+
+      <!-- 最後一列「建立並移動」：反白時以底色標示，停用時說明原因；建立失敗時原因就地顯示，選擇器保持開啟 -->
+      <StackPanel DockPanel.Dock="Bottom"
+                  Margin="0,4,0,0"
+                  Visibility="{Binding CreateRow, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
+        <Border CornerRadius="4">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCreateRowHighlighted}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource Md.Brush.Surface.Selected}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <controls:Button HorizontalAlignment="Stretch"
+                           HorizontalContentAlignment="Left"
+                           AutomationProperties.AutomationId="MailDesk.MovePicker.Create"
+                           AutomationProperties.HelpText="{Binding CreateRow.DisabledReason}"
+                           AutomationProperties.Name="{Binding CreateRow.Text}"
+                           Content="{Binding CreateRow.Text}"
+                           IsEnabled="{Binding CreateRow.IsEnabled}"
+                           Style="{DynamicResource Md.Button.Subtle}"
+                           ToolTipService.ShowOnDisabled="True"
+                           ToolTip="{Binding CreateRow.DisabledReason}"
+                           Click="OnCreateClick" />
+        </Border>
+        <TextBlock Margin="8,2,8,0"
+                   AutomationProperties.AutomationId="MailDesk.MovePicker.CreateReason"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Style="{DynamicResource Md.Text.Caption}"
+                   Text="{Binding CreateRow.DisabledReason}"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding CreateRow.DisabledReason, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        <TextBlock Margin="8,2,8,0"
+                   AutomationProperties.AutomationId="MailDesk.MovePicker.CreateError"
+                   AutomationProperties.LiveSetting="Assertive"
+                   Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                   Style="{DynamicResource Md.Text.Caption}"
+                   Text="{Binding CreateError}"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding CreateError, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+      </StackPanel>
+
       <Grid Margin="0,8,0,0">
         <ListBox x:Name="Targets"
                  MaxHeight="420"
@@ -54,7 +98,7 @@
                  AutomationProperties.AutomationId="MailDesk.MovePicker.Targets"
                  AutomationProperties.Name="{Binding Title}"
                  ItemsSource="{Binding Items}"
-                 SelectedIndex="{Binding HighlightedIndex}"
+                 SelectedIndex="{Binding ListHighlightedIndex}"
                  PreviewKeyDown="OnListKeyDown"
                  MouseDoubleClick="OnListDoubleClick">
           <ListBox.ItemTemplate>

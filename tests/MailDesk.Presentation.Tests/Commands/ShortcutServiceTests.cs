@@ -128,7 +128,7 @@ public sealed class ShortcutServiceTests
         IReadOnlyList<ShortcutConflict> errors = harness.Shortcuts.SetCustomBindings(CommandIds.ListSelectAll, Keys("Ctrl+N"));
 
         Assert.Empty(errors);
-        ShortcutConflict shadowing = Assert.Single(harness.Shortcuts.FindConflicts());
+        ShortcutConflict shadowing = Assert.Single(harness.Shortcuts.FindConflicts(), conflict => conflict.Binding.CommandId == CommandIds.ListSelectAll);
         Assert.Equal(ShortcutConflictKind.Shadowed, shadowing.Kind);
         Assert.Equal(CommandIds.ListSelectAll, shadowing.Binding.CommandId);
         Assert.Equal(CommandIds.Compose, shadowing.Other.CommandId);

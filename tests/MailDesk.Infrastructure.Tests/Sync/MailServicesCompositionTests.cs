@@ -3,9 +3,11 @@ using System.Runtime.Versioning;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Content;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Operations;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Downloads;
+using MailDesk.Infrastructure.Folders;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Secrets;
@@ -22,7 +24,7 @@ using Microsoft.Extensions.Logging;
 namespace MailDesk.Infrastructure.Tests.Sync;
 
 /// <summary>
-/// 桌面程式的完整組合：郵件儲存、以 DPAPI 保存的機密、OAuth、同步、內容的下載與帳號的用例依桌面程式的順序註冊之後，
+/// 桌面程式的完整組合：郵件儲存、以 DPAPI 保存的機密、OAuth、同步、內容的下載、帳號的用例與資料夾管理依桌面程式的順序註冊之後，
 /// 可以一起解析，主機可以啟動與停止。主機服務依維護、同步、預抓、機密清理的順序啟動，停止時反過來，所以預抓先於同步停止。
 /// </summary>
 [SupportedOSPlatform("windows")]
@@ -55,6 +57,7 @@ public sealed class MailServicesCompositionTests : IDisposable
             Assert.Same(services.GetRequiredService<IAccountSettingsStore>(), services.GetRequiredService<MailSyncDependencies>().Settings);
             Assert.IsType<MessageContentDownloader>(services.GetRequiredService<IMessageContentService>());
             Assert.IsType<AccountUseCases>(services.GetRequiredService<IAccountUseCases>());
+            Assert.IsType<FolderManagement>(services.GetRequiredService<IFolderManagement>());
 
             await host.StartAsync(Token);
             Assert.Empty(services.GetRequiredService<IMailSyncService>().Statuses);
@@ -114,6 +117,7 @@ public sealed class MailServicesCompositionTests : IDisposable
         builder.Services.AddMailSync();
         builder.Services.AddContentDownloads();
         builder.Services.AddAccountUseCases();
+        builder.Services.AddFolderManagement();
         return builder.Build();
     }
 }

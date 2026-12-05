@@ -315,4 +315,22 @@
   <data name="Unavailable.NotProvided" xml:space="preserve">
     <value>這個命令尚未提供</value>
   </data>
+  <data name="folder.markAllRead" xml:space="preserve">
+    <value>全部標為已讀</value>
+  </data>
+  <data name="folder.create" xml:space="preserve">
+    <value>新增資料夾</value>
+  </data>
+  <data name="folder.rename" xml:space="preserve">
+    <value>重新命名</value>
+  </data>
+  <data name="folder.delete" xml:space="preserve">
+    <value>刪除資料夾</value>
+  </data>
+  <data name="folder.empty" xml:space="preserve">
+    <value>清空</value>
+  </data>
+  <data name="folder.assignRole" xml:space="preserve">
+    <value>指定用途</value>
+  </data>
 </root>

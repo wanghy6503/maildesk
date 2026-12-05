@@ -60,6 +60,11 @@ public static class ShortcutTemplates
         Bind(CommandIds.Move, "Ctrl+Shift+V"),
         Bind(CommandIds.DeletePermanently, "Shift+Delete"),
         Bind(CommandIds.Undo, "Ctrl+Z"),
+
+        // 導覽作用域：Delete 在資料夾窗格中刪除資料夾，遮蔽視窗作用域的刪除郵件（導覽擁有焦點時它本來就沒有作用對象）
+        Bind(CommandIds.FolderCreate, "Ctrl+Shift+E"),
+        Bind(CommandIds.FolderRename, "F2"),
+        Bind(CommandIds.FolderDelete, "Delete"),
     ];
 
     private static readonly ImmutableArray<CommandShortcut> GmailAdditions =

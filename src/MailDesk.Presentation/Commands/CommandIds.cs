@@ -107,4 +107,21 @@ public static class CommandIds
     public const string MessageMarkUnread = "message.markUnread";
     public const string MessageToggleStar = "message.toggleStar";
     public const string MessageDelete = "message.delete";
+
+    /// <summary>把資料夾窗格的項目中每封未讀郵件標為已讀；可以復原。</summary>
+    public const string FolderMarkAllRead = "folder.markAllRead";
+
+    /// <summary>新增資料夾（使用標籤的帳號是標籤）；作用對象是帳號節點時建立在最上層。</summary>
+    public const string FolderCreate = "folder.create";
+
+    public const string FolderRename = "folder.rename";
+
+    /// <summary>刪除資料夾或標籤；執行前一定要確認。</summary>
+    public const string FolderDelete = "folder.delete";
+
+    /// <summary>清空垃圾桶或垃圾郵件；執行前一定要確認。</summary>
+    public const string FolderEmpty = "folder.empty";
+
+    /// <summary>為資料夾指定或取消指定用途（寄件備份、草稿、封存、垃圾郵件、垃圾桶）。</summary>
+    public const string FolderAssignRole = "folder.assignRole";
 }

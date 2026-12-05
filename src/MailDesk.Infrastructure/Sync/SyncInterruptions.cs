@@ -32,7 +32,10 @@ internal sealed class FolderFailureException : Exception
     public MailError Error { get; }
 }
 
-/// <summary>控制要求（立即同步、重試、設定改變、連線可能失效）在步驟之間中斷了目前的一輪；下一次迴圈處理那個要求。</summary>
+/// <summary>
+/// 控制要求（立即同步、重試、設定改變、連線可能失效）或執行過的資料夾命令在步驟之間中斷了目前的一輪；
+/// 下一次迴圈處理那個要求，或以新列出的資料夾重新開始一輪。
+/// </summary>
 internal sealed class RoundInterruptedException : Exception
 {
     public RoundInterruptedException()

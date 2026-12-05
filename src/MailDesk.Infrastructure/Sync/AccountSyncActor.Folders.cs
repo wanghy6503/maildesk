@@ -169,9 +169,20 @@ public sealed partial class AccountSyncActor
             downloads = _commandDownloads.Count > 0;
         }
 
-        // 每個步驟結束後先執行可以執行的操作，再繼續同步
+        // 每個步驟結束後先執行可以執行的操作與排入的資料夾命令，再繼續同步
         bool ranOperations = await RunOperationsAsync();
         bool abandonForOperations = _operationSyncedFolders.Contains(current.Id);
+
+        // 資料夾命令之後已經重新列出資料夾，這一輪排定的資料夾可能已被更名或刪除：從新的清單重新開始一輪
+        if (await RunFolderCommandsAsync())
+        {
+            lock (_gate)
+            {
+                _quickRequests.InsertRange(0, quick);
+            }
+
+            throw new RoundInterruptedException();
+        }
 
         if (_pollInsteadOfIdle && _nextPollAt is { } poll && Now >= poll && IdleFolder() is { } idleFolder && !quick.Contains(idleFolder.Path, StringComparer.Ordinal))
         {

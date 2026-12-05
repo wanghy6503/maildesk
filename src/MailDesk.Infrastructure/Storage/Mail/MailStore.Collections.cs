@@ -82,6 +82,61 @@ public sealed partial class MailStore
     }
 
     /// <summary>
+    /// 伺服器上的資料夾或標籤改名之後，更新它與所有下層同種類集合的路徑。識別碼不變，
+    /// 所以日誌中以它為資料夾、目的地或標籤的操作不受影響。
+    /// </summary>
+    /// <remarks>
+    /// 下層以「目前的路徑加分隔字元」為前綴找出；伺服器沒有分隔字元（沒有階層）時只有這個集合本身。
+    /// 分隔字元取自這個集合，沒有記錄時取同帳號同種類中有記錄的那一個。
+    /// </remarks>
+    /// <param name="transaction">寫入交易。</param>
+    /// <param name="collection">更名的集合。</param>
+    /// <param name="path">更名後的完整路徑。</param>
+    /// <exception cref="InvalidOperationException">集合是檢視集合，或新的路徑已經屬於同帳號同種類的另一個集合。</exception>
+    /// <exception cref="ArgumentException">新的路徑是空的。</exception>
+    public void RenameCollection(IWriteTransaction transaction, FolderId collection, string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+
+        // 與其他寫入一樣先取得交易狀態，同一個交易中的時間戳記才一致
+        _ = Begin(transaction);
+        CollectionRow row = LoadCollection(transaction, collection);
+        if (row.Kind == MailSql.ViewKind)
+        {
+            throw new InvalidOperationException("View collections do not live on the server and cannot be renamed.");
+        }
+
+        List<(long Id, string Path, string? Delimiter)> siblings = transaction.Query(
+            "SELECT id, path, delimiter FROM folder WHERE account_id = @account AND kind = @kind",
+            r => (r.GetInt64(0), r.GetString(1), r.StringOrNull(2)),
+            ("@account", row.Account),
+            ("@kind", row.Kind));
+        (long Id, string Path, string? Delimiter) current = siblings.Single(entry => entry.Id == row.Id);
+        if (string.Equals(current.Path, path, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (siblings.Any(entry => entry.Id != row.Id && string.Equals(entry.Path, path, StringComparison.Ordinal)))
+        {
+            throw new InvalidOperationException("Another collection of this account already has that path.");
+        }
+
+        string? delimiter = current.Delimiter ?? siblings.Select(entry => entry.Delimiter).FirstOrDefault(value => value is not null);
+        Rename(transaction, row, current.Id, path);
+        if (delimiter is not { Length: > 0 })
+        {
+            return;
+        }
+
+        string prefix = current.Path + delimiter;
+        foreach ((long id, string childPath, _) in siblings.Where(entry => entry.Path.StartsWith(prefix, StringComparison.Ordinal)))
+        {
+            Rename(transaction, row, id, path + delimiter + childPath[prefix.Length..]);
+        }
+    }
+
+    /// <summary>
     /// 使用者指定資料夾或標籤的角色，之後的偵測不再覆蓋它。指定一般以外的角色時，
     /// 同一帳號中原本有這個角色的集合改為一般。
     /// </summary>
@@ -144,6 +199,12 @@ public sealed partial class MailStore
 
         transaction.Execute("DELETE FROM folder WHERE id = @id", ("@id", row.Id));
         transaction.Changes.FolderChanged(collection, new AccountId(row.Account), FolderChangeKind.Structure);
+    }
+
+    private static void Rename(IWriteTransaction transaction, CollectionRow owner, long collection, string path)
+    {
+        transaction.Execute("UPDATE folder SET path = @path WHERE id = @id", ("@path", path), ("@id", collection));
+        transaction.Changes.FolderChanged(new FolderId(collection), new AccountId(owner.Account), FolderChangeKind.Structure);
     }
 
     /// <summary>所有郵件角色只屬於使用標籤的帳號的資料夾。</summary>

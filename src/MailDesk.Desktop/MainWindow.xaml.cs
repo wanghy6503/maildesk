@@ -10,6 +10,7 @@ using MailDesk.DesignSystem.Overlays;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.CommandPalette;
+using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
@@ -18,6 +19,7 @@ using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Folders;
 using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
@@ -241,6 +243,8 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             AccountWizardViewModel => new AccountWizardView(),
             MovePickerViewModel => new MovePickerView(),
             LabelPickerViewModel => new LabelPickerView(),
+            FolderNameViewModel => new FolderNameView(),
+            FolderRoleViewModel => new FolderRoleView(),
             _ => throw new NotSupportedException($"No view is registered for {overlay.GetType().Name}."),
         };
 

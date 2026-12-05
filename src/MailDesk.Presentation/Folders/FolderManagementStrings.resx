@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Unavailable.AccountUnavailable" xml:space="preserve">
+    <value>帳號已停用</value>
+  </data>
+  <data name="Unavailable.AccountNotConnected" xml:space="preserve">
+    <value>帳號目前沒有連上伺服器</value>
+  </data>
+  <data name="Unavailable.OperationsUnavailable" xml:space="preserve">
+    <value>沒有可以記錄變更的操作日誌</value>
+  </data>
+  <data name="Unavailable.Inbox" xml:space="preserve">
+    <value>收件匣不能重新命名、刪除或改變用途</value>
+  </data>
+  <data name="Unavailable.HasRole" xml:space="preserve">
+    <value>有特定用途的資料夾不能重新命名或刪除</value>
+  </data>
+  <data name="Unavailable.HasChildren" xml:space="preserve">
+    <value>請先刪除或移走其中的子資料夾</value>
+  </data>
+  <data name="Unavailable.UsedByOpenOperation" xml:space="preserve">
+    <value>還有等待送出的變更用到這個資料夾，請等它們完成後再刪除</value>
+  </data>
+  <data name="Unavailable.LabelAccount" xml:space="preserve">
+    <value>這個帳號使用標籤，資料夾的用途由伺服器決定</value>
+  </data>
+  <data name="Unavailable.NotTrashOrJunk" xml:space="preserve">
+    <value>只有垃圾桶與垃圾郵件可以清空</value>
+  </data>
+  <data name="Unavailable.NotSynced" xml:space="preserve">
+    <value>這個資料夾還沒有同步完成</value>
+  </data>
+  <data name="Unavailable.AlreadyEmpty" xml:space="preserve">
+    <value>這個資料夾已經是空的</value>
+  </data>
+  <data name="Unavailable.NotApplicable" xml:space="preserve">
+    <value>這個項目沒有這個命令</value>
+  </data>
+  <data name="Failure.NameRejected" xml:space="preserve">
+    <value>伺服器不接受這個名稱，請換一個名稱</value>
+  </data>
+  <data name="Failure.AlreadyExists" xml:space="preserve">
+    <value>伺服器上已經有這個名稱的資料夾</value>
+  </data>
+  <data name="Failure.Rejected" xml:space="preserve">
+    <value>伺服器拒絕刪除這個資料夾</value>
+  </data>
+  <data name="Failure.NotFound" xml:space="preserve">
+    <value>這個資料夾在伺服器上已經不存在，資料夾清單會重新整理</value>
+  </data>
+  <data name="Failure.NoPermission" xml:space="preserve">
+    <value>沒有權限在伺服器上進行這項變更</value>
+  </data>
+  <data name="Failure.NotConnected" xml:space="preserve">
+    <value>帳號目前沒有連上伺服器</value>
+  </data>
+  <data name="Failure.ServerFailure" xml:space="preserve">
+    <value>伺服器暫時無法完成，請稍後再試</value>
+  </data>
+  <data name="Failure.Unknown" xml:space="preserve">
+    <value>連線中斷，無法確定是否已經完成；資料夾清單會重新整理</value>
+  </data>
+  <data name="Failure.Unexpected" xml:space="preserve">
+    <value>無法完成，請稍後再試</value>
+  </data>
+  <data name="Name.Empty" xml:space="preserve">
+    <value>請輸入名稱</value>
+  </data>
+  <data name="Name.ContainsSeparator" xml:space="preserve">
+    <value>名稱不能包含「{0}」</value>
+  </data>
+  <data name="Name.Duplicate" xml:space="preserve">
+    <value>這一層已經有同名的項目</value>
+  </data>
+  <data name="Name.Label" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="Create.Title" xml:space="preserve">
+    <value>新增資料夾</value>
+  </data>
+  <data name="Create.LabelTitle" xml:space="preserve">
+    <value>新增標籤</value>
+  </data>
+  <data name="Create.TopLevel" xml:space="preserve">
+    <value>位置：{0} 的最上層</value>
+  </data>
+  <data name="Create.Under" xml:space="preserve">
+    <value>位置：{0} 之下</value>
+  </data>
+  <data name="Create.Submit" xml:space="preserve">
+    <value>建立</value>
+  </data>
+  <data name="Create.Working" xml:space="preserve">
+    <value>正在建立…</value>
+  </data>
+  <data name="Rename.Title" xml:space="preserve">
+    <value>重新命名資料夾</value>
+  </data>
+  <data name="Rename.LabelTitle" xml:space="preserve">
+    <value>重新命名標籤</value>
+  </data>
+  <data name="Rename.Current" xml:space="preserve">
+    <value>目前的名稱：{0}</value>
+  </data>
+  <data name="Rename.Submit" xml:space="preserve">
+    <value>重新命名</value>
+  </data>
+  <data name="Rename.Working" xml:space="preserve">
+    <value>正在重新命名…</value>
+  </data>
+  <data name="Delete.Working" xml:space="preserve">
+    <value>正在刪除資料夾「{0}」…</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Done.Create" xml:space="preserve">
+    <value>已建立資料夾「{0}」</value>
+  </data>
+  <data name="Done.CreateLabel" xml:space="preserve">
+    <value>已建立標籤「{0}」</value>
+  </data>
+  <data name="Done.Rename" xml:space="preserve">
+    <value>已重新命名為「{0}」</value>
+  </data>
+  <data name="Done.Delete" xml:space="preserve">
+    <value>已刪除資料夾「{0}」</value>
+  </data>
+  <data name="Done.DeleteLabel" xml:space="preserve">
+    <value>已刪除標籤「{0}」</value>
+  </data>
+  <data name="Done.Empty" xml:space="preserve">
+    <value>已清空{0}</value>
+  </data>
+  <data name="Done.EmptyNothing" xml:space="preserve">
+    <value>{0}中沒有可以清空的郵件</value>
+  </data>
+  <data name="Done.AssignRole" xml:space="preserve">
+    <value>已將「{0}」指定為{1}</value>
+  </data>
+  <data name="Done.UnassignRole" xml:space="preserve">
+    <value>已取消「{0}」的用途</value>
+  </data>
+  <data name="Done.NothingUnread" xml:space="preserve">
+    <value>沒有未讀的郵件</value>
+  </data>
+  <data name="Confirm.DeleteTitle" xml:space="preserve">
+    <value>刪除資料夾「{0}」？</value>
+  </data>
+  <data name="Confirm.DeleteLabelTitle" xml:space="preserve">
+    <value>刪除標籤「{0}」？</value>
+  </data>
+  <data name="Confirm.DeleteMessage" xml:space="preserve">
+    <value>資料夾與其中的郵件會從伺服器上刪除，無法復原。</value>
+  </data>
+  <data name="Confirm.DeleteLabelMessage" xml:space="preserve">
+    <value>標籤會從伺服器上刪除，郵件只會去掉這個標籤、不會被刪除。這個動作無法復原。</value>
+  </data>
+  <data name="Confirm.DeletePrimary" xml:space="preserve">
+    <value>刪除資料夾與其中的郵件</value>
+  </data>
+  <data name="Confirm.DeleteLabelPrimary" xml:space="preserve">
+    <value>刪除標籤</value>
+  </data>
+  <data name="Confirm.DeleteFailedTitle" xml:space="preserve">
+    <value>無法刪除「{0}」</value>
+  </data>
+  <data name="Confirm.Retry" xml:space="preserve">
+    <value>再試一次</value>
+  </data>
+  <data name="Confirm.EmptyTitle" xml:space="preserve">
+    <value>清空{0}？</value>
+  </data>
+  <data name="Confirm.EmptyMessage" xml:space="preserve">
+    <value>{0}中的郵件會從伺服器上永久刪除，無法復原。</value>
+  </data>
+  <data name="Confirm.EmptyPrimary" xml:space="preserve">
+    <value>永久刪除{0}中的郵件</value>
+  </data>
+  <data name="Role.Title" xml:space="preserve">
+    <value>指定用途</value>
+  </data>
+  <data name="Role.Prompt" xml:space="preserve">
+    <value>「{0}」的用途</value>
+  </data>
+  <data name="Role.Sent" xml:space="preserve">
+    <value>寄件備份</value>
+  </data>
+  <data name="Role.Drafts" xml:space="preserve">
+    <value>草稿</value>
+  </data>
+  <data name="Role.Archive" xml:space="preserve">
+    <value>封存</value>
+  </data>
+  <data name="Role.Junk" xml:space="preserve">
+    <value>垃圾郵件</value>
+  </data>
+  <data name="Role.Trash" xml:space="preserve">
+    <value>垃圾桶</value>
+  </data>
+  <data name="Role.General" xml:space="preserve">
+    <value>不指定用途</value>
+  </data>
+  <data name="Role.Current" xml:space="preserve">
+    <value>目前的用途</value>
+  </data>
+  <data name="Picker.CreateAndMove" xml:space="preserve">
+    <value>建立「{0}」並移動</value>
+  </data>
+  <data name="Picker.CreateAndApply" xml:space="preserve">
+    <value>建立「{0}」並套用</value>
+  </data>
+  <data name="Picker.Creating" xml:space="preserve">
+    <value>正在建立「{0}」…</value>
+  </data>
+  <data name="Picker.CreateFailed" xml:space="preserve">
+    <value>無法建立「{0}」：{1}</value>
+  </data>
+</root>

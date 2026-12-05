@@ -50,6 +50,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     private readonly Lock _gate = new();
     private readonly List<string> _quickRequests = [];
     private readonly List<DownloadWork> _commandDownloads = [];
+    private readonly List<FolderCommandWork> _folderCommands = [];
     private TaskCompletionSource _signal = NewSignal();
 
     // 有操作日誌時建構就是 true：啟動後列出資料夾，第一個步驟就要核對送出中的操作並送出日誌中等待的操作
@@ -236,6 +237,9 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
 
             // 每一件工作之前先把可以執行的操作送出（恢復連線後的第一個步驟也因此是送出日誌中的操作）
             await RunOperationsAsync();
+
+            // 資料夾命令排在操作之後、同步的步驟之前：使用者正在等結果
+            await RunFolderCommandsAsync();
             switch (work.Kind)
             {
                 case SyncWorkKind.FullRound:
@@ -248,7 +252,8 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
                     await RunCommandDownloadsAsync();
                     break;
                 case SyncWorkKind.Operations:
-                    // 操作已經在上面送出了
+                case SyncWorkKind.FolderCommands:
+                    // 操作與資料夾命令已經在上面執行了
                     break;
             }
 
@@ -326,6 +331,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             }
 
             FailCommandDownloads(_status.Error);
+            FailFolderCommands(_status.Error);
         }
         else if (syncNow)
         {
@@ -341,6 +347,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             }
 
             FailCommandDownloads(_status.Error);
+            FailFolderCommands(_status.Error);
         }
     }
 
@@ -387,6 +394,12 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             {
                 _syncNowRequested = false;
                 return new SyncWork(SyncWorkKind.FullRound, RetryAllFolders: true);
+            }
+
+            // 使用者正在等資料夾命令的結果，排在背景的下載與同步之前
+            if (_folderCommands.Count > 0)
+            {
+                return new SyncWork(SyncWorkKind.FolderCommands);
             }
 
             if (_commandDownloads.Count > 0)
@@ -449,7 +462,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             signal = _signal.Task;
             if (_syncNowRequested || _resetRequested || _settingsChanged || _connectionsMayBeStale || _idleUnavailable
                 || (_blocked is null && _retryAt is null && !_waitingForNetwork
-                    && (_quickRequests.Count > 0 || _commandDownloads.Count > 0 || _operationsPending)))
+                    && (_quickRequests.Count > 0 || _commandDownloads.Count > 0 || _folderCommands.Count > 0 || _operationsPending)))
             {
                 return;
             }
@@ -553,6 +566,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         }
 
         FailCommandDownloads(error);
+        FailFolderCommands(error);
         FailureHandling handling = SyncFailurePolicy.Classify(error, FailureScope.Account);
         LogAccountFailure(error, handling);
         if (handling == FailureHandling.Backoff && failure.StaleConnection && !_staleRetried)
@@ -659,6 +673,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             work.Cancel();
         }
 
+        CancelFolderCommands();
         await DisposeCommandAsync();
     }
 
@@ -716,6 +731,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         QuickSync,
         Downloads,
         Operations,
+        FolderCommands,
     }
 
     /// <summary>這條連線上一次開啟某個資料夾的結果：世代，以及是不是以讀寫（SELECT）開啟的。</summary>

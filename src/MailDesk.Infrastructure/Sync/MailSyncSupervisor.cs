@@ -1,4 +1,5 @@
 using Dapper;
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Protocols.Imap;
@@ -201,6 +202,15 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
     public Task<T> RunDownloadAsync<T>(AccountId account, DownloadPriority priority, Func<ImapSession, CancellationToken, Task<T>> work, CancellationToken cancellationToken = default) =>
         (ActorOf(account) ?? throw new InvalidOperationException("The account has no running sync actor."))
             .RunDownloadAsync(priority, work, cancellationToken);
+
+    /// <summary>
+    /// 在帳號的命令連線上立即執行一個資料夾命令（資料夾與標籤管理的入口）；詳見 <see cref="IAccountSyncActor.RunFolderCommandAsync{T}"/>。
+    /// </summary>
+    /// <exception cref="MailErrorException">帳號的同步執行者沒有在執行（停用、移除或尚未啟動），命令沒有送出。</exception>
+    public Task<T> RunFolderCommandAsync<T>(AccountId account, Func<ImapSession, CancellationToken, Task<T>> command, CancellationToken cancellationToken = default) =>
+        ActorOf(account) is { } actor
+            ? actor.RunFolderCommandAsync(command, cancellationToken)
+            : Task.FromException<T>(new MailErrorException(new MailError(MailErrorReason.Unreachable, "FOLDER COMMAND account not syncing")));
 
     /// <summary>執行一個帳號的同步執行者；它擲出未預期的例外時記錄、等待後以新的實例重新啟動。</summary>
     private async Task RunAsync(AccountId account, Runner runner)

@@ -47,6 +47,18 @@ public sealed class ImapErrorClassifierTests
         { ImapOperation.Search, false, [], MailErrorReason.ServerFailure, "SEARCH NO" },
         { ImapOperation.Download, false, [], MailErrorReason.ServerFailure, "DOWNLOAD NO" },
         { ImapOperation.Prepare, false, [], MailErrorReason.ServerFailure, "ENABLE NO" },
+        // 管理資料夾的命令：已經存在、名稱被拒與沒有回應碼的 NO 都是命令被拒，呼叫端以診斷碼中的原子區分
+        { ImapOperation.Create, false, ["ALREADYEXISTS"], MailErrorReason.CommandRejected, "CREATE NO [ALREADYEXISTS]" },
+        { ImapOperation.Rename, false, ["ALREADYEXISTS"], MailErrorReason.CommandRejected, "RENAME NO [ALREADYEXISTS]" },
+        { ImapOperation.Create, false, ["CANNOT"], MailErrorReason.CommandRejected, "CREATE NO [CANNOT]" },
+        { ImapOperation.Create, false, ["NOPERM"], MailErrorReason.AccessBlocked, "CREATE NO [NOPERM]" },
+        { ImapOperation.Delete, false, ["NONEXISTENT"], MailErrorReason.FolderMissing, "DELETE NO [NONEXISTENT]" },
+        { ImapOperation.Rename, false, ["NONEXISTENT"], MailErrorReason.FolderMissing, "RENAME NO [NONEXISTENT]" },
+        { ImapOperation.Create, false, [], MailErrorReason.CommandRejected, "CREATE NO" },
+        { ImapOperation.Rename, false, [], MailErrorReason.CommandRejected, "RENAME NO" },
+        { ImapOperation.Delete, false, [], MailErrorReason.CommandRejected, "DELETE NO" },
+        { ImapOperation.Delete, true, [], MailErrorReason.CommandRejected, "DELETE BAD" },
+
         { ImapOperation.Fetch, true, [], MailErrorReason.CommandRejected, "FETCH BAD" },
         { ImapOperation.List, true, [], MailErrorReason.CommandRejected, "LIST BAD" },
         { ImapOperation.Authenticate, true, [], MailErrorReason.CommandRejected, "AUTHENTICATE BAD" },

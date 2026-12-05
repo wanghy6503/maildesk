@@ -6,8 +6,6 @@ namespace MailDesk.Presentation.Tests.Workspace;
 
 public sealed class CommandTargetTests
 {
-    private static readonly MailboxView Projects = new(MailboxViewKind.Folder, new AccountId(1), new FolderId(107));
-
     [Theory]
     [InlineData(FocusRegion.List)]
     [InlineData(FocusRegion.Reading)]
@@ -106,19 +104,5 @@ public sealed class CommandTargetTests
 
         Assert.Equal(new MessageTarget(T(3), new MessageId(31)), workspace.TargetMessage);
         Assert.Null(workspace.TargetThread);
-    }
-
-    [Fact]
-    public void A_folder_is_the_current_folder_when_the_last_content_region_is_navigation()
-    {
-        WorkspaceContext workspace = Loaded(5, Projects);
-
-        Assert.Null(workspace.TargetFolder);
-
-        workspace.Focus.NotifyFocused(FocusRegion.Navigation, null);
-        Assert.Equal(new FolderId(107), workspace.TargetFolder);
-
-        workspace.NavigateTo(new MailboxView(MailboxViewKind.Starred));
-        Assert.Null(workspace.TargetFolder);
     }
 }

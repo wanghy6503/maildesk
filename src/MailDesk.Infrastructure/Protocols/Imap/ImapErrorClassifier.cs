@@ -27,6 +27,15 @@ public enum ImapOperation
     /// <summary>以讀寫開啟資料夾（SELECT），執行郵件操作之前。</summary>
     Select,
 
+    /// <summary>建立資料夾或標籤（CREATE）。</summary>
+    Create,
+
+    /// <summary>更名資料夾或標籤（RENAME）。</summary>
+    Rename,
+
+    /// <summary>刪除資料夾或標籤（DELETE）。</summary>
+    Delete,
+
     /// <summary>改變旗標或標籤（UID STORE）。</summary>
     Store,
 
@@ -91,6 +100,9 @@ public static class ImapErrorClassifier
 
                 // 許多伺服器以沒有回應碼的 NO 表示資料夾不存在；重新列出資料夾就能確認
                 ImapOperation.Examine or ImapOperation.Select or ImapOperation.Status => MailErrorReason.FolderMissing,
+
+                // 管理資料夾的命令被拒的原因很多（名稱不合、已經存在、還有下層），沒有回應碼時不臆測是哪一種
+                ImapOperation.Create or ImapOperation.Rename or ImapOperation.Delete => MailErrorReason.CommandRejected,
                 _ => MailErrorReason.ServerFailure,
             };
         return new MailError(fallback, $"{Name(operation)} {response}");
@@ -169,7 +181,7 @@ public static class ImapErrorClassifier
         "NONEXISTENT" or "TRYCREATE" => MailErrorReason.FolderMissing,
         "AUTHENTICATIONFAILED" or "EXPIRED" => MailErrorReason.CredentialRejected,
         "AUTHORIZATIONFAILED" or "NOPERM" or "CONTACTADMIN" or "PRIVACYREQUIRED" => MailErrorReason.AccessBlocked,
-        "CANNOT" or "CLIENTBUG" or "BADCHARSET" or "UNKNOWN-CTE" or "BADCOMPARATOR" or "PARSE" => MailErrorReason.CommandRejected,
+        "ALREADYEXISTS" or "CANNOT" or "CLIENTBUG" or "BADCHARSET" or "UNKNOWN-CTE" or "BADCOMPARATOR" or "PARSE" => MailErrorReason.CommandRejected,
         _ => null,
     };
 

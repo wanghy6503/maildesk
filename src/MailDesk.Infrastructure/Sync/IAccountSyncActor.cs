@@ -49,6 +49,22 @@ public interface IAccountSyncActor : IAsyncDisposable
     /// <param name="cancellationToken">取消；工作開始之前取消時不執行，進行中取消會中斷該連線的命令。</param>
     /// <returns>工作的結果；工作的例外原樣交給呼叫端。無法建立連線時擲出 <see cref="Core.Accounts.MailErrorException"/>。</returns>
     Task<T> RunDownloadAsync<T>(DownloadPriority priority, Func<ImapSession, CancellationToken, Task<T>> work, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// 在命令連線上立即執行一個資料夾命令（建立、更名、刪除），排在操作日誌之後、同步的步驟之前；
+    /// 排入的命令依順序執行。使用者在等結果，所以它優先於背景的下載與同步。
+    /// </summary>
+    /// <param name="command">
+    /// 要送出的命令；以傳入的連線執行（<see cref="ImapSession.CreateFolderAsync"/> 等）。
+    /// 連線不屬於它：不要登出或釋放它，命令結束後也不再使用它。
+    /// </param>
+    /// <param name="cancellationToken">取消；命令開始之前取消時不執行，進行中取消會中斷該連線的命令。</param>
+    /// <returns>
+    /// 命令的結果；命令的例外原樣交給呼叫端。帳號目前沒有連上伺服器（離線、需要使用者處理、正在退避）時，
+    /// 命令不送出，以 <see cref="Core.Accounts.MailErrorException"/> 結束。命令失敗時執行者排定重新列出資料夾，
+    /// 結果不明的情形因此由下一次 LIST 決定實際的狀態，不自動重做。
+    /// </returns>
+    Task<T> RunFolderCommandAsync<T>(Func<ImapSession, CancellationToken, Task<T>> command, CancellationToken cancellationToken);
 }
 
 /// <summary>建立一個帳號的同步執行者。</summary>

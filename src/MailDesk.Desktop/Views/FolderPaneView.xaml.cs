@@ -1,12 +1,16 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using MailDesk.Core.Mailbox;
 using MailDesk.DesignSystem.Mail;
+using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Folders;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Status;
 
@@ -24,6 +28,7 @@ internal sealed partial class FolderPaneView : UserControl
     {
         InitializeComponent();
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnItemClick));
+        AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnItemFocused));
         StatusActions.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnStatusActionClick));
     }
 
@@ -119,6 +124,65 @@ internal sealed partial class FolderPaneView : UserControl
         for (DependencyObject? node = source as DependencyObject; node is not null; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
         {
             if (node is NavItem { DataContext: NavigationItemViewModel item })
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>導覽中的項目取得鍵盤焦點：它成為資料夾命令的作用對象（F2、Delete、命令列與命令面板）。</summary>
+    private void OnItemFocused(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (Context is { } context && ItemOf(e.OriginalSource) is { } item && FolderCommandTargets.Of(item.DataContext) is { } target)
+        {
+            context.FolderManagement.Targets.Focused = target;
+        }
+    }
+
+    /// <summary>
+    /// 右鍵或右鍵選單鍵、Shift+F10：讓項目取得焦點、成為作用對象，以當下的可用性產生選單並直接開啟。
+    /// 項目原本沒有選單，系統不會自己開啟任何東西，所以一定要在這裡處理事件並開啟選單。
+    /// </summary>
+    private async void OnContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (Context is not { } context || ItemOf(e.OriginalSource) is not { DataContext: { } node } item || FolderCommandTargets.Of(node) is null)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        item.Focus();
+
+        // 由鍵盤開啟時沒有游標位置（座標是 -1），選單放在項目的下方
+        bool fromKeyboard = e.CursorLeft < 0 || e.CursorTop < 0;
+        IReadOnlyList<CommandMenuItem> items = await context.FolderManagement.MenuForAsync(node, context.Closing);
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        var menu = new ContextMenu
+        {
+            PlacementTarget = item,
+            Placement = fromKeyboard ? PlacementMode.Bottom : PlacementMode.MousePoint,
+        };
+        AutomationProperties.SetAutomationId(menu, "MailDesk.FolderPane.ItemMenu");
+        foreach (Control control in CommandMenuItems.Create(items, context.ShowUnavailableReason))
+        {
+            menu.Items.Add(control);
+        }
+
+        menu.IsOpen = true;
+    }
+
+    /// <summary>事件來源所在的導覽項目或帳號列；不在任何項目上時為 <see langword="null"/>。</summary>
+    private static NavItem? ItemOf(object source)
+    {
+        for (DependencyObject? node = source as DependencyObject; node is not null; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+        {
+            if (node is NavItem item)
             {
                 return item;
             }

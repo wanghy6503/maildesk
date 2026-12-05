@@ -209,10 +209,8 @@ public sealed partial class ImapSession : IAsyncDisposable
 
     private async Task<FolderListing> ListFoldersCoreAsync(CancellationToken cancellationToken)
     {
-        FolderNamespace personal = _client.PersonalNamespaces.Count > 0
-            ? _client.PersonalNamespaces[0]
-            : new FolderNamespace('/', string.Empty);
-        string prefix = personal.Path.Length > 0 ? personal.Path + personal.DirectorySeparator : string.Empty;
+        FolderNamespace personal = Personal();
+        string prefix = Namespace.Prefix;
         StatusItems items = Capabilities.ListStatus ? StatusQuery() : StatusItems.None;
         IList<IMailFolder> folders = await _client.GetFoldersAsync(personal, items, false, cancellationToken);
 
@@ -242,19 +240,25 @@ public sealed partial class ImapSession : IAsyncDisposable
                 continue;
             }
 
-            FolderClassification classification = FolderClassifier.Classify(folder.FullName, attributes, prefix, Capabilities.GmailExtensions);
-            result.Add(new RemoteFolder
-            {
-                Path = folder.FullName,
-                Delimiter = folder.DirectorySeparator == '\0' ? null : folder.DirectorySeparator,
-                Treatment = classification.Treatment,
-                Role = classification.Role,
-                SystemLabel = classification.SystemLabel,
-                Status = Capabilities.ListStatus && folder.UidValidity > 0 ? StatusState(folder) : null,
-            });
+            result.Add(Describe(folder, attributes, prefix));
         }
 
         return new FolderListing(result, Capabilities.GmailExtensions);
+    }
+
+    /// <summary>把 LIST 回應中的一個資料夾轉成本機的描述：處理方式、角色與（有 LIST-STATUS 時）狀態。</summary>
+    private RemoteFolder Describe(IMailFolder folder, FolderAttributes attributes, string namespacePrefix)
+    {
+        FolderClassification classification = FolderClassifier.Classify(folder.FullName, attributes, namespacePrefix, Capabilities.GmailExtensions);
+        return new RemoteFolder
+        {
+            Path = folder.FullName,
+            Delimiter = folder.DirectorySeparator == '\0' ? null : folder.DirectorySeparator,
+            Treatment = classification.Treatment,
+            Role = classification.Role,
+            SystemLabel = classification.SystemLabel,
+            Status = Capabilities.ListStatus && folder.UidValidity > 0 ? StatusState(folder) : null,
+        };
     }
 
     /// <summary>開啟資料夾（唯讀或讀寫）並回傳它的狀態；讀寫開啟而伺服器只給唯讀時擲出沒有權限的失敗。</summary>

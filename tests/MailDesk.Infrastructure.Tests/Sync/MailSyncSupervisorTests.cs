@@ -1,4 +1,5 @@
 using Dapper;
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Protocols.Imap;
@@ -119,6 +120,21 @@ public sealed class MailSyncSupervisorTests : IDisposable
         Assert.Equal(["SyncNow", "Retry", "SettingsChanged", "Stale", "Stale"], actor.Requests);
         Assert.Equal(42, await supervisor.RunDownloadAsync(account, DownloadPriority.Interactive, (_, _) => Task.FromResult(42), Token));
         await Assert.ThrowsAsync<InvalidOperationException>(() => supervisor.RunDownloadAsync(new AccountId(999), DownloadPriority.Prefetch, (_, _) => Task.FromResult(0), Token));
+    }
+
+    /// <summary>資料夾命令由帳號的執行者執行；帳號沒有在同步時命令不送出，以無法連線結束。</summary>
+    [Fact]
+    public async Task A_folder_command_reaches_the_actor_of_its_account_and_fails_unsent_without_one()
+    {
+        AccountId account = await _fixture.AddAccountAsync();
+        await using MailSyncSupervisor supervisor = Supervisor(_ => ActorBehavior.RunUntilStopped);
+        await supervisor.StartAsync(Token);
+        await ActorAsync(0);
+
+        Assert.Equal(7, await supervisor.RunFolderCommandAsync(account, (_, _) => Task.FromResult(7), Token));
+        MailErrorException failure = await Assert.ThrowsAsync<MailErrorException>(() =>
+            supervisor.RunFolderCommandAsync(new AccountId(999), (_, _) => Task.FromResult(0), Token));
+        Assert.Equal(MailErrorReason.Unreachable, failure.Error.Reason);
     }
 
     [Fact]
@@ -253,6 +269,9 @@ public sealed class MailSyncSupervisorTests : IDisposable
 
         public Task<T> RunDownloadAsync<T>(DownloadPriority priority, Func<ImapSession, CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
             work(null!, cancellationToken);
+
+        public Task<T> RunFolderCommandAsync<T>(Func<ImapSession, CancellationToken, Task<T>> command, CancellationToken cancellationToken) =>
+            command(null!, cancellationToken);
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 

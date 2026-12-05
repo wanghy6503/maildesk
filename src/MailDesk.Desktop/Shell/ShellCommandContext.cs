@@ -1,5 +1,6 @@
 using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Folders;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Startup;
@@ -8,14 +9,17 @@ using MailDesk.Presentation.Workspace;
 namespace MailDesk.Desktop.Shell;
 
 /// <summary>
-/// 命令的工作脈絡：帳號狀態由啟動選項與已載入的帳號決定，作用對象來自工作脈絡，
-/// 郵件操作與復原的其他原因來自 <see cref="MailCommandAvailability"/>。
+/// 命令的工作脈絡：帳號狀態由啟動選項與已載入的帳號決定，作用對象來自工作脈絡（資料夾的作用對象來自
+/// <see cref="FolderCommandTargets"/>），郵件操作與復原的其他原因來自 <see cref="MailCommandAvailability"/>，
+/// 資料夾與標籤管理的來自 <see cref="FolderCommandStatus"/>。
 /// </summary>
 internal sealed class ShellCommandContext(
     StartupOptions options,
     FolderTreeViewModel folders,
     WorkspaceContext workspace,
-    MailCommandAvailability mail) : ICommandContext
+    MailCommandAvailability mail,
+    FolderCommandTargets folderTargets,
+    FolderCommandStatus folderStatus) : ICommandContext
 {
     public MailAccountState AccountState => options.SampleData
         ? MailAccountState.SampleData
@@ -26,11 +30,12 @@ internal sealed class ShellCommandContext(
         CommandTargetKind.SelectedConversations => Target(kind, workspace.TargetThreads),
         CommandTargetKind.SingleConversation => Target<ThreadId>(kind, workspace.TargetThread is { } thread ? [thread] : []),
         CommandTargetKind.SingleMessage => Target<MessageTarget>(kind, workspace.TargetMessage is { } message ? [message] : []),
-        CommandTargetKind.Folder => Target<FolderId>(kind, workspace.TargetFolder is { } folder ? [folder] : []),
+        CommandTargetKind.Folder => folderTargets.CommandTarget,
         _ => null,
     };
 
-    public string? FindUnavailableReason(string commandId, CommandTarget? target) => mail.FindUnavailableReason(commandId, target);
+    public string? FindUnavailableReason(string commandId, CommandTarget? target) =>
+        mail.FindUnavailableReason(commandId, target) ?? folderStatus.FindUnavailableReason(commandId, target);
 
     private static CommandTarget? Target<T>(CommandTargetKind kind, IReadOnlyList<T> items)
         where T : notnull =>
