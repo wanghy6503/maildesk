@@ -110,6 +110,15 @@ internal static class ServerDraftImport
             handled.Add(copy.Message);
         }
 
+        // 衝突時原本的草稿開著或有未同步的修改；它記錄的副本若也不見了（其他用戶端存新版本時刪了它），
+        // 依「沒有開啟而且已同步」以外的規則清除記錄、之後重新上傳。在同一個交易中做：否則草稿在下一次判斷之前被關閉，
+        // 會被當成「其他用戶端刪除了它」而刪除
+        if (action == ServerChangeAction.Conflict && row.Record is { } record
+            && DraftSyncStore.ReadRecordedState(transaction.Connection, transaction.Transaction, row.Account, mailbox, record) is RecordedCopyState.Gone or RecordedCopyState.Invalid)
+        {
+            DraftSyncStore.ClearRecord(transaction, row.Id, record);
+        }
+
         return action == ServerChangeAction.Adopt ? ServerChangeOutcome.Adopted : ServerChangeOutcome.Conflicted;
     }
 

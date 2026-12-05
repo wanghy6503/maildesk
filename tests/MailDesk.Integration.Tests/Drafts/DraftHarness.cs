@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Text;
-using Dapper;
 using MailDesk.Core.Compose;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Mailbox;
@@ -12,6 +10,7 @@ using MailDesk.Infrastructure.Mime.Composing;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Drafts;
 using MailDesk.Infrastructure.Storage.Drafts.Sync;
+using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Reading;
 using MailDesk.Infrastructure.Sync;
 using MailDesk.Integration.Tests.Downloads;
@@ -31,7 +30,8 @@ namespace MailDesk.Integration.Tests.Drafts;
 /// <param name="Revision">X-MailDesk-Draft-Revision 標頭；沒有時為 <see langword="null"/>。</param>
 /// <param name="Subject">主旨。</param>
 /// <param name="Flags">旗標。</param>
-internal sealed record ServerDraft(uint Uid, string? MessageId, long? Revision, string? Subject, MessageFlags Flags);
+/// <param name="Bcc">密件副本的位址，以逗號串接；沒有時是空字串。</param>
+internal sealed record ServerDraft(uint Uid, string? MessageId, long? Revision, string? Subject, MessageFlags Flags, string Bcc);
 
 /// <summary>
 /// 草稿同步的整合測試環境：<see cref="SyncHarness"/> 的 Dovecot 帳號、故障注入代理與郵件資料庫，加上草稿儲存、草稿的變動通知、
@@ -221,6 +221,30 @@ internal sealed class DraftHarness : IAsyncDisposable
 
     public Task<bool> OpenAsync(DraftId draft) => WriteAsync(t => DraftStore.Open(t, draft));
 
+    /// <summary>
+    /// 採用伺服器上其他用戶端建立的草稿（撰寫檢視的「繼續編輯」寫入的那一份）：沿用它的 Message-ID，伺服器副本記為那一份、視為已同步。
+    /// </summary>
+    public async Task<DraftId> AdoptAsync(string messageId, DraftRemoteCopy copy)
+    {
+        IdentityId identity = await IdentityAsync();
+        return await WriteAsync(t => Drafts.Create(t, new NewDraft(AccountId, DraftKind.New, messageId, DraftFormat.Html)
+        {
+            Identity = identity,
+            Addresses = Addresses,
+            Subject = "Started elsewhere",
+            ImportHtml = "<p>Remote body</p>",
+            RemoteCopy = copy,
+        }));
+    }
+
+    /// <summary>使用者指定資料夾的用途（一般表示取消指定）。</summary>
+    public Task<bool> AssignRoleAsync(FolderId folder, CollectionRole role) =>
+        WriteAsync(t =>
+        {
+            Sync.Store.AssignRole(t, folder, role);
+            return true;
+        });
+
     public Task<DraftCloseResult> CloseAsync(DraftId draft) => WriteAsync(t => Drafts.Close(t, draft));
 
     public Task<bool> DiscardAsync(DraftId draft) => WriteAsync(t => Drafts.Discard(t, draft));
@@ -264,9 +288,12 @@ internal sealed class DraftHarness : IAsyncDisposable
         WaitUntilAsync(async () => !(await RowsAsync()).Any(row => row.IsTombstone), "every tombstone to complete", advance);
 
     /// <summary>直接連到伺服器（不經過代理）列出資料夾中的郵件與它們的 Message-ID、修訂與主旨。</summary>
-    public async Task<IReadOnlyList<ServerDraft>> ServerAsync(string folderPath = "Drafts")
+    public Task<IReadOnlyList<ServerDraft>> ServerAsync(string folderPath = "Drafts") => ServerCopiesAsync(Account, folderPath);
+
+    /// <summary>直接連到伺服器（不經過代理）列出帳號的資料夾中的郵件與它們的 Message-ID、修訂與主旨，依 UID。</summary>
+    public static async Task<IReadOnlyList<ServerDraft>> ServerCopiesAsync(ImapTestAccount account, string folderPath)
     {
-        using ImapClient client = await Account.ConnectAsync(Token);
+        using ImapClient client = await account.ConnectAsync(Token);
         IMailFolder folder = await client.GetFolderAsync(folderPath, Token);
         await folder.OpenAsync(FolderAccess.ReadOnly, Token);
         IList<UniqueId> all = await folder.SearchAsync(SearchQuery.All, Token);
@@ -285,7 +312,8 @@ internal sealed class DraftHarness : IAsyncDisposable
                     summary.Envelope?.MessageId,
                     revision is null ? null : long.Parse(revision.Trim(), CultureInfo.InvariantCulture),
                     summary.Envelope?.Subject,
-                    summary.Flags ?? MessageFlags.None));
+                    summary.Flags ?? MessageFlags.None,
+                    string.Join(",", summary.Envelope?.Bcc.Mailboxes.Select(mailbox => mailbox.Address) ?? [])));
             }
         }
 

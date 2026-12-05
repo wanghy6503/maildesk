@@ -5,11 +5,13 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Core.Operations;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Accounts;
+using MailDesk.Infrastructure.Compose.Sync;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Protocols;
 using MailDesk.Infrastructure.Protocols.Imap;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
+using MailDesk.Infrastructure.Storage.Drafts;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Operations;
 using MailDesk.Infrastructure.Storage.Recipients;
@@ -23,9 +25,11 @@ namespace MailDesk.OperationCrashHost;
 /// 以產品的寫入者、郵件儲存、操作日誌與同步執行者連到 IMAP 伺服器，同步完成後寫入一個郵件操作，
 /// 停在情境指定的位置後在標準輸出寫一行 <see cref="Protocol.Paused"/> 並無限期等待，讓測試在那個位置強制終止程序。
 /// <see cref="Protocol.Resume"/> 以同一個設定檔目錄重新啟動，執行到沒有未結束的操作。
+/// 草稿的情境（<see cref="Protocol.DraftUpload"/>、<see cref="Protocol.DraftPauseInBind"/>、<see cref="Protocol.DraftResume"/>）
+/// 另外帶著草稿同步：同步完成後寫入一份草稿、上傳它的修訂，而不是寫入郵件操作。
 /// 用法：<c>MailDesk.OperationCrashHost &lt;情境&gt; &lt;設定檔目錄&gt; &lt;主機&gt; &lt;連接埠&gt; &lt;使用者&gt; &lt;密碼&gt;</c>。
 /// </summary>
-internal static class Program
+internal static partial class Program
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(90);
 
@@ -38,7 +42,7 @@ internal static class Program
         }
 
         string scenario = args[0];
-        if (Pause.ConditionOf(scenario) is null && scenario is not (Protocol.PauseAfterIntent or Protocol.RunMove or Protocol.Resume))
+        if (Pause.ConditionOf(scenario) is null && scenario is not (Protocol.PauseAfterIntent or Protocol.RunMove or Protocol.Resume or Protocol.DraftUpload or Protocol.DraftResume))
         {
             await Console.Error.WriteLineAsync($"Unknown scenario {scenario}");
             return 2;
@@ -61,6 +65,9 @@ internal static class Program
 
         var credentials = new PasswordSource(args[5]);
         var status = new StatusWatch();
+        var drafts = new DraftStore(store, TimeProvider.System);
+        var draftChanges = new DraftChangeFeed(NullLogger<DraftChangeFeed>.Instance);
+        using DraftSyncWorkSource? draftSync = IsDraftScenario(scenario) ? CreateDraftSync(reader, writer, store, content, drafts, draftChanges) : null;
         await using var actor = new AccountSyncActor(
             account,
             new MailSyncDependencies
@@ -79,6 +86,7 @@ internal static class Program
                 Loggers = NullLoggerFactory.Instance,
                 Network = new SystemNetworkAvailability(),
                 Random = () => 0.5,
+                Outbound = draftSync is null ? [] : [draftSync],
             },
             status.Publish);
         using var stop = new CancellationTokenSource();
@@ -87,13 +95,21 @@ internal static class Program
         await status.WaitForRoundAsync(DateTimeOffset.MinValue);
         Signal(Protocol.Synced);
 
-        if (scenario == Protocol.Resume)
+        if (scenario is Protocol.Resume or Protocol.DraftResume)
         {
-            await FinishAsync(reader, actor, status);
+            await (scenario == Protocol.Resume ? FinishAsync(reader, actor, status) : FinishDraftAsync(reader, actor, status));
             Signal(Protocol.Done);
             await stop.CancelAsync();
             await run.WaitAsync(Timeout);
             return 0;
+        }
+
+        if (draftSync is not null)
+        {
+            await SaveDraftRevisionsAsync(writer, reader, drafts, draftChanges, account, pause);
+            Signal(Protocol.DraftSaved);
+            await Task.Delay(System.Threading.Timeout.Infinite, CancellationToken.None);
+            return 3;
         }
 
         pause.Arm();
@@ -221,6 +237,7 @@ internal static class Program
             Protocol.PauseInLeftSource => "SELECT EXISTS (SELECT 1 FROM operation WHERE state = 'awaiting_destination')",
             Protocol.PauseInBinding => "SELECT EXISTS (SELECT 1 FROM operation WHERE kind = 'move' AND state = 'done')",
             Protocol.PauseInFlagResult => "SELECT EXISTS (SELECT 1 FROM operation WHERE kind = 'set_flag' AND state = 'done')",
+            Protocol.DraftPauseInBind => DraftBoundSql,
             _ => null,
         };
 

@@ -57,8 +57,9 @@ internal sealed partial class DraftSyncWork : IAccountOutboundWork
 
     public void FolderSynced(FolderId folder)
     {
-        // 副本的已確認狀態所在的資料夾同步之後，依新的狀態判斷其他用戶端的修改，並確認墓碑的刪除
-        if (_confirmedFolder == folder)
+        // 副本的已確認狀態所在的資料夾同步之後，依新的狀態判斷其他用戶端的修改，並確認墓碑的刪除。
+        // 還沒有草稿資料夾（不支援）時每次同步都重新檢查：草稿資料夾可能剛列出，或使用者剛指定了用途
+        if (_confirmedFolder is null || _confirmedFolder == folder)
         {
             _host.Wake();
         }
