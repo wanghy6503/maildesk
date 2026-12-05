@@ -7,8 +7,8 @@ using Microsoft.Data.Sqlite;
 namespace MailDesk.Infrastructure.Tests.Storage.Mail;
 
 /// <summary>
-/// 從頭計算的對照：只讀副本、標籤指派、操作日誌、MIME 部分與郵件的標頭，直接依規則算出有效副本與有效標籤，
-/// 再算出郵件旗標、討論串彙總、成員關係與計數，與資料庫中增量維護的結果比較；同時檢查各項資料不變條件。
+/// 從頭計算的對照：只讀副本、標籤指派、操作日誌、草稿、MIME 部分與郵件的標頭，直接依規則算出有效副本與有效標籤，
+/// 再算出郵件旗標、是否被取代、討論串彙總、成員關係與計數，與資料庫中增量維護的結果比較；同時檢查各項資料不變條件。
 /// 刻意不使用產品程式碼的任何規則，以免錯誤互相掩蓋。
 /// </summary>
 internal static class MailOracle
@@ -19,12 +19,16 @@ internal static class MailOracle
 
     private static readonly string[] Unfinished = ["pending", "sending", "awaiting_destination"];
 
+    /// <summary>草稿的這兩種狀態使伺服器上 Message-ID 相同的草稿郵件被取代。</summary>
+    private static readonly string[] Superseding = ["editing", "discarded"];
+
     /// <summary>傳回所有不一致與違反不變條件之處；空的表示一致。</summary>
     public static List<string> Verify(SqliteConnection connection)
     {
         Database db = Database.Load(connection);
         var problems = new List<string>();
         var expectedFlags = new Dictionary<long, Flags>();
+        var superseded = new HashSet<long>();
         Dictionary<long, Projection> effective = Project(db);
 
         // 郵件的旗標
@@ -36,6 +40,21 @@ internal static class MailOracle
             if (stored != flags)
             {
                 problems.Add($"message {m.Id}: flags {stored} expected {flags}");
+            }
+
+            // 被取代的伺服器副本：是草稿、不是本機草稿郵件、同一帳號有編輯中或已捨棄的草稿與它 Message-ID 相同
+            bool replaced = flags.Draft
+                && !m.IdentityKey.StartsWith("d:", StringComparison.Ordinal)
+                && m.HeaderMessageId is not null
+                && db.Drafts.Any(d => d.AccountId == m.AccountId && d.HeaderMessageId == m.HeaderMessageId && Superseding.Contains(d.State, StringComparer.Ordinal));
+            if (replaced)
+            {
+                superseded.Add(m.Id);
+            }
+
+            if ((m.IsSuperseded != 0) != replaced)
+            {
+                problems.Add($"message {m.Id}: is_superseded {m.IsSuperseded} expected {replaced}");
             }
 
             // D6：孤兒若且唯若沒有有效副本
@@ -59,7 +78,7 @@ internal static class MailOracle
         foreach (ThreadRow t in db.Threads.Values)
         {
             MessageRow[] members = [.. db.MessagesByThread[t.Id]
-                .Where(m => effective[m.Id].Copies.Count > 0)
+                .Where(m => effective[m.Id].Copies.Count > 0 && !superseded.Contains(m.Id))
                 .OrderBy(m => m.ReceivedAt).ThenBy(m => m.Id)];
             AccountRow account = db.Accounts[t.AccountId];
             string own = account.Address;
@@ -183,7 +202,54 @@ internal static class MailOracle
 
         CheckInvariants(db, problems);
         CheckOperations(db, effective, problems);
+        CheckDrafts(db, problems);
         return problems;
+    }
+
+    /// <summary>
+    /// 編輯中的草稿恰好有一封本機草稿郵件（識別鍵 d: 加草稿識別碼、同一帳號、草稿記錄它的討論串），
+    /// 已捨棄與已提交的草稿沒有；每封本機草稿郵件都屬於一份編輯中的草稿；草稿的身分屬於草稿的帳號。
+    /// </summary>
+    private static void CheckDrafts(Database db, List<string> problems)
+    {
+        foreach (DraftRow d in db.Drafts)
+        {
+            if (d.State == "editing")
+            {
+                if (d.MessageId is not { } message || !db.Messages.TryGetValue(message, out MessageRow? local))
+                {
+                    problems.Add($"draft {d.Id}: editing without a local draft message");
+                    continue;
+                }
+
+                if (local.IdentityKey != $"d:{d.Id}" || local.AccountId != d.AccountId || local.ThreadId != d.ThreadId)
+                {
+                    problems.Add($"draft {d.Id}: local draft message {message} has key {local.IdentityKey}, account {local.AccountId}, thread {local.ThreadId}");
+                }
+
+                if (local.HeaderMessageId != d.HeaderMessageId)
+                {
+                    problems.Add($"draft {d.Id}: local draft message {message} has Message-ID {local.HeaderMessageId}, the draft {d.HeaderMessageId}");
+                }
+            }
+            else if (d.MessageId is not null)
+            {
+                problems.Add($"draft {d.Id}: {d.State} but still has local draft message {d.MessageId}");
+            }
+
+            if (d.IdentityId is { } identity && db.Identities[identity] != d.AccountId)
+            {
+                problems.Add($"draft {d.Id}: identity {identity} belongs to another account");
+            }
+        }
+
+        foreach (MessageRow m in db.Messages.Values.Where(m => m.IdentityKey.StartsWith("d:", StringComparison.Ordinal)))
+        {
+            if (!db.Drafts.Any(d => d.State == "editing" && d.MessageId == m.Id && $"d:{d.Id}" == m.IdentityKey))
+            {
+                problems.Add($"message {m.Id}: local draft message {m.IdentityKey} without an editing draft");
+            }
+        }
     }
 
     /// <summary>
@@ -247,6 +313,19 @@ internal static class MailOracle
                 default:
                     break;
             }
+        }
+
+        // 編輯中草稿的本機草稿郵件有一份本機副本（已讀與草稿）：在帳號草稿角色的資料夾或標籤，沒有時在所有郵件檢視集合
+        foreach (DraftRow draft in db.Drafts.Where(d => d.State == "editing" && d.MessageId is not null))
+        {
+            if (!projected.TryGetValue(draft.MessageId!.Value, out Projection? state))
+            {
+                continue;
+            }
+
+            FolderRow place = db.Folders.Values.FirstOrDefault(f => f.AccountId == draft.AccountId && f.Role == "drafts")
+                ?? db.Folders.Values.Single(f => f.AccountId == draft.AccountId && f.Role == "all_mail");
+            state.Copies.Add(new Copy(place.Id, place.Role, Seen | Draft, 0, 0, 0) { Local = true });
         }
 
         return projected;
@@ -325,11 +404,12 @@ internal static class MailOracle
             }
         }
 
-        // 使用標籤的帳號每封郵件最多一份有效副本
+        // 使用標籤的帳號每封郵件最多一份有效副本；本機副本不在伺服器上，不受這條規則限制
         foreach ((long message, Projection projection) in effective)
         {
+            Copy[] remote = [.. projection.Copies.Where(c => !c.Local)];
             if (db.Accounts[db.Messages[message].AccountId].UsesLabels != 0
-                && (projection.Copies.Count > 1 || projection.Copies.Any(c => c.Role is not ("all" or "junk" or "trash"))))
+                && (remote.Length > 1 || remote.Any(c => c.Role is not ("all" or "junk" or "trash"))))
             {
                 problems.Add($"message {message}: breaks the single effective copy rule of accounts that use labels");
             }
@@ -461,8 +541,11 @@ internal static class MailOracle
 
     private readonly record struct Flags(bool Visible, bool Unread, bool Starred, bool Draft, bool HasAttachments);
 
-    /// <summary>一份有效副本；待定副本的世代與 UID 是 0，改以產生它的搬移指認。</summary>
-    private readonly record struct Copy(long Folder, string Role, long Flags, long Epoch, long Uid, long PendingFrom);
+    /// <summary>一份有效副本；待定副本的世代與 UID 是 0，改以產生它的搬移指認。本機副本另外標記。</summary>
+    private readonly record struct Copy(long Folder, string Role, long Flags, long Epoch, long Uid, long PendingFrom)
+    {
+        public bool Local { get; init; }
+    }
 
     /// <summary>一封郵件投影後的有效副本與有效標籤。</summary>
     private sealed record Projection(List<Copy> Copies, HashSet<long> Labels);
@@ -494,6 +577,11 @@ internal static class MailOracle
 
         public required List<TargetRow> Targets { get; init; }
 
+        public required List<DraftRow> Drafts { get; init; }
+
+        /// <summary>身分 → 帳號。</summary>
+        public required Dictionary<long, long> Identities { get; init; }
+
         public required ILookup<long, PlacementRow> PlacementsByMessage { get; init; }
 
         public required ILookup<long, long> LabelsByMessage { get; init; }
@@ -508,7 +596,8 @@ internal static class MailOracle
                 """
                 SELECT id AS Id, account_id AS AccountId, thread_id AS ThreadId, subject AS Subject, snippet AS Snippet, addresses AS Addresses,
                        received_at AS ReceivedAt, raw_content_hash AS RawContentHash, download_state AS DownloadState, is_visible AS IsVisible,
-                       is_unread AS IsUnread, is_starred AS IsStarred, is_draft AS IsDraft, has_attachments AS HasAttachments, orphaned_at AS OrphanedAt
+                       is_unread AS IsUnread, is_starred AS IsStarred, is_draft AS IsDraft, has_attachments AS HasAttachments, orphaned_at AS OrphanedAt,
+                       identity_key AS IdentityKey, header_message_id AS HeaderMessageId, is_superseded AS IsSuperseded
                 FROM message
                 """).AsList();
             List<PlacementRow> placements = connection.Query<PlacementRow>(
@@ -553,6 +642,13 @@ internal static class MailOracle
                     """).ToDictionary(o => o.Id),
                 Targets = connection.Query<TargetRow>(
                     "SELECT id AS Id, operation_id AS OperationId, message_id AS MessageId, uid AS Uid FROM operation_target").AsList(),
+                Drafts = connection.Query<DraftRow>(
+                    """
+                    SELECT id AS Id, account_id AS AccountId, identity_id AS IdentityId, state AS State, header_message_id AS HeaderMessageId,
+                           message_id AS MessageId, thread_id AS ThreadId
+                    FROM draft
+                    """).AsList(),
+                Identities = connection.Query<(long, long)>("SELECT id, account_id FROM identity").ToDictionary(i => i.Item1, i => i.Item2),
                 PlacementsByMessage = placements.ToLookup(p => p.MessageId),
                 LabelsByMessage = labels.ToLookup(l => l.MessageId, l => l.LabelId),
                 PartsByMessage = parts.ToLookup(p => p.MessageId),
@@ -615,7 +711,7 @@ internal static class MailOracle
                     m => m.Id,
                     m =>
                     {
-                        var text = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"{m.IsVisible}{m.IsUnread}{m.IsStarred}{m.IsDraft}{m.HasAttachments}|{m.RawContentHash}|{m.DownloadState}|{m.Snippet}"));
+                        var text = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"{m.IsVisible}{m.IsUnread}{m.IsStarred}{m.IsDraft}{m.HasAttachments}{m.IsSuperseded}|{m.RawContentHash}|{m.DownloadState}|{m.Snippet}"));
                         foreach (PlacementRow p in db.PlacementsByMessage[m.Id].OrderBy(p => p.Id))
                         {
                             text.Append(CultureInfo.InvariantCulture, $";p{p.FolderId}:{p.UidValidity}:{p.Uid}:{p.Flags}");
@@ -727,6 +823,29 @@ internal static class MailOracle
         public long HasAttachments { get; set; }
 
         public long? OrphanedAt { get; set; }
+
+        public string IdentityKey { get; set; } = string.Empty;
+
+        public string? HeaderMessageId { get; set; }
+
+        public long IsSuperseded { get; set; }
+    }
+
+    internal sealed class DraftRow
+    {
+        public long Id { get; set; }
+
+        public long AccountId { get; set; }
+
+        public long? IdentityId { get; set; }
+
+        public string State { get; set; } = string.Empty;
+
+        public string HeaderMessageId { get; set; } = string.Empty;
+
+        public long? MessageId { get; set; }
+
+        public long? ThreadId { get; set; }
     }
 
     internal sealed class PlacementRow

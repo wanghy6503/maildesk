@@ -49,6 +49,10 @@ internal static class Program
             case Protocol.Migrate:
                 Migrate(layout);
                 return 0;
+            case Protocol.PauseInDraftSave:
+            case Protocol.PauseAfterDraftSave:
+                DraftScenarios.Run(layout, commitThirdRevision: args[0] == Protocol.PauseAfterDraftSave);
+                break;
             default:
                 Console.Error.WriteLine($"Unknown scenario {args[0]}");
                 return 2;

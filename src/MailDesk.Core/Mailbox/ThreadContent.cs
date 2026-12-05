@@ -1,3 +1,5 @@
+using MailDesk.Core.Compose;
+
 namespace MailDesk.Core.Mailbox;
 
 /// <summary>一封郵件的內文是否已在本機。</summary>
@@ -76,6 +78,12 @@ public sealed record ThreadMessage(
     /// 要判斷郵件是否在某個集合中時用它。
     /// </summary>
     public IReadOnlyList<FolderId> Collections { get; init; } = [];
+
+    /// <summary>
+    /// 這封郵件是一份編輯中草稿的本機草稿郵件時，那份草稿的識別碼；其他郵件（包含伺服器上的草稿郵件）為 <see langword="null"/>。
+    /// 本機草稿郵件沒有 MIME 部分，閱讀區以草稿卡片顯示它（繼續編輯、捨棄），不下載也不顯示內文。
+    /// </summary>
+    public DraftId? Draft { get; init; }
 }
 
 /// <summary>一個討論串的內容。</summary>

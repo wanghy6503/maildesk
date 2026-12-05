@@ -1,11 +1,14 @@
 using System.Globalization;
 using Dapper;
 using MailDesk.Core.Accounts;
+using MailDesk.Core.Compose;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Operations;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Storage.Drafts;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Operations;
+using Microsoft.Data.Sqlite;
 
 namespace MailDesk.Infrastructure.Tests.Storage.Mail;
 
@@ -20,19 +23,65 @@ public sealed class MailStorePropertyTests
 
     public static TheoryData<int> SeedBlocks() => [0, 1, 2, 3, 4, 5, 6, 7];
 
-    /// <summary>每個區塊 25 個種子，共 200 個種子。</summary>
+    /// <summary>
+    /// 每個區塊 25 個種子，共 200 個種子。每個區塊都要真的遇到草稿的各種情形（本機副本在草稿集合與所有郵件檢視集合、
+    /// 被取代的伺服器副本、捨棄與提交中的草稿），否則草稿的規則等於沒有被隨機測試涵蓋。
+    /// </summary>
     [Theory]
     [MemberData(nameof(SeedBlocks))]
     public async Task Incremental_state_equals_a_from_scratch_computation_after_every_random_step(int block)
     {
+        var coverage = new DraftCoverage();
         for (int seed = block * 25; seed < (block + 1) * 25; seed++)
         {
-            await new Scenario(seed).RunAsync(StepsPerSeed);
+            await new Scenario(seed, coverage).RunAsync(StepsPerSeed);
+        }
+
+        Assert.True(coverage.Superseded > 0, "no step had a superseded server copy");
+        Assert.True(coverage.LocalCopyInDraftsCollection > 0, "no step had a local copy in a drafts collection");
+        Assert.True(coverage.LocalCopyInAllMailView > 0, "no step had a local copy in the all mail view");
+        Assert.True(coverage.Discarded > 0, "no step had a discarded draft");
+        Assert.True(coverage.Submitted > 0, "no step had a submitted draft");
+    }
+
+    /// <summary>各種草稿的情形在每一步之後出現的次數。</summary>
+    private sealed class DraftCoverage
+    {
+        public int Superseded { get; set; }
+
+        public int LocalCopyInDraftsCollection { get; set; }
+
+        public int LocalCopyInAllMailView { get; set; }
+
+        public int Discarded { get; set; }
+
+        public int Submitted { get; set; }
+
+        public void Observe(SqliteConnection connection)
+        {
+            (long superseded, long inDrafts, long inAllMail, long discarded, long submitted) = connection.QuerySingle<(long, long, long, long, long)>(
+                """
+                SELECT (SELECT count(*) FROM message WHERE is_superseded = 1),
+                       (SELECT count(*) FROM draft d WHERE d.state = 'editing'
+                               AND EXISTS (SELECT 1 FROM folder f WHERE f.account_id = d.account_id AND f.role = 'drafts')),
+                       (SELECT count(*) FROM draft d WHERE d.state = 'editing'
+                               AND NOT EXISTS (SELECT 1 FROM folder f WHERE f.account_id = d.account_id AND f.role = 'drafts')),
+                       (SELECT count(*) FROM draft WHERE state = 'discarded'),
+                       (SELECT count(*) FROM draft WHERE state = 'submitted')
+                """);
+            Superseded += superseded > 0 ? 1 : 0;
+            LocalCopyInDraftsCollection += inDrafts > 0 ? 1 : 0;
+            LocalCopyInAllMailView += inAllMail > 0 ? 1 : 0;
+            Discarded += discarded > 0 ? 1 : 0;
+            Submitted += submitted > 0 ? 1 : 0;
         }
     }
 
-    private sealed class Scenario(int seed)
+    private sealed class Scenario(int seed, DraftCoverage coverage)
     {
+        /// <summary>同步寫入的郵件；本機草稿郵件的識別鍵不會與同步的識別鍵相同，同步從不寫入它的副本、標籤或內容。</summary>
+        private const string SyncedMessage = "substr(m.identity_key, 1, 2) <> 'd:'";
+
         private static readonly string[] Subjects = ["Hello", "Re: Hello", "報價", string.Empty, "  spaced  ", "Weekly"];
         private static readonly string[] Others = ["alice@example.com", "Bob@Example.com", "carol@example.com", "dave@example.com"];
         private static readonly CollectionRole[] LabelRoles = [CollectionRole.General, CollectionRole.Inbox, CollectionRole.Drafts, CollectionRole.Sent, CollectionRole.Archive];
@@ -77,6 +126,7 @@ public sealed class MailStorePropertyTests
                             RandomOperation(fixture, t);
                         }
                     });
+                    coverage.Observe(fixture.Connection);
                 }
             }
             catch (Exception exception)
@@ -200,6 +250,13 @@ public sealed class MailStorePropertyTests
             if (_random.Next(100) < 35)
             {
                 JournalStep(fixture, t);
+                return;
+            }
+
+            // 草稿的建立、保存、捨棄、提交，以及伺服器上同一份草稿的副本，也與同步的寫入和操作交錯
+            if (_random.Next(100) < 25)
+            {
+                DraftStep(fixture, t);
                 return;
             }
 
@@ -403,7 +460,7 @@ public sealed class MailStorePropertyTests
         private void CopyOrMove(MailFixture fixture, IWriteTransaction t)
         {
             List<(long Id, long Account, long UsesLabels)> messages = Rows<(long, long, long)>(
-                t, "SELECT m.id, m.account_id, a.uses_labels FROM message m JOIN account a ON a.id = m.account_id");
+                t, "SELECT m.id, m.account_id, a.uses_labels FROM message m JOIN account a ON a.id = m.account_id WHERE " + SyncedMessage);
             if (messages.Count == 0)
             {
                 return;
@@ -492,7 +549,7 @@ public sealed class MailStorePropertyTests
         private void SetLabels(MailFixture fixture, IWriteTransaction t)
         {
             List<(long Message, long Account)> messages = Rows<(long, long)>(
-                t, "SELECT m.id, m.account_id FROM message m JOIN account a ON a.id = m.account_id WHERE a.uses_labels = 1");
+                t, "SELECT m.id, m.account_id FROM message m JOIN account a ON a.id = m.account_id WHERE a.uses_labels = 1 AND " + SyncedMessage);
             if (messages.Count == 0)
             {
                 return;
@@ -580,7 +637,7 @@ public sealed class MailStorePropertyTests
 
         private void WriteContent(MailFixture fixture, IWriteTransaction t)
         {
-            List<long> messages = Rows<long>(t, "SELECT id FROM message");
+            List<long> messages = Rows<long>(t, "SELECT id FROM message m WHERE " + SyncedMessage);
             if (messages.Count == 0)
             {
                 return;
@@ -935,6 +992,281 @@ public sealed class MailStorePropertyTests
         {
             var retention = TimeSpan.FromMinutes(_random.Next(0, 600));
             _log.Add($"  purge operations finished before {retention}: {fixture.Operations.PurgeFinished(t, retention)}");
+        }
+
+        /// <summary>
+        /// 草稿的一步：建立（新信或回覆，Message-ID 有時沿用既有的郵件）、保存（含改屬其他帳號與修訂衝突）、捨棄與復原、
+        /// 清除過期的捨棄、開啟與關閉、提交、返回草稿、寄出、伺服器上同一份草稿的副本、捨棄伺服器上的草稿、記錄伺服器副本、
+        /// 改變 Message-ID 與當機後的復原。
+        /// </summary>
+        private void DraftStep(MailFixture fixture, IWriteTransaction t)
+        {
+            switch (_random.Next(100))
+            {
+                case < 20:
+                    CreateDraft(fixture, t);
+                    break;
+                case < 36:
+                    SaveDraft(fixture, t);
+                    break;
+                case < 44:
+                    WithDraft(t, "editing", draft => _log.Add($"  discard draft {draft}: {fixture.Drafts.Discard(t, new DraftId(draft))}"));
+                    break;
+                case < 50:
+                    WithDraft(t, "discarded", draft => _log.Add($"  undo discard of draft {draft}: {fixture.Drafts.UndoDiscard(t, new DraftId(draft))}"));
+                    break;
+                case < 53:
+                    _log.Add($"  purge expired discards: [{string.Join(",", fixture.Drafts.PurgeExpiredDiscards(t).Select(d => d.Value))}]");
+                    break;
+                case < 58:
+                    WithDraft(t, null, draft =>
+                    {
+                        if (_random.Next(2) == 0)
+                        {
+                            _log.Add($"  open draft {draft}: {DraftStore.Open(t, new DraftId(draft))}");
+                        }
+                        else
+                        {
+                            _log.Add($"  close draft {draft}: {fixture.Drafts.Close(t, new DraftId(draft))}");
+                        }
+                    });
+                    break;
+                case < 63:
+                    WithDraft(t, "editing", draft =>
+                    {
+                        fixture.Drafts.MarkSubmitted(t, new DraftId(draft));
+                        _log.Add($"  submit draft {draft}");
+                    });
+                    break;
+                case < 67:
+                    WithDraft(t, "submitted", draft =>
+                    {
+                        fixture.Drafts.ReturnToEditing(t, new DraftId(draft));
+                        _log.Add($"  return draft {draft} to editing");
+                    });
+                    break;
+                case < 71:
+                    WithDraft(t, "submitted", draft =>
+                    {
+                        fixture.Drafts.CompleteSent(t, new DraftId(draft));
+                        _log.Add($"  draft {draft} sent");
+                    });
+                    break;
+                case < 84:
+                    ServerCopyOfDraft(fixture, t);
+                    break;
+                case < 88:
+                    DiscardServerDraft(fixture, t);
+                    break;
+                case < 93:
+                    RecordRemoteCopy(t);
+                    break;
+                case < 97:
+                    WithDraft(t, null, draft =>
+                    {
+                        string header = NewDraftMessageId(t, Rows<long>(t, "SELECT account_id FROM draft WHERE id = @draft", new { draft })[0]);
+                        fixture.Drafts.ReplaceMessageId(t, new DraftId(draft), header);
+                        _log.Add($"  draft {draft} Message-ID -> {header}");
+                    });
+                    break;
+                default:
+                    _log.Add($"  recover open drafts: [{string.Join(",", fixture.Drafts.RecoverOpenDrafts(t).Select(d => d.Draft.Value))}]");
+                    break;
+            }
+        }
+
+        private void CreateDraft(MailFixture fixture, IWriteTransaction t)
+        {
+            long account = Pick(Rows<long>(t, "SELECT id FROM account"));
+            long identity = Rows<long>(t, "SELECT id FROM identity WHERE account_id = @account AND is_account = 1", new { account })[0];
+            List<(long Id, long Thread, string? Header)> sources = Rows<(long, long, string?)>(
+                t,
+                "SELECT id, thread_id, header_message_id FROM message WHERE account_id = @account AND orphaned_at IS NULL AND substr(identity_key, 1, 2) <> 'd:'",
+                new { account });
+            bool reply = sources.Count > 0 && _random.Next(2) == 0;
+            string header = NewDraftMessageId(t, account);
+            var draft = new NewDraft(new AccountId(account), reply ? DraftKind.Reply : DraftKind.New, header, DraftFormat.Html)
+            {
+                Identity = _random.Next(4) == 0 ? null : new IdentityId(identity),
+                Addresses = RandomAddresses(),
+                Subject = Pick(Subjects),
+                Document = "{}",
+            };
+            if (reply)
+            {
+                (long source, long thread, string? sourceHeader) = Pick(sources);
+                string? parent = sourceHeader is null ? null : $"<{sourceHeader}>";
+                draft = draft with
+                {
+                    Source = new SourceMessage(
+                        new MessageId(source),
+                        new ThreadId(thread),
+                        new AccountId(account),
+                        parent,
+                        [],
+                        new EmailAddress(null, Pick(Others)),
+                        [new EmailAddress(null, $"me{account}@example.com")],
+                        [],
+                        [],
+                        "Hello",
+                        MailFixture.Start),
+                    Thread = new ThreadId(thread),
+                    InReplyTo = parent,
+                    References = parent is null ? [] : [parent],
+                };
+            }
+
+            DraftId id = fixture.Drafts.Create(t, draft);
+            _log.Add($"  create draft {id.Value} {draft.Kind} account {account} id={header}");
+        }
+
+        private void SaveDraft(MailFixture fixture, IWriteTransaction t)
+        {
+            List<(long Id, long Account, long Revision)> drafts = Rows<(long, long, long)>(t, "SELECT id, account_id, revision FROM draft WHERE state = 'editing'");
+            if (drafts.Count == 0)
+            {
+                return;
+            }
+
+            (long draft, long account, long revision) = Pick(drafts);
+            List<(long Id, long Account)> identities = Rows<(long, long)>(t, "SELECT id, account_id FROM identity");
+            long? identity = _random.Next(10) switch
+            {
+                0 => null,
+                1 or 2 => Pick(identities).Id,
+                _ => identities.First(i => i.Account == account).Id,
+            };
+            var content = new DraftContent(
+                identity is { } chosen ? new IdentityId(chosen) : null,
+                RandomAddresses(),
+                Pick(Subjects),
+                DraftFormat.Html,
+                "{}",
+                "<p>text</p>",
+                _random.Next(3) == 0 ? new string('w', 450) : $"text {_random.Next(100)}");
+            DraftSaveOutcome outcome = fixture.Drafts.Save(t, new DraftId(draft), _random.Next(10) == 0 ? revision - 1 : revision, content, _random.Next(2) == 0);
+            _log.Add($"  save draft {draft} identity {identity}: {outcome.Status} r{outcome.Revision}");
+        }
+
+        /// <summary>同步看到伺服器上一封 Message-ID 等於某份草稿的郵件：多半是草稿（在草稿資料夾或有草稿旗標），有時不是。</summary>
+        private void ServerCopyOfDraft(MailFixture fixture, IWriteTransaction t)
+        {
+            List<(long Account, string Header, long UsesLabels)> drafts = Rows<(long, string, long)>(
+                t, "SELECT d.account_id, d.header_message_id, a.uses_labels FROM draft d JOIN account a ON a.id = d.account_id");
+            if (drafts.Count == 0)
+            {
+                return;
+            }
+
+            (long account, string header, long usesLabels) = Pick(drafts);
+            bool asDraft = _random.Next(10) < 7;
+            var message = new IncomingMessage
+            {
+                ProviderMessageId = usesLabels != 0 ? (++_providerIds).ToString(CultureInfo.InvariantCulture) : null,
+                ProviderThreadId = usesLabels != 0 && _random.Next(2) == 0 ? _random.Next(1, 6).ToString(CultureInfo.InvariantCulture) : null,
+                MessageIdHeader = $"<{header}>",
+                Subject = Pick(Subjects) + " " + (++_messages).ToString(CultureInfo.InvariantCulture),
+                Addresses = new MessageAddresses { From = [new EmailAddress(null, $"me{account}@example.com")], To = RandomAddresses().To },
+                Date = MailFixture.Start.AddMinutes(_random.Next(0, 5000)),
+                ReceivedAt = MailFixture.Start.AddSeconds(_random.Next(0, 300)),
+            };
+            StoredMessage stored = fixture.Store.WriteMessage(t, new AccountId(account), message);
+            if (usesLabels != 0)
+            {
+                long? all = Rows<long>(t, "SELECT id FROM folder WHERE account_id = @account AND role = 'all'", new { account }).Cast<long?>().FirstOrDefault();
+                if (all is { } folder)
+                {
+                    Place(fixture, t, stored.Id.Value, account, usesLabels: true, folder);
+                }
+
+                FolderId[] labels = asDraft
+                    ? [.. Rows<long>(t, "SELECT id FROM folder WHERE account_id = @account AND kind = 'label' AND role = 'drafts'", new { account }).Select(l => new FolderId(l))]
+                    : [];
+                fixture.Store.SetLabels(t, stored.Id, labels);
+            }
+            else
+            {
+                long? draftsFolder = Rows<long>(t, "SELECT id FROM folder WHERE account_id = @account AND kind = 'folder' AND role = 'drafts'", new { account }).Cast<long?>().FirstOrDefault();
+                if (asDraft && draftsFolder is { } folder)
+                {
+                    long epoch = _epochs.GetValueOrDefault(folder, 1);
+                    fixture.Store.UpsertPlacement(t, stored.Id, new FolderId(folder), epoch, ++_uids, PlacementFlagSet.Seen | PlacementFlagSet.Draft);
+                }
+                else
+                {
+                    Place(fixture, t, stored.Id.Value, account, usesLabels: false, folder: null);
+                }
+            }
+
+            _log.Add($"  server copy {stored.Id.Value} of draft id={header} in account {account} (draft-like={asDraft})");
+        }
+
+        private void DiscardServerDraft(MailFixture fixture, IWriteTransaction t)
+        {
+            List<long> messages = Rows<long>(t, "SELECT id FROM message WHERE is_draft = 1 AND substr(identity_key, 1, 2) <> 'd:'");
+            if (messages.Count == 0)
+            {
+                return;
+            }
+
+            long message = Pick(messages);
+            DraftId? tombstone = fixture.Drafts.DiscardServerDraft(t, new MessageId(message));
+            _log.Add($"  discard server draft {message}: tombstone {tombstone?.Value}");
+        }
+
+        /// <summary>草稿同步記錄了一份伺服器副本，或開始上傳（以資料表直接寫入，草稿同步在之後的工作才實作）。</summary>
+        private void RecordRemoteCopy(IWriteTransaction t)
+        {
+            List<(long Id, long Account, long Revision)> drafts = Rows<(long, long, long)>(t, "SELECT id, account_id, revision FROM draft WHERE revision > 0");
+            if (drafts.Count == 0)
+            {
+                return;
+            }
+
+            (long draft, long account, long revision) = Pick(drafts);
+            List<long> folders = Rows<long>(t, "SELECT id FROM folder WHERE account_id = @account AND kind = 'folder'", new { account });
+            if (_random.Next(2) == 0 && folders.Count > 0)
+            {
+                t.Connection.Execute(
+                    """
+                    UPDATE draft SET remote_folder_id = @folder, remote_uid_validity = 1, remote_uid = @uid, remote_state = 'synced',
+                                     uploading_revision = NULL, synced_revision = revision
+                    WHERE id = @draft
+                    """,
+                    new { folder = Pick(folders), uid = ++_uids, draft },
+                    t.Transaction);
+                _log.Add($"  draft {draft} has a server copy");
+            }
+            else
+            {
+                t.Connection.Execute(
+                    "UPDATE draft SET remote_state = 'uploading', uploading_revision = @revision WHERE id = @draft",
+                    new { revision, draft },
+                    t.Transaction);
+                _log.Add($"  draft {draft} is uploading revision {revision}");
+            }
+        }
+
+        /// <summary>新的 Message-ID，有時沿用帳號中既有郵件的 Message-ID（讓伺服器上已有的草稿郵件被取代）。</summary>
+        private string NewDraftMessageId(IWriteTransaction t, long account)
+        {
+            List<string> existing = Rows<string>(
+                t, "SELECT header_message_id FROM message WHERE account_id = @account AND header_message_id IS NOT NULL", new { account });
+            return existing.Count > 0 && _random.Next(10) < 3 ? $"<{Pick(existing)}>" : $"<d{++_messages}@test>";
+        }
+
+        private DraftAddresses RandomAddresses() =>
+            new([.. Enumerable.Range(0, _random.Next(0, 3)).Select(_ => new EmailAddress(null, Pick(Others)))], [], []);
+
+        private void WithDraft(IWriteTransaction t, string? state, Action<long> action)
+        {
+            List<long> drafts = state is null
+                ? Rows<long>(t, "SELECT id FROM draft")
+                : Rows<long>(t, "SELECT id FROM draft WHERE state = @state", new { state });
+            if (drafts.Count > 0)
+            {
+                action(Pick(drafts));
+            }
         }
 
         private readonly record struct Copy(long Message, long Folder, long Epoch, long Uid, long Flags, long Account, long UsesLabels, string Role);
