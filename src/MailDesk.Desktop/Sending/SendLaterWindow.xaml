@@ -1,0 +1,107 @@
+<ui:FluentWindow x:Class="MailDesk.Desktop.Sending.SendLaterWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+                 xmlns:sending="clr-namespace:MailDesk.Presentation.Sending;assembly=MailDesk.Presentation"
+                 xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=sending:SendLaterPickerViewModel}"
+                 AutomationProperties.AutomationId="MailDesk.SendLater"
+                 AutomationProperties.Name="{Binding Title}"
+                 Title="{Binding Title}"
+                 Width="420"
+                 SizeToContent="Height"
+                 ResizeMode="NoResize"
+                 ShowInTaskbar="False"
+                 WindowStartupLocation="CenterOwner"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round">
+  <DockPanel>
+    <ui:TitleBar DockPanel.Dock="Top"
+                 Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                 Title="{Binding Title}"
+                 ShowMaximize="False"
+                 ShowMinimize="False" />
+    <StackPanel Margin="{DynamicResource Md.Inset.16}">
+      <!-- 預設選項：名稱與本地的寄送時間；選了就關閉 -->
+      <ItemsControl x:Name="Options"
+                    AutomationProperties.AutomationId="MailDesk.SendLater.Options"
+                    Focusable="False"
+                    ItemsSource="{Binding Options}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type sending:SendLaterOption}">
+            <controls:Button Margin="0,0,0,4"
+                             HorizontalAlignment="Stretch"
+                             HorizontalContentAlignment="Stretch"
+                             AutomationProperties.AutomationId="{Binding Choice, StringFormat=MailDesk.SendLater.{0}}"
+                             AutomationProperties.Name="{Binding AccessibleName}"
+                             Click="OnOptionClick"
+                             Style="{DynamicResource Md.Button.Standard}">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right"
+                           Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.BodySmall}"
+                           Text="{Binding TimeText}" />
+                <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding Label}" />
+              </DockPanel>
+            </controls:Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- 自訂的日期與時間：必須晚於現在，問題就地顯示 -->
+      <TextBlock Margin="0,12,0,8" Style="{DynamicResource Md.Text.Subtitle}" Text="{Binding CustomLabel}" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="12" />
+          <ColumnDefinition Width="120" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Margin="0,0,0,4" Style="{DynamicResource Md.Text.Body}" Text="{Binding DateLabel}" />
+          <DatePicker x:Name="CustomDate"
+                      AutomationProperties.AutomationId="MailDesk.SendLater.Date"
+                      AutomationProperties.Name="{Binding DateLabel}"
+                      SelectedDate="{Binding CustomDate, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Margin="0,0,0,4" Style="{DynamicResource Md.Text.Body}" Text="{Binding TimeLabel}" />
+          <ui:TextBox x:Name="CustomTime"
+                      AutomationProperties.AutomationId="MailDesk.SendLater.Time"
+                      AutomationProperties.Name="{Binding TimeLabel}"
+                      AutomationProperties.HelpText="{Binding TimeHint}"
+                      PlaceholderText="{Binding TimeHint}"
+                      Text="{Binding CustomTime, UpdateSourceTrigger=PropertyChanged}"
+                      PreviewKeyDown="OnTimeKeyDown" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Margin="0,8,0,0"
+                 AutomationProperties.AutomationId="MailDesk.SendLater.Error"
+                 AutomationProperties.LiveSetting="Assertive"
+                 Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding CustomError}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding CustomError, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <StackPanel Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+        <controls:Button AutomationProperties.AutomationId="MailDesk.SendLater.Schedule"
+                         Click="OnScheduleClick"
+                         Content="{Binding ScheduleText}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.SendLater.Cancel"
+                         Click="OnCancelClick"
+                         Content="{Binding CancelText}"
+                         IsCancel="True"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+    </StackPanel>
+  </DockPanel>
+</ui:FluentWindow>

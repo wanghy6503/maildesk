@@ -4,7 +4,6 @@ using MailDesk.Core.Sending;
 using MailDesk.Core.Sending.Freezing;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Compose.Editor;
-using MailDesk.Presentation.Compose.Recipients;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Sending;
 using MailDesk.Presentation.Tests.Commands;

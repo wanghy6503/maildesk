@@ -11,6 +11,7 @@ using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
+using MailDesk.Desktop.Sending;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Downloads;
@@ -24,6 +25,7 @@ using MailDesk.Infrastructure.SampleData;
 using MailDesk.Infrastructure.Scheduling;
 using MailDesk.Infrastructure.Secrets;
 using MailDesk.Infrastructure.Sending;
+using MailDesk.Infrastructure.Sending.Freezing;
 using MailDesk.Infrastructure.Sending.Transport;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Identities;
@@ -71,12 +73,13 @@ internal static class ShellServiceCollectionExtensions
             services.AddAccountUseCases();
             services.AddFolderManagement();
 
-            // 撰寫：收件者的自動完成、寄件身分、本機草稿、MIME 組裝、寄送的狀態機、本機排程，以及 SMTP 傳輸與寄送工作者（主機服務，在同步之後登錄，所以先於同步停止）
+            // 撰寫：收件者的自動完成、寄件身分、本機草稿、MIME 組裝、寄送的狀態機、凍結、本機排程，以及 SMTP 傳輸與寄送工作者（主機服務，在同步之後登錄，所以先於同步停止）
             services.AddRecipientSuggestions();
             services.AddIdentityDirectory();
             services.AddCompose();
             services.AddMessageAssembly();
             services.AddSending();
+            services.AddSendFreezing();
             services.AddScheduling();
             services.AddSmtpSending();
         }
@@ -155,6 +158,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 撰寫介面：撰寫檢視、內嵌的撰寫區與獨立撰寫視窗、撰寫命令與開啟撰寫檢視的入口
         services.AddComposeInterface();
+
+        // 寄送的介面：送出前檢查、等待附件、凍結、倒數通知與延後寄送的選擇器（以範例資料啟動時寄送不可用）
+        services.AddSendingInterface();
         services.AddSingleton<ShellContext>();
         return services;
     }
