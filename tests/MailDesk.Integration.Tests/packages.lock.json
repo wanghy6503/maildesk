@@ -448,6 +448,12 @@
           "Testcontainers": "[4.17.0, )"
         }
       },
+      "maildesk.submissioncrashhost": {
+        "type": "Project",
+        "dependencies": {
+          "MailDesk.Infrastructure": "[0.1.0, )"
+        }
+      },
       "maildesk.synccli": {
         "type": "Project",
         "dependencies": {
