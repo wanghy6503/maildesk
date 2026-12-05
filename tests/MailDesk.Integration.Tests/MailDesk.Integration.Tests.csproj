@@ -11,6 +11,8 @@
     <ProjectReference Include="..\MailDesk.ProtocolTesting\MailDesk.ProtocolTesting.csproj" />
     <!-- 操作日誌的當機測試啟動這個子程序並在指定的位置強制終止它 -->
     <ProjectReference Include="..\MailDesk.OperationCrashHost\MailDesk.OperationCrashHost.csproj" />
+    <!-- 寄送的當機測試啟動這個子程序並在提交中強制終止它 -->
+    <ProjectReference Include="..\MailDesk.SubmissionCrashHost\MailDesk.SubmissionCrashHost.csproj" />
     <ProjectReference Include="..\..\tools\MailDesk.SyncCli\MailDesk.SyncCli.csproj" />
   </ItemGroup>
 

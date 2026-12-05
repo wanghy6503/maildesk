@@ -14,6 +14,7 @@
     <Project Path="tests/MailDesk.Infrastructure.Tests/MailDesk.Infrastructure.Tests.csproj" />
     <Project Path="tests/MailDesk.Integration.Tests/MailDesk.Integration.Tests.csproj" />
     <Project Path="tests/MailDesk.OperationCrashHost/MailDesk.OperationCrashHost.csproj" />
+    <Project Path="tests/MailDesk.SubmissionCrashHost/MailDesk.SubmissionCrashHost.csproj" />
     <Project Path="tests/MailDesk.Presentation.Tests/MailDesk.Presentation.Tests.csproj" />
     <Project Path="tests/MailDesk.ProtocolTesting/MailDesk.ProtocolTesting.csproj" />
     <Project Path="tests/MailDesk.StorageCrashHost/MailDesk.StorageCrashHost.csproj" />
