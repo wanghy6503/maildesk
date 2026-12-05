@@ -165,6 +165,21 @@ describe('readHostMessage', () => {
     ['an empty language', 'host.init', 'language', ''],
     ['a card update with an unknown field', 'host.updateCard', 'sandbox', 'allow-scripts'],
     ['a card update with an invalid body', 'host.updateCard', 'body', { kind: 'frame' }],
+    ['an unknown card action', 'host.showThread', 'items.2.actions.0.id', 'openWindow'],
+    ['a card action with an extra field', 'host.showThread', 'items.2.actions.0.command', 'message.reply'],
+    ['a card action without its reason field', 'host.showThread', 'items.2.actions.0', { id: 'reply' }],
+    ['a blank unavailable reason', 'host.showThread', 'items.2.actions.0.unavailableReason', ' '],
+    ['two card actions with the same id', 'host.showThread', 'items.2.actions.1.id', 'reply'],
+    [
+      'too many card actions',
+      'host.showThread',
+      'items.2.actions',
+      ['reply', 'replyAll', 'forward', 'more', 'continueDraft', 'discardDraft', 'reply'].map((id) => ({ id, unavailableReason: null })),
+    ],
+    ['a card without its actions', 'host.showThread', 'items.0.actions', undefined],
+    ['a card without its conflict field', 'host.showThread', 'items.0.conflict', undefined],
+    ['an empty conflict text', 'host.showThread', 'items.6.conflict', ''],
+    ['a conflict text over the limit', 'host.showThread', 'items.6.conflict', tooLong(limits.text)],
   ])('rejects %s', (_, name, path, value) => {
     const message = value === undefined ? without(name, path) : withValue(name, path, value);
     expect(hostReason(message)).toBe('invalid-payload');
@@ -206,7 +221,19 @@ describe('page message fixtures', () => {
 
   it('cover every page message type', () => {
     expect([...new Set(pageFixtures.map(([, message]) => message.type))].sort()).toEqual(
-      ['attachmentAction', 'detailsToggled', 'expandGroup', 'noticeAction', 'ready', 'rejected', 'saveAllAttachments', 'showHidden', 'toggleCard'].sort(),
+      [
+        'attachmentAction',
+        'cardAction',
+        'cardFocused',
+        'detailsToggled',
+        'expandGroup',
+        'noticeAction',
+        'ready',
+        'rejected',
+        'saveAllAttachments',
+        'showHidden',
+        'toggleCard',
+      ].sort(),
     );
   });
 
@@ -238,6 +265,8 @@ describe('page message fixtures', () => {
     ['an unknown reject reason', { type: 'rejected', session, revision: 1, reason: 'oops', rejectedType: null, source: 'host' }, 'invalid-payload'],
     ['an unknown reject source', { type: 'rejected', session, revision: 1, reason: 'malformed', rejectedType: null, source: 'other' }, 'invalid-payload'],
     ['an unknown attachment action', { type: 'attachmentAction', session, revision: 1, messageId: '1', attachmentId: '2', action: 'run' }, 'invalid-payload'],
+    ['an unknown card action', { type: 'cardAction', session, revision: 1, messageId: '1', action: 'openWindow' }, 'invalid-payload'],
+    ['a focused card with markup in its id', { type: 'cardFocused', session, revision: 1, messageId: '"><b>' }, 'invalid-payload'],
     ['a negative revision', { type: 'ready', session, revision: -1 }, 'malformed'],
     ['a string', 'ready', 'malformed'],
   ])('rejects %s', (_, value, reason) => {

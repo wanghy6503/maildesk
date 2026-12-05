@@ -21,6 +21,7 @@ public static class ReaderCards
             ["expanded"] = expanded,
             ["collapsible"] = true,
             ["draft"] = false,
+            ["conflict"] = null,
             ["sender"] = sender,
             ["senderAddress"] = "sender@example.com",
             ["avatar"] = new JsonObject { ["text"] = "寄", ["color"] = "identity-1" },
@@ -32,6 +33,7 @@ public static class ReaderCards
             ["details"] = new JsonArray(),
             ["notices"] = notices ?? [],
             ["attachments"] = attachments ?? [],
+            ["actions"] = new JsonArray(),
             ["body"] = new JsonObject
             {
                 ["kind"] = "frame",

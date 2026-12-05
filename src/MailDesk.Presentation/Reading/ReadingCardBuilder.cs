@@ -36,6 +36,9 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
         ThreadMessage message = state.Message;
         DateTimeOffset now = time.GetUtcNow();
         string sender = NameOf(message.From);
+
+        // 草稿卡片只有收件者、摘要與動作：不下載也不顯示內文，沒有通知、附件與詳細標頭
+        bool full = state.Expanded && !message.IsDraft;
         return new ReadingCard(message.Id)
         {
             Expanded = state.Expanded,
@@ -50,10 +53,12 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
             Time = ThreadRowText.Time(message.Date, now, time.LocalTimeZone),
             FullTime = ThreadRowText.FullTime(message.Date, time.LocalTimeZone),
             Recipients = RecipientSummary(message),
-            Details = state.Expanded ? Details(message) : [],
-            Notices = state.Expanded ? Notices(state) : [],
-            Attachments = state.Expanded ? Attachments(state) : [],
-            Body = state.Expanded ? Body(state) : ReadingBody.None,
+            Details = full ? Details(message) : [],
+            Notices = full ? Notices(state) : [],
+            Attachments = full ? Attachments(state) : [],
+            Body = full ? Body(state) : ReadingBody.None,
+            Conflict = state.Conflict,
+            Actions = state.Actions,
         };
     }
 

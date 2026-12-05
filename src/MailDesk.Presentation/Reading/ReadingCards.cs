@@ -99,6 +99,33 @@ public sealed record ReadingBody(ReadingBodyKind Kind)
     public ColorTreatment Colors { get; init; }
 }
 
+/// <summary>卡片上的動作。</summary>
+public enum ReadingCardAction
+{
+    /// <summary>回覆這封（逐封命令）。</summary>
+    Reply,
+
+    /// <summary>全部回覆這封（逐封命令）。</summary>
+    ReplyAll,
+
+    /// <summary>轉寄這封（逐封命令）。</summary>
+    Forward,
+
+    /// <summary>逐封命令的選單（標為未讀、星號、刪除、以附件轉寄、再次寄送）。</summary>
+    More,
+
+    /// <summary>草稿卡片的「繼續編輯」：本機草稿直接開啟，伺服器上其他用戶端的草稿先採用再開啟。</summary>
+    ContinueDraft,
+
+    /// <summary>草稿卡片的「捨棄」，之後 10 秒內可以復原。</summary>
+    DiscardDraft,
+}
+
+/// <summary>卡片上的一個動作與它此刻的可用性。</summary>
+/// <param name="Action">動作。</param>
+/// <param name="UnavailableReason">不可用的原因（已在地化）；可用時為 <see langword="null"/>。</param>
+public sealed record ReadingCardActionState(ReadingCardAction Action, string? UnavailableReason);
+
 /// <summary>詳細標頭的一列。</summary>
 public sealed record ReadingDetailRow(string Label, string Value);
 
@@ -112,7 +139,11 @@ public sealed record ReadingCard(MessageId Message)
     /// <summary>可以摺疊；最後一封顯示的郵件不能摺疊。</summary>
     public required bool Collapsible { get; init; }
 
+    /// <summary>草稿：頁面以草稿卡片呈現（收件者、摘要與「繼續編輯」「捨棄」），不下載也不顯示內文。</summary>
     public required bool Draft { get; init; }
+
+    /// <summary>衝突副本的標示（「衝突的版本」與它的來源）；不是衝突副本時為 <see langword="null"/>。</summary>
+    public string? Conflict { get; init; }
 
     /// <summary>寄件者的顯示名稱，沒有時是位址。</summary>
     public required string Sender { get; init; }
@@ -143,6 +174,9 @@ public sealed record ReadingCard(MessageId Message)
     public IReadOnlyList<ReadingNotice> Notices { get; init; } = [];
 
     public IReadOnlyList<ReadingAttachment> Attachments { get; init; } = [];
+
+    /// <summary>卡片的動作，依呈現的順序；頁面只在展開時顯示。</summary>
+    public IReadOnlyList<ReadingCardActionState> Actions { get; init; } = [];
 
     public ReadingBody Body { get; init; } = ReadingBody.None;
 }

@@ -277,4 +277,34 @@
   <data name="NoticeWarning" xml:space="preserve">
     <value>警告</value>
   </data>
+  <data name="MessageActions" xml:space="preserve">
+    <value>這封郵件的動作</value>
+  </data>
+  <data name="Reply" xml:space="preserve">
+    <value>回覆</value>
+  </data>
+  <data name="ReplyAll" xml:space="preserve">
+    <value>全部回覆</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>轉寄</value>
+  </data>
+  <data name="MoreActions" xml:space="preserve">
+    <value>其他動作</value>
+  </data>
+  <data name="ContinueDraft" xml:space="preserve">
+    <value>繼續編輯</value>
+  </data>
+  <data name="DiscardDraft" xml:space="preserve">
+    <value>捨棄</value>
+  </data>
+  <data name="ConflictVersion" xml:space="preserve">
+    <value>衝突的版本</value>
+  </data>
+  <data name="ConflictVersionOf" xml:space="preserve">
+    <value>衝突的版本（原本的草稿：{0}）</value>
+  </data>
+  <data name="CommandNotProvided" xml:space="preserve">
+    <value>這個功能尚未提供</value>
+  </data>
 </root>

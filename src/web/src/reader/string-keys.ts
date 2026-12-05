@@ -22,6 +22,13 @@ export const stringKeys = [
   'downloadFailed',
   'noticeInfo',
   'noticeWarning',
+  'messageActions',
+  'reply',
+  'replyAll',
+  'forward',
+  'moreActions',
+  'continueDraft',
+  'discardDraft',
 ] as const;
 
 export type StringKey = (typeof stringKeys)[number];

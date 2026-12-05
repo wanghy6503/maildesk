@@ -77,6 +77,12 @@ internal sealed class ReadingMessageState(ThreadMessage message)
     /// <summary>使用者選擇顯示完整內容（不截斷）。</summary>
     public bool Untruncated { get; set; }
 
+    /// <summary>草稿是衝突副本時的標示文字；其他郵件為 <see langword="null"/>。</summary>
+    public string? Conflict { get; set; }
+
+    /// <summary>卡片的動作與此刻的可用性；最後一次產生卡片時的值。</summary>
+    public IReadOnlyList<ReadingCardActionState> Actions { get; set; } = [];
+
     /// <summary>附件的狀態，以 MIME 部分編號為鍵。</summary>
     public Dictionary<string, AttachmentState> Attachments { get; } = new(StringComparer.Ordinal);
 

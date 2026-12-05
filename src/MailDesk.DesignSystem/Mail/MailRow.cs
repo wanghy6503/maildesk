@@ -68,6 +68,9 @@ public sealed class MailRow : Control
 
     public static readonly DependencyProperty HasDraftProperty = Register(nameof(HasDraft), false);
 
+    /// <summary>討論串含有草稿的衝突副本；列上標示「衝突的版本」。</summary>
+    public static readonly DependencyProperty HasConflictDraftProperty = Register(nameof(HasConflictDraft), false);
+
     /// <summary>帳號名稱；只在檢視包含多個帳號時提供，空白時不顯示帳號標記也不讀出帳號。</summary>
     public static readonly DependencyProperty AccountNameProperty = Register<string?>(nameof(AccountName), null, OnAccountNameChanged);
 
@@ -213,6 +216,8 @@ public sealed class MailRow : Control
 
     public bool HasDraft { get => (bool)GetValue(HasDraftProperty); set => SetValue(HasDraftProperty, value); }
 
+    public bool HasConflictDraft { get => (bool)GetValue(HasConflictDraftProperty); set => SetValue(HasConflictDraftProperty, value); }
+
     public string? AccountName { get => (string?)GetValue(AccountNameProperty); set => SetValue(AccountNameProperty, value); }
 
     public int AccountIdentity { get => (int)GetValue(AccountIdentityProperty); set => SetValue(AccountIdentityProperty, value); }
@@ -268,6 +273,7 @@ public sealed class MailRow : Control
         string.IsNullOrWhiteSpace(TimeFullText) ? TimeText : TimeFullText,
         ThreadCount > 1 ? MailStrings.Format("MessageCount", ThreadCount) : null,
         HasDraft ? MailStrings.Get("HasDraft") : null,
+        HasConflictDraft ? MailStrings.ConflictDraft : null,
         HasAttachment ? MailStrings.HasAttachment : null,
         IsStarred ? MailStrings.Starred : null,
         IsPendingSync ? (string.IsNullOrWhiteSpace(PendingSyncText) ? MailStrings.PendingSync : PendingSyncText) : null,

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Discarded" xml:space="preserve">
+    <value>Draft discarded</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="UndoExpired" xml:space="preserve">
+    <value>The draft can no longer be restored</value>
+  </data>
+  <data name="Restored" xml:space="preserve">
+    <value>Draft restored</value>
+  </data>
+  <data name="NotDiscardable" xml:space="preserve">
+    <value>This draft no longer exists, so it can't be discarded</value>
+  </data>
+  <data name="NotOpenable" xml:space="preserve">
+    <value>This draft no longer exists, so it can't be opened</value>
+  </data>
+  <data name="AdoptNeedsConnection" xml:space="preserve">
+    <value>Connect to download this draft before editing it</value>
+  </data>
+  <data name="ComposeUnavailable" xml:space="preserve">
+    <value>Composing isn't available yet</value>
+  </data>
+  <data name="RecoveredTitleOne" xml:space="preserve">
+    <value>1 draft wasn't closed properly last time</value>
+  </data>
+  <data name="RecoveredTitleMany" xml:space="preserve">
+    <value>{0} drafts weren't closed properly last time</value>
+  </data>
+  <data name="RecoveredMessage" xml:space="preserve">
+    <value>Their last saved content was kept: {0}</value>
+  </data>
+  <data name="RecoveredMore" xml:space="preserve">
+    <value>{0} and {1} in total</value>
+  </data>
+  <data name="SubjectSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="QuotedSubject" xml:space="preserve">
+    <value>"{0}"</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>(no subject)</value>
+  </data>
+  <data name="RecoveredOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="RecoveredSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+</root>

@@ -43,7 +43,11 @@ public sealed record ThreadSummary(
     bool HasAttachments,
     bool HasDraft,
     bool IsPendingSync,
-    bool NeedsAttention);
+    bool NeedsAttention)
+{
+    /// <summary>含有編輯中的衝突副本（其他用戶端修改了同一份草稿時保留下來的另一個版本）；清單列標示「衝突的版本」。</summary>
+    public bool HasConflictDraft { get; init; }
+}
 
 /// <summary>討論串離開清單的原因。</summary>
 public enum RemovalReason

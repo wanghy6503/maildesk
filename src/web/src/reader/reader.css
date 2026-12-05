@@ -260,6 +260,90 @@ button {
   display: none;
 }
 
+/* 展開的卡片：標頭右側是逐封的動作，收件者摘要在下一列 */
+.card-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.card-header .card-extras {
+  grid-column: 1 / -1;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--md-space-4);
+  padding-inline-end: var(--md-space-8);
+}
+
+.card-actions:empty {
+  display: none;
+}
+
+.card-action {
+  display: inline-grid;
+  place-items: center;
+  width: var(--md-density-control-height);
+  height: var(--md-density-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-radius-control);
+  background: transparent;
+  color: var(--md-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--md-motion-fast) var(--md-motion-ease-standard);
+}
+
+.card-action:hover {
+  background-color: var(--md-state-hover);
+}
+
+.card-action:active {
+  background-color: var(--md-state-pressed);
+}
+
+/* 不可用的動作仍然可以取得焦點並讀到原因，只是看起來停用 */
+.card-action[aria-disabled="true"],
+.card-action-text[aria-disabled="true"] {
+  color: var(--md-text-disabled);
+}
+
+.conflict-tag {
+  flex: none;
+  padding: 0 var(--md-space-4);
+  border-radius: var(--md-radius-control);
+  background: var(--md-status-warning-surface);
+  color: var(--md-status-warning-text);
+  font-size: var(--md-font-caption-size);
+  line-height: var(--md-font-caption-line-height);
+}
+
+/* ---- 草稿卡片（不下載也不顯示內文） ---- */
+
+.draft-recipients,
+.draft-snippet {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+.draft-recipients {
+  color: var(--md-text-secondary);
+}
+
+.draft-snippet {
+  margin-top: var(--md-space-4);
+}
+
+.draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-space-8);
+  margin: var(--md-space-8) 0 var(--md-space-12);
+}
+
 .recipients {
   margin-inline-start: calc(-1 * var(--md-space-4));
   padding: 0 var(--md-space-4);

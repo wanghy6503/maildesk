@@ -22,7 +22,14 @@
     "downloaded": "已下載",
     "downloadFailed": "下載失敗",
     "noticeInfo": "資訊",
-    "noticeWarning": "警告"
+    "noticeWarning": "警告",
+    "messageActions": "這封郵件的動作",
+    "reply": "回覆",
+    "replyAll": "全部回覆",
+    "forward": "轉寄",
+    "moreActions": "其他動作",
+    "continueDraft": "繼續編輯",
+    "discardDraft": "捨棄"
   },
   "language": "zh-Hant-TW",
   "reducedMotion": false
