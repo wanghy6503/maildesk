@@ -90,6 +90,7 @@
   </Style>
 
   <Style TargetType="{x:Type fb:ActivityPanel}">
+    <Setter Property="AutomationProperties.AutomationId" Value="ActivityPanel" />
     <Setter Property="Focusable" Value="False" />
     <Setter Property="IsTabStop" Value="False" />
     <Setter Property="Template">
@@ -98,8 +99,6 @@
           <Border MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
                   MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
                   Padding="12"
-                  AutomationProperties.AutomationId="ActivityPanel"
-                  AutomationProperties.Name="{TemplateBinding Title}"
                   KeyboardNavigation.TabNavigation="Cycle"
                   Background="{DynamicResource Md.Brush.Surface.Raised}"
                   BorderBrush="{DynamicResource Md.Brush.Border.Default}"

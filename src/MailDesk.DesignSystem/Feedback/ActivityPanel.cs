@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using MailDesk.DesignSystem.Mail;
 
 namespace MailDesk.DesignSystem.Feedback;
 
@@ -19,6 +21,7 @@ public sealed class StatusActivity
 /// <summary>
 /// 列出所有進行中工作的浮動表面。狀態列以彈出層顯示它；Gallery 直接把它放在頁面內預覽。
 /// 工作清單之後可以再放一段呼叫端提供的內容（<see cref="Details"/>），例如等待送出的變更與它們的動作。
+/// 面板以具名的窗格出現在輔助技術中（名稱是標題），焦點移入時螢幕閱讀程式先讀出它是哪一個面板。
 /// </summary>
 public class ActivityPanel : Control
 {
@@ -75,6 +78,8 @@ public class ActivityPanel : Control
     }
 
     public bool HasActivities => (bool)GetValue(HasActivitiesProperty);
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new NamedAutomationPeer(this, AutomationControlType.Pane, () => Title);
 
     private static void OnActivitiesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         d.SetValue(HasActivitiesKey, (e.NewValue as IEnumerable)?.Cast<object>().Any() == true);

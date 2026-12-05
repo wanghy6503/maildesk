@@ -40,15 +40,15 @@
                      Style="{DynamicResource Md.Text.Title}"
                      TextTrimming="CharacterEllipsis" />
           <!-- 與閱讀窗格相同：討論串有還沒送到伺服器的變更、而且已經過了一段時間時顯示 -->
-          <ui:SymbolIcon x:Name="PendingSync"
-                         Grid.Column="1"
-                         Margin="8,0,0,0"
-                         VerticalAlignment="Center"
-                         AutomationProperties.AutomationId="MailDesk.ReaderWindow.PendingSync"
-                         FontSize="{DynamicResource Md.Icon.Medium}"
-                         Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
-                         Symbol="ArrowSync20"
-                         Visibility="Collapsed" />
+          <mail:StatusIcon x:Name="PendingSync"
+                           Grid.Column="1"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="MailDesk.ReaderWindow.PendingSync"
+                           FontSize="{DynamicResource Md.Icon.Medium}"
+                           Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                           Symbol="ArrowSync20"
+                           Visibility="Collapsed" />
           <StackPanel x:Name="Actions"
                       Grid.Column="2"
                       Margin="12,0,0,0"

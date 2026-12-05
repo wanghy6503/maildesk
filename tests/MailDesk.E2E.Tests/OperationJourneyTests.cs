@@ -309,12 +309,13 @@ public sealed class OperationJourneyTests(AccountWizardDovecot dovecot) : IClass
             ? string.Join(" ", bar.FindAllDescendants().Select(element => element.Properties.Name.ValueOrDefault).Where(name => !string.IsNullOrWhiteSpace(name)))
             : string.Empty;
 
-    /// <summary>叫用資料夾窗格中名稱完全相同的項目。</summary>
+    /// <summary>叫用資料夾窗格中標籤是 <paramref name="name"/> 的項目；有未讀時輔助名稱在標籤之後加上數量。</summary>
     internal static void NavigateTo(AppSession session, string name)
     {
         AutomationElement folders = session.FindElement(ShellIds.FolderPane);
         AutomationElement item = Wait.Until(
-            () => folders.FindAllDescendants(condition => condition.ByClassName("NavItem")).FirstOrDefault(element => element.Name == name),
+            () => folders.FindAllDescendants(condition => condition.ByClassName("NavItem"))
+                .FirstOrDefault(element => element.Name == name || element.Name.StartsWith(name + "，", StringComparison.Ordinal) || element.Name.StartsWith(name + " ", StringComparison.Ordinal)),
             ServerTimeout) ?? throw new InvalidOperationException($"The folder pane has no item named '{name}'.");
         item.Patterns.Invoke.Pattern.Invoke();
         Assert.True(
