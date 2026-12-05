@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using MailDesk.DesignSystem.Feedback;
@@ -88,6 +90,22 @@ public sealed class NotificationBarTests
         });
 
         Assert.Equal((Visibility.Collapsed, Visibility.Collapsed, Visibility.Collapsed), (primary, secondary, dismiss));
+    }
+
+    [Fact]
+    public void The_bar_is_exposed_to_assistive_technology_as_a_group_with_its_automation_id()
+    {
+        (string? id, AutomationControlType type, string? child) = WpfThread.Invoke(_ =>
+        {
+            NotificationBar bar = Bar(1);
+            AutomationProperties.SetAutomationId(bar, "Notifications");
+            AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(bar);
+            return (peer.GetAutomationId(), peer.GetAutomationControlType(), peer.GetChildren()?.FirstOrDefault()?.GetName());
+        });
+
+        Assert.Equal("Notifications", id);
+        Assert.Equal(AutomationControlType.Group, type);
+        Assert.NotNull(child);
     }
 
     private static NotificationBar Bar(int count)

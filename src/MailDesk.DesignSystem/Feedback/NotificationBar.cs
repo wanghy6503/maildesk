@@ -1,8 +1,10 @@
 using System.Collections;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using MailDesk.DesignSystem.Mail;
 
 namespace MailDesk.DesignSystem.Feedback;
 
@@ -104,6 +106,12 @@ public class NotificationBar : Control
     }
 
     public NotificationBar() => AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnButtonClick));
+
+    /// <summary>
+    /// 以群組呈現給輔助技術：沒有自己的介面元素時，通知列在 UI Automation 樹中只剩散落的文字與按鈕，
+    /// 螢幕閱讀器無法得知它們同屬一個通知區，以識別碼也找不到它。
+    /// </summary>
+    protected override AutomationPeer OnCreateAutomationPeer() => new NamedAutomationPeer(this, AutomationControlType.Group, () => null);
 
     public event EventHandler<NotificationActionEventArgs> ActionInvoked
     {
