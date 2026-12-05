@@ -647,6 +647,12 @@
 - 09:48–09:52 CHANGELOG 加入郵件操作的新增、測試與決策（P06-07、P06-08 整合後補上），提交 `76b3008`。標籤選擇器的驗證：Dovecot 沒有標籤、帳號是否使用標籤由伺服器的 X-GM-EXT-1 決定，代理或範例資料都無法模擬；唯一可行的是以保留的 Gmail 驗證設定檔實測，會寫入使用者的真實信箱，整合後詢問使用者。Phase 5 交接留給 Phase 6 的真實帳號附件下載也一併在那次實測。
 - 約 10:10 P06-08 回報（分支 `f64970f`，接手者 3 個 commit，約 40 分鐘）：介面、Desktop 與 DesignSystem 完成，補兩個 Dovecot 情境；目錄改為 `ActivityDetails`（`Activity` 遮住既有型別）；修正前任的 6 處（不能重試時停用讓鍵盤到不了、每列重複帳號、每次同步進度都重讀日誌等）。Presentation 1,518、DesignSystem 1,076、Storage 715（4 略過）、Integration `Operations` 39、`Build,Format`、架構 35。
 - 10:10–10:25 審查：`OperationLog.CanRetry` 改為 internal 並排除伺服器不支援（日誌的重試同步改變，符合規格）、`OperationActivity`（狀態、最後錯誤、可否重試的規則）、讀取以批次與帳號分組的 SQL、共用檔只有接線（`ShellContext`、`ShellServiceCollectionExtensions`、`MainWindow.xaml.cs` 的 4 行、閱讀窗格與獨立視窗）。註解掃描沒有命中。`git merge --squash`（沒有衝突）；`Build,Format`、架構 35、Presentation 1,518（第一次 1 個間歇失敗，之後 4 次都通過）、DesignSystem 1,077、Infrastructure `Storage` 715（4 略過）、Integration `Operations` 49（34 秒）通過。提交 `9ed978e`；確認 worktree 乾淨、分支與主分支的差異只有 Main 自己的檔案後移除 worktree、刪除分支。計畫、發現更新。
+- 10:25 重新 attest、提交規劃檔（`bba18a6`）。開始寫 P06-08 的端對端 `ActivityJourneyTests`（兩個情境，只用 UI Automation）。第一次執行兩個都失敗：閱讀區標頭的待同步圖示找不到（截圖顯示圖示有出現，是圖示沒有自動化介面）、資料夾有未讀時名稱帶數量而 `NavigateTo` 找不到。
+- 約 10:20 P06-07 回報（分支 `074d78a`，接手者 3 個 commit，約 53 分鐘）：驗收 1 ～ 5 都有證據，驗收 6 的 8 個端對端情境列出未執行；修正前任 7 處（更名後執行者仍用舊路徑最重要）；全部標為已讀的量測 410 ～ 475 毫秒。
+- 10:26–10:33 審查 P06-07：註解掃描沒有命中；執行者迴圈的修改（`RunFolderCommandsAsync` 在每件工作之前與一輪的步驟之間執行、執行過就重新列出並中斷這一輪、沒送出與結果不明分開）、服務的刪除在執行前再檢查一次、清空與全部標為已讀走日誌。`git merge --squash` 在 `ShellContext`、`ShellServiceCollectionExtensions` 衝突（兩邊都在同一處加接線），兩邊都保留；移除因此沒有產品程式使用的 `WorkspaceContext.TargetFolder` 與它的測試。`Build,Format` 通過；架構 35、Core 871、Presentation 1,588、DesignSystem 1,077、Infrastructure 2,604（7 略過）、Integration `Folders`＋`Operations`＋`Sync`＋`Accounts` 116（67 秒）通過。提交 `2611248`；確認 worktree 乾淨、分支與主分支的差異只有 P06-08 與 Main 的檔案後移除 worktree、刪除分支。只剩主工作樹。
+- 10:33–10:39 修正端對端找到的兩個輔助技術缺陷：新增設計系統的 `StatusIcon`（`SymbolIcon` 加上以圖片出現的自動化介面），閱讀窗格與獨立閱讀視窗的待同步圖示改用它；`ActivityPanel` 以具名的窗格出現（識別碼移到樣式，範本中 `Border` 上讀不到的識別碼與名稱移除）。控制項測試 `StatusIconTests`、`ActivityPanelAutomationTests`。`NavigateTo` 接受帶未讀數量的名稱。`ActivityJourneyTests` 第二次在擷取活動面板時失敗（面板沒有自動化介面），修正後第三次 2 個都通過（82 秒），截圖確認活動面板與閱讀區行內通知。`Build,Format`、DesignSystem 1,079、架構 35 通過，提交 `adc2919`。
+- 10:3x 使用者指示：後續測試直接執行、不用再通知，完全由 Main 決策並自動執行到 Phase 完成（記入決策與 Agent 記憶）。開始規劃 P06-07 的桌面端對端：右鍵選單要真正的按鍵（右鍵選單鍵）開啟，名稱輸入可用 Value 樣式、選擇器的建立列是可叫用的按鈕。
+- 10:40 使用者指示「先記錄狀態，暫停」。工作目錄乾淨（`adc2919`），只有主工作樹，沒有執行中的 Subagent 或測試。計畫的 P06-07 標為完成、Next Step 寫明恢復後的三步、加入 3 列決策；發現記入 `findings.md`。
 
 ### Errors
 
@@ -662,8 +668,8 @@
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 6 進行中（2026-12-04 18:39 起）；P06-01、Wave 1（P06-02、P06-03）與 Wave 2（P06-04 ～ 06）完成，依使用者指示暫停於 Wave 3 之前；細節見 `task_plan.md` 的 Next Step |
-| Where am I going? | 使用者授權後，Main 先修正繫結以郵件為鍵、撰寫 Wave 3 的契約與任務說明，再啟動 Wave 3（P06-07、P06-08）；之後補端對端、P06-09 當機驗證與 P06-10 驗收 |
+| Where am I? | Phase 6 進行中；P06-01 ～ P06-09 完成（Wave 3 在 12-05 10:25 整合完），10:40 依使用者指示暫停；細節見 `task_plan.md` 的 Next Step |
+| Where am I going? | P06-07 的桌面端對端、真實 Gmail 的最小走查（附件下載、標籤選擇器），P06-10 完整檢查、文件與交接；使用者已授權測試直接執行、Main 自主決策到 Phase 6 完成 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
 | What have I done? | 見上方 Actions Taken |
