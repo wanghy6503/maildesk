@@ -34,12 +34,29 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|
 
+## Session: 2026-12-05 Phase 7 開始
+
+### Actions Taken
+
+- 22:49 使用者指示「開始實作剩下的 phase，直到 phase 9 完成後停止」：授權範圍改為 Phase 7 ～ 9（計畫的執行規範與 Decisions、Agent 記憶同步更新）；Phase 7 設為 `in_progress`，重新 attest。
+- 22:50 ～ 23:20 P07-01 設計定稿：規格第 7 章（撰寫與草稿）、第 8 章（寄送與待寄匣）；ADR-0016；移轉 `0005_compose.sql`（身分、簽名、範本、帳號的寄件設定版本與寄件暫停、`message` 以 Message-ID 的索引、操作日誌的旗標以 `PRAGMA writable_schema` 放寬加入已回覆與已轉寄）、`0006_drafts.sql`、`0007_sending.sql`、`0008_schedule.sql`；Core 的識別碼、`IDraftSubmissionParticipant`、`IScheduleHandler`；帳號建立時建立帳號身分；`MailFlagKind` 加入 Answered、Forwarded。提交 `358efae`、`2ee14eb`。
+  - 驗證：`Build,Format` 通過；Core 871 通過；Infrastructure 2,606 中第一次 3 個、第二次 1 個失敗（都在 `StorageCrashTests`，單獨執行與第三次完整執行都通過，見 Errors）；`StorageSchemaTests` 新增兩個測試（旗標放寬、既有帳號取得帳號身分）通過。
+- 23:25 `briefs/phase-07/`：`common.md`、`editor-protocol.md`（編輯器的文件模型與橋接協定）、`p07-02`、`p07-04`、`p07-11`。
+- 23:28 以 `isolation: worktree` 啟動 P07-11（`max`）、P07-02（`high`）、P07-04（`high`），基準 `2ee14eb`。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
+| 23:15 | `writable_schema` 改寫 `operation` 的檢查條件後，同一條連線仍用舊的定義（插入 `answered` 被拒） | 1 | 改用 `PRAGMA writable_schema = RESET` 讓連線重新讀取 schema；`integrity_check` 為 ok |
+| 23:18 | Infrastructure 完整執行時 `StorageCrashTests` 間歇失敗（3 個、1 個），單獨執行通過 | 1 | 第三次完整執行全部通過；記為偶發，下一次完整檢查觀察 |
+
 ## 5-Question Reboot Check
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 6 完成，計畫已重新編排；等待使用者指令開始 Phase 7（撰寫、草稿與寄送），細節見 `task_plan.md` 的 Next Step |
-| Where am I going? | Phase 7 到 M1 完成（授權範圍內不在 Wave 之間暫停），之後是 Phase 8 ～ 14 |
+| Where am I? | Phase 7 進行中：P07-01 完成，P07-02、P07-04、P07-11 由 Subagent 執行中 |
+| Where am I going? | Phase 7 ～ 9（授權範圍，Phase 9 完成後停止） |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
 | What have I done? | 見各 Phase 的 Handoff 與 `archive/progress-phases-01-06.md` |
