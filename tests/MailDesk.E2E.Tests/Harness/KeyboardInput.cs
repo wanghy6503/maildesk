@@ -11,7 +11,9 @@ internal sealed class ForegroundLostException(string message) : Exception(messag
 /// </summary>
 internal static partial class KeyboardInput
 {
+    public const ushort F2 = 0x71;
     public const ushort F6 = 0x75;
+    public const ushort Delete = 0x2E;
     public const ushort Escape = 0x1B;
     public const ushort Tab = 0x09;
     public const ushort Down = 0x28;
@@ -20,6 +22,7 @@ internal static partial class KeyboardInput
     public const ushort Shift = 0x10;
     public const ushort Control = 0x11;
     public const ushort Apps = 0x5D;
+    public const ushort E = 0x45;
     public const ushort V = 0x56;
     public const ushort Z = 0x5A;
 
