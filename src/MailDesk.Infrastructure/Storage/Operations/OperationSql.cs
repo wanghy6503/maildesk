@@ -24,6 +24,8 @@ internal static class OperationSql
 
     public const string Seen = "seen";
     public const string Flagged = "flagged";
+    public const string Answered = "answered";
+    public const string Forwarded = "forwarded";
 
     public const string Copied = "copied";
     public const string Marked = "marked";
@@ -96,6 +98,8 @@ internal static class OperationSql
     {
         MailFlagKind.Seen => Seen,
         MailFlagKind.Flagged => Flagged,
+        MailFlagKind.Answered => Answered,
+        MailFlagKind.Forwarded => Forwarded,
         _ => throw new ArgumentOutOfRangeException(nameof(flag), flag, null),
     };
 
@@ -103,6 +107,8 @@ internal static class OperationSql
     {
         Seen => MailFlagKind.Seen,
         Flagged => MailFlagKind.Flagged,
+        Answered => MailFlagKind.Answered,
+        Forwarded => MailFlagKind.Forwarded,
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, null),
     };
 
@@ -141,6 +147,8 @@ internal static class OperationSql
     {
         MailFlagKind.Seen => 1,
         MailFlagKind.Flagged => 2,
+        MailFlagKind.Answered => 8,
+        MailFlagKind.Forwarded => 16,
         _ => throw new ArgumentOutOfRangeException(nameof(flag), flag, null),
     };
 
@@ -149,6 +157,8 @@ internal static class OperationSql
     {
         Seen => 1,
         Flagged => 2,
+        Answered => 8,
+        Forwarded => 16,
         _ => 0,
     };
 }

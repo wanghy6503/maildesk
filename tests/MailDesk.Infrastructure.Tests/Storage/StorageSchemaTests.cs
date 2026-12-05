@@ -28,7 +28,7 @@ public sealed class StorageSchemaTests
         string[] tables = [.. Query(connection, "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND name NOT LIKE 'search_%' ORDER BY name")];
 
         Assert.Equal(
-            ["account", "folder", "folder_sync", "message", "message_label", "message_part", "oauth_client", "operation", "operation_batch", "operation_target", "placement", "recipient", "thread", "thread_folder", "thread_reference"],
+            ["account", "compose_asset", "draft", "draft_attachment", "folder", "folder_sync", "identity", "message", "message_label", "message_part", "oauth_client", "operation", "operation_batch", "operation_target", "placement", "recipient", "schedule", "signature", "submission", "template", "thread", "thread_folder", "thread_reference"],
             tables);
     }
 
@@ -76,6 +76,51 @@ public sealed class StorageSchemaTests
         Assert.Throws<SqliteException>(() => Execute(
             connection,
             "INSERT INTO message (id, account_id, thread_id, identity_key, received_at, raw_content_hash) VALUES (1, 1, 1, 'h:1', 0, 'abc')"));
+    }
+
+    [Fact]
+    public void Operation_flags_accept_answered_and_forwarded_after_the_compose_migration()
+    {
+        using SqliteConnection connection = OpenMigrated();
+        Execute(connection, "INSERT INTO account (address, display_name, identity_color, provider, sort_order, created_at) VALUES ('a@example.com', 'A', 1, 'imap', 0, 0)");
+        Execute(connection, "INSERT INTO folder (account_id, kind, path, role) VALUES (1, 'folder', 'INBOX', 'inbox')");
+        Execute(connection, "INSERT INTO operation_batch (action, thread_count, source, created_at) VALUES ('reply', 1, 'automatic', 0)");
+
+        Execute(connection, "INSERT INTO operation (account_id, batch_id, kind, folder_id, uid_validity, flag, value, created_at) VALUES (1, 1, 'set_flag', 1, 7, 'answered', 1, 0)");
+        Execute(connection, "INSERT INTO operation (account_id, batch_id, kind, folder_id, uid_validity, flag, value, created_at) VALUES (1, 1, 'set_flag', 1, 7, 'forwarded', 1, 0)");
+        Assert.Throws<SqliteException>(() => Execute(
+            connection,
+            "INSERT INTO operation (account_id, batch_id, kind, folder_id, uid_validity, flag, value, created_at) VALUES (1, 1, 'set_flag', 1, 7, 'deleted', 1, 0)"));
+        Assert.Equal("ok", Query(connection, "PRAGMA integrity_check").Single());
+    }
+
+    [Fact]
+    public void Accounts_that_exist_before_the_compose_migration_get_their_account_identity()
+    {
+        var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        using (connection)
+        {
+            Execute(connection, "PRAGMA foreign_keys = ON");
+            foreach (Migration migration in StorageSchema.Migrations.Where(m => m.Version < 5))
+            {
+                Execute(connection, migration.Sql);
+            }
+
+            Execute(connection, "INSERT INTO account (address, display_name, identity_color, provider, sort_order, created_at) VALUES ('a@example.com', 'Alice', 1, 'imap', 0, 0)");
+            foreach (Migration migration in StorageSchema.Migrations.Where(m => m.Version >= 5))
+            {
+                Execute(connection, migration.Sql);
+            }
+
+            Assert.Equal("1|a@example.com|Alice|1", Query(connection, "SELECT account_id || '|' || address || '|' || display_name || '|' || is_account FROM identity").Single());
+            Assert.Throws<SqliteException>(() => Execute(
+                connection,
+                "INSERT INTO identity (account_id, address, is_account, sort_order, created_at) VALUES (1, 'b@example.com', 1, 1, 0)"));
+            Assert.Throws<SqliteException>(() => Execute(
+                connection,
+                "INSERT INTO identity (account_id, address, sort_order, created_at) VALUES (1, 'A@EXAMPLE.COM', 1, 0)"));
+        }
     }
 
     private static SqliteConnection OpenMigrated()

@@ -10,6 +10,12 @@ public enum MailFlagKind
 
     /// <summary>星號（IMAP 的 <c>\Flagged</c>）。</summary>
     Flagged,
+
+    /// <summary>已回覆（IMAP 的 <c>\Answered</c>）：寄出回覆之後由系統標在來源郵件上，使用者不直接改變。</summary>
+    Answered,
+
+    /// <summary>已轉寄（IMAP 的 <c>$Forwarded</c> 關鍵字）：寄出轉寄之後由系統標在來源郵件上，使用者不直接改變。</summary>
+    Forwarded,
 }
 
 /// <summary>

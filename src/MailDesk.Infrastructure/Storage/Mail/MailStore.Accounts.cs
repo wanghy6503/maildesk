@@ -38,6 +38,17 @@ public sealed partial class MailStore
             ("@now", Now(state)));
         long starred = InsertView(transaction, id, MailSql.StarredViewRole);
         long allMail = InsertView(transaction, id, MailSql.AllMailViewRole);
+
+        // 每個帳號恰好有一個帳號身分，位址就是登入的信箱；寄件與「我的位址」都從身分開始
+        transaction.Execute(
+            """
+            INSERT INTO identity (account_id, address, display_name, is_account, sort_order, created_at)
+            VALUES (@account, @address, @displayName, 1, 0, @now)
+            """,
+            ("@account", id),
+            ("@address", account.Address),
+            ("@displayName", account.DisplayName),
+            ("@now", Now(state)));
         state.Accounts[id] = new AccountFacts(account.Address, UsesLabels: false);
         state.Views[id] = new AccountViews(starred, allMail);
 

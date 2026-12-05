@@ -810,8 +810,14 @@ public sealed partial class AccountSyncActor
 
     private double Elapsed(OperationWork work) => _time.GetElapsedTime(work.Started).TotalMilliseconds;
 
-    private static ImapFlagSet Flag(MailFlagKind flag) =>
-        flag == MailFlagKind.Seen ? ImapFlagSet.Seen : ImapFlagSet.Flagged;
+    // 已轉寄是關鍵字而不是系統旗標，送出它需要關鍵字的命令；在那之前以不支援失敗，不誤送成其他旗標
+    private static ImapFlagSet Flag(MailFlagKind flag) => flag switch
+    {
+        MailFlagKind.Seen => ImapFlagSet.Seen,
+        MailFlagKind.Flagged => ImapFlagSet.Flagged,
+        MailFlagKind.Answered => ImapFlagSet.Answered,
+        _ => throw new NotSupportedException($"Flag {flag} has no system flag."),
+    };
 
     private SyncFolder? FolderById(FolderId folder) => _folders?.FirstOrDefault(candidate => candidate.Id == folder);
 
