@@ -81,6 +81,20 @@ public sealed class ComposeManagementViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task List_items_read_out_their_display_text_because_accessible_names_come_from_it()
+    {
+        using UiCultureScope culture = new("zh-TW");
+        _signatures.Add("Work");
+        _templates.Add("Weekly", string.Empty, Text);
+        await _management.LoadAsync();
+
+        Assert.Equal("Sales <sales@example.com>", _management.Identities.Items[1].ToString());
+        Assert.Equal(["沒有預設簽名", "Work"], _management.Identities.SignatureOptions.Select(option => option.ToString()));
+        Assert.Equal("Work", _management.Signatures.Items[0].ToString());
+        Assert.Equal("Weekly", _management.Templates.Items[0].ToString());
+    }
+
+    [Fact]
     public async Task Opening_for_an_account_selects_its_first_identity()
     {
         await _management.LoadAsync(Personal);

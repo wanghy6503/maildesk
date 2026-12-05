@@ -53,12 +53,19 @@ public sealed class IdentityItem : ObservableObject
 
     /// <summary>是帳號身分（不能刪除、位址不能修改）。</summary>
     public bool IsAccountIdentity => _identity?.IsAccountIdentity == true;
+
+    /// <summary>清單顯示的文字；清單項目的輔助介面名稱取自它。</summary>
+    public override string ToString() => Text;
 }
 
 /// <summary>預設簽名選擇器的一項。</summary>
 /// <param name="Signature">簽名；「沒有預設簽名」為 <see langword="null"/>。</param>
 /// <param name="Text">顯示的文字。</param>
-public sealed record SignatureOption(SignatureId? Signature, string Text);
+public sealed record SignatureOption(SignatureId? Signature, string Text)
+{
+    /// <summary>顯示的文字；清單項目的輔助介面名稱取自它，所以不能是紀錄型別預設的欄位列舉。</summary>
+    public override string ToString() => Text;
+}
 
 /// <summary>
 /// 「寄件身分」頁：每個帳號的身分清單（依帳號分組），選取的身分的位址、顯示名稱、回覆地址與預設簽名的編輯，新增別名與刪除。

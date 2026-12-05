@@ -45,6 +45,9 @@ public sealed class ComposeContentItem : ObservableObject
 
     /// <summary>還沒保存。</summary>
     public bool IsNew => _id is null;
+
+    /// <summary>名稱；清單項目的輔助介面名稱取自它。</summary>
+    public override string ToString() => _name;
 }
 
 /// <summary>載入一份簽名或範本時，頁面需要的內容。</summary>
