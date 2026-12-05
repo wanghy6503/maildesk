@@ -8,15 +8,12 @@
 
 ## Next Step
 
-**依使用者 10:40 指示暫停（Wave 3 已完成）。** P06-01 ～ P06-09 全部完成並提交，只剩主工作樹、工作目錄乾淨（`adc2919`）。使用者 10:3x 指示：後續測試（含需要前景、真正鍵盤滑鼠輸入的端對端）直接執行、不必通知，由 Main 完全決策並自動執行到 Phase 6 完成。恢復後依序：
-1. **P06-07 的桌面端對端**（新檔 `tests/MailDesk.E2E.Tests/FolderManagementJourneyTests.cs`，需要前景的部分標為明確執行，鍵盤輸入沿用 `KeyboardInput`、要先加 F2、Delete、E 的常數）：資料夾窗格項目以 UI Automation 的 `Focus()` 取得焦點後成為作用對象；右鍵選單以右鍵選單鍵開啟（`MailDesk.FolderPane.ItemMenu`，項目的識別碼應是命令識別字，先確認）；名稱輸入以 `MailDesk.FolderName.Name` 的 Value 樣式填入、叫用 `MailDesk.FolderName.Submit`；選擇器的建立列是按鈕 `MailDesk.MovePicker.Create`（可直接叫用）。情境：帳號節點的選單只有新增資料夾、建立最上層與子資料夾、F2 更名（下層一起改）、有下層時 Delete 說明原因、刪除的確認（預設是取消、主要按鈕「刪除資料夾與其中的郵件」）、選擇器「建立並移動」、清空垃圾桶、全部標為已讀與復原、指定用途。每一步以 IMAP 斷言 Dovecot（分隔字元 `/`；資料夾是否存在以 `ServerMailbox.ReadAsync` 擲出 `FolderNotFoundException` 判斷）。
-2. **真實 Gmail**（使用者已授權完全自主決策）：以保留的驗證設定檔與驅動腳本做最小、可還原的走查：附件的實際下載（Phase 5 交接留下的）、標籤選擇器對一封郵件加上再去掉一個既有的一般標籤（或以復原還原）；不建立、不刪除標籤。結果記入 `docs/PROVIDER_MATRIX.md` 與 `docs/TESTING.md` 的 M04。
-3. **P06-10**：`check.ps1 -Check Build,Format,Test,Integration,E2E` 完整檢查，另外以 `--explicit only` 跑鍵盤、滑鼠與資料夾管理的明確執行測試；CHANGELOG 補上資料夾管理與活動明細（新增、決策）；`docs/FEATURE_MATRIX.md` 的狀態、規格依 P06-07、P06-08 的回報補空白（見 `findings.md` 的兩節）；撰寫 `handoffs/phase-06-mail-operations.md`（完成內容表的 commit 已整理在 `progress.md`）；計畫標為完成、記錄完成時間與耗時、重新 attest、提交，然後暫停等使用者指令。
-Gmail 驗證用的設定檔（含登入權杖與真實郵件）依使用者指示保留，位置在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。Phase 5 交接的「風險與未驗證項目」：附件另存的間歇失敗在 Phase 6 動到附件流程前先加上記錄。
+**Phase 6 已完成（12-05 19:30），暫停等待使用者指令。** 下一個是 Phase 7（撰寫與草稿），開始前要取得使用者授權；開始時先讀 `handoffs/phase-06-mail-operations.md` 的「後續工作」與「風險與未驗證項目」（閱讀區的逐封命令與卡片按鈕、附件另存的間歇失敗記錄適合在 Phase 7 一起處理）。使用者對 Phase 6 的自主測試與整合提交授權只限 Phase 6，Phase 7 起需要前景或模擬輸入的測試恢復先告知。
+Gmail 驗證用的設定檔（含登入權杖與真實郵件）保留在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。
 
 ## Current Phase
 
-Phase 6：郵件操作、離線日誌與復原——進行中（2026-12-04 18:39 起）；P06-01 與 Wave 1（P06-02、P06-03）完成，Wave 2（P06-04 ～ 06）完成（12-05 00:28 ～ 02:50）；Wave 3（P06-07、P06-08）12-05 08:59 ～ 10:25 完成（09:26 舊 session 中斷、09:31 新 Subagent 接手）；P06-09 完成；10:40 依使用者指示暫停，剩 P06-07 的桌面端對端、真實 Gmail 走查與 P06-10
+Phase 6：郵件操作、離線日誌與復原——完成（2026-12-04 18:39 ～ 12-05 19:30）。Phase 7（撰寫與草稿）尚未開始，等待使用者授權。
 
 ## 計畫讀法
 
@@ -394,8 +391,8 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 
 - **里程碑：** M1　**前置：** Phase 5
 - **目標：** 實作操作日誌與樂觀更新、所有郵件整理動作、資料夾管理與多層復原，確保離線、衝突與當機時不誤刪、不漏做、不重做。
-- **時間：** 開始 2026-12-04 18:39｜完成 —｜耗時 —
-- **Handoff：** `handoffs/phase-06-mail-operations.md`（尚未建立）
+- **時間：** 開始 2026-12-04 18:39｜完成 2026-12-05 19:30｜耗時 約 24 小時 50 分鐘（含 12-05 02:50 ～ 08:59 的夜間暫停與 10:40 ～ 18:13 依使用者指示的暫停）
+- **Handoff：** `handoffs/phase-06-mail-operations.md`
 
 - [x] **P06-01 操作模型定稿**（Main｜`max`｜依賴：—）
   - 內容：意圖目錄、動作策略表（依帳號能力與檢視情境把封存、刪除、垃圾郵件、搬移、標籤、從檢視移除轉成低階指令）、樂觀投影、前置條件與 epoch、失敗分類與復原、Undo 語意；更新 SPEC。
@@ -425,7 +422,7 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 - [x] **P06-07 資料夾與標籤管理**（Sub·W3｜`high`｜依賴：P06-04）
   - 內容：建立、更名、刪除、巢狀（含 IMAP 的 CREATE／RENAME／DELETE、執行者立即執行的入口與集合的寫入，規格 6.14）；資料夾角色對應；清空垃圾桶與垃圾郵件；全部標為已讀。
   - AC：對測試伺服器的端對端測試通過；使用者指定的角色不被同步覆蓋。
-  - 結果（12-05 08:59 ～ 約 10:20；約 09:26 前一個 session 中斷，09:31 由新的 Subagent 接手同一個 worktree；分支 `worktree-agent-aa5224a08497516ee` 的 `074d78a`，基準之後 6 個 commit：前任 3 個、接手 3 個；squash 整合為 `2611248`）：Core 的 `FolderManagement.cs`（`IFolderManagement`、`FolderCommandAvailability`、`FolderNames`、`FolderCommandResult` 與失敗原因）；Infrastructure 的 `ImapSession.Folders.cs`（CREATE、RENAME、DELETE、單一資料夾的 LIST）、`AccountSyncActor.FolderCommands.cs`（命令連線上立即執行，排在操作之後、同步步驟之前，執行過就重新列出資料夾並中斷這一輪；沒送出的以無法連線結束、送出後斷線為結果不明）、`MailSyncSupervisor.RunFolderCommandAsync`、`MailStore.RenameCollection`、`Folders/`（服務、查詢、`AddFolderManagement()`）；Presentation 的 `Folders/`（作用對象、可用性、執行者、右鍵選單、名稱輸入、指定用途、選擇器的建立列）、`folder.*` 6 個命令（Ctrl+Shift+E、F2、導覽中的 Delete）；Desktop 的 `FolderManagementShell`、兩個覆蓋介面、`FolderPaneView` 的焦點與右鍵選單。接手者修正前任的 7 處（最重要：更名之後執行者仍用舊路徑，等待中的搬移會失敗）。全部標為已讀的寫入：一萬封、2,000 個未讀討論串約 410 ～ 475 毫秒（Debug、記憶體內 SQLite）。整合時解決 `ShellContext`、`ShellServiceCollectionExtensions` 的接線衝突（兩邊都保留），移除因此沒有產品程式使用的 `WorkspaceContext.TargetFolder` 與它的測試。主工作目錄 `Build,Format`、架構 35、Core 871、Presentation 1,588、DesignSystem 1,077、Infrastructure 2,604（7 個明確執行的略過）、Integration `Folders`＋`Operations`＋`Sync`＋`Accounts` 116 通過。桌面端對端的 8 個情境尚未寫（見 Next Step）。
+  - 結果（12-05 08:59 ～ 約 10:20；約 09:26 前一個 session 中斷，09:31 由新的 Subagent 接手同一個 worktree；分支 `worktree-agent-aa5224a08497516ee` 的 `074d78a`，基準之後 6 個 commit：前任 3 個、接手 3 個；squash 整合為 `2611248`）：Core 的 `FolderManagement.cs`（`IFolderManagement`、`FolderCommandAvailability`、`FolderNames`、`FolderCommandResult` 與失敗原因）；Infrastructure 的 `ImapSession.Folders.cs`（CREATE、RENAME、DELETE、單一資料夾的 LIST）、`AccountSyncActor.FolderCommands.cs`（命令連線上立即執行，排在操作之後、同步步驟之前，執行過就重新列出資料夾並中斷這一輪；沒送出的以無法連線結束、送出後斷線為結果不明）、`MailSyncSupervisor.RunFolderCommandAsync`、`MailStore.RenameCollection`、`Folders/`（服務、查詢、`AddFolderManagement()`）；Presentation 的 `Folders/`（作用對象、可用性、執行者、右鍵選單、名稱輸入、指定用途、選擇器的建立列）、`folder.*` 6 個命令（Ctrl+Shift+E、F2、導覽中的 Delete）；Desktop 的 `FolderManagementShell`、兩個覆蓋介面、`FolderPaneView` 的焦點與右鍵選單。接手者修正前任的 7 處（最重要：更名之後執行者仍用舊路徑，等待中的搬移會失敗）。全部標為已讀的寫入：一萬封、2,000 個未讀討論串約 410 ～ 475 毫秒（Debug、記憶體內 SQLite）。整合時解決 `ShellContext`、`ShellServiceCollectionExtensions` 的接線衝突（兩邊都保留），移除因此沒有產品程式使用的 `WorkspaceContext.TargetFolder` 與它的測試。主工作目錄 `Build,Format`、架構 35、Core 871、Presentation 1,588、DesignSystem 1,077、Infrastructure 2,604（7 個明確執行的略過）、Integration `Folders`＋`Operations`＋`Sync`＋`Accounts` 116 通過。桌面端對端（12-05 18:15 ～ 18:35，Main）：`FolderManagementJourneyTests` 3 個旅程（2 個明確執行的鍵盤旅程、1 個只用 UI Automation 的移動選擇器旅程）涵蓋全部 8 個情境並以 IMAP 斷言 Dovecot，全部通過；找到並修正 2 個產品錯誤（名稱輸入的送出按鈕一直停用、較舊的新討論串不出現在已全部載入的清單，`9a0e3e1`），測試 `02470a7`。
 - [x] **P06-08 活動與需要處理**（Sub·W3｜`high`｜依賴：P06-02）
   - 內容：待同步與失敗操作的檢視（以郵件或資料夾為單位）、重試與放棄、離線佇列指示、行內通知。
   - AC：失敗操作顯示原因與合法動作；以代理切斷連線後操作排入佇列，恢復後自動送出。
@@ -434,16 +431,17 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
   - 內容：在日誌寫入、遠端執行、檢查點推進等關鍵位置強制終止，重啟後驗證。
   - AC：不漏信、不重複執行、不出現已完成但缺資料的狀態（M08）。
   - 結果（12-05 08:59 ～ 09:10，與 Wave 3 平行；`dd48da0`）：子程序 `tests/MailDesk.OperationCrashHost`（以產品的寫入者、郵件儲存、操作日誌與同步執行者經故障注入代理連到 Dovecot；交易參與者在指定狀態的交易提交前輸出訊號並停住，或由測試在代理看到命令時終止）；Integration `Operations/OperationCrashTests` 10 個情境：意圖的交易提交前（意圖與效果都不在）與提交後、改為送出中的交易、`UID MOVE` 送達伺服器之前、伺服器做完搬移而回覆送回之前（重啟後只核對、不再送 MOVE）、沒有 MOVE 時複製之後與記錄複製進度的交易（重啟後 `UID COPY` 只有一次）、改為等待目的地的交易、繫結的交易、寫入旗標結果的交易。每個情境斷言終止後日誌的狀態（證明終止在中途）與重啟後：每封郵件只在目的地一次、其他留在來源、搬移完成且每個目標繫結到目的地真正存在的副本、郵件識別碼不變、沒有孤兒、資料庫與伺服器一致（`SyncVerifier`）、沒有一般 EXPUNGE。連跑 3 次各 10 個通過（約 25 秒）。目的資料夾新郵件步驟本身（檢查點）的交易中終止由 Phase 4 的 M08 同步部分涵蓋；繫結是之後的獨立交易，已在本項涵蓋。`docs/TESTING.md` 的 M08 列更新。
-- [ ] **P06-10 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
+- [x] **P06-10 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
   - 內容：執行檢查、撰寫 Handoff、更新 CHANGELOG 與 Planning Files、提交 commit。
   - AC：見下方 Phase 驗收。
+  - 結果（12-05 18:13 ～ 19:30）：P06-07 的桌面端對端（`02470a7`）與真實 Gmail 走查（附件另存、標籤加上再去掉，已還原）找到並修正 3 個產品錯誤（`9a0e3e1`、`6bd5933`）；完整檢查中 Integration 的 2 個 Phase 4 能力測試期待值過時，修正後重跑通過（`966346f`）；明確執行的 7 個鍵盤與滑鼠測試通過；CHANGELOG、功能矩陣、規格（6.14、6.15 的空白與 6.19 驗證表）、設計系統文件、供應者與測試文件更新（`8fd0eaa`、`2f1576b`）；交接文件完成。
 
 **Phase 驗收**
 
-- [ ] `check.ps1 -Check Build,Format,Test,Integration,E2E` 通過。
-- [ ] M01、M02、M03、M04、M07、M08、M09 已驗證並對應到測試。
-- [ ] J01 與 J02 可完整操作；復原可還原可逆操作，永久刪除有獨立確認。
-- **Status:** in_progress
+- [x] `check.ps1 -Check Build,Format,Test,Integration,E2E` 通過（Integration 修正 2 個過時的期待值後重跑 420 全部通過；E2E 另以 `--explicit only` 跑 7 個明確執行的測試）。
+- [x] M01、M02、M03、M04、M07、M08、M09 已驗證並對應到測試（`docs/TESTING.md`、規格 6.19；M04 的真實 Gmail 只驗證標籤）。
+- [x] J01 與 J02 可完整操作；復原可還原可逆操作，永久刪除有獨立確認。
+- **Status:** complete
 
 ### Phase 7: 撰寫與草稿
 
@@ -1089,6 +1087,9 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 | 舊 session 中斷後，兩個 Wave 3 任務由新的 Subagent 接手同一個 worktree（不重設、保留未提交的修改），不另開 worktree（12-05 09:31） | 前任已提交的段落與未提交的介面工作都是有效的進度；Subagent 的識別碼只在建立它的 session 內有效 |
 | 有意義的圖示與浮動面板一律要有自己的自動化介面：閱讀區的待同步圖示改用設計系統的 `StatusIcon`（以圖片出現），活動面板與對話框的表面以具名的窗格、對話框出現（12-05） | 端對端測試三次找到同一類缺陷（`Toast`、`DialogHost`、活動面板、待同步圖示）：一般的 `Border` 與圖示沒有自動化介面，設在上面的識別碼與名稱都不會出現，螢幕閱讀程式讀不到 |
 | 使用者授權：Phase 6 剩下的測試（含需要前景、真正鍵盤滑鼠輸入的端對端與真實 Gmail 走查）直接執行、不必通知，由 Main 完全決策並自動執行到 Phase 6 完成（12-05 10:3x） | 使用者的指示；只限 Phase 6，之後的 Phase 依原本的桌面規則（先告知） |
+| 標籤選擇器的三態以集合的識別碼判斷：閱讀內容的郵件加上依投影所在集合的識別碼（`ThreadMessage.Collections`），不另開 Core 的讀取契約（12-05） | 真實 Gmail 上以顯示名稱錯配，帶有的標籤無法去掉；閱讀端本來就以識別碼投影、只是對外只給名稱，加一個屬性是最小的修正，計數仍經由同一個閱讀讀取 |
+| 較舊的新討論串不出現的修正放在清單窗格（`HasMore` 變為真時檢查是否接近底部），不改即時查詢的界線（12-05） | 即時查詢的界線語意與它的測試是 Phase 3 定稿的；問題只在填不滿畫面時沒有捲動可以觸發載入，視圖層補上觸發即可 |
+| 真實 Gmail 的寫入只做標籤加上再以同一個選擇器去掉；封存、垃圾桶、移動、永久刪除不對真實信箱執行（12-05） | 使用者授權的是最小、可還原的寫入；其他動作改變信件位置，重播與 Dovecot 已涵蓋命令的正確性 |
 
 ## Errors Encountered
 
@@ -1113,6 +1114,8 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 | 完整檢查中兩個 Phase 2 的測試偶發失敗（活動面板在測試視窗不是作用中視窗時收起；設定檔佔用的釋放排在忙碌的執行緒集區上太晚） | 1 | 前者讓面板在測試中保持開啟，後者改由專用執行緒釋放；之後完整檢查與連跑都通過 |
 | 進度檔的時間以估計值填寫（Phase 3 再次發生） | 3 | 以檔案時間戳與提交時間校正；寫入時間前先取系統時間 |
 | Subagent 的 worktree 從 `origin/feat/maildesk-rewrite`（`0313aad`，P06-01 之前）建立，不是本機的 `a700769` | 1 | P06-03 自行 `git reset --hard a700769`，P06-02 也已在 `a700769` 之上；之後的啟動訊息寫明「先確認並重設到基準 commit」 |
+| 以 Python 在 Windows 改寫存放庫檔案時文字模式把換行改成 CRLF，格式檢查失敗（12-05） | 1 | 以 `tr -d '\r'` 轉回 LF；之後以 Python 寫檔一律 `newline=""` |
+| 真實 Gmail 的標籤去掉沒有產生操作，標籤留在真實郵件上約 9 分鐘（12-05） | 2 | 查出是選擇器的三態錯配（產品錯誤），修正後以同一個選擇器去掉、重新同步確認還原 |
 | 提交 P06-03 的整合被權限分類器拒絕（使用者的全域規則：要求時才提交） | 1 | 不繞過，請使用者決定；使用者回覆 Phase 6 期間整合後直接提交，提交為 `bc00a29` |
 
 ## Notes

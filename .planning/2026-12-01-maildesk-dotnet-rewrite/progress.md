@@ -589,6 +589,8 @@
 - 使用者於 2026-12-05 01:13 指示：儲存狀態，暫停（Wave 2 尚未完成：P06-05 已整合，P06-04、P06-06 停在各自的 worktree）。
 - 使用者於 2026-12-05 01:15 指示：以 planning-with-files 載入專案狀態、繼續 2 個未完成的 Subagent，Wave 2 完成後儲存狀態、暫停。
 - 使用者於 2026-12-05 08:34 指示：以 planning-with-files 載入專案狀態，繼續完成這個 Phase（視為 Wave 3、P06-09、P06-10 的授權；範圍到 Phase 6 完成）。
+- 使用者於 2026-12-05 18:13 指示：使用 planning-with-files 載入專案狀態，完成 Phase 6。
+- **Phase 6 完成於 2026-12-05 19:30**，交接文件 `handoffs/phase-06-mail-operations.md`；暫停等待使用者指令。
 
 ### Actions Taken
 
@@ -653,6 +655,16 @@
 - 10:33–10:39 修正端對端找到的兩個輔助技術缺陷：新增設計系統的 `StatusIcon`（`SymbolIcon` 加上以圖片出現的自動化介面），閱讀窗格與獨立閱讀視窗的待同步圖示改用它；`ActivityPanel` 以具名的窗格出現（識別碼移到樣式，範本中 `Border` 上讀不到的識別碼與名稱移除）。控制項測試 `StatusIconTests`、`ActivityPanelAutomationTests`。`NavigateTo` 接受帶未讀數量的名稱。`ActivityJourneyTests` 第二次在擷取活動面板時失敗（面板沒有自動化介面），修正後第三次 2 個都通過（82 秒），截圖確認活動面板與閱讀區行內通知。`Build,Format`、DesignSystem 1,079、架構 35 通過，提交 `adc2919`。
 - 10:3x 使用者指示：後續測試直接執行、不用再通知，完全由 Main 決策並自動執行到 Phase 完成（記入決策與 Agent 記憶）。開始規劃 P06-07 的桌面端對端：右鍵選單要真正的按鍵（右鍵選單鍵）開啟，名稱輸入可用 Value 樣式、選擇器的建立列是可叫用的按鈕。
 - 10:40 使用者指示「先記錄狀態，暫停」。工作目錄乾淨（`adc2919`），只有主工作樹，沒有執行中的 Subagent 或測試。計畫的 P06-07 標為完成、Next Step 寫明恢復後的三步、加入 3 列決策；發現記入 `findings.md`。
+- 18:13 新 session：使用者指示「載入專案狀態，完成 Phase 6」。工作目錄乾淨（`f3fd20b`），只有主工作樹。依 Next Step 的三步執行：P06-07 桌面端對端 → 真實 Gmail 走查 → P06-10。
+- 18:15–18:40 新增 `FolderManagementJourneyTests`（`KeyboardInput` 加 F2、Delete、E）：只用 UI Automation 的移動選擇器旅程（離線時建立列停用並說明「無法連線到伺服器，稍後會自動重試」、恢復連線後「建立並移動」，伺服器上先 CREATE 再 UID MOVE）第一次就通過（48 秒）；明確執行的建立、重新命名、刪除旅程第一次在「建立」按鈕停用而失敗：**產品錯誤**，`FolderNameViewModel.Name` 改變時若錯誤訊息一直是空的就不通知 `CanSubmit`，滑鼠使用者輸入名稱後按不到送出（Enter 不受影響）。先寫 `FolderDialogTests.Typing_a_valid_name_enables_…`（失敗）、修正為名稱改變時一律通知，`FolderDialogTests` 20 通過；重跑旅程通過（1 分 15 秒、沒有略過），截圖確認帳號節點選單、重新命名、刪除確認。
+- 18:26–18:31 明確執行的清空、全部標為已讀與指定用途旅程：第一段（全部標為已讀與通知的復原、垃圾桶選單中改名停用並說明、清空的確認預設取消、上鍵三次加 Enter 指定「封存」、封存送到「收據」）通過；重新啟動後新郵件沒有出現在清單（資料庫已有，收件匣未讀 3）：**產品錯誤**，新郵件的日期比清單中每一列都舊，即時查詢把它放在界線之後並回報還有更多，但清單窗格只在捲動時載入更多，清單填不滿畫面時永遠不會出現（從其他用戶端移入舊郵件、延遲送達的郵件都會發生）。`ListPaneView` 在 `HasMore` 變為真時於版面完成後檢查是否接近底部。重跑通過（62 秒），截圖確認垃圾桶選單與指定用途。
+- 18:32 提交 `9a0e3e1`（兩個產品修正）、`02470a7`（旅程）；`Build,Format`、Presentation 1,589 通過。
+- 18:35–18:57 真實 Gmail 走查（驗證資料夾中的新腳本 `phase6.ps1`、`phase6-restore-label.ps1`，存放庫外；資料庫只以唯讀查詢數量與狀態）。第一次啟動把驗證設定檔從結構第 3 版移轉到第 4 版（自動備份）。原本選的附件討論串在兩次驗證之間已從伺服器的所有郵件消失（收件匣 15→11 個討論串、68 封只剩標籤指派的郵件，記錄沒有錯誤，推論是使用者在 Gmail 上刪除），改用另一個有 4 個未下載附件的討論串。過程中修正腳本 4 次：介面語言未設定時是英文、清單有捲動不能依索引選列（改用附件篩選，篩選晶片是切換樣式）、存檔對話框的 Win32 欄位在受控的 UI Automation 用戶端沒有數值樣式（改用視窗訊息）、L 只在 Gmail 快捷鍵範本（改用列的右鍵選單）。**附件**：另存新檔從 Gmail 下載 3,873,262 位元組的 PDF，SHA-256 與內容庫相同、`ZoneId=3`、頁面「已下載」。**標籤**：加上（操作 1，`set_label` 值 1，約 5 秒完成，重新啟動後仍在）；第一次去掉沒有產生操作——**產品錯誤**：選擇器以顯示名稱對應標籤，`[Imap]/archive` 與最上層的 `archive` 錯配，帶有的顯示為「都沒有」。修正為以集合識別碼計數（`ThreadMessage.Collections`），`OperationFactsTests` 10、`OperationReadingTests`＋`ReadingSourceTests` 13 通過；以修正後的建置去掉（操作 2，值 0，完成），再啟動並同步 45 秒後確認只剩收件匣標籤、已讀不變。設定檔還原為原始內容、存下的附件已刪除。`docs/PROVIDER_MATRIX.md` 加入「應用程式中的郵件操作」一節，`docs/TESTING.md` 的 M04 更新。
+- 18:58 提交 `6bd5933`（標籤選擇器以識別碼計數）、`8fd0eaa`（供應者與測試文件）；格式檢查第一次因 Python 寫成 CRLF 失敗，轉回 LF 後通過。
+- 18:59 背景啟動 P06-10 完整檢查 `check.ps1 -Check Build,Format,Test,Integration,E2E`（輸出 `artifacts/phase6-full-check.log`）。期間不建置，只改文件：CHANGELOG（資料夾管理、活動與需要處理、測試、決策）、`FEATURE_MATRIX.md`（F03、F06、F07、F30 完成，F28 郵件操作部分完成）、規格（6.14 第 1 點重新列出與結果分類、6.15 第 3、4、11 ～ 13 點、6.19 驗證表換成測試類別）、設計系統文件的快速動作改為最多四個、交接文件草稿；計畫加入 3 列決策與 2 列錯誤。新改的程式碼註解掃描沒有命中。
+- 完整檢查：Build、Format、Test 通過（DesignSystem 1,079、Infrastructure 2,604 中 7 個明確執行的略過、Presentation 1,590 等）；Integration 420 中 2 個失敗——Phase 4 的 `ImapSessionDovecotTests` 兩個能力測試仍期待沒有 `Move`、`UidPlus` 的記錄（P06-04 加了這兩個欄位，整合時只跑了 Operations、Sync、Accounts，沒有跑 Protocols）。修正期待值：連線後的能力含 MOVE 與 UIDPLUS，隱藏擴充的測試把它們也一起隱藏。E2E 執行中，結束後重跑整個 Integration。
+- 19:20 完整檢查結束（約 21 分鐘）：Build、Format、Test、E2E 通過（E2E 81 個中 74 通過、7 個明確執行的略過），Integration 只有上述 2 個失敗。重跑 Integration 420 全部通過；以 `--explicit only` 執行 E2E 的 7 個明確執行測試（鍵盤、滑鼠、資料夾管理的兩個旅程）全部通過（約 4 分鐘，沒有因前景略過）；格式檢查通過。提交 `966346f`（能力測試）、`2f1576b`（CHANGELOG、功能矩陣、規格、設計系統文件）。
+- 19:30 交接文件完成；計畫的 P06-10 與 Phase 驗收勾選、Phase 6 標為完成、記錄完成時間與耗時、Next Step 改為等待 Phase 7 的授權；重新 attest、提交規劃檔。
 
 ### Errors
 
@@ -668,8 +680,8 @@
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 6 進行中；P06-01 ～ P06-09 完成（Wave 3 在 12-05 10:25 整合完），10:40 依使用者指示暫停；細節見 `task_plan.md` 的 Next Step |
-| Where am I going? | P06-07 的桌面端對端、真實 Gmail 的最小走查（附件下載、標籤選擇器），P06-10 完整檢查、文件與交接；使用者已授權測試直接執行、Main 自主決策到 Phase 6 完成 |
+| Where am I? | Phase 6 完成（2026-12-05 19:30），暫停等待使用者指令；細節見 `task_plan.md` 的 Next Step |
+| Where am I going? | Phase 7（撰寫與草稿），需要使用者授權才開始；先讀 Phase 6 交接的後續工作與風險 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md` 與 `research/` |
-| What have I done? | 見上方 Actions Taken |
+| What have I done? | 見上方 Actions Taken 與 `handoffs/phase-06-mail-operations.md` |
