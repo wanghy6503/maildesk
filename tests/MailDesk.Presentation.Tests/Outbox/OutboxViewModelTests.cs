@@ -593,8 +593,10 @@ public sealed class OutboxViewModelTests : IDisposable
         Assert.Equal(
             ["最後的錯誤：伺服器拒絕了收件者（550 5.1.1）", "被拒的收件者：", "nobody@example.org：550 5.1.1 User unknown", "伺服器的回應：550 5.1.1 User unknown"],
             detail.SubmissionLines);
+        Assert.Equal(string.Join(Environment.NewLine, detail.SubmissionLines), detail.SubmissionDetails);
         Assert.Equal("寄出之後才會保存", detail.CopyState);
         Assert.Empty(detail.CopyLines);
+        Assert.Empty(detail.CopyDetails);
     }
 
     [Fact]

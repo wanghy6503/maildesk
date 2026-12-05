@@ -84,8 +84,17 @@ public sealed class OutboxDetailViewModel : ObservableObject
     public IReadOnlyList<string> SubmissionLines
     {
         get => _submissionLines;
-        private set => SetProperty(ref _submissionLines, value);
+        private set
+        {
+            if (SetProperty(ref _submissionLines, value))
+            {
+                OnPropertyChanged(nameof(SubmissionDetails));
+            }
+        }
     }
+
+    /// <summary>提交的說明，每一項一行；介面以一段文字顯示，輔助技術一次讀出。</summary>
+    public string SubmissionDetails => string.Join(Environment.NewLine, _submissionLines);
 
     public string CopyTitle { get; } = OutboxStrings.Get("Detail.Copy");
 
@@ -100,8 +109,17 @@ public sealed class OutboxDetailViewModel : ObservableObject
     public IReadOnlyList<string> CopyLines
     {
         get => _copyLines;
-        private set => SetProperty(ref _copyLines, value);
+        private set
+        {
+            if (SetProperty(ref _copyLines, value))
+            {
+                OnPropertyChanged(nameof(CopyDetails));
+            }
+        }
     }
+
+    /// <summary>寄件副本的說明，每一項一行。</summary>
+    public string CopyDetails => string.Join(Environment.NewLine, _copyLines);
 
     /// <summary>現在合法的動作，依讀取模型列出的順序；不合法的動作不在其中。</summary>
     public ObservableCollection<OutboxActionViewModel> Actions { get; } = [];

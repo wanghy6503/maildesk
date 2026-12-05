@@ -169,19 +169,12 @@
                          Style="{DynamicResource Md.Text.Body}"
                          Text="{Binding SubmissionState}"
                          TextWrapping="Wrap" />
-              <ItemsControl AutomationProperties.AutomationId="MailDesk.Outbox.Submission.Lines"
-                            Focusable="False"
-                            ItemsSource="{Binding SubmissionLines}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Margin="0,2,0,0"
-                               Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                               Style="{DynamicResource Md.Text.Caption}"
-                               Text="{Binding}"
-                               TextWrapping="Wrap" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <TextBlock Margin="0,2,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Outbox.Submission.Lines"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding SubmissionDetails}"
+                         TextWrapping="Wrap" />
 
               <!-- 寄件副本 -->
               <TextBlock Margin="0,16,0,0"
@@ -194,19 +187,12 @@
                          Style="{DynamicResource Md.Text.Body}"
                          Text="{Binding CopyState}"
                          TextWrapping="Wrap" />
-              <ItemsControl AutomationProperties.AutomationId="MailDesk.Outbox.Copy.Lines"
-                            Focusable="False"
-                            ItemsSource="{Binding CopyLines}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Margin="0,2,0,0"
-                               Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                               Style="{DynamicResource Md.Text.Caption}"
-                               Text="{Binding}"
-                               TextWrapping="Wrap" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <TextBlock Margin="0,2,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Outbox.Copy.Lines"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding CopyDetails}"
+                         TextWrapping="Wrap" />
 
               <!-- 只有現在合法的動作 -->
               <ItemsControl Margin="0,16,0,0"
