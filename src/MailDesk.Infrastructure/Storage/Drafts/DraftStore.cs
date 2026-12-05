@@ -73,12 +73,12 @@ public sealed class DraftStore : IDraftSubmissionParticipant
         long id = transaction.Int64(
             """
             INSERT INTO draft (account_id, identity_id, kind, header_message_id, thread_id, source_message_id, source_headers,
-                               in_reply_to, reference_ids, subject, addresses, format, document, import_html, revision,
-                               synced_revision, conflict_of, remote_folder_id, remote_uid_validity, remote_uid, remote_gm_msgid,
-                               remote_state, created_at, updated_at)
+                               in_reply_to, reference_ids, subject, addresses, format, document, body_html, body_text, import_html,
+                               revision, synced_revision, pristine, conflict_of, remote_folder_id, remote_uid_validity, remote_uid,
+                               remote_gm_msgid, remote_state, created_at, updated_at)
             VALUES (@account, @identity, @kind, @header, @thread, @source, @sourceHeaders, @inReplyTo, @references, @subject,
-                    @addresses, @format, @document, @import, 1, @synced, @conflictOf, @remoteFolder, @remoteEpoch, @remoteUid,
-                    @remoteGm, @remoteState, @now, @now)
+                    @addresses, @format, @document, @html, @text, @import, 1, @synced, @pristine, @conflictOf, @remoteFolder,
+                    @remoteEpoch, @remoteUid, @remoteGm, @remoteState, @now, @now)
             RETURNING id
             """,
             ("@account", draft.Account.Value),
@@ -94,8 +94,11 @@ public sealed class DraftStore : IDraftSubmissionParticipant
             ("@addresses", DraftSql.Addresses(draft.Addresses)),
             ("@format", DraftSql.Name(draft.Format)),
             ("@document", draft.Document),
+            ("@html", draft.BodyHtml),
+            ("@text", draft.BodyText),
             ("@import", draft.ImportHtml),
             ("@synced", remote is null ? 0L : 1L),
+            ("@pristine", draft.IsPristine),
             ("@conflictOf", draft.ConflictOf?.Value),
             ("@remoteFolder", remote?.Folder.Value),
             ("@remoteEpoch", remote?.UidValidity),
@@ -261,6 +264,9 @@ public sealed class DraftStore : IDraftSubmissionParticipant
         }
 
         transaction.Execute("UPDATE draft SET is_open = 0 WHERE id = @id", ("@id", row.Id));
+
+        // 介面看得到的部分沒有改變，但草稿同步要知道：撰寫檢視關閉之後不必再等 30 秒就可以上傳
+        Changes(transaction).Record(row.Id, DraftChangeKinds.None);
         return DraftCloseResult.Closed;
     }
 
@@ -652,6 +658,83 @@ public sealed class DraftStore : IDraftSubmissionParticipant
             ("@id", row.Id));
         _mail.TouchMessagesWithMessageId(transaction, new AccountId(row.Account), row.Header);
         Changes(transaction).Record(row.Id, DraftChangeKinds.State | DraftChangeKinds.Attachments);
+    }
+
+    /// <summary>
+    /// 草稿同步要刪除一份伺服器副本（上傳新修訂之後的上一份、衝突副本的來源等）：建立一份立即可以處理、不能復原的已捨棄墓碑記錄它，
+    /// Message-ID 相同，所以那份副本在刪除之前仍被取代。墓碑沒有本機內容（修訂 0）。
+    /// </summary>
+    /// <returns>墓碑的識別碼。</returns>
+    public DraftId InsertCopyTombstone(IWriteTransaction transaction, AccountId account, string header, DraftRemoteCopy copy)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentException.ThrowIfNullOrEmpty(header);
+        ArgumentNullException.ThrowIfNull(copy);
+        long now = Now();
+        long id = InsertTombstone(transaction, account.Value, DraftKind.New, header, copy, remoteState: "synced", uploadingRevision: null, revision: 0, now - (long)UndoWindow.TotalMilliseconds, now);
+        _mail.TouchMessagesWithMessageId(transaction, account, header);
+        Changes(transaction).Record(id, DraftChangeKinds.State);
+        return new DraftId(id);
+    }
+
+    /// <summary>
+    /// 採用其他用戶端修改的版本：編輯中的草稿以匯入的內容取代收件者、主旨、內文與附件（文件模型清除，撰寫檢視開啟時以匯入的 HTML 轉換），
+    /// 伺服器副本改記為 <paramref name="copy"/>，修訂加一並視為已同步。種類、來源、討論串、References 與未修改的狀態不變。
+    /// 呼叫端負責先把原本記錄的副本交給墓碑刪除。
+    /// </summary>
+    /// <returns>草稿是編輯中而且寫入了。</returns>
+    public bool AdoptServerVersion(IWriteTransaction transaction, DraftId draft, ImportedDraftContent content, DraftRemoteCopy copy)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(copy);
+        int updated = transaction.Execute(
+            """
+            UPDATE draft SET identity_id = @identity, addresses = @addresses, manual_addresses = '[]', subject = @subject, format = @format,
+                             document = NULL, body_html = @html, body_text = @text, import_html = @import,
+                             revision = revision + 1, synced_revision = revision + 1,
+                             remote_folder_id = @folder, remote_uid_validity = @epoch, remote_uid = @uid, remote_gm_msgid = @gm,
+                             remote_state = 'synced', uploading_revision = NULL, remote_attempts = 0, remote_next_attempt_at = NULL,
+                             remote_error_category = NULL, remote_error_reason = NULL, updated_at = @now
+            WHERE id = @id AND state = 'editing'
+            """,
+            ("@identity", content.Identity?.Value),
+            ("@addresses", DraftSql.Addresses(content.Addresses)),
+            ("@subject", content.Subject),
+            ("@format", DraftSql.Name(content.Format)),
+            ("@html", content.BodyHtml),
+            ("@text", content.BodyText),
+            ("@import", content.ImportHtml),
+            ("@folder", copy.Folder.Value),
+            ("@epoch", copy.UidValidity),
+            ("@uid", copy.Uid),
+            ("@gm", copy.GmailMessageId),
+            ("@now", Now()),
+            ("@id", draft.Value));
+        if (updated == 0)
+        {
+            return false;
+        }
+
+        transaction.Execute("DELETE FROM draft_attachment WHERE draft_id = @id", ("@id", draft.Value));
+        foreach (NewDraftAttachment attachment in content.Attachments)
+        {
+            InsertAttachment(transaction, draft.Value, attachment);
+        }
+
+        DraftRow saved = Load(transaction, draft.Value)!;
+        if (saved.Message is { } message)
+        {
+            _mail.UpdateLocalDraftMessage(transaction, new MessageId(message), LocalContent(transaction, saved));
+        }
+        else
+        {
+            CreateLocalMessage(transaction, saved);
+        }
+
+        _mail.TouchMessagesWithMessageId(transaction, new AccountId(saved.Account), saved.Header);
+        Changes(transaction).Record(draft.Value, DraftChangeKinds.Saved | DraftChangeKinds.Attachments | DraftChangeKinds.Server);
+        return true;
     }
 
     /// <summary>這個交易中改變的草稿；呼叫端在工作結束前以 <see cref="DraftChangeLog.Snapshot"/> 取出。</summary>

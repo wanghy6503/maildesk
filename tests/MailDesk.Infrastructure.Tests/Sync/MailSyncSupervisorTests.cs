@@ -116,8 +116,10 @@ public sealed class MailSyncSupervisorTests : IDisposable
         supervisor.SystemResumed();
         _network.Raise(available: false);
         _network.Raise(available: true);
+        supervisor.WakeOutbound(account);
+        supervisor.WakeOutbound(new AccountId(999));
 
-        Assert.Equal(["SyncNow", "Retry", "SettingsChanged", "Stale", "Stale"], actor.Requests);
+        Assert.Equal(["SyncNow", "Retry", "SettingsChanged", "Stale", "Stale", "WakeOutbound"], actor.Requests);
         Assert.Equal(42, await supervisor.RunDownloadAsync(account, DownloadPriority.Interactive, (_, _) => Task.FromResult(42), Token));
         await Assert.ThrowsAsync<InvalidOperationException>(() => supervisor.RunDownloadAsync(new AccountId(999), DownloadPriority.Prefetch, (_, _) => Task.FromResult(0), Token));
     }
@@ -268,6 +270,8 @@ public sealed class MailSyncSupervisorTests : IDisposable
         public void ConnectionsMayBeStale() => Record("Stale");
 
         public void OutgoingAuthenticationFailed(MailError failure) => Record("OutgoingAuthenticationFailed");
+
+        public void WakeOutbound() => Record("WakeOutbound");
 
         public Task<T> RunDownloadAsync<T>(DownloadPriority priority, Func<ImapSession, CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
             work(null!, cancellationToken);

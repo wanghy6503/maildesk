@@ -13,6 +13,7 @@ using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Compose;
+using MailDesk.Infrastructure.Compose.Sync;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
 using MailDesk.Infrastructure.Mime.Composing;
@@ -71,12 +72,13 @@ internal static class ShellServiceCollectionExtensions
             services.AddAccountUseCases();
             services.AddFolderManagement();
 
-            // 撰寫：收件者的自動完成、寄件身分、本機草稿、MIME 組裝、寄送的狀態機、本機排程，以及 SMTP 傳輸與寄送工作者（主機服務，在同步之後登錄，所以先於同步停止）
+            // 撰寫：收件者的自動完成、寄件身分、本機草稿與它和伺服器的同步、MIME 組裝、寄送的狀態機、本機排程，以及 SMTP 傳輸與寄送工作者（主機服務，在同步之後登錄，所以先於同步停止）
             services.AddRecipientSuggestions();
             services.AddIdentityDirectory();
             services.AddCompose();
             services.AddMessageAssembly();
             services.AddSending();
+            services.AddDraftSync();
             services.AddScheduling();
             services.AddSmtpSending();
         }

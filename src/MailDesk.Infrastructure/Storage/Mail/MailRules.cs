@@ -62,13 +62,13 @@ internal static class MailRules
     public static PlacementFacts LocalCopy(long collection, string role) => new(collection, role, LocalCopyFlags, Epoch: 0, Uid: 0, PendingFrom: 0);
 
     /// <summary>
-    /// 被取代的伺服器副本：郵件依旗標是草稿、不是本機草稿郵件自己，而且同一帳號中有一份編輯中或已捨棄的草稿
+    /// 被取代的伺服器副本：郵件依旗標是草稿、不是本機草稿郵件自己，而且同一帳號中有一份編輯中、已捨棄或已提交的草稿
     /// 與它有相同的 Message-ID。它的副本照常保存，所以不是孤兒；但不計入成員關係、討論串的彙總與討論串內容，
-    /// 草稿在清單中只以本機草稿郵件出現一次。
+    /// 草稿在清單中只以本機草稿郵件出現一次，已提交（倒數與延後寄送中）的草稿則不出現。
     /// </summary>
     /// <param name="flags">郵件的旗標（孤兒的旗標都是否，所以孤兒不會被取代）。</param>
     /// <param name="isLocalDraftMessage">郵件是本機草稿郵件。</param>
-    /// <param name="sharesMessageIdWithDraft">同一帳號中有編輯中或已捨棄的草稿與它有相同的 Message-ID。</param>
+    /// <param name="sharesMessageIdWithDraft">同一帳號中有編輯中、已捨棄或已提交的草稿與它有相同的 Message-ID。</param>
     public static bool IsSuperseded(MessageFlags flags, bool isLocalDraftMessage, bool sharesMessageIdWithDraft) =>
         flags.Draft && !isLocalDraftMessage && sharesMessageIdWithDraft;
 

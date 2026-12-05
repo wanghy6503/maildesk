@@ -148,7 +148,7 @@ internal static class SummaryMapper
     }
 
     /// <summary>標頭展開折行後的原始值（不解碼）；沒有這個標頭時為 <see langword="null"/>。</summary>
-    private static string? RawHeader(HeaderList? headers, string field)
+    public static string? RawHeader(HeaderList? headers, string field)
     {
         Header? header = headers?.FirstOrDefault(h => string.Equals(h.Field, field, StringComparison.OrdinalIgnoreCase));
         if (header is null)

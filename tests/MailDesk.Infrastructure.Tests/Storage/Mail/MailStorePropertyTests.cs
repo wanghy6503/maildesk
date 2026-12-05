@@ -25,7 +25,7 @@ public sealed class MailStorePropertyTests
 
     /// <summary>
     /// 每個區塊 25 個種子，共 200 個種子。每個區塊都要真的遇到草稿的各種情形（本機副本在草稿集合與所有郵件檢視集合、
-    /// 被取代的伺服器副本、捨棄與提交中的草稿），否則草稿的規則等於沒有被隨機測試涵蓋。
+    /// 被取代的伺服器副本（包括被已提交的草稿取代的）、捨棄與提交中的草稿），否則草稿的規則等於沒有被隨機測試涵蓋。
     /// </summary>
     [Theory]
     [MemberData(nameof(SeedBlocks))]
@@ -38,6 +38,7 @@ public sealed class MailStorePropertyTests
         }
 
         Assert.True(coverage.Superseded > 0, "no step had a superseded server copy");
+        Assert.True(coverage.SupersededBySubmitted > 0, "no step had a server copy superseded by a submitted draft");
         Assert.True(coverage.LocalCopyInDraftsCollection > 0, "no step had a local copy in a drafts collection");
         Assert.True(coverage.LocalCopyInAllMailView > 0, "no step had a local copy in the all mail view");
         Assert.True(coverage.Discarded > 0, "no step had a discarded draft");
@@ -49,6 +50,8 @@ public sealed class MailStorePropertyTests
     {
         public int Superseded { get; set; }
 
+        public int SupersededBySubmitted { get; set; }
+
         public int LocalCopyInDraftsCollection { get; set; }
 
         public int LocalCopyInAllMailView { get; set; }
@@ -59,9 +62,12 @@ public sealed class MailStorePropertyTests
 
         public void Observe(SqliteConnection connection)
         {
-            (long superseded, long inDrafts, long inAllMail, long discarded, long submitted) = connection.QuerySingle<(long, long, long, long, long)>(
+            (long superseded, long bySubmitted, long inDrafts, long inAllMail, long discarded, long submitted) = connection.QuerySingle<(long, long, long, long, long, long)>(
                 """
                 SELECT (SELECT count(*) FROM message WHERE is_superseded = 1),
+                       (SELECT count(*) FROM message m WHERE m.is_superseded = 1
+                               AND EXISTS (SELECT 1 FROM draft d WHERE d.account_id = m.account_id AND d.header_message_id = m.header_message_id
+                                                                   AND d.state = 'submitted')),
                        (SELECT count(*) FROM draft d WHERE d.state = 'editing'
                                AND EXISTS (SELECT 1 FROM folder f WHERE f.account_id = d.account_id AND f.role = 'drafts')),
                        (SELECT count(*) FROM draft d WHERE d.state = 'editing'
@@ -70,6 +76,7 @@ public sealed class MailStorePropertyTests
                        (SELECT count(*) FROM draft WHERE state = 'submitted')
                 """);
             Superseded += superseded > 0 ? 1 : 0;
+            SupersededBySubmitted += bySubmitted > 0 ? 1 : 0;
             LocalCopyInDraftsCollection += inDrafts > 0 ? 1 : 0;
             LocalCopyInAllMailView += inAllMail > 0 ? 1 : 0;
             Discarded += discarded > 0 ? 1 : 0;

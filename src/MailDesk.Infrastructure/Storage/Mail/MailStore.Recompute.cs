@@ -20,13 +20,16 @@ public sealed partial class MailStore
     private const string LocalCopiesByThread =
         LocalCopyColumns + " JOIN message m ON m.id = d.message_id WHERE d.state = 'editing' AND m.thread_id IN (SELECT value FROM json_each(@ids))";
 
-    /// <summary>這些郵件中，同一帳號有編輯中或已捨棄的草稿與它 Message-ID 相同的（以 Message-ID 的索引逐封查詢）。</summary>
+    /// <summary>
+    /// 這些郵件中，同一帳號有編輯中、已捨棄或已提交的草稿與它 Message-ID 相同的（以 Message-ID 的索引逐封查詢）。
+    /// 已提交的草稿也算：倒數與延後寄送期間，伺服器上的同一份草稿才不會在清單中重新出現。
+    /// </summary>
     private const string SharingMessageIdWithDraft =
         """
         SELECT m.id FROM message m
         WHERE m.id IN (SELECT value FROM json_each(@ids)) AND m.header_message_id IS NOT NULL
           AND EXISTS (SELECT 1 FROM draft d WHERE d.account_id = m.account_id AND d.header_message_id = m.header_message_id
-                                              AND d.state IN ('editing', 'discarded'))
+                                              AND d.state IN ('editing', 'discarded', 'submitted'))
         """;
 
     /// <summary>

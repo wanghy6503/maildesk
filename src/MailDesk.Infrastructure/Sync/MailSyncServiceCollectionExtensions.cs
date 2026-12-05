@@ -7,6 +7,7 @@ using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Operations;
+using MailDesk.Infrastructure.Sync.Outbound;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -47,6 +48,7 @@ public static class MailSyncServiceCollectionExtensions
             Store = provider.GetRequiredService<MailStore>(),
             Operations = provider.GetRequiredService<OperationLog>(),
             Changes = provider.GetRequiredService<IChangeSetFeed>(),
+            Outbound = [.. provider.GetServices<IOutboundWorkSource>()],
             Content = provider.GetRequiredService<ContentStore>(),
             ContentSources = [.. provider.GetServices<IContentReferenceSource>()],
             Time = provider.GetRequiredService<TimeProvider>(),

@@ -2,6 +2,7 @@ using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Protocols.Imap;
+using MailDesk.Infrastructure.Sync.Outbound;
 using Microsoft.Extensions.Logging;
 using MailService = MailDesk.Core.Accounts.MailService;
 
@@ -16,6 +17,7 @@ namespace MailDesk.Infrastructure.Sync;
 /// <para>
 /// 工作的優先順序：使用者的立即同步優先於 IDLE 通知（與沒有 IDLE 時的輪詢），IDLE 通知優先於排程的完整一輪（掃描與回補）。
 /// 執行中的步驟不被中斷：完整的一輪在每個步驟之間檢查較優先的工作，所以優先的工作最多等一個步驟（一個網路命令與它的寫入）。
+/// 每件工作之前與步驟之間，依序先送出操作日誌、資料夾命令，再執行寄出類工作（草稿同步、寄件副本）。
 /// </para>
 /// <para>
 /// 資料正確性的規則都在規劃器：步驟失敗時不套用、不寫檢查點，捨棄這一輪；斷線時套用並寫入已收到的部分再捨棄這一輪；
@@ -45,6 +47,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     private readonly CredentialRetryPolicy _credentialRetry = new();
     private readonly DownloadLane _downloads;
     private readonly IDisposable? _localChanges;
+    private readonly IAccountOutboundWork[] _outboundWorks;
 
     // 其他執行緒送來的要求，以 _gate 保護
     private readonly Lock _gate = new();
@@ -55,6 +58,9 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
 
     // 有操作日誌時建構就是 true：啟動後列出資料夾，第一個步驟就要核對送出中的操作並送出日誌中等待的操作
     private bool _operationsPending;
+
+    // 有寄出類工作時建構就是 true：啟動後第一次有機會時就讓它們核對上一次執行中斷的工作
+    private bool _outboundPending;
     private bool _syncNowRequested;
     private bool _resetRequested;
     private bool _settingsChanged;
@@ -67,7 +73,11 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     private readonly Dictionary<FolderId, FolderSyncState> _folderStates = [];
     private readonly Dictionary<string, OpenedFolder> _openedValidity = new(StringComparer.Ordinal);
     private readonly HashSet<FolderId> _operationSyncedFolders = [];
+    private readonly HashSet<FolderId> _outboundSyncedFolders = [];
     private DateTimeOffset? _operationsDueAt;
+    private DateTimeOffset? _outboundDueAt;
+    private bool _outboundListed;
+    private int _outboundCommands;
     private bool _operationsAwaitListing;
     private CancellationToken _stop;
     private CancellationToken _abort;
@@ -112,6 +122,8 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         _status = new AccountSyncStatus { Account = account, State = AccountSyncState.Connecting };
         _operationsPending = dependencies.Operations is not null;
         _localChanges = dependencies.Operations is null ? null : dependencies.Changes?.Subscribe(LocalChangeCommitted);
+        _outboundWorks = CreateOutboundWorks(dependencies.Outbound);
+        _outboundPending = _outboundWorks.Length > 0;
     }
 
     /// <summary>目前的帳號狀態。</summary>
@@ -169,6 +181,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     public async ValueTask DisposeAsync()
     {
         _localChanges?.Dispose();
+        DisposeOutboundWorks();
         await StopIdleAsync();
         await _downloads.DisposeAsync();
     }
@@ -247,6 +260,9 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
 
             // 資料夾命令排在操作之後、同步的步驟之前：使用者正在等結果
             await RunFolderCommandsAsync();
+
+            // 寄出類工作（草稿同步、寄件副本）排在操作日誌與資料夾命令之後
+            await RunOutboundAsync();
             switch (work.Kind)
             {
                 case SyncWorkKind.FullRound:
@@ -260,7 +276,8 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
                     break;
                 case SyncWorkKind.Operations:
                 case SyncWorkKind.FolderCommands:
-                    // 操作與資料夾命令已經在上面執行了
+                case SyncWorkKind.Outbound:
+                    // 操作、資料夾命令與寄出類工作已經在上面執行了
                     break;
             }
 
@@ -436,6 +453,12 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
                 return new SyncWork(SyncWorkKind.Operations);
             }
 
+            // 寄出類工作同樣需要列出的資料夾；它們排在操作之後、快速同步與排程的一輪之前
+            if (_folders is not null && (_outboundPending || (_outboundDueAt is { } outboundDue && now >= outboundDue)))
+            {
+                return new SyncWork(SyncWorkKind.Outbound);
+            }
+
             while (_quickRequests.Count > 0)
             {
                 string path = _quickRequests[0];
@@ -468,6 +491,11 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             until = retry;
         }
 
+        if (_outboundDueAt is { } outboundNext && outboundNext < until)
+        {
+            until = outboundNext;
+        }
+
         return new SyncWork(SyncWorkKind.Wait, Until: until);
     }
 
@@ -485,7 +513,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             signal = _signal.Task;
             if (_syncNowRequested || _resetRequested || _settingsChanged || _connectionsMayBeStale || _idleUnavailable || _outgoingAuthenticationFailure is not null
                 || (_blocked is null && _retryAt is null && !_waitingForNetwork
-                    && (_quickRequests.Count > 0 || _commandDownloads.Count > 0 || _folderCommands.Count > 0 || _operationsPending)))
+                    && (_quickRequests.Count > 0 || _commandDownloads.Count > 0 || _folderCommands.Count > 0 || _operationsPending || _outboundPending)))
             {
                 return;
             }
@@ -533,8 +561,10 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         _credentialRetry.Reset();
         _lastActivity = _time.GetTimestamp();
 
-        // 恢復連線：日誌中送出中的操作要先核對，等待中的要送出，這是恢復後的第一個步驟
+        // 恢復連線：日誌中送出中的操作要先核對，等待中的要送出，這是恢復後的第一個步驟；
+        // 寄出類工作也在恢復後核對連線中斷時進行到一半的工作（例如回覆遺失的附加）
         WakeOperations();
+        WakeOutbound();
         _operationsDueAt = null;
         _listingDue = true;
         _pollInsteadOfIdle = false;
@@ -755,6 +785,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         Downloads,
         Operations,
         FolderCommands,
+        Outbound,
     }
 
     /// <summary>這條連線上一次開啟某個資料夾的結果：世代，以及是不是以讀寫（SELECT）開啟的。</summary>

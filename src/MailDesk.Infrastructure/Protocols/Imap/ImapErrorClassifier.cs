@@ -48,6 +48,9 @@ public enum ImapOperation
     /// <summary>清除（UID EXPUNGE 或一般 EXPUNGE）。</summary>
     Expunge,
 
+    /// <summary>附加一封郵件到資料夾（APPEND）。</summary>
+    Append,
+
     /// <summary>未選取資料夾的狀態（STATUS）。</summary>
     Status,
 
@@ -198,6 +201,7 @@ public static class ImapErrorClassifier
         ImapOperation.Move => "UID MOVE",
         ImapOperation.Copy => "UID COPY",
         ImapOperation.Expunge => "EXPUNGE",
+        ImapOperation.Append => "APPEND",
         ImapOperation.Fetch => "FETCH",
         ImapOperation.Search => "SEARCH",
         ImapOperation.Download => "DOWNLOAD",

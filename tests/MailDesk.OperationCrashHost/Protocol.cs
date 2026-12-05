@@ -32,6 +32,21 @@ public static class Protocol
     /// <summary>重新啟動：執行到沒有未結束的操作、而且同步完成，輸出 <see cref="Done"/> 後正常結束。</summary>
     public const string Resume = "resume";
 
+    /// <summary>
+    /// 草稿：寫入一份草稿，等它上傳、新副本也被同步確認之後保存下一個修訂，照常上傳，不自己暫停；
+    /// 由測試在代理看到新修訂的 APPEND 時（送達伺服器之前或伺服器保存之後）強制終止。
+    /// </summary>
+    public const string DraftUpload = "draft-upload";
+
+    /// <summary>草稿：同 <see cref="DraftUpload"/>，新修訂的 APPEND 成功之後，記下新副本的交易提交之前暫停。</summary>
+    public const string DraftPauseInBind = "draft-pause-in-bind";
+
+    /// <summary>
+    /// 草稿的重新啟動：執行到草稿以目前的修訂同步、它的副本在已確認狀態中、沒有上傳中的列與墓碑，而且同步完成，
+    /// 輸出 <see cref="Done"/> 後正常結束。
+    /// </summary>
+    public const string DraftResume = "draft-resume";
+
     /// <summary>第一次同步完成。</summary>
     public const string Synced = "synced";
 
@@ -44,6 +59,9 @@ public static class Protocol
     /// <summary>重新啟動的情境完成。</summary>
     public const string Done = "done";
 
+    /// <summary>草稿的下一個修訂已保存（之後上傳它）。</summary>
+    public const string DraftSaved = "draft-saved";
+
     /// <summary>搬移的來源資料夾。</summary>
     public const string Source = "INBOX";
 
@@ -55,4 +73,10 @@ public static class Protocol
 
     /// <summary>被標為已讀的郵件。</summary>
     public const string FlaggedMessage = "seed-1@example.com";
+
+    /// <summary>草稿情境的草稿（Message-ID，不含角括號）。</summary>
+    public const string DraftMessage = "crash-draft@example.com";
+
+    /// <summary>草稿資料夾。</summary>
+    public const string Drafts = "Drafts";
 }
