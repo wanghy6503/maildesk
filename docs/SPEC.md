@@ -1307,7 +1307,25 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 
 | 規則 | 測試 |
 |------|------|
-| （各項目整合時填入） | |
+| 5.2、5.3 閱讀檢視的組成、討論串中的郵件（展開規則、草稿、焦點） | Presentation 的 `Reading/ReadingViewModelTests`；網頁的 `src/web/src/reader/thread-view.test.ts`；Infrastructure 的 `Storage/Reading/ThreadReaderTests` |
+| 5.4 郵件卡片 | 網頁的 `thread-view.test.ts`；WebView 的 `Reader/ReaderRenderingTests`；DesignSystem 的 `Mail/AttachmentAndCountTests` |
+| 5.5 內文的取得與狀態 | Infrastructure 的 `Storage/Reading/ReadingSourceTests`、`Reading/MessagePartContentTests`；Presentation 的 `Reading/ReadingViewModelTests`；E2E 的 `ReadingPaneTests` |
+| 5.6 內容管線 | Infrastructure 的 `Rendering/PipelineBehaviorTests`、`Rendering/RenderingCompositionTests`、`Rendering/MailCorpusTests`、`Rendering/PerformanceTests`（明確執行） |
+| 5.7 消毒；5.20 S1 | Infrastructure 的 `Rendering/SanitizationRuleTests`、`Rendering/AttackCorpusTests`（68 個攻擊樣本）；WebView 的 `Reader/ReaderPageTests`（產品配置下 25 個攻擊樣本零突破） |
+| 5.8 資源（cid、遠端圖片、放行清單） | Infrastructure 的 `Rendering/ResourceRuleTests`、`Reading/RemoteImageFetcherTests`、`Reading/RemoteImageRegistrationTests`、`Reading/RemoteAddressPolicyTests`、`Reading/ImageSignatureTests`、`Reading/LoopbackBlackHoleTests`；WebView 的 `Reader/ReaderRenderingTests`（內嵌圖片顯示、遠端圖片只在允許後載入） |
+| 5.9 引文 | Infrastructure 的 `Rendering/QuoteRuleTests` |
+| 5.10 連結 | Infrastructure 的 `Rendering/LinkRuleTests`；Presentation 的 `Reading/Links/LinkConfirmationTests`、`LinkConfirmationViewModelTests`、`LinkTargetTests`、`LinkTextTests`；WebView 的 `ReaderHosting/ReaderNavigationTests` |
+| 5.11 可疑郵件 | Core 的 `Reading/SuspiciousMessageTests`、`Reading/LinkTextMismatchTests` |
+| 5.12 色彩與外觀 | Infrastructure 的 `Rendering/ColorRuleTests` |
+| 5.13 大小與深度的上限 | Infrastructure 的 `Rendering/LimitRuleTests`；Presentation 的 `Reading/StandaloneReadingTests`（顯示完整內容只放寬字元數） |
+| 5.14 附件 | Core 的 `Reading/AttachmentFileNameTests`；DesignSystem 的 `Mail/AttachmentAndCountTests`；E2E 的 `ReadingPaneTests`（附件另存） |
+| 5.15 獨立閱讀視窗 | Presentation 的 `Reading/StandaloneReaderWindowsTests`、`Reading/StandaloneReadingTests`；WebView 的 `ReaderHosting/StandaloneReaderPolicyTests`；E2E 的 `StandaloneReaderTests` |
+| 5.16 閱讀區的瀏覽器政策 | WebView 的 `ReaderHosting/ReaderRequestTests`、`ReaderEnvironmentTests`、`ReaderContextMenuTests`、`ReaderReloadTests`、`ReaderAssetsTests`、`Reader/ReaderConfigurationTests`、`Reader/ReaderProcessModelTests`、`Reader/ReadingSandboxTests` |
+| 5.17 閱讀頁的橋接協定 | 網頁的 `src/web/src/reader/protocol.test.ts`、`frame.test.ts`；WebView 的 `Reader/ReadingProtocolContractTests`、`Reader/ReaderBridgeTests`、`ReaderHosting/ReaderBridgeTests`、`ReaderHosting/ReaderChannelTests` |
+| 5.18 帳號新增精靈 | Presentation 的 `Accounts/AccountWizardViewModelTests`、`AccountWizardOAuthTests`、`AccountWizardResourceTests`、`NewAccountInboxSelectionTests`；Integration 的 `Accounts/AccountWizardIntegrationTests`；E2E 的 `AccountWizardTests` |
+| 5.19 資料夾窗格、清單與同步狀態 | Presentation 的 `Mailbox/FolderTreeViewModelTests`、`Mailbox/ThreadListViewModelTests`、`Mailbox/ThreadRowTests`、`Status/AccountStatusTests`、`Status/SyncStatusViewModelTests`；Infrastructure 的 `Storage/Reading/MailboxDirectoryTests`（Gmail 的重要郵件不顯示）、`Sync/FolderListingWriterTests`；Integration 的 `Mailbox/MailboxPaneCompositionTests`；E2E 的 `FolderPaneStatusTests`、`MailDatabaseTests` |
+| 開信時間（p95 目標 300 毫秒） | WebView 的 `ReadingPane/OpenTimeTests`（明確執行） |
+| 讀信旅程（J01 的閱讀部分） | E2E 的 `ReadingJourneyTests` |
 
 ## 6. 郵件操作、操作日誌與復原
 
