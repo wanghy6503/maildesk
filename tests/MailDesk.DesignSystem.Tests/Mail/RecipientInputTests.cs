@@ -7,7 +7,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 using MailDesk.DesignSystem.Mail;
 
@@ -260,6 +259,23 @@ public sealed class RecipientInputTests
     }
 
     [Fact]
+    public void A_bound_source_that_rewrites_the_text_while_it_is_set_wins()
+    {
+        (string input, string source) = WpfThread.Invoke(_ =>
+        {
+            var model = new RewritingSource();
+            RecipientInput field = MailTestHost.Layout(new RecipientInput());
+            field.SetBinding(RecipientInput.TextProperty, new System.Windows.Data.Binding(nameof(RewritingSource.Value)) { Source = model, Mode = System.Windows.Data.BindingMode.TwoWay });
+            TextBox box = Input(field);
+            box.Text = "a@example.com, b";
+            return (box.Text, model.Value);
+        });
+
+        Assert.Equal("b", input);
+        Assert.Equal("b", source);
+    }
+
+    [Fact]
     public void The_wrap_panel_wraps_chips_and_stretches_the_last_child_over_the_rest_of_its_line()
     {
         Rect[] bounds = WpfThread.Invoke(_ =>
@@ -345,6 +361,30 @@ public sealed class RecipientInputTests
         {
             CultureInfo.CurrentUICulture = ui;
             CultureInfo.CurrentCulture = format;
+        }
+    }
+
+    /// <summary>像收件者欄位的檢視模型一樣，在設定文字時把分隔字元之前的部分取走、只留下剩下的文字。</summary>
+    private sealed class RewritingSource : System.ComponentModel.INotifyPropertyChanged
+    {
+        private string _value = string.Empty;
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+        public string Value
+        {
+            get => _value;
+            set
+            {
+                _value = value;
+                PropertyChanged?.Invoke(this, new(nameof(Value)));
+                int comma = value.LastIndexOf(',');
+                if (comma >= 0)
+                {
+                    _value = value[(comma + 1)..].TrimStart();
+                    PropertyChanged?.Invoke(this, new(nameof(Value)));
+                }
+            }
         }
     }
 
