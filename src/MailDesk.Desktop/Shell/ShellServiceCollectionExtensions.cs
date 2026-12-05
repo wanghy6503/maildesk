@@ -11,6 +11,7 @@ using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Infrastructure.Accounts;
+using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
 using MailDesk.Infrastructure.OAuth;
@@ -19,7 +20,9 @@ using MailDesk.Infrastructure.Reading;
 using MailDesk.Infrastructure.Rendering;
 using MailDesk.Infrastructure.SampleData;
 using MailDesk.Infrastructure.Secrets;
+using MailDesk.Infrastructure.Sending;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Storage.Recipients;
 using MailDesk.Infrastructure.Sync;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
@@ -62,6 +65,11 @@ internal static class ShellServiceCollectionExtensions
             services.AddContentDownloads();
             services.AddAccountUseCases();
             services.AddFolderManagement();
+
+            // 撰寫：收件者的自動完成、本機草稿與寄送的狀態機（寄送的背景工作在之後加入）
+            services.AddRecipientSuggestions();
+            services.AddCompose();
+            services.AddSending();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容

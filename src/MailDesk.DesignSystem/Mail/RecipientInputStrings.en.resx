@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Unsupported" xml:space="preserve">
+    <value>International address not supported</value>
+  </data>
+  <data name="FieldEmpty" xml:space="preserve">
+    <value>{0}, no addresses</value>
+  </data>
+  <data name="FieldOne" xml:space="preserve">
+    <value>{0}, 1 address</value>
+  </data>
+  <data name="FieldMany" xml:space="preserve">
+    <value>{0}, {1} addresses</value>
+  </data>
+  <data name="Suggestions" xml:space="preserve">
+    <value>Suggested recipients</value>
+  </data>
+</root>

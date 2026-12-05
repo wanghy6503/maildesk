@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Field.To" xml:space="preserve">
+    <value>收件者</value>
+  </data>
+  <data name="Field.Cc" xml:space="preserve">
+    <value>副本</value>
+  </data>
+  <data name="Field.Bcc" xml:space="preserve">
+    <value>密件副本</value>
+  </data>
+  <data name="Show.Cc" xml:space="preserve">
+    <value>副本</value>
+  </data>
+  <data name="Show.Bcc" xml:space="preserve">
+    <value>密件副本</value>
+  </data>
+  <data name="Show.Cc.Help" xml:space="preserve">
+    <value>顯示副本欄位</value>
+  </data>
+  <data name="Show.Bcc.Help" xml:space="preserve">
+    <value>顯示密件副本欄位</value>
+  </data>
+  <data name="Menu.CopyAddress" xml:space="preserve">
+    <value>複製位址</value>
+  </data>
+  <data name="Menu.Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="Menu.Remove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="Suggestions.Name" xml:space="preserve">
+    <value>建議的收件者</value>
+  </data>
+  <data name="Suggestion.WithName" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+</root>

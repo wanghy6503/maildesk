@@ -1,0 +1,93 @@
+<!--
+  撰寫檢視的收件者、副本與密件副本。資料內容是 RecipientFieldsViewModel；
+  按鍵、貼上、拖放、右鍵選單與焦點的轉接在程式碼後置檔。
+-->
+<UserControl x:Class="MailDesk.Desktop.Compose.Recipients.RecipientFieldsView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MailDesk.Desktop.Compose.Recipients"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:recipients="clr-namespace:MailDesk.Presentation.Compose.Recipients;assembly=MailDesk.Presentation"
+             AutomationProperties.AutomationId="MailDesk.Compose.Recipients">
+  <UserControl.Resources>
+    <local:RecipientProblemConverter x:Key="ProblemConverter" />
+    <local:HiddenWhenTrueConverter x:Key="HiddenWhenTrue" />
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <!-- 標記的位址與名稱建立後不變；選取狀態由欄位管理 -->
+    <DataTemplate x:Key="ChipTemplate" DataType="{x:Type recipients:RecipientToken}">
+      <mail:RecipientChip Margin="0,2,4,2"
+                          Address="{Binding Address, Mode=OneTime}"
+                          DisplayName="{Binding DisplayName, Mode=OneTime}"
+                          IsSelected="{Binding IsSelected, Mode=OneWay}"
+                          IsTabStop="False"
+                          Problem="{Binding Problem, Mode=OneTime, Converter={StaticResource ProblemConverter}}" />
+    </DataTemplate>
+
+    <Style x:Key="FieldStyle" TargetType="mail:RecipientInput" BasedOn="{StaticResource {x:Type mail:RecipientInput}}">
+      <Setter Property="Margin" Value="0,0,0,4" />
+      <Setter Property="AllowDrop" Value="True" />
+      <Setter Property="ItemTemplate" Value="{StaticResource ChipTemplate}" />
+    </Style>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <mail:RecipientInput x:Name="ToInput"
+                           AutomationProperties.AutomationId="MailDesk.Compose.To"
+                           DataContext="{Binding To}"
+                           IsSuggestionListOpen="{Binding Suggestions.IsOpen, Mode=OneWay}"
+                           ItemsSource="{Binding Tokens}"
+                           Label="{Binding Label, Mode=OneTime}"
+                           SelectedSuggestionIndex="{Binding Suggestions.SelectedIndex, Mode=TwoWay}"
+                           Style="{StaticResource FieldStyle}"
+                           Suggestions="{Binding Suggestions.Items}"
+                           Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+      <StackPanel Grid.Column="1"
+                  Margin="4,0,0,4"
+                  VerticalAlignment="Top"
+                  Orientation="Horizontal">
+        <Button AutomationProperties.AutomationId="MailDesk.Compose.ShowCc"
+                AutomationProperties.HelpText="{Binding ShowCcHelp, Mode=OneTime}"
+                Command="{Binding ShowCcCommand}"
+                Content="{Binding ShowCcText, Mode=OneTime}"
+                Style="{DynamicResource Md.Button.Subtle}"
+                Visibility="{Binding IsCcVisible, Converter={StaticResource HiddenWhenTrue}}" />
+        <Button Margin="4,0,0,0"
+                AutomationProperties.AutomationId="MailDesk.Compose.ShowBcc"
+                AutomationProperties.HelpText="{Binding ShowBccHelp, Mode=OneTime}"
+                Command="{Binding ShowBccCommand}"
+                Content="{Binding ShowBccText, Mode=OneTime}"
+                Style="{DynamicResource Md.Button.Subtle}"
+                Visibility="{Binding IsBccVisible, Converter={StaticResource HiddenWhenTrue}}" />
+      </StackPanel>
+    </Grid>
+    <mail:RecipientInput x:Name="CcInput"
+                         AutomationProperties.AutomationId="MailDesk.Compose.Cc"
+                         DataContext="{Binding Cc}"
+                         IsSuggestionListOpen="{Binding Suggestions.IsOpen, Mode=OneWay}"
+                         ItemsSource="{Binding Tokens}"
+                         Label="{Binding Label, Mode=OneTime}"
+                         SelectedSuggestionIndex="{Binding Suggestions.SelectedIndex, Mode=TwoWay}"
+                         Style="{StaticResource FieldStyle}"
+                         Suggestions="{Binding Suggestions.Items}"
+                         Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         Visibility="{Binding DataContext.IsCcVisible, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhenTrue}}" />
+    <mail:RecipientInput x:Name="BccInput"
+                         AutomationProperties.AutomationId="MailDesk.Compose.Bcc"
+                         DataContext="{Binding Bcc}"
+                         IsSuggestionListOpen="{Binding Suggestions.IsOpen, Mode=OneWay}"
+                         ItemsSource="{Binding Tokens}"
+                         Label="{Binding Label, Mode=OneTime}"
+                         SelectedSuggestionIndex="{Binding Suggestions.SelectedIndex, Mode=TwoWay}"
+                         Style="{StaticResource FieldStyle}"
+                         Suggestions="{Binding Suggestions.Items}"
+                         Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         Visibility="{Binding DataContext.IsBccVisible, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhenTrue}}" />
+  </StackPanel>
+</UserControl>
