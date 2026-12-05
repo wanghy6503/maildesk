@@ -65,6 +65,25 @@ public static class ShortcutTemplates
         Bind(CommandIds.FolderCreate, "Ctrl+Shift+E"),
         Bind(CommandIds.FolderRename, "F2"),
         Bind(CommandIds.FolderDelete, "Delete"),
+
+        // 撰寫作用域：撰寫檢視擁有焦點時遮蔽外層的綁定（Ctrl+U 是底線而不是標為未讀）
+        Bind(CommandIds.ComposeSend, "Ctrl+Enter"),
+        Bind(CommandIds.ComposeSend, "Alt+S"),
+        Bind(CommandIds.ComposeDiscard, "Ctrl+Shift+D"),
+        Bind(CommandIds.ComposeAttach, "Ctrl+Shift+A"),
+        Bind(CommandIds.ComposeFocusTo, "Ctrl+Shift+T"),
+        Bind(CommandIds.ComposeShowCc, "Ctrl+Shift+C"),
+        Bind(CommandIds.ComposeShowBcc, "Ctrl+Shift+B"),
+        Bind(CommandIds.FormatBold, "Ctrl+B"),
+        Bind(CommandIds.FormatItalic, "Ctrl+I"),
+        Bind(CommandIds.FormatUnderline, "Ctrl+U"),
+        Bind(CommandIds.FormatBulletList, "Ctrl+Shift+8"),
+        Bind(CommandIds.FormatOrderedList, "Ctrl+Shift+7"),
+        Bind(CommandIds.FormatQuote, "Ctrl+Shift+9"),
+        Bind(CommandIds.FormatIndent, "Ctrl+]"),
+        Bind(CommandIds.FormatOutdent, "Ctrl+["),
+        Bind(CommandIds.FormatLink, "Ctrl+K"),
+        Bind(CommandIds.FormatClear, "Ctrl+\\"),
     ];
 
     private static readonly ImmutableArray<CommandShortcut> GmailAdditions =

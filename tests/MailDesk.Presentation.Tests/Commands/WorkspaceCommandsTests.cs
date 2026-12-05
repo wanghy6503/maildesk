@@ -9,6 +9,7 @@ public sealed class WorkspaceCommandsTests
     private const CommandScope List = CommandScope.List;
     private const CommandScope Read = CommandScope.Reading;
     private const CommandScope Nav = CommandScope.Navigation;
+    private const CommandScope Compose = CommandScope.Compose;
 
     // 預期的命令：識別字、台灣繁體中文的標題、作用域、作用對象
     private static readonly (string Id, string Title, CommandScope Scope, CommandTargetKind Target)[] Expected =
@@ -90,6 +91,32 @@ public sealed class WorkspaceCommandsTests
         ("message.markUnread", "將這封標為未讀", Read, CommandTargetKind.SingleMessage),
         ("message.toggleStar", "加上或移除這封的星號", Read, CommandTargetKind.SingleMessage),
         ("message.delete", "刪除這封", Read, CommandTargetKind.SingleMessage),
+        ("message.reply", "回覆這封", Read, CommandTargetKind.SingleMessage),
+        ("message.replyAll", "全部回覆這封", Read, CommandTargetKind.SingleMessage),
+        ("message.forward", "轉寄這封", Read, CommandTargetKind.SingleMessage),
+        ("mail.forwardAsAttachment", "以附件轉寄", Win, CommandTargetKind.SingleMessage),
+        ("message.resend", "再次寄送", Read, CommandTargetKind.SingleMessage),
+        ("compose.send", "寄送", Compose, CommandTargetKind.None),
+        ("compose.sendLater", "延後寄送", Compose, CommandTargetKind.None),
+        ("compose.discard", "捨棄草稿", Compose, CommandTargetKind.None),
+        ("compose.attach", "附加檔案", Compose, CommandTargetKind.None),
+        ("compose.focusTo", "收件者", Compose, CommandTargetKind.None),
+        ("compose.showCc", "副本", Compose, CommandTargetKind.None),
+        ("compose.showBcc", "密件副本", Compose, CommandTargetKind.None),
+        ("compose.popOut", "在新視窗中撰寫", Compose, CommandTargetKind.None),
+        ("compose.insertTemplate", "插入範本", Compose, CommandTargetKind.None),
+        ("format.bold", "粗體", Compose, CommandTargetKind.None),
+        ("format.italic", "斜體", Compose, CommandTargetKind.None),
+        ("format.underline", "底線", Compose, CommandTargetKind.None),
+        ("format.strike", "刪除線", Compose, CommandTargetKind.None),
+        ("format.code", "行內程式碼", Compose, CommandTargetKind.None),
+        ("format.bulletList", "項目清單", Compose, CommandTargetKind.None),
+        ("format.orderedList", "編號清單", Compose, CommandTargetKind.None),
+        ("format.quote", "引述", Compose, CommandTargetKind.None),
+        ("format.indent", "增加縮排", Compose, CommandTargetKind.None),
+        ("format.outdent", "減少縮排", Compose, CommandTargetKind.None),
+        ("format.link", "連結", Compose, CommandTargetKind.None),
+        ("format.clear", "清除格式", Compose, CommandTargetKind.None),
         ("folder.markAllRead", "全部標為已讀", Nav, CommandTargetKind.Folder),
         ("folder.create", "新增資料夾", Nav, CommandTargetKind.Folder),
         ("folder.rename", "重新命名", Nav, CommandTargetKind.Folder),

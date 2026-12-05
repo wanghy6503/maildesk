@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Compose.Name" xml:space="preserve">
+    <value>Compose message</value>
+  </data>
+  <data name="Identity.Label" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Identity.Placeholder" xml:space="preserve">
+    <value>Choose a sender</value>
+  </data>
+  <data name="Identity.Required" xml:space="preserve">
+    <value>Choose a sender before sending</value>
+  </data>
+  <data name="Identity.WithName" xml:space="preserve">
+    <value>{0} &lt;{1}&gt;</value>
+  </data>
+  <data name="Subject.Label" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="Subject.Show" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="Subject.Show.Help" xml:space="preserve">
+    <value>Show the subject field</value>
+  </data>
+  <data name="Title.NewMessage" xml:space="preserve">
+    <value>New message</value>
+  </data>
+  <data name="Local.Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Local.Saved" xml:space="preserve">
+    <value>Saved {0}</value>
+  </data>
+  <data name="Local.NotSaved" xml:space="preserve">
+    <value>Not saved yet</value>
+  </data>
+  <data name="Server.Pending" xml:space="preserve">
+    <value>Waiting to sync to the server</value>
+  </data>
+  <data name="Server.Synced" xml:space="preserve">
+    <value>Synced to the server</value>
+  </data>
+  <data name="Server.LocalOnly" xml:space="preserve">
+    <value>Drafts for this account are saved only on this computer</value>
+  </data>
+  <data name="Server.Failed" xml:space="preserve">
+    <value>Couldn't sync to the server. MailDesk will try again.</value>
+  </data>
+  <data name="Notice.Conflict" xml:space="preserve">
+    <value>Another window changed this draft, so changes here are no longer saved automatically. Close and reopen the draft to see the latest version.</value>
+  </data>
+  <data name="Notice.NotEditable" xml:space="preserve">
+    <value>This draft was already sent or discarded, so changes here won't be saved.</value>
+  </data>
+  <data name="Notice.InvalidIdentity" xml:space="preserve">
+    <value>The selected sender can no longer be used. Choose another sender.</value>
+  </data>
+  <data name="Notice.SaveFailed" xml:space="preserve">
+    <value>Couldn't save the draft. It stays open, and MailDesk will try again the next time you edit or close it.</value>
+  </data>
+  <data name="Notice.CloseFailed" xml:space="preserve">
+    <value>The draft hasn't been saved yet, so it stayed open. Try again in a moment.</value>
+  </data>
+  <data name="Attachments.Label" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="Attachment.Adding" xml:space="preserve">
+    <value>Adding</value>
+  </data>
+  <data name="Attachment.Failed.ReadFailed" xml:space="preserve">
+    <value>Couldn't read the file</value>
+  </data>
+  <data name="Attachment.Failed.TooLarge" xml:space="preserve">
+    <value>Exceeds the attachment size limit</value>
+  </data>
+  <data name="Attachment.Failed.SourceUnavailable" xml:space="preserve">
+    <value>Couldn't get the attachment from the original message</value>
+  </data>
+  <data name="Attachment.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Attachment.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Attachment.Rejected.Folder" xml:space="preserve">
+    <value>Folders can't be attached: {0}</value>
+  </data>
+  <data name="Attachment.Rejected.TooLarge" xml:space="preserve">
+    <value>Attaching "{0}" would exceed the attachment size limit (25 MB)</value>
+  </data>
+  <data name="Attachment.Rejected.Unreadable" xml:space="preserve">
+    <value>Couldn't find or read "{0}"</value>
+  </data>
+  <data name="Attachment.UnsupportedImage" xml:space="preserve">
+    <value>"{0}" isn't a supported image format (PNG, JPEG, GIF, WebP)</value>
+  </data>
+  <data name="Size.Bytes" xml:space="preserve">
+    <value>{0} bytes</value>
+  </data>
+  <data name="Size.KB" xml:space="preserve">
+    <value>{0} KB</value>
+  </data>
+  <data name="Size.MB" xml:space="preserve">
+    <value>{0} MB</value>
+  </data>
+  <data name="Size.GB" xml:space="preserve">
+    <value>{0} GB</value>
+  </data>
+  <data name="Paste.Report" xml:space="preserve">
+    <value>Some pasted content couldn't be kept: {0} tables flattened, {1} images and {2} items removed</value>
+  </data>
+  <data name="Discarded" xml:space="preserve">
+    <value>Draft discarded</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="ConvertToPlain.Title" xml:space="preserve">
+    <value>Switch to plain text?</value>
+  </data>
+  <data name="ConvertToPlain.Message" xml:space="preserve">
+    <value>Formatting and images in the message will be lost.</value>
+  </data>
+  <data name="ConvertToPlain.Primary" xml:space="preserve">
+    <value>Switch to plain text</value>
+  </data>
+  <data name="MakeQuoteEditable.Title" xml:space="preserve">
+    <value>Make the original message editable?</value>
+  </data>
+  <data name="MakeQuoteEditable.Message" xml:space="preserve">
+    <value>The formatting of the original message may change.</value>
+  </data>
+  <data name="MakeQuoteEditable.Primary" xml:space="preserve">
+    <value>Make editable</value>
+  </data>
+  <data name="Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="SendOptions" xml:space="preserve">
+    <value>More send options</value>
+  </data>
+  <data name="SendLater" xml:space="preserve">
+    <value>Send later</value>
+  </data>
+  <data name="SendAndArchive" xml:space="preserve">
+    <value>Send and archive</value>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="PopOut" xml:space="preserve">
+    <value>Compose in a new window</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="ConvertToPlain" xml:space="preserve">
+    <value>Switch to plain text</value>
+  </data>
+  <data name="ConvertToHtml" xml:space="preserve">
+    <value>Switch to HTML</value>
+  </data>
+  <data name="Attach" xml:space="preserve">
+    <value>Attach files</value>
+  </data>
+  <data name="Toolbar.Name" xml:space="preserve">
+    <value>Formatting toolbar</value>
+  </data>
+  <data name="Toolbar.Color" xml:space="preserve">
+    <value>Text color</value>
+  </data>
+  <data name="Toolbar.Color.Default" xml:space="preserve">
+    <value>Default color</value>
+  </data>
+  <data name="Toolbar.Color.Item" xml:space="preserve">
+    <value>Color {0}</value>
+  </data>
+  <data name="Toolbar.Size" xml:space="preserve">
+    <value>Text size</value>
+  </data>
+  <data name="Toolbar.Size.Small" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="Toolbar.Size.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Toolbar.Size.Large" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="Toolbar.Size.Huge" xml:space="preserve">
+    <value>Huge</value>
+  </data>
+  <data name="Toolbar.InsertImage" xml:space="preserve">
+    <value>Insert image</value>
+  </data>
+  <data name="Link.Address" xml:space="preserve">
+    <value>Link address</value>
+  </data>
+  <data name="Link.Apply" xml:space="preserve">
+    <value>Apply link</value>
+  </data>
+  <data name="Link.Remove" xml:space="preserve">
+    <value>Remove link</value>
+  </data>
+  <data name="Link.Invalid" xml:space="preserve">
+    <value>A link must be an http, https, or mailto address</value>
+  </data>
+  <data name="Editor.Name" xml:space="preserve">
+    <value>Message body</value>
+  </data>
+  <data name="Status.Name" xml:space="preserve">
+    <value>Save status</value>
+  </data>
+  <data name="Splitter.Name" xml:space="preserve">
+    <value>Resize the compose area</value>
+  </data>
+  <data name="Dialog.Attach" xml:space="preserve">
+    <value>Attach files</value>
+  </data>
+  <data name="Dialog.Image" xml:space="preserve">
+    <value>Insert image</value>
+  </data>
+  <data name="Dialog.ImageFilter" xml:space="preserve">
+    <value>Images</value>
+  </data>
+  <data name="Unavailable.NoCompose" xml:space="preserve">
+    <value>No message is being composed</value>
+  </data>
+  <data name="Unavailable.PlainText" xml:space="preserve">
+    <value>Plain text has no formatting</value>
+  </data>
+  <data name="Unavailable.NotInline" xml:space="preserve">
+    <value>This message is already in its own window</value>
+  </data>
+  <data name="Unavailable.SendNotProvided" xml:space="preserve">
+    <value>Sending isn't available yet</value>
+  </data>
+  <data name="Unavailable.FilesNotProvided" xml:space="preserve">
+    <value>Files can't be chosen here</value>
+  </data>
+  <data name="Unavailable.TemplatesNotProvided" xml:space="preserve">
+    <value>Templates aren't available yet</value>
+  </data>
+  <data name="Unavailable.NoOtherRecipients" xml:space="preserve">
+    <value>This message has no other recipients</value>
+  </data>
+  <data name="Unavailable.NotSentByMe" xml:space="preserve">
+    <value>You can resend only messages you sent</value>
+  </data>
+  <data name="Start.SourceNotFound" xml:space="preserve">
+    <value>Couldn't find the original message. It may have been deleted.</value>
+  </data>
+  <data name="Start.NoAccount" xml:space="preserve">
+    <value>No account has been added yet</value>
+  </data>
+  <data name="Open.NotEditable" xml:space="preserve">
+    <value>This draft no longer exists or was already sent</value>
+  </data>
+</root>

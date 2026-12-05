@@ -2,6 +2,7 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Operations;
@@ -12,6 +13,7 @@ using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Tests.Accounts;
 using MailDesk.Presentation.Tests.Commands;
+using MailDesk.Presentation.Tests.Compose;
 using MailDesk.Presentation.Tests.Feedback;
 using MailDesk.Presentation.Tests.Operations;
 using MailDesk.Presentation.Tests.Reading;
@@ -118,6 +120,9 @@ public sealed class ShellCommandBindingTests : IDisposable
             _list,
             _ => { });
         _mail.Bind(_registry);
+
+        var launcher = new ComposeLauncher(null, _workspace, new InMemorySettingsStore(), new FakeComposeHost());
+        new ComposeCommands(launcher, _workspace, null, null, null, null, null, _ => { }).Bind(_registry);
     }
 
     public void Dispose()

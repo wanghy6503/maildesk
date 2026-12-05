@@ -108,6 +108,43 @@ public static class CommandIds
     public const string MessageToggleStar = "message.toggleStar";
     public const string MessageDelete = "message.delete";
 
+    /// <summary>回覆有焦點的那一封郵件（逐封的命令）。</summary>
+    public const string MessageReply = "message.reply";
+
+    public const string MessageReplyAll = "message.replyAll";
+    public const string MessageForward = "message.forward";
+
+    /// <summary>以來源郵件的完整原始內容作為附件轉寄。</summary>
+    public const string ForwardAsAttachment = "mail.forwardAsAttachment";
+
+    /// <summary>以由我的身分寄出的郵件為底稿建立新的草稿。</summary>
+    public const string MessageResend = "message.resend";
+
+    // 撰寫作用域：作用在最近一次擁有焦點的撰寫檢視
+    public const string ComposeSend = "compose.send";
+    public const string ComposeSendLater = "compose.sendLater";
+    public const string ComposeDiscard = "compose.discard";
+    public const string ComposeAttach = "compose.attach";
+    public const string ComposeFocusTo = "compose.focusTo";
+    public const string ComposeShowCc = "compose.showCc";
+    public const string ComposeShowBcc = "compose.showBcc";
+    public const string ComposePopOut = "compose.popOut";
+    public const string ComposeInsertTemplate = "compose.insertTemplate";
+
+    // 格式：由命令系統解析後下發給撰寫檢視的編輯器
+    public const string FormatBold = "format.bold";
+    public const string FormatItalic = "format.italic";
+    public const string FormatUnderline = "format.underline";
+    public const string FormatStrike = "format.strike";
+    public const string FormatCode = "format.code";
+    public const string FormatBulletList = "format.bulletList";
+    public const string FormatOrderedList = "format.orderedList";
+    public const string FormatQuote = "format.quote";
+    public const string FormatIndent = "format.indent";
+    public const string FormatOutdent = "format.outdent";
+    public const string FormatLink = "format.link";
+    public const string FormatClear = "format.clear";
+
     /// <summary>把資料夾窗格的項目中每封未讀郵件標為已讀；可以復原。</summary>
     public const string FolderMarkAllRead = "folder.markAllRead";
 

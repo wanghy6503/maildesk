@@ -333,4 +333,88 @@
   <data name="folder.assignRole" xml:space="preserve">
     <value>Set folder purpose</value>
   </data>
+  <data name="Category.Compose" xml:space="preserve">
+    <value>Compose</value>
+  </data>
+  <data name="Category.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="message.reply" xml:space="preserve">
+    <value>Reply to this message</value>
+  </data>
+  <data name="message.replyAll" xml:space="preserve">
+    <value>Reply all to this message</value>
+  </data>
+  <data name="message.forward" xml:space="preserve">
+    <value>Forward this message</value>
+  </data>
+  <data name="mail.forwardAsAttachment" xml:space="preserve">
+    <value>Forward as attachment</value>
+  </data>
+  <data name="message.resend" xml:space="preserve">
+    <value>Resend</value>
+  </data>
+  <data name="compose.send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="compose.sendLater" xml:space="preserve">
+    <value>Send later</value>
+  </data>
+  <data name="compose.discard" xml:space="preserve">
+    <value>Discard draft</value>
+  </data>
+  <data name="compose.attach" xml:space="preserve">
+    <value>Attach files</value>
+  </data>
+  <data name="compose.focusTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="compose.showCc" xml:space="preserve">
+    <value>Cc</value>
+  </data>
+  <data name="compose.showBcc" xml:space="preserve">
+    <value>Bcc</value>
+  </data>
+  <data name="compose.popOut" xml:space="preserve">
+    <value>Compose in a new window</value>
+  </data>
+  <data name="compose.insertTemplate" xml:space="preserve">
+    <value>Insert template</value>
+  </data>
+  <data name="format.bold" xml:space="preserve">
+    <value>Bold</value>
+  </data>
+  <data name="format.italic" xml:space="preserve">
+    <value>Italic</value>
+  </data>
+  <data name="format.underline" xml:space="preserve">
+    <value>Underline</value>
+  </data>
+  <data name="format.strike" xml:space="preserve">
+    <value>Strikethrough</value>
+  </data>
+  <data name="format.code" xml:space="preserve">
+    <value>Inline code</value>
+  </data>
+  <data name="format.bulletList" xml:space="preserve">
+    <value>Bulleted list</value>
+  </data>
+  <data name="format.orderedList" xml:space="preserve">
+    <value>Numbered list</value>
+  </data>
+  <data name="format.quote" xml:space="preserve">
+    <value>Quote</value>
+  </data>
+  <data name="format.indent" xml:space="preserve">
+    <value>Increase indent</value>
+  </data>
+  <data name="format.outdent" xml:space="preserve">
+    <value>Decrease indent</value>
+  </data>
+  <data name="format.link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="format.clear" xml:space="preserve">
+    <value>Clear formatting</value>
+  </data>
 </root>
