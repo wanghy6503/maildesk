@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using MailDesk.Core.Sending;
 using MailDesk.Integration.Tests.Mime;
-using MailDesk.Integration.Tests.Sync;
 using MailDesk.ProtocolTesting.Proxy;
 using MailKit;
 

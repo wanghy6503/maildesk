@@ -81,7 +81,7 @@ internal sealed partial class SentCopyWork : IAccountOutboundWork
         DateTimeOffset now = Now;
         IReadOnlyList<PendingSentCopy> rows = await ReadAsync((connection, transaction) => SentCopyStore.ReadWork(connection, transaction, _account), cancellationToken);
         DateTimeOffset? next = rows.Where(row => row.State == SentCopyState.Pending && row.NextAttemptAt > now).Min(row => row.NextAttemptAt);
-        if (_reconcileRetryAt is { } retry && (next is null || retry < next))
+        if (_reconcileRetryAt is { } retry && retry > now && (next is null || retry < next))
         {
             next = retry;
         }
@@ -99,7 +99,14 @@ internal sealed partial class SentCopyWork : IAccountOutboundWork
         IReadOnlyList<ReconcileRequest> requests = await ReadAsync(
             (connection, transaction) => SentCopyStore.ReadReconcileRequests(connection, transaction, _account),
             run.Cancellation);
-        if (requests.Count == 0 || (_reconcileRetryAt is { } retry && retry > Now))
+        if (requests.Count == 0)
+        {
+            // 沒有要求時不留下重試的時間，否則過期的時間會讓執行者每一步都呼叫這個工作
+            _reconcileRetryAt = null;
+            return;
+        }
+
+        if (_reconcileRetryAt is { } retry && retry > Now)
         {
             return;
         }

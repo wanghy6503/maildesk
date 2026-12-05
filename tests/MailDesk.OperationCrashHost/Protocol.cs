@@ -47,6 +47,28 @@ public static class Protocol
     /// </summary>
     public const string DraftResume = "draft-resume";
 
+    /// <summary>
+    /// 寄件副本：同步執行者帶著寄件副本工作。同步完成後凍結一封郵件、以產品的 SMTP 傳輸寄到測試的 SMTP 伺服器並寫入已接受，
+    /// 跳過核對之前的等待，照常核對與附加，不自己暫停；由測試在代理看到寄件副本的 APPEND 時（送達伺服器之前或伺服器保存之後）強制終止。
+    /// 需要另外兩個參數：SMTP 伺服器的主機與連接埠。
+    /// </summary>
+    public const string SentCopyAppend = "sent-copy-append";
+
+    /// <summary>
+    /// 寄件副本的重新啟動：啟動時的寄送復原與寄送工作者照常執行，執行到寄件副本完成、它的副本在已確認狀態中，而且同步完成，
+    /// 輸出 <see cref="Done"/> 後正常結束。需要另外兩個參數：SMTP 伺服器的主機與連接埠。
+    /// </summary>
+    public const string SentCopyResume = "sent-copy-resume";
+
+    /// <summary>寄件副本情境的郵件已被 SMTP 伺服器接受（之後核對與附加寄件副本）。</summary>
+    public const string Submitted = "submitted";
+
+    /// <summary>寄件副本情境寄出的郵件（Message-ID，不含角括號）。</summary>
+    public const string SentMessage = "crash-sent@example.com";
+
+    /// <summary>寄件備份資料夾。</summary>
+    public const string Sent = "Sent";
+
     /// <summary>第一次同步完成。</summary>
     public const string Synced = "synced";
 
