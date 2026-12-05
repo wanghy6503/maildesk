@@ -81,3 +81,19 @@ ProseMirror 的 JSON（`{"type": "doc", "content": [...]}`），節點與標記�
 - 編輯器頁面的內容安全政策：`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' <主機約定的虛擬主機> data:; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'`；不允許行內樣式，編輯器函式庫注入樣式的功能關閉（`injectCSS: false`）。引文框架以 `srcdoc` 建立，繼承這份政策（無法對外連線）。
 - 編輯器沒有對外網路：貼上的遠端圖片不載入、不保留。
 - 編輯器不導覽、不開新視窗；連結在編輯器內不可點擊開啟。
+
+## 8. 補充（P07-02 實作後定案，`b32bba2`）
+
+1. **工作階段**：頁面網址帶 `?session=<值>` 時，`ready` 帶這個值，`init` 必須相同；沒帶時 `ready` 不含 `session`，由第一則 `init` 決定。主機一律在網址帶工作階段。
+2. **修訂**：`setDocument`、`importHtml` 之後的 `changed` 的修訂等於主機給的修訂（不再加一），`origin` 是 `host`。編輯器送出的訊息只有 `changed` 與 `content` 帶修訂。
+3. **讀取時有未回報的編輯**：`requestContent` 到達時若有尚未回報的使用者編輯，編輯器先送 `changed`，再以 `stale-revision` 拒絕；主機以新的修訂重送。
+4. 不是物件的訊息以 `invalid-payload` 拒絕，`rejectedType` 為 null。
+5. 再次送 `init` 不能改變格式（以 `invalid-payload` 拒絕）；格式只由 `convertToPlain`、`convertToHtml` 改變。
+6. **`tokens` 的值**只接受色彩、長度、純數字與字型；含 `ms`、`cubic-bezier` 等值時整則 `init` 被拒，**主機必須先濾掉動態相關的 token**。
+7. `strings.imageAlt` 是含 `{alt}` 的範本（例如「圖片：{alt}」，純文字序列化也使用）；`strings.variablePlaceholder` 是含 `{name}` 的範本。
+8. **圖片網址**必須以 `https://compose-images.maildesk.invalid/` 開頭（已寫進編輯器頁面的內容安全政策）；主機要以這個虛擬主機提供內嵌圖片。`setImageSources` 每次整份取代；`setQuoteDisplay` 只保留最新的一份。
+9. 使用者展開或摺疊引文時回報 `origin: host`，而且不進入復原紀錄（讀引文不使草稿成為已修改）。組字結束一定回報一次 `changed`（`origin: user`），內容可能不變。
+10. 純文字格式只接受 `undo`、`redo`、`convertToHtml`、`applyTemplate`；簽名在純文字格式由主機以文字處理。
+11. HTML 格式的段落由編輯器輸出時一定帶 `{align, indent}`；主機送入時可以省略（預設值）。純文字格式的段落沒有屬性。
+12. **已知限制**：引文框架以 `srcdoc` 建立而繼承編輯器頁面的 `style-src 'self'`，原信的行內樣式與 `<style>` 在編輯器的引文預覽中不生效（只影響顯示，序列化保留原樣）；P07-17 的視覺審查時決定是否調整。
+13. 序列化的段落是 `<div>`；小字級輸出 `x-small`；轉寄標頭的標籤以中日韓文字結尾時用全形冒號；`importHtml` 與「改為可編輯」保留 `cid:` 圖片，貼上時丟棄 `cid:` 圖片。

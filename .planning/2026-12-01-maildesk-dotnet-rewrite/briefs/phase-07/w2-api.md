@@ -33,3 +33,26 @@
 **送出前檢查**：`SendCheck.Evaluate(SendCheckFacts) → SendCheckResult(Blockers, Warnings)`（`CanSend`）；輸入 `SendIdentityStatus`、`SendCheckAttachment(Id, FileName, State, Size, IsInline)`；輸出 `SendBlockerKind`、`SendWarningKind`；`SendCheck.MentionsAttachment(text)`。附件仍在加入時的 20 秒等待由呼叫端處理。
 
 **行為上的決定**（已寫回規格）：名稱只在兩邊都有名稱時比較；引號字串中的空白不合法；網域依 DNS 標籤規則；轉寄標頭省略所有空值的列；純文字轉寄的標頭為「標籤: 值」、原文不加 `> `、轉寄的引文沒有引言；再次寄送也複製匯入 HTML 參照的內嵌資源；引文的 `sourceMessageId` 是來源的 Message-ID 標頭（沒有時為空字串）；初始焦點只看收件者欄位。
+
+## P07-11 提交狀態機（`6a4a4bc`）
+
+**Core（`MailDesk.Core.Sending`）**
+- 狀態：`SubmissionState`（Scheduled、Queued、Submitting、OutcomeUnknown、NeedsAttention、Accepted；已取消不保存）、`SubmissionAttentionReason`（含 `ServerRejected`：DATA 或內容送完後、歡迎訊息與 EHLO 的 5xx）、`SentCopyPolicy`、`SentCopyState`、`SendAction`、`SubmissionReplyKind`。
+- 提交結果（P07-12 產生）：`SubmissionAccepted(ServerResponse)`、`SubmissionRetryableFailure(Error, NetworkUnavailable = false)`、`SubmissionPermanentFailure(Reason, Error, RejectedRecipients, ServerResponse)`、`SubmissionAuthenticationFailure(Error)`、`SubmissionOutcomeUnknown(Error)`；錯誤細節 `SubmissionError(Category?, Reason, Code?)`（`SubmissionError.From(MailError)`）、`RejectedRecipient(Address, Code, Message?)`。
+- 純邏輯：`SubmissionRules.Decide(SubmissionFacts, SubmissionEvent, failureReason?) → SubmissionTransition`（不允許時 `IsAllowed` 為否、`Current` 帶目前狀態）、`AllowedActions(facts, copyState)`、`RetryDelay(n)`、`MaxAttempts`、`CopyStateWhenAccepted`。
+- 讀取與命令：`ISubmissionReader`（`ListAsync`、`GetAsync`、`IsSendingPausedAsync`、`event Changed`；每筆 `OutboxEntry` 含兩組狀態、排程時間、最後的錯誤與合法動作）、`ISubmissionCommands`（`SendNow`、`ReturnToDraft`、`Reschedule`、`Retry`、`Discard`、`ConfirmSent`、`Resend`、`SetSendingPaused`），回傳 `SubmissionCommandResult(Status: Completed/NotAllowed/NotFound, State, Draft)`。
+- 需要處理時的動作依原因：寄件者已刪除只能返回草稿；排程已錯過只有立即寄送與返回草稿；其餘為重試、返回草稿、捨棄（永久的 SMTP 拒絕也可以重試，因為確定沒有寄出）。
+
+**Infrastructure（`MailDesk.Infrastructure.Sending`）**
+- `SubmissionStore`（在呼叫端的寫入交易中執行）：`Create(t, NewSubmission)`（凍結交易的寄送部分：版本、寄件副本政策、`send` 排程、`MarkSubmitted`）、各命令的交易版本、`CompleteWithFoundCopy(t, id, FoundSentCopy)`、`Begin(t, id)`（`SubmissionStarted(Ticket)`／`SubmissionBlocked(reason)`／`SubmissionNotStartable(state)`）、`RecordResult`、`RecoverInterrupted`、`ScheduleDue`、`ScheduleMissed`、`ReadPostSendWork(t, account)`、`CompletePostSend(t, id)`、`PurgeFinished(t, acceptedBefore)`。
+- `SubmissionService`（實作 `ISubmissionCommands`）另有寄送工作者用的 `ReadStartableAsync(account)`（`Ready` 清單與 `NextAttemptAt`）、`BeginAsync`、`RecordResultAsync(id, result)`（不接受取消）、`CompleteWithFoundCopyAsync`、`RecoverInterruptedAsync`（啟動時、寄送工作者開始之前呼叫）。
+- `StorageSubmissionReader`（`FinishedRetention` 24 小時）、`SubmissionChangeNotifier`、`SendScheduleHandler`（種類 `send`）、`SubmissionContentSource`、註冊 `AddSending()`（需要容器中已有 `IDraftSubmissionParticipant`）。
+- 返回草稿與捨棄刪除寄送，觸發程序 `submission_deletes_schedules` 一併刪除它的排程（帳號移除的串聯刪除也會觸發）；立即寄送與變更時間把排程改為已取消。
+- `header_message_id` 不含角括號（與 `message` 表相同）。
+- 「需要重新授權」只在帳號狀態中，寄送工作者（P07-12）要自己擋住；排程服務（P07-14）在等待中 → 已觸發或已錯過的條件更新成功後才呼叫處理常式，而且寄送會直接寫入或取消排程，排程服務需要因此重新評估。
+
+## P07-02 編輯器網頁端（`b32bba2`，`src/web/src/editor`）
+
+- 協定的補充見 `editor-protocol.md` 第 8 節（工作階段、修訂、主機要濾掉動態 token、圖片的虛擬主機 `https://compose-images.maildesk.invalid/` 等）。
+- `model.ts`（允許清單與嚴格檢查、色盤）、`schema.ts`（節點與標記都自寫，不註冊快捷鍵與輸入規則）、`serialize.ts`（`serialize(doc, format, { imageAlt })` → `{ html, text, userText, unfilledVariables }`）、`paste.ts`、`commands.ts`、`keys.ts`、`node-views.ts`、`protocol.ts`、`app.ts`。
+- 已知限制：編輯器內部的複製貼上會遺失圖片與範本變數（走同一條外部貼上管線）；HTML 拖放與 `filesDropped` 未在 WebView2 中測試；真實注音輸入法待人工驗證。
