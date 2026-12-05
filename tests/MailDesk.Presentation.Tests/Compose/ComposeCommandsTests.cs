@@ -144,6 +144,30 @@ public sealed class ComposeCommandsTests : IDisposable
     }
 
     [Fact]
+    public async Task Asking_about_several_messages_that_refresh_on_every_change_reads_each_message_once()
+    {
+        _threads.Add(Message(First, from: "me@example.org", to: ["alice@example.com"]), Message(Last, from: "alice@example.com", to: ["me@example.org"]));
+        var first = new CommandTarget(CommandTargetKind.SingleMessage, [new MessageTarget(ReplyThread, First)]);
+        var last = new CommandTarget(CommandTargetKind.SingleMessage, [new MessageTarget(ReplyThread, Last)]);
+
+        // 閱讀區在每次可用性改變時重新詢問每張卡片的郵件
+        void AskBoth()
+        {
+            Commands.FindUnavailableReason(CommandIds.MessageReplyAll, first);
+            Commands.FindUnavailableReason(CommandIds.MessageReplyAll, last);
+        }
+
+        Commands.Changed += (_, _) => AskBoth();
+        AskBoth();
+        await EventuallyAsync(() => _threads.Reads >= 2);
+        int reads = _threads.Reads;
+        await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
+
+        Assert.Equal(reads, _threads.Reads);
+        Assert.Equal(2, reads);
+    }
+
+    [Fact]
     public async Task Reply_on_a_thread_targets_its_last_visible_message_that_is_not_a_draft()
     {
         _threads.Add(

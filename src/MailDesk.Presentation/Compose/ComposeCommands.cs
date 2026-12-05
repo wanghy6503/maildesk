@@ -56,9 +56,11 @@ public sealed class ComposeCommands
     private readonly ToastService? _toasts;
     private readonly Action<Exception> _reportFailure;
     private readonly StringTable _text = ComposeStrings.Table;
-    private MessageTarget? _factsTarget;
-    private MessageFacts? _facts;
-    private MessageTarget? _loadingTarget;
+    // 每封郵件各自記住讀到的事實：閱讀區的每張卡片都會詢問自己那封郵件，只記一封會讓卡片之間互相擠掉、
+    // 讀完就通知、通知又讓每張卡片重新詢問，形成不停的讀取。讀取中的郵件不重複讀；記住的數量有上限。
+    private const int FactsCapacity = 256;
+    private readonly Dictionary<MessageTarget, MessageFacts> _facts = [];
+    private readonly HashSet<MessageTarget> _loading = [];
 
     /// <param name="launcher">開啟撰寫檢視的入口與開啟中的檢視。</param>
     /// <param name="workspace">工作脈絡：新信的檢視帳號。</param>
@@ -267,14 +269,13 @@ public sealed class ComposeCommands
 
     private MessageFacts? FactsFor(MessageTarget target)
     {
-        if (target == _factsTarget)
+        if (_facts.TryGetValue(target, out MessageFacts? known))
         {
-            return _facts;
+            return known;
         }
 
-        if (target != _loadingTarget && _threads is not null && _identities is not null)
+        if (_threads is not null && _identities is not null && _loading.Add(target))
         {
-            _loadingTarget = target;
             Run(LoadAndNotifyAsync(target));
         }
 
@@ -283,10 +284,14 @@ public sealed class ComposeCommands
 
     private async Task LoadAndNotifyAsync(MessageTarget target)
     {
-        MessageFacts? facts = await LoadFactsAsync(target).ConfigureAwait(true);
-        if (_loadingTarget == target)
+        MessageFacts? facts;
+        try
         {
-            _loadingTarget = null;
+            facts = await LoadFactsAsync(target).ConfigureAwait(true);
+        }
+        finally
+        {
+            _loading.Remove(target);
         }
 
         if (facts is not null)
@@ -298,9 +303,9 @@ public sealed class ComposeCommands
     /// <summary>讀取郵件的收件者與寄件者，計算能不能全部回覆、是不是由我寄出；讀不到時為 <see langword="null"/>。</summary>
     private async Task<MessageFacts?> LoadFactsAsync(MessageTarget target)
     {
-        if (target == _factsTarget && _facts is not null)
+        if (_facts.TryGetValue(target, out MessageFacts? known))
         {
-            return _facts;
+            return known;
         }
 
         if (_threads is null || _identities is null
@@ -318,8 +323,12 @@ public sealed class ComposeCommands
         MyAddresses me = MyAddresses.From(await _identities.ListAsync().ConfigureAwait(true));
         var source = new SourceMessage(found.Id, thread.Id, thread.Account, found.MessageIdHeader, [], found.From, found.To, found.Cc, found.ReplyTo, thread.Subject, found.Date);
         var facts = new MessageFacts(ReplyRecipients.CanReplyAll(source, me), me.IsMe(found.From));
-        _factsTarget = target;
-        _facts = facts;
+        if (_facts.Count >= FactsCapacity)
+        {
+            _facts.Clear();
+        }
+
+        _facts[target] = facts;
         return facts;
     }
 
