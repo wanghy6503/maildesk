@@ -92,3 +92,10 @@
 - `CanonicalMime.IsCanonical(bytes, out problem)`、`CreateFormatOptions()`；`MessageAssembler.DraftRevisionHeader`。
 - 凍結的寫法（給 P07-15）：先讀取 → 組裝並寫入內容檔案區（非同步）→ 在寫入交易中以草稿修訂為條件建立寄送；失敗留下的內容檔案由清理回收。Message-ID 換網域（規格 8.3 第 3 點）由凍結的一方以 `with { MessageId = … }` 處理。`LocalDomain` 常數在 P07-12。
 - 細節：HTML 部分是編輯器的片段（不包成完整文件）；`multipart/related` 帶 `type="text/html"`；空主旨仍寫 Subject；To 空時省略；文字類附件也用 base64；`message/rfc822` 用 base64（已寫入規格）。記憶體峰值約為快照大小的 3 ～ 4 倍。
+## P07-14 本機排程（`04f8724`）
+
+- **Core**（`MailDesk.Core.Scheduling`）：`ScheduleState`（Pending、Fired、Missed、Cancelled）、`ScheduleEntry(Id, Kind, OwnerId, DueAt, State, CreatedAt, FiredAt)`、`IScheduleReader.ListAsync(kind, ownerId)`（依建立順序，最後一個是最新的）、`ILocalScheduler.Reevaluate()`（只排入工作，可在介面執行緒呼叫；桌面程式已在睡眠恢復與系統時間改變時呼叫）。
+- **Infrastructure**（`MailDesk.Infrastructure.Scheduling`）：`ScheduleStore`——交易版本 `Create(t, kind, ownerId, dueAt)`、`Cancel(t, kind, ownerId)`（回傳 0 表示已觸發或錯過、取消失敗）、`Reschedule(t, kind, ownerId, dueAt)`，與自己開交易的 `CreateAsync`、`CancelAsync`、`RescheduleAsync`；每個交易引發一次 `Written`，服務在交易結束後重新評估。`ScheduleService`（`ILocalScheduler`、`IHostedService`；`MissedTolerance` 60 秒、`RetryDelay` 1 分鐘、`Retention` 7 天；`WhenIdleAsync()`、`PurgeFinishedAsync`）；`StorageScheduleReader`；`AddScheduling()`（已接上；容器中有 `ISubmissionReader` 時訂閱 `Changed` 以重新評估寄送直接寫入的排程）。
+- 處理常式擲例外時整個交易回復、那一個排程 1 分鐘後再評估（因此通常會成為已錯過）；沒有處理常式的種類只記錄一次錯誤、本次執行期間不再評估。
+- 新的排程種類（Phase 9 的稍後處理、提醒）：實作 `IScheduleHandler`、以 `ScheduleStore` 建立與取消。
+- 已知：錯過的排程 7 天後清理，待寄匣的 `OutboxEntry.Schedule` 屆時變空（P07-16 顯示時要能處理）；P07-11 仍以 SQL 直接寫排程（之後可改用 `ScheduleStore`）。
