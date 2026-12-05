@@ -47,6 +47,11 @@ public sealed partial class MailStore
                 ("@path", path),
                 ("@delimiter", delimiter),
                 ("@role", role));
+            if (role == MailSql.DraftsRole)
+            {
+                TouchLocalDrafts(transaction, state, account.Value);
+            }
+
             transaction.Changes.FolderChanged(new FolderId(id), account, FolderChangeKind.Structure);
             return new FolderId(id);
         }
@@ -195,6 +200,13 @@ public sealed partial class MailStore
         List<long> messages = transaction.Query("DELETE FROM placement WHERE folder_id = @id RETURNING message_id", r => r.GetInt64(0), ("@id", row.Id));
         messages.AddRange(transaction.Query("DELETE FROM message_label WHERE label_id = @id RETURNING message_id", r => r.GetInt64(0), ("@id", row.Id)));
         Touch(transaction, state, messages, threads: true, changed: true);
+
+        // 草稿的集合被刪除時，本機副本要在同一次重算中離開它（改到所有郵件檢視集合），變更集才帶得出討論串離開這個集合
+        if (row.Role == MailSql.DraftsRole)
+        {
+            ChangeRole(transaction, state, Account(transaction, state, row.Account), row, MailSql.GeneralRole, row.RoleSource);
+        }
+
         Recompute(transaction, state);
 
         transaction.Execute("DELETE FROM folder WHERE id = @id", ("@id", row.Id));
@@ -238,6 +250,11 @@ public sealed partial class MailStore
         }
 
         transaction.Execute("UPDATE folder SET role = @role, role_source = @source WHERE id = @id", ("@role", role), ("@source", source), ("@id", collection.Id));
+        if (collection.Role == MailSql.DraftsRole || role == MailSql.DraftsRole)
+        {
+            TouchLocalDrafts(transaction, state, collection.Account);
+        }
+
         Touch(
             transaction,
             state,

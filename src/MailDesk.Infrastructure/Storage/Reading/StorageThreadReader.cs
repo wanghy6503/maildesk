@@ -1,4 +1,5 @@
 using System.Globalization;
+using MailDesk.Core.Compose;
 using MailDesk.Core.Mailbox;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Storage.Content;
@@ -24,11 +25,13 @@ public sealed partial class StorageThreadReader : IThreadReader
 {
     private const string ThreadSql = "SELECT account_id, subject FROM thread WHERE id = @thread";
 
-    // 孤兒（沒有任何有效副本的郵件）不出現在討論串內容中；只有待定副本的郵件不是孤兒
+    // 孤兒（沒有任何有效副本的郵件）不出現在討論串內容中；只有待定副本的郵件不是孤兒。
+    // 被取代的伺服器副本也不出現：草稿只以它的本機草稿郵件出現一次，本機草稿郵件帶草稿的識別碼
     private const string MessagesSql =
         "SELECT m.id, m.addresses, m.received_at, m.is_unread, m.is_draft, m.download_state,"
-        + " m.header_message_id, m.in_reply_to, m.snippet FROM message m"
-        + " WHERE m.thread_id = @thread AND m.orphaned_at IS NULL"
+        + " m.header_message_id, m.in_reply_to, m.snippet, d.id FROM message m"
+        + " LEFT JOIN draft d ON d.message_id = m.id AND d.state = 'editing'"
+        + " WHERE m.thread_id = @thread AND m.orphaned_at IS NULL AND m.is_superseded = 0"
         + " ORDER BY m.received_at, m.id";
 
     private const string AttachmentsSql =
@@ -190,6 +193,7 @@ public sealed partial class StorageThreadReader : IThreadReader
                     OnlyInJunkOrTrash = placed.OnlyDiscarded,
                     Locations = placed.Names,
                     Collections = placed.Collections,
+                    Draft = reader.Int64OrNull(9) is { } draft ? new DraftId(draft) : null,
                 });
             }
         }

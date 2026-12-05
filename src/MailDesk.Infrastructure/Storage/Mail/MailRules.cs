@@ -49,6 +49,29 @@ internal readonly record struct MembershipRow(long MessageCount, long UnreadCoun
 /// </summary>
 internal static class MailRules
 {
+    /// <summary>本機副本的旗標：已讀與草稿。</summary>
+    public const long LocalCopyFlags = (long)(PlacementFlagSet.Seen | PlacementFlagSet.Draft);
+
+    /// <summary>
+    /// 編輯中草稿的本機草稿郵件的有效副本：在帳號草稿角色的集合（資料夾或標籤）中，帳號沒有這種集合時在所有郵件檢視集合；
+    /// 旗標是已讀與草稿。它沒有世代、UID，也不是待定副本，所以任何操作的目標都比對不到它；
+    /// 它只在重算時加入，操作的策略讀取的副本中沒有它。
+    /// </summary>
+    /// <param name="collection">本機副本所在的集合。</param>
+    /// <param name="role">那個集合的角色（草稿，或所有郵件檢視集合的角色）。</param>
+    public static PlacementFacts LocalCopy(long collection, string role) => new(collection, role, LocalCopyFlags, Epoch: 0, Uid: 0, PendingFrom: 0);
+
+    /// <summary>
+    /// 被取代的伺服器副本：郵件依旗標是草稿、不是本機草稿郵件自己，而且同一帳號中有一份編輯中或已捨棄的草稿
+    /// 與它有相同的 Message-ID。它的副本照常保存，所以不是孤兒；但不計入成員關係、討論串的彙總與討論串內容，
+    /// 草稿在清單中只以本機草稿郵件出現一次。
+    /// </summary>
+    /// <param name="flags">郵件的旗標（孤兒的旗標都是否，所以孤兒不會被取代）。</param>
+    /// <param name="isLocalDraftMessage">郵件是本機草稿郵件。</param>
+    /// <param name="sharesMessageIdWithDraft">同一帳號中有編輯中或已捨棄的草稿與它有相同的 Message-ID。</param>
+    public static bool IsSuperseded(MessageFlags flags, bool isLocalDraftMessage, bool sharesMessageIdWithDraft) =>
+        flags.Draft && !isLocalDraftMessage && sharesMessageIdWithDraft;
+
     /// <summary>
     /// 郵件的旗標。可見：至少一份有效副本不在垃圾桶或垃圾郵件。草稿：可見，而且任一副本有草稿旗標、
     /// 在草稿角色的資料夾，或帶有草稿角色的標籤。未讀：不是草稿，而且任一副本沒有已讀旗標。

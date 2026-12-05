@@ -6,7 +6,31 @@ namespace MailDesk.Infrastructure.Storage.Mail;
 public sealed partial class MailStore
 {
     /// <summary>
-    /// 先重算被動到的郵件的旗標與孤兒時間，再整列重算被動到的討論串與它的成員關係列，
+    /// 編輯中草稿的本機草稿郵件與它的本機副本所在的集合：帳號草稿角色的集合（資料夾或標籤），沒有時是所有郵件檢視集合。
+    /// 一個帳號最多一個草稿角色的集合（角色在帳號內唯一）。
+    /// </summary>
+    private const string LocalCopyColumns =
+        "SELECT d.message_id, coalesce(c.id, v.id), coalesce(c.role, v.role) FROM draft d"
+        + " JOIN folder v ON v.account_id = d.account_id AND v.kind = 'view' AND v.role = 'all_mail'"
+        + " LEFT JOIN folder c ON c.account_id = d.account_id AND c.role = 'drafts'";
+
+    private const string LocalCopiesByMessage =
+        LocalCopyColumns + " WHERE d.state = 'editing' AND d.message_id IN (SELECT value FROM json_each(@ids))";
+
+    private const string LocalCopiesByThread =
+        LocalCopyColumns + " JOIN message m ON m.id = d.message_id WHERE d.state = 'editing' AND m.thread_id IN (SELECT value FROM json_each(@ids))";
+
+    /// <summary>這些郵件中，同一帳號有編輯中或已捨棄的草稿與它 Message-ID 相同的（以 Message-ID 的索引逐封查詢）。</summary>
+    private const string SharingMessageIdWithDraft =
+        """
+        SELECT m.id FROM message m
+        WHERE m.id IN (SELECT value FROM json_each(@ids)) AND m.header_message_id IS NOT NULL
+          AND EXISTS (SELECT 1 FROM draft d WHERE d.account_id = m.account_id AND d.header_message_id = m.header_message_id
+                                              AND d.state IN ('editing', 'discarded'))
+        """;
+
+    /// <summary>
+    /// 先重算被動到的郵件的旗標、孤兒時間與是否被取代，再整列重算被動到的討論串與它的成員關係列，
     /// 以成員關係列的新舊差異更新集合的計數。重算完的郵件與討論串從待重算的集合中移除。
     /// </summary>
     private static void Recompute(IWriteTransaction transaction, MailTransactionState state)
@@ -27,17 +51,20 @@ public sealed partial class MailStore
         (string Name, object? Value) ids = ("@ids", MailSql.JsonArray(state.Messages));
         state.Messages.Clear();
 
-        List<(long Id, long Thread, long Account, MessageFlags Flags, long? OrphanedAt)> stored = transaction.Query(
+        List<StoredMessageState> stored = transaction.Query(
             """
-            SELECT id, thread_id, account_id, is_visible, is_unread, is_starred, is_draft, has_attachments, orphaned_at
+            SELECT id, thread_id, account_id, is_visible, is_unread, is_starred, is_draft, has_attachments, orphaned_at,
+                   is_superseded, substr(identity_key, 1, 2) = 'd:'
             FROM message WHERE id IN (SELECT value FROM json_each(@ids))
             """,
-            r => (
+            r => new StoredMessageState(
                 r.GetInt64(0),
                 r.GetInt64(1),
                 r.GetInt64(2),
                 new MessageFlags(r.Boolean(3), r.Boolean(4), r.Boolean(5), r.Boolean(6), r.Boolean(7)),
-                r.Int64OrNull(8)),
+                r.Int64OrNull(8),
+                r.Boolean(9),
+                r.Boolean(10)),
             ids);
         if (stored.Count == 0)
         {
@@ -45,20 +72,28 @@ public sealed partial class MailStore
         }
 
         Dictionary<long, ProjectedMessage> projected = OperationProjectionReader.ForMessages(transaction, ids);
+        Dictionary<long, PlacementFacts> localCopies = LocalCopies(transaction, LocalCopiesByMessage, ids);
+        HashSet<long> sharingDraftIds = [.. transaction.Query(SharingMessageIdWithDraft, r => r.GetInt64(0), ids)];
         HashSet<long> draftLabels = OperationProjectionReader.DraftLabels(transaction);
         HashSet<long> attachments = [.. transaction.Query(
             "SELECT message_id FROM message_part WHERE role = 'attachment' AND message_id IN (SELECT value FROM json_each(@ids))",
             r => r.GetInt64(0),
             ids)];
 
-        foreach ((long id, long thread, long account, MessageFlags flags, long? orphanedAt) in stored)
+        foreach (StoredMessageState message in stored)
         {
-            ProjectedMessage copies = projected.GetValueOrDefault(id) ?? ProjectedMessage.Empty;
-            MessageFlags computed = MailRules.ComputeFlags(copies.Copies, copies.Labels.Overlaps(draftLabels), attachments.Contains(id));
+            ProjectedMessage copies = projected.GetValueOrDefault(message.Id) ?? ProjectedMessage.Empty;
+
+            // 編輯中草稿的本機草稿郵件另有一份本機副本，所以它存在、是草稿，永遠不是孤兒
+            List<PlacementFacts> effective = localCopies.TryGetValue(message.Id, out PlacementFacts local)
+                ? [.. copies.Copies, local]
+                : copies.Copies;
+            MessageFlags computed = MailRules.ComputeFlags(effective, copies.Labels.Overlaps(draftLabels), attachments.Contains(message.Id));
+            bool superseded = MailRules.IsSuperseded(computed, message.IsLocalDraft, sharingDraftIds.Contains(message.Id));
 
             // 失去最後一份有效副本時記錄成為孤兒的時間，再次出現副本時清除
-            long? orphaned = copies.Copies.Count > 0 ? null : orphanedAt ?? Now(state);
-            if (computed == flags && orphaned == orphanedAt)
+            long? orphaned = effective.Count > 0 ? null : message.OrphanedAt ?? Now(state);
+            if (computed == message.Flags && orphaned == message.OrphanedAt && superseded == message.Superseded)
             {
                 continue;
             }
@@ -66,7 +101,7 @@ public sealed partial class MailStore
             transaction.Execute(
                 """
                 UPDATE message SET is_visible = @visible, is_unread = @unread, is_starred = @starred, is_draft = @draft,
-                                   has_attachments = @attachments, orphaned_at = @orphanedAt
+                                   has_attachments = @attachments, orphaned_at = @orphanedAt, is_superseded = @superseded
                 WHERE id = @id
                 """,
                 ("@visible", computed.Visible),
@@ -75,14 +110,20 @@ public sealed partial class MailStore
                 ("@draft", computed.Draft),
                 ("@attachments", computed.HasAttachments),
                 ("@orphanedAt", orphaned),
-                ("@id", id));
-            state.Threads.Add(thread);
-            if (computed != flags)
+                ("@superseded", superseded),
+                ("@id", message.Id));
+            state.Threads.Add(message.Thread);
+            if (computed != message.Flags || superseded != message.Superseded)
             {
-                transaction.Changes.MessageChanged(new MessageId(id), new ThreadId(thread), new AccountId(account));
+                transaction.Changes.MessageChanged(new MessageId(message.Id), new ThreadId(message.Thread), new AccountId(message.Account));
             }
         }
     }
+
+    /// <summary>以郵件或討論串選出的本機草稿郵件，與它的本機副本。</summary>
+    private static Dictionary<long, PlacementFacts> LocalCopies(IWriteTransaction transaction, string sql, (string Name, object? Value) ids) =>
+        transaction.Query(sql, r => (Message: r.GetInt64(0), Copy: MailRules.LocalCopy(r.GetInt64(1), r.GetString(2))), ids)
+            .ToDictionary(row => row.Message, row => row.Copy);
 
     private static void RecomputeThreads(IWriteTransaction transaction, MailTransactionState state)
     {
@@ -110,11 +151,11 @@ public sealed partial class MailStore
             return;
         }
 
-        // 只有存在的郵件（有副本、沒有孤兒時間）計入討論串
+        // 只有存在的郵件（有副本、沒有孤兒時間）計入討論串；被取代的伺服器副本存在但不計入
         List<(long Thread, ThreadMessage Message)> members = transaction.Query(
             """
             SELECT id, thread_id, received_at, subject, snippet, addresses, is_visible, is_unread, is_starred, is_draft, has_attachments
-            FROM message WHERE thread_id IN (SELECT value FROM json_each(@ids)) AND orphaned_at IS NULL
+            FROM message WHERE thread_id IN (SELECT value FROM json_each(@ids)) AND orphaned_at IS NULL AND is_superseded = 0
             """,
             r =>
             {
@@ -141,6 +182,14 @@ public sealed partial class MailStore
 
             member.Placements.AddRange(projected.Copies);
             member.Labels.AddRange(projected.Labels);
+        }
+
+        foreach ((long message, PlacementFacts local) in LocalCopies(transaction, LocalCopiesByThread, ids))
+        {
+            if (messages.TryGetValue(message, out ThreadMessage? member))
+            {
+                member.Placements.Add(local);
+            }
         }
 
         Dictionary<long, Dictionary<long, MembershipRow>> before = transaction.Query(
@@ -252,4 +301,14 @@ public sealed partial class MailStore
         (long _, long t, long u) = counts.GetValueOrDefault(folder);
         counts[folder] = (account, t + threads, u + unread);
     }
+
+    /// <summary>重算一封郵件之前資料庫中的值。</summary>
+    private readonly record struct StoredMessageState(
+        long Id,
+        long Thread,
+        long Account,
+        MessageFlags Flags,
+        long? OrphanedAt,
+        bool Superseded,
+        bool IsLocalDraft);
 }
