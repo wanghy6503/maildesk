@@ -161,12 +161,15 @@ public sealed class ComposeManagementJourneyTests(AccountWizardDovecot dovecot) 
         session.FindElement("MailDesk.Compose.Manage", Timeout).Patterns.Invoke.Pattern.Invoke();
     }
 
+    /// <summary>
+    /// 等待一個視窗出現。有擁有者的視窗（管理視窗由主視窗擁有）在 UI Automation 的樹中是擁有者的子元素，不是桌面的子元素，
+    /// 所以在所有最上層視窗與它們的子孫中尋找。
+    /// </summary>
     private static AutomationElement WaitForWindow(AppSession session, string automationId) =>
-        Wait.Until(() => FindWindow(session, automationId), Timeout) ?? throw new InvalidOperationException($"The window '{automationId}' did not appear.");
+        session.TryFindElement(automationId, Timeout) ?? throw new InvalidOperationException($"The window '{automationId}' did not appear.");
 
     private static AutomationElement? FindWindow(AppSession session, string automationId) =>
-        session.MainWindow.Automation.GetDesktop().FindFirstChild(condition =>
-            condition.ByProcessId(session.ProcessId).And(condition.ByAutomationId(automationId)));
+        session.TryFindElement(automationId, TimeSpan.FromMilliseconds(300));
 
     private static AutomationElement Within(AutomationElement parent, string automationId) =>
         Wait.Until(() => parent.FindFirstDescendant(condition => condition.ByAutomationId(automationId)), Timeout)

@@ -39,7 +39,8 @@ internal sealed partial class ComposeManagementShell : IComposeManagementLaunche
             _management = new ComposeManagementViewModel(_services);
             _window = new ComposeManagementWindow(_management, _editorHost, Watch);
             _theme.Attach(_window);
-            Window? owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive && window != _window) ?? Application.Current?.MainWindow;
+            // 擁有者一律是主視窗：管理視窗屬於整個程式，不能隨開啟它的獨立撰寫視窗一起關閉
+            Window? owner = Application.Current?.MainWindow;
             if (owner is { IsLoaded: true })
             {
                 _window.Owner = owner;
