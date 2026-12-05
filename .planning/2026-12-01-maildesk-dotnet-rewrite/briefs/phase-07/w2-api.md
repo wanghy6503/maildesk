@@ -99,3 +99,10 @@
 - 處理常式擲例外時整個交易回復、那一個排程 1 分鐘後再評估（因此通常會成為已錯過）；沒有處理常式的種類只記錄一次錯誤、本次執行期間不再評估。
 - 新的排程種類（Phase 9 的稍後處理、提醒）：實作 `IScheduleHandler`、以 `ScheduleStore` 建立與取消。
 - 已知：錯過的排程 7 天後清理，待寄匣的 `OutboxEntry.Schedule` 屆時變空（P07-16 顯示時要能處理）；P07-11 仍以 SQL 直接寫排程（之後可改用 `ScheduleStore`）。
+## P07-12 SMTP 傳輸與寄送工作者（`5ac7800`，`src/MailDesk.Infrastructure/Sending/Transport/`）
+
+- `ISubmissionTransport.SubmitAsync(SubmissionTicket, AccountConnectionSettings, ct)` → `SubmissionResult`（失敗都以結果回傳；只有應用程式關閉時的取消擲出 `OperationCanceledException`，寄送留在提交中）；`SmtpSubmissionTransport`；`SmtpSubmissionClassifier`（`Classify(Exception, contentStarted, recipientReplies)`、`Accepted`、`TooLarge`、`Redact`、`StatusCode`、`EnhancedCode`；錯誤原因常數 `Size`、`MailFrom`、`RcptTo`、`Data`、`MessageData`、`Unexpected`——P07-15、P07-16 要對應介面文字）。
+- `SendingWorker`（主機服務；啟動先 `RecoverInterruptedAsync`；同帳號依序、不同帳號平行；網路不可用、帳號需要重新授權／需要設定／停用時不開始；驗證被拒 30 秒與 120 秒後各重試一次，第三次回報帳號狀態；`ShutdownGrace` 10 秒）。`AddSmtpSending()` 已接上（在同步之後登錄，所以先於同步停止）。
+- 同步執行者新增 `OutgoingAuthenticationFailed`（`IAccountSyncActor`、`AccountSyncActor`、`MailSyncSupervisor`；走同步自己遇到驗證失敗的同一條路徑）。
+- `Protocols/Smtp`：`SmtpSession.MaxSize`、`SendAsync(FormatOptions, SmtpSendRequest, ct)`；`SmtpConnector.LocalDomain` 改為 public（`[127.0.0.1]`）。
+- `RejectedRecipient.Message` 寫入前已去掉位址（文件註解待更新）。
