@@ -73,6 +73,10 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 - 05:08 以 commit 時間校正本 session 先前以估計填寫的時間（`e5a5ad0`）。
 - 05:10 檢視端對端的撰寫截圖：WPF 的內容整片空白，只有底色——螢幕關閉時 WPF 停止繪製，`PrintWindow` 取不到內容；P07-17 的視覺審查、真實注音輸入法與 Excel 貼上的實測要等有人在螢幕前時做。真實 Gmail 的寫入要先詢問使用者，詢問會讓流程停住數小時，因此延到 Phase 9 結束停下時一併詢問（記入 Decisions）。
 - 12-06 05:10 以一個空出的位置啟動 Phase 8 的前置調查（OpenCC 引擎：官方原生函式庫與受管理實作的黃金樣本比較；只寫 `research/`，任務說明 `briefs/phase-08/opencc-evaluation.md`）。Phase 8 的定稿仍在 Phase 7 結束之後。
+- 06:0x P07-13 回報（約 56 分鐘）：M11（回覆遺失、明確失敗、附加中強制終止）、M12（Gmail 不附加）、晚到重複副本、核對、送出後的處理都有 Integration 證據。合併；`Build,Format`、Core 1,164、Infrastructure（Sending、Operations、Sync、Protocols）890、Integration（Sending、Operations、Drafts）110、架構 35 通過；端對端 `AppLaunchTests` 的截圖只有一種顏色——在不含 P07-13 的已提交版本上同樣失敗，判斷是螢幕關閉；提交 `d5f80ba`。
+- 06:2x OpenCC 前置調查回報（約 60 分鐘）：建議官方 OpenCC 1.4.2 自行建置的 x64 DLL（C API），與官方命令列工具的 s2tw、s2twp 100% 一致；OpenCCNET 最佳模式 s2twp 91.76%、相依有已知弱點、2026 年沒有更新。報告與指令稿提交在 `research/`。
+- 06:3x P07-08 回報（約 66 分鐘）。合併、接上四個註冊；Presentation 有 2 個失敗——P07-13 新增的已回覆、已轉寄動作沒有活動明細的文字，補上中英文。Core 1,219、Presentation 1,940、Infrastructure（Storage、Compose）884、架構 35 通過；端對端撰寫、寄送、資料庫通過，P07-08 寫的管理旅程 M01、M02 失敗（從撰寫的「更多」選單開管理視窗後找不到視窗，日誌沒有錯誤）。提交 `dce5eed`，以 `SendMessage` 請同一個 Subagent 在新基準上除錯（允許只跑這兩個端對端）。
+- 12-06 06:41 啟動 P07-16（`high`），基準 `dce5eed`；規格補充（寄件副本的重試三次、送出後的處理在連線時執行、核對的邊界情形）與 API 摘要。
 
 ### Errors
 

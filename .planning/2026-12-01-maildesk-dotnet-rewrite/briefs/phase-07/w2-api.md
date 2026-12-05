@@ -139,3 +139,16 @@
 - **Desktop**：`SendLaterWindow`、`SendLaterPresenter`、`AddSendingInterface()`（已接上）。回饋服務的 `Countdown` 加 `Close()`、`CountdownOutcome.Closed`、`CountdownOptions`；`MainWindow` 的倒數按鈕接上立即執行、剩餘秒數更新。`ComposeViewModel` 加 `RequestFocus(target)`、`ShowNotice(string?)` 與焦點目標 `Identity`、`Attachments`。
 - 端對端 `SendJourneyTests` 的 S01（回覆經測試 SMTP 寄出）、S02（倒數中取消回到草稿）、S03（延後寄送；目前直接查資料庫，P07-16 之後改查待寄匣）由 Main 執行並通過。
 - 已知：阻擋對話框多一顆取消按鈕（`DialogHost` 一律顯示）；警告對話框的主要按鈕是破壞性樣式（為了預設取消）；倒數通知與其他短暫通知共用位置，可能被擠掉；`ScriptedSmtpServer` 不轉交到收件匣。
+## P07-13 寄件副本、核對與送出後的處理（`d5f80ba`）
+
+- **Core**：`SentCopyRules`（`Decide(SentCopyState, SentCopyEvent, failures)`、`RetryDelay(n)`、`MaxRetries` 3、`DuplicateWindow` 10 分鐘）；`ISentCopyCommands`（`ReconcileAsync(SubmissionId)`：只在結果待確認時允許，記下要求、連線時尋找；`RetryCopyAsync(SubmissionId)`：只在寄件副本失敗時允許）回傳 `SubmissionCommandResult`；`OutboxEntry.Reconciliation`（`SubmissionReconciliation(ReconciliationState Requested|NotFound, CheckedAt)`）。策略表新增 `MailActionKind.MarkAnswered`、`MarkForwarded`（指定單一郵件）；`CopyFacts.Answered`、`Forwarded`。
+- **Infrastructure**：`Sending/SentCopy/`（`SentCopyStore`、`SentCopyCommands`、`SentCopyWorkSource`（`Order = SentCopy`）、`SentCopyWork`、`SentCopyReasons`：`NoSentFolder`、`SnapshotMissing`、`NotSavedByServer`）、`AddSentCopy()`（已接上）；`Sending/PostSend/PostSendProcessor`；`ImapSession.StoreKeywordAsync`、`ForwardedKeyword`；`MailOperations` 公開交易版本的 `Perform`。`0007` 加 `reconcile_state`、`reconciled_at`。
+- 介面要對應的原因：`SentCopyReasons` 與 `MailErrorReason` 的名稱。
+
+## P07-08 寄件身分、簽名與範本（`dce5eed`）
+
+- **Core**：`IIdentityManager`（`ListAsync`、`AddAsync(AccountId, IdentityEdit)`、`UpdateAsync`、`DeleteAsync`、`Changed`；`IdentityChangeResult`）、`IdentityRules`；`ISignatureLibrary`（CRUD、`ReadImageAsync`、`CopyImagesToDraftAsync`（不使草稿成為已修改））；`ITemplateLibrary`（同上，複製圖片使草稿成為已修改）；`TemplateDocument`、`TemplateRules`。
+- **Infrastructure**：`StorageIdentityManager`（身分改變時同一個交易重算帳號所有討論串）、`StorageSignatureLibrary`（也實作 `ISignatureSource`）、`StorageTemplateLibrary`、`ComposeAssetStore`、`ComposeAssetContentSource`；`AddIdentityManagement()`、`AddSignatureLibrary()`、`AddTemplateLibrary()`（已接上）。`MailRules.Summarize` 改收 `MyAddresses`；`MailStore.RecomputeAccountThreads(t, account)`。`DraftComposer` 插入預設簽名時一併複製它的圖片。
+- **Presentation／Desktop**：`ComposeViewModel` 的簽名選單、插入範本、從草稿建立範本；`compose.insertTemplate` 接上；`ComposeManagementViewModel`（三頁）、`IComposeManagementLauncher.Open(page, account?, draft?, createTemplateFromDraft)`、`ComposeManagementWindow`、`AddComposeManagementInterface()`（已接上）；撰寫的「更多」選單與帳號右鍵選單的「管理…」。
+- 決定：換寄件者是使用者的修改（使草稿成為已修改），簽名的替換本身不另外標記（規格 7.3 第 1 點、7.12 第 2 點）。
+- 已知：管理視窗的編輯器沒有接命令系統（快捷鍵無效）；純文字草稿沒有簽名選單；刪除別名後草稿的伺服器副本要等下次編輯才更新 From；端對端 M01、M02 在整合後失敗（管理視窗沒有出現），交回 P07-08 除錯中。
