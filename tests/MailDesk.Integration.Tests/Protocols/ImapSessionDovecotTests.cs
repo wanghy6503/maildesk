@@ -30,7 +30,7 @@ public sealed class ImapSessionDovecotTests(DovecotFixture fixture)
 
         Assert.True(session.IsConnected);
         Assert.Equal(
-            new ServerCapabilities { CondStore = true, QResync = true, ESearch = true, Idle = true, ListStatus = true, Preview = true },
+            new ServerCapabilities { CondStore = true, QResync = true, ESearch = true, Idle = true, ListStatus = true, Preview = true, Move = true, UidPlus = true },
             session.Capabilities);
         Assert.Equal(ServerQuirks.None, session.Quirks);
         IReadOnlyList<string> commands = proxy.Transcript.CommandsAfterLogin(1);
@@ -57,7 +57,7 @@ public sealed class ImapSessionDovecotTests(DovecotFixture fixture)
     {
         ImapTestAccount account = fixture.CreateAccount();
         await using FaultProxy proxy = fixture.StartProxy();
-        proxy.HideCapabilities("QRESYNC", "CONDSTORE", "ESEARCH", "IDLE", "LIST-STATUS", "PREVIEW");
+        proxy.HideCapabilities("QRESYNC", "CONDSTORE", "ESEARCH", "IDLE", "LIST-STATUS", "PREVIEW", "MOVE", "UIDPLUS");
 
         await using ImapSession session = await account.ConnectAsync(proxy, _cancellationToken);
 
