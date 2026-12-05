@@ -56,3 +56,14 @@
 - 協定的補充見 `editor-protocol.md` 第 8 節（工作階段、修訂、主機要濾掉動態 token、圖片的虛擬主機 `https://compose-images.maildesk.invalid/` 等）。
 - `model.ts`（允許清單與嚴格檢查、色盤）、`schema.ts`（節點與標記都自寫，不註冊快捷鍵與輸入規則）、`serialize.ts`（`serialize(doc, format, { imageAlt })` → `{ html, text, userText, unfilledVariables }`）、`paste.ts`、`commands.ts`、`keys.ts`、`node-views.ts`、`protocol.ts`、`app.ts`。
 - 已知限制：編輯器內部的複製貼上會遺失圖片與範本變數（走同一條外部貼上管線）；HTML 拖放與 `filesDropped` 未在 WebView2 中測試；真實注音輸入法待人工驗證。
+## P07-05a 本機草稿儲存（`164e58b`）
+
+**重算**：編輯中草稿的本機草稿郵件（識別鍵 `d:<id>`）在重算時多一份本機副本（草稿集合，沒有時所有郵件檢視；已讀加草稿；沒有世代與 UID），只在 `MailStore.Recompute.cs` 加入，操作策略讀到的副本中沒有它。被取代的伺服器副本以 `message.is_superseded` 表示（重算維護），不計入成員關係、彙總與討論串內容、不是孤兒。草稿角色的集合換人或被刪除時本機副本跟著重算（`MailStore.Collections.cs` 的掛點）。`ThreadMessage.Draft`（`DraftId?`）標出本機草稿郵件。規格已改為「已提交的草稿也取代伺服器副本」——**目前程式只有編輯中與已捨棄會取代，P07-05b 要補上已提交**。
+
+**Core（`src/MailDesk.Core/Compose/Drafts/IDraftService.cs`）**：`CreateAsync(DraftCreateRequest)`（重複按回覆沿用既有草稿並互轉種類，連按兩下只一份）、`FindReplyDraftAsync(MessageId)`、`GetAsync(DraftId)`（完整編輯狀態）、`SaveAsync(DraftSaveRequest)`（條件式整份保存：Saved、Conflict、NotEditable、InvalidIdentity）、`AddFilesAsync`、`AddPastedImageAsync`、`RemoveAttachmentAsync`、`RetryAttachmentAsync`、`OpenAttachmentAsync`（給 `setImageSources`）、`WaitForAttachmentsAsync`（寄送前的等待，呼叫端以取消設定上限）、`OpenAsync`、`CloseAsync`（關閉時刪除未修改的草稿）、`DiscardAsync`、`UndoDiscardAsync`、`DiscardServerDraftAsync`、`AdoptAsync(MessageId)`、`RecoverAfterCrashAsync()`、`RenderQuoteAsync(DraftId, quoteHtml)`（顯示用 HTML，`cid:` 換成 `data:`）、`RefreshQuoteAsync`、`Watch(DraftId, Action<DraftChangeKinds>)`。
+
+**Infrastructure**：`DraftStore`（實作 `IDraftSubmissionParticipant`；方法都在呼叫端的寫入交易中同步執行）、`DraftReader.ReadState(conn, tx, id)`（寫入交易中傳 `t.Connection`、`t.Transaction`）、`DraftChangeFeed.Publish`（DraftService 以外的寫入者在工作結束前呼叫 `DraftStore.Changes(t).Snapshot()`，提交後再發布）、`DraftComposer`、`DraftAttachmentWorker`（`WhenIdleAsync()`）、`DraftQuoteRenderer`、`ComposeStrings`；註冊 `AddCompose()`（內含 `AddDraftStorage()`，需要先有 `AddMailboxStorage` 與 `AddContentDownloads`）。桌面程式啟動時呼叫一次 `RecoverAfterCrashAsync`，關閉前 `await DraftAttachmentWorker.WhenIdleAsync()`。
+
+**留給第二段（P07-05b）的資料狀態**：「可能有伺服器副本」是 `remote_uid` 不是空的，或 `remote_state` 是 uploading 或 synced；沒有伺服器副本的已捨棄草稿由第一段在 10 秒後刪除，其餘留給第二段。`CompleteSent` 與新信改屬其他帳號時留下捨棄時間為「現在減 10 秒」的墓碑（不必等待、不能復原）；改帳號後新帳號的伺服器記錄清空（等待上傳），舊帳號的副本由墓碑記錄。捨棄伺服器上的草稿建立的墓碑：修訂 0、`remote_state` synced、伺服器副本指向那封郵件（Gmail 另記 X-GM-MSGID）。刪除墓碑的「別人的副本」時只能刪草稿（寄出的郵件也帶同一個 Message-ID）；新信改帳號又改回時，墓碑與編輯中的草稿會共用同一個 Message-ID。
+
+**限制**：每次保存回覆草稿會觸發來源討論串的閱讀區重讀（P07-07、P07-09 要避免打斷內嵌的撰寫檢視）；下載中的附件暫存在記憶體（上限 25 MB）；來源只有純文字時引文 HTML 是空字串，HTML 草稿要改顯示 `quote.text`。
