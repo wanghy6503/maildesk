@@ -67,3 +67,12 @@
 **留給第二段（P07-05b）的資料狀態**：「可能有伺服器副本」是 `remote_uid` 不是空的，或 `remote_state` 是 uploading 或 synced；沒有伺服器副本的已捨棄草稿由第一段在 10 秒後刪除，其餘留給第二段。`CompleteSent` 與新信改屬其他帳號時留下捨棄時間為「現在減 10 秒」的墓碑（不必等待、不能復原）；改帳號後新帳號的伺服器記錄清空（等待上傳），舊帳號的副本由墓碑記錄。捨棄伺服器上的草稿建立的墓碑：修訂 0、`remote_state` synced、伺服器副本指向那封郵件（Gmail 另記 X-GM-MSGID）。刪除墓碑的「別人的副本」時只能刪草稿（寄出的郵件也帶同一個 Message-ID）；新信改帳號又改回時，墓碑與編輯中的草稿會共用同一個 Message-ID。
 
 **限制**：每次保存回覆草稿會觸發來源討論串的閱讀區重讀（P07-07、P07-09 要避免打斷內嵌的撰寫檢視）；下載中的附件暫存在記憶體（上限 25 MB）；來源只有純文字時引文 HTML 是空字串，HTML 草稿要改顯示 `quote.text`。
+## P07-06 收件者欄位（`36c752b`）
+
+- **Core**（`src/MailDesk.Core/Compose/Recipients/`）：`IRecipientSuggestions.FindAsync(IReadOnlyList<AccountId> accounts, string query, int limit, CancellationToken)` → `RecipientSuggestion(Address, DisplayName, Score, LastSeenAt)`（草稿有身分時傳它的帳號，身分為空時傳所有帳號）；`RecipientMatching.Matches`、`Merge`。
+- **Infrastructure**：`HistoryRecipientSuggestions`（包裝 `IRecipientHistoryReader`）、`AddRecipientSuggestions()`（已接上桌面程式）。
+- **Presentation**（`src/MailDesk.Presentation/Compose/Recipients/`）：`RecipientFieldsViewModel(IRecipientSuggestions, Action<Exception>? onSuggestionFailure)`——`To`、`Cc`、`Bcc`；`Addresses`（`DraftAddresses`）與 `SetAddresses`（程式設定，不使草稿成為已修改）；`Changed`（`RecipientsChangedEventArgs.Source`：`User`、`Program`）、`FocusRequested`；`IsCcVisible`、`IsBccVisible`、`ShowCcCommand`、`ShowBccCommand`；`Move(token, kind)`；`SuggestionAccounts`；`HasOpenSuggestions`、`CloseSuggestions()`（Esc 用）；`CommitInput()`（保存與寄送前呼叫）。`RecipientFieldViewModel`、`RecipientAutocompleteViewModel`、`RecipientText`（剪貼簿格式 `MailDesk.Recipients`）。
+- **DesignSystem**：`RecipientInput`（欄位名稱、標記、輸入框與彈出的建議清單；`IsComposing`、`AccessibleName`）、`RecipientWrapPanel`；`RecipientChip` 加 `EditRequested`、叫用模式、`RecipientProblem.Unsupported`。
+- **Desktop**：`src/MailDesk.Desktop/Compose/Recipients/RecipientFieldsView.xaml`（整個欄位宣告為文字輸入；按鍵、組字、貼上、複製、拖曳、右鍵選單）。
+- **P07-07 要做的接線**：建立 VM 放進 `RecipientFieldsView`；撰寫檢視根節點 `KeyboardScope.Scope = Compose`；設定 `SuggestionAccounts`；`SetAddresses` 載入、`Changed` 的 `User` 使草稿成為已修改；`compose.showCc`、`compose.showBcc` 呼叫 `ShowCc()`、`ShowBcc()`；保存與寄送前 `CommitInput()`；`IEscapeContext.HasOpenPopup`／`CloseTopmostPopup` 接上 `HasOpenSuggestions`／`CloseSuggestions()`。
+- 限制：分詞比對時配接器讀出帳號的全部歷史再篩選；每次輸入查詢一次（過時的結果丟棄）；焦點在標記上時 Ctrl+V 不處理。
