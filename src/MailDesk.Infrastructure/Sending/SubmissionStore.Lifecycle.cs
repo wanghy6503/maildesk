@@ -11,8 +11,9 @@ namespace MailDesk.Infrastructure.Sending;
 public sealed partial class SubmissionStore
 {
     /// <summary>
-    /// 帳號現在可以開始提交的條件（寄送在 <c>s</c>、帳號在 <c>a</c>）：待送出、下次嘗試的時間已到、帳號啟用中、寄件沒有暫停，
-    /// 而且帳號沒有提交中的寄送。讀取端與開始提交共用它。
+    /// 列出帳號現在可以開始提交的寄送的條件（寄送在 <c>s</c>、帳號在 <c>a</c>）：待送出、下次嘗試的時間已到、帳號啟用中、
+    /// 寄件沒有暫停，而且帳號沒有提交中的寄送。開始提交另外逐項判斷：帳號停用在那裡不是「現在不能開始」，
+    /// 而是提交前檢查的需要處理。
     /// </summary>
     internal const string StartableCondition =
         $"""
