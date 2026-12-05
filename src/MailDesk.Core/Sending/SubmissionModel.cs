@@ -19,7 +19,7 @@ public enum SubmissionState
     /// <summary>結果待確認：郵件內容已開始傳送卻沒有得到最終回覆，或應用程式在提交中結束。不自動重送，由使用者決定。</summary>
     OutcomeUnknown,
 
-    /// <summary>需要處理：原因見 <see cref="SubmissionAttentionReason"/>。</summary>
+    /// <summary>需要處理：使用者要依 <see cref="SubmissionAttentionReason"/> 的原因決定怎麼做。</summary>
     NeedsAttention,
 
     /// <summary>已接受：伺服器接受了郵件、核對找到或使用者確認已寄出。提交到此結束，接著是寄件副本與送出後的處理。</summary>

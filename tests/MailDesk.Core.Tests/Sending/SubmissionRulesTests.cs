@@ -5,7 +5,7 @@ namespace MailDesk.Core.Tests.Sending;
 
 /// <summary>
 /// 提交狀態機的純邏輯：每個狀態（含需要處理的每個原因、倒數與延後寄送、嘗試次數的邊界）乘以每個事件，
-/// 合法的得到規格的結果，不合法的被拒絕並帶回目前的狀態；以及重試的間隔與待寄匣的合法動作。
+/// 合法的得到狀態表的結果，不合法的被拒絕並帶回目前的狀態；以及重試的間隔與待寄匣的合法動作。
 /// </summary>
 public sealed class SubmissionRulesTests
 {
@@ -41,7 +41,7 @@ public sealed class SubmissionRulesTests
     ];
 
     /// <summary>
-    /// 規格的狀態表中所有合法的轉換；不在這裡的組合一律不允許。值的新狀態為 <see langword="null"/> 表示寄送被刪除（返回草稿、捨棄）。
+    /// 提交狀態表中所有合法的轉換；不在這裡的組合一律不允許。值的新狀態為 <see langword="null"/> 表示寄送被刪除（返回草稿、捨棄）。
     /// </summary>
     private static readonly Dictionary<(string Variant, SubmissionEvent Event, SubmissionAttentionReason? Reason), (SubmissionState? Next, SubmissionAttentionReason? Reason)> Allowed = BuildAllowed();
 
