@@ -16,13 +16,14 @@ public sealed class MailMenuTests
     private static readonly StringTable Commands = Ops.CommandText;
 
     [Fact]
-    public void The_list_menu_has_open_the_mail_actions_read_state_star_and_remove_from_view()
+    public void The_list_menu_has_open_reply_and_forward_the_mail_actions_read_state_star_and_remove_from_view()
     {
         CommandMenu menu = MailMenus.ThreadList(MailActionKind.MarkRead, MailActionKind.Star, junkView: false);
 
         Assert.Equal(
         [
             CommandIds.ListOpen, CommandIds.ReadingOpenInNewWindow, CommandMenu.Separator,
+            CommandIds.Reply, CommandIds.ReplyAll, CommandIds.Forward, CommandMenu.Separator,
             CommandIds.Archive, CommandIds.Delete, CommandIds.MarkJunk, CommandIds.Move, CommandIds.Label, CommandMenu.Separator,
             CommandIds.MarkRead, CommandIds.ToggleStar, CommandMenu.Separator,
             CommandIds.RemoveFromView,

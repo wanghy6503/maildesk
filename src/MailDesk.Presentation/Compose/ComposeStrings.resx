@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Compose.Name" xml:space="preserve">
+    <value>撰寫郵件</value>
+  </data>
+  <data name="Identity.Label" xml:space="preserve">
+    <value>寄件者</value>
+  </data>
+  <data name="Identity.Placeholder" xml:space="preserve">
+    <value>選擇寄件者</value>
+  </data>
+  <data name="Identity.Required" xml:space="preserve">
+    <value>寄送前必須選擇寄件者</value>
+  </data>
+  <data name="Identity.WithName" xml:space="preserve">
+    <value>{0} &lt;{1}&gt;</value>
+  </data>
+  <data name="Subject.Label" xml:space="preserve">
+    <value>主旨</value>
+  </data>
+  <data name="Subject.Show" xml:space="preserve">
+    <value>主旨</value>
+  </data>
+  <data name="Subject.Show.Help" xml:space="preserve">
+    <value>顯示主旨欄位</value>
+  </data>
+  <data name="Title.NewMessage" xml:space="preserve">
+    <value>新郵件</value>
+  </data>
+  <data name="Local.Saving" xml:space="preserve">
+    <value>儲存中…</value>
+  </data>
+  <data name="Local.Saved" xml:space="preserve">
+    <value>已儲存 {0}</value>
+  </data>
+  <data name="Local.NotSaved" xml:space="preserve">
+    <value>尚未儲存</value>
+  </data>
+  <data name="Server.Pending" xml:space="preserve">
+    <value>等待同步到伺服器</value>
+  </data>
+  <data name="Server.Synced" xml:space="preserve">
+    <value>已同步到伺服器</value>
+  </data>
+  <data name="Server.LocalOnly" xml:space="preserve">
+    <value>這個帳號的草稿只保存在這台電腦</value>
+  </data>
+  <data name="Server.Failed" xml:space="preserve">
+    <value>無法同步到伺服器，稍後會再試一次</value>
+  </data>
+  <data name="Notice.Conflict" xml:space="preserve">
+    <value>另一個視窗修改了這份草稿，這裡的變更不再自動儲存。關閉後重新開啟草稿即可看到最新的內容。</value>
+  </data>
+  <data name="Notice.NotEditable" xml:space="preserve">
+    <value>這份草稿已經寄出或捨棄，這裡的變更不會儲存。</value>
+  </data>
+  <data name="Notice.InvalidIdentity" xml:space="preserve">
+    <value>選擇的寄件者已經不能使用，請選擇其他寄件者。</value>
+  </data>
+  <data name="Notice.SaveFailed" xml:space="preserve">
+    <value>無法儲存草稿。草稿仍然開著，下一次修改或關閉時會再試一次。</value>
+  </data>
+  <data name="Notice.CloseFailed" xml:space="preserve">
+    <value>草稿還沒有儲存，所以沒有關閉。請稍候再試一次。</value>
+  </data>
+  <data name="Attachments.Label" xml:space="preserve">
+    <value>附件</value>
+  </data>
+  <data name="Attachment.Adding" xml:space="preserve">
+    <value>加入中</value>
+  </data>
+  <data name="Attachment.Failed.ReadFailed" xml:space="preserve">
+    <value>無法讀取檔案</value>
+  </data>
+  <data name="Attachment.Failed.TooLarge" xml:space="preserve">
+    <value>超過附件的大小上限</value>
+  </data>
+  <data name="Attachment.Failed.SourceUnavailable" xml:space="preserve">
+    <value>無法取得原始郵件中的附件</value>
+  </data>
+  <data name="Attachment.Remove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="Attachment.Retry" xml:space="preserve">
+    <value>重試</value>
+  </data>
+  <data name="Attachment.Rejected.Folder" xml:space="preserve">
+    <value>資料夾不能加入為附件：{0}</value>
+  </data>
+  <data name="Attachment.Rejected.TooLarge" xml:space="preserve">
+    <value>加入「{0}」會超過附件的大小上限（25 MB）</value>
+  </data>
+  <data name="Attachment.Rejected.Unreadable" xml:space="preserve">
+    <value>找不到或無法讀取「{0}」</value>
+  </data>
+  <data name="Attachment.UnsupportedImage" xml:space="preserve">
+    <value>「{0}」不是支援的圖片格式（PNG、JPEG、GIF、WebP）</value>
+  </data>
+  <data name="Size.Bytes" xml:space="preserve">
+    <value>{0} 位元組</value>
+  </data>
+  <data name="Size.KB" xml:space="preserve">
+    <value>{0} KB</value>
+  </data>
+  <data name="Size.MB" xml:space="preserve">
+    <value>{0} MB</value>
+  </data>
+  <data name="Size.GB" xml:space="preserve">
+    <value>{0} GB</value>
+  </data>
+  <data name="Paste.Report" xml:space="preserve">
+    <value>貼上的內容有部分無法保留：{0} 個表格已攤平，{1} 張圖片與 {2} 個項目已移除</value>
+  </data>
+  <data name="Discarded" xml:space="preserve">
+    <value>已捨棄草稿</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>復原</value>
+  </data>
+  <data name="ConvertToPlain.Title" xml:space="preserve">
+    <value>要改為純文字嗎？</value>
+  </data>
+  <data name="ConvertToPlain.Message" xml:space="preserve">
+    <value>改為純文字之後，內文的格式與圖片都會遺失。</value>
+  </data>
+  <data name="ConvertToPlain.Primary" xml:space="preserve">
+    <value>改為純文字</value>
+  </data>
+  <data name="MakeQuoteEditable.Title" xml:space="preserve">
+    <value>要把原信改為可編輯嗎？</value>
+  </data>
+  <data name="MakeQuoteEditable.Message" xml:space="preserve">
+    <value>改為可編輯之後，原信的格式可能會改變。</value>
+  </data>
+  <data name="MakeQuoteEditable.Primary" xml:space="preserve">
+    <value>改為可編輯</value>
+  </data>
+  <data name="Send" xml:space="preserve">
+    <value>寄送</value>
+  </data>
+  <data name="SendOptions" xml:space="preserve">
+    <value>其他寄送方式</value>
+  </data>
+  <data name="SendLater" xml:space="preserve">
+    <value>延後寄送</value>
+  </data>
+  <data name="SendAndArchive" xml:space="preserve">
+    <value>寄送並封存</value>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>捨棄</value>
+  </data>
+  <data name="PopOut" xml:space="preserve">
+    <value>在新視窗中撰寫</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>更多</value>
+  </data>
+  <data name="ConvertToPlain" xml:space="preserve">
+    <value>改為純文字</value>
+  </data>
+  <data name="ConvertToHtml" xml:space="preserve">
+    <value>改為 HTML 格式</value>
+  </data>
+  <data name="Attach" xml:space="preserve">
+    <value>附加檔案</value>
+  </data>
+  <data name="Toolbar.Name" xml:space="preserve">
+    <value>格式工具列</value>
+  </data>
+  <data name="Toolbar.Color" xml:space="preserve">
+    <value>文字色彩</value>
+  </data>
+  <data name="Toolbar.Color.Default" xml:space="preserve">
+    <value>預設色彩</value>
+  </data>
+  <data name="Toolbar.Color.Item" xml:space="preserve">
+    <value>色彩 {0}</value>
+  </data>
+  <data name="Toolbar.Size" xml:space="preserve">
+    <value>字級</value>
+  </data>
+  <data name="Toolbar.Size.Small" xml:space="preserve">
+    <value>小</value>
+  </data>
+  <data name="Toolbar.Size.Normal" xml:space="preserve">
+    <value>標準</value>
+  </data>
+  <data name="Toolbar.Size.Large" xml:space="preserve">
+    <value>大</value>
+  </data>
+  <data name="Toolbar.Size.Huge" xml:space="preserve">
+    <value>特大</value>
+  </data>
+  <data name="Toolbar.InsertImage" xml:space="preserve">
+    <value>插入圖片</value>
+  </data>
+  <data name="Link.Address" xml:space="preserve">
+    <value>連結網址</value>
+  </data>
+  <data name="Link.Apply" xml:space="preserve">
+    <value>套用連結</value>
+  </data>
+  <data name="Link.Remove" xml:space="preserve">
+    <value>移除連結</value>
+  </data>
+  <data name="Link.Invalid" xml:space="preserve">
+    <value>連結只能是 http、https 或 mailto 網址</value>
+  </data>
+  <data name="Editor.Name" xml:space="preserve">
+    <value>內文</value>
+  </data>
+  <data name="Status.Name" xml:space="preserve">
+    <value>保存狀態</value>
+  </data>
+  <data name="Splitter.Name" xml:space="preserve">
+    <value>調整撰寫區的高度</value>
+  </data>
+  <data name="Dialog.Attach" xml:space="preserve">
+    <value>附加檔案</value>
+  </data>
+  <data name="Dialog.Image" xml:space="preserve">
+    <value>插入圖片</value>
+  </data>
+  <data name="Dialog.ImageFilter" xml:space="preserve">
+    <value>圖片</value>
+  </data>
+  <data name="Unavailable.NoCompose" xml:space="preserve">
+    <value>沒有開啟中的撰寫檢視</value>
+  </data>
+  <data name="Unavailable.PlainText" xml:space="preserve">
+    <value>純文字格式沒有格式設定</value>
+  </data>
+  <data name="Unavailable.NotInline" xml:space="preserve">
+    <value>這封郵件已經在獨立視窗中撰寫</value>
+  </data>
+  <data name="Unavailable.SendNotProvided" xml:space="preserve">
+    <value>寄送功能尚未提供</value>
+  </data>
+  <data name="Unavailable.FilesNotProvided" xml:space="preserve">
+    <value>這裡無法選擇檔案</value>
+  </data>
+  <data name="Unavailable.TemplatesNotProvided" xml:space="preserve">
+    <value>範本功能尚未提供</value>
+  </data>
+  <data name="Unavailable.NoOtherRecipients" xml:space="preserve">
+    <value>這封郵件沒有其他收件者</value>
+  </data>
+  <data name="Unavailable.NotSentByMe" xml:space="preserve">
+    <value>只能再次寄送由你寄出的郵件</value>
+  </data>
+  <data name="Start.SourceNotFound" xml:space="preserve">
+    <value>找不到原始郵件，它可能已被刪除</value>
+  </data>
+  <data name="Start.NoAccount" xml:space="preserve">
+    <value>尚未新增帳號</value>
+  </data>
+  <data name="Open.NotEditable" xml:space="preserve">
+    <value>這份草稿已經不存在，或已經寄出</value>
+  </data>
+</root>

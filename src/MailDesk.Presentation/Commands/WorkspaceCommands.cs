@@ -16,6 +16,8 @@ public static class WorkspaceCommands
         string reading = text["Category.Reading"];
         string edit = text["Category.Edit"];
         string mail = text["Category.Mail"];
+        string compose = text["Category.Compose"];
+        string format = text["Category.Format"];
 
         // 標題的資源索引鍵就是命令的識別字
         CommandDefinition Define(string id, string category, CommandScope scope, string? icon = null, CommandTargetKind target = CommandTargetKind.None) =>
@@ -111,6 +113,34 @@ public static class WorkspaceCommands
             DefineMail(CommandIds.MessageMarkUnread, CommandTargetKind.SingleMessage, "MailUnread24", CommandScope.Reading),
             DefineMail(CommandIds.MessageToggleStar, CommandTargetKind.SingleMessage, "Star24", CommandScope.Reading),
             DefineMail(CommandIds.MessageDelete, CommandTargetKind.SingleMessage, "Delete24", CommandScope.Reading),
+
+            // 撰寫：建立草稿的命令是郵件操作（需要可以操作的帳號），撰寫檢視中的命令不需要作用對象
+            DefineMail(CommandIds.MessageReply, CommandTargetKind.SingleMessage, "ArrowReply24", CommandScope.Reading),
+            DefineMail(CommandIds.MessageReplyAll, CommandTargetKind.SingleMessage, "ArrowReplyAll24", CommandScope.Reading),
+            DefineMail(CommandIds.MessageForward, CommandTargetKind.SingleMessage, "ArrowForward24", CommandScope.Reading),
+            DefineMail(CommandIds.ForwardAsAttachment, CommandTargetKind.SingleMessage, "Attach24"),
+            DefineMail(CommandIds.MessageResend, CommandTargetKind.SingleMessage, "ArrowRepeatAll24", CommandScope.Reading),
+            Define(CommandIds.ComposeSend, compose, CommandScope.Compose, "Send24"),
+            Define(CommandIds.ComposeSendLater, compose, CommandScope.Compose, "SendClock24"),
+            Define(CommandIds.ComposeDiscard, compose, CommandScope.Compose, "Delete24"),
+            Define(CommandIds.ComposeAttach, compose, CommandScope.Compose, "Attach24"),
+            Define(CommandIds.ComposeFocusTo, compose, CommandScope.Compose, "Person24"),
+            Define(CommandIds.ComposeShowCc, compose, CommandScope.Compose, "PersonAdd24"),
+            Define(CommandIds.ComposeShowBcc, compose, CommandScope.Compose, "PersonAdd24"),
+            Define(CommandIds.ComposePopOut, compose, CommandScope.Compose, "WindowNew24"),
+            Define(CommandIds.ComposeInsertTemplate, compose, CommandScope.Compose, "DocumentText24"),
+            Define(CommandIds.FormatBold, format, CommandScope.Compose, "TextBold24"),
+            Define(CommandIds.FormatItalic, format, CommandScope.Compose, "TextItalic24"),
+            Define(CommandIds.FormatUnderline, format, CommandScope.Compose, "TextUnderline24"),
+            Define(CommandIds.FormatStrike, format, CommandScope.Compose, "TextStrikethrough24"),
+            Define(CommandIds.FormatCode, format, CommandScope.Compose, "Code24"),
+            Define(CommandIds.FormatBulletList, format, CommandScope.Compose, "TextBulletListLtr24"),
+            Define(CommandIds.FormatOrderedList, format, CommandScope.Compose, "TextNumberListLtr24"),
+            Define(CommandIds.FormatQuote, format, CommandScope.Compose, "TextQuote24"),
+            Define(CommandIds.FormatIndent, format, CommandScope.Compose, "TextIndentIncreaseLtr24"),
+            Define(CommandIds.FormatOutdent, format, CommandScope.Compose, "TextIndentDecreaseLtr24"),
+            Define(CommandIds.FormatLink, format, CommandScope.Compose, "Link24"),
+            Define(CommandIds.FormatClear, format, CommandScope.Compose, "TextClearFormatting24"),
 
             // 資料夾與標籤管理：作用對象是資料夾窗格的項目，在導覽作用域中解析按鍵
             DefineMail(CommandIds.FolderMarkAllRead, CommandTargetKind.Folder, "MailReadMultiple24", CommandScope.Navigation),
