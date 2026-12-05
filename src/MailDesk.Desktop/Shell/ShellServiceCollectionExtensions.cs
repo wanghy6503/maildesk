@@ -7,6 +7,7 @@ using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
+using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
@@ -131,6 +132,7 @@ internal static class ShellServiceCollectionExtensions
         // 閱讀區：瀏覽器政策、閱讀頁的訊息通道、連結確認與遠端圖片的代取
         services.AddRemoteImages();
         services.AddReaderHost();
+        services.AddComposeEditorHost();
         services.AddMessageRendering();
         services.AddStandaloneReader();
 

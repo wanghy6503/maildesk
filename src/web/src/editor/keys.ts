@@ -1,4 +1,5 @@
-// 編輯器自己處理的按鍵：只有文字編輯。格式與復原的快捷鍵由主機的命令系統解析後下發。
+// 編輯器自己處理的按鍵：只有文字編輯（含復原與重做，主機把文字輸入中的 Ctrl+Z、Ctrl+Y 交給控制項）。
+// 格式的快捷鍵由主機的命令系統解析後下發。
 // Tab 與 Shift+Tab 在範本變數之間移動、在清單中縮排，其他位置把焦點交還主機。
 
 import { Extension } from '@tiptap/core';
@@ -44,6 +45,9 @@ export const EditingKeys = Extension.create<EditingKeysOptions>({
       'Shift-Tab': () => tab('previous'),
       // Ctrl+Enter 是主機的寄送命令，不在編輯器中產生換行或跳出程式碼區塊
       'Mod-Enter': () => true,
+      'Mod-z': () => editor.commands.undo(),
+      'Mod-y': () => editor.commands.redo(),
+      'Mod-Shift-z': () => editor.commands.redo(),
       'Shift-Enter': () => editor.commands.first(({ commands }) => [() => commands.newlineInCode(), () => commands.insertContent({ type: 'hardBreak' })]),
       // 文件開頭的 Backspace 什麼都不做：瀏覽器原生的刪除可能把下方不可編輯的區塊（簽名、引文）一起刪掉
       Backspace: () => {

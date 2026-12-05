@@ -439,7 +439,6 @@ export function readHostMessage(value: unknown, state: ProtocolState): ReadResul
       const { sourceMessageId, html } = message;
       return hasOnlyKeys(message, ['type', 'session', 'sourceMessageId', 'html']) &&
         typeof sourceMessageId === 'string' &&
-        sourceMessageId.length > 0 &&
         sourceMessageId.length <= 1000 &&
         typeof html === 'string' &&
         html.length <= maxHtmlLength

@@ -265,7 +265,6 @@ describe('other host messages', () => {
     ['image sources outside the image host', message('setImageSources', { sources: { x: 'https://remote.example.com/x.png' } })],
     ['an image source with a data address', message('setImageSources', { sources: { x: 'data:image/png;base64,AAAA' } })],
     ['an image source with a quote', message('setImageSources', { sources: { x: 'https://compose-images.maildesk.invalid/a"b' } })],
-    ['a quote display without a source message', message('setQuoteDisplay', { sourceMessageId: '', html: '' })],
     ['a lock that is not a boolean', message('setLocked', { locked: 1 })],
     ['an unknown focus position', message('focus', { at: 'middle' })],
     ['a content request with an extra field', message('requestContent', { revision: 4, requestId: 'r', format: 'raw' })],
@@ -273,6 +272,11 @@ describe('other host messages', () => {
     ['an import that is not text', message('importHtml', { revision: 5, html: 42 })],
   ])('reject %s', (_, value) => {
     expect(read(value)).toBe('invalid-payload');
+  });
+
+  it('accept a quote display for a source without a message id', () => {
+    const result = readHostMessage(message('setQuoteDisplay', { sourceMessageId: '', html: '<p>x</p>' }), ready);
+    expect(result.ok && result.value.type === 'setQuoteDisplay' ? result.value.sourceMessageId : undefined).toBe('');
   });
 
   it('accept image sources on the image host', () => {
