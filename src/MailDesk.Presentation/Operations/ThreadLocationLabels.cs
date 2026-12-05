@@ -1,14 +1,12 @@
 using MailDesk.Core.Mailbox;
-using MailDesk.Presentation.Mailbox;
 
 namespace MailDesk.Presentation.Operations;
 
 /// <summary>
-/// 以閱讀用的討論串內容回答作用對象帶有哪些標籤：每封郵件所在的位置（依投影）與帳號的一般標籤以顯示名稱對應。
+/// 以閱讀用的討論串內容回答作用對象帶有哪些標籤：每封郵件依投影所在的集合，以識別碼對應帳號的一般標籤。
 /// </summary>
 /// <remarks>
-/// 位置只有顯示名稱，所以同一個帳號中兩個一般標籤的名稱相同時，帶有其中一個的討論串會被算成兩個都帶有；
-/// 這時標籤選擇器的三態可能不準，點擊仍然送出明確的加上或去掉。
+/// 以識別碼而不是顯示名稱對應：同名的標籤、上層被隱藏而以完整路徑顯示的標籤，名稱都可能與郵件位置的名稱不同或重複。
 /// </remarks>
 public sealed class ThreadLocationLabels : IThreadLabels
 {
@@ -37,10 +35,10 @@ public sealed class ThreadLocationLabels : IThreadLabels
                 continue;
             }
 
-            var places = new HashSet<string>(content.Messages.SelectMany(message => message.Locations), StringComparer.Ordinal);
+            var places = new HashSet<FolderId>(content.Messages.SelectMany(message => message.Collections));
             foreach (MailFolder label in GeneralLabels(_facts.Collections(content.Account)))
             {
-                if (places.Contains(FolderNodeViewModel.DisplayName(label)))
+                if (places.Contains(label.Id))
                 {
                     counts[label.Id] = counts.GetValueOrDefault(label.Id) + 1;
                 }

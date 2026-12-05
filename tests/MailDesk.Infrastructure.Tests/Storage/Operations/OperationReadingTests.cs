@@ -105,6 +105,7 @@ public sealed class OperationReadingTests : IDisposable
 
         ThreadContent before = Assert.IsType<ThreadContent>(await reader.GetThreadAsync(message.Thread, Token));
         Assert.Equal(["收件匣"], Assert.Single(before.Messages).Locations);
+        Assert.Equal([inbox], before.Messages[0].Collections);
         Assert.False(before.Messages[0].HasJunkPlacement);
         Assert.False(before.Messages[0].OnlyInJunkOrTrash);
 
@@ -112,6 +113,7 @@ public sealed class OperationReadingTests : IDisposable
 
         ThreadContent after = Assert.IsType<ThreadContent>(await reader.GetThreadAsync(message.Thread, Token));
         Assert.Equal(["垃圾郵件"], Assert.Single(after.Messages).Locations);
+        Assert.Equal([junk], after.Messages[0].Collections);
         Assert.True(after.Messages[0].HasJunkPlacement);
         Assert.True(after.Messages[0].OnlyInJunkOrTrash);
     }

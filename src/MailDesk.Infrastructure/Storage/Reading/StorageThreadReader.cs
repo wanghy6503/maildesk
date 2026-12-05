@@ -189,6 +189,7 @@ public sealed partial class StorageThreadReader : IThreadReader
                     HasJunkPlacement = placed.HasJunk,
                     OnlyInJunkOrTrash = placed.OnlyDiscarded,
                     Locations = placed.Names,
+                    Collections = placed.Collections,
                 });
             }
         }
@@ -208,7 +209,7 @@ public sealed partial class StorageThreadReader : IThreadReader
             || string.Equals(type, "message/global", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// 每封郵件依投影所在的集合：顯示名稱（去重、副本在前、標籤依識別碼）以及它是否在垃圾郵件或垃圾桶中。
+    /// 每封郵件依投影所在的集合：識別碼與顯示名稱（都去重、副本在前、標籤依識別碼）以及它是否在垃圾郵件或垃圾桶中。
     /// </summary>
     private static Dictionary<long, MessageLocations> ReadLocations(SqliteConnection connection, SqliteTransaction transaction, ThreadId thread)
     {
@@ -252,11 +253,17 @@ public sealed partial class StorageThreadReader : IThreadReader
             bool hasJunk = false;
             bool elsewhere = false;
             var names = new List<string>();
+            var ids = new List<FolderId>();
             foreach (long collection in state.Copies.Select(c => c.Folder).Concat(state.Labels.Order()))
             {
                 if (!collections.TryGetValue(collection, out (string Role, string Name) found))
                 {
                     continue;
+                }
+
+                if (!ids.Contains(new FolderId(collection)))
+                {
+                    ids.Add(new FolderId(collection));
                 }
 
                 hasJunk |= found.Role == MailSql.JunkRole;
@@ -268,16 +275,16 @@ public sealed partial class StorageThreadReader : IThreadReader
                 }
             }
 
-            locations[message] = new MessageLocations(hasJunk, !elsewhere, names);
+            locations[message] = new MessageLocations(hasJunk, !elsewhere, names, ids);
         }
 
         return locations;
     }
 
     /// <summary>一封郵件所在的集合。</summary>
-    private sealed record MessageLocations(bool HasJunk, bool OnlyDiscarded, IReadOnlyList<string> Names)
+    private sealed record MessageLocations(bool HasJunk, bool OnlyDiscarded, IReadOnlyList<string> Names, IReadOnlyList<FolderId> Collections)
     {
-        public static readonly MessageLocations None = new(false, false, []);
+        public static readonly MessageLocations None = new(false, false, [], []);
     }
 
     private static List<BodyPart> ReadBodyParts(SqliteConnection connection, SqliteTransaction transaction, MessageId message)

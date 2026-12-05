@@ -88,11 +88,11 @@ public sealed class OperationFactsTests
     }
 
     [Fact]
-    public async Task Labels_are_counted_from_the_locations_of_the_messages()
+    public async Task Labels_are_counted_from_where_the_messages_are()
     {
         var reader = new FakeThreadReader();
-        reader.Threads[Ops.T(1)] = Content(1, ["收件匣", "旅行"]);
-        reader.Threads[Ops.T(2)] = Content(2, ["旅行", "新聞"]);
+        reader.Threads[Ops.T(1)] = Content(1, [Ops.LabelInbox, Ops.Travel]);
+        reader.Threads[Ops.T(2)] = Content(2, [Ops.Travel, Ops.News]);
         reader.Threads[Ops.T(3)] = Content(3, []);
         var labels = new ThreadLocationLabels(reader, new FakeOperationFacts().With(Ops.LabelAccount(), 1, 2, 3));
 
@@ -103,6 +103,23 @@ public sealed class OperationFactsTests
 
         // 有角色的標籤不在標籤選擇器中
         Assert.False(counts.ContainsKey(Ops.LabelInbox));
+    }
+
+    /// <summary>
+    /// 郵件位置的顯示名稱可能與資料夾窗格的名稱不同（上層被隱藏的標籤以完整路徑顯示）或與另一個標籤同名；
+    /// 計數只看識別碼，帶有的標籤不會被算成沒有、沒有的也不會被算成帶有。
+    /// </summary>
+    [Fact]
+    public async Task A_location_name_that_matches_another_label_does_not_change_the_count()
+    {
+        var reader = new FakeThreadReader();
+        reader.Threads[Ops.T(1)] = Content(1, [Ops.Travel], locations: ["新聞"]);
+        var labels = new ThreadLocationLabels(reader, new FakeOperationFacts().With(Ops.LabelAccount(), 1));
+
+        IReadOnlyDictionary<FolderId, int> counts = await labels.CountAsync(Ops.Ids(1), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, counts[Ops.Travel]);
+        Assert.False(counts.ContainsKey(Ops.News));
     }
 
     [Fact]
@@ -127,14 +144,15 @@ public sealed class OperationFactsTests
     private static CommandTarget Target(params long[] ids) =>
         new(CommandTargetKind.SelectedConversations, [.. ids.Select(id => (object)Ops.T(id))]);
 
-    private static ThreadContent Content(long id, IReadOnlyList<string> locations) => new(
+    private static ThreadContent Content(long id, IReadOnlyList<FolderId> collections, IReadOnlyList<string>? locations = null) => new(
         Ops.T(id),
         Mail.Personal,
         "主旨",
         [
             new ThreadMessage(new MessageId(id * 10), new EmailAddress("寄件者", "sender@example.com"), [], [], FixedTimeProvider.Thursday, false, false, [], BodyAvailability.HeadersOnly)
             {
-                Locations = locations,
+                Collections = collections,
+                Locations = locations ?? [],
             },
         ]);
 

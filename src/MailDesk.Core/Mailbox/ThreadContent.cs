@@ -70,6 +70,12 @@ public sealed record ThreadMessage(
 
     /// <summary>郵件所在的資料夾與標籤的顯示名稱（依介面語言的角色名稱）。</summary>
     public IReadOnlyList<string> Locations { get; init; } = [];
+
+    /// <summary>
+    /// 郵件所在的資料夾與標籤的識別碼（依投影，不重複）。顯示名稱可能重複或與資料夾窗格的名稱不同，
+    /// 要判斷郵件是否在某個集合中時用它。
+    /// </summary>
+    public IReadOnlyList<FolderId> Collections { get; init; } = [];
 }
 
 /// <summary>一個討論串的內容。</summary>
