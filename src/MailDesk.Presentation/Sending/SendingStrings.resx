@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Blocker.Title" xml:space="preserve">
+    <value>無法寄送</value>
+  </data>
+  <data name="Blocker.Edit" xml:space="preserve">
+    <value>編輯郵件</value>
+  </data>
+  <data name="Blocker.NoIdentity" xml:space="preserve">
+    <value>請選擇寄件者。</value>
+  </data>
+  <data name="Blocker.IdentityUnavailable" xml:space="preserve">
+    <value>寄件者無法使用：這個身分已被刪除，或它的帳號已停用或移除。請選擇其他寄件者。</value>
+  </data>
+  <data name="Blocker.NoRecipients" xml:space="preserve">
+    <value>請至少輸入一位收件者、副本或密件副本。</value>
+  </data>
+  <data name="Blocker.InvalidAddress" xml:space="preserve">
+    <value>「{0}」不是正確的電子郵件位址。</value>
+  </data>
+  <data name="Blocker.NonAsciiAddress" xml:space="preserve">
+    <value>無法寄到「{0}」：不支援本機部分有非英文字元的位址。</value>
+  </data>
+  <data name="Blocker.FailedAttachment" xml:space="preserve">
+    <value>附件「{0}」沒有加入成功，請重試或移除它。</value>
+  </data>
+  <data name="Blocker.AttachmentsTooLarge" xml:space="preserve">
+    <value>附件的總大小超過 {0} MB 的上限。</value>
+  </data>
+  <data name="Warning.Title" xml:space="preserve">
+    <value>仍要寄送嗎？</value>
+  </data>
+  <data name="Warning.Send" xml:space="preserve">
+    <value>仍要寄送</value>
+  </data>
+  <data name="Warning.EmptySubject" xml:space="preserve">
+    <value>主旨是空的。</value>
+  </data>
+  <data name="Warning.MissingAttachment" xml:space="preserve">
+    <value>內容提到附件，但郵件沒有附加任何檔案。</value>
+  </data>
+  <data name="Warning.UnfilledVariables" xml:space="preserve">
+    <value>還有 {0} 個範本欄位沒有填寫。</value>
+  </data>
+  <data name="Notice.AddingAttachments" xml:space="preserve">
+    <value>正在加入附件…</value>
+  </data>
+  <data name="Notice.AttachmentsTimedOut" xml:space="preserve">
+    <value>附件仍在加入，請稍後再寄送。</value>
+  </data>
+  <data name="Freeze.DraftNotEditable" xml:space="preserve">
+    <value>這份草稿已經寄出或捨棄，無法再寄送。</value>
+  </data>
+  <data name="Freeze.DraftChanged" xml:space="preserve">
+    <value>草稿在寄送前被修改了，請確認內容後再寄送一次。</value>
+  </data>
+  <data name="Freeze.IdentityUnavailable" xml:space="preserve">
+    <value>寄件者無法使用，請選擇其他寄件者後再寄送。</value>
+  </data>
+  <data name="Freeze.NoRecipients" xml:space="preserve">
+    <value>請至少輸入一位收件者。</value>
+  </data>
+  <data name="Freeze.AttachmentsNotReady" xml:space="preserve">
+    <value>附件仍在加入或沒有加入成功，請稍後再寄送。</value>
+  </data>
+  <data name="Freeze.AttachmentContentMissing" xml:space="preserve">
+    <value>有附件的內容已不在這台電腦上，請移除後重新加入。</value>
+  </data>
+  <data name="Freeze.SendTimeInPast" xml:space="preserve">
+    <value>選擇的寄送時間已經過去，請重新選擇。</value>
+  </data>
+  <data name="Freeze.Failed" xml:space="preserve">
+    <value>無法寄送，請稍後再試。</value>
+  </data>
+  <data name="Countdown.Recipients.One" xml:space="preserve">
+    <value>寄給 {0}</value>
+  </data>
+  <data name="Countdown.Recipients.Two" xml:space="preserve">
+    <value>寄給 {0}、{1}</value>
+  </data>
+  <data name="Countdown.Recipients.More" xml:space="preserve">
+    <value>寄給 {0}、{1} 等 {2} 人</value>
+  </data>
+  <data name="Countdown.Remaining" xml:space="preserve">
+    <value>{0} 秒後寄出</value>
+  </data>
+  <data name="Countdown.Announcement" xml:space="preserve">
+    <value>{0}，{1} 秒後寄出。</value>
+  </data>
+  <data name="Countdown.SendNow" xml:space="preserve">
+    <value>立即寄送</value>
+  </data>
+  <data name="Countdown.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Toast.Scheduled" xml:space="preserve">
+    <value>將於 {0} 寄出</value>
+  </data>
+  <data name="Toast.Queued" xml:space="preserve">
+    <value>正在寄出</value>
+  </data>
+  <data name="Toast.Cancelled" xml:space="preserve">
+    <value>已取消寄送，草稿已重新開啟</value>
+  </data>
+  <data name="Toast.CannotCancel" xml:space="preserve">
+    <value>已經開始寄送，無法取消</value>
+  </data>
+  <data name="Toast.Sent" xml:space="preserve">
+    <value>已寄出</value>
+  </data>
+  <data name="Toast.NeedsAttention" xml:space="preserve">
+    <value>無法寄出：{0}</value>
+  </data>
+  <data name="Toast.OutcomeUnknown" xml:space="preserve">
+    <value>不確定是否已寄出</value>
+  </data>
+  <data name="Reason.SenderDeleted" xml:space="preserve">
+    <value>寄件者已被刪除</value>
+  </data>
+  <data name="Reason.AccountDisabled" xml:space="preserve">
+    <value>帳號已停用</value>
+  </data>
+  <data name="Reason.OutgoingSettingsChanged" xml:space="preserve">
+    <value>寄件設定在排程之後改變</value>
+  </data>
+  <data name="Reason.RecipientsRejected" xml:space="preserve">
+    <value>伺服器拒絕了收件者</value>
+  </data>
+  <data name="Reason.MessageTooLarge" xml:space="preserve">
+    <value>郵件太大</value>
+  </data>
+  <data name="Reason.SenderRejected" xml:space="preserve">
+    <value>伺服器拒絕以這個寄件者寄出</value>
+  </data>
+  <data name="Reason.AuthenticationMethodDisabled" xml:space="preserve">
+    <value>伺服器不允許這個帳號以 SMTP 驗證</value>
+  </data>
+  <data name="Reason.CertificateUntrusted" xml:space="preserve">
+    <value>伺服器的憑證不受信任</value>
+  </data>
+  <data name="Reason.ServerRejected" xml:space="preserve">
+    <value>伺服器拒絕了這封郵件</value>
+  </data>
+  <data name="Reason.TooManyTemporaryFailures" xml:space="preserve">
+    <value>多次嘗試仍無法寄出</value>
+  </data>
+  <data name="Reason.ScheduleMissed" xml:space="preserve">
+    <value>排程的時間已過</value>
+  </data>
+  <data name="Error.Size" xml:space="preserve">
+    <value>郵件大於伺服器允許的大小</value>
+  </data>
+  <data name="Error.MailFrom" xml:space="preserve">
+    <value>伺服器拒絕了寄件者</value>
+  </data>
+  <data name="Error.RcptTo" xml:space="preserve">
+    <value>伺服器拒絕了收件者</value>
+  </data>
+  <data name="Error.Data" xml:space="preserve">
+    <value>伺服器拒絕開始接收郵件內容</value>
+  </data>
+  <data name="Error.MessageData" xml:space="preserve">
+    <value>伺服器收到內容後拒絕了這封郵件</value>
+  </data>
+  <data name="Error.Unexpected" xml:space="preserve">
+    <value>寄送時發生未預期的錯誤</value>
+  </data>
+  <data name="Error.Interrupted" xml:space="preserve">
+    <value>應用程式在寄送中結束</value>
+  </data>
+  <data name="Error.Other" xml:space="preserve">
+    <value>與寄件伺服器的連線失敗</value>
+  </data>
+  <data name="SendLater.Title" xml:space="preserve">
+    <value>延後寄送</value>
+  </data>
+  <data name="SendLater.LaterToday" xml:space="preserve">
+    <value>今天稍晚</value>
+  </data>
+  <data name="SendLater.TomorrowMorning" xml:space="preserve">
+    <value>明天上午</value>
+  </data>
+  <data name="SendLater.TomorrowAfternoon" xml:space="preserve">
+    <value>明天下午</value>
+  </data>
+  <data name="SendLater.NextMonday" xml:space="preserve">
+    <value>下週一上午</value>
+  </data>
+  <data name="SendLater.Custom" xml:space="preserve">
+    <value>自訂日期與時間</value>
+  </data>
+  <data name="SendLater.Date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="SendLater.Time" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="SendLater.TimeHint" xml:space="preserve">
+    <value>以 24 小時制輸入，例如 14:30</value>
+  </data>
+  <data name="SendLater.Schedule" xml:space="preserve">
+    <value>排定寄送</value>
+  </data>
+  <data name="SendLater.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="SendLater.MissingDate" xml:space="preserve">
+    <value>請選擇日期。</value>
+  </data>
+  <data name="SendLater.InvalidTime" xml:space="preserve">
+    <value>請以「時:分」輸入時間，例如 14:30。</value>
+  </data>
+  <data name="SendLater.NotInFuture" xml:space="preserve">
+    <value>寄送時間必須晚於現在。</value>
+  </data>
+</root>

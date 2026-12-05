@@ -64,21 +64,31 @@ public sealed class ToastService : ObservableObject
     /// 開始一個倒數並顯示，取代目前的通知；只在開始時朗讀一次總秒數。
     /// 動作的文字沒有指定時使用「立即執行」與「取消」。
     /// </summary>
-    public Countdown StartCountdown(string message, int seconds, string? runNowLabel = null, string? cancelLabel = null)
+    public Countdown StartCountdown(string message, int seconds, string? runNowLabel = null, string? cancelLabel = null) =>
+        StartCountdown(message, seconds, new CountdownOptions { RunNowLabel = runNowLabel, CancelLabel = cancelLabel });
+
+    /// <summary>
+    /// 依 <paramref name="options"/> 開始一個倒數並顯示，取代目前的通知；只在開始時朗讀一次
+    /// （<see cref="CountdownOptions.Announcement"/>，沒有指定時是訊息與總秒數）。
+    /// </summary>
+    public Countdown StartCountdown(string message, int seconds, CountdownOptions options)
     {
+        ArgumentNullException.ThrowIfNull(options);
         var countdown = new Countdown(
             message,
             seconds,
-            runNowLabel ?? _text["CountdownRunNow"],
-            cancelLabel ?? _text["CountdownCancel"],
+            options.RunNowLabel ?? _text["CountdownRunNow"],
+            options.CancelLabel ?? _text["CountdownCancel"],
             _text,
             _time,
             Post,
-            OnCountdownFinished);
+            OnCountdownFinished,
+            options.RemainingFormat,
+            options.ClosesWhenElapsed);
         Clear();
         CurrentCountdown = countdown;
         countdown.Start();
-        _announcer.Announce(_text.Format("CountdownAnnouncement", message, seconds));
+        _announcer.Announce(options.Announcement ?? _text.Format("CountdownAnnouncement", message, seconds));
         return countdown;
     }
 

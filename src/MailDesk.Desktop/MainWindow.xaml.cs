@@ -49,6 +49,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     private ShellContext? _context;
     private CommandBarBuilder? _commandBar;
     private OverlayViewModel? _overlay;
+    private Countdown? _shownCountdown;
     private FocusTarget? _overlayReturn;
     private IDisposable? _overlayCoverage;
     private bool _applyingLayout;
@@ -356,7 +357,17 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         UpdateNotifications();
 
         context.Toasts.PropertyChanged += (_, _) => UpdateToast();
-        Toast.ActionClick += (_, _) => _ = context.Toasts.InvokeActionAsync();
+        Toast.ActionClick += (_, _) =>
+        {
+            // 倒數通知的動作是「立即執行」，其他通知的動作由服務執行
+            if (context.Toasts.CurrentCountdown is { } countdown)
+            {
+                countdown.RunNow();
+                return;
+            }
+
+            _ = context.Toasts.InvokeActionAsync();
+        };
         Toast.CancelClick += (_, _) => context.Toasts.CurrentCountdown?.Cancel();
         Toast.CloseClick += (_, _) => context.Toasts.Dismiss();
         Toasts.InteractionChanged += (_, _) =>
@@ -411,6 +422,22 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     private void UpdateToast()
     {
         ToastService service = Context.Toasts;
+
+        // 倒數的剩餘秒數在倒數物件上改變，不經過服務的屬性
+        if (!ReferenceEquals(_shownCountdown, service.CurrentCountdown))
+        {
+            if (_shownCountdown is not null)
+            {
+                _shownCountdown.PropertyChanged -= OnCountdownChanged;
+            }
+
+            _shownCountdown = service.CurrentCountdown;
+            if (_shownCountdown is not null)
+            {
+                _shownCountdown.PropertyChanged += OnCountdownChanged;
+            }
+        }
+
         if (service.CurrentCountdown is { } countdown)
         {
             Toast.Message = countdown.Message;
@@ -436,6 +463,8 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
 
         Toasts.IsOpen = false;
     }
+
+    private void OnCountdownChanged(object? sender, PropertyChangedEventArgs e) => UpdateToast();
 
     private void UpdateStatus()
     {

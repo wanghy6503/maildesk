@@ -248,6 +248,16 @@ internal sealed partial class ComposeView : UserControl
                 case ComposeFocusTarget.Body:
                     _compose?.Editor?.Focus(ComposeEditorFocusPosition.Restore);
                     break;
+                case ComposeFocusTarget.Identity:
+                    Identity.Focus();
+                    break;
+                case ComposeFocusTarget.Attachments:
+                    if (!AttachmentList.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)))
+                    {
+                        AttachButton.Focus();
+                    }
+
+                    break;
                 default:
                     RecipientsView.ToInput.FocusInput();
                     break;
