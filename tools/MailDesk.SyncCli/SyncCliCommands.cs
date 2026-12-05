@@ -7,6 +7,7 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Protocols.Imap;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Storage.Search;
 using MailDesk.Infrastructure.Sync;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -253,6 +254,16 @@ internal sealed class SyncCliCommands(IServiceProvider services, TextReader inpu
         return differences.Count == 0 ? SyncCliApp.Succeeded : SyncCliApp.Failed;
     }
 
+    public async Task<int> RebuildSearchAsync(CancellationToken cancellationToken)
+    {
+        // 用寫入者登錄的同一個全文索引重建，文字的萃取與正規化與應用程式完全相同
+        SearchIndex index = services.GetServices<ITransactionParticipant>().OfType<SearchIndex>().Single();
+        var progress = new RebuildProgressWriter(output);
+        await index.RebuildAsync(services.GetRequiredService<IStorageWriter>(), progress, cancellationToken);
+        output.WriteLine(Invariant($"Rebuilt the search index of {progress.Processed} messages."));
+        return SyncCliApp.Succeeded;
+    }
+
     private static ServerSuggestion Edit(ServerSuggestion server, string? host, int? port, ConnectionSecurity? security, string? userName) => server with
     {
         Host = host ?? server.Host,
@@ -350,6 +361,37 @@ internal sealed class SyncCliCommands(IServiceProvider services, TextReader inpu
         error.WriteLine($"    problems: {certificate.Problems}");
         error.WriteLine($"    sha-256: {certificate.Sha256}");
         error.WriteLine($"    After reviewing it, trust it with --trust-{name}-certificate {certificate.Sha256}");
+    }
+
+    /// <summary>
+    /// 重建進度的輸出：開始時一行總數，之後完成的百分比每增加一才寫一行，大的信箱也不會洗版。
+    /// 在重建的執行緒上直接寫出，依序而且不會晚於結束的那一行。
+    /// </summary>
+    private sealed class RebuildProgressWriter(TextWriter output) : IProgress<SearchRebuildProgress>
+    {
+        private int _percent = -1;
+
+        public int Processed { get; private set; }
+
+        public void Report(SearchRebuildProgress value)
+        {
+            Processed = value.Processed;
+            if (value.Processed == 0)
+            {
+                output.WriteLine(Invariant($"Rebuilding the search index of {value.Total} messages."));
+                return;
+            }
+
+            // 重建期間新增的郵件可能讓已處理數超過開始時的總數
+            int percent = value.Total == 0 ? 100 : (int)Math.Min(100, value.Processed * 100L / value.Total);
+            if (percent == _percent)
+            {
+                return;
+            }
+
+            _percent = percent;
+            output.WriteLine(Invariant($"  {value.Processed}/{value.Total} ({percent}%)"));
+        }
     }
 
     /// <summary>帳號列；SQLite 的布林值是 0 或 1。</summary>

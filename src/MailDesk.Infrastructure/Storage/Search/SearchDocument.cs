@@ -27,8 +27,8 @@ public readonly record struct SearchBodyPart(string ContentType, string? Charset
 /// <param name="Sender">From 的名稱與位址。</param>
 /// <param name="Recipients">To、Cc、Bcc 的名稱與位址。</param>
 /// <param name="Body">內文部分的文字，最多 <see cref="MaxBodyLength"/> 個字元；尚未下載時是空字串。</param>
-/// <param name="Variants">保留給簡繁轉換的變體，目前一律是空字串。</param>
-public sealed record SearchDocument(string Subject, string Sender, string Recipients, string Body, string Variants)
+/// <param name="Attachments">附件的檔名，依部分編號以空白分隔；沒有附件時是空字串。</param>
+public sealed record SearchDocument(string Subject, string Sender, string Recipients, string Body, string Attachments)
 {
     /// <summary>內文最多索引的字元數。</summary>
     public const int MaxBodyLength = 15_000;
@@ -38,13 +38,20 @@ public sealed record SearchDocument(string Subject, string Sender, string Recipi
 
     /// <summary>
     /// 萃取一封郵件的索引欄位。內文是各內文部分依序解碼後的文字（HTML 去掉標記、指令碼、樣式與文件標題並解碼字元參照），
-    /// 連續的空白收斂成一個空白，合計最多 <see cref="MaxBodyLength"/> 個字元。
+    /// 連續的空白收斂成一個空白，合計最多 <see cref="MaxBodyLength"/> 個字元。附件檔名去掉前後的空白後以一個空白連接，
+    /// 空白的檔名略過。
     /// </summary>
     /// <param name="subject">主旨。</param>
     /// <param name="addresses">郵件的位址。</param>
     /// <param name="bodyParts">已下載的內文部分，依部分編號排列；沒有時內文是空字串。</param>
+    /// <param name="attachmentFileNames">角色為附件的部分的檔名，依部分編號排列；沒有時附件欄位是空字串。</param>
     /// <param name="decoder">內文的字元集解碼器；沒有時使用不記錄日誌的解碼器，規則相同。</param>
-    public static SearchDocument Create(string subject, MessageAddresses addresses, IEnumerable<SearchBodyPart> bodyParts, BodyTextDecoder? decoder = null)
+    public static SearchDocument Create(
+        string subject,
+        MessageAddresses addresses,
+        IEnumerable<SearchBodyPart> bodyParts,
+        IEnumerable<string>? attachmentFileNames = null,
+        BodyTextDecoder? decoder = null)
     {
         ArgumentNullException.ThrowIfNull(subject);
         ArgumentNullException.ThrowIfNull(addresses);
@@ -77,7 +84,7 @@ public sealed record SearchDocument(string Subject, string Sender, string Recipi
             AddressText(addresses.From),
             AddressText([.. addresses.To, .. addresses.Cc, .. addresses.Bcc]),
             Truncate(body.ToString()),
-            string.Empty);
+            string.Join(' ', (attachmentFileNames ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name.Trim())));
     }
 
     /// <summary>

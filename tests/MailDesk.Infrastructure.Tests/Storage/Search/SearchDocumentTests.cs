@@ -5,7 +5,7 @@ using MailDesk.Infrastructure.Storage.Search;
 
 namespace MailDesk.Infrastructure.Tests.Storage.Search;
 
-/// <summary>索引欄位的萃取：位址欄位的組成、字元集解碼、HTML 轉文字與內文長度上限。</summary>
+/// <summary>索引欄位的萃取：位址欄位與附件檔名的組成、字元集解碼、HTML 轉文字與內文長度上限。</summary>
 public sealed class SearchDocumentTests
 {
     static SearchDocumentTests() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -25,6 +25,15 @@ public sealed class SearchDocumentTests
         SearchDocument document = SearchDocument.Create("主旨", addresses, []);
 
         Assert.Equal(new SearchDocument("主旨", "王小明 ming@example.com", "a@example.com Bob b@example.com Carol c@example.com d@example.com", "", ""), document);
+    }
+
+    [Fact]
+    public void Attachment_file_names_are_trimmed_joined_with_single_spaces_and_blank_names_are_skipped()
+    {
+        SearchDocument document = SearchDocument.Create("s", MessageAddresses.Empty, [], ["  報價單.pdf ", "", "   ", "Q3 report.xlsx"]);
+
+        Assert.Equal("報價單.pdf Q3 report.xlsx", document.Attachments);
+        Assert.Equal(string.Empty, SearchDocument.Create("s", MessageAddresses.Empty, []).Attachments);
     }
 
     [Fact]
