@@ -38,35 +38,37 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 
 ### Actions Taken
 
+（時間以 commit 的時間為準；12-06 05:08 校正了先前以估計填寫的時間。）
+
 - 22:49 使用者指示「開始實作剩下的 phase，直到 phase 9 完成後停止」：授權範圍改為 Phase 7 ～ 9（計畫的執行規範與 Decisions、Agent 記憶同步更新）；Phase 7 設為 `in_progress`，重新 attest。
 - 22:50 ～ 23:20 P07-01 設計定稿：規格第 7 章（撰寫與草稿）、第 8 章（寄送與待寄匣）；ADR-0016；移轉 `0005_compose.sql`（身分、簽名、範本、帳號的寄件設定版本與寄件暫停、`message` 以 Message-ID 的索引、操作日誌的旗標以 `PRAGMA writable_schema` 放寬加入已回覆與已轉寄）、`0006_drafts.sql`、`0007_sending.sql`、`0008_schedule.sql`；Core 的識別碼、`IDraftSubmissionParticipant`、`IScheduleHandler`；帳號建立時建立帳號身分；`MailFlagKind` 加入 Answered、Forwarded。提交 `358efae`、`2ee14eb`。
   - 驗證：`Build,Format` 通過；Core 871 通過；Infrastructure 2,606 中第一次 3 個、第二次 1 個失敗（都在 `StorageCrashTests`，單獨執行與第三次完整執行都通過，見 Errors）；`StorageSchemaTests` 新增兩個測試（旗標放寬、既有帳號取得帳號身分）通過。
 - 23:25 `briefs/phase-07/`：`common.md`、`editor-protocol.md`（編輯器的文件模型與橋接協定）、`p07-02`、`p07-04`、`p07-11`。
 - 23:28 以 `isolation: worktree` 啟動 P07-11（`max`）、P07-02（`high`）、P07-04（`high`），基準 `2ee14eb`。
-- 約 23:49 P07-04 回報（約 21 分鐘，Core 1,088 通過）；審查範圍與註解（沒有命中）、`git merge --squash`、`Build,Format`、Core、架構測試通過，提交 `5828a00`。採納它對規格的建議（身分為空的草稿歸屬排序第一的帳號、轉寄標頭省略空列與純文字轉寄、名稱只在兩邊都有時比較），寫回規格並建立 `w2-api.md`（`121c964`）。
+- 23:54 P07-04 回報（約 21 分鐘，Core 1,088 通過）；審查範圍與註解（沒有命中）、`git merge --squash`、`Build,Format`、Core、架構測試通過，提交 `5828a00`。採納它對規格的建議（身分為空的草稿歸屬排序第一的帳號、轉寄標頭省略空列與純文字轉寄、名稱只在兩邊都有時比較），寫回規格並建立 `w2-api.md`（`121c964`）。
 - 23:56 啟動 P07-05a（本機草稿儲存，`max`），基準 `121c964`。P07-05 拆成本機（a）與伺服器同步（b）兩段，b 在 a 整合後啟動。
-- 12-06 00:5x P07-11 回報（約 79 分鐘）：Core 914（轉換規則窮舉 43）、Sending 88、當機測試 2 通過；它擁有的 `0007_sending.sql` 加了主旨、收件者、延後、需要處理的原因、送出後待處理與觸發程序（寄送刪除時刪除排程），新增 `tests/MailDesk.SubmissionCrashHost`（Main 加入方案檔）。審查（範圍內、註解沒有命中）、`git merge --squash`；`Build,Format`、Core 1,131、Infrastructure（Sending、Storage）812、Integration 的 `SubmissionCrashTests` 2、架構 35 通過，提交 `6a4a4bc`。它回報 `Rendering.PerformanceTests` 的 1 MB 電子報在完整執行時約 1 秒（上限 200 毫秒），推論是平行的 Subagent 造成負載，記入 Errors 觀察。
-- 約 01:00 P07-02 回報（約 84 分鐘）：vitest 175、WebView `Editor` 42 通過；`check.ps1 -Check Web` 因 `WebRegion` 11 個失敗而失敗。審查、合併；`npm run check`（382）、`Build,Format`、WebView `Editor`＋`Reader` 266 通過，提交 `b32bba2`。在主工作目錄單獨跑 `WebRegion` 同樣 11 個失敗（等待 WPF 面板的淺色表面逾時），這組測試不使用 `src/web` 的輸出，判斷是半夜螢幕關閉或鎖定時 `PrintWindow` 取不到像素的環境問題，Phase 結束的完整檢查在使用者在場時重跑。協定的 13 點補充寫入 `editor-protocol.md` 第 8 節，API 摘要加入 `w2-api.md`（`d5f0a59`）。
+- 12-06 00:55 P07-11 回報（約 79 分鐘）：Core 914（轉換規則窮舉 43）、Sending 88、當機測試 2 通過；它擁有的 `0007_sending.sql` 加了主旨、收件者、延後、需要處理的原因、送出後待處理與觸發程序（寄送刪除時刪除排程），新增 `tests/MailDesk.SubmissionCrashHost`（Main 加入方案檔）。審查（範圍內、註解沒有命中）、`git merge --squash`；`Build,Format`、Core 1,131、Infrastructure（Sending、Storage）812、Integration 的 `SubmissionCrashTests` 2、架構 35 通過，提交 `6a4a4bc`。它回報 `Rendering.PerformanceTests` 的 1 MB 電子報在完整執行時約 1 秒（上限 200 毫秒），推論是平行的 Subagent 造成負載，記入 Errors 觀察。
+- 01:05 P07-02 回報（約 84 分鐘）：vitest 175、WebView `Editor` 42 通過；`check.ps1 -Check Web` 因 `WebRegion` 11 個失敗而失敗。審查、合併；`npm run check`（382）、`Build,Format`、WebView `Editor`＋`Reader` 266 通過，提交 `b32bba2`。在主工作目錄單獨跑 `WebRegion` 同樣 11 個失敗（等待 WPF 面板的淺色表面逾時），這組測試不使用 `src/web` 的輸出，判斷是半夜螢幕關閉或鎖定時 `PrintWindow` 取不到像素的環境問題，Phase 結束的完整檢查在使用者在場時重跑。協定的 13 點補充寫入 `editor-protocol.md` 第 8 節，API 摘要加入 `w2-api.md`（`d5f0a59`）。
 - 12-06 01:07 啟動 P07-03（`high`）、P07-06（`high`），基準 `5d2da93`。
-- 約 01:35 P07-05a 回報（約 101 分鐘）：本機副本與被取代（`message.is_superseded`）、`IDraftService`、`DraftStore`（參與者）、隨機測試 8 區塊 × 25 種子、當機測試 2；超出範圍的最小修改：`MailStore.Collections.cs` 三個掛點（草稿集合換人時本機副本跟著重算）與 `StorageCrashHost` 的草稿情境。審查（註解沒有命中）、合併；`Build,Format`、Infrastructure 2,756 中 1 個失敗（`Rendering.PerformanceTests`，單獨重跑在 21 個 dotnet 程序的負載下仍超過預算，渲染程式沒有被修改，Phase 結束時在沒有平行工作時重量）、Core 1,144、Presentation 1,590、Integration `Operations` 49、架構 35 通過，提交 `164e58b`。採納它的規格建議（已提交的草稿也取代伺服器副本——程式由 P07-05b 補上；凍結時設為已修改；採用的細節；本機草稿郵件寫入全文索引），寫回規格並更新 `w2-api.md`（`22dbc03`）。
+- 01:46 P07-05a 回報（約 101 分鐘）：本機副本與被取代（`message.is_superseded`）、`IDraftService`、`DraftStore`（參與者）、隨機測試 8 區塊 × 25 種子、當機測試 2；超出範圍的最小修改：`MailStore.Collections.cs` 三個掛點（草稿集合換人時本機副本跟著重算）與 `StorageCrashHost` 的草稿情境。審查（註解沒有命中）、合併；`Build,Format`、Infrastructure 2,756 中 1 個失敗（`Rendering.PerformanceTests`，單獨重跑在 21 個 dotnet 程序的負載下仍超過預算，渲染程式沒有被修改，Phase 結束時在沒有平行工作時重量）、Core 1,144、Presentation 1,590、Integration `Operations` 49、架構 35 通過，提交 `164e58b`。採納它的規格建議（已提交的草稿也取代伺服器副本——程式由 P07-05b 補上；凍結時設為已修改；採用的細節；本機草稿郵件寫入全文索引），寫回規格並更新 `w2-api.md`（`22dbc03`）。
 - 12-06 01:47 啟動 P07-10（`high`），基準 `22dbc03`；P07-05b 的任務說明完成，等 P07-10 整合後啟動（草稿上傳要用它的組裝）。
 - 定義 `IComposeLauncher`（`540d248`），讓 P07-07 與 P07-09 可以平行；P07-07、P07-09 的任務說明（`8b5746d`；P07-09 加入閱讀區的逐封命令與草稿卡片，Effort 改為 `high`）。
-- 約 02:30 P07-06 回報（約 52 分鐘）：Presentation 72、Infrastructure 收件者 119、DesignSystem 1,095 通過，Gallery 截圖 12 張。審查（範圍內、註解沒有命中）、合併；把 `AddRecipientSuggestions`、`AddCompose`、`AddSending` 接到桌面程式的相依注入；`Build,Format`、E2E 的 `AppLaunchTests`＋`MailDatabaseTests` 4、Presentation 1,662、DesignSystem 1,095、架構 35 通過，提交 `36c752b`；規格補充與 API 摘要（`19efb91`）。
+- 02:06 P07-06 回報（約 52 分鐘）：Presentation 72、Infrastructure 收件者 119、DesignSystem 1,095 通過，Gallery 截圖 12 張。審查（範圍內、註解沒有命中）、合併；把 `AddRecipientSuggestions`、`AddCompose`、`AddSending` 接到桌面程式的相依注入；`Build,Format`、E2E 的 `AppLaunchTests`＋`MailDatabaseTests` 4、Presentation 1,662、DesignSystem 1,095、架構 35 通過，提交 `36c752b`；規格補充與 API 摘要（`19efb91`）。
 - 12-06 02:07 啟動 P07-14（`high`），基準 `19efb91`。
-- 約 03:00 P07-03 回報（約 63 分鐘）：Presentation 編輯器 101、WebView `ComposeHosting` 23 通過（真實編輯器頁面的往返、圖片、token 過濾、組字重試、以 DevTools 拖入檔案）；以 `barrier-<序號>` 訊息確定沒有回應的成功；最小修改 `MailDesk.Desktop.csproj`（帶入 `dist\editor`）。審查、合併；Main 另外讓編輯器自己處理文字輸入中的 Ctrl+Z、Ctrl+Y（按鍵解析把它們交給控制項，原本沒有作用）、接受沒有 Message-ID 的引文顯示，接上 `AddComposeEditorHost`；`npm run check`、`Build,Format`、Presentation 1,763、WebView `ComposeHosting`＋`Editor` 65、E2E 啟動煙霧 4、架構 35 通過，提交 `5275a21`。
-- 約 03:05 P07-10 回報（約 26 分鐘）：黃金樣本 7、Mime.Composing 35、Integration 投遞 3 通過；`message/rfc822` 用 base64（寫入規格 8.4 第 6 點）。合併、接上 `AddMessageAssembly`；`Build,Format`、Infrastructure `Mime` 115、Integration 3、E2E `AppLaunchTests` 2、架構 35 通過，提交 `e63080e`；API 摘要（`ed3ae84`）。
+- 02:16 P07-03 回報（約 63 分鐘）：Presentation 編輯器 101、WebView `ComposeHosting` 23 通過（真實編輯器頁面的往返、圖片、token 過濾、組字重試、以 DevTools 拖入檔案）；以 `barrier-<序號>` 訊息確定沒有回應的成功；最小修改 `MailDesk.Desktop.csproj`（帶入 `dist\editor`）。審查、合併；Main 另外讓編輯器自己處理文字輸入中的 Ctrl+Z、Ctrl+Y（按鍵解析把它們交給控制項，原本沒有作用）、接受沒有 Message-ID 的引文顯示，接上 `AddComposeEditorHost`；`npm run check`、`Build,Format`、Presentation 1,763、WebView `ComposeHosting`＋`Editor` 65、E2E 啟動煙霧 4、架構 35 通過，提交 `5275a21`。
+- 02:20 P07-10 回報（約 26 分鐘）：黃金樣本 7、Mime.Composing 35、Integration 投遞 3 通過；`message/rfc822` 用 base64（寫入規格 8.4 第 6 點）。合併、接上 `AddMessageAssembly`；`Build,Format`、Infrastructure `Mime` 115、Integration 3、E2E `AppLaunchTests` 2、架構 35 通過，提交 `e63080e`；API 摘要（`ed3ae84`）。
 - 12-06 02:22 啟動 P07-05b（`max`）、P07-07（`high`），基準 `ed3ae84`。
 - P07-08、P07-13、P07-15、P07-16 的任務說明（`fc5502a`）。
-- 約 03:40 P07-14 回報（約 23 分鐘）：Scheduling 33 通過（重複 6 次）。審查、合併；Main 接上 `AddScheduling` 與 `Program.cs` 的睡眠恢復、系統時間改變（`ILocalScheduler.Reevaluate`）；`Build,Format`、Infrastructure `Scheduling`＋`Sending` 121、E2E 啟動煙霧 4、架構 35 通過，提交 `04f8724`；API 摘要（`dca568e`）。記下：處理常式失敗後 1 分鐘的重試通常會成為已錯過；錯過的排程 7 天後清理使待寄匣的排程時間變空。
+- 02:35 P07-14 回報（約 23 分鐘）：Scheduling 33 通過（重複 6 次）。審查、合併；Main 接上 `AddScheduling` 與 `Program.cs` 的睡眠恢復、系統時間改變（`ILocalScheduler.Reevaluate`）；`Build,Format`、Infrastructure `Scheduling`＋`Sending` 121、E2E 啟動煙霧 4、架構 35 通過，提交 `04f8724`；API 摘要（`dca568e`）。記下：處理常式失敗後 1 分鐘的重試通常會成為已錯過；錯過的排程 7 天後清理使待寄匣的排程時間變空。
 - 12-06 02:36 啟動 P07-12（`high`），基準 `dca568e`。
-- 約 04:20 P07-12 回報（約 37 分鐘）：Sending.Transport 73、Integration（M10 的每種故障）24、SMTP 登入檢查與當機 8 通過；超出範圍的最小修改：同步執行者與監督者加入 `OutgoingAuthenticationFailed`（SMTP 驗證失敗回報帳號狀態）。審查、合併；`Build,Format`、Infrastructure `Sync`＋`Sending`＋`Protocols` 625、Integration `Sending`＋`Sync` 55、E2E 啟動煙霧 4（寄送工作者已是主機服務）、架構 35 通過，提交 `5ac7800`；規格補充（需要設定也不提交、內容送完後的 552、混合 4xx 與 5xx 的收件者、期限、驗證的兩次重試）與 API 摘要（`af7009e`）。
+- 03:19 P07-12 回報（約 37 分鐘）：Sending.Transport 73、Integration（M10 的每種故障）24、SMTP 登入檢查與當機 8 通過；超出範圍的最小修改：同步執行者與監督者加入 `OutgoingAuthenticationFailed`（SMTP 驗證失敗回報帳號狀態）。審查、合併；`Build,Format`、Infrastructure `Sync`＋`Sending`＋`Protocols` 625、Integration `Sending`＋`Sync` 55、E2E 啟動煙霧 4（寄送工作者已是主機服務）、架構 35 通過，提交 `5ac7800`；規格補充（需要設定也不提交、內容送完後的 552、混合 4xx 與 5xx 的收件者、期限、驗證的兩次重試）與 API 摘要（`af7009e`）。
 - 12-06 03:21 啟動 P07-09（`high`），基準 `af7009e`。
-- 約 05:30 P07-07 回報（約 63 分鐘）：Compose 的 ViewModel、啟動器、命令 63 個與身分查詢 5 個通過，端對端只撰寫。審查（範圍內與允許的共用檔、`MailMenus.cs`）、合併；`ShellServiceCollectionExtensions` 的接線衝突兩邊保留；`Build,Format`、Presentation 1,824、E2E 啟動煙霧 4、架構 35 通過。Main 執行它寫的端對端：C01 失敗——草稿已建立，但內嵌撰寫區的容器是沒有輔助介面的 `Border`，以自動化識別碼找不到；改以「撰寫檢視在主視窗之中」判斷後 C01、C02 通過；明確執行的 C03 以真正的鍵盤（前景確認）通過，Shift+Tab 回到工具列的格式按鈕（工具列容器同樣沒有輔助介面，斷言改為接受格式按鈕）。提交 `e660db1`；規格與協定的補充與 API 摘要（`83801b3`）。
+- 03:44 P07-07 回報（約 63 分鐘）：Compose 的 ViewModel、啟動器、命令 63 個與身分查詢 5 個通過，端對端只撰寫。審查（範圍內與允許的共用檔、`MailMenus.cs`）、合併；`ShellServiceCollectionExtensions` 的接線衝突兩邊保留；`Build,Format`、Presentation 1,824、E2E 啟動煙霧 4、架構 35 通過。Main 執行它寫的端對端：C01 失敗——草稿已建立，但內嵌撰寫區的容器是沒有輔助介面的 `Border`，以自動化識別碼找不到；改以「撰寫檢視在主視窗之中」判斷後 C01、C02 通過；明確執行的 C03 以真正的鍵盤（前景確認）通過，Shift+Tab 回到工具列的格式按鈕（工具列容器同樣沒有輔助介面，斷言改為接受格式按鈕）。提交 `e660db1`；規格與協定的補充與 API 摘要（`83801b3`）。
 - 12-06 03:45 啟動 P07-15（`high`），基準 `83801b3`。
-- 約 06:20 P07-09 回報（約 59 分鐘）；合併、`npm run check` 411、Presentation 1,848、DesignSystem 1,097、Storage 90、WebView `Reader` 229、架構 35 通過；卡片命令的識別字改用 `CommandIds`；提交 `f70353a`（**沒有跑端對端的啟動煙霧**，見 Errors）。
-- 約 06:40 P07-05b 回報（約 128 分鐘）：Integration 443、草稿 18、Gmail 重播、當機 3 通過。合併、三處同步執行者介面的衝突兩邊保留、接上 `AddDraftSync`；Infrastructure 2,975、Integration（Drafts、Sync、Operations、Sending）122、架構 35 通過；啟動煙霧 4 中 `MailDatabaseTests` 1 個失敗卻仍提交了 `516b361`（見 Errors）。
-- 06:50 ～ 07:35 追查：失敗截圖整片空白；在暫時的 worktree 二分——P07-07 的 `e660db1` 通過、P07-09 的 `f70353a` 失敗。原因：`ComposeCommands` 的回覆事實只記一封郵件，閱讀區每張卡片詢問自己的郵件，互相擠掉、讀完就通知、通知又讓每張卡片重新詢問，不停讀取而凍住介面（真實帳號的閱讀旅程只有單封郵件所以沒出現）。改為逐封快取並加回歸測試，提交 `9d71453`；啟動煙霧、資料庫、撰寫、閱讀旅程 8 個通過（C02 一次偶發失敗、單獨與再次執行通過）。
-- 約 07:45 P07-15 回報（約 47 分鐘）；合併、接線衝突兩邊保留；Presentation 1,900、Infrastructure（Sending、Compose、Mime）317、架構 35、端對端（啟動煙霧、資料庫、撰寫、寄送 S01 ～ S03）10 個中 9 通過 1 個明確執行略過，提交 `72aa0f8`；API 摘要（`ea19705`）。
+- 04:32 P07-09 回報（約 59 分鐘）；合併、`npm run check` 411、Presentation 1,848、DesignSystem 1,097、Storage 90、WebView `Reader` 229、架構 35 通過；卡片命令的識別字改用 `CommandIds`；提交 `f70353a`（**沒有跑端對端的啟動煙霧**，見 Errors）。
+- 04:40 P07-05b 回報（約 128 分鐘）：Integration 443、草稿 18、Gmail 重播、當機 3 通過。合併、三處同步執行者介面的衝突兩邊保留、接上 `AddDraftSync`；Infrastructure 2,975、Integration（Drafts、Sync、Operations、Sending）122、架構 35 通過；啟動煙霧 4 中 `MailDatabaseTests` 1 個失敗卻仍提交了 `516b361`（見 Errors）。
+- 04:41 ～ 04:59 追查：失敗截圖整片空白；在暫時的 worktree 二分——P07-07 的 `e660db1` 通過、P07-09 的 `f70353a` 失敗。原因：`ComposeCommands` 的回覆事實只記一封郵件，閱讀區每張卡片詢問自己的郵件，互相擠掉、讀完就通知、通知又讓每張卡片重新詢問，不停讀取而凍住介面（真實帳號的閱讀旅程只有單封郵件所以沒出現）。改為逐封快取並加回歸測試，提交 `9d71453`；啟動煙霧、資料庫、撰寫、閱讀旅程 8 個通過（C02 一次偶發失敗、單獨與再次執行通過）。
+- 05:06 P07-15 回報（約 47 分鐘）；合併、接線衝突兩邊保留；Presentation 1,900、Infrastructure（Sending、Compose、Mime）317、架構 35、端對端（啟動煙霧、資料庫、撰寫、寄送 S01 ～ S03）10 個中 9 通過 1 個明確執行略過，提交 `72aa0f8`；API 摘要（`ea19705`）。
 - 12-06 05:07 啟動 P07-13、P07-08（`high`），基準 `ea19705`。
 
 ### Errors
@@ -77,7 +79,7 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 | 23:18 | Infrastructure 完整執行時 `StorageCrashTests` 間歇失敗（3 個、1 個），單獨執行通過 | 1 | 第三次完整執行全部通過；記為偶發，下一次完整檢查觀察 |
 | 12-06 00:55 | P07-11 的完整執行中 `Rendering.PerformanceTests` 的 1 MB 電子報約 1 秒（上限 200 毫秒）；另有 `CrashConsistencyTests`、`StorageCrashTests`、`ContentPrefetcherTests` 偶發失敗 | — | 推論是平行 Subagent 的負載；Phase 結束的完整檢查在沒有平行工作時觀察 |
 | 12-06 01:05 | `WebRegion` 的 11 個 WebView 測試在主工作目錄也失敗（等待 WPF 面板的淺色表面逾時） | 1 | 與 `src/web` 無關；推論是螢幕關閉或鎖定時取不到像素，Phase 結束時使用者在場再跑 |
-| 12-06 06:45 | P07-09 整合時只跑 Presentation 與 WebView，沒有跑端對端的啟動煙霧；P07-05b 整合時啟動煙霧失敗卻在同一個指令中提交 | 1 | 回歸由二分找到並修正（`9d71453`）；之後動到閱讀區或外殼的整合一律先跑啟動煙霧、`MailDatabaseTests` 與相關旅程，結果確認之後才提交 |
+| 12-06 04:40 | P07-09 整合時只跑 Presentation 與 WebView，沒有跑端對端的啟動煙霧；P07-05b 整合時啟動煙霧失敗卻在同一個指令中提交 | 1 | 回歸由二分找到並修正（`9d71453`）；之後動到閱讀區或外殼的整合一律先跑啟動煙霧、`MailDatabaseTests` 與相關旅程，結果確認之後才提交 |
 
 ## 5-Question Reboot Check
 
