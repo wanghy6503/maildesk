@@ -56,6 +56,9 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 - 約 03:00 P07-03 回報（約 63 分鐘）：Presentation 編輯器 101、WebView `ComposeHosting` 23 通過（真實編輯器頁面的往返、圖片、token 過濾、組字重試、以 DevTools 拖入檔案）；以 `barrier-<序號>` 訊息確定沒有回應的成功；最小修改 `MailDesk.Desktop.csproj`（帶入 `dist\editor`）。審查、合併；Main 另外讓編輯器自己處理文字輸入中的 Ctrl+Z、Ctrl+Y（按鍵解析把它們交給控制項，原本沒有作用）、接受沒有 Message-ID 的引文顯示，接上 `AddComposeEditorHost`；`npm run check`、`Build,Format`、Presentation 1,763、WebView `ComposeHosting`＋`Editor` 65、E2E 啟動煙霧 4、架構 35 通過，提交 `5275a21`。
 - 約 03:05 P07-10 回報（約 26 分鐘）：黃金樣本 7、Mime.Composing 35、Integration 投遞 3 通過；`message/rfc822` 用 base64（寫入規格 8.4 第 6 點）。合併、接上 `AddMessageAssembly`；`Build,Format`、Infrastructure `Mime` 115、Integration 3、E2E `AppLaunchTests` 2、架構 35 通過，提交 `e63080e`；API 摘要（`ed3ae84`）。
 - 12-06 02:22 啟動 P07-05b（`max`）、P07-07（`high`），基準 `ed3ae84`。
+- P07-08、P07-13、P07-15、P07-16 的任務說明（`fc5502a`）。
+- 約 03:40 P07-14 回報（約 23 分鐘）：Scheduling 33 通過（重複 6 次）。審查、合併；Main 接上 `AddScheduling` 與 `Program.cs` 的睡眠恢復、系統時間改變（`ILocalScheduler.Reevaluate`）；`Build,Format`、Infrastructure `Scheduling`＋`Sending` 121、E2E 啟動煙霧 4、架構 35 通過，提交 `04f8724`；API 摘要（`dca568e`）。記下：處理常式失敗後 1 分鐘的重試通常會成為已錯過；錯過的排程 7 天後清理使待寄匣的排程時間變空。
+- 12-06 02:36 啟動 P07-12（`high`），基準 `dca568e`。
 
 ### Errors
 
