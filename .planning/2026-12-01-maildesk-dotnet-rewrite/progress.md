@@ -588,6 +588,7 @@
 - 使用者於 2026-12-05 00:18 指示：以 planning-with-files 載入專案狀態、開始後續工作，Wave 2 完成後暫停（範圍：Wave 2 的契約、任務說明、P06-04 ～ 06 與整合）。
 - 使用者於 2026-12-05 01:13 指示：儲存狀態，暫停（Wave 2 尚未完成：P06-05 已整合，P06-04、P06-06 停在各自的 worktree）。
 - 使用者於 2026-12-05 01:15 指示：以 planning-with-files 載入專案狀態、繼續 2 個未完成的 Subagent，Wave 2 完成後儲存狀態、暫停。
+- 使用者於 2026-12-05 08:34 指示：以 planning-with-files 載入專案狀態，繼續完成這個 Phase（視為 Wave 3、P06-09、P06-10 的授權；範圍到 Phase 6 完成）。
 
 ### Actions Taken
 
@@ -633,6 +634,9 @@
 - 約 02:40 P06-06 第二段回報（`32ebbd5`，`b63368f` 之後 3 個 commit，約 46 分鐘）：worktree 乾淨、已重設到 `b63368f`。J01、J02（`OperationJourneyTests`，只用 UI Automation）與明確執行的 `OperationKeyboardTests` 通過，伺服器上的結果以 IMAP 查 Dovecot。整套端對端 73 個全部通過（含明確執行的鍵盤測試，沒有因前景略過）；開始時的基準 70 個中 `ReadingJourneyTests` 因自動標已讀送出 `UID STORE \Seen` 而失敗，該旅程的設定檔改為手動標已讀。修正兩個產品錯誤：`Toast` 沒有自動化介面、清單右鍵選單用右鍵選單鍵打不開。未驗證：滑鼠路徑、標籤選擇器、永久刪除確認、快捷鍵觸發不可用命令的說明、設定的兩張卡片、逐封選單。範圍外觀察：停用的帳號顯示為需要處理（Phase 4 的分類）。
 - 02:41–02:50 審查三個 commit（`Toast.OnCreateAutomationPeer`、`OnRowContextMenu` 直接開啟、端對端輔助與旅程）；`git merge --squash`（沒有衝突）。掃描發現 P06-06 有 9 處註解引用規格章節或旅程編號（S11、2.5 第 6 點、6.15 第 3 點、2.6、2.4 第 2 點、J01、J02），Main 改寫為直接說明規則；同一次掃描找到更早的 4 處（Phase 2、4、5 與 Wave 1），依「只改自己造成的」不動，記入 `findings.md`。`check.ps1 -Check Build,Format` 通過、架構 35、Presentation 1,444、DesignSystem 1,072；端對端 `OperationJourneyTests` 2 通過（主工作目錄，1 分 40 秒，只用 UI Automation）。提交 `5a0b2d8`。確認 worktree 乾淨、分支與主分支的差異只有改寫的 8 個檔案的註解後，移除 worktree、刪除本機分支（沒有推送）；只剩主工作樹。
 - 02:50 **Wave 2 完成**（00:28 ～ 02:50）。計畫的 P06-06 標為完成、Current Phase 與 Next Step 改為暫停並寫明恢復後的三步（修正繫結以郵件為鍵、Wave 3 的契約與任務說明、P06-10 前要補的端對端）；發現記入 `findings.md`；重新 attest、ledger、提交規劃檔。依使用者 01:15 的指示儲存狀態、暫停。
+- 08:34 恢復：讀取計畫、發現、進度；`git status` 乾淨、只剩主工作樹。
+- 08:40–09:20 **Main 修正繫結以郵件為鍵**（`2572b59`）。實作與原建議不同之處：`BindMove` 不改以目標識別碼為鍵，而是接受每封郵件的新副本清單（`IReadOnlyDictionary<MessageId, IReadOnlyList<BoundCopy>>`），配對在日誌內的 `OperationLog.PairMoved`（同一封郵件的目標依來源 UID、新副本依目的地 UID 一一配對，多出來的目標略過），執行者核對時也以它判斷每個目標是否到達；`PlannedOperation` 不放寬重複檢查，改為定義「一個待定副本的目標指那個搬移為該郵件產生的每一份副本」（與投影的比對規則一致），策略的 `OperationBatchBuilder` 不再為多份相同的待定副本產生重複目標（原本會讓 `PlannedOperation` 擲出例外），`BindDependents` 繫結時把這種目標展開到每一份繫結副本（原本的值相同）。`UndoPlan` 拿掉對繫結副本的去重。規格 6.2 第 1、5 點、6.10 第 5、6 點、6.13 表格改寫。測試：`OperationTransitionTests` 新增兩份副本各自繫結與相依操作展開，`MailActionPlannerBatchTests` 新增重複待定副本只有一個目標，整合測試改為 `Two_copies_of_one_message_moved_together_bind_to_their_own_copies_and_undo_moves_both_back`（復原後 Dovecot 的收件匣有兩份）。`Build,Format` 通過；Core `Operations` 239、Infrastructure `Storage` 701（4 略過）＋`Sync` 146、架構 35、Integration `Operations` 35＋`Sync` 29 通過。
+- 09:20–09:50 **Wave 3 開始前的契約與任務說明**（`b21bb09`）：`OperationLog.RecordError`（只寫入最後一次的錯誤，不增加嘗試次數、不改下次嘗試時間與狀態），執行者在 `LeavePending` 時呼叫，`OperationFailureDecision` 的文件同步改寫；`OperationTransitionTests` 新增記錄錯誤的測試（19 通過）。Core 新檔 `Operations/OperationActivity.cs`：`IOperationActivity`、`ActivityBatch`（一個批次在一個帳號一列）、`ActivityBatchState`、`ActivityError`。規格 6.10 第 3 點（標籤選擇器只提供一般標籤，不需要系統標籤的對應）、6.11 第 1 點的表（維持等待中時只記下錯誤）、6.14 第 5 點（取消指定讓資料夾成為一般、角色來源仍是使用者指定）。決定停用的帳號不算需要處理。任務說明：`common.md` 改為 Wave 3 的分工（各自的新資源檔、只有 P06-07 新增命令、平行階段不跑桌面端對端、註解規範舉例加上「依 6.14 第 2 點」「J01」「S11」「D18」並寫明整合時掃描）、`w3-wave2-api.md`（Wave 2 的 API 與 Main 的兩個修改）、`p06-07-folder-management.md`（11 點、6 條驗收）、`p06-08-activity.md`（8 點、5 條驗收）。`Build,Format`、架構 35、Infrastructure `Sync` 146、Integration `Operations` 35 通過。計畫的 Next Step、Current Phase 與 3 列決策更新。
 
 ### Errors
 
