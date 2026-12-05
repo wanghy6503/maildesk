@@ -428,6 +428,12 @@
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
+      "maildesk.operationcrashhost": {
+        "type": "Project",
+        "dependencies": {
+          "MailDesk.Infrastructure": "[0.1.0, )"
+        }
+      },
       "maildesk.presentation": {
         "type": "Project",
         "dependencies": {

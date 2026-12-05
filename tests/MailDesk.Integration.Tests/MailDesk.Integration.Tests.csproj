@@ -9,6 +9,8 @@
     <!-- 帳號新增精靈的整合測試以真正的帳號用例驅動精靈的 ViewModel -->
     <ProjectReference Include="..\..\src\MailDesk.Presentation\MailDesk.Presentation.csproj" />
     <ProjectReference Include="..\MailDesk.ProtocolTesting\MailDesk.ProtocolTesting.csproj" />
+    <!-- 操作日誌的當機測試啟動這個子程序並在指定的位置強制終止它 -->
+    <ProjectReference Include="..\MailDesk.OperationCrashHost\MailDesk.OperationCrashHost.csproj" />
     <ProjectReference Include="..\..\tools\MailDesk.SyncCli\MailDesk.SyncCli.csproj" />
   </ItemGroup>
 
