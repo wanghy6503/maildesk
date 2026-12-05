@@ -42,6 +42,7 @@ public sealed class RecipientFieldViewModel : ObservableObject
     private readonly ObservableCollection<RecipientToken> _tokens = [];
     private string _inputText = string.Empty;
     private bool _isComposing;
+    private bool _changedWhileComposing;
     private int _anchor = -1;
     private int _focus = -1;
     private int? _insertAt;
@@ -80,21 +81,32 @@ public sealed class RecipientFieldViewModel : ObservableObject
         get => _inputText;
         set
         {
-            if (SetProperty(ref _inputText, value ?? string.Empty) && !IsComposing)
+            if (!SetProperty(ref _inputText, value ?? string.Empty))
+            {
+                return;
+            }
+
+            if (IsComposing)
+            {
+                _changedWhileComposing = true;
+            }
+            else
             {
                 ProcessInput();
             }
         }
     }
 
-    /// <summary>輸入法正在組字。組字結束（設回否）時依目前的文字斷詞並查詢自動完成。</summary>
+    /// <summary>輸入法正在組字。組字期間文字有改變時，組字結束（設回否）後依最後的文字斷詞並查詢自動完成。</summary>
     public bool IsComposing
     {
         get => _isComposing;
         set
         {
-            if (SetProperty(ref _isComposing, value) && !value)
+            // 介面可能在每一次輸入都經過一次「組字」（一般按鍵也是開始後立即完成），文字沒有在組字中改變時不重新處理
+            if (SetProperty(ref _isComposing, value) && !value && _changedWhileComposing)
             {
+                _changedWhileComposing = false;
                 ProcessInput();
             }
         }
