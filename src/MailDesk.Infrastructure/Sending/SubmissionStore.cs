@@ -330,12 +330,12 @@ public sealed partial class SubmissionStore
         return result;
     }
 
-    /// <summary>回到待送出：清除需要處理的原因、嘗試次數歸零、立即可以開始。</summary>
+    /// <summary>回到待送出：清除需要處理的原因與結果待確認時的核對、嘗試次數歸零、立即可以開始。</summary>
     private static void ToQueued(IWriteTransaction transaction, SubmissionRow row) =>
         UpdateWhere(
             transaction,
             row,
-            $"state = '{SubmissionSql.Queued}', attention_reason = NULL, attempts = 0, next_attempt_at = NULL");
+            $"state = '{SubmissionSql.Queued}', attention_reason = NULL, attempts = 0, next_attempt_at = NULL, reconcile_state = NULL, reconciled_at = NULL");
 
     private SubmissionCommandResult Delete(IWriteTransaction transaction, SubmissionRow row, SubmissionTransition transition)
     {
@@ -352,7 +352,7 @@ public sealed partial class SubmissionStore
     }
 
     /// <summary>
-    /// 改為已接受：記下接受的時間與伺服器的回應、清除最後的錯誤與草稿的參照，寄件副本依政策改為不需要或等待
+    /// 改為已接受：記下接受的時間與伺服器的回應、清除最後的錯誤、核對的進度與草稿的參照，寄件副本依政策改為不需要或等待
     /// （等待的寄件副本在一段時間後才核對）；核對找到時寄件副本直接完成並記下找到的那一份。
     /// 有來源郵件而且要標記或封存時記下送出後的處理尚未完成。最後刪除草稿（有伺服器副本時成為待刪除的墓碑）。
     /// </summary>
@@ -367,7 +367,7 @@ public sealed partial class SubmissionStore
             $"""
             state = '{SubmissionSql.Accepted}', attention_reason = NULL, next_attempt_at = NULL, accepted_at = @now,
             server_response = @response, error_category = NULL, error_reason = NULL, error_code = NULL, rejected_recipients = NULL,
-            draft_id = NULL, copy_state = @copyState, copy_next_attempt_at = @copyNext,
+            reconcile_state = NULL, reconciled_at = NULL, draft_id = NULL, copy_state = @copyState, copy_next_attempt_at = @copyNext,
             copy_folder_id = @folder, copy_uid_validity = @epoch, copy_uid = @uid,
             post_send_pending = (source_message_id IS NOT NULL AND (reply_kind IS NOT NULL OR send_action = 'send_and_archive'))
             """,

@@ -238,6 +238,8 @@ public sealed class MailActionPlanner : IMailActionPlanner
                 MailActionKind.MoveToLabel => account.UsesLabels ? MoveTo(target!.Value) : SkipReason.LabelsNotSupported,
                 MailActionKind.AddLabel => SetLabelOnly(target!.Value, true),
                 MailActionKind.RemoveLabel => SetLabelOnly(target!.Value, false),
+                MailActionKind.MarkAnswered => MarkReplied(action.Message!.Value, MailFlagKind.Answered),
+                MailActionKind.MarkForwarded => MarkReplied(action.Message!.Value, MailFlagKind.Forwarded),
                 _ => throw new ArgumentOutOfRangeException(nameof(action), action.Kind, "Unknown action."),
             };
         }
@@ -300,6 +302,23 @@ public sealed class MailActionPlanner : IMailActionPlanner
                 foreach (CopyFacts copy in Ordered(message.Copies).Where(copy => copy.Flagged))
                 {
                     SetFlag(message, copy, MailFlagKind.Flagged, false);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 寄出回覆或轉寄之後：指定的那一封郵件每一份還沒有該旗標的副本加上已回覆或已轉寄，不論檢視與副本所在的資料夾
+        /// （旗標屬於每一份副本，其他用戶端在哪個資料夾看到它都應該看到已回覆）。郵件已不在討論串中時沒有需要變更。
+        /// </summary>
+        private SkipReason? MarkReplied(MessageId named, MailFlagKind flag)
+        {
+            foreach (MessageFacts message in Scope(named))
+            {
+                foreach (CopyFacts copy in Ordered(message.Copies).Where(copy => !(flag == MailFlagKind.Answered ? copy.Answered : copy.Forwarded)))
+                {
+                    SetFlag(message, copy, flag, true);
                 }
             }
 

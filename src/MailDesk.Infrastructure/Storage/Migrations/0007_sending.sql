@@ -57,6 +57,10 @@ CREATE TABLE submission (
     copy_dedupe_until      INTEGER,
     copy_error_category    TEXT,
     copy_error_reason      TEXT,
+    -- 結果待確認時使用者要求的核對：requested 等帳號連線時在寄件備份中尋找、not_found 找不到（寄送維持結果待確認）；
+    -- 找到時寄送直接改為已接受。離開結果待確認時清除。找不到時記下核對完成的時間
+    reconcile_state        TEXT    CHECK (reconcile_state IN ('requested', 'not_found')),
+    reconciled_at          INTEGER,
     -- 已接受而送出後的處理（來源郵件的已回覆、已轉寄與寄送並封存）還沒有完成
     post_send_pending      INTEGER NOT NULL DEFAULT 0 CHECK (post_send_pending IN (0, 1)),
     created_at             INTEGER NOT NULL,
@@ -67,7 +71,9 @@ CREATE TABLE submission (
     CHECK ((state = 'attention') = (attention_reason IS NOT NULL)),
     CHECK (next_attempt_at IS NULL OR state = 'queued'),
     CHECK (state <> 'accepted' OR draft_id IS NULL),
-    CHECK (post_send_pending = 0 OR state = 'accepted')
+    CHECK (post_send_pending = 0 OR state = 'accepted'),
+    CHECK (reconcile_state IS NULL OR state = 'unknown'),
+    CHECK ((coalesce(reconcile_state, '') = 'not_found') = (reconciled_at IS NOT NULL))
 ) STRICT;
 
 CREATE INDEX submission_by_account ON submission (account_id, state, id);
@@ -75,6 +81,7 @@ CREATE INDEX submission_by_copy ON submission (account_id, copy_state) WHERE cop
 CREATE INDEX submission_by_content ON submission (content_hash);
 CREATE UNIQUE INDEX submission_by_draft ON submission (draft_id) WHERE draft_id IS NOT NULL;
 CREATE INDEX submission_by_post_send ON submission (account_id, id) WHERE post_send_pending = 1;
+CREATE INDEX submission_by_reconcile ON submission (account_id, id) WHERE reconcile_state = 'requested';
 
 -- 寄送排程（種類 send）的擁有者是寄送，但排程沒有外鍵（擁有者依種類指向不同的表）。寄送被刪除時
 -- （返回草稿、捨棄、保留期限已過，以及帳號被移除的串聯刪除）一併刪除它的寄送排程，排程不會比擁有者活得久，

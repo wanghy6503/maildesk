@@ -22,6 +22,12 @@ internal static class SubmissionSql
     public const string CopyNotNeeded = "not_needed";
     public const string CopyDone = "done";
 
+    /// <summary>結果待確認的寄送已要求核對、還沒有結果。</summary>
+    public const string ReconcileRequested = "requested";
+
+    /// <summary>核對在寄件備份中找不到郵件。</summary>
+    public const string ReconcileNotFound = "not_found";
+
     public const string ScheduleMissedReason = "schedule_missed";
 
     public const string SchedulePending = "pending";

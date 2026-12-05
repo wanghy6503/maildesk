@@ -9,7 +9,7 @@ namespace MailDesk.Infrastructure.Storage.Operations;
 public static class MailOperationsServiceCollectionExtensions
 {
     /// <summary>
-    /// 註冊動作策略、操作日誌（寫入端）、日誌的唯讀讀取、<see cref="IMailOperations"/>、
+    /// 註冊動作策略、操作日誌（寫入端）、日誌的唯讀讀取、<see cref="MailOperations"/>（同時是 <see cref="IMailOperations"/>）、
     /// <see cref="IOperationActivity"/> 與 <see cref="IUndoHistory"/>。
     /// </summary>
     /// <remarks>
@@ -23,10 +23,11 @@ public static class MailOperationsServiceCollectionExtensions
         services.TryAddSingleton<IMailActionPlanner, MailActionPlanner>();
         services.TryAddSingleton(provider => new OperationLog(provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IOperationReader>(provider => new StorageOperationReader(provider.GetRequiredService<IStorageReader>()));
-        services.TryAddSingleton<IMailOperations>(provider => new MailOperations(
+        services.TryAddSingleton(provider => new MailOperations(
             provider.GetRequiredService<IStorageWriter>(),
             provider.GetRequiredService<OperationLog>(),
             provider.GetRequiredService<IMailActionPlanner>()));
+        services.TryAddSingleton<IMailOperations>(provider => provider.GetRequiredService<MailOperations>());
         services.TryAddSingleton<IOperationActivity>(provider => new OperationActivity(
             provider.GetRequiredService<IStorageWriter>(),
             provider.GetRequiredService<IOperationReader>(),

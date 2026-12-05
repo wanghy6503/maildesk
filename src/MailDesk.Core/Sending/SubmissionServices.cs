@@ -10,6 +10,21 @@ namespace MailDesk.Core.Sending;
 /// <param name="IsDelayed">延後寄送（可以變更時間）；送出前倒數為假。</param>
 public sealed record SubmissionSchedule(DateTimeOffset DueAt, bool IsDelayed);
 
+/// <summary>使用者要求核對結果待確認的寄送之後的進度。</summary>
+public enum ReconciliationState
+{
+    /// <summary>已要求，等帳號連線時在寄件備份中尋找。</summary>
+    Requested,
+
+    /// <summary>寄件備份（使用標籤的帳號為所有郵件）中找不到這封郵件；伺服器仍可能已經寄出，寄送維持結果待確認。</summary>
+    NotFound,
+}
+
+/// <summary>結果待確認的寄送最近一次核對的進度。找到時寄送直接改為已接受，所以這裡沒有「找到」。</summary>
+/// <param name="State">進度。</param>
+/// <param name="CheckedAt">找不到時是核對完成的時間；已要求而還沒完成時為 <see langword="null"/>。</param>
+public sealed record SubmissionReconciliation(ReconciliationState State, DateTimeOffset? CheckedAt);
+
 /// <summary>寄件副本的狀態與最後一次的錯誤。</summary>
 /// <param name="Policy">帳號的寄件副本政策。</param>
 /// <param name="State">狀態。</param>
@@ -53,7 +68,14 @@ public sealed record OutboxEntry(
     SentCopyStatus Copy,
     DateTimeOffset CreatedAt,
     DateTimeOffset? AcceptedAt,
-    IReadOnlyList<SubmissionAction> Actions);
+    IReadOnlyList<SubmissionAction> Actions)
+{
+    /// <summary>
+    /// 結果待確認時使用者要求的核對的進度；沒有要求過，或寄送不是結果待確認時為 <see langword="null"/>。
+    /// 找不到時待寄匣說明「寄件備份中找不到這封郵件；伺服器仍可能已經寄出」。
+    /// </summary>
+    public SubmissionReconciliation? Reconciliation { get; init; }
+}
 
 /// <summary>
 /// 待寄匣與寄送介面使用的寄送讀取。所有方法都可以從任何執行緒呼叫，讀取走唯讀連線。
@@ -151,4 +173,30 @@ public interface ISubmissionCommands
     /// </summary>
     /// <returns>帳號存在而且已寫入時為真。</returns>
     ValueTask<bool> SetSendingPausedAsync(AccountId account, bool paused, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// 待寄匣中與寄件備份有關的兩個命令：核對結果待確認的寄送、重試失敗的寄件副本。兩者都只記下要求，
+/// 實際的尋找與附加由帳號的同步執行者在連線時執行，結果以 <see cref="ISubmissionReader.Changed"/> 通知。
+/// 任何一個都不會再次提交郵件。所有方法都可以從任何執行緒呼叫。
+/// </summary>
+public interface ISentCopyCommands
+{
+    /// <summary>
+    /// 要求核對結果待確認的寄送：在寄件備份（使用標籤的帳號為所有郵件）中以 Message-ID 尋找完全相同的郵件。
+    /// 找到時寄送改為已接受、找到的那一份就是寄件副本；找不到時維持結果待確認，<see cref="OutboxEntry.Reconciliation"/>
+    /// 成為 <see cref="ReconciliationState.NotFound"/>。核對不會重新寄送。
+    /// </summary>
+    /// <returns>
+    /// 已記下要求時是完成並帶目前的狀態（結果待確認）；不是結果待確認時是不允許並帶目前的狀態；寄送不存在時是不存在。
+    /// </returns>
+    ValueTask<SubmissionCommandResult> ReconcileAsync(SubmissionId submission, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// 重試失敗的寄件副本：寄件副本回到等待、明確失敗的次數歸零，帳號連線時立即重新核對與附加。提交的狀態不變。
+    /// </summary>
+    /// <returns>
+    /// 完成時帶目前的提交狀態（已接受）；寄件副本不是失敗時是不允許並帶目前的提交狀態；寄送不存在時是不存在。
+    /// </returns>
+    ValueTask<SubmissionCommandResult> RetryCopyAsync(SubmissionId submission, CancellationToken cancellationToken);
 }

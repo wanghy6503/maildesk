@@ -31,7 +31,7 @@ public sealed class StorageSubmissionReader : ISubmissionReader
                         ORDER BY c.id DESC LIMIT 1)
                END,
                s.attempts, s.next_attempt_at, s.error_category, s.error_reason, s.error_code, s.rejected_recipients, s.server_response,
-               s.send_action, s.copy_policy, s.copy_state, s.copy_error_category, s.copy_error_reason, s.created_at, s.accepted_at
+               s.send_action, s.copy_policy, s.copy_state, s.copy_error_category, s.copy_error_reason, s.created_at, s.accepted_at, s.reconcile_state, s.reconciled_at
         FROM submission s
         WHERE NOT (s.state = '{SubmissionSql.Accepted}' AND s.copy_state IN ('{SubmissionSql.CopyNotNeeded}', '{SubmissionSql.CopyDone}')
                    AND s.accepted_at < @cutoff)
@@ -112,7 +112,15 @@ public sealed class StorageSubmissionReader : ISubmissionReader
                 r.StringOrNull(20) is { } copyReason ? new SubmissionError(r.StringOrNull(19), copyReason, null) : null),
             DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(21)),
             r.Int64OrNull(22) is { } accepted ? DateTimeOffset.FromUnixTimeMilliseconds(accepted) : null,
-            SubmissionRules.AllowedActions(new SubmissionFacts(state, reason, isDelayed, attempts), copyState));
+            SubmissionRules.AllowedActions(new SubmissionFacts(state, reason, isDelayed, attempts), copyState))
+        {
+            Reconciliation = r.StringOrNull(23) switch
+            {
+                SubmissionSql.ReconcileRequested => new SubmissionReconciliation(ReconciliationState.Requested, null),
+                SubmissionSql.ReconcileNotFound => new SubmissionReconciliation(ReconciliationState.NotFound, DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(24))),
+                _ => null,
+            },
+        };
     }
 
     private long Cutoff() => (_time.GetUtcNow() - FinishedRetention).ToUnixTimeMilliseconds();
