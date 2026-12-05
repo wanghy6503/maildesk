@@ -106,3 +106,11 @@
 - 同步執行者新增 `OutgoingAuthenticationFailed`（`IAccountSyncActor`、`AccountSyncActor`、`MailSyncSupervisor`；走同步自己遇到驗證失敗的同一條路徑）。
 - `Protocols/Smtp`：`SmtpSession.MaxSize`、`SendAsync(FormatOptions, SmtpSendRequest, ct)`；`SmtpConnector.LocalDomain` 改為 public（`[127.0.0.1]`）。
 - `RejectedRecipient.Message` 寫入前已去掉位址（文件註解待更新）。
+## P07-07 撰寫介面（`e660db1`）
+
+- **Core**：`IIdentityDirectory.ListAsync(ct)`（啟用中帳號的所有身分，依帳號再依身分排序；實作 `StorageIdentityDirectory`、`AddIdentityDirectory()`）；`ISignatureSource.GetAsync(SignatureId, ct) → SignatureContent?`（**留給 P07-08 實作**；沒有實作時換身分不插入新簽名，只在新身分沒有預設簽名時移除舊的）。
+- **Presentation**（`src/MailDesk.Presentation/Compose/`）：`ComposeViewModel(DraftId, ComposeServices)`——`LoadAsync`、`AttachEditor`／`DetachEditor`、`SaveNowAsync`、`CloseAsync`、`DiscardAsync`、`ReloadAfterConversionAsync`；`SelectedIdentity`、`IdentityOptions`、`IsIdentityRequired`、`Subject`、`IsSubjectVisible`、`Toolbar`、`Attachments`、`LocalStatusText`、`ServerStatusText`、`Notice`、`WindowTitle`、`IsInline`、`Confirmations`；事件 `FocusRequested`、`LinkRequested`、`Closed`；`RunFormatAsync(commandId)`、`SetLocked`、附件與圖片的加入。`ComposeLauncher : IComposeLauncher`（所有開啟中檢視的擁有者：`Active`、`Inline`、`Activated(vm)`、`PopOutAsync(vm)`、`DiscardAsync(vm)`（10 秒復原））。`IComposeHost`（桌面實作）。`ComposeCommands`（`Bind(registry)`、`FindUnavailableReason`、`Send`、`FindSendUnavailableReason`）。**寄送的介面**：`IComposeSendHandler.SendAsync(ComposeViewModel, ComposeSendAction, ct) → bool`（P07-15 實作；沒有時寄送不可用，原因「寄送功能尚未提供」）。`IComposeFilePicker`、`ComposePreferences`（設定檔 `compose` 區段：`ReplyInNewWindow`、`Format`、`DefaultIdentity`）。
+- **Desktop**：`ComposeView`、`ComposeWindow`、`ComposeShell`、`ComposeEscapeContext`；`AddComposeInterface()`（同時註冊 `IComposeLauncher`；已接上）。`MainWindow` 的閱讀區包成 `ReadingArea`，下方是內嵌撰寫區（`Border`，沒有輔助介面）與分隔線；關閉主視窗前保存並關閉所有撰寫檢視。
+- 命令：`message.reply`／`replyAll`／`forward`／`resend`、`mail.forwardAsAttachment`、`compose.*`、`format.*`，分類「撰寫」「格式」；撰寫作用域的預設綁定；清單右鍵選單加入回覆、全部回覆、轉寄（`MailMenus.cs`）。`compose.insertTemplate` 目前不可用（P07-08）。
+- 端對端：`tests/MailDesk.E2E.Tests/Compose/ComposeJourneyTests.cs` 的 C01（內嵌回覆的建立、編輯、關閉、重開）、C02（新信的獨立視窗）、C03（明確執行：Tab 與 Shift+Tab）在整合時由 Main 執行並通過。
+- 限制：純文字草稿換身分不替換簽名；建立時沒取得的引文還沒有「重試加入」的介面；附件加入中只顯示不確定的進度；內嵌撰寫區的高度沒有保存；閱讀區郵件卡片「更多」選單的逐封回覆與轉寄留給 P07-09。
