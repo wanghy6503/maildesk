@@ -12,8 +12,8 @@ namespace MailDesk.Infrastructure.Protocols.Smtp;
 /// </summary>
 public sealed partial class SmtpConnector
 {
-    /// <summary>EHLO 送出的名稱；MailKit 把位址寫成 <c>[127.0.0.1]</c>。</summary>
-    private const string LocalDomain = "127.0.0.1";
+    /// <summary>EHLO 送出的名稱；MailKit 把位址寫成 <c>[127.0.0.1]</c>，所以伺服器看到的是 <c>EHLO [127.0.0.1]</c>，不含電腦名稱。</summary>
+    public const string LocalDomain = "127.0.0.1";
 
     private readonly IMailCredentialSource _credentials;
     private readonly MailConnectionOptions _options;
