@@ -1,0 +1,44 @@
+From: =?utf-8?b?546L5bCP5piO?= <xiaoming.wang@example.com>
+Reply-To: replies@example.com
+To: =?utf-8?b?5p2O5bCP6I+v?= <xiaohua.li@example.org>, bob@example.org
+Cc: Carol Example <carol@example.net>
+Subject: Fwd: =?utf-8?b?6KGM5LqL5puG?=
+Date: Sat, 05 Dec 2026 09:30:00 +0800
+Message-Id: <abcdefghijklmnopqrstuvwxyz@example.com>
+References: <original@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_101112131415161718191a1b1c1d1e1f"
+
+--=_101112131415161718191a1b1c1d1e1f
+Content-Type: multipart/alternative;
+	boundary="=_000102030405060708090a0b0c0d0e0f"
+
+--=_000102030405060708090a0b0c0d0e0f
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+=E8=AB=8B=E5=8F=83=E8=80=83=E9=99=84=E4=BB=B6=E3=80=82
+
+--=_000102030405060708090a0b0c0d0e0f
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<div dir=3D"auto"><div>=E8=AB=8B=E5=8F=83=E8=80=83=E9=99=84=E4=BB=B6=E3=80=
+=82</div></div>
+
+--=_000102030405060708090a0b0c0d0e0f--
+
+--=_101112131415161718191a1b1c1d1e1f
+Content-Type: message/rfc822; name="=?utf-8?b?6KGM5LqL5puGLmVtbA==?="
+Content-Disposition: attachment;
+	filename*=utf-8''%E8%A1%8C%E4%BA%8B%E6%9B%86.eml
+Content-Transfer-Encoding: base64
+
+RnJvbTogQWxpY2UgQ2hlbiA8YWxpY2VAZXhhbXBsZS5uZXQ+DQpUbzogeGlhb21pbmcud2FuZ0Bl
+eGFtcGxlLmNvbQ0KU3ViamVjdDogPT91dGYtOD9iPzZLR001THFMNXBlbDVwcW0/PQ0KRGF0ZTog
+TW9uLCAzMCBOb3YgMjAyNiAxMDowMDowMCArMDgwMA0KTWVzc2FnZS1JRDogPG9yaWdpbmFsQGV4
+YW1wbGUubmV0Pg0KTUlNRS1WZXJzaW9uOiAxLjANCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsg
+Y2hhcnNldD11dGYtOA0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogOGJpdA0KDQrkuIvpgLHn
+moTooYzkuovmm4blpoLkuIvjgIINCg==
+
+--=_101112131415161718191a1b1c1d1e1f--

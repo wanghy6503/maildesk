@@ -1,0 +1,76 @@
+From: =?utf-8?b?546L5bCP5piO?= <xiaoming.wang@example.com>
+Reply-To: replies@example.com
+To: =?utf-8?b?5p2O5bCP6I+v?= <xiaohua.li@example.org>, bob@example.org
+Cc: Carol Example <carol@example.net>
+Subject: Re: =?utf-8?b?56ys5LiJ5a2j54ef6YGL5aCx5ZGK?=
+Date: Sat, 05 Dec 2026 09:30:00 +0800
+Message-Id: <abcdefghijklmnopqrstuvwxyz@example.com>
+In-Reply-To: <source1@example.org>
+References: <root@example.org> <source1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_202122232425262728292a2b2c2d2e2f"
+
+--=_202122232425262728292a2b2c2d2e2f
+Content-Type: multipart/alternative;
+	boundary="=_101112131415161718191a1b1c1d1e1f"
+
+--=_101112131415161718191a1b1c1d1e1f
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+=E5=9C=96=E8=A1=A8=EF=BC=9A
+[=E5=9C=96=E7=89=87=EF=BC=9Achart]
+[=E5=9C=96=E7=89=87=EF=BC=9Alogo]
+
+--=_101112131415161718191a1b1c1d1e1f
+Content-Type: multipart/related;
+	boundary="=_000102030405060708090a0b0c0d0e0f"; type="text/html"
+
+--=_000102030405060708090a0b0c0d0e0f
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<div dir=3D"auto"><div>=E5=9C=96=E8=A1=A8=EF=BC=9A</div><img src=3D"cid:cha=
+rt@example.com"><img src=3D"CID:Logo@Example.com"></div>
+
+--=_000102030405060708090a0b0c0d0e0f
+Content-Type: image/png; name=chart.png
+Content-Disposition: inline; filename=chart.png
+Content-Transfer-Encoding: base64
+Content-Id: <chart@example.com>
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+
+--=_000102030405060708090a0b0c0d0e0f
+Content-Type: image/png; name=logo.png
+Content-Disposition: inline; filename=logo.png
+Content-Transfer-Encoding: base64
+Content-Id: <logo@example.com>
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+
+--=_000102030405060708090a0b0c0d0e0f--
+
+--=_101112131415161718191a1b1c1d1e1f--
+
+--=_202122232425262728292a2b2c2d2e2f
+Content-Type: application/pdf; name="=?utf-8?b?56ys5LiJ5a2j54ef6YGL5aCx?=
+	=?utf-8?b?5ZGKLnBkZg==?="
+Content-Disposition: attachment;
+	filename*0*=utf-8''%E7%AC%AC%E4%B8%89%E5%AD%A3%E7%87%9F%E9%81%8B%E5%A0%B1;
+	filename*1*=%E5%91%8A.pdf
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJWZpY3Rpb25hbCByZXBvcnQKMSAwIG9iaiA8PCA+PiBlbmRvYmoKdHJhaWxlciA8
+PCA+PgolJUVPRgo=
+
+--=_202122232425262728292a2b2c2d2e2f
+Content-Type: text/plain; charset=big5; name=notes.txt
+Content-Disposition: attachment; filename=notes.txt
+Content-Transfer-Encoding: base64
+
+pKSk5Q0K
+
+--=_202122232425262728292a2b2c2d2e2f--

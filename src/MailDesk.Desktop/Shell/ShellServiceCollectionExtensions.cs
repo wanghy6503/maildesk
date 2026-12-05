@@ -15,6 +15,7 @@ using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
+using MailDesk.Infrastructure.Mime.Composing;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
@@ -70,6 +71,7 @@ internal static class ShellServiceCollectionExtensions
             // 撰寫：收件者的自動完成、本機草稿與寄送的狀態機（寄送的背景工作在之後加入）
             services.AddRecipientSuggestions();
             services.AddCompose();
+            services.AddMessageAssembly();
             services.AddSending();
         }
 
