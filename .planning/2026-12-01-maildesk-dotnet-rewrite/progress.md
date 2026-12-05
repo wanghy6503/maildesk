@@ -63,6 +63,11 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 - 12-06 03:21 啟動 P07-09（`high`），基準 `af7009e`。
 - 約 05:30 P07-07 回報（約 63 分鐘）：Compose 的 ViewModel、啟動器、命令 63 個與身分查詢 5 個通過，端對端只撰寫。審查（範圍內與允許的共用檔、`MailMenus.cs`）、合併；`ShellServiceCollectionExtensions` 的接線衝突兩邊保留；`Build,Format`、Presentation 1,824、E2E 啟動煙霧 4、架構 35 通過。Main 執行它寫的端對端：C01 失敗——草稿已建立，但內嵌撰寫區的容器是沒有輔助介面的 `Border`，以自動化識別碼找不到；改以「撰寫檢視在主視窗之中」判斷後 C01、C02 通過；明確執行的 C03 以真正的鍵盤（前景確認）通過，Shift+Tab 回到工具列的格式按鈕（工具列容器同樣沒有輔助介面，斷言改為接受格式按鈕）。提交 `e660db1`；規格與協定的補充與 API 摘要（`83801b3`）。
 - 12-06 03:45 啟動 P07-15（`high`），基準 `83801b3`。
+- 約 06:20 P07-09 回報（約 59 分鐘）；合併、`npm run check` 411、Presentation 1,848、DesignSystem 1,097、Storage 90、WebView `Reader` 229、架構 35 通過；卡片命令的識別字改用 `CommandIds`；提交 `f70353a`（**沒有跑端對端的啟動煙霧**，見 Errors）。
+- 約 06:40 P07-05b 回報（約 128 分鐘）：Integration 443、草稿 18、Gmail 重播、當機 3 通過。合併、三處同步執行者介面的衝突兩邊保留、接上 `AddDraftSync`；Infrastructure 2,975、Integration（Drafts、Sync、Operations、Sending）122、架構 35 通過；啟動煙霧 4 中 `MailDatabaseTests` 1 個失敗卻仍提交了 `516b361`（見 Errors）。
+- 06:50 ～ 07:35 追查：失敗截圖整片空白；在暫時的 worktree 二分——P07-07 的 `e660db1` 通過、P07-09 的 `f70353a` 失敗。原因：`ComposeCommands` 的回覆事實只記一封郵件，閱讀區每張卡片詢問自己的郵件，互相擠掉、讀完就通知、通知又讓每張卡片重新詢問，不停讀取而凍住介面（真實帳號的閱讀旅程只有單封郵件所以沒出現）。改為逐封快取並加回歸測試，提交 `9d71453`；啟動煙霧、資料庫、撰寫、閱讀旅程 8 個通過（C02 一次偶發失敗、單獨與再次執行通過）。
+- 約 07:45 P07-15 回報（約 47 分鐘）；合併、接線衝突兩邊保留；Presentation 1,900、Infrastructure（Sending、Compose、Mime）317、架構 35、端對端（啟動煙霧、資料庫、撰寫、寄送 S01 ～ S03）10 個中 9 通過 1 個明確執行略過，提交 `72aa0f8`；API 摘要（`ea19705`）。
+- 12-06 05:07 啟動 P07-13、P07-08（`high`），基準 `ea19705`。
 
 ### Errors
 
@@ -72,6 +77,7 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 | 23:18 | Infrastructure 完整執行時 `StorageCrashTests` 間歇失敗（3 個、1 個），單獨執行通過 | 1 | 第三次完整執行全部通過；記為偶發，下一次完整檢查觀察 |
 | 12-06 00:55 | P07-11 的完整執行中 `Rendering.PerformanceTests` 的 1 MB 電子報約 1 秒（上限 200 毫秒）；另有 `CrashConsistencyTests`、`StorageCrashTests`、`ContentPrefetcherTests` 偶發失敗 | — | 推論是平行 Subagent 的負載；Phase 結束的完整檢查在沒有平行工作時觀察 |
 | 12-06 01:05 | `WebRegion` 的 11 個 WebView 測試在主工作目錄也失敗（等待 WPF 面板的淺色表面逾時） | 1 | 與 `src/web` 無關；推論是螢幕關閉或鎖定時取不到像素，Phase 結束時使用者在場再跑 |
+| 12-06 06:45 | P07-09 整合時只跑 Presentation 與 WebView，沒有跑端對端的啟動煙霧；P07-05b 整合時啟動煙霧失敗卻在同一個指令中提交 | 1 | 回歸由二分找到並修正（`9d71453`）；之後動到閱讀區或外殼的整合一律先跑啟動煙霧、`MailDatabaseTests` 與相關旅程，結果確認之後才提交 |
 
 ## 5-Question Reboot Check
 
