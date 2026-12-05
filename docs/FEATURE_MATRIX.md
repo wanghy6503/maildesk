@@ -23,11 +23,11 @@
 |----|------|------|--------------------------------|-------|------|
 | F01 | 多帳號與統一收件匣 | 保留 | 可依帳號或全部帳號瀏覽；郵件歸屬與寄件身分永遠可辨識 | 4、5 | 完成：[Phase 4 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-04-accounts-sync.md)、[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
 | F02 | Gmail、Microsoft、通用 IMAP／SMTP 帳號 | 重設計 | IMAP／SMTP 搭配 OAuth 或密碼；OAuth 用戶端由使用者提供；只對實際驗證過的服務宣告支援 | 4、5 | Gmail 與通用 IMAP／SMTP 完成（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)、[供應者相容性](PROVIDER_MATRIX.md)）；Microsoft 待環境驗證 |
-| F03 | 資料夾、標籤、特殊資料夾 | 保留 | 區分 Gmail 標籤與一般資料夾；建立、更名、刪除；角色可手動對應且不被覆蓋 | 4、6 | 未開始 |
+| F03 | 資料夾、標籤、特殊資料夾 | 保留 | 區分 Gmail 標籤與一般資料夾；建立、更名、刪除；角色可手動對應且不被覆蓋 | 4、6 | 完成：[Phase 4 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-04-accounts-sync.md)（同步與角色偵測）、[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)（管理與指定用途）；Gmail 標籤的建立、更名、刪除只以重播驗證 |
 | F04 | 討論串與逐封閱讀 | 保留 | 以提供者討論串識別或參照鏈歸併，不以主旨合併；展開與摺疊、引文摺疊、逐封操作 | 4、5 | 歸併與閱讀完成（[Phase 4 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-04-accounts-sync.md)、[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）；逐封操作在 Phase 6 |
 | F05 | 三種閱讀版面 | 重設計 | 閱讀窗格在右側、下方或關閉；窄視窗自動調整但不覆寫偏好；導覽可收合 | 2 | 完成：[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md) |
-| F06 | 已讀、星號、封存 | 重設計 | 明確意圖而非切換；單封與多選；離線可操作並可追蹤 | 6 | 未開始 |
-| F07 | 搬移、垃圾郵件、垃圾桶、永久刪除 | 重設計 | 行為分開；永久刪除獨立確認；絕不以清除整個資料夾的方式刪信 | 6 | 未開始 |
+| F06 | 已讀、星號、封存 | 重設計 | 明確意圖而非切換；單封與多選；離線可操作並可追蹤 | 6 | 完成：[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md) |
+| F07 | 搬移、垃圾郵件、垃圾桶、永久刪除 | 重設計 | 行為分開；永久刪除獨立確認；絕不以清除整個資料夾的方式刪信 | 6 | 完成：[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)；真實 Gmail 只驗證標籤，封存與垃圾桶以重播與 Dovecot 驗證 |
 | F08 | 新郵件、回覆、全部回覆、轉寄 | 保留 | 欄位推導、引文格式與 Legacy 規則一致；References 使用完整鏈；保留原信內嵌圖片 | 7 | 未開始 |
 | F09 | 寄件別名與簽名 | 保留 | 每帳號多個寄件身分；每身分預設簽名；不自動改用其他帳號寄送 | 7 | 未開始 |
 | F10 | HTML 與純文字編輯 | 重設計 | 新編輯器；以文件模型為真實來源；格式轉換有提示 | 7 | 未開始 |
@@ -48,9 +48,9 @@
 | F25 | 收件者自動完成與本機聯絡人 | 保留 | 依往來頻率排名；本機編輯；基本 vCard 匯入匯出 | 7、10 | 未開始 |
 | F26 | 簡體轉台灣繁體顯示（OpenCC） | 新增 | 全域、帳號、單封三層設定；原件不變；簡繁皆可搜尋 | 13 | 未開始 |
 | F27 | 自選模型的 AI 助手 | 新增／AI 取代 | 多供應者與模型；摘要、翻譯、待辦擷取、回覆草稿、潤稿、自訂動作 | 11 | 未開始 |
-| F28 | 同步與寄件診斷 | 新增 | 需要處理的項目集中呈現，可針對單項處理 | 6、8、15 | 未開始 |
+| F28 | 同步與寄件診斷 | 新增 | 需要處理的項目集中呈現，可針對單項處理 | 6、8、15 | 郵件操作的部分完成（活動明細、需要處理、行內通知，[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)）；寄件待 Phase 8、診斷待 Phase 15 |
 | F29 | 備份、還原、快取管理 | 新增 | 保存不可重建的資料；還原後暫停遠端寫入與寄件 | 15 | 未開始 |
-| F30 | 一般操作的復原 | 保留 | 多層復原；反向意圖；不可逆與結果不明的操作不承諾可復原 | 6 | 未開始 |
+| F30 | 一般操作的復原 | 保留 | 多層復原；反向意圖；不可逆與結果不明的操作不承諾可復原 | 6 | 完成：[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md) |
 | F31 | 命令面板與快捷鍵速查 | 新增 | 所有命令可搜尋並執行；顯示目前綁定 | 2 | 完成：[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md) |
 | F32 | 帳號新增精靈 | 重設計 | 依供應者顯示實際需要的資訊；登入、收信、寄信分別驗證；不寄測試信 | 5 | 完成：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
 | F33 | 遠端內容阻擋與追蹤像素移除 | 重設計 | 預設阻擋；可對單封或寄件者放行；對所有寄件者移除追蹤像素 | 5 | 完成：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |

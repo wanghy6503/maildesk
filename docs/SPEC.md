@@ -1573,7 +1573,7 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 
 ### 6.14 資料夾與標籤管理
 
-1. 建立、更名、刪除資料夾或標籤需要連線：由同步執行者立即執行（排在操作日誌之後、同步的步驟之前），介面等待結果並顯示進度；帳號不是已同步或同步中時不可用，原因是帳號的狀態。它們不進入操作日誌，不能復原。理由：它們改變其他意圖所依賴的結構，而合法的名稱、分隔字元與命名空間只有伺服器知道，失敗必須立即讓使用者看到。
+1. 建立、更名、刪除資料夾或標籤需要連線：由同步執行者立即執行（排在操作日誌之後、同步的步驟之前），介面等待結果並顯示進度；帳號不是已同步或同步中時不可用，原因是帳號的狀態。它們不進入操作日誌，不能復原。理由：它們改變其他意圖所依賴的結構，而合法的名稱、分隔字元與命名空間只有伺服器知道，失敗必須立即讓使用者看到。執行過任何一個資料夾命令就立即重新列出資料夾；在一輪同步的步驟之間執行時，這一輪中斷、由下一輪以新的清單重新開始（更名之後不能再以舊路徑開啟資料夾，否則等待中的搬移會失敗）。命令沒有送出就斷線時結果是無法連線；送出之後斷線時結果不明，由重新列出的結果決定。
 2. **建立**：在帳號的最上層或某個資料夾之下。名稱不得為空、不得含帳號的分隔字元、不得與同一層的項目相同（不分大小寫）。完整路徑是上層路徑加分隔字元加名稱；最上層時加上個人命名空間的前綴。`CREATE` 成功後以 LIST 取得伺服器實際的名稱與屬性，在一個交易中新增集合（使用標籤的帳號為標籤）。伺服器回應已經存在時，列出資料夾後視同成功。
 3. **更名**：只改最後一段名稱，規則同建立。`RENAME` 成功後在一個交易中更新該集合與所有下層集合的路徑；集合識別碼不變，所以日誌中以它為來源或目的地的操作不受影響。收件匣與有角色的資料夾不能更名。
 4. **刪除**：有角色的資料夾、有下層資料夾的、或是未結束操作的來源、目的地或標籤的，不能刪除，原因分別說明。確認對話框說明其中的郵件會從伺服器上刪除（使用標籤的帳號：郵件只去掉這個標籤）。`DELETE` 成功後依 4.9 第 5 點刪除集合。
@@ -1608,8 +1608,8 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 
 **選擇器**：
 
-3. **移動選擇器**（`mail.move`）：可搜尋的清單，列出作用對象所屬帳號的收件匣、封存、垃圾郵件、垃圾桶與一般資料夾（使用標籤的帳號：收件匣、所有郵件、垃圾郵件、垃圾桶與一般標籤），排除目前的集合、寄件備份與草稿；輸入的文字比對名稱與完整路徑。輸入的名稱不存在時，最後一列是「建立『名稱』並移動」：先建立（6.14 第 2 點，需要連線），成功後移動。
-4. **標籤選擇器**（`mail.label`，只有使用標籤的帳號）：列出一般標籤，每個標籤以三態顯示作用對象全部帶有、部分帶有或都沒有。點擊部分或都沒有的標籤，全部加上；點擊全部帶有的，全部去掉。選擇器開著時可以連續改多個標籤，每次點擊是一個批次。同樣可以「建立並套用」。
+3. **移動選擇器**（`mail.move`）：可搜尋的清單，列出作用對象所屬帳號的收件匣、封存、垃圾郵件、垃圾桶與一般資料夾（使用標籤的帳號：收件匣、所有郵件、垃圾郵件、垃圾桶與一般標籤），排除目前的集合、寄件備份與草稿；輸入的文字比對名稱與完整路徑。輸入的名稱不存在時，最後一列是「建立『名稱』並移動」：先建立（6.14 第 2 點，需要連線），成功後移動。帳號不是同步中或已同步、或名稱不合規則時這一列停用，下方說明原因（帳號的狀態或名稱的問題）；建立失敗時原因就地顯示，選擇器保持開啟。
+4. **標籤選擇器**（`mail.label`，只有使用標籤的帳號）：列出一般標籤，每個標籤以三態顯示作用對象全部帶有、部分帶有或都沒有，依投影以集合的識別碼判斷（顯示名稱可能重複，也可能與郵件位置的名稱不同）。點擊部分或都沒有的標籤，全部加上；點擊全部帶有的，全部去掉。選擇器開著時可以連續改多個標籤，每次點擊是一個批次。同樣可以「建立並套用」。
 5. 兩個選擇器都是覆蓋介面，關閉時焦點依 2.5 第 6 點。
 
 **清單與閱讀區**：
@@ -1622,9 +1622,9 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 **回饋**：
 
 10. 動作完成：短暫通知，例如「已封存 3 個討論串」，帶「復原」（可以復原時）與 6.8 第 5 點的略過說明。
-11. **待同步**的標示：清單列與閱讀區的標頭，在操作建立 3 秒後仍未結束時顯示待同步的圖示，說明文字是「這個變更還沒有送到伺服器」加上帳號的狀態。連線正常時多數操作在 3 秒內完成，延遲顯示避免每次操作都閃一下。
-12. **狀態列**：帳號有未結束的操作、而且不是同步中或已同步時，顯示「N 個變更等待送出」；點擊展開活動明細。
-13. **活動明細**：依帳號列出未結束與失敗的批次（動作、討論串數、建立時間、狀態、最後一次的錯誤）；失敗的提供重試與放棄（6.11 第 2 點）。
+11. **待同步**的標示：清單列與閱讀區的標頭，在介面第一次看到討論串有未結束的操作之後 3 秒仍未結束時顯示待同步的圖示（清單列以讀取端的待同步、閱讀區以活動明細中等待中的批次判斷），說明文字是「這個變更還沒有送到伺服器」加上帳號的狀態。連線正常時多數操作在 3 秒內完成，延遲顯示避免每次操作都閃一下。
+12. **狀態列**：帳號有未結束的操作、而且不是同步中或已同步時，顯示「N 個變更等待送出」（合計這些帳號的未結束操作，已停用帳號的也算在內；優先於連線警示）；點擊展開活動明細。
+13. **活動明細**：依帳號列出未結束與失敗的批次，一列是一個批次在一個帳號（動作、討論串數、建立時間、狀態、最後一次的錯誤）；失敗的提供重試與放棄（6.11 第 2 點），不能重試的仍可聚焦並說明原因。「顯示郵件」切到該帳號的所有郵件並選取找得到的討論串（只在垃圾桶或垃圾郵件中、以及第一批之後才載入的不會被選取）。已知限制：錯誤只記錄資料夾不存在，不記錄是來源、目的地還是標籤，所以說明不出是哪一個資料夾；可否重試依資料夾的參照是否還在判斷，失敗之後到下一次列出資料夾之前仍提供重試。
 14. **需要處理**：每個失敗的批次一個項目（6.11 第 2 點）。閱讀區顯示的討論串有失敗的操作時，以行內通知說明並提供重試與放棄。
 15. **確認**：永久刪除、清空資料夾、刪除資料夾使用確認對話框（2.8）：預設按鈕是取消，按鈕文字說明結果（例如「永久刪除 3 封郵件」），內容說明無法復原。
 
@@ -1734,18 +1734,16 @@ Legacy 研究報告 01 第 2.3、2.4、5.3、5.4、6.1 節，02 第 3.6、5.1、
 
 ### 6.19 驗證
 
-各項目完成時，把「負責項目」換成測試類別的名稱。
-
-| 規則 | 負責項目與驗證方式 |
+| 規則 | 測試 |
 |------|--------------------|
-| 6.2 操作的模型（目標的來源、相依、原本的值） | P06-01：Core 的 `Operations/OperationPlanTests` |
-| 6.3 投影；D19、D21 | P06-02：投影的單元測試與隨機操作測試（同步寫入與操作交錯，每一步比對從頭計算） |
-| 6.4 ～ 6.8 策略（M03、M04） | Core 的 `Operations/MailActionPlannerFolderTests`、`MailActionPlannerLabelTests`（策略表逐列，兩種帳號 × 動作 × 檢視）、`MailActionPlannerBatchTests`（同一封郵件多個標籤與同一資料夾的合法副本、待定副本、跨帳號與合併）、`MailActionAvailabilityTests`（6.8 第 3、4 點與拖放的目標） |
-| 6.9、6.10 執行與核對（M01、M02、M05、M07、M09）；D22 | P06-04：Dovecot 與故障注入代理的整合測試；協定紀錄斷言整個測試過程沒有送出一般 EXPUNGE |
-| 6.11 失敗與需要處理 | P06-04、P06-08 |
-| 6.12 當機與重新啟動（M08） | P06-09：強制終止的當機測試 |
-| 6.13 復原 | P06-05 |
-| 6.14 資料夾與標籤管理 | P06-07：對 Dovecot 的端對端測試；使用者指定的角色不被同步覆蓋 |
-| 6.15 介面（J01、J02） | P06-06、P06-08：ViewModel 測試與端對端測試 |
-| 6.16 移轉；D18、D20 | P06-01：Infrastructure 的 `Storage/StorageSchemaTests`、`Storage/Operations/OperationSchemaTests` |
+| 6.2 操作的模型（目標的來源、相依、原本的值） | Core 的 `Operations/OperationPlanTests` |
+| 6.3 投影；D19、D21 | Infrastructure 的 `Storage/Operations/ProjectionTests`、`OperationCompositionTests`、`OperationTransitionTests`、`MailOperationsTests`（含 200 個種子的隨機操作與同步交錯）、`OperationReadingTests`（清單、計數與閱讀區依投影） |
+| 6.4 ～ 6.8 策略（M03、M04） | Core 的 `Operations/MailActionPlannerFolderTests`、`MailActionPlannerLabelTests`（策略表逐列，兩種帳號 × 動作 × 檢視）、`MailActionPlannerBatchTests`（同一封郵件多個標籤與同一資料夾的合法副本、待定副本、跨帳號）、`MailActionAvailabilityTests`、`MailActionResolutionTests`；Presentation 的 `Operations/AutoMarkReadTests`、`RemovalAdvanceTests`、`DropTargetTests`；Integration 的 `Operations/ImapWriteReplayTests`（Gmail 的逐字命令）；真實 Gmail 的標籤加上與去掉（`docs/PROVIDER_MATRIX.md`） |
+| 6.9、6.10 執行與核對（M01、M02、M05、M07、M09）；D22 | Infrastructure 的 `Protocols/ImapWriteCommandTests`；Integration 的 `Operations/MailOperationDovecotTests`、`OperationVerificationTests`、`OperationConflictTests`（每個測試斷言沒有一般 EXPUNGE） |
+| 6.11 失敗與需要處理 | Infrastructure 的 `Sync/OperationFailurePolicyTests`、`Storage/Operations/OperationActivityTests`；Integration 的 `Operations/OperationFailureTests`、`OperationActivityDovecotTests`；Presentation 的 `ActivityDetails/ActivityViewModelTests`、`ReadingActivityNoticeTests`；E2E 的 `ActivityJourneyTests` |
+| 6.12 當機與重新啟動（M08） | Integration 的 `Operations/OperationCrashTests`（子程序在 10 個位置被強制終止） |
+| 6.13 復原 | Infrastructure 的 `Storage/Operations/UndoPlanTests`、`UndoHistoryTests`、`UndoPropertyTests`；Presentation 的 `Operations/MailOperationServiceTests`；E2E 的 `OperationJourneyTests`、`OperationKeyboardTests`（Ctrl+Z） |
+| 6.14 資料夾與標籤管理 | Core 的 `Operations/FolderCommandAvailabilityTests`；Infrastructure 的 `Folders/FolderManagementTests`、`Folders/MarkAllReadBenchmark`（明確執行）；Integration 的 `Folders/FolderManagementDovecotTests`、`Folders/FolderCommandReplayTests`；Presentation 的 `Folders/FolderCommandTests`、`FolderDialogTests`、`PickerCreateRowTests`；E2E 的 `FolderManagementJourneyTests`（使用者指定的用途在重新啟動並同步後仍有效） |
+| 6.15 介面（J01、J02） | Presentation 的 `Operations/MailCommandAvailabilityTests`、`MailCommandBindingTests`、`MailMenuTests`、`PickerTests`、`QuickActionTests`、`OperationKeyboardTests`、`OperationFactsTests`、`ActivityDetails/PendingSyncDelayTests`、`DisabledAccountTests`；E2E 的 `OperationJourneyTests`、`OperationKeyboardTests`、`OperationMouseTests`、`OperationSettingsTests`、`ActivityJourneyTests`、`FolderManagementJourneyTests` |
+| 6.16 移轉；D18、D20 | Infrastructure 的 `Storage/StorageSchemaTests`、`Storage/Operations/OperationSchemaTests` |
 | 6.17 Legacy 規則的對照 | 上列的策略測試涵蓋與策略有關的每一列沿用與修正的規則（測試名稱或註解寫出固定的行為）；第 19、21、23、41、42 列屬於介面，策略只固定它收到的動作，由 P06-05、P06-06 驗證 |
