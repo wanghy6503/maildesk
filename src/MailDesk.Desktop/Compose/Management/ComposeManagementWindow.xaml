@@ -1,0 +1,164 @@
+<!--
+  寄件身分、簽名與範本的管理視窗（設定中心之前）。三頁：寄件身分（依帳號分組的清單與編輯）、簽名、範本。
+  資料內容是 ComposeManagementViewModel；確認對話框顯示在這個視窗上。
+-->
+<ui:FluentWindow x:Class="MailDesk.Desktop.Compose.Management.ComposeManagementWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+                 xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
+                 xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+                 xmlns:local="clr-namespace:MailDesk.Desktop.Compose.Management"
+                 xmlns:management="clr-namespace:MailDesk.Presentation.Compose.Management;assembly=MailDesk.Presentation"
+                 xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 AutomationProperties.AutomationId="MailDesk.ComposeManagement"
+                 AutomationProperties.Name="{Binding Title}"
+                 Title="{Binding Title}"
+                 Width="920"
+                 Height="680"
+                 MinWidth="640"
+                 MinHeight="480"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round">
+  <ui:FluentWindow.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+  </ui:FluentWindow.Resources>
+
+  <feedback:DialogHost x:Name="Dialogs">
+    <DockPanel>
+      <ui:TitleBar DockPanel.Dock="Top"
+                   Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                   Title="{Binding Title}"
+                   ShowMinimize="False" />
+      <TabControl x:Name="Pages"
+                  Margin="8,0,8,8"
+                  AutomationProperties.AutomationId="MailDesk.ComposeManagement.Pages"
+                  SelectionChanged="OnPageChanged">
+        <!-- 寄件身分 -->
+        <TabItem x:Name="IdentitiesTab"
+                 AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities"
+                 DataContext="{Binding Identities}"
+                 Header="{Binding DataContext.IdentitiesTitle, RelativeSource={RelativeSource AncestorType=Window}}">
+          <Grid Margin="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="300" />
+              <ColumnDefinition Width="16" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <DockPanel>
+              <controls:Button DockPanel.Dock="Bottom"
+                               Margin="0,8,0,0"
+                               HorizontalAlignment="Stretch"
+                               AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities.AddAlias"
+                               Command="{Binding AddAliasCommand}"
+                               Content="{loc:Text {x:Type management:ComposeManagementStrings}, Identities.AddAlias}"
+                               Style="{DynamicResource Md.Button.Standard}" />
+              <ListBox x:Name="IdentityList"
+                       AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities.List"
+                       AutomationProperties.Name="{loc:Text {x:Type management:ComposeManagementStrings}, Identities.List}"
+                       DisplayMemberPath="Text"
+                       SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.GroupStyle>
+                  <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                      <DataTemplate>
+                        <TextBlock Margin="4,8,4,4"
+                                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                   Style="{DynamicResource Md.Text.Caption}"
+                                   Text="{Binding Name}" />
+                      </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                  </GroupStyle>
+                </ListBox.GroupStyle>
+              </ListBox>
+            </DockPanel>
+
+            <StackPanel Grid.Column="2" Visibility="{Binding HasSelection, Converter={StaticResource VisibleWhenTrue}}">
+              <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Text {x:Type management:ComposeManagementStrings}, Field.Address}" />
+              <ui:TextBox x:Name="AddressBox"
+                          AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities.Address"
+                          AutomationProperties.Name="{loc:Text {x:Type management:ComposeManagementStrings}, Field.Address}"
+                          IsReadOnly="{Binding IsAddressEditable, Converter={x:Static local:InverseBooleanConverter.Instance}}"
+                          Text="{Binding Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Margin="0,4,0,0"
+                         Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{loc:Text {x:Type management:ComposeManagementStrings}, Identities.AddressLocked}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding IsAddressEditable, Converter={x:Static local:InverseBooleanConverter.Hidden}}" />
+
+              <TextBlock Margin="0,12,0,4" Style="{StaticResource FieldLabel}" Text="{loc:Text {x:Type management:ComposeManagementStrings}, Field.DisplayName}" />
+              <ui:TextBox AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities.DisplayName"
+                          AutomationProperties.Name="{loc:Text {x:Type management:ComposeManagementStrings}, Field.DisplayName}"
+                          Text="{Binding DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+              <TextBlock Margin="0,12,0,4" Style="{StaticResource FieldLabel}" Text="{loc:Text {x:Type management:ComposeManagementStrings}, Field.ReplyTo}" />
+              <ui:TextBox AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities.ReplyTo"
+                          AutomationProperties.HelpText="{loc:Text {x:Type management:ComposeManagementStrings}, Field.ReplyTo.Help}"
+                          AutomationProperties.Name="{loc:Text {x:Type management:ComposeManagementStrings}, Field.ReplyTo}"
+                          Text="{Binding ReplyTo, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Margin="0,4,0,0"
+                         Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{loc:Text {x:Type management:ComposeManagementStrings}, Field.ReplyTo.Help}"
+                         TextWrapping="Wrap" />
+
+              <TextBlock Margin="0,12,0,4" Style="{StaticResource FieldLabel}" Text="{loc:Text {x:Type management:ComposeManagementStrings}, Field.DefaultSignature}" />
+              <ComboBox MinWidth="240"
+                        HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities.Signature"
+                        AutomationProperties.Name="{loc:Text {x:Type management:ComposeManagementStrings}, Field.DefaultSignature}"
+                        DisplayMemberPath="Text"
+                        ItemsSource="{Binding SignatureOptions}"
+                        SelectedItem="{Binding DefaultSignature, Mode=TwoWay}" />
+
+              <TextBlock Margin="0,12,0,0"
+                         AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities.Error"
+                         AutomationProperties.LiveSetting="Assertive"
+                         Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                         Style="{DynamicResource Md.Text.BodySmall}"
+                         Text="{Binding ErrorText}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding ErrorText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+              <StackPanel Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+                <controls:Button AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities.Save"
+                                 Command="{Binding SaveCommand}"
+                                 Content="{loc:Text {x:Type management:ComposeManagementStrings}, Action.Save}"
+                                 Style="{DynamicResource Md.Button.Primary}" />
+                <controls:Button Margin="8,0,0,0"
+                                 AutomationProperties.AutomationId="MailDesk.ComposeManagement.Identities.Delete"
+                                 Command="{Binding DeleteCommand}"
+                                 Content="{loc:Text {x:Type management:ComposeManagementStrings}, Action.Delete}"
+                                 Style="{DynamicResource Md.Button.Standard}" />
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+        </TabItem>
+
+        <!-- 簽名 -->
+        <TabItem x:Name="SignaturesTab"
+                 AutomationProperties.AutomationId="MailDesk.ComposeManagement.Signatures"
+                 Header="{Binding SignaturesTitle}">
+          <local:ComposeContentEditorView x:Name="SignatureEditor" />
+        </TabItem>
+
+        <!-- 範本 -->
+        <TabItem x:Name="TemplatesTab"
+                 AutomationProperties.AutomationId="MailDesk.ComposeManagement.Templates"
+                 Header="{Binding TemplatesTitle}">
+          <local:ComposeContentEditorView x:Name="TemplateEditor" />
+        </TabItem>
+      </TabControl>
+    </DockPanel>
+  </feedback:DialogHost>
+</ui:FluentWindow>

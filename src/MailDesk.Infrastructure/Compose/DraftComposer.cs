@@ -8,6 +8,7 @@ using MailDesk.Core.Reading;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Drafts;
 using MailDesk.Infrastructure.Storage.Mail;
+using MailDesk.Infrastructure.Storage.Signatures;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
@@ -120,12 +121,14 @@ public sealed partial class DraftComposer
             return new ComposeResult<DraftCreateResult>(new DraftCreateResult(DraftCreateStatus.NoAccount, null), Empty);
         }
 
-        (string? accountAddress, SignatureContent? signature) = await _reader.ReadAsync(
+        SignatureId? defaultSignature = seed.Kind != DraftKind.Resend ? seed.Identity?.DefaultSignature : null;
+        (string? accountAddress, SignatureContent? signature, IReadOnlyList<NewDraftAttachment> signatureImages) = await _reader.ReadAsync(
             (connection, transaction) => (
                 ComposeQueries.AccountAddress(connection, transaction, account),
-                seed.Kind != DraftKind.Resend && seed.Identity?.DefaultSignature is { } signatureId
-                    ? ComposeQueries.Signature(connection, transaction, signatureId)
-                    : null),
+                defaultSignature is { } signatureId ? ComposeQueries.Signature(connection, transaction, signatureId) : null,
+                defaultSignature is { } withImages && seed.Format == DraftFormat.Html
+                    ? ComposeAssetStore.SignatureAttachments(connection, transaction, withImages)
+                    : []),
             cancellationToken).ConfigureAwait(false);
         string messageId = DraftMessageId.Create(seed.Identity?.Address ?? accountAddress ?? string.Empty, _random);
         var draft = new NewDraft(account, seed.Kind, messageId, seed.Format)
@@ -139,7 +142,8 @@ public sealed partial class DraftComposer
             InReplyTo = seed.References.InReplyTo,
             References = seed.References.References,
             Thread = seed.Thread,
-            Attachments = [.. seed.PartsToCopy.Select(part => Copy(part, loaded!.Message.Message))],
+            // 預設簽名的內嵌圖片隨草稿一起寫入（已在內容檔案區，直接是就緒）
+            Attachments = [.. seed.PartsToCopy.Select(part => Copy(part, loaded!.Message.Message)), .. signature is null ? [] : signatureImages],
         };
 
         // 來源郵件可能在讀取之後、寫入之前被清除；那時不建立草稿（草稿與附件列都參照它）

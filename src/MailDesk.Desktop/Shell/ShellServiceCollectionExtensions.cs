@@ -8,6 +8,7 @@ using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Compose;
+using MailDesk.Desktop.Compose.Management;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
@@ -32,6 +33,8 @@ using MailDesk.Infrastructure.Sending.Transport;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Identities;
 using MailDesk.Infrastructure.Storage.Recipients;
+using MailDesk.Infrastructure.Storage.Signatures;
+using MailDesk.Infrastructure.Storage.Templates;
 using MailDesk.Infrastructure.Sync;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
@@ -80,6 +83,9 @@ internal static class ShellServiceCollectionExtensions
             services.AddRecipientSuggestions();
             services.AddIdentityDirectory();
             services.AddCompose();
+            services.AddIdentityManagement();
+            services.AddSignatureLibrary();
+            services.AddTemplateLibrary();
             services.AddMessageAssembly();
             services.AddSending();
             services.AddDraftSync();
@@ -163,6 +169,7 @@ internal static class ShellServiceCollectionExtensions
 
         // 撰寫介面：撰寫檢視、內嵌的撰寫區與獨立撰寫視窗、撰寫命令與開啟撰寫檢視的入口
         services.AddComposeInterface();
+        services.AddComposeManagementInterface();
 
         // 寄送的介面：送出前檢查、等待附件、凍結、倒數通知與延後寄送的選擇器（以範例資料啟動時寄送不可用）
         services.AddSendingInterface();

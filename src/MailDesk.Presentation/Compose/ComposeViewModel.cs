@@ -6,9 +6,12 @@ using MailDesk.Core.Compose;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Compose.Recipients;
+using MailDesk.Core.Compose.Signatures;
+using MailDesk.Core.Compose.Templates;
 using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose.Editor;
+using MailDesk.Presentation.Compose.Management;
 using MailDesk.Presentation.Compose.Recipients;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
@@ -30,6 +33,15 @@ public sealed record ComposeServices(
 {
     /// <summary>簽名內容；沒有時切換身分不插入簽名。</summary>
     public ISignatureSource? Signatures { get; init; }
+
+    /// <summary>簽名的清單與圖片的複製；沒有時簽名選單不可用，插入的簽名不帶圖片。</summary>
+    public ISignatureLibrary? SignatureLibrary { get; init; }
+
+    /// <summary>範本；沒有時插入範本不可用。</summary>
+    public ITemplateLibrary? Templates { get; init; }
+
+    /// <summary>身分的管理；有時身分改變（例如在管理視窗刪除了別名）後重新讀取寄件者選擇器的項目。</summary>
+    public IIdentityManager? IdentityManager { get; init; }
 
     /// <summary>短暫通知（附件被拒絕、貼上的內容被移除）；沒有時不顯示。</summary>
     public ToastService? Toasts { get; init; }
@@ -98,6 +110,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     private bool _showSubjectByDefault = true;
     private bool _subjectExpanded;
     private bool _userModified;
+    private bool _pristineAtLoad;
     private bool _editorHasDocument;
     private bool _sessionPrepared;
     private bool _focusBodyWhenReady;
@@ -125,6 +138,12 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
 
     /// <summary>使用者要求設定連結（<c>format.link</c>）：承載檢視取得網址後呼叫 <see cref="SetLinkAsync"/>。</summary>
     public event EventHandler? LinkRequested;
+
+    /// <summary>
+    /// 要求顯示範本的選單（<c>compose.insertTemplate</c>）：承載檢視以 <see cref="TemplateChoicesAsync"/> 列出範本，
+    /// 使用者選擇後呼叫 <see cref="InsertTemplateAsync"/>。
+    /// </summary>
+    public event EventHandler? TemplateMenuRequested;
 
     /// <summary>檢視已經結束（關閉、捨棄，或草稿在別處被捨棄、寄出或刪除）；承載者移除檢視。只引發一次。</summary>
     public event EventHandler? Closed;
@@ -328,6 +347,10 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         IReadOnlyList<SendingIdentity> identities = await _services.Identities.ListAsync(cancellationToken).ConfigureAwait(true);
         Apply(state, identities);
         _watch = _services.Drafts.Watch(Draft, kinds => _services.Ui.Post(_ => Observe(OnDraftChangedAsync(kinds)), null));
+        if (_services.IdentityManager is { } manager)
+        {
+            manager.Changed += OnIdentitiesChanged;
+        }
         IsLoaded = true;
         Observe(RefreshImageSourcesAsync(state.Attachments));
         return true;
@@ -665,13 +688,262 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         await AfterAttachmentsChangedAsync().ConfigureAwait(true);
     }
 
+    /// <summary>可以選擇簽名：HTML 格式而且有簽名的清單（純文字格式的簽名是一般文字，不以選單替換）。</summary>
+    public bool CanChooseSignature => !IsPlainText && _services.SignatureLibrary is not null && _services.Signatures is not null;
+
+    /// <summary>可以插入範本：有範本的來源。</summary>
+    public bool CanInsertTemplate => _services.Templates is not null;
+
+    /// <summary>
+    /// 簽名選單的項目：每個簽名（目前在草稿中的那一個標示為選取）與「不使用簽名」。不能選擇簽名時是空的清單。
+    /// 目前的簽名依最後保存的文件判斷。
+    /// </summary>
+    public async Task<IReadOnlyList<ComposeSignatureChoice>> SignatureChoicesAsync()
+    {
+        if (!CanChooseSignature || _services.SignatureLibrary is not { } library)
+        {
+            return [];
+        }
+
+        string? current = ComposeDocument.SignatureId(_document);
+        IReadOnlyList<SignatureSummary> signatures = await library.ListAsync().ConfigureAwait(true);
+        List<ComposeSignatureChoice> choices =
+        [
+            .. signatures.Select(signature => new ComposeSignatureChoice(
+                signature.Id,
+                signature.Name,
+                current == signature.Id.Value.ToString(CultureInfo.InvariantCulture))),
+        ];
+        choices.Add(new ComposeSignatureChoice(null, ComposeManagementStrings.Get("Signature.None"), current is null));
+        return choices;
+    }
+
+    /// <summary>
+    /// 使用者在簽名選單選擇了一個簽名（<see langword="null"/> 是不使用簽名）：取代或移除草稿中的簽名，簽名的圖片複製成草稿的內嵌附件。
+    /// 這是使用者的修改，草稿因此不再是未修改。簽名已不存在時以短暫通知說明。
+    /// </summary>
+    public async Task SelectSignatureAsync(SignatureId? signature)
+    {
+        if (!CanChooseSignature || _closed)
+        {
+            return;
+        }
+
+        if (signature is not { } chosen)
+        {
+            await RunUserCommandAsync(ComposeEditorCommand.RemoveSignature).ConfigureAwait(true);
+            await _autoSave.FlushAsync().ConfigureAwait(true);
+            return;
+        }
+
+        if (await _services.Signatures!.GetAsync(chosen).ConfigureAwait(true) is not { } content)
+        {
+            ShowToast(ComposeManagementStrings.Get("Signature.Missing"));
+            return;
+        }
+
+        ComposeEditorCommand command = ComposeEditorCommand.SetSignature(chosen.Value.ToString(CultureInfo.InvariantCulture), content.Html, content.Text);
+        if (await RunUserCommandAsync(command).ConfigureAwait(true) == ComposeEditorStatus.Applied)
+        {
+            await CopySignatureImagesAsync(chosen).ConfigureAwait(true);
+        }
+
+        await _autoSave.FlushAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>範本選單的項目，依名稱；沒有範本的來源時是空的清單。</summary>
+    public async Task<IReadOnlyList<TemplateSummary>> TemplateChoicesAsync() =>
+        _services.Templates is { } templates ? await templates.ListAsync().ConfigureAwait(true) : [];
+
+    /// <summary>要求承載檢視顯示範本的選單（<c>compose.insertTemplate</c>）。</summary>
+    public void RequestTemplateMenu()
+    {
+        if (CanInsertTemplate && !_closed)
+        {
+            TemplateMenuRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// 插入範本：範本的內容取代簽名、轉寄標頭與引文以外的所有內容；收件者、身分與附件不變。草稿不是未修改而且有內容將被取代時先確認；
+    /// 主旨只在新信而且主旨是空白時取代，不是空白時詢問。內建變數（收件者名稱、我的名稱、今天）在插入時填值，沒有值時保留為空白變數；
+    /// 範本的圖片複製成草稿的內嵌附件。傳回範本是否已插入（取消確認、範本已不存在或編輯器沒有接受時為 <see langword="false"/>）。
+    /// </summary>
+    public async Task<bool> InsertTemplateAsync(TemplateId template)
+    {
+        if (_services.Templates is not { } templates || _closed || _editor is null || !_editorHasDocument)
+        {
+            return false;
+        }
+
+        if (await templates.GetAsync(template).ConfigureAwait(true) is not { } details)
+        {
+            ShowToast(ComposeManagementStrings.Get("Template.Missing"));
+            return false;
+        }
+
+        string? current = await CurrentDocumentAsync().ConfigureAwait(true);
+        if (TemplateRules.NeedsConfirmation(_pristineAtLoad && !_userModified, current)
+            && !await ConfirmManagementAsync("Template.Replace", isDestructive: true).ConfigureAwait(true))
+        {
+            return false;
+        }
+
+        bool replaceSubject = TemplateRules.Subject(_kind, _subject, details.Subject) switch
+        {
+            TemplateSubjectAction.Replace => true,
+            TemplateSubjectAction.Ask => await ConfirmManagementAsync("Template.Subject", isDestructive: false).ConfigureAwait(true),
+            _ => false,
+        };
+
+        IReadOnlyDictionary<string, string?> values = TemplateRules.BuiltInValues(
+            ComposeManagementStrings.BuiltInVariableNames,
+            Recipients.Addresses,
+            _selectedIdentity?.Identity,
+            DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_services.Time.GetUtcNow(), _services.Time.LocalTimeZone).DateTime),
+            CultureInfo.CurrentCulture);
+        string content = IsPlainText ? TemplateDocument.PlainContent(details.Document, values) : TemplateDocument.HtmlContent(details.Document, values);
+        if (await RunUserCommandAsync(ComposeEditorCommand.ApplyTemplate(content)).ConfigureAwait(true) != ComposeEditorStatus.Applied)
+        {
+            return false;
+        }
+
+        if (replaceSubject)
+        {
+            Subject = details.Subject;
+        }
+
+        if (!IsPlainText && details.Images.Count > 0)
+        {
+            ComposeImageCopyResult copied = await templates.CopyImagesToDraftAsync(template, Draft).ConfigureAwait(true);
+            if (copied.TooLarge > 0)
+            {
+                ShowToast(ComposeManagementStrings.Get("Images.TooLarge"));
+            }
+        }
+
+        await _autoSave.FlushAsync().ConfigureAwait(true);
+        return true;
+    }
+
+    /// <summary>
+    /// 從目前的草稿建立範本的內容：簽名、引文與轉寄標頭去掉；回覆與轉寄類的主旨不保存；文件參照的內嵌圖片一併帶出（內容已讀出）。
+    /// 編輯器還沒有文件（或組字中）時以最後保存的文件為準。
+    /// </summary>
+    public async Task<ComposeTemplateCapture> CaptureTemplateAsync()
+    {
+        string document = TemplateDocument.FromDraft((await CurrentDocumentAsync().ConfigureAwait(true)) ?? EmptyDocument());
+        HashSet<string> referenced = new(TemplateDocument.ImageContentIds(document), StringComparer.OrdinalIgnoreCase);
+        var images = new List<ComposeImageInput>();
+        if (referenced.Count > 0 && await _services.Drafts.GetAsync(Draft).ConfigureAwait(true) is { } state)
+        {
+            foreach (DraftAttachment attachment in state.Attachments.Where(a => a is { IsInline: true, State: DraftAttachmentState.Ready } && referenced.Contains(a.ContentId!)))
+            {
+                if (await _services.Drafts.OpenAttachmentAsync(Draft, attachment.Id).ConfigureAwait(true) is not { } opened)
+                {
+                    continue;
+                }
+
+                await using (opened.Content.ConfigureAwait(true))
+                {
+                    using var buffer = new MemoryStream();
+                    await opened.Content.CopyToAsync(buffer).ConfigureAwait(true);
+                    images.Add(new ComposeImageInput(attachment.ContentId!, attachment.FileName, attachment.ContentType, buffer.ToArray()));
+                }
+            }
+        }
+
+        return new ComposeTemplateCapture(TemplateRules.SubjectFromDraft(_kind, _subject), document, images);
+    }
+
     public void Dispose()
     {
         _closed = true;
         _autoSave.Dispose();
         _watch?.Dispose();
         _watch = null;
+        UnsubscribeIdentities();
         DetachEditor();
+    }
+
+    /// <summary>編輯器目前的文件；編輯器不在、還沒有文件或組字中時是最後保存的文件。</summary>
+    private async Task<string?> CurrentDocumentAsync()
+    {
+        if (_editor is { IsReady: true } editor && _editorHasDocument)
+        {
+            ComposeEditorContentResult result = await editor.RequestContentAsync().ConfigureAwait(true);
+            if (result is { Status: ComposeEditorStatus.Applied, Content: { } content })
+            {
+                return content.DocumentJson;
+            }
+        }
+
+        return _document;
+    }
+
+    private async Task CopySignatureImagesAsync(SignatureId signature)
+    {
+        if (_services.SignatureLibrary is { } library
+            && (await library.CopyImagesToDraftAsync(signature, Draft).ConfigureAwait(true)).TooLarge > 0)
+        {
+            ShowToast(ComposeManagementStrings.Get("Images.TooLarge"));
+        }
+    }
+
+    private async Task<bool> ConfirmManagementAsync(string key, bool isDestructive)
+    {
+        if (Confirmations is not { } confirmations)
+        {
+            return false;
+        }
+
+        ConfirmationResult result = await confirmations.ConfirmAsync(new ConfirmationRequest(
+            ComposeManagementStrings.Get(key + ".Title"),
+            ComposeManagementStrings.Get(key + ".Message"),
+            ComposeManagementStrings.Get(key + ".Primary"))
+        {
+            IsDestructive = isDestructive,
+        }).ConfigureAwait(true);
+        return result.Choice == ConfirmationChoice.Primary;
+    }
+
+    private void OnIdentitiesChanged(object? sender, EventArgs e) => _services.Ui.Post(_ => Observe(ReloadIdentitiesAsync()), null);
+
+    /// <summary>
+    /// 身分改變之後重新讀取寄件者選擇器的項目。選擇的身分被刪除時改為草稿帳號的帳號身分（儲存已把草稿改用它），
+    /// 這是程式的改變，不使草稿成為已修改。
+    /// </summary>
+    private async Task ReloadIdentitiesAsync()
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        IReadOnlyList<SendingIdentity> identities = await _services.Identities.ListAsync().ConfigureAwait(true);
+        if (_closed)
+        {
+            return;
+        }
+
+        _identities = identities;
+        IdentityOptions = ComposeIdentityOption.From(_kind == DraftKind.New ? identities : identities.Where(identity => identity.Account == _account));
+        ComposeIdentityOption? selected = _selectedIdentity is { } previous
+            ? _identityOptions.FirstOrDefault(option => option.Identity.Id == previous.Identity.Id)
+                ?? _identityOptions.FirstOrDefault(option => option.Identity.Account == previous.Identity.Account && option.Identity.IsAccountIdentity)
+            : null;
+        _selectedIdentity = selected;
+        OnPropertyChanged(nameof(SelectedIdentity));
+        OnPropertyChanged(nameof(IsIdentityRequired));
+        OnPropertyChanged(nameof(HasSingleIdentity));
+    }
+
+    private void UnsubscribeIdentities()
+    {
+        if (_services.IdentityManager is { } manager)
+        {
+            manager.Changed -= OnIdentitiesChanged;
+        }
     }
 
     private static IReadOnlyList<AccountId> AccountsOf(IEnumerable<SendingIdentity> identities) =>
@@ -688,6 +960,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         try
         {
             _revision = state.Revision;
+            _pristineAtLoad = state.IsPristine;
             _format = state.Format;
             _kind = state.Kind;
             _account = state.Account;
@@ -722,6 +995,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         _format = format;
         Toolbar.IsVisible = format == DraftFormat.Html;
         OnPropertyChanged(nameof(IsPlainText));
+        OnPropertyChanged(nameof(CanChooseSignature));
     }
 
     private void ShowSubject()
@@ -790,9 +1064,10 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (_services.Signatures is { } signatures && await signatures.GetAsync(newSignature).ConfigureAwait(true) is { } signature)
+        if (_services.Signatures is { } signatures && await signatures.GetAsync(newSignature).ConfigureAwait(true) is { } signature
+            && await RunHostCommandAsync(ComposeEditorCommand.SetSignature(newSignature.Value.ToString(CultureInfo.InvariantCulture), signature.Html, signature.Text)).ConfigureAwait(true) == ComposeEditorStatus.Applied)
         {
-            await RunHostCommandAsync(ComposeEditorCommand.SetSignature(newSignature.Value.ToString(CultureInfo.InvariantCulture), signature.Html, signature.Text)).ConfigureAwait(true);
+            await CopySignatureImagesAsync(newSignature).ConfigureAwait(true);
         }
     }
 
@@ -907,6 +1182,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         _autoSave.Dispose();
         _watch?.Dispose();
         _watch = null;
+        UnsubscribeIdentities();
         DetachEditor();
         try
         {

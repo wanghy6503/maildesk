@@ -2,10 +2,12 @@ using System.Globalization;
 using Dapper;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Compose;
+using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Operations;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Drafts;
+using MailDesk.Infrastructure.Storage.Identities;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Storage.Operations;
 using Microsoft.Data.Sqlite;
@@ -96,6 +98,7 @@ public sealed class MailStorePropertyTests
             [CollectionRole.General, CollectionRole.Inbox, CollectionRole.Drafts, CollectionRole.Sent, CollectionRole.Archive, CollectionRole.Junk, CollectionRole.Trash];
 
         private readonly Random _random = new(seed);
+        private readonly Random _identityRandom = new(seed + 7919);
         private readonly List<string> _log = [];
         private readonly Dictionary<long, long> _epochs = [];
         private readonly Dictionary<long, List<IncomingMessage>> _written = [];
@@ -253,6 +256,13 @@ public sealed class MailStorePropertyTests
 
         private void RandomOperation(MailFixture fixture, IWriteTransaction t)
         {
+            // 寄件身分的新增、改位址與刪除改變「我的位址」，帳號的所有討論串在同一個交易中重算。
+            // 以另一個亂數來源決定，原本的隨機步驟序列因此不變；它額外執行，不取代這一步
+            if (_identityRandom.Next(100) < 6)
+            {
+                IdentityStep(fixture, t);
+            }
+
             // 操作日誌的步驟與同步的寫入交錯：投影、狀態轉換與已確認狀態的寫入因此互相穿插
             if (_random.Next(100) < 35)
             {
@@ -1264,6 +1274,38 @@ public sealed class MailStorePropertyTests
 
         private DraftAddresses RandomAddresses() =>
             new([.. Enumerable.Range(0, _random.Next(0, 3)).Select(_ => new EmailAddress(null, Pick(Others)))], [], []);
+
+        /// <summary>
+        /// 為隨機的帳號新增別名（位址可能是其他人的位址、它的 + 標記形式，或帳號自己位址的 + 標記形式），或修改、刪除一個別名。
+        /// </summary>
+        private void IdentityStep(MailFixture fixture, IWriteTransaction t)
+        {
+            var store = new IdentityStore(fixture.Store, fixture.Time);
+            List<(long Id, string Address)> accounts = Rows<(long, string)>(t, "SELECT id, address FROM account");
+            List<long> aliases = Rows<long>(t, "SELECT id FROM identity WHERE is_account = 0");
+            if (accounts.Count == 0)
+            {
+                return;
+            }
+
+            (long account, string own) = accounts[_identityRandom.Next(accounts.Count)];
+            string[] candidates = ["carol@example.com", "Dave+list@example.com", own.Replace("@", "+alias@", StringComparison.Ordinal), $"alias{_identityRandom.Next(3)}@example.org"];
+            string address = candidates[_identityRandom.Next(candidates.Length)];
+            switch (_identityRandom.Next(3))
+            {
+                case 0 when aliases.Count > 0:
+                    long deleted = aliases[_identityRandom.Next(aliases.Count)];
+                    _log.Add($"  delete identity {deleted}: {store.Delete(t, new IdentityId(deleted)).Status}");
+                    break;
+                case 1 when aliases.Count > 0:
+                    long updated = aliases[_identityRandom.Next(aliases.Count)];
+                    _log.Add($"  identity {updated} address {address}: {store.Update(t, new IdentityId(updated), new IdentityEdit(address, "Alias", null, null)).Status}");
+                    break;
+                default:
+                    _log.Add($"  add identity {address} to account {account}: {store.Add(t, new AccountId(account), new IdentityEdit(address, "Alias", null, null)).Status}");
+                    break;
+            }
+        }
 
         private void WithDraft(IWriteTransaction t, string? state, Action<long> action)
         {

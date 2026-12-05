@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>  <data name="Title" xml:space="preserve">
+    <value>Identities, signatures and templates</value>
+  </data>
+  <data name="Identities.Title" xml:space="preserve">
+    <value>Identities</value>
+  </data>
+  <data name="Signatures.Title" xml:space="preserve">
+    <value>Signatures</value>
+  </data>
+  <data name="Templates.Title" xml:space="preserve">
+    <value>Templates</value>
+  </data>
+  <data name="Variable.RecipientName" xml:space="preserve">
+    <value>Recipient name</value>
+  </data>
+  <data name="Variable.MyName" xml:space="preserve">
+    <value>My name</value>
+  </data>
+  <data name="Variable.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Signature.None" xml:space="preserve">
+    <value>No signature</value>
+  </data>
+  <data name="Signature.Missing" xml:space="preserve">
+    <value>This signature was deleted.</value>
+  </data>
+  <data name="Template.Missing" xml:space="preserve">
+    <value>This template was deleted.</value>
+  </data>
+  <data name="Template.Replace.Title" xml:space="preserve">
+    <value>Replace the message with the template?</value>
+  </data>
+  <data name="Template.Replace.Message" xml:space="preserve">
+    <value>The template replaces everything except the signature, the forwarded message and the quoted text. Recipients, sender and attachments stay the same.</value>
+  </data>
+  <data name="Template.Replace.Primary" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="Template.Subject.Title" xml:space="preserve">
+    <value>Use the subject of the template?</value>
+  </data>
+  <data name="Template.Subject.Message" xml:space="preserve">
+    <value>This message already has a subject. Replace it with the subject of the template?</value>
+  </data>
+  <data name="Template.Subject.Primary" xml:space="preserve">
+    <value>Replace subject</value>
+  </data>
+  <data name="Images.TooLarge" xml:space="preserve">
+    <value>Some images were not added because the attachments would exceed the size limit.</value>
+  </data>
+  <data name="Content.Missing" xml:space="preserve">
+    <value>This item was deleted elsewhere.</value>
+  </data>
+  <data name="Content.NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="Content.EditorNotReady" xml:space="preserve">
+    <value>The editor is not ready yet. Try saving again in a moment.</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>Discard unsaved changes?</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>Your changes have not been saved.</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>Delete?</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>&quot;{0}&quot; will be deleted. This cannot be undone.</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Signatures.List" xml:space="preserve">
+    <value>Signature list</value>
+  </data>
+  <data name="Signatures.Editor" xml:space="preserve">
+    <value>Signature content</value>
+  </data>
+  <data name="Signatures.NewName" xml:space="preserve">
+    <value>New signature</value>
+  </data>
+  <data name="Signatures.Empty" xml:space="preserve">
+    <value>No signatures yet. Choose New to create one.</value>
+  </data>
+  <data name="Templates.List" xml:space="preserve">
+    <value>Template list</value>
+  </data>
+  <data name="Templates.Editor" xml:space="preserve">
+    <value>Template content</value>
+  </data>
+  <data name="Templates.NewName" xml:space="preserve">
+    <value>New template</value>
+  </data>
+  <data name="Templates.Empty" xml:space="preserve">
+    <value>No templates yet. Choose New or Create from current draft.</value>
+  </data>
+  <data name="Templates.VariablesHelp" xml:space="preserve">
+    <value>Type {{{{name}}}} to add a field that is filled in after inserting. Built-in fields are filled automatically: {{{{{0}}}}}, {{{{{1}}}}}, {{{{{2}}}}}.</value>
+  </data>
+  <data name="Templates.DraftClosed" xml:space="preserve">
+    <value>The draft is closed, so a template cannot be created from it.</value>
+  </data>
+  <data name="Templates.CreateFromDraft" xml:space="preserve">
+    <value>Create from current draft</value>
+  </data>
+  <data name="Identities.List" xml:space="preserve">
+    <value>Identity list</value>
+  </data>
+  <data name="Identities.NewAlias" xml:space="preserve">
+    <value>New alias</value>
+  </data>
+  <data name="Identities.NoSignature" xml:space="preserve">
+    <value>No default signature</value>
+  </data>
+  <data name="Identities.AccountDisabled" xml:space="preserve">
+    <value>{0} (disabled)</value>
+  </data>
+  <data name="Identities.AddAlias" xml:space="preserve">
+    <value>Add alias</value>
+  </data>
+  <data name="Identities.AddressLocked" xml:space="preserve">
+    <value>The account address is the mailbox you sign in to and cannot be changed.</value>
+  </data>
+  <data name="Identities.Delete.Title" xml:space="preserve">
+    <value>Delete this alias?</value>
+  </data>
+  <data name="Identities.Delete.Message" xml:space="preserve">
+    <value>&quot;{0}&quot; will be deleted. Drafts that use it will be sent from the account address instead.</value>
+  </data>
+  <data name="Identities.Error.NotFound" xml:space="preserve">
+    <value>This identity or account no longer exists.</value>
+  </data>
+  <data name="Identities.Error.InvalidAddress" xml:space="preserve">
+    <value>The address is not a valid email address.</value>
+  </data>
+  <data name="Identities.Error.DuplicateAddress" xml:space="preserve">
+    <value>This account already has an identity with this address.</value>
+  </data>
+  <data name="Identities.Error.InvalidReplyTo" xml:space="preserve">
+    <value>The reply-to address is not a valid email address.</value>
+  </data>
+  <data name="Identities.Error.AccountAddressLocked" xml:space="preserve">
+    <value>The account address cannot be changed.</value>
+  </data>
+  <data name="Identities.Error.AccountIdentityRequired" xml:space="preserve">
+    <value>The identity of the account cannot be deleted.</value>
+  </data>
+  <data name="Identities.Error.SignatureNotFound" xml:space="preserve">
+    <value>The selected default signature was deleted.</value>
+  </data>
+  <data name="Identities.Error.Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="Field.Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Field.DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="Field.ReplyTo" xml:space="preserve">
+    <value>Reply-to address</value>
+  </data>
+  <data name="Field.ReplyTo.Help" xml:space="preserve">
+    <value>Replies go to this address. Leave it empty to receive replies at the sending address.</value>
+  </data>
+  <data name="Field.DefaultSignature" xml:space="preserve">
+    <value>Default signature</value>
+  </data>
+  <data name="Field.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Field.Subject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="Action.New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Action.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Action.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Menu.Signature" xml:space="preserve">
+    <value>Signature</value>
+  </data>
+  <data name="Menu.InsertTemplate" xml:space="preserve">
+    <value>Insert template</value>
+  </data>
+  <data name="Menu.NoTemplates" xml:space="preserve">
+    <value>No templates yet</value>
+  </data>
+  <data name="Menu.NoSignatures" xml:space="preserve">
+    <value>No signatures yet</value>
+  </data>
+  <data name="Menu.SaveAsTemplate" xml:space="preserve">
+    <value>Create template from this draft…</value>
+  </data>
+  <data name="Menu.Manage" xml:space="preserve">
+    <value>Manage identities, signatures and templates…</value>
+  </data>
+  <data name="Toolbar.Bold" xml:space="preserve">
+    <value>Bold</value>
+  </data>
+  <data name="Toolbar.Italic" xml:space="preserve">
+    <value>Italic</value>
+  </data>
+  <data name="Toolbar.Underline" xml:space="preserve">
+    <value>Underline</value>
+  </data>
+  <data name="Toolbar.Strike" xml:space="preserve">
+    <value>Strikethrough</value>
+  </data>
+  <data name="Toolbar.BulletList" xml:space="preserve">
+    <value>Bulleted list</value>
+  </data>
+  <data name="Toolbar.OrderedList" xml:space="preserve">
+    <value>Numbered list</value>
+  </data>
+  <data name="Toolbar.Link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="Toolbar.Clear" xml:space="preserve">
+    <value>Clear formatting</value>
+  </data>
+</root>

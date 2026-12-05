@@ -1,3 +1,4 @@
+using MailDesk.Core.Compose;
 using MailDesk.Core.Mailbox;
 using MailDesk.Infrastructure.Storage.Operations;
 
@@ -31,6 +32,22 @@ public sealed partial class MailStore
           AND EXISTS (SELECT 1 FROM draft d WHERE d.account_id = m.account_id AND d.header_message_id = m.header_message_id
                                               AND d.state IN ('editing', 'discarded', 'submitted'))
         """;
+
+    /// <summary>
+    /// 帳號本身的位址：帳號的位址與它所有寄件身分的位址。帳號身分的位址就是帳號的位址，聯集只是保險。
+    /// </summary>
+    private const string OwnAddresses =
+        "SELECT address FROM account WHERE id = @account UNION SELECT address FROM identity WHERE account_id = @account";
+
+    /// <summary>
+    /// 在這個交易提交之前重算帳號的所有討論串。寄件身分新增、刪除或位址改變時呼叫：「帳號本身的位址」包含所有身分的位址，
+    /// 討論串的寄件者與收件者彙總因此可能改變。重算在交易的參與者階段進行，所以呼叫的先後與身分的寫入無關。
+    /// </summary>
+    public void RecomputeAccountThreads(IWriteTransaction transaction, AccountId account)
+    {
+        MailTransactionState state = Begin(transaction);
+        state.Threads.UnionWith(transaction.Query("SELECT id FROM thread WHERE account_id = @account", r => r.GetInt64(0), ("@account", account.Value)));
+    }
 
     /// <summary>
     /// 先重算被動到的郵件的旗標、孤兒時間與是否被取代，再整列重算被動到的討論串與它的成員關係列，
@@ -206,10 +223,18 @@ public sealed partial class MailStore
             .ToDictionary(g => g.Key, g => g.ToDictionary(r => r.Folder, r => r.Row));
 
         var counts = new Dictionary<long, (long Account, long Threads, long Unread)>();
+        var own = new Dictionary<long, MyAddresses>();
         foreach ((long thread, long account, ThreadSummaryRow oldSummary) in threads)
         {
             ThreadMessage[] inThread = [.. messagesByThread[thread]];
-            ThreadSummaryRow summary = MailRules.Summarize(inThread, Account(transaction, state, account).Address);
+            if (!own.TryGetValue(account, out MyAddresses? mine))
+            {
+                // 每次重算都重新讀取：同一個交易中身分可能剛被新增、刪除或改了位址
+                mine = new MyAddresses(transaction.Query(OwnAddresses, r => r.GetString(0), ("@account", account)));
+                own[account] = mine;
+            }
+
+            ThreadSummaryRow summary = MailRules.Summarize(inThread, mine);
             Dictionary<long, MembershipRow> after = MailRules.Memberships(inThread, Views(transaction, state, account), summary);
             Dictionary<long, MembershipRow> old = before.GetValueOrDefault(thread) ?? [];
 

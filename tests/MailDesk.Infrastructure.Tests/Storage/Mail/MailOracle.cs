@@ -80,8 +80,10 @@ internal static class MailOracle
             MessageRow[] members = [.. db.MessagesByThread[t.Id]
                 .Where(m => effective[m.Id].Copies.Count > 0 && !superseded.Contains(m.Id))
                 .OrderBy(m => m.ReceivedAt).ThenBy(m => m.Id)];
+            // 帳號本身的位址：帳號與它所有寄件身分的位址，以等價形式（不分大小寫、去掉本機部分的 + 標記）比較
             AccountRow account = db.Accounts[t.AccountId];
-            string own = account.Address;
+            HashSet<string> own = [Equivalent(account.Address), .. db.IdentityAddresses[t.AccountId].Select(Equivalent)];
+            bool Mine(string address) => own.Contains(Equivalent(address));
             Flags F(MessageRow m) => expectedFlags[m.Id];
 
             string subject = members.Length > 0 ? members[0].Subject : string.Empty;
@@ -93,17 +95,17 @@ internal static class MailOracle
                 (List<(string?, string)> from, List<(string?, string)> to, List<(string?, string)> cc) = Addresses(m.Addresses);
                 foreach ((string? name, string address) in from)
                 {
-                    if (!Same(address, own) && !senders.Any(s => Same(s.Address, address)))
+                    if (!Mine(address) && !senders.Any(s => Same(s.Address, address)))
                     {
                         senders.Add((name, address));
                     }
                 }
 
-                if (from.Any(a => Same(a.Item2, own)))
+                if (from.Any(a => Mine(a.Item2)))
                 {
                     foreach ((string? name, string address) in to.Concat(cc))
                     {
-                        if (!Same(address, own) && !recipients.Any(s => Same(s.Address, address)))
+                        if (!Mine(address) && !recipients.Any(s => Same(s.Address, address)))
                         {
                             recipients.Add((name, address));
                         }
@@ -515,6 +517,15 @@ internal static class MailOracle
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>位址的等價形式：小寫，並去掉本機部分中第一個 + 到 @ 之間的文字。</summary>
+    private static string Equivalent(string address)
+    {
+        string lowered = address.Trim().ToLowerInvariant();
+        int at = lowered.LastIndexOf('@');
+        int plus = at > 0 ? lowered.IndexOf('+', 0, at) : -1;
+        return plus < 0 ? lowered : lowered[..plus] + lowered[at..];
+    }
+
     private static (List<(string?, string)> From, List<(string?, string)> To, List<(string?, string)> Cc) Addresses(string json)
     {
         using var document = JsonDocument.Parse(json);
@@ -581,6 +592,9 @@ internal static class MailOracle
 
         /// <summary>身分 → 帳號。</summary>
         public required Dictionary<long, long> Identities { get; init; }
+
+        /// <summary>帳號 → 它所有寄件身分的位址。</summary>
+        public required ILookup<long, string> IdentityAddresses { get; init; }
 
         public required ILookup<long, PlacementRow> PlacementsByMessage { get; init; }
 
@@ -649,6 +663,7 @@ internal static class MailOracle
                     FROM draft
                     """).AsList(),
                 Identities = connection.Query<(long, long)>("SELECT id, account_id FROM identity").ToDictionary(i => i.Item1, i => i.Item2),
+                IdentityAddresses = connection.Query<(long, string)>("SELECT account_id, address FROM identity").ToLookup(i => i.Item1, i => i.Item2),
                 PlacementsByMessage = placements.ToLookup(p => p.MessageId),
                 LabelsByMessage = labels.ToLookup(l => l.MessageId, l => l.LabelId),
                 PartsByMessage = parts.ToLookup(p => p.MessageId),

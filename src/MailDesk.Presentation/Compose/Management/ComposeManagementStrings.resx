@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>  <data name="Title" xml:space="preserve">
+    <value>寄件身分、簽名與範本</value>
+  </data>
+  <data name="Identities.Title" xml:space="preserve">
+    <value>寄件身分</value>
+  </data>
+  <data name="Signatures.Title" xml:space="preserve">
+    <value>簽名</value>
+  </data>
+  <data name="Templates.Title" xml:space="preserve">
+    <value>範本</value>
+  </data>
+  <data name="Variable.RecipientName" xml:space="preserve">
+    <value>收件者名稱</value>
+  </data>
+  <data name="Variable.MyName" xml:space="preserve">
+    <value>我的名稱</value>
+  </data>
+  <data name="Variable.Today" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="Signature.None" xml:space="preserve">
+    <value>不使用簽名</value>
+  </data>
+  <data name="Signature.Missing" xml:space="preserve">
+    <value>這個簽名已被刪除。</value>
+  </data>
+  <data name="Template.Missing" xml:space="preserve">
+    <value>這個範本已被刪除。</value>
+  </data>
+  <data name="Template.Replace.Title" xml:space="preserve">
+    <value>要以範本取代內文嗎？</value>
+  </data>
+  <data name="Template.Replace.Message" xml:space="preserve">
+    <value>範本會取代簽名、轉寄的郵件與引文以外的內容；收件者、寄件者與附件不變。</value>
+  </data>
+  <data name="Template.Replace.Primary" xml:space="preserve">
+    <value>取代內文</value>
+  </data>
+  <data name="Template.Subject.Title" xml:space="preserve">
+    <value>要使用範本的主旨嗎？</value>
+  </data>
+  <data name="Template.Subject.Message" xml:space="preserve">
+    <value>這封郵件已經有主旨。要以範本的主旨取代它嗎？</value>
+  </data>
+  <data name="Template.Subject.Primary" xml:space="preserve">
+    <value>取代主旨</value>
+  </data>
+  <data name="Images.TooLarge" xml:space="preserve">
+    <value>有些圖片沒有加入，因為附件的總和會超過上限。</value>
+  </data>
+  <data name="Content.Missing" xml:space="preserve">
+    <value>這個項目已在別處被刪除。</value>
+  </data>
+  <data name="Content.NameRequired" xml:space="preserve">
+    <value>請輸入名稱。</value>
+  </data>
+  <data name="Content.EditorNotReady" xml:space="preserve">
+    <value>編輯器還沒準備好，請稍後再儲存。</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>要放棄未儲存的修改嗎？</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>你所做的修改還沒有儲存。</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>放棄修改</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>要刪除嗎？</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>「{0}」會被刪除，無法復原。</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Signatures.List" xml:space="preserve">
+    <value>簽名清單</value>
+  </data>
+  <data name="Signatures.Editor" xml:space="preserve">
+    <value>簽名內容</value>
+  </data>
+  <data name="Signatures.NewName" xml:space="preserve">
+    <value>新簽名</value>
+  </data>
+  <data name="Signatures.Empty" xml:space="preserve">
+    <value>還沒有簽名。選擇「新增」建立第一個簽名。</value>
+  </data>
+  <data name="Templates.List" xml:space="preserve">
+    <value>範本清單</value>
+  </data>
+  <data name="Templates.Editor" xml:space="preserve">
+    <value>範本內容</value>
+  </data>
+  <data name="Templates.NewName" xml:space="preserve">
+    <value>新範本</value>
+  </data>
+  <data name="Templates.Empty" xml:space="preserve">
+    <value>還沒有範本。選擇「新增」或「從目前的草稿建立」。</value>
+  </data>
+  <data name="Templates.VariablesHelp" xml:space="preserve">
+    <value>以 {{{{名稱}}}} 加入欄位，插入時再填寫。內建欄位會自動填入：{{{{{0}}}}}、{{{{{1}}}}}、{{{{{2}}}}}。</value>
+  </data>
+  <data name="Templates.DraftClosed" xml:space="preserve">
+    <value>草稿已經關閉，無法從它建立範本。</value>
+  </data>
+  <data name="Templates.CreateFromDraft" xml:space="preserve">
+    <value>從目前的草稿建立</value>
+  </data>
+  <data name="Identities.List" xml:space="preserve">
+    <value>寄件身分清單</value>
+  </data>
+  <data name="Identities.NewAlias" xml:space="preserve">
+    <value>新別名</value>
+  </data>
+  <data name="Identities.NoSignature" xml:space="preserve">
+    <value>沒有預設簽名</value>
+  </data>
+  <data name="Identities.AccountDisabled" xml:space="preserve">
+    <value>{0}（已停用）</value>
+  </data>
+  <data name="Identities.AddAlias" xml:space="preserve">
+    <value>新增別名</value>
+  </data>
+  <data name="Identities.AddressLocked" xml:space="preserve">
+    <value>帳號的位址就是登入的信箱，無法修改。</value>
+  </data>
+  <data name="Identities.Delete.Title" xml:space="preserve">
+    <value>要刪除這個別名嗎？</value>
+  </data>
+  <data name="Identities.Delete.Message" xml:space="preserve">
+    <value>「{0}」會被刪除。使用它的草稿會改用帳號的位址寄出。</value>
+  </data>
+  <data name="Identities.Error.NotFound" xml:space="preserve">
+    <value>這個寄件身分或帳號已不存在。</value>
+  </data>
+  <data name="Identities.Error.InvalidAddress" xml:space="preserve">
+    <value>位址不是有效的電子郵件位址。</value>
+  </data>
+  <data name="Identities.Error.DuplicateAddress" xml:space="preserve">
+    <value>這個帳號已經有相同位址的寄件身分。</value>
+  </data>
+  <data name="Identities.Error.InvalidReplyTo" xml:space="preserve">
+    <value>回覆地址不是有效的電子郵件位址。</value>
+  </data>
+  <data name="Identities.Error.AccountAddressLocked" xml:space="preserve">
+    <value>帳號的位址無法修改。</value>
+  </data>
+  <data name="Identities.Error.AccountIdentityRequired" xml:space="preserve">
+    <value>帳號的寄件身分無法刪除。</value>
+  </data>
+  <data name="Identities.Error.SignatureNotFound" xml:space="preserve">
+    <value>選擇的預設簽名已被刪除。</value>
+  </data>
+  <data name="Identities.Error.Saved" xml:space="preserve">
+    <value>已儲存。</value>
+  </data>
+  <data name="Field.Address" xml:space="preserve">
+    <value>位址</value>
+  </data>
+  <data name="Field.DisplayName" xml:space="preserve">
+    <value>顯示名稱</value>
+  </data>
+  <data name="Field.ReplyTo" xml:space="preserve">
+    <value>回覆地址</value>
+  </data>
+  <data name="Field.ReplyTo.Help" xml:space="preserve">
+    <value>收件者回覆時寄到這個位址；留空表示寄回寄件位址。</value>
+  </data>
+  <data name="Field.DefaultSignature" xml:space="preserve">
+    <value>預設簽名</value>
+  </data>
+  <data name="Field.Name" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="Field.Subject" xml:space="preserve">
+    <value>主旨</value>
+  </data>
+  <data name="Action.New" xml:space="preserve">
+    <value>新增</value>
+  </data>
+  <data name="Action.Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Action.Close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="Menu.Signature" xml:space="preserve">
+    <value>簽名</value>
+  </data>
+  <data name="Menu.InsertTemplate" xml:space="preserve">
+    <value>插入範本</value>
+  </data>
+  <data name="Menu.NoTemplates" xml:space="preserve">
+    <value>還沒有範本</value>
+  </data>
+  <data name="Menu.NoSignatures" xml:space="preserve">
+    <value>還沒有簽名</value>
+  </data>
+  <data name="Menu.SaveAsTemplate" xml:space="preserve">
+    <value>以這份草稿建立範本…</value>
+  </data>
+  <data name="Menu.Manage" xml:space="preserve">
+    <value>管理寄件身分、簽名與範本…</value>
+  </data>
+  <data name="Toolbar.Bold" xml:space="preserve">
+    <value>粗體</value>
+  </data>
+  <data name="Toolbar.Italic" xml:space="preserve">
+    <value>斜體</value>
+  </data>
+  <data name="Toolbar.Underline" xml:space="preserve">
+    <value>底線</value>
+  </data>
+  <data name="Toolbar.Strike" xml:space="preserve">
+    <value>刪除線</value>
+  </data>
+  <data name="Toolbar.BulletList" xml:space="preserve">
+    <value>項目清單</value>
+  </data>
+  <data name="Toolbar.OrderedList" xml:space="preserve">
+    <value>編號清單</value>
+  </data>
+  <data name="Toolbar.Link" xml:space="preserve">
+    <value>連結</value>
+  </data>
+  <data name="Toolbar.Clear" xml:space="preserve">
+    <value>清除格式</value>
+  </data>
+</root>

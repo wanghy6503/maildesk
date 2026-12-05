@@ -1,3 +1,4 @@
+using MailDesk.Core.Compose;
 using MailDesk.Core.Mailbox;
 
 namespace MailDesk.Infrastructure.Storage.Mail;
@@ -134,30 +135,35 @@ internal static class MailRules
     /// 沒有時取最晚的草稿；寄件者是非草稿郵件的 From，收件者是帳號本身寄出的非草稿郵件的 To 與 Cc，
     /// 兩者都依收信時間由舊到新、以位址（不分大小寫）去重，並排除帳號本身的位址。
     /// </summary>
-    public static ThreadSummaryRow Summarize(IReadOnlyList<ThreadMessage> messages, string accountAddress)
+    /// <param name="messages">討論串中存在的郵件。</param>
+    /// <param name="own">
+    /// 帳號本身的位址：帳號與它所有寄件身分的位址，以等價形式比較（不分大小寫、去掉本機部分的 <c>+</c> 標記），
+    /// 所以以別名寄出的郵件也算帳號本身寄出的。
+    /// </param>
+    public static ThreadSummaryRow Summarize(IReadOnlyList<ThreadMessage> messages, MyAddresses own)
     {
         ThreadMessage[] ordered = [.. messages.OrderBy(m => m.ReceivedAt).ThenBy(m => m.Id)];
         ThreadMessage? latest = ordered.LastOrDefault(m => !m.Flags.Draft) ?? ordered.LastOrDefault();
 
         var senders = new List<EmailAddress>();
         var recipients = new List<EmailAddress>();
-        var seenSenders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { accountAddress };
-        var seenRecipients = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { accountAddress };
+        var seenSenders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenRecipients = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (ThreadMessage message in ordered.Where(m => !m.Flags.Draft))
         {
             foreach (EmailAddress from in message.From)
             {
-                if (seenSenders.Add(from.Address))
+                if (!own.IsMe(from.Address) && seenSenders.Add(from.Address))
                 {
                     senders.Add(from);
                 }
             }
 
-            if (message.From.Any(a => string.Equals(a.Address, accountAddress, StringComparison.OrdinalIgnoreCase)))
+            if (message.From.Any(own.IsMe))
             {
                 foreach (EmailAddress to in message.To.Concat(message.Cc))
                 {
-                    if (seenRecipients.Add(to.Address))
+                    if (!own.IsMe(to.Address) && seenRecipients.Add(to.Address))
                     {
                         recipients.Add(to);
                     }

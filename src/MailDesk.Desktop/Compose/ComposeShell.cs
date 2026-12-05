@@ -7,6 +7,7 @@ using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
+using MailDesk.Presentation.Compose.Management;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.Logging;
@@ -60,6 +61,9 @@ internal sealed class ComposeShell : IComposeHost, IComposeFilePicker, IDisposab
     public ComposeCommands Commands { get; }
 
     public ComposeEditorHost EditorHost { get; }
+
+    /// <summary>寄件身分、簽名與範本的管理介面；沒有提供時撰寫檢視的選單不顯示管理的項目。</summary>
+    public IComposeManagementLauncher? Management { get; init; }
 
     /// <summary>命令系統；<see cref="Start"/> 之前為 <see langword="null"/>。</summary>
     public CommandDispatcher? Dispatcher { get; private set; }

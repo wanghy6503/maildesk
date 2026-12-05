@@ -10,6 +10,7 @@ using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Compose.Management;
 using MailDesk.Presentation.Folders;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Status;
@@ -172,6 +173,16 @@ internal sealed partial class FolderPaneView : UserControl
         foreach (Control control in CommandMenuItems.Create(items, context.ShowUnavailableReason))
         {
             menu.Items.Add(control);
+        }
+
+        // 帳號：寄件身分、簽名與範本的管理（設定中心之前從這裡與撰寫檢視開啟）
+        if (node is AccountNodeViewModel account && context.Compose.Management is { } management)
+        {
+            var manage = new MenuItem { Header = ComposeManagementStrings.Get("Menu.Manage") };
+            AutomationProperties.SetAutomationId(manage, "MailDesk.FolderPane.ManageIdentities");
+            manage.Click += (_, _) => management.Open(ComposeManagementPage.Identities, account.Id);
+            menu.Items.Add(new Separator());
+            menu.Items.Add(manage);
         }
 
         menu.IsOpen = true;

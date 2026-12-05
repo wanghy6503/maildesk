@@ -131,8 +131,8 @@ public sealed class ComposeCommands
         registry.Bind(CommandIds.ComposeShowBcc, _ => WithActive(compose => compose.Recipients.ShowBcc()));
         registry.Bind(CommandIds.ComposePopOut, _ => WithActive(compose => Run(_launcher.PopOutAsync(compose))));
 
-        // 範本在範本的管理加入之後才提供；執行者讓命令完整，可用性說明原因
-        registry.Bind(CommandIds.ComposeInsertTemplate, _ => { });
+        // 範本的選單由承載檢視顯示；沒有範本的來源時可用性說明原因
+        registry.Bind(CommandIds.ComposeInsertTemplate, _ => WithActive(compose => compose.RequestTemplateMenu()));
         foreach (CommandDefinition definition in registry.All.Where(definition => ComposeToolbarViewModel.IsFormatCommand(definition.Id)))
         {
             string commandId = definition.Id;
@@ -194,7 +194,7 @@ public sealed class ComposeCommands
             CommandIds.ComposePopOut when !compose.IsInline => _text["Unavailable.NotInline"],
             CommandIds.ComposeSend or CommandIds.ComposeSendLater when _send is null => _text["Unavailable.SendNotProvided"],
             CommandIds.ComposeAttach when _files is null => _text["Unavailable.FilesNotProvided"],
-            CommandIds.ComposeInsertTemplate => _text["Unavailable.TemplatesNotProvided"],
+            CommandIds.ComposeInsertTemplate when !compose.CanInsertTemplate => _text["Unavailable.TemplatesNotProvided"],
             _ => null,
         };
     }

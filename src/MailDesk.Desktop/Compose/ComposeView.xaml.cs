@@ -15,6 +15,7 @@ using MailDesk.Desktop.Input;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Compose.Editor;
+using MailDesk.Presentation.Compose.Management;
 using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace MailDesk.Desktop.Compose;
@@ -81,9 +82,7 @@ internal sealed partial class ComposeView : UserControl
         _shell = shell;
 
         // 選擇器的項目先於資料內容設定：選取的身分繫結到資料內容時，項目中已經有它
-        var identities = new ListCollectionView(compose.IdentityOptions.ToList());
-        identities.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ComposeIdentityOption.AccountText)));
-        Identity.ItemsSource = identities;
+        SetIdentityItems(compose);
         DataContext = compose;
 
         _editor = shell.EditorHost.Attach(EditorRegion);
@@ -91,6 +90,7 @@ internal sealed partial class ComposeView : UserControl
         compose.AttachEditor(_editor.Editor);
         compose.FocusRequested += OnFocusRequested;
         compose.LinkRequested += OnLinkRequested;
+        compose.TemplateMenuRequested += OnTemplateMenuRequested;
         compose.PropertyChanged += OnComposeChanged;
         LabelButtons();
         RefreshAvailability();
@@ -103,6 +103,7 @@ internal sealed partial class ComposeView : UserControl
         {
             compose.FocusRequested -= OnFocusRequested;
             compose.LinkRequested -= OnLinkRequested;
+            compose.TemplateMenuRequested -= OnTemplateMenuRequested;
             compose.PropertyChanged -= OnComposeChanged;
             if (_editor is not null && ReferenceEquals(compose.Editor, _editor.Editor))
             {
@@ -232,6 +233,13 @@ internal sealed partial class ComposeView : UserControl
         if (e.PropertyName is nameof(ComposeViewModel.IsInline) or null or "")
         {
             RefreshAvailability();
+        }
+
+        // 身分在管理介面改變之後，選擇器的項目重新建立；選取的身分繫結隨之更新
+        if (e.PropertyName == nameof(ComposeViewModel.IdentityOptions) && _compose is { } compose)
+        {
+            SetIdentityItems(compose);
+            Identity.SelectedItem = compose.SelectedIdentity;
         }
     }
 
@@ -392,7 +400,96 @@ internal sealed partial class ComposeView : UserControl
         menu.Items.Add(compose.IsPlainText
             ? Item(ComposeStrings.Get("ConvertToHtml"), compose.ConvertToHtmlAsync, isChecked: false, "MailDesk.Compose.ConvertToHtml")
             : Item(ComposeStrings.Get("ConvertToPlain"), compose.ConvertToPlainAsync, isChecked: false, "MailDesk.Compose.ConvertToPlain"));
+        if (compose.CanChooseSignature)
+        {
+            var signatures = new MenuItem { Header = ComposeManagementStrings.Get("Menu.Signature") };
+            AutomationProperties.SetAutomationId(signatures, "MailDesk.Compose.Signature");
+            signatures.SubmenuOpened += (_, _) => Watch(FillSignaturesAsync(compose, signatures));
+            signatures.Items.Add(new MenuItem { Header = ComposeManagementStrings.Get("Menu.NoSignatures"), IsEnabled = false });
+            menu.Items.Add(signatures);
+        }
+
+        if (compose.CanInsertTemplate)
+        {
+            var templates = new MenuItem { Header = ComposeManagementStrings.Get("Menu.InsertTemplate") };
+            AutomationProperties.SetAutomationId(templates, "compose.insertTemplate");
+            templates.SubmenuOpened += (_, _) => Watch(FillTemplatesAsync(compose, templates));
+            templates.Items.Add(new MenuItem { Header = ComposeManagementStrings.Get("Menu.NoTemplates"), IsEnabled = false });
+            menu.Items.Add(templates);
+        }
+
+        if (_shell?.Management is { } management)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item(
+                ComposeManagementStrings.Get("Menu.SaveAsTemplate"),
+                () => management.Open(ComposeManagementPage.Templates, draft: compose, createTemplateFromDraft: true),
+                isChecked: false,
+                "MailDesk.Compose.SaveAsTemplate"));
+            menu.Items.Add(Item(
+                ComposeManagementStrings.Get("Menu.Manage"),
+                () => management.Open(ComposeManagementPage.Signatures, draft: compose),
+                isChecked: false,
+                "MailDesk.Compose.Manage"));
+        }
+
         menu.IsOpen = true;
+    }
+
+    /// <summary><c>compose.insertTemplate</c>：在「更多」按鈕下方開啟範本的選單，焦點在第一個範本。</summary>
+    private void OnTemplateMenuRequested(object? sender, EventArgs e)
+    {
+        if (_compose is not { } compose)
+        {
+            return;
+        }
+
+        ContextMenu menu = Menu(MoreButton, "MailDesk.Compose.Templates.Menu");
+        menu.Items.Add(new MenuItem { Header = ComposeManagementStrings.Get("Menu.NoTemplates"), IsEnabled = false });
+        menu.Opened += (_, _) => Watch(FillTemplatesAsync(compose, menu));
+        menu.IsOpen = true;
+    }
+
+    private async Task FillSignaturesAsync(ComposeViewModel compose, ItemsControl menu)
+    {
+        IReadOnlyList<ComposeSignatureChoice> choices = await compose.SignatureChoicesAsync();
+        if (choices.Count == 0)
+        {
+            return;
+        }
+
+        menu.Items.Clear();
+        foreach (ComposeSignatureChoice choice in choices)
+        {
+            menu.Items.Add(Item(choice.Text, () => compose.SelectSignatureAsync(choice.Signature), choice.IsCurrent));
+        }
+    }
+
+    private async Task FillTemplatesAsync(ComposeViewModel compose, ItemsControl menu)
+    {
+        IReadOnlyList<Core.Compose.Templates.TemplateSummary> templates = await compose.TemplateChoicesAsync();
+        if (templates.Count == 0)
+        {
+            return;
+        }
+
+        menu.Items.Clear();
+        foreach (Core.Compose.Templates.TemplateSummary template in templates)
+        {
+            menu.Items.Add(Item(template.Name, () => compose.InsertTemplateAsync(template.Id), isChecked: false));
+        }
+
+        if (menu.Items[0] is MenuItem first)
+        {
+            first.Focus();
+        }
+    }
+
+    private void SetIdentityItems(ComposeViewModel compose)
+    {
+        var identities = new ListCollectionView(compose.IdentityOptions.ToList());
+        identities.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ComposeIdentityOption.AccountText)));
+        Identity.ItemsSource = identities;
     }
 
     private void OnPopOutClick(object sender, RoutedEventArgs e)

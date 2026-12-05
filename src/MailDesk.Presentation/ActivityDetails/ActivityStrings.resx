@@ -72,6 +72,12 @@
   <data name="Action.Unstar" xml:space="preserve">
     <value>移除星號</value>
   </data>
+  <data name="Action.MarkAnswered" xml:space="preserve">
+    <value>標為已回覆</value>
+  </data>
+  <data name="Action.MarkForwarded" xml:space="preserve">
+    <value>標為已轉寄</value>
+  </data>
   <data name="Action.Archive" xml:space="preserve">
     <value>封存</value>
   </data>

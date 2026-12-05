@@ -72,6 +72,12 @@
   <data name="Action.Unstar" xml:space="preserve">
     <value>unstar</value>
   </data>
+  <data name="Action.MarkAnswered" xml:space="preserve">
+    <value>Mark as answered</value>
+  </data>
+  <data name="Action.MarkForwarded" xml:space="preserve">
+    <value>Mark as forwarded</value>
+  </data>
   <data name="Action.Archive" xml:space="preserve">
     <value>archive</value>
   </data>
