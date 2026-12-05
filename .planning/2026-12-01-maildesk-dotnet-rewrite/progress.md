@@ -48,6 +48,8 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 - 12-06 00:5x P07-11 回報（約 79 分鐘）：Core 914（轉換規則窮舉 43）、Sending 88、當機測試 2 通過；它擁有的 `0007_sending.sql` 加了主旨、收件者、延後、需要處理的原因、送出後待處理與觸發程序（寄送刪除時刪除排程），新增 `tests/MailDesk.SubmissionCrashHost`（Main 加入方案檔）。審查（範圍內、註解沒有命中）、`git merge --squash`；`Build,Format`、Core 1,131、Infrastructure（Sending、Storage）812、Integration 的 `SubmissionCrashTests` 2、架構 35 通過，提交 `6a4a4bc`。它回報 `Rendering.PerformanceTests` 的 1 MB 電子報在完整執行時約 1 秒（上限 200 毫秒），推論是平行的 Subagent 造成負載，記入 Errors 觀察。
 - 約 01:00 P07-02 回報（約 84 分鐘）：vitest 175、WebView `Editor` 42 通過；`check.ps1 -Check Web` 因 `WebRegion` 11 個失敗而失敗。審查、合併；`npm run check`（382）、`Build,Format`、WebView `Editor`＋`Reader` 266 通過，提交 `b32bba2`。在主工作目錄單獨跑 `WebRegion` 同樣 11 個失敗（等待 WPF 面板的淺色表面逾時），這組測試不使用 `src/web` 的輸出，判斷是半夜螢幕關閉或鎖定時 `PrintWindow` 取不到像素的環境問題，Phase 結束的完整檢查在使用者在場時重跑。協定的 13 點補充寫入 `editor-protocol.md` 第 8 節，API 摘要加入 `w2-api.md`（`d5f0a59`）。
 - 12-06 01:07 啟動 P07-03（`high`）、P07-06（`high`），基準 `5d2da93`。
+- 約 01:35 P07-05a 回報（約 101 分鐘）：本機副本與被取代（`message.is_superseded`）、`IDraftService`、`DraftStore`（參與者）、隨機測試 8 區塊 × 25 種子、當機測試 2；超出範圍的最小修改：`MailStore.Collections.cs` 三個掛點（草稿集合換人時本機副本跟著重算）與 `StorageCrashHost` 的草稿情境。審查（註解沒有命中）、合併；`Build,Format`、Infrastructure 2,756 中 1 個失敗（`Rendering.PerformanceTests`，單獨重跑在 21 個 dotnet 程序的負載下仍超過預算，渲染程式沒有被修改，Phase 結束時在沒有平行工作時重量）、Core 1,144、Presentation 1,590、Integration `Operations` 49、架構 35 通過，提交 `164e58b`。採納它的規格建議（已提交的草稿也取代伺服器副本——程式由 P07-05b 補上；凍結時設為已修改；採用的細節；本機草稿郵件寫入全文索引），寫回規格並更新 `w2-api.md`（`22dbc03`）。
+- 12-06 01:47 啟動 P07-10（`high`），基準 `22dbc03`；P07-05b 的任務說明完成，等 P07-10 整合後啟動（草稿上傳要用它的組裝）。
 
 ### Errors
 
