@@ -53,6 +53,9 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 - 定義 `IComposeLauncher`（`540d248`），讓 P07-07 與 P07-09 可以平行；P07-07、P07-09 的任務說明（`8b5746d`；P07-09 加入閱讀區的逐封命令與草稿卡片，Effort 改為 `high`）。
 - 約 02:30 P07-06 回報（約 52 分鐘）：Presentation 72、Infrastructure 收件者 119、DesignSystem 1,095 通過，Gallery 截圖 12 張。審查（範圍內、註解沒有命中）、合併；把 `AddRecipientSuggestions`、`AddCompose`、`AddSending` 接到桌面程式的相依注入；`Build,Format`、E2E 的 `AppLaunchTests`＋`MailDatabaseTests` 4、Presentation 1,662、DesignSystem 1,095、架構 35 通過，提交 `36c752b`；規格補充與 API 摘要（`19efb91`）。
 - 12-06 02:07 啟動 P07-14（`high`），基準 `19efb91`。
+- 約 03:00 P07-03 回報（約 63 分鐘）：Presentation 編輯器 101、WebView `ComposeHosting` 23 通過（真實編輯器頁面的往返、圖片、token 過濾、組字重試、以 DevTools 拖入檔案）；以 `barrier-<序號>` 訊息確定沒有回應的成功；最小修改 `MailDesk.Desktop.csproj`（帶入 `dist\editor`）。審查、合併；Main 另外讓編輯器自己處理文字輸入中的 Ctrl+Z、Ctrl+Y（按鍵解析把它們交給控制項，原本沒有作用）、接受沒有 Message-ID 的引文顯示，接上 `AddComposeEditorHost`；`npm run check`、`Build,Format`、Presentation 1,763、WebView `ComposeHosting`＋`Editor` 65、E2E 啟動煙霧 4、架構 35 通過，提交 `5275a21`。
+- 約 03:05 P07-10 回報（約 26 分鐘）：黃金樣本 7、Mime.Composing 35、Integration 投遞 3 通過；`message/rfc822` 用 base64（寫入規格 8.4 第 6 點）。合併、接上 `AddMessageAssembly`；`Build,Format`、Infrastructure `Mime` 115、Integration 3、E2E `AppLaunchTests` 2、架構 35 通過，提交 `e63080e`；API 摘要（`ed3ae84`）。
+- 12-06 02:22 啟動 P07-05b（`max`）、P07-07（`high`），基準 `ed3ae84`。
 
 ### Errors
 
