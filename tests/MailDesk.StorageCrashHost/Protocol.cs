@@ -23,6 +23,18 @@ public static class Protocol
     /// <summary>以 <see cref="SlowMigrations"/> 升級資料庫，不暫停。</summary>
     public const string Migrate = "migrate";
 
+    /// <summary>開啟中的草稿保存第 3 個修訂，所有交易參與者執行完、提交之前暫停。</summary>
+    public const string PauseInDraftSave = "pause-in-draft-save";
+
+    /// <summary>開啟中的草稿的第 3 個修訂提交之後暫停。</summary>
+    public const string PauseAfterDraftSave = "pause-after-draft-save";
+
+    /// <summary>草稿第 2 個修訂（當機前一定已提交）的主旨。</summary>
+    public const string CommittedDraftSubject = "Committed revision";
+
+    /// <summary>草稿第 3 個修訂的主旨。</summary>
+    public const string LastDraftSubject = "Last revision";
+
     public const string Paused = "paused";
 
     public const string Migrating = "migrating";
