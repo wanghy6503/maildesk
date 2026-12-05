@@ -105,6 +105,13 @@ internal sealed partial class ListPaneView : UserControl
         {
             UpdateEmptyAction();
         }
+
+        // 已全部載入之後才到達、排在最後一列之後的討論串（例如日期較舊的新郵件）讓清單又有更多可以載入；
+        // 清單填不滿畫面時沒有捲動可以觸發載入，所以在這裡檢查。等這一輪的版面做完，捲動範圍才反映新插入的列
+        if (e.PropertyName is nameof(ThreadListViewModel.HasMore) && Context?.List.HasMore == true)
+        {
+            Dispatcher.BeginInvoke(LoadMoreIfNearEnd, DispatcherPriority.Loaded);
+        }
     }
 
     /// <summary>還沒有任何帳號時，空狀態的主要按鈕是「新增帳號」。</summary>

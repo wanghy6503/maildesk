@@ -57,6 +57,34 @@ public sealed class FolderDialogTests : IDisposable
         Assert.Equal(_harness.Management.CreatedId, Names.Created);
     }
 
+    /// <summary>
+    /// 送出按鈕的可用性隨輸入改變：輸入一個合法的名稱就可以按，清空就不能按。名稱一直沒有問題時
+    /// （錯誤訊息始終為空），按鈕也要知道它的可用性改變了，否則滑鼠使用者按不到。
+    /// </summary>
+    [Fact]
+    public async Task Typing_a_valid_name_enables_the_submit_button_and_clearing_it_disables_it_again()
+    {
+        await StartAsync(Projects);
+        await _harness.ExecuteAsync(CommandIds.FolderCreate);
+        await Names.CurrentWork;
+        var changes = new List<bool>();
+        Names.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FolderNameViewModel.CanSubmit))
+            {
+                changes.Add(Names.CanSubmit);
+            }
+        };
+
+        Names.Name = "2024";
+        Assert.True(Assert.Single(changes));
+
+        changes.Clear();
+        Names.Name = string.Empty;
+        Assert.NotEmpty(changes);
+        Assert.All(changes, Assert.False);
+    }
+
     public static TheoryData<string, string> BadNames => new()
     {
         { "   ", "Name.Empty" },

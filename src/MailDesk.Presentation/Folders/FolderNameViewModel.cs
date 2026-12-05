@@ -102,6 +102,9 @@ public sealed class FolderNameViewModel : OverlayViewModel
                 _edited = true;
                 ServerError = null;
                 Validate();
+
+                // 名稱一直沒有問題時錯誤訊息不會改變，可否送出卻隨名稱是否空白而改變，所以每次都通知
+                OnPropertyChanged(nameof(CanSubmit));
             }
         }
     }
