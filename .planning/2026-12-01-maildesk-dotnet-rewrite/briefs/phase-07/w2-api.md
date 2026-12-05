@@ -114,3 +114,28 @@
 - 命令：`message.reply`／`replyAll`／`forward`／`resend`、`mail.forwardAsAttachment`、`compose.*`、`format.*`，分類「撰寫」「格式」；撰寫作用域的預設綁定；清單右鍵選單加入回覆、全部回覆、轉寄（`MailMenus.cs`）。`compose.insertTemplate` 目前不可用（P07-08）。
 - 端對端：`tests/MailDesk.E2E.Tests/Compose/ComposeJourneyTests.cs` 的 C01（內嵌回覆的建立、編輯、關閉、重開）、C02（新信的獨立視窗）、C03（明確執行：Tab 與 Shift+Tab）在整合時由 Main 執行並通過。
 - 限制：純文字草稿換身分不替換簽名；建立時沒取得的引文還沒有「重試加入」的介面；附件加入中只顯示不確定的進度；內嵌撰寫區的高度沒有保存；閱讀區郵件卡片「更多」選單的逐封回覆與轉寄留給 P07-09。
+## P07-05b 草稿與伺服器的同步（`516b361`）
+
+- **寄出類工作的掛點**（`MailDesk.Infrastructure.Sync.Outbound`，P07-13 沿用）：`IOutboundWorkSource { int Order; IAccountOutboundWork Create(AccountId, IOutboundWorkHost); }`（以相依注入登錄，每個執行者為自己的帳號建立一個工作、結束時釋放）；`OutboundWorkOrder.DraftSync = 100`、`OutboundWorkOrder.SentCopy = 200`；`IOutboundWorkHost.Wake()`（任何執行緒；沒連上時留到恢復連線）；`IAccountOutboundWork : IDisposable`——`RunAsync(IOutboundSession, ct)` → 下一次到期時間、`FolderSynced(FolderId)`（擲出的 `MailErrorException` 當作帳號層級的失敗）；`IOutboundSession`——`Account`、`Capabilities`、`UsesLabels`、`Folders`、`FolderById`、`FolderByRole`、`CommandAsync<T>(Func<ImapSession, ct, Task<T>>)`（沿用執行者的失敗語意）、`SelectAsync(path)`、`SyncFolderAsync(FolderId)`、`ListFoldersAsync()`。`IAccountSyncActor.WakeOutbound()`、`MailSyncSupervisor.WakeOutbound(AccountId)`。
+- **IMAP**（`ImapSession.Outbound.cs`）：`AppendAsync(path, bytes, flags)` → `AppendedCopy?`（沒有 APPENDUID 時 null）、`SearchMessageIdAsync(messageId)`（子字串比對，要再核對）、`FetchCopiesAsync(uids, headers)`（ENVELOPE、指定標頭，Gmail 另有 X-GM-MSGID）、`SearchGmailMessageIdAsync`、`FetchGmailMessageIdsAsync`；`ImapOperation.Append`。
+- **草稿同步**（`MailDesk.Infrastructure.Compose.Sync`）：`AddDraftSync()`（已接上）。儲存 `DraftSyncStore`、規則 `DraftSyncRules`（重試 1、5、15 分鐘，之後每小時）。只送 `UID STORE +FLAGS.SILENT (\Deleted)` 加 `UID EXPUNGE`，只刪草稿資料夾（Gmail 的草稿標籤信箱）中的副本；APPEND 前先寫入上傳中。`0006` 加 `remote_deleted_at`。
+- 規則上的補充：衝突時若原本記錄的副本也不見了，同一個交易清除記錄、之後重新上傳；被取代的上一份副本交給立即到期的墓碑刪除，10 分鐘後已確認狀態仍看得到時再刪一次。
+- 限制：UIDVALIDITY 改變時自己的舊副本會被當成別人的副本（已同步而關閉的草稿採用它；開啟中會多出一份衝突副本）；Gmail 的刪除語意只有重播測試，P07-17 以真實帳號驗證；`remote_error_category`／`remote_error_reason` 是 `MailErrorCategory`／`MailErrorReason` 或組裝失敗的原因（介面要對應文字）；`Watch` 的訂閱者在關閉時會收到 `DraftChangeKinds.None`。
+
+## P07-09 閱讀區的草稿卡片與逐封命令（`f70353a`；回歸修正 `9d71453`）
+
+- 閱讀頁協定：頁面訊息 `cardFocused { messageId | null }`、`cardAction { messageId, action }`（`reply`、`replyAll`、`forward`、`more`、`continueDraft`、`discardDraft`）；卡片欄位 `conflict`、`actions`（上限 6）。
+- `ReadingViewModel`：`MessageCommands`、`DraftActions`、`FocusedMessage`、`SetFocusedMessage`（同時寫入 `WorkspaceContext.SetFocusedMessage`）、`RefreshCardActions()`、`CardActionAsync`；`IReadingMessageCommands`、`ReadingMessageCommandIds`（已改用 `CommandIds` 的常數）。
+- `Presentation/Drafts/DraftActions`（`OpenAsync`、`ContinueServerDraftAsync`、`DiscardAsync`、`DiscardServerDraftAsync`（10 秒復原）、`FindConflictAsync`）、`DraftRecoveryNotice.CheckAsync`（啟動時已接上）。
+- `ThreadSummary.HasConflictDraft`、`MailRow` 的「衝突的版本」標籤。
+- 已知：帳號沒有草稿資料夾時草稿不在草稿檢視也不計數（兩者一致，規格 7.7 第 3 點待決定）；獨立閱讀視窗沒有接上卡片動作。
+- **回歸**（Main 在整合後的啟動煙霧測試發現）：`ComposeCommands` 的回覆事實只記一封郵件，多張卡片互相擠掉而不停讀取、凍住介面；改為逐封快取（上限 256）並加回歸測試。
+
+## P07-15 寄送（`72aa0f8`）
+
+- **Core**（`src/MailDesk.Core/Sending/Freezing/ISendFreezer.cs`）：`PrepareAsync(DraftId, userText, unfilledVariables)` → `SendPreparation?`（`Draft`、`Revision`、`Check`、`HasPendingAttachments`、`Addresses`）、`WaitForAttachmentsAsync(DraftId)` → `bool`（上限 20 秒）、`FreezeAsync(SendFreezeRequest(Draft, ExpectedRevision) { Action, Countdown, SendAt })` → `SendFreezeResult`（`SendFreezeStatus`：Frozen、DraftNotEditable、DraftChanged、IdentityUnavailable、NoRecipients、AttachmentsNotReady、AttachmentContentMissing、SendTimeInPast）。
+- **Infrastructure**：`SendFreezer`（讀取 → 組裝寫入快照 → 寫入交易中確認修訂、附件、身分不變再 `SubmissionStore.Create`；換網域時 `DraftStore.ReplaceMessageId`）、`AddSendFreezing()`（已接上）。
+- **Presentation**（`src/MailDesk.Presentation/Sending/`）：`SendCoordinator`（`IComposeSendHandler` 的實作）、`SendLaterPickerViewModel`、`ISendLaterPresenter`、`SendingPreferences`（`sending.undoSeconds`：0、5、10、20、30）、**`SendingText`**（`AttentionReason(reason)`、`ErrorReason(string?)`、`RecipientSummary(...)`——P07-16 直接沿用）、`SendingStrings`。
+- **Desktop**：`SendLaterWindow`、`SendLaterPresenter`、`AddSendingInterface()`（已接上）。回饋服務的 `Countdown` 加 `Close()`、`CountdownOutcome.Closed`、`CountdownOptions`；`MainWindow` 的倒數按鈕接上立即執行、剩餘秒數更新。`ComposeViewModel` 加 `RequestFocus(target)`、`ShowNotice(string?)` 與焦點目標 `Identity`、`Attachments`。
+- 端對端 `SendJourneyTests` 的 S01（回覆經測試 SMTP 寄出）、S02（倒數中取消回到草稿）、S03（延後寄送；目前直接查資料庫，P07-16 之後改查待寄匣）由 Main 執行並通過。
+- 已知：阻擋對話框多一顆取消按鈕（`DialogHost` 一律顯示）；警告對話框的主要按鈕是破壞性樣式（為了預設取消）；倒數通知與其他短暫通知共用位置，可能被擠掉；`ScriptedSmtpServer` 不轉交到收件匣。
