@@ -50,6 +50,9 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 - 12-06 01:07 啟動 P07-03（`high`）、P07-06（`high`），基準 `5d2da93`。
 - 約 01:35 P07-05a 回報（約 101 分鐘）：本機副本與被取代（`message.is_superseded`）、`IDraftService`、`DraftStore`（參與者）、隨機測試 8 區塊 × 25 種子、當機測試 2；超出範圍的最小修改：`MailStore.Collections.cs` 三個掛點（草稿集合換人時本機副本跟著重算）與 `StorageCrashHost` 的草稿情境。審查（註解沒有命中）、合併；`Build,Format`、Infrastructure 2,756 中 1 個失敗（`Rendering.PerformanceTests`，單獨重跑在 21 個 dotnet 程序的負載下仍超過預算，渲染程式沒有被修改，Phase 結束時在沒有平行工作時重量）、Core 1,144、Presentation 1,590、Integration `Operations` 49、架構 35 通過，提交 `164e58b`。採納它的規格建議（已提交的草稿也取代伺服器副本——程式由 P07-05b 補上；凍結時設為已修改；採用的細節；本機草稿郵件寫入全文索引），寫回規格並更新 `w2-api.md`（`22dbc03`）。
 - 12-06 01:47 啟動 P07-10（`high`），基準 `22dbc03`；P07-05b 的任務說明完成，等 P07-10 整合後啟動（草稿上傳要用它的組裝）。
+- 定義 `IComposeLauncher`（`540d248`），讓 P07-07 與 P07-09 可以平行；P07-07、P07-09 的任務說明（`8b5746d`；P07-09 加入閱讀區的逐封命令與草稿卡片，Effort 改為 `high`）。
+- 約 02:30 P07-06 回報（約 52 分鐘）：Presentation 72、Infrastructure 收件者 119、DesignSystem 1,095 通過，Gallery 截圖 12 張。審查（範圍內、註解沒有命中）、合併；把 `AddRecipientSuggestions`、`AddCompose`、`AddSending` 接到桌面程式的相依注入；`Build,Format`、E2E 的 `AppLaunchTests`＋`MailDatabaseTests` 4、Presentation 1,662、DesignSystem 1,095、架構 35 通過，提交 `36c752b`；規格補充與 API 摘要（`19efb91`）。
+- 12-06 02:07 啟動 P07-14（`high`），基準 `19efb91`。
 
 ### Errors
 
