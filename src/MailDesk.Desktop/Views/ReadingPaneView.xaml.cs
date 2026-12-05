@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Shell;
@@ -38,6 +39,7 @@ internal sealed partial class ReadingPaneView : UserControl
 
     private readonly Dictionary<Button, string> _actions = [];
     private ReadingPaneHost? _host;
+    private ReadingNoticeBinder? _activityNotice;
     private Button? _back;
 
     public ReadingPaneView()
@@ -111,6 +113,9 @@ internal sealed partial class ReadingPaneView : UserControl
 
         Actions.Children.Add(CreateMessageMenuButton(context));
 
+        _activityNotice?.Detach();
+        _activityNotice = new ReadingNoticeBinder(context.Activity.ReadingNotice, ActivityNotice, PendingSync);
+
         context.Reading.PropertyChanged += OnReadingChanged;
         UpdateState();
     }
@@ -119,6 +124,8 @@ internal sealed partial class ReadingPaneView : UserControl
     {
         _host?.Dispose();
         _host = null;
+        _activityNotice?.Detach();
+        _activityNotice = null;
     }
 
     private void OnReadingChanged(object? sender, PropertyChangedEventArgs e)

@@ -3,6 +3,7 @@ using MailDesk.Core.Content;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
@@ -67,6 +68,7 @@ internal static class StandaloneReaderServiceCollectionExtensions
                     services.GetRequiredService<ITextClipboard>(),
                     services.GetRequiredService<TrustedLinkDomains>()),
                 reading => services.GetRequiredService<MailOperationsShell>().CreateAutoMarkRead(reading),
+                reading => services.GetRequiredService<ActivityShell>().CreateStandaloneNotice(reading, CancellationToken.None),
                 services.GetRequiredService<ReaderHost>(),
                 services.GetRequiredService<ThemeService>(),
                 services.GetRequiredService<CommandRegistry>(),

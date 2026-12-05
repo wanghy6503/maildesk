@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>，</value>
+  </data>
+  <data name="ChangesTitle" xml:space="preserve">
+    <value>等待送出的變更</value>
+  </data>
+  <data name="ChangesEmpty" xml:space="preserve">
+    <value>沒有等待送出或失敗的變更。</value>
+  </data>
+  <data name="Batch" xml:space="preserve">
+    <value>{0}：{1} 個討論串</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>建立於 {0}</value>
+  </data>
+  <data name="State.Pending" xml:space="preserve">
+    <value>等待送出</value>
+  </data>
+  <data name="State.Failed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>重試</value>
+  </data>
+  <data name="RetryUnavailable" xml:space="preserve">
+    <value>這個變更不能重試；放棄它，或在伺服器上處理之後重做一次。</value>
+  </data>
+  <data name="Abandon" xml:space="preserve">
+    <value>放棄</value>
+  </data>
+  <data name="ShowMessages" xml:space="preserve">
+    <value>顯示郵件</value>
+  </data>
+  <data name="StatusPendingChanges" xml:space="preserve">
+    <value>{0} 個變更等待送出</value>
+  </data>
+  <data name="PendingSync" xml:space="preserve">
+    <value>這個變更還沒有送到伺服器。</value>
+  </data>
+  <data name="PendingSyncWithStatus" xml:space="preserve">
+    <value>{0}{1}</value>
+  </data>
+  <data name="NoticeTitle" xml:space="preserve">
+    <value>有變更沒有送出</value>
+  </data>
+  <data name="NoticeMessage" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Action.MarkRead" xml:space="preserve">
+    <value>標為已讀</value>
+  </data>
+  <data name="Action.MarkUnread" xml:space="preserve">
+    <value>標為未讀</value>
+  </data>
+  <data name="Action.Star" xml:space="preserve">
+    <value>加上星號</value>
+  </data>
+  <data name="Action.Unstar" xml:space="preserve">
+    <value>移除星號</value>
+  </data>
+  <data name="Action.Archive" xml:space="preserve">
+    <value>封存</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>移到垃圾桶</value>
+  </data>
+  <data name="Action.DeletePermanently" xml:space="preserve">
+    <value>永久刪除</value>
+  </data>
+  <data name="Action.MarkJunk" xml:space="preserve">
+    <value>標為垃圾郵件</value>
+  </data>
+  <data name="Action.MarkNotJunk" xml:space="preserve">
+    <value>標為不是垃圾郵件</value>
+  </data>
+  <data name="Action.MoveToFolder" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Action.MoveToLabel" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Action.AddLabel" xml:space="preserve">
+    <value>加上標籤</value>
+  </data>
+  <data name="Action.RemoveLabel" xml:space="preserve">
+    <value>移除標籤</value>
+  </data>
+  <data name="Action.RemoveFromView" xml:space="preserve">
+    <value>從這個檢視移除</value>
+  </data>
+  <data name="Action.DropOn" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Action.EmptyFolder" xml:space="preserve">
+    <value>清空資料夾</value>
+  </data>
+  <data name="Action.Unknown" xml:space="preserve">
+    <value>變更</value>
+  </data>
+  <data name="Reason.Unknown" xml:space="preserve">
+    <value>無法送出這個變更。</value>
+  </data>
+  <data name="Reason.CredentialRejected" xml:space="preserve">
+    <value>伺服器拒絕了密碼或權杖，請重新登入。</value>
+  </data>
+  <data name="Reason.AuthorizationRevoked" xml:space="preserve">
+    <value>授權已失效，請重新登入。</value>
+  </data>
+  <data name="Reason.SecretUndecryptable" xml:space="preserve">
+    <value>已保存的密碼無法解開，請重新登入。</value>
+  </data>
+  <data name="Reason.SecretMissing" xml:space="preserve">
+    <value>找不到這個帳號的密碼或權杖，需要重新設定。</value>
+  </data>
+  <data name="Reason.ClientRegistrationInvalid" xml:space="preserve">
+    <value>這個帳號的授權設定無效，需要重新設定。</value>
+  </data>
+  <data name="Reason.CertificateUntrusted" xml:space="preserve">
+    <value>伺服器的憑證不受信任，請檢視後決定是否繼續。</value>
+  </data>
+  <data name="Reason.Unreachable" xml:space="preserve">
+    <value>無法連線到伺服器，稍後會自動重試。</value>
+  </data>
+  <data name="Reason.ConnectionLost" xml:space="preserve">
+    <value>連線中斷，連上線之後會自動送出。</value>
+  </data>
+  <data name="Reason.TimedOut" xml:space="preserve">
+    <value>伺服器沒有回應，稍後會自動重試。</value>
+  </data>
+  <data name="Reason.ProtocolDisabled" xml:space="preserve">
+    <value>這個帳號沒有啟用郵件通訊協定。</value>
+  </data>
+  <data name="Reason.AccessBlocked" xml:space="preserve">
+    <value>供應者或管理員阻擋了這次存取。</value>
+  </data>
+  <data name="Reason.AuthorizationDenied" xml:space="preserve">
+    <value>授權在登入畫面被拒絕。</value>
+  </data>
+  <data name="Reason.AppPasswordRequired" xml:space="preserve">
+    <value>這個供應者要求使用應用程式密碼登入。</value>
+  </data>
+  <data name="Reason.ScopeNotGranted" xml:space="preserve">
+    <value>授權沒有包含讀取郵件的權限。</value>
+  </data>
+  <data name="Reason.ServerUnavailable" xml:space="preserve">
+    <value>伺服器暫時無法服務，稍後會自動重試。</value>
+  </data>
+  <data name="Reason.TooManyConnections" xml:space="preserve">
+    <value>伺服器拒絕更多連線，稍後會自動重試。</value>
+  </data>
+  <data name="Reason.ServerFailure" xml:space="preserve">
+    <value>伺服器回報內部錯誤。</value>
+  </data>
+  <data name="Reason.UnexpectedResponse" xml:space="preserve">
+    <value>伺服器的回應無法解讀。</value>
+  </data>
+  <data name="Reason.CommandRejected" xml:space="preserve">
+    <value>伺服器拒絕了這個命令。</value>
+  </data>
+  <data name="Reason.FolderMissing" xml:space="preserve">
+    <value>資料夾在伺服器上已經不存在。</value>
+  </data>
+  <data name="Reason.MessageMissing" xml:space="preserve">
+    <value>郵件在伺服器上已經不存在。</value>
+  </data>
+  <data name="Reason.ContentInvalid" xml:space="preserve">
+    <value>郵件的內容無法解析。</value>
+  </data>
+  <data name="Reason.FolderRecreated" xml:space="preserve">
+    <value>資料夾在伺服器上被重建，原本的郵件已經找不到。</value>
+  </data>
+  <data name="Reason.UnknownResultAfterFolderRecreated" xml:space="preserve">
+    <value>資料夾在伺服器上被重建，無法確認這個變更是否完成。</value>
+  </data>
+  <data name="Reason.FolderReadOnly" xml:space="preserve">
+    <value>這個資料夾是唯讀的，或沒有寫入的權限。</value>
+  </data>
+  <data name="Reason.OverQuota" xml:space="preserve">
+    <value>信箱的空間不足。</value>
+  </data>
+  <data name="Reason.NotSupported" xml:space="preserve">
+    <value>伺服器沒有安全完成這個變更所需的功能。</value>
+  </data>
+  <data name="ActionFailedTitle" xml:space="preserve">
+    <value>變更沒有處理完成</value>
+  </data>
+  <data name="ActionFailedMessage" xml:space="preserve">
+    <value>讀取、重試或放棄等待送出的變更時發生問題。詳細資訊已記錄在診斷日誌。</value>
+  </data>
+</root>

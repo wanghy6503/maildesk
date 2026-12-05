@@ -37,6 +37,7 @@ public sealed class StatusBarService : ObservableObject
     private readonly StringTable _text = StringTable.For<FeedbackStrings>();
     private readonly List<Activity> _activities = [];
     private string? _connectionAlert;
+    private string? _pendingChanges;
     private string _idleText = string.Empty;
 
     public StatusBarService()
@@ -48,12 +49,14 @@ public sealed class StatusBarService : ObservableObject
     /// <summary>所有進行中的工作，依開始的順序；活動面板列出這些。</summary>
     public IReadOnlyList<Activity> Activities { get; private set; } = [];
 
-    public StatusKind Kind => _connectionAlert is not null ? StatusKind.Attention : _activities.Count > 0 ? StatusKind.Busy : StatusKind.Idle;
+    public StatusKind Kind => _pendingChanges is not null || _connectionAlert is not null
+        ? StatusKind.Attention
+        : _activities.Count > 0 ? StatusKind.Busy : StatusKind.Idle;
 
     /// <summary>狀態列左側的文字。</summary>
     public string StatusText => Kind switch
     {
-        StatusKind.Attention => _connectionAlert!,
+        StatusKind.Attention => _pendingChanges ?? _connectionAlert!,
         StatusKind.Busy when _activities.Count == 1 => _activities[0].Description,
         StatusKind.Busy => _text.Format("ActivitiesInProgress", _activities.Count),
         _ => _idleText,
@@ -79,6 +82,22 @@ public sealed class StatusBarService : ObservableObject
         set
         {
             if (SetProperty(ref _connectionAlert, string.IsNullOrWhiteSpace(value) ? null : value))
+            {
+                OnStatusChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// 還沒送到伺服器的本機變更，例如「3 個變更等待送出」；沒有時為 <see langword="null"/>。
+    /// 它說明的是使用者自己做的變更去了哪裡，比一般的連線警示具體，所以在狀態列上優先顯示。
+    /// </summary>
+    public string? PendingChanges
+    {
+        get => _pendingChanges;
+        set
+        {
+            if (SetProperty(ref _pendingChanges, string.IsNullOrWhiteSpace(value) ? null : value))
             {
                 OnStatusChanged();
             }

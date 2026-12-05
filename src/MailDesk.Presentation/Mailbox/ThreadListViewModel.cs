@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.ActivityDetails;
 using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Workspace;
 
@@ -45,6 +46,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     private readonly int _pageSize;
     private readonly Dictionary<ThreadId, ThreadRowViewModel> _rowsById = [];
     private readonly HashSet<ThreadId> _readHere = [];
+    private readonly PendingSyncTracker _pendingSync;
     private Dictionary<AccountId, Account> _accounts = [];
     private Dictionary<FolderId, FolderRole> _folderRoles = [];
     private IThreadListQuery? _query;
@@ -86,6 +88,8 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _uiContext = uiContext;
         _pageSize = pageSize;
+        _pendingSync = new PendingSyncTracker(timeProvider, uiContext);
+        _pendingSync.Elapsed += OnPendingSyncElapsed;
         _workspace.ViewChanged += OnViewChanged;
         _workspace.SelectionChanged += OnSelectionChanged;
         _directory.Changed += OnDirectoryChanged;
@@ -243,6 +247,8 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         _workspace.SelectionChanged -= OnSelectionChanged;
         _directory.Changed -= OnDirectoryChanged;
         _status.StatusChanged -= OnSyncStatusChanged;
+        _pendingSync.Elapsed -= OnPendingSyncElapsed;
+        _pendingSync.Dispose();
         _loadCancellation.Cancel();
         _loadCancellation.Dispose();
         CloseQuery();
@@ -378,6 +384,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         }
 
         HasMore = change.HasMore;
+        _pendingSync.Retain(_rowsById.Keys);
         _workspace.SetItems(ItemIds(), change.Removed);
         UpdateEmptyState();
     }
@@ -428,7 +435,22 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         _timeProvider.LocalTimeZone,
         CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek,
         _accounts.GetValueOrDefault(summary.Account),
-        ShowsAccount: _workspace.CurrentView.Account is null && _accounts.Count > 1);
+        ShowsAccount: _workspace.CurrentView.Account is null && _accounts.Count > 1,
+        _pendingSync.IsVisible(summary.Id, summary.IsPendingSync),
+        PendingSyncTextFor(summary.Account));
+
+    private string PendingSyncTextFor(AccountId account) => ActivityText.PendingSync(_status.For(account).Message);
+
+    /// <summary>延遲到期：重新判斷每一列的待同步標示，其餘內容不變。</summary>
+    private void OnPendingSyncElapsed(object? sender, EventArgs e)
+    {
+        foreach (ThreadRowViewModel row in Rows)
+        {
+            row.SetPendingSync(
+                _pendingSync.IsVisible(row.Id, row.Summary.IsPendingSync),
+                PendingSyncTextFor(row.Summary.Account));
+        }
+    }
 
     private void OnSelectionChanged(object? sender, EventArgs e)
     {
@@ -507,7 +529,16 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         };
     }
 
-    private void OnSyncStatusChanged(object? sender, EventArgs e) => UpdateEmptyState();
+    private void OnSyncStatusChanged(object? sender, EventArgs e)
+    {
+        // 待同步圖示的說明含帳號的狀態；只更新正在顯示圖示的列
+        foreach (ThreadRowViewModel row in Rows.Where(row => row.IsPendingSync))
+        {
+            row.SetPendingSync(true, PendingSyncTextFor(row.Summary.Account));
+        }
+
+        UpdateEmptyState();
+    }
 
     private static IEnumerable<MailFolder> Flatten(IEnumerable<MailFolder> folders) =>
         folders.SelectMany(folder => Flatten(folder.Children).Prepend(folder));

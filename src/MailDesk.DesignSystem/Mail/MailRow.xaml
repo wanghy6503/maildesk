@@ -153,7 +153,8 @@
                            FontSize="{DynamicResource Md.Icon.Small}"
                            Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
                            Symbol="ArrowSync16"
-                           ToolTip="{x:Static mail:MailStrings.PendingSync}"
+                           AutomationProperties.Name="{Binding PendingSyncText, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:Static mail:MailStrings.PendingSync}}"
+                           ToolTip="{Binding PendingSyncText, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:Static mail:MailStrings.PendingSync}}"
                            Visibility="Collapsed" />
             <ui:SymbolIcon x:Name="AttentionIcon"
                            Margin="4,0,0,0"
@@ -516,7 +517,8 @@
                          FontSize="{DynamicResource Md.Icon.Small}"
                          Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
                          Symbol="ArrowSync16"
-                         ToolTip="{x:Static mail:MailStrings.PendingSync}"
+                         AutomationProperties.Name="{Binding PendingSyncText, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:Static mail:MailStrings.PendingSync}}"
+                         ToolTip="{Binding PendingSyncText, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:Static mail:MailStrings.PendingSync}}"
                          Visibility="Collapsed" />
           <ui:SymbolIcon x:Name="AttentionIcon"
                          Margin="4,0,0,0"

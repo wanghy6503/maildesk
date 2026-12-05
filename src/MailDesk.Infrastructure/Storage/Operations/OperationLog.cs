@@ -674,11 +674,16 @@ public sealed class OperationLog
             now);
     }
 
-    /// <summary>重試只在資料夾、目的地與標籤都還在時提供。</summary>
-    private static bool CanRetry(LoggedOperation operation) =>
+    /// <summary>
+    /// 重試只在資料夾、目的地與標籤都還在，而且上次不是因為伺服器缺少必要的擴充而失敗時提供：
+    /// 同一台伺服器再送一次仍然會以同樣的方式失敗。活動明細也以這個方法判斷重試是否可用，
+    /// 兩邊因此不會給出不同的答案。
+    /// </summary>
+    internal static bool CanRetry(LoggedOperation operation) =>
         operation.Folder is not null
         && (operation.Kind != OperationKind.Move || operation.Destination is not null)
-        && (operation.Kind != OperationKind.SetLabel || operation.Label is not null);
+        && (operation.Kind != OperationKind.SetLabel || operation.Label is not null)
+        && !string.Equals(operation.Error?.Reason, OperationReasons.NotSupported, StringComparison.Ordinal);
 
     /// <summary>
     /// 世代與資料夾目前的世代不同時，在新的世代以郵件重新尋找目標的副本。

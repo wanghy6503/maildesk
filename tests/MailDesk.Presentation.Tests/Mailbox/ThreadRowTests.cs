@@ -1,6 +1,8 @@
 using System.Globalization;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.ActivityDetails;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Tests.Reading;
 using MailDesk.Presentation.Workspace;
 using static MailDesk.Presentation.Tests.Workspace.WorkspaceTesting;
 
@@ -160,7 +162,7 @@ public sealed class ThreadRowTests
         ThreadRowViewModel row = await Row(summary, showsAccount: true);
 
         Assert.Equal(
-            string.Join("，", "未讀", "張郁庭", "合約草案", row.FullTimeText, "3 封郵件", "含草稿", "有附件", "已加星號", "待同步", "需要處理", "青嶼科技"),
+            string.Join("，", "未讀", "張郁庭", "合約草案", row.FullTimeText, "3 封郵件", "含草稿", "有附件", "已加星號", "這個變更還沒有送到伺服器。", "需要處理", "青嶼科技"),
             row.AutomationName);
     }
 
@@ -207,14 +209,16 @@ public sealed class ThreadRowTests
         Assert.Equal(1, row.AccountColor);
     }
 
-    // 經由清單產生一列，與實際使用的路徑相同
+    // 經由清單產生一列，與實際使用的路徑相同；待同步的圖示在變更建立一段時間之後才顯示，所以讓時間前進到那之後
     private static async Task<ThreadRowViewModel> Row(ThreadSummary summary, bool showsAccount)
     {
         var workspace = new WorkspaceContext(showsAccount ? Inbox : new MailboxView(MailboxViewKind.UnifiedInbox, Mail.Work));
         var source = new FakeThreadSource { Data = _ => [summary] };
         var directory = new FakeDirectory();
-        using var list = new ThreadListViewModel(workspace, source, directory, Mail.NoSync(), new FixedTimeProvider(Now), new InlineSynchronizationContext());
+        var time = new ManualTimeProvider(Now);
+        using var list = new ThreadListViewModel(workspace, source, directory, Mail.NoSync(), time, new InlineSynchronizationContext());
         await list.ActivateAsync(TestContext.Current.CancellationToken);
+        time.Advance(PendingSyncTracker.Delay);
         return list.Rows.Single();
     }
 }

@@ -16,6 +16,9 @@ public enum AccountStatusIcon
     /// <summary>離線，等待重試或網路恢復。</summary>
     Offline,
 
+    /// <summary>已停用：不收發郵件。停用是使用者自己的選擇，不是需要處理的問題，所以是中性的圖示。</summary>
+    Disabled,
+
     /// <summary>需要使用者處理才能繼續。</summary>
     NeedsAttention,
 }
@@ -46,8 +49,8 @@ public static class AccountStatusText
     {
         AccountSyncState.Connecting or AccountSyncState.Syncing => AccountStatusIcon.Syncing,
         AccountSyncState.Offline => AccountStatusIcon.Offline,
-        AccountSyncState.Disabled
-            or AccountSyncState.NeedsSetup
+        AccountSyncState.Disabled => AccountStatusIcon.Disabled,
+        AccountSyncState.NeedsSetup
             or AccountSyncState.NeedsReauthorization
             or AccountSyncState.NeedsAttention => AccountStatusIcon.NeedsAttention,
         AccountSyncState.Synced => AccountStatusIcon.None,

@@ -1,0 +1,120 @@
+<UserControl x:Class="MailDesk.Desktop.ActivityDetails.ActivityDetailsView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:activity="clr-namespace:MailDesk.Presentation.ActivityDetails;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction;assembly=MailDesk.DesignSystem"
+             xmlns:local="clr-namespace:MailDesk.Desktop.ActivityDetails"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=activity:ActivityViewModel}"
+             AutomationProperties.AutomationId="MailDesk.Activity"
+             Focusable="False"
+             IsTabStop="False">
+  <!--
+    活動明細中「等待送出的變更」這一段：依帳號分組，每一列是一個批次的動作、狀態、建立時間與最後一次的錯誤；
+    失敗的列提供重試與放棄，所有列都能顯示受影響的郵件。不能重試時按鈕維持可以到達，外觀與工具提示說明原因
+  -->
+  <StackPanel>
+    <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+               Style="{DynamicResource Md.Text.BodyStrong}"
+               Text="{Binding ChangesTitle}" />
+    <TextBlock x:Name="Empty"
+               Margin="0,8,0,0"
+               AutomationProperties.AutomationId="MailDesk.Activity.Empty"
+               Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+               Style="{DynamicResource Md.Text.Body}"
+               Text="{Binding ChangesEmptyText}"
+               TextWrapping="Wrap" />
+    <ScrollViewer MaxHeight="360"
+                  Focusable="False"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <ItemsControl AutomationProperties.AutomationId="MailDesk.Activity.Accounts"
+                    Focusable="False"
+                    ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type activity:ActivityAccountGroup}">
+            <local:AutomationGroup Margin="0,8,0,0" AutomationProperties.Name="{Binding Name}">
+              <StackPanel>
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding Name}"
+                           TextTrimming="CharacterEllipsis" />
+                <ItemsControl Focusable="False" ItemsSource="{Binding Items}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type activity:ActivityBatchViewModel}">
+                      <local:AutomationGroup Margin="0,4,0,8"
+                                             AutomationProperties.AutomationId="MailDesk.Activity.Batch"
+                                             AutomationProperties.Name="{Binding AutomationName}">
+                        <StackPanel>
+                          <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                                     Style="{DynamicResource Md.Text.Body}"
+                                     Text="{Binding Description}"
+                                     TextWrapping="Wrap" />
+                          <WrapPanel>
+                            <TextBlock x:Name="State"
+                                       Margin="0,0,12,0"
+                                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                       Style="{DynamicResource Md.Text.Caption}"
+                                       Text="{Binding StateText}" />
+                            <TextBlock Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                                       Style="{DynamicResource Md.Text.Caption}"
+                                       Text="{Binding CreatedText}" />
+                          </WrapPanel>
+                          <TextBlock x:Name="Reason"
+                                     Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                     Style="{DynamicResource Md.Text.Caption}"
+                                     Text="{Binding ReasonText}"
+                                     TextWrapping="Wrap" />
+                          <WrapPanel Margin="0,4,0,0">
+                            <controls:Button x:Name="Retry"
+                                             Margin="0,0,8,4"
+                                             AutomationProperties.AutomationId="MailDesk.Activity.Retry"
+                                             interaction:Availability.Reason="{Binding RetryUnavailableReason}"
+                                             Command="{Binding RetryCommand}"
+                                             Content="{Binding RetryLabel}"
+                                             Style="{DynamicResource Md.Button.Standard}" />
+                            <controls:Button x:Name="Abandon"
+                                             Margin="0,0,8,4"
+                                             AutomationProperties.AutomationId="MailDesk.Activity.Abandon"
+                                             Command="{Binding AbandonCommand}"
+                                             Content="{Binding AbandonLabel}"
+                                             Style="{DynamicResource Md.Button.Standard}" />
+                            <controls:Button x:Name="ShowMessages"
+                                             Margin="0,0,8,4"
+                                             AutomationProperties.AutomationId="MailDesk.Activity.ShowMessages"
+                                             Command="{Binding ShowMessagesCommand}"
+                                             Content="{Binding ShowMessagesLabel}"
+                                             Style="{DynamicResource Md.Button.Subtle}" />
+                          </WrapPanel>
+                        </StackPanel>
+                      </local:AutomationGroup>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsFailed}" Value="False">
+                          <Setter TargetName="Retry" Property="Visibility" Value="Collapsed" />
+                          <Setter TargetName="Abandon" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                          <Setter TargetName="State" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding CanShowMessages}" Value="False">
+                          <Setter TargetName="ShowMessages" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding ReasonText}" Value="{x:Null}">
+                          <Setter TargetName="Reason" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </local:AutomationGroup>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </StackPanel>
+</UserControl>

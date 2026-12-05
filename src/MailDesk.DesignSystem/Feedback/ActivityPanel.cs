@@ -18,6 +18,7 @@ public sealed class StatusActivity
 
 /// <summary>
 /// 列出所有進行中工作的浮動表面。狀態列以彈出層顯示它；Gallery 直接把它放在頁面內預覽。
+/// 工作清單之後可以再放一段呼叫端提供的內容（<see cref="Details"/>），例如等待送出的變更與它們的動作。
 /// </summary>
 public class ActivityPanel : Control
 {
@@ -31,6 +32,13 @@ public class ActivityPanel : Control
     /// <summary>要列出的 <see cref="StatusActivity"/>。</summary>
     public static readonly DependencyProperty ActivitiesProperty = DependencyProperty.Register(
         nameof(Activities), typeof(IEnumerable), typeof(ActivityPanel), new PropertyMetadata(null, OnActivitiesChanged));
+
+    /// <summary>
+    /// 工作清單之後的內容，例如等待送出的變更；為 <see langword="null"/> 時不佔位置。
+    /// 內容中的按鈕可以用 Tab 到達，在面板內循環。
+    /// </summary>
+    public static readonly DependencyProperty DetailsProperty = DependencyProperty.Register(
+        nameof(Details), typeof(object), typeof(ActivityPanel), new PropertyMetadata(null));
 
     private static readonly DependencyPropertyKey HasActivitiesKey = DependencyProperty.RegisterReadOnly(
         nameof(HasActivities), typeof(bool), typeof(ActivityPanel), new PropertyMetadata(false));
@@ -58,6 +66,12 @@ public class ActivityPanel : Control
     {
         get => (IEnumerable?)GetValue(ActivitiesProperty);
         set => SetValue(ActivitiesProperty, value);
+    }
+
+    public object? Details
+    {
+        get => GetValue(DetailsProperty);
+        set => SetValue(DetailsProperty, value);
     }
 
     public bool HasActivities => (bool)GetValue(HasActivitiesProperty);

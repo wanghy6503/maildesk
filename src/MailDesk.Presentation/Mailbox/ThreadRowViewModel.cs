@@ -3,13 +3,24 @@ using MailDesk.Core.Mailbox;
 
 namespace MailDesk.Presentation.Mailbox;
 
-/// <summary>產生郵件列文字時需要的環境：現在的時間、時區、帳號與是否顯示帳號標記。</summary>
+/// <summary>
+/// 產生郵件列文字時需要的環境：現在的時間、時區、帳號、是否顯示帳號標記，以及待同步的標示。
+/// </summary>
+/// <param name="Now">現在的時間。</param>
+/// <param name="Zone">時區。</param>
+/// <param name="FirstDayOfWeek">一週的第一天。</param>
+/// <param name="Account">所屬帳號；查不到時為 <see langword="null"/>。</param>
+/// <param name="ShowsAccount">是否顯示帳號標記。</param>
+/// <param name="PendingSyncVisible">現在是否顯示待同步的圖示（變更建立之後要經過一段時間才顯示）。</param>
+/// <param name="PendingSyncText">待同步圖示的說明文字。</param>
 internal sealed record ThreadRowContext(
     DateTimeOffset Now,
     TimeZoneInfo Zone,
     DayOfWeek FirstDayOfWeek,
     Account? Account,
-    bool ShowsAccount);
+    bool ShowsAccount,
+    bool PendingSyncVisible = false,
+    string PendingSyncText = "");
 
 /// <summary>
 /// 郵件列的投影：一個討論串在清單上要顯示的所有資訊。列的外觀完全由這些屬性決定，
@@ -61,7 +72,14 @@ public sealed class ThreadRowViewModel : ObservableObject
 
     public bool HasDraft => Summary.HasDraft;
 
-    public bool IsPendingSync => Summary.IsPendingSync;
+    /// <summary>
+    /// 顯示待同步的圖示。討論串有還沒送出的變更，而且變更已經建立一段時間；
+    /// 變更本身在 <see cref="ThreadSummary.IsPendingSync"/>。
+    /// </summary>
+    public bool IsPendingSync { get; private set; }
+
+    /// <summary>待同步圖示的說明文字。</summary>
+    public string PendingSyncText { get; private set; } = string.Empty;
 
     public bool NeedsAttention => Summary.NeedsAttention;
 
@@ -104,10 +122,30 @@ public sealed class ThreadRowViewModel : ObservableObject
         AccountColor = context.Account?.IdentityColor ?? 0;
         ShowsAccount = context.ShowsAccount && context.Account is not null;
         DateGroup = DateGroup.For(summary.LastActivity, context.Now, context.Zone, context.FirstDayOfWeek);
+        IsPendingSync = context.PendingSyncVisible;
+        PendingSyncText = context.PendingSyncText;
         AutomationName = BuildAutomationName();
 
         // 整列一起換內容：以空白的屬性名稱通知所有欄位，不逐一通知
         OnPropertyChanged(string.Empty);
+    }
+
+    /// <summary>
+    /// 只換待同步的標示；變更建立一段時間之後才顯示圖示，那時列的其他內容沒有改變。
+    /// </summary>
+    internal void SetPendingSync(bool visible, string text)
+    {
+        if (IsPendingSync == visible && PendingSyncText == text)
+        {
+            return;
+        }
+
+        IsPendingSync = visible;
+        PendingSyncText = text;
+        AutomationName = BuildAutomationName();
+        OnPropertyChanged(nameof(IsPendingSync));
+        OnPropertyChanged(nameof(PendingSyncText));
+        OnPropertyChanged(nameof(AutomationName));
     }
 
     private string BuildAutomationName()
@@ -143,7 +181,7 @@ public sealed class ThreadRowViewModel : ObservableObject
 
         if (IsPendingSync)
         {
-            parts.Add(MailboxStrings.Table["AutomationPendingSync"]);
+            parts.Add(string.IsNullOrWhiteSpace(PendingSyncText) ? MailboxStrings.Table["AutomationPendingSync"] : PendingSyncText);
         }
 
         if (NeedsAttention)

@@ -60,6 +60,7 @@
                         HasDraft="{Binding HasDraft}"
                         IsLead="{Binding IsLead}"
                         IsPendingSync="{Binding IsPendingSync}"
+                        PendingSyncText="{Binding PendingSyncText}"
                         IsRegionFocused="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBox}}"
                         IsSelected="{Binding IsSelected}"
                         IsStarred="{Binding IsStarred}"

@@ -8,6 +8,7 @@ using MailDesk.DesignSystem.Controls;
 using MailDesk.DesignSystem.Feedback;
 using MailDesk.DesignSystem.Overlays;
 using MailDesk.Desktop.Accounts;
+using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.CommandPalette;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Operations;
@@ -310,6 +311,13 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
 
         context.Status.PropertyChanged += (_, _) => UpdateStatus();
         UpdateStatus();
+
+        // 活動面板中工作清單之後是等待送出與失敗的變更；標題列的需要處理打開同一個面板
+        StatusBar.ActivityPanelDetails = new ActivityDetailsView { DataContext = context.Activity.ViewModel };
+        StatusBar.SetBinding(
+            ShellStatusBar.IsActivityPanelOpenProperty,
+            new System.Windows.Data.Binding(nameof(context.Activity.ViewModel.IsOpen)) { Source = context.Activity.ViewModel, Mode = System.Windows.Data.BindingMode.TwoWay });
+        Attention.Click += (_, _) => context.Activity.ViewModel.Open();
     }
 
     private void UpdateNotifications()

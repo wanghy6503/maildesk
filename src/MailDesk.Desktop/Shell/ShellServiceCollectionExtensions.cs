@@ -6,6 +6,7 @@ using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
+using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Infrastructure.Accounts;
@@ -124,6 +125,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 郵件操作的介面：命令的可用性、執行者、選擇器、快速動作、拖放與自動標已讀
         services.AddMailOperationsInterface();
+
+        // 活動明細與需要處理：等待送出與失敗的變更、狀態列、閱讀區的行內通知
+        services.AddActivityDetails();
         services.AddSingleton<ShellContext>();
         return services;
     }

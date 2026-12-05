@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="ChangesTitle" xml:space="preserve">
+    <value>Changes waiting to be sent</value>
+  </data>
+  <data name="ChangesEmpty" xml:space="preserve">
+    <value>No changes are waiting to be sent, and none have failed.</value>
+  </data>
+  <data name="Batch" xml:space="preserve">
+    <value>{0}: {1} conversation(s)</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Started at {0}</value>
+  </data>
+  <data name="State.Pending" xml:space="preserve">
+    <value>Waiting to be sent</value>
+  </data>
+  <data name="State.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="RetryUnavailable" xml:space="preserve">
+    <value>This change cannot be tried again; abandon it, or do it again after sorting the server out.</value>
+  </data>
+  <data name="Abandon" xml:space="preserve">
+    <value>Abandon</value>
+  </data>
+  <data name="ShowMessages" xml:space="preserve">
+    <value>Show the mail</value>
+  </data>
+  <data name="StatusPendingChanges" xml:space="preserve">
+    <value>{0} change(s) waiting to be sent</value>
+  </data>
+  <data name="PendingSync" xml:space="preserve">
+    <value>This change has not reached the server yet.</value>
+  </data>
+  <data name="PendingSyncWithStatus" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="NoticeTitle" xml:space="preserve">
+    <value>A change was not sent</value>
+  </data>
+  <data name="NoticeMessage" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Action.MarkRead" xml:space="preserve">
+    <value>mark as read</value>
+  </data>
+  <data name="Action.MarkUnread" xml:space="preserve">
+    <value>mark as unread</value>
+  </data>
+  <data name="Action.Star" xml:space="preserve">
+    <value>star</value>
+  </data>
+  <data name="Action.Unstar" xml:space="preserve">
+    <value>unstar</value>
+  </data>
+  <data name="Action.Archive" xml:space="preserve">
+    <value>archive</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>move to the bin</value>
+  </data>
+  <data name="Action.DeletePermanently" xml:space="preserve">
+    <value>permanent delete</value>
+  </data>
+  <data name="Action.MarkJunk" xml:space="preserve">
+    <value>mark as junk</value>
+  </data>
+  <data name="Action.MarkNotJunk" xml:space="preserve">
+    <value>mark as not junk</value>
+  </data>
+  <data name="Action.MoveToFolder" xml:space="preserve">
+    <value>move</value>
+  </data>
+  <data name="Action.MoveToLabel" xml:space="preserve">
+    <value>move</value>
+  </data>
+  <data name="Action.AddLabel" xml:space="preserve">
+    <value>add a label</value>
+  </data>
+  <data name="Action.RemoveLabel" xml:space="preserve">
+    <value>remove a label</value>
+  </data>
+  <data name="Action.RemoveFromView" xml:space="preserve">
+    <value>remove from this view</value>
+  </data>
+  <data name="Action.DropOn" xml:space="preserve">
+    <value>move</value>
+  </data>
+  <data name="Action.EmptyFolder" xml:space="preserve">
+    <value>empty the folder</value>
+  </data>
+  <data name="Action.Unknown" xml:space="preserve">
+    <value>change</value>
+  </data>
+  <data name="Reason.Unknown" xml:space="preserve">
+    <value>This change could not be sent.</value>
+  </data>
+  <data name="Reason.CredentialRejected" xml:space="preserve">
+    <value>The server rejected the password or token; sign in again.</value>
+  </data>
+  <data name="Reason.AuthorizationRevoked" xml:space="preserve">
+    <value>The authorisation has expired; sign in again.</value>
+  </data>
+  <data name="Reason.SecretUndecryptable" xml:space="preserve">
+    <value>The saved password could not be opened; sign in again.</value>
+  </data>
+  <data name="Reason.SecretMissing" xml:space="preserve">
+    <value>The password or token for this account is missing; set the account up again.</value>
+  </data>
+  <data name="Reason.ClientRegistrationInvalid" xml:space="preserve">
+    <value>The authorisation settings for this account are invalid; set the account up again.</value>
+  </data>
+  <data name="Reason.CertificateUntrusted" xml:space="preserve">
+    <value>The server certificate is not trusted; look at it and decide whether to carry on.</value>
+  </data>
+  <data name="Reason.Unreachable" xml:space="preserve">
+    <value>The server could not be reached; this will be tried again.</value>
+  </data>
+  <data name="Reason.ConnectionLost" xml:space="preserve">
+    <value>The connection dropped; this will be sent once the connection is back.</value>
+  </data>
+  <data name="Reason.TimedOut" xml:space="preserve">
+    <value>The server did not answer; this will be tried again.</value>
+  </data>
+  <data name="Reason.ProtocolDisabled" xml:space="preserve">
+    <value>This account does not have the mail protocol turned on.</value>
+  </data>
+  <data name="Reason.AccessBlocked" xml:space="preserve">
+    <value>The provider or an administrator blocked this access.</value>
+  </data>
+  <data name="Reason.AuthorizationDenied" xml:space="preserve">
+    <value>The authorisation was refused at the sign-in screen.</value>
+  </data>
+  <data name="Reason.AppPasswordRequired" xml:space="preserve">
+    <value>This provider wants an app password.</value>
+  </data>
+  <data name="Reason.ScopeNotGranted" xml:space="preserve">
+    <value>The authorisation does not cover reading mail.</value>
+  </data>
+  <data name="Reason.ServerUnavailable" xml:space="preserve">
+    <value>The server is busy; this will be tried again.</value>
+  </data>
+  <data name="Reason.TooManyConnections" xml:space="preserve">
+    <value>The server refused more connections; this will be tried again.</value>
+  </data>
+  <data name="Reason.ServerFailure" xml:space="preserve">
+    <value>The server reported an internal error.</value>
+  </data>
+  <data name="Reason.UnexpectedResponse" xml:space="preserve">
+    <value>The server answered in a way that could not be read.</value>
+  </data>
+  <data name="Reason.CommandRejected" xml:space="preserve">
+    <value>The server refused this command.</value>
+  </data>
+  <data name="Reason.FolderMissing" xml:space="preserve">
+    <value>The folder is no longer on the server.</value>
+  </data>
+  <data name="Reason.MessageMissing" xml:space="preserve">
+    <value>The mail is no longer on the server.</value>
+  </data>
+  <data name="Reason.ContentInvalid" xml:space="preserve">
+    <value>The content of the mail could not be read.</value>
+  </data>
+  <data name="Reason.FolderRecreated" xml:space="preserve">
+    <value>The folder was recreated on the server, so the original mail cannot be found.</value>
+  </data>
+  <data name="Reason.UnknownResultAfterFolderRecreated" xml:space="preserve">
+    <value>The folder was recreated on the server, so whether this change went through cannot be confirmed.</value>
+  </data>
+  <data name="Reason.FolderReadOnly" xml:space="preserve">
+    <value>This folder is read-only, or there is no permission to write to it.</value>
+  </data>
+  <data name="Reason.OverQuota" xml:space="preserve">
+    <value>The mailbox is out of space.</value>
+  </data>
+  <data name="Reason.NotSupported" xml:space="preserve">
+    <value>The server lacks what is needed to make this change safely.</value>
+  </data>
+  <data name="ActionFailedTitle" xml:space="preserve">
+    <value>A change could not be handled</value>
+  </data>
+  <data name="ActionFailedMessage" xml:space="preserve">
+    <value>Something went wrong while reading, retrying or abandoning the changes waiting to be sent. The details are in the diagnostic log.</value>
+  </data>
+</root>

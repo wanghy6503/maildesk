@@ -58,6 +58,12 @@ public sealed class MailRow : Control
 
     public static readonly DependencyProperty IsPendingSyncProperty = Register(nameof(IsPendingSync), false);
 
+    /// <summary>
+    /// 待同步圖示的說明，例如變更還沒送到伺服器與帳號目前的狀態；空白時使用一般的「待同步」。
+    /// 工具提示、圖示的輔助名稱與列的輔助名稱都用它。
+    /// </summary>
+    public static readonly DependencyProperty PendingSyncTextProperty = Register<string?>(nameof(PendingSyncText), null);
+
     public static readonly DependencyProperty NeedsAttentionProperty = Register(nameof(NeedsAttention), false);
 
     public static readonly DependencyProperty HasDraftProperty = Register(nameof(HasDraft), false);
@@ -201,6 +207,8 @@ public sealed class MailRow : Control
 
     public bool IsPendingSync { get => (bool)GetValue(IsPendingSyncProperty); set => SetValue(IsPendingSyncProperty, value); }
 
+    public string? PendingSyncText { get => (string?)GetValue(PendingSyncTextProperty); set => SetValue(PendingSyncTextProperty, value); }
+
     public bool NeedsAttention { get => (bool)GetValue(NeedsAttentionProperty); set => SetValue(NeedsAttentionProperty, value); }
 
     public bool HasDraft { get => (bool)GetValue(HasDraftProperty); set => SetValue(HasDraftProperty, value); }
@@ -262,7 +270,7 @@ public sealed class MailRow : Control
         HasDraft ? MailStrings.Get("HasDraft") : null,
         HasAttachment ? MailStrings.HasAttachment : null,
         IsStarred ? MailStrings.Starred : null,
-        IsPendingSync ? MailStrings.PendingSync : null,
+        IsPendingSync ? (string.IsNullOrWhiteSpace(PendingSyncText) ? MailStrings.PendingSync : PendingSyncText) : null,
         NeedsAttention ? MailStrings.NeedsAttention : null,
         HasAccount ? MailStrings.Format("AccountLabel", AccountName) : null,
     ]);

@@ -78,7 +78,7 @@ public sealed class AccountStatusTests
     [InlineData(AccountSyncState.Connecting, AccountStatusIcon.Syncing)]
     [InlineData(AccountSyncState.Syncing, AccountStatusIcon.Syncing)]
     [InlineData(AccountSyncState.Offline, AccountStatusIcon.Offline)]
-    [InlineData(AccountSyncState.Disabled, AccountStatusIcon.NeedsAttention)]
+    [InlineData(AccountSyncState.Disabled, AccountStatusIcon.Disabled)]
     [InlineData(AccountSyncState.NeedsSetup, AccountStatusIcon.NeedsAttention)]
     [InlineData(AccountSyncState.NeedsReauthorization, AccountStatusIcon.NeedsAttention)]
     [InlineData(AccountSyncState.NeedsAttention, AccountStatusIcon.NeedsAttention)]

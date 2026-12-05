@@ -4,6 +4,7 @@ using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
+using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Presentation.CommandPalette;
@@ -74,10 +75,12 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         LinkConfirmation links,
         StandaloneReaderWindows readerWindows,
         MailOperationsShell mailOperations,
+        ActivityShell activity,
         ILoggerFactory loggerFactory,
         ILogger<ShellContext> logger)
     {
         MailOperations = mailOperations;
+        Activity = activity;
         _readerWindows = readerWindows;
         Sync = sync;
         _accountCommands = accountCommands;
@@ -160,6 +163,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
     /// <summary>郵件操作的介面：可用性、執行者、選擇器、快速動作、拖放與自動標已讀。</summary>
     public MailOperationsShell MailOperations { get; }
+
+    /// <summary>活動明細、需要處理、狀態列的等待送出與閱讀區的行內通知。</summary>
+    public ActivityShell Activity { get; }
 
     /// <summary>
     /// 命令的可用性可能已經改變（選取、檢視、最近的內容區域、復原堆疊、帳號），命令列與標頭的按鈕要重新取得；
@@ -258,6 +264,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         ReportSettingsRecovery();
 
         _folderLoad.Watch(Folders.ActivateAsync(Closing));
+        _ = Activity.StartAsync(Closing);
         _listLoad.Watch(List.ActivateAsync(Closing));
         _clock.Start();
     }

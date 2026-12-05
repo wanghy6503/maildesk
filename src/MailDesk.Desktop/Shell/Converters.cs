@@ -64,6 +64,7 @@ internal sealed class AccountStatusIconConverter : IValueConverter
     {
         AccountStatusIcon.Syncing => "ArrowSync24",
         AccountStatusIcon.Offline => "PlugDisconnected24",
+        AccountStatusIcon.Disabled => "PauseCircle24",
         AccountStatusIcon.NeedsAttention => "Warning24",
         _ => string.Empty,
     };

@@ -32,19 +32,37 @@
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <TextBlock x:Name="Subject"
                      AutomationProperties.AutomationId="MailDesk.ReaderWindow.Subject"
                      VerticalAlignment="Center"
                      Style="{DynamicResource Md.Text.Title}"
                      TextTrimming="CharacterEllipsis" />
+          <!-- 與閱讀窗格相同：討論串有還沒送到伺服器的變更、而且已經過了一段時間時顯示 -->
+          <ui:SymbolIcon x:Name="PendingSync"
+                         Grid.Column="1"
+                         Margin="8,0,0,0"
+                         VerticalAlignment="Center"
+                         AutomationProperties.AutomationId="MailDesk.ReaderWindow.PendingSync"
+                         FontSize="{DynamicResource Md.Icon.Medium}"
+                         Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                         Symbol="ArrowSync20"
+                         Visibility="Collapsed" />
           <StackPanel x:Name="Actions"
-                      Grid.Column="1"
+                      Grid.Column="2"
                       Margin="12,0,0,0"
                       VerticalAlignment="Center"
                       Orientation="Horizontal" />
         </Grid>
       </Border>
+
+      <!-- 顯示中的討論串有失敗的變更：說明動作與原因，提供重試與放棄。與其他說明一樣放在網頁區之外 -->
+      <mail:InlineNotice x:Name="ActivityNotice"
+                         DockPanel.Dock="Top"
+                         Margin="{StaticResource Md.Inset.16}"
+                         AutomationProperties.AutomationId="MailDesk.ReaderWindow.ActivityNotice"
+                         Visibility="Collapsed" />
 
       <!-- 討論串消失時的說明放在網頁區之外：瀏覽器是自己的子視窗，疊在它上面的元素會被蓋住 -->
       <mail:InlineNotice x:Name="Gone"
