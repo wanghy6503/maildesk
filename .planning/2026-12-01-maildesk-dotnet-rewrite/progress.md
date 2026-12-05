@@ -59,6 +59,8 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 - P07-08、P07-13、P07-15、P07-16 的任務說明（`fc5502a`）。
 - 約 03:40 P07-14 回報（約 23 分鐘）：Scheduling 33 通過（重複 6 次）。審查、合併；Main 接上 `AddScheduling` 與 `Program.cs` 的睡眠恢復、系統時間改變（`ILocalScheduler.Reevaluate`）；`Build,Format`、Infrastructure `Scheduling`＋`Sending` 121、E2E 啟動煙霧 4、架構 35 通過，提交 `04f8724`；API 摘要（`dca568e`）。記下：處理常式失敗後 1 分鐘的重試通常會成為已錯過；錯過的排程 7 天後清理使待寄匣的排程時間變空。
 - 12-06 02:36 啟動 P07-12（`high`），基準 `dca568e`。
+- 約 04:20 P07-12 回報（約 37 分鐘）：Sending.Transport 73、Integration（M10 的每種故障）24、SMTP 登入檢查與當機 8 通過；超出範圍的最小修改：同步執行者與監督者加入 `OutgoingAuthenticationFailed`（SMTP 驗證失敗回報帳號狀態）。審查、合併；`Build,Format`、Infrastructure `Sync`＋`Sending`＋`Protocols` 625、Integration `Sending`＋`Sync` 55、E2E 啟動煙霧 4（寄送工作者已是主機服務）、架構 35 通過，提交 `5ac7800`；規格補充（需要設定也不提交、內容送完後的 552、混合 4xx 與 5xx 的收件者、期限、驗證的兩次重試）與 API 摘要（`af7009e`）。
+- 12-06 03:21 啟動 P07-09（`high`），基準 `af7009e`。
 
 ### Errors
 
