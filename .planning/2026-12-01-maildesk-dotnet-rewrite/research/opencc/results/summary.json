@@ -1,0 +1,648 @@
+{
+ "lines": 2572,
+ "categories": {
+  "daily": 310,
+  "tech": 379,
+  "names": 270,
+  "ambiguous": 601,
+  "punct": 126,
+  "mixed": 212,
+  "url-email": 125,
+  "numbers-dates": 166,
+  "long": 85,
+  "opencc-testcases": 142,
+  "us-constitution": 156
+ },
+ "results": {
+  "built-cli.s2tw": {
+   "same": 2572,
+   "total": 2572,
+   "rate": 100,
+   "approxDiffChars": 0,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 310,
+     "rate": 100
+    },
+    "tech": {
+     "lines": 379,
+     "same": 379,
+     "rate": 100
+    },
+    "names": {
+     "lines": 270,
+     "same": 270,
+     "rate": 100
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 601,
+     "rate": 100
+    },
+    "punct": {
+     "lines": 126,
+     "same": 126,
+     "rate": 100
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 212,
+     "rate": 100
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 125,
+     "rate": 100
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 166,
+     "rate": 100
+    },
+    "long": {
+     "lines": 85,
+     "same": 85,
+     "rate": 100
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 142,
+     "rate": 100
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 156,
+     "rate": 100
+    }
+   }
+  },
+  "native.s2tw": {
+   "same": 2572,
+   "total": 2572,
+   "rate": 100,
+   "approxDiffChars": 0,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 310,
+     "rate": 100
+    },
+    "tech": {
+     "lines": 379,
+     "same": 379,
+     "rate": 100
+    },
+    "names": {
+     "lines": 270,
+     "same": 270,
+     "rate": 100
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 601,
+     "rate": 100
+    },
+    "punct": {
+     "lines": 126,
+     "same": 126,
+     "rate": 100
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 212,
+     "rate": 100
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 125,
+     "rate": 100
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 166,
+     "rate": 100
+    },
+    "long": {
+     "lines": 85,
+     "same": 85,
+     "rate": 100
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 142,
+     "rate": 100
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 156,
+     "rate": 100
+    }
+   }
+  },
+  "openccnet-jieba.s2tw": {
+   "same": 2401,
+   "total": 2572,
+   "rate": 93.35,
+   "approxDiffChars": 1816,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 284,
+     "rate": 91.61
+    },
+    "tech": {
+     "lines": 379,
+     "same": 369,
+     "rate": 97.36
+    },
+    "names": {
+     "lines": 270,
+     "same": 263,
+     "rate": 97.41
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 582,
+     "rate": 96.84
+    },
+    "punct": {
+     "lines": 126,
+     "same": 124,
+     "rate": 98.41
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 207,
+     "rate": 97.64
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 121,
+     "rate": 96.8
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 164,
+     "rate": 98.8
+    },
+    "long": {
+     "lines": 85,
+     "same": 59,
+     "rate": 69.41
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 81,
+     "rate": 57.04
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 147,
+     "rate": 94.23
+    }
+   }
+  },
+  "openccnet-maxmatch.s2tw": {
+   "same": 2517,
+   "total": 2572,
+   "rate": 97.86,
+   "approxDiffChars": 1362,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 310,
+     "rate": 100
+    },
+    "tech": {
+     "lines": 379,
+     "same": 379,
+     "rate": 100
+    },
+    "names": {
+     "lines": 270,
+     "same": 270,
+     "rate": 100
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 600,
+     "rate": 99.83
+    },
+    "punct": {
+     "lines": 126,
+     "same": 126,
+     "rate": 100
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 212,
+     "rate": 100
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 125,
+     "rate": 100
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 166,
+     "rate": 100
+    },
+    "long": {
+     "lines": 85,
+     "same": 84,
+     "rate": 98.82
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 89,
+     "rate": 62.68
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 156,
+     "rate": 100
+    }
+   }
+  },
+  "opencc-netdict.s2tw": {
+   "same": 2517,
+   "total": 2572,
+   "rate": 97.86,
+   "approxDiffChars": 1362,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 310,
+     "rate": 100
+    },
+    "tech": {
+     "lines": 379,
+     "same": 379,
+     "rate": 100
+    },
+    "names": {
+     "lines": 270,
+     "same": 270,
+     "rate": 100
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 600,
+     "rate": 99.83
+    },
+    "punct": {
+     "lines": 126,
+     "same": 126,
+     "rate": 100
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 212,
+     "rate": 100
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 125,
+     "rate": 100
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 166,
+     "rate": 100
+    },
+    "long": {
+     "lines": 85,
+     "same": 84,
+     "rate": 98.82
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 89,
+     "rate": 62.68
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 156,
+     "rate": 100
+    }
+   }
+  },
+  "built-cli.s2twp": {
+   "same": 2572,
+   "total": 2572,
+   "rate": 100,
+   "approxDiffChars": 0,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 310,
+     "rate": 100
+    },
+    "tech": {
+     "lines": 379,
+     "same": 379,
+     "rate": 100
+    },
+    "names": {
+     "lines": 270,
+     "same": 270,
+     "rate": 100
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 601,
+     "rate": 100
+    },
+    "punct": {
+     "lines": 126,
+     "same": 126,
+     "rate": 100
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 212,
+     "rate": 100
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 125,
+     "rate": 100
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 166,
+     "rate": 100
+    },
+    "long": {
+     "lines": 85,
+     "same": 85,
+     "rate": 100
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 142,
+     "rate": 100
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 156,
+     "rate": 100
+    }
+   }
+  },
+  "native.s2twp": {
+   "same": 2572,
+   "total": 2572,
+   "rate": 100,
+   "approxDiffChars": 0,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 310,
+     "rate": 100
+    },
+    "tech": {
+     "lines": 379,
+     "same": 379,
+     "rate": 100
+    },
+    "names": {
+     "lines": 270,
+     "same": 270,
+     "rate": 100
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 601,
+     "rate": 100
+    },
+    "punct": {
+     "lines": 126,
+     "same": 126,
+     "rate": 100
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 212,
+     "rate": 100
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 125,
+     "rate": 100
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 166,
+     "rate": 100
+    },
+    "long": {
+     "lines": 85,
+     "same": 85,
+     "rate": 100
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 142,
+     "rate": 100
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 156,
+     "rate": 100
+    }
+   }
+  },
+  "openccnet-jieba.s2twp": {
+   "same": 2157,
+   "total": 2572,
+   "rate": 83.86,
+   "approxDiffChars": 6760,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 284,
+     "rate": 91.61
+    },
+    "tech": {
+     "lines": 379,
+     "same": 256,
+     "rate": 67.55
+    },
+    "names": {
+     "lines": 270,
+     "same": 254,
+     "rate": 94.07
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 579,
+     "rate": 96.34
+    },
+    "punct": {
+     "lines": 126,
+     "same": 120,
+     "rate": 95.24
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 176,
+     "rate": 83.02
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 113,
+     "rate": 90.4
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 158,
+     "rate": 95.18
+    },
+    "long": {
+     "lines": 85,
+     "same": 34,
+     "rate": 40
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 50,
+     "rate": 35.21
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 133,
+     "rate": 85.26
+    }
+   }
+  },
+  "openccnet-maxmatch.s2twp": {
+   "same": 2360,
+   "total": 2572,
+   "rate": 91.76,
+   "approxDiffChars": 3488,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 310,
+     "rate": 100
+    },
+    "tech": {
+     "lines": 379,
+     "same": 337,
+     "rate": 88.92
+    },
+    "names": {
+     "lines": 270,
+     "same": 261,
+     "rate": 96.67
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 596,
+     "rate": 99.17
+    },
+    "punct": {
+     "lines": 126,
+     "same": 124,
+     "rate": 98.41
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 191,
+     "rate": 90.09
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 122,
+     "rate": 97.6
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 163,
+     "rate": 98.19
+    },
+    "long": {
+     "lines": 85,
+     "same": 60,
+     "rate": 70.59
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 58,
+     "rate": 40.85
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 138,
+     "rate": 88.46
+    }
+   }
+  },
+  "opencc-netdict.s2twp": {
+   "same": 2396,
+   "total": 2572,
+   "rate": 93.16,
+   "approxDiffChars": 2952,
+   "perCategory": {
+    "daily": {
+     "lines": 310,
+     "same": 310,
+     "rate": 100
+    },
+    "tech": {
+     "lines": 379,
+     "same": 352,
+     "rate": 92.88
+    },
+    "names": {
+     "lines": 270,
+     "same": 260,
+     "rate": 96.3
+    },
+    "ambiguous": {
+     "lines": 601,
+     "same": 597,
+     "rate": 99.33
+    },
+    "punct": {
+     "lines": 126,
+     "same": 125,
+     "rate": 99.21
+    },
+    "mixed": {
+     "lines": 212,
+     "same": 207,
+     "rate": 97.64
+    },
+    "url-email": {
+     "lines": 125,
+     "same": 122,
+     "rate": 97.6
+    },
+    "numbers-dates": {
+     "lines": 166,
+     "same": 164,
+     "rate": 98.8
+    },
+    "long": {
+     "lines": 85,
+     "same": 64,
+     "rate": 75.29
+    },
+    "opencc-testcases": {
+     "lines": 142,
+     "same": 55,
+     "rate": 38.73
+    },
+    "us-constitution": {
+     "lines": 156,
+     "same": 140,
+     "rate": 89.74
+    }
+   }
+  }
+ }
+}

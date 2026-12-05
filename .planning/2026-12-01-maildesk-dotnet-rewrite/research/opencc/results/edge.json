@@ -1,0 +1,98 @@
+[
+  {
+    "name": "空字串",
+    "inputHex": "00",
+    "length": "0",
+    "ok": true,
+    "output": "",
+    "outputHex": "",
+    "error": null
+  },
+  {
+    "name": "內嵌 NUL（以長度傳入）",
+    "inputHex": "E58F91E5B19500E5908EE69DA5",
+    "length": "12",
+    "ok": true,
+    "output": "發展",
+    "outputHex": "E799BCE5B195",
+    "error": null
+  },
+  {
+    "name": "內嵌 NUL（以 -1 傳入，到 NUL 為止）",
+    "inputHex": "E58F91E5B19500E5908EE69DA500",
+    "length": "-1 (NUL 結尾)",
+    "ok": true,
+    "output": "發展",
+    "outputHex": "E799BCE5B195",
+    "error": null
+  },
+  {
+    "name": "不合法的 UTF-8：單獨的 0xFF",
+    "inputHex": "E8BDAFE4BBB6FFE9BCA0E6A087",
+    "length": "13",
+    "ok": false,
+    "output": null,
+    "outputHex": null,
+    "error": "Invalid UTF8: �鼠标"
+  },
+  {
+    "name": "不合法的 UTF-8：截斷的三位元組序列",
+    "inputHex": "E8BDAFE4BBB6E4B8E9BCA0E6A087",
+    "length": "14",
+    "ok": false,
+    "output": null,
+    "outputHex": null,
+    "error": "Invalid UTF8: ��标"
+  },
+  {
+    "name": "不合法的 UTF-8：代理對編碼（CESU）",
+    "inputHex": "E58685E5AD98EDA0BDEDB880",
+    "length": "12",
+    "ok": true,
+    "output": "記憶體������",
+    "outputHex": "E8A898E686B6E9AB94EFBFBDEFBFBDEFBFBDEFBFBDEFBFBD",
+    "error": null
+  },
+  {
+    "name": "長度在多位元組字元中間截斷",
+    "inputHex": "E8BDAFE4BBB6E5BC80E58F91",
+    "length": "4",
+    "ok": true,
+    "output": "軟�",
+    "outputHex": "E8BB9FEFBFBD",
+    "error": null
+  },
+  {
+    "name": "只有 ASCII",
+    "inputHex": "68656C6C6F2C20776F726C64203132333435",
+    "length": "18",
+    "ok": true,
+    "output": "hello, world 12345",
+    "outputHex": "68656C6C6F2C20776F726C64203132333435",
+    "error": null
+  },
+  {
+    "name": "擴充 B 區漢字",
+    "inputHex": "E8B5B5E5AD9FF0AB96AFE58699E79A84E5AD97",
+    "length": "19",
+    "ok": true,
+    "output": "趙孟頫寫的字",
+    "outputHex": "E8B699E5AD9FE9A0ABE5AFABE79A84E5AD97",
+    "error": null
+  },
+  {
+    "name": "組合字元與表情符號",
+    "inputHex": "E59296E595A1E29895EFB88FE5928CE99DA2E58C85F09F8D",
+    "length": "43",
+    "ok": true,
+    "output": "咖啡☕️和麵包\uD83C\uDF5E\uD83D\uDC68‍\uD83D\uDC69‍\uD83D\uDC67",
+    "outputHex": "E59296E595A1E29895EFB88FE5928CE9BAB5E58C85F09F8D",
+    "error": null
+  },
+  {
+    "name": "540 萬字元的單一字串",
+    "inputChars": 5400000,
+    "outputChars": 5400000,
+    "ms": 4110
+  }
+]

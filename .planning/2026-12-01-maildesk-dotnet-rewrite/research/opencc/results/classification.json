@@ -1,0 +1,24 @@
+{
+ "openccnet-maxmatch.s2tw": {
+  "字典版本": 55
+ },
+ "openccnet-jieba.s2tw": {
+  "分詞（Jieba）": 118,
+  "字典版本": 40,
+  "分詞（Jieba）＋字典版本": 13
+ },
+ "openccnet-maxmatch.s2twp": {
+  "演算法": 61,
+  "字典版本": 144,
+  "字典＋演算法": 7
+ },
+ "openccnet-jieba.s2twp": {
+  "分詞（Jieba）": 225,
+  "分詞（Jieba）＋演算法": 17,
+  "演算法": 36,
+  "分詞（Jieba）＋字典版本": 42,
+  "字典版本": 88,
+  "分詞（Jieba）＋字典＋演算法": 6,
+  "字典＋演算法": 1
+ }
+}

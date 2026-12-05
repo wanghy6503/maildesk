@@ -1,0 +1,191 @@
+{
+  "date": "2026-12-06 05:44 +08:00",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "cpu": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "logicalProcessors": 16,
+  "memoryGB": 64.0,
+  "dotnetSdk": "11.0.100",
+  "node": "v24.22.1",
+  "nativeManifest": {
+    "opencc": {
+      "tag": "ver.1.4.2",
+      "commit": "025f371dc76b598d77384fbdab90c937471844d8",
+      "source": "https://github.com/BYVoid/OpenCC"
+    },
+    "toolchain": {
+      "visualStudio": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise",
+      "vcTools": "14.44.35207",
+      "cmake": "cmake version 3.31.6-msvc6",
+      "node": "v24.22.1"
+    },
+    "cmakeOptions": [
+      "-G \"Visual Studio 17 2022\"",
+      "-A x64",
+      "/utf-8",
+      "BUILD_SHARED_LIBS=ON",
+      "ENABLE_GTEST=OFF",
+      "BUILD_OPENCC_JIEBA_PLUGIN=OFF",
+      "CMAKE_INSTALL_PREFIX=C:/Program Files/MailDesk/opencc",
+      "Release (/MD /O2)"
+    ],
+    "dllDependents": [
+      "KERNEL32.dll",
+      "MSVCP140.dll",
+      "VCRUNTIME140.dll",
+      "VCRUNTIME140_1.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "api-ms-win-crt-stdio-l1-1-0.dll",
+      "api-ms-win-crt-heap-l1-1-0.dll",
+      "api-ms-win-crt-environment-l1-1-0.dll",
+      "api-ms-win-crt-math-l1-1-0.dll",
+      "api-ms-win-crt-string-l1-1-0.dll",
+      "api-ms-win-crt-filesystem-l1-1-0.dll"
+    ],
+    "cApiExports": [
+      "opencc_close",
+      "opencc_convert_utf8",
+      "opencc_convert_utf8_free",
+      "opencc_convert_utf8_to_buffer",
+      "opencc_error",
+      "opencc_open",
+      "opencc_open_w"
+    ],
+    "files": [
+      {
+        "path": "bin/opencc_dict.exe",
+        "bytes": 104960,
+        "sha256": "455d6651188567a71f11a6f95e9d78c714bf970ab92921292746af5a8169787c"
+      },
+      {
+        "path": "bin/opencc.dll",
+        "bytes": 668160,
+        "sha256": "8ac421b1f87f473824e96f1fc3dc8a335ebcf07d7644eb45df51764d96a6f6f1"
+      },
+      {
+        "path": "bin/opencc.exe",
+        "bytes": 179200,
+        "sha256": "b605246b13f4ad8ff54e3a7fe6d2db0d3678c6eab5f7afea46a2bc535502d127"
+      },
+      {
+        "path": "bin/opencc.lib",
+        "bytes": 246982,
+        "sha256": "9a27b46eda5d5106c321b6bb7f37ee938e9ffca4b24e07cd499c1c6da03d53dd"
+      },
+      {
+        "path": "include/opencc/opencc.h",
+        "bytes": 4589,
+        "sha256": "9ca6e15cdf551d6f6a40a41d121c814e3404545f87338c9db4c5c08dcb4a9175"
+      },
+      {
+        "path": "share/opencc/CJK_Compatibility_Ideographs.ocd2",
+        "bytes": 13843,
+        "sha256": "4b1faa6649012f524068ec18c0fb520ead343c11cbe0a8e4c8853ca61369d666"
+      },
+      {
+        "path": "share/opencc/s2tw.json",
+        "bytes": 1209,
+        "sha256": "5830ee3440ba3dc6bf1e197205b4248e2d860b8a3680475db4419b0dbf96ac39"
+      },
+      {
+        "path": "share/opencc/s2twp.json",
+        "bytes": 1286,
+        "sha256": "681dd1ff5f3a1efe93a6f56006ee7f58f767fa0366fd3a2ec6165c983e39415d"
+      },
+      {
+        "path": "share/opencc/STCharacters.ocd2",
+        "bytes": 45879,
+        "sha256": "94639fe1d2bbeb3dcb4f29a297cda70ecfd26425b8a935f4b6bac0746c3987f2"
+      },
+      {
+        "path": "share/opencc/STPhrases_GeneratedFromRegionalPhrases.ocd2",
+        "bytes": 19885,
+        "sha256": "815bbb98c644095fb0bfd76dbf259b9da4350a19d4927b2342e7928fb26b20e2"
+      },
+      {
+        "path": "share/opencc/STPhrases.ocd2",
+        "bytes": 927077,
+        "sha256": "c472f936ab624e8887ed48c2572d0af68b904f0be72d98e237a6b8c1f5de024d"
+      },
+      {
+        "path": "share/opencc/TWPhrases.ocd2",
+        "bytes": 24015,
+        "sha256": "4298bc78f8ff472eed0afd31996cb35f6e56cd4ace5ef8a6d27a35a5374b9476"
+      },
+      {
+        "path": "share/opencc/TWVariants.ocd2",
+        "bytes": 4623,
+        "sha256": "ed89fe928857500a77cbb601be4a1769da34ce863875eaae18d1d50bd036db5e"
+      },
+      {
+        "path": "share/opencc/TWVariantsPhrases.ocd2",
+        "bytes": 4407,
+        "sha256": "a9c356943779f1d9af8b38751fe9222a02dc211a56c83f83871cfc8558afe178"
+      }
+    ],
+    "verification": {
+      "text-entries:TSCharactersExt.txt": true,
+      "text-entries:STPhrases_GeneratedFromRegionalPhrases.txt": true,
+      "ocd2:CJK_Compatibility_Ideographs": true,
+      "ocd2:STPhrases": true,
+      "ocd2:STPhrases_GeneratedFromRegionalPhrases": true,
+      "ocd2:STCharacters": true,
+      "ocd2:TWPhrases": true,
+      "ocd2:TWVariantsPhrases": true,
+      "ocd2:TWVariants": true,
+      "ocd2:TSCharacters": true,
+      "ocd2:TSPhrases": true,
+      "ocd2:TSCharactersExt": true,
+      "config-ignoring-crlf:s2tw.json": true,
+      "config-ignoring-crlf:s2twp.json": true
+    }
+  },
+  "openccnetOutput": {
+    "totalMB": 20.0,
+    "dictionaryMB": 1.05,
+    "jiebaResourceMB": 17.24,
+    "assemblies": [
+      {
+        "name": "JiebaNet.Analyser.dll",
+        "bytes": 15872
+      },
+      {
+        "name": "JiebaNet.Segmenter.dll",
+        "bytes": 42496
+      },
+      {
+        "name": "Microsoft.Win32.SystemEvents.dll",
+        "bytes": 50248
+      },
+      {
+        "name": "Newtonsoft.Json.dll",
+        "bytes": 693680
+      },
+      {
+        "name": "OpenCCNET.dll",
+        "bytes": 18944
+      },
+      {
+        "name": "System.Configuration.ConfigurationManager.dll",
+        "bytes": 375912
+      },
+      {
+        "name": "System.Drawing.Common.dll",
+        "bytes": 414280
+      },
+      {
+        "name": "System.Security.Cryptography.ProtectedData.dll",
+        "bytes": 25464
+      },
+      {
+        "name": "System.Security.Permissions.dll",
+        "bytes": 92536
+      },
+      {
+        "name": "System.Windows.Extensions.dll",
+        "bytes": 56184
+      }
+    ]
+  },
+  "openccnetTransitive": "  Determining projects to restore...\nC:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\harness-build\\OpenCcHarness.csproj : warning NU1903: Package 'Newtonsoft.Json' 12.0.3 has a known high severity vulnerability, https://github.com/advisories/GHSA-5crp-9r3c-p9vr\nC:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\harness-build\\OpenCcHarness.csproj : warning NU1904: Package 'System.Drawing.Common' 4.7.0 has a known critical severity vulnerability, https://github.com/advisories/GHSA-rxg9-xrhp-64gj\n  All projects are up-to-date for restore.\nProject 'OpenCcHarness' has the following package references\n   [net11.0]: \n   Top-level Package      Requested   Resolved\n   > OpenCCNET            1.1.0       1.1.0   \n\n   Transitive Package                                Resolved\n   > jieba.NET                                       0.42.2  \n   > Microsoft.Win32.SystemEvents                    4.7.0   \n   > Newtonsoft.Json                                 12.0.3  \n   > System.Configuration.ConfigurationManager       4.7.0   \n   > System.Drawing.Common                           4.7.0   \n   > System.Security.Cryptography.ProtectedData      4.7.0   \n   > System.Security.Permissions                     4.7.0   \n   > System.Windows.Extensions                       4.7.0   \n",
+  "openccnetVulnerable": "  Determining projects to restore...\nC:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\harness-build\\OpenCcHarness.csproj : warning NU1903: Package 'Newtonsoft.Json' 12.0.3 has a known high severity vulnerability, https://github.com/advisories/GHSA-5crp-9r3c-p9vr\nC:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\harness-build\\OpenCcHarness.csproj : warning NU1904: Package 'System.Drawing.Common' 4.7.0 has a known critical severity vulnerability, https://github.com/advisories/GHSA-rxg9-xrhp-64gj\n  All projects are up-to-date for restore.\n\nThe following sources were used:\n   https://api.nuget.org/v3/index.json\n\nProject `OpenCcHarness` has the following vulnerable packages\n   [net11.0]: \n   Transitive Package           Resolved   Severity   Advisory URL                                     \n   > Newtonsoft.Json            12.0.3     High       https://github.com/advisories/GHSA-5crp-9r3c-p9vr\n   > System.Drawing.Common      4.7.0      Critical   https://github.com/advisories/GHSA-rxg9-xrhp-64gj\n"
+}

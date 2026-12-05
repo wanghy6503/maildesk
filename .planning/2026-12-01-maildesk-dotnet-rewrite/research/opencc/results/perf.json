@@ -1,0 +1,1243 @@
+{
+  "note": "每個引擎與設定各在獨立程序中執行；數值為各次執行的中位數。冷＝建立後第一次處理整份語料；暖＝之後逐行處理五次的中位數；整段＝整份語料合成一個字串。",
+  "medians": [
+    {
+      "engine": "native",
+      "config": "s2tw",
+      "runs": 5,
+      "utf16Chars": 68346,
+      "lines": 2572,
+      "createMs": 99.5,
+      "secondCreateMs": 2.2,
+      "coldMs": 23.6,
+      "coldCharsPerSec": 2893320.0,
+      "warmPerLineCharsPerSec": 3368491.0,
+      "wholeTextCharsPerSec": 5304109.0,
+      "privateMBAfterCreate": 94.6,
+      "privateMBAfterConvert": 104.2,
+      "workingSetMBAfterConvert": 121.8,
+      "managedHeapMBAfterConvert": 0.6,
+      "privateMBBaseline": 8.1,
+      "wholeTextEqualsLineByLine": [
+        true
+      ]
+    },
+    {
+      "engine": "native",
+      "config": "s2twp",
+      "runs": 5,
+      "utf16Chars": 68346,
+      "lines": 2572,
+      "createMs": 92.6,
+      "secondCreateMs": 2.5,
+      "coldMs": 24.1,
+      "coldCharsPerSec": 2841345.0,
+      "warmPerLineCharsPerSec": 3480116.0,
+      "wholeTextCharsPerSec": 4653621.0,
+      "privateMBAfterCreate": 95.7,
+      "privateMBAfterConvert": 104.9,
+      "workingSetMBAfterConvert": 122.4,
+      "managedHeapMBAfterConvert": 0.6,
+      "privateMBBaseline": 8.1,
+      "wholeTextEqualsLineByLine": [
+        true
+      ]
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2tw",
+      "runs": 5,
+      "utf16Chars": 68346,
+      "lines": 2572,
+      "createMs": 430.3,
+      "secondCreateMs": 32.2,
+      "coldMs": 156.1,
+      "coldCharsPerSec": 437699.0,
+      "warmPerLineCharsPerSec": 497485.0,
+      "wholeTextCharsPerSec": 504233.0,
+      "privateMBAfterCreate": 79.6,
+      "privateMBAfterConvert": 90.3,
+      "workingSetMBAfterConvert": 117.2,
+      "managedHeapMBAfterConvert": 45.1,
+      "privateMBBaseline": 8.1,
+      "wholeTextEqualsLineByLine": [
+        true
+      ]
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2twp",
+      "runs": 5,
+      "utf16Chars": 68346,
+      "lines": 2572,
+      "createMs": 516.9,
+      "secondCreateMs": 15.9,
+      "coldMs": 199.8,
+      "coldCharsPerSec": 342012.0,
+      "warmPerLineCharsPerSec": 496455.0,
+      "wholeTextCharsPerSec": 548595.0,
+      "privateMBAfterCreate": 79.4,
+      "privateMBAfterConvert": 91.6,
+      "workingSetMBAfterConvert": 118.7,
+      "managedHeapMBAfterConvert": 45.1,
+      "privateMBBaseline": 7.9,
+      "wholeTextEqualsLineByLine": [
+        true
+      ]
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2tw",
+      "runs": 5,
+      "utf16Chars": 68346,
+      "lines": 2572,
+      "createMs": 40.6,
+      "secondCreateMs": 14.0,
+      "coldMs": 110.6,
+      "coldCharsPerSec": 617959.0,
+      "warmPerLineCharsPerSec": 761492.0,
+      "wholeTextCharsPerSec": 1150411.0,
+      "privateMBAfterCreate": 26.1,
+      "privateMBAfterConvert": 44.5,
+      "workingSetMBAfterConvert": 64.1,
+      "managedHeapMBAfterConvert": 10.6,
+      "privateMBBaseline": 7.9,
+      "wholeTextEqualsLineByLine": [
+        true
+      ]
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2twp",
+      "runs": 5,
+      "utf16Chars": 68346,
+      "lines": 2572,
+      "createMs": 37.1,
+      "secondCreateMs": 16.8,
+      "coldMs": 133.0,
+      "coldCharsPerSec": 513710.0,
+      "warmPerLineCharsPerSec": 642879.0,
+      "wholeTextCharsPerSec": 829087.0,
+      "privateMBAfterCreate": 26.2,
+      "privateMBAfterConvert": 44.7,
+      "workingSetMBAfterConvert": 64.2,
+      "managedHeapMBAfterConvert": 10.6,
+      "privateMBBaseline": 8.1,
+      "wholeTextEqualsLineByLine": [
+        true
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "engine": "native",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.51,
+      "createMs": 98.4,
+      "secondCreateMs": 2.2,
+      "coldMs": 23.6,
+      "coldCharsPerSec": 2893320,
+      "warmPerLineMs": 20.3,
+      "warmPerLineCharsPerSec": 3368491,
+      "wholeTextMs": 13.4,
+      "wholeTextCharsPerSec": 5304109,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 26.6,
+        "privateMB": 8.2,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 111.8,
+        "privateMB": 94.8,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 122.7,
+        "privateMB": 104.2,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 121.1,
+        "privateMB": 102.6,
+        "managedHeapMB": 0.6
+      },
+      "run": 1
+    },
+    {
+      "engine": "native",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.26,
+      "createMs": 92.6,
+      "secondCreateMs": 2.5,
+      "coldMs": 24.1,
+      "coldCharsPerSec": 2841345,
+      "warmPerLineMs": 19.6,
+      "warmPerLineCharsPerSec": 3480116,
+      "wholeTextMs": 17.1,
+      "wholeTextCharsPerSec": 4150737,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.9,
+        "privateMB": 8.2,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 112,
+        "privateMB": 95.6,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 122.7,
+        "privateMB": 105.1,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 121.5,
+        "privateMB": 104.4,
+        "managedHeapMB": 0.6
+      },
+      "run": 1
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 430.3,
+      "secondCreateMs": 28.9,
+      "coldMs": 144.6,
+      "coldCharsPerSec": 472620,
+      "warmPerLineMs": 130.4,
+      "warmPerLineCharsPerSec": 524293,
+      "wholeTextMs": 127.5,
+      "wholeTextCharsPerSec": 556183,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 103.9,
+        "privateMB": 79.4,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 117.2,
+        "privateMB": 90.2,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 110.4,
+        "privateMB": 83.5,
+        "managedHeapMB": 45.1
+      },
+      "run": 1
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 460.3,
+      "secondCreateMs": 30.7,
+      "coldMs": 200.7,
+      "coldCharsPerSec": 340471,
+      "warmPerLineMs": 167.3,
+      "warmPerLineCharsPerSec": 408569,
+      "wholeTextMs": 129.3,
+      "wholeTextCharsPerSec": 548595,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.7,
+        "privateMB": 8,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 104.4,
+        "privateMB": 79.6,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 118.5,
+        "privateMB": 91.5,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 112.3,
+        "privateMB": 85.4,
+        "managedHeapMB": 45.1
+      },
+      "run": 1
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 35.5,
+      "secondCreateMs": 13.5,
+      "coldMs": 104.3,
+      "coldCharsPerSec": 655020,
+      "warmPerLineMs": 87.5,
+      "warmPerLineCharsPerSec": 781091,
+      "wholeTextMs": 57.2,
+      "wholeTextCharsPerSec": 1240293,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44.2,
+        "privateMB": 25.9,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 63.8,
+        "privateMB": 44.5,
+        "managedHeapMB": 10.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 64.7,
+        "privateMB": 48.7,
+        "managedHeapMB": 10.6
+      },
+      "run": 1
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 37.1,
+      "secondCreateMs": 14.1,
+      "coldMs": 124.4,
+      "coldCharsPerSec": 549278,
+      "warmPerLineMs": 105.9,
+      "warmPerLineCharsPerSec": 645362,
+      "wholeTextMs": 68.3,
+      "wholeTextCharsPerSec": 1037746,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.9,
+        "privateMB": 8.2,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44.2,
+        "privateMB": 26.2,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 64.2,
+        "privateMB": 44.8,
+        "managedHeapMB": 10.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 65.1,
+        "privateMB": 49.1,
+        "managedHeapMB": 10.6
+      },
+      "run": 1
+    },
+    {
+      "engine": "native",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.31,
+      "createMs": 99.5,
+      "secondCreateMs": 2.2,
+      "coldMs": 20.3,
+      "coldCharsPerSec": 3373362,
+      "warmPerLineMs": 15.5,
+      "warmPerLineCharsPerSec": 4399570,
+      "wholeTextMs": 10.7,
+      "wholeTextCharsPerSec": 6633895,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.9,
+        "privateMB": 8.2,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 110.9,
+        "privateMB": 94.6,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 121.9,
+        "privateMB": 104.3,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 121.2,
+        "privateMB": 103.7,
+        "managedHeapMB": 0.6
+      },
+      "run": 2
+    },
+    {
+      "engine": "native",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.8,
+      "createMs": 91,
+      "secondCreateMs": 2.7,
+      "coldMs": 23.2,
+      "coldCharsPerSec": 2951266,
+      "warmPerLineMs": 17.1,
+      "warmPerLineCharsPerSec": 3987235,
+      "wholeTextMs": 12.5,
+      "wholeTextCharsPerSec": 5682725,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 112.1,
+        "privateMB": 95.7,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 122.3,
+        "privateMB": 104.8,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 121.7,
+        "privateMB": 104.1,
+        "managedHeapMB": 0.6
+      },
+      "run": 2
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 439.9,
+      "secondCreateMs": 32.2,
+      "coldMs": 167.2,
+      "coldCharsPerSec": 408693,
+      "warmPerLineMs": 131.9,
+      "warmPerLineCharsPerSec": 518177,
+      "wholeTextMs": 141.8,
+      "wholeTextCharsPerSec": 500132,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 104.1,
+        "privateMB": 79.6,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 120.9,
+        "privateMB": 93.9,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 114.2,
+        "privateMB": 87.3,
+        "managedHeapMB": 45.1
+      },
+      "run": 2
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 516.9,
+      "secondCreateMs": 11.5,
+      "coldMs": 174.7,
+      "coldCharsPerSec": 391279,
+      "warmPerLineMs": 133.3,
+      "warmPerLineCharsPerSec": 512909,
+      "wholeTextMs": 118.3,
+      "wholeTextCharsPerSec": 599613,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 104.7,
+        "privateMB": 79.4,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 117.6,
+        "privateMB": 90.5,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 111.4,
+        "privateMB": 84.4,
+        "managedHeapMB": 45.1
+      },
+      "run": 2
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 34.1,
+      "secondCreateMs": 14,
+      "coldMs": 110.6,
+      "coldCharsPerSec": 617959,
+      "warmPerLineMs": 89.8,
+      "warmPerLineCharsPerSec": 761492,
+      "wholeTextMs": 61.6,
+      "wholeTextCharsPerSec": 1150411,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.9,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44.2,
+        "privateMB": 26.2,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 64.1,
+        "privateMB": 44.9,
+        "managedHeapMB": 10.7
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 64.9,
+        "privateMB": 48.8,
+        "managedHeapMB": 10.7
+      },
+      "run": 2
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 33.7,
+      "secondCreateMs": 16.8,
+      "coldMs": 124.3,
+      "coldCharsPerSec": 549675,
+      "warmPerLineMs": 140.5,
+      "warmPerLineCharsPerSec": 486587,
+      "wholeTextMs": 85.5,
+      "wholeTextCharsPerSec": 829087,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44.2,
+        "privateMB": 26.5,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 64.2,
+        "privateMB": 44.8,
+        "managedHeapMB": 10.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 65,
+        "privateMB": 48.9,
+        "managedHeapMB": 10.6
+      },
+      "run": 2
+    },
+    {
+      "engine": "native",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.45,
+      "createMs": 116.3,
+      "secondCreateMs": 2.6,
+      "coldMs": 27.4,
+      "coldCharsPerSec": 2491397,
+      "warmPerLineMs": 23.8,
+      "warmPerLineCharsPerSec": 2876818,
+      "wholeTextMs": 17.2,
+      "wholeTextCharsPerSec": 4112418,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 110.8,
+        "privateMB": 94.4,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 120.9,
+        "privateMB": 103.4,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 119.7,
+        "privateMB": 102.8,
+        "managedHeapMB": 0.6
+      },
+      "run": 3
+    },
+    {
+      "engine": "native",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.67,
+      "createMs": 96.3,
+      "secondCreateMs": 2.2,
+      "coldMs": 25.4,
+      "coldCharsPerSec": 2695361,
+      "warmPerLineMs": 20.9,
+      "warmPerLineCharsPerSec": 3264895,
+      "wholeTextMs": 15.2,
+      "wholeTextCharsPerSec": 4653621,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.9,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 112.2,
+        "privateMB": 95.8,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 122.4,
+        "privateMB": 104.8,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 121.8,
+        "privateMB": 104.2,
+        "managedHeapMB": 0.6
+      },
+      "run": 3
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 419.8,
+      "secondCreateMs": 30.7,
+      "coldMs": 156.1,
+      "coldCharsPerSec": 437699,
+      "warmPerLineMs": 137.4,
+      "warmPerLineCharsPerSec": 497485,
+      "wholeTextMs": 109.6,
+      "wholeTextCharsPerSec": 646858,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 103.9,
+        "privateMB": 79.4,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 116.9,
+        "privateMB": 90,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 110.1,
+        "privateMB": 83.3,
+        "managedHeapMB": 45.1
+      },
+      "run": 3
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 420.4,
+      "secondCreateMs": 31.9,
+      "coldMs": 161.2,
+      "coldCharsPerSec": 423871,
+      "warmPerLineMs": 134.4,
+      "warmPerLineCharsPerSec": 508345,
+      "wholeTextMs": 165.4,
+      "wholeTextCharsPerSec": 428653,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 103.9,
+        "privateMB": 79.3,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 118.7,
+        "privateMB": 91.7,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 112,
+        "privateMB": 85.1,
+        "managedHeapMB": 45.1
+      },
+      "run": 3
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 48.3,
+      "secondCreateMs": 13.6,
+      "coldMs": 110.1,
+      "coldCharsPerSec": 621037,
+      "warmPerLineMs": 86.8,
+      "warmPerLineCharsPerSec": 787600,
+      "wholeTextMs": 58.9,
+      "wholeTextCharsPerSec": 1203971,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44,
+        "privateMB": 26.1,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 64,
+        "privateMB": 44.5,
+        "managedHeapMB": 10.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 64.7,
+        "privateMB": 48.7,
+        "managedHeapMB": 10.6
+      },
+      "run": 3
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 34.6,
+      "secondCreateMs": 14.3,
+      "coldMs": 133,
+      "coldCharsPerSec": 513710,
+      "warmPerLineMs": 64.8,
+      "warmPerLineCharsPerSec": 1055209,
+      "wholeTextMs": 72.6,
+      "wholeTextCharsPerSec": 976635,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44,
+        "privateMB": 26.2,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 64.3,
+        "privateMB": 44.6,
+        "managedHeapMB": 10.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 65.1,
+        "privateMB": 48.7,
+        "managedHeapMB": 10.6
+      },
+      "run": 3
+    },
+    {
+      "engine": "native",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.32,
+      "createMs": 87.1,
+      "secondCreateMs": 2.2,
+      "coldMs": 20.7,
+      "coldCharsPerSec": 3309221,
+      "warmPerLineMs": 17.6,
+      "warmPerLineCharsPerSec": 3893560,
+      "wholeTextMs": 12.8,
+      "wholeTextCharsPerSec": 5550538,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 110.9,
+        "privateMB": 94.4,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 121.1,
+        "privateMB": 103.5,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 119.8,
+        "privateMB": 102.9,
+        "managedHeapMB": 0.6
+      },
+      "run": 4
+    },
+    {
+      "engine": "native",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.46,
+      "createMs": 89.7,
+      "secondCreateMs": 2.3,
+      "coldMs": 23.4,
+      "coldCharsPerSec": 2923518,
+      "warmPerLineMs": 18.9,
+      "warmPerLineCharsPerSec": 3617396,
+      "wholeTextMs": 11.2,
+      "wholeTextCharsPerSec": 6336344,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 112.2,
+        "privateMB": 95.7,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 122.4,
+        "privateMB": 104.9,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 121.8,
+        "privateMB": 104.2,
+        "managedHeapMB": 0.6
+      },
+      "run": 4
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 418.1,
+      "secondCreateMs": 38,
+      "coldMs": 143.3,
+      "coldCharsPerSec": 477076,
+      "warmPerLineMs": 140.7,
+      "warmPerLineCharsPerSec": 485866,
+      "wholeTextMs": 140.6,
+      "wholeTextCharsPerSec": 504233,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.9,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 104.3,
+        "privateMB": 79.7,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 117.1,
+        "privateMB": 90.3,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 110.4,
+        "privateMB": 83.4,
+        "managedHeapMB": 45.1
+      },
+      "run": 4
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 578.4,
+      "secondCreateMs": 12.8,
+      "coldMs": 199.8,
+      "coldCharsPerSec": 342012,
+      "warmPerLineMs": 165.8,
+      "warmPerLineCharsPerSec": 412216,
+      "wholeTextMs": 139.4,
+      "wholeTextCharsPerSec": 508859,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 104.9,
+        "privateMB": 79.6,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 118.8,
+        "privateMB": 91.6,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 112,
+        "privateMB": 84.9,
+        "managedHeapMB": 45.1
+      },
+      "run": 4
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 44.4,
+      "secondCreateMs": 18.9,
+      "coldMs": 144.3,
+      "coldCharsPerSec": 473612,
+      "warmPerLineMs": 138.5,
+      "warmPerLineCharsPerSec": 493296,
+      "wholeTextMs": 83.2,
+      "wholeTextCharsPerSec": 852201,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.9,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44.2,
+        "privateMB": 26.4,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 64.3,
+        "privateMB": 44.8,
+        "managedHeapMB": 10.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 65.1,
+        "privateMB": 49.1,
+        "managedHeapMB": 10.6
+      },
+      "run": 4
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 45.3,
+      "secondCreateMs": 19.4,
+      "coldMs": 202.2,
+      "coldCharsPerSec": 337956,
+      "warmPerLineMs": 106.3,
+      "warmPerLineCharsPerSec": 642879,
+      "wholeTextMs": 97.8,
+      "wholeTextCharsPerSec": 725097,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44.2,
+        "privateMB": 26,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 64,
+        "privateMB": 44.7,
+        "managedHeapMB": 10.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 65,
+        "privateMB": 48.9,
+        "managedHeapMB": 10.6
+      },
+      "run": 4
+    },
+    {
+      "engine": "native",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.59,
+      "createMs": 140.7,
+      "secondCreateMs": 3,
+      "coldMs": 35,
+      "coldCharsPerSec": 1953100,
+      "warmPerLineMs": 31.9,
+      "warmPerLineCharsPerSec": 2142857,
+      "wholeTextMs": 23.6,
+      "wholeTextCharsPerSec": 3007353,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 111,
+        "privateMB": 94.6,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 121.8,
+        "privateMB": 104.2,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 120.3,
+        "privateMB": 102.7,
+        "managedHeapMB": 0.6
+      },
+      "run": 5
+    },
+    {
+      "engine": "native",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 1.77,
+      "createMs": 135.5,
+      "secondCreateMs": 3.6,
+      "coldMs": 37.2,
+      "coldCharsPerSec": 1836187,
+      "warmPerLineMs": 32.4,
+      "warmPerLineCharsPerSec": 2106662,
+      "wholeTextMs": 25.2,
+      "wholeTextCharsPerSec": 2812738,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.9,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 112.1,
+        "privateMB": 95.7,
+        "managedHeapMB": 0.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 122.4,
+        "privateMB": 104.9,
+        "managedHeapMB": 0.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 121.7,
+        "privateMB": 104.3,
+        "managedHeapMB": 0.6
+      },
+      "run": 5
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 1392.4,
+      "secondCreateMs": 77.1,
+      "coldMs": 269.6,
+      "coldCharsPerSec": 253479,
+      "warmPerLineMs": 405.3,
+      "warmPerLineCharsPerSec": 168639,
+      "wholeTextMs": 191.9,
+      "wholeTextCharsPerSec": 369604,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 105.1,
+        "privateMB": 79.7,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 120.7,
+        "privateMB": 93.4,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 114.3,
+        "privateMB": 87.2,
+        "managedHeapMB": 45.1
+      },
+      "run": 5
+    },
+    {
+      "engine": "openccnet-jieba",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 1451.7,
+      "secondCreateMs": 15.9,
+      "coldMs": 939.9,
+      "coldCharsPerSec": 72713,
+      "warmPerLineMs": 137.7,
+      "warmPerLineCharsPerSec": 496455,
+      "wholeTextMs": 80.3,
+      "wholeTextCharsPerSec": 882655,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 105,
+        "privateMB": 79.4,
+        "managedHeapMB": 45
+      },
+      "memAfterConvert": {
+        "workingSetMB": 120.5,
+        "privateMB": 93.2,
+        "managedHeapMB": 45.1
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 114,
+        "privateMB": 86.8,
+        "managedHeapMB": 45.1
+      },
+      "run": 5
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2tw",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 40.6,
+      "secondCreateMs": 35.7,
+      "coldMs": 129.1,
+      "coldCharsPerSec": 529410,
+      "warmPerLineMs": 100.8,
+      "warmPerLineCharsPerSec": 677728,
+      "wholeTextMs": 130.4,
+      "wholeTextCharsPerSec": 543847,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.6,
+        "privateMB": 7.9,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44,
+        "privateMB": 25.7,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 64.1,
+        "privateMB": 44.5,
+        "managedHeapMB": 10.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 65.1,
+        "privateMB": 48.7,
+        "managedHeapMB": 10.6
+      },
+      "run": 5
+    },
+    {
+      "engine": "openccnet-maxmatch",
+      "config": "s2twp",
+      "lines": 2572,
+      "utf16Chars": 68346,
+      "loadLibraryMs": 0,
+      "createMs": 72.5,
+      "secondCreateMs": 31,
+      "coldMs": 381.8,
+      "coldCharsPerSec": 178998,
+      "warmPerLineMs": 149.5,
+      "warmPerLineCharsPerSec": 457070,
+      "wholeTextMs": 143.4,
+      "wholeTextCharsPerSec": 494626,
+      "wholeTextEqualsLineByLine": true,
+      "memBefore": {
+        "workingSetMB": 25.8,
+        "privateMB": 8.1,
+        "managedHeapMB": 0.5
+      },
+      "memAfterCreate": {
+        "workingSetMB": 44.2,
+        "privateMB": 26.4,
+        "managedHeapMB": 10.5
+      },
+      "memAfterConvert": {
+        "workingSetMB": 64.5,
+        "privateMB": 44.7,
+        "managedHeapMB": 10.6
+      },
+      "memAfterSecondConverter": {
+        "workingSetMB": 65.2,
+        "privateMB": 48.8,
+        "managedHeapMB": 10.6
+      },
+      "run": 5
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "flattenEquivalenceCheckPassed": true,
+  "dictBytes": {
+    "STPhrasesMerged": 940160,
+    "FlatST": 979428,
+    "FlatTW": 4947,
+    "FlatTWP": 24711
+  },
+  "results": [
+    {
+      "config": "s2tw",
+      "variant": "original",
+      "outputIdenticalToGolden": true,
+      "createMs": 231.1,
+      "privateMB": 93.6,
+      "baselinePrivateMB": 7.6,
+      "addedPrivateMB": 86.0
+    },
+    {
+      "config": "s2tw",
+      "variant": "merged",
+      "outputIdenticalToGolden": true,
+      "createMs": 134.4,
+      "privateMB": 56.8,
+      "baselinePrivateMB": 7.5,
+      "addedPrivateMB": 49.3
+    },
+    {
+      "config": "s2tw",
+      "variant": "flat",
+      "outputIdenticalToGolden": true,
+      "createMs": 59.3,
+      "privateMB": 19.2,
+      "baselinePrivateMB": 7.6,
+      "addedPrivateMB": 11.6
+    },
+    {
+      "config": "s2twp",
+      "variant": "original",
+      "outputIdenticalToGolden": true,
+      "createMs": 229.8,
+      "privateMB": 94.6,
+      "baselinePrivateMB": 7.4,
+      "addedPrivateMB": 87.2
+    },
+    {
+      "config": "s2twp",
+      "variant": "merged",
+      "outputIdenticalToGolden": true,
+      "createMs": 129.8,
+      "privateMB": 58.1,
+      "baselinePrivateMB": 7.6,
+      "addedPrivateMB": 50.5
+    },
+    {
+      "config": "s2twp",
+      "variant": "flat",
+      "outputIdenticalToGolden": true,
+      "createMs": 53.4,
+      "privateMB": 19.5,
+      "baselinePrivateMB": 7.4,
+      "addedPrivateMB": 12.1
+    }
+  ],
+  "throughput": [
+    {
+      "variant": "flat",
+      "config": "s2twp",
+      "runs": 5,
+      "createMs": 244.0,
+      "coldCharsPerSec": 255268.0,
+      "warmPerLineCharsPerSec": 297362.0,
+      "wholeTextCharsPerSec": 257732.0,
+      "privateMBAfterConvert": 29.5
+    },
+    {
+      "variant": "original",
+      "config": "s2twp",
+      "runs": 5,
+      "createMs": 536.3,
+      "coldCharsPerSec": 605049.0,
+      "warmPerLineCharsPerSec": 601459.0,
+      "wholeTextCharsPerSec": 912717.0,
+      "privateMBAfterConvert": 105.2
+    }
+  ],
+  "throughputRuns": [
+    {
+      "variant": "original",
+      "createMs": 238.7,
+      "coldCharsPerSec": 1250448,
+      "warmPerLineCharsPerSec": 1187633,
+      "wholeTextCharsPerSec": 1493782,
+      "privateMBAfterConvert": 104.5
+    },
+    {
+      "variant": "flat",
+      "createMs": 45.4,
+      "coldCharsPerSec": 1170396,
+      "warmPerLineCharsPerSec": 1145926,
+      "wholeTextCharsPerSec": 983882,
+      "privateMBAfterConvert": 28.9
+    },
+    {
+      "variant": "original",
+      "createMs": 557,
+      "coldCharsPerSec": 1090147,
+      "warmPerLineCharsPerSec": 1001410,
+      "wholeTextCharsPerSec": 976806,
+      "privateMBAfterConvert": 105.2
+    },
+    {
+      "variant": "flat",
+      "createMs": 244,
+      "coldCharsPerSec": 255268,
+      "warmPerLineCharsPerSec": 327932,
+      "wholeTextCharsPerSec": 218224,
+      "privateMBAfterConvert": 30.7
+    },
+    {
+      "variant": "original",
+      "createMs": 536.3,
+      "coldCharsPerSec": 470140,
+      "warmPerLineCharsPerSec": 512974,
+      "wholeTextCharsPerSec": 833176,
+      "privateMBAfterConvert": 106.6
+    },
+    {
+      "variant": "flat",
+      "createMs": 299.5,
+      "coldCharsPerSec": 185184,
+      "warmPerLineCharsPerSec": 275078,
+      "wholeTextCharsPerSec": 481053,
+      "privateMBAfterConvert": 29.6
+    },
+    {
+      "variant": "original",
+      "createMs": 760,
+      "coldCharsPerSec": 434939,
+      "warmPerLineCharsPerSec": 500196,
+      "wholeTextCharsPerSec": 912717,
+      "privateMBAfterConvert": 104.9
+    },
+    {
+      "variant": "flat",
+      "createMs": 168.7,
+      "coldCharsPerSec": 287835,
+      "warmPerLineCharsPerSec": 297362,
+      "wholeTextCharsPerSec": 168222,
+      "privateMBAfterConvert": 29.2
+    },
+    {
+      "variant": "original",
+      "createMs": 450.5,
+      "coldCharsPerSec": 605049,
+      "warmPerLineCharsPerSec": 601459,
+      "wholeTextCharsPerSec": 716286,
+      "privateMBAfterConvert": 105.2
+    },
+    {
+      "variant": "flat",
+      "createMs": 259.4,
+      "coldCharsPerSec": 204217,
+      "warmPerLineCharsPerSec": 210349,
+      "wholeTextCharsPerSec": 257732,
+      "privateMBAfterConvert": 29.5
+    }
+  ]
+}

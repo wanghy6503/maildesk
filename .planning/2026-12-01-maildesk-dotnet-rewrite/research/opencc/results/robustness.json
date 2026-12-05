@@ -1,0 +1,266 @@
+[
+  {
+    "engine": "native",
+    "scenario": "安裝路徑含中文與空白",
+    "exitCode": 0,
+    "exitCodeHex": "0x00000000",
+    "outcome": "成功",
+    "elapsedMs": 598.0,
+    "output": {
+      "ok": true,
+      "createMs": 170.7,
+      "input": "她的头发很长，皇后后来发现内存不够，鼠标也坏了。",
+      "output": "她的頭髮很長，皇后後來發現記憶體不夠，滑鼠也壞了。"
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "缺 STPhrases.ocd2",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 198.0,
+    "output": {
+      "error": "System.InvalidOperationException",
+      "message": "opencc_open_w 失敗：STPhrases.ocd2 (searched: C:/Users/wangh/AppData/Local/Temp/maildesk-opencc-eval-final/robust/native/missing/share/opencc/, ., C:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\harness-build\\out\\, C:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\harness-build\\out\\../share/opencc, C:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\robust\\native\\missing\\bin\\, C:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\robust\\native\\missing\\bin\\../share/opencc, C:/Program Files/MailDesk/opencc/share/opencc/, C:/Users/wangh/AppData/Local/Temp/maildesk-opencc-eval-final/robust/native/missing/share/opencc/) not found or not accessible.",
+      "inner": null
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "缺 STPhrases.ocd2，但目前目錄有同名檔",
+    "exitCode": 0,
+    "exitCodeHex": "0x00000000",
+    "outcome": "成功",
+    "elapsedMs": 476.0,
+    "output": {
+      "ok": true,
+      "createMs": 244.5,
+      "input": "她的头发很长，皇后后来发现内存不够，鼠标也坏了。",
+      "output": "她的頭髮很長，皇后後來發現記憶體不夠，滑鼠也壞了。"
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "STPhrases.ocd2 截斷一半",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 889.0,
+    "output": {
+      "error": "System.InvalidOperationException",
+      "message": "opencc_open_w 失敗：Invalid format: Invalid OpenCC binary dictionary (valueTotalLength exceeds file size)",
+      "inner": null
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "STPhrases.ocd2 整檔隨機位元組",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 585.0,
+    "output": {
+      "error": "System.InvalidOperationException",
+      "message": "opencc_open_w 失敗：Invalid format: Invalid OpenCC dictionary header",
+      "inner": null
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "STPhrases.ocd2 標頭完整、內容零星損毀",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 382.0,
+    "output": {
+      "error": "System.InvalidOperationException",
+      "message": "opencc_open_w 失敗：Invalid format: Invalid OpenCC Marisa dictionary: C:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\src\\opencc\\deps\\marisa-0.3.1\\lib\\marisa/grimoire/vector/vector.h:230: std::runtime_error: (total_size % sizeof(T)) != 0",
+      "inner": null
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "TWVariants.ocd2 標頭完整、內容零星損毀",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 462.0,
+    "output": {
+      "error": "System.InvalidOperationException",
+      "message": "opencc_open_w 失敗：Invalid format: Invalid OpenCC Marisa dictionary: C:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\src\\opencc\\deps\\marisa-0.3.1\\lib\\marisa/grimoire/vector/bit-vector.h:137: std::runtime_error: temp_num_1s > size_",
+      "inner": null
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "STPhrases.ocd2 為空檔",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 816.0,
+    "output": {
+      "error": "System.InvalidOperationException",
+      "message": "opencc_open_w 失敗：Invalid format: Invalid OpenCC dictionary header",
+      "inner": null
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "設定檔 JSON 截斷",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 178.0,
+    "output": {
+      "error": "System.InvalidOperationException",
+      "message": "opencc_open_w 失敗：Invalid format: Error parsing JSON",
+      "inner": null
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "設定檔使用不支援的字典類型",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 561.0,
+    "output": "warning: config does not conform to schema: document path \"/conversion_chain/1/dict\", schema path \"/definitions/dict\", keyword \"anyOf\"\r\n{\r\n  \"error\": \"System.InvalidOperationException\",\r\n  \"message\": \"opencc_open_w 失敗：Invalid format: Unknown dictionary type: nosuchtype\",\r\n  \"inner\": null\r\n}"
+  },
+  {
+    "engine": "native",
+    "scenario": "缺設定檔",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 640.0,
+    "output": {
+      "error": "System.InvalidOperationException",
+      "message": "opencc_open_w 失敗：C:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\robust\\native\\noconfig\\share\\opencc\\s2twp.json not found or not accessible.",
+      "inner": null
+    }
+  },
+  {
+    "engine": "native",
+    "scenario": "缺 opencc.dll",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 129.0,
+    "output": {
+      "error": "System.DllNotFoundException",
+      "message": "Unable to load DLL 'C:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\robust\\native\\nodll\\bin\\opencc.dll' or one of its dependencies: The specified module could not be found.",
+      "inner": null
+    }
+  },
+  {
+    "engine": "openccnet-jieba",
+    "scenario": "字典路徑含中文與空白",
+    "exitCode": 0,
+    "exitCodeHex": "0x00000000",
+    "outcome": "成功",
+    "elapsedMs": 1249.0,
+    "output": {
+      "ok": true,
+      "createMs": 1116.4,
+      "input": "她的头发很长，皇后后来发现内存不够，鼠标也坏了。",
+      "output": "她的頭髮很長，皇后後來發現記憶體不夠，滑鼠也壞了。"
+    }
+  },
+  {
+    "engine": "openccnet-maxmatch",
+    "scenario": "字典路徑含中文與空白",
+    "exitCode": 0,
+    "exitCodeHex": "0x00000000",
+    "outcome": "成功",
+    "elapsedMs": 169.0,
+    "output": {
+      "ok": true,
+      "createMs": 51.8,
+      "input": "她的头发很长，皇后后来发现内存不够，鼠标也坏了。",
+      "output": "她的頭髮很長，皇后後來發現記憶體不夠，滑鼠也壞了。"
+    }
+  },
+  {
+    "engine": "openccnet-jieba",
+    "scenario": "缺 STPhrases.txt",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 1204.0,
+    "output": {
+      "error": "System.IO.FileNotFoundException",
+      "message": "找不到字典文件：C:\\Users\\wangh\\AppData\\Local\\Temp\\maildesk-opencc-eval-final\\robust\\openccnet\\missing\\Dictionary\\STPhrases.txt",
+      "inner": null
+    }
+  },
+  {
+    "engine": "openccnet-jieba",
+    "scenario": "缺 JiebaResource\\dict.txt",
+    "exitCode": 0,
+    "exitCodeHex": "0x00000000",
+    "outcome": "成功",
+    "elapsedMs": 1263.0,
+    "output": {
+      "ok": true,
+      "createMs": 833.4,
+      "input": "她的头发很长，皇后后来发现内存不够，鼠标也坏了。",
+      "output": "她的頭髮很長，皇后後來發現記憶體不夠，滑鼠也壞了。"
+    }
+  },
+  {
+    "engine": "openccnet-jieba",
+    "scenario": "STPhrases.txt 整檔隨機位元組",
+    "exitCode": 0,
+    "exitCodeHex": "0x00000000",
+    "outcome": "成功",
+    "elapsedMs": 2724.0,
+    "output": {
+      "ok": true,
+      "createMs": 2214.1,
+      "input": "她的头发很长，皇后后来发现内存不够，鼠标也坏了。",
+      "output": "她的頭發很長，皇後後來發現記憶體不夠，滑鼠也壞了。"
+    }
+  },
+  {
+    "engine": "openccnet-jieba",
+    "scenario": "STPhrases.txt 截斷一半",
+    "exitCode": 0,
+    "exitCodeHex": "0x00000000",
+    "outcome": "成功",
+    "elapsedMs": 2450.0,
+    "output": {
+      "ok": true,
+      "createMs": 1992.7,
+      "input": "她的头发很长，皇后后来发现内存不够，鼠标也坏了。",
+      "output": "她的頭髮很長，皇後後來發現記憶體不夠，滑鼠也壞了。"
+    }
+  },
+  {
+    "engine": "openccnet-jieba",
+    "scenario": "STPhrases.txt 為空檔",
+    "exitCode": 0,
+    "exitCodeHex": "0x00000000",
+    "outcome": "成功",
+    "elapsedMs": 2794.0,
+    "output": {
+      "ok": true,
+      "createMs": 2382.7,
+      "input": "她的头发很长，皇后后来发现内存不够，鼠标也坏了。",
+      "output": "她的頭發很長，皇後後來發現記憶體不夠，滑鼠也壞了。"
+    }
+  },
+  {
+    "engine": "openccnet-jieba",
+    "scenario": "JiebaResource\\prob_emit.json 隨機位元組",
+    "exitCode": 3,
+    "exitCodeHex": "0x00000003",
+    "outcome": "受管理的例外",
+    "elapsedMs": 2610.0,
+    "output": {
+      "error": "System.InvalidOperationException",
+      "message": "初始化结巴分词器失败",
+      "inner": "The type initializer for 'JiebaNet.Segmenter.JiebaSegmenter' threw an exception."
+    }
+  }
+]

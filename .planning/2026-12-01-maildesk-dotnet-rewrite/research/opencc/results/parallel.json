@@ -1,0 +1,38 @@
+[
+  {
+    "engine": "native",
+    "config": "s2twp",
+    "threads": 8,
+    "rounds": 5,
+    "conversions": 102880,
+    "mismatches": 0,
+    "exceptions": 0,
+    "examples": [],
+    "elapsedMs": 700.3,
+    "aggregateCharsPerSec": 3903895
+  },
+  {
+    "engine": "openccnet-jieba",
+    "config": "s2twp",
+    "threads": 8,
+    "rounds": 5,
+    "conversions": 102880,
+    "mismatches": 0,
+    "exceptions": 0,
+    "examples": [],
+    "elapsedMs": 3625.9,
+    "aggregateCharsPerSec": 753975
+  },
+  {
+    "engine": "openccnet-maxmatch",
+    "config": "s2twp",
+    "threads": 8,
+    "rounds": 5,
+    "conversions": 102880,
+    "mismatches": 0,
+    "exceptions": 0,
+    "examples": [],
+    "elapsedMs": 2277.8,
+    "aggregateCharsPerSec": 1200218
+  }
+]
