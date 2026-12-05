@@ -315,8 +315,9 @@ public sealed class ComposeLauncher : IComposeLauncher, IDisposable
             _inline = null;
         }
 
-        _host.Remove(compose);
+        // 先卸下編輯器再移除檢視：移除檢視會釋放它的編輯器
         compose.DetachEditor();
+        _host.Remove(compose);
         compose.IsInline = false;
         _host.ShowWindow(compose);
         _active = compose;

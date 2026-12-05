@@ -1,0 +1,307 @@
+<!--
+  撰寫檢視（閱讀區內嵌與獨立視窗共用）。資料內容是 ComposeViewModel；編輯器的網頁區、焦點、檔案的拖放與貼上在程式碼後置檔。
+  格線的列依 Tab 的順序排列：寄件者、收件者、主旨、工具列、內文、附件、寄送。
+-->
+<UserControl x:Class="MailDesk.Desktop.Compose.ComposeView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:compose="clr-namespace:MailDesk.Presentation.Compose;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:input="clr-namespace:MailDesk.Desktop.Input"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:recipients="clr-namespace:MailDesk.Desktop.Compose.Recipients"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:web="clr-namespace:MailDesk.DesignSystem.Web;assembly=MailDesk.DesignSystem"
+             AutomationProperties.AutomationId="MailDesk.Compose"
+             AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Compose.Name}"
+             AllowDrop="True"
+             Background="{DynamicResource Md.Brush.Surface.Content}"
+             input:KeyboardScope.Scope="Compose">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+    <recipients:HiddenWhenTrueConverter x:Key="HiddenWhenTrue" />
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+
+    <Style x:Key="ToolbarToggle" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+      <Setter Property="Padding" Value="4" />
+      <Setter Property="Margin" Value="0,0,4,0" />
+      <Setter Property="MinWidth" Value="{DynamicResource Md.Density.ControlHeight}" />
+    </Style>
+
+    <DataTemplate x:Key="AttachmentTemplate" DataType="{x:Type compose:ComposeAttachmentItem}">
+      <Border Margin="0,0,8,8"
+              Padding="8,4"
+              AutomationProperties.AutomationId="MailDesk.Compose.Attachment"
+              AutomationProperties.Name="{Binding FileName, Mode=OneTime}"
+              BorderBrush="{DynamicResource Md.Brush.Border.Default}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource Md.Radius.Control}">
+        <StackPanel Orientation="Horizontal">
+          <ui:SymbolIcon VerticalAlignment="Center" FontSize="{DynamicResource Md.Icon.Small}" Symbol="Attach20" />
+          <StackPanel Margin="8,0" VerticalAlignment="Center">
+            <TextBlock MaxWidth="240"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{Binding FileName, Mode=OneTime}"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding FileName, Mode=OneTime}" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Foreground="{DynamicResource Md.Brush.Text.Tertiary}" Style="{DynamicResource Md.Text.Caption}" Text="{Binding SizeText, Mode=OneTime}" />
+              <TextBlock Margin="8,0,0,0" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.Caption}" Text="{Binding StatusText, Mode=OneTime}" Visibility="{Binding IsAdding, Mode=OneTime, Converter={StaticResource VisibleWhenTrue}}" />
+              <TextBlock Margin="8,0,0,0" Foreground="{DynamicResource Md.Brush.Status.Danger.Text}" Style="{DynamicResource Md.Text.Caption}" Text="{Binding StatusText, Mode=OneTime}" Visibility="{Binding IsFailed, Mode=OneTime, Converter={StaticResource VisibleWhenTrue}}" />
+            </StackPanel>
+          </StackPanel>
+          <ui:ProgressRing Width="16"
+                           Height="16"
+                           Margin="0,0,4,0"
+                           IsIndeterminate="True"
+                           Visibility="{Binding IsAdding, Mode=OneTime, Converter={StaticResource VisibleWhenTrue}}" />
+          <Button AutomationProperties.AutomationId="MailDesk.Compose.Attachment.Retry"
+                  AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Attachment.Retry}"
+                  Command="{Binding RetryCommand, Mode=OneTime}"
+                  Style="{DynamicResource Md.Button.Icon}"
+                  ToolTip="{loc:Text {x:Type compose:ComposeStrings}, Attachment.Retry}"
+                  Visibility="{Binding CanRetry, Mode=OneTime, Converter={StaticResource VisibleWhenTrue}}">
+            <ui:SymbolIcon FontSize="{DynamicResource Md.Icon.Small}" Symbol="ArrowClockwise20" />
+          </Button>
+          <Button AutomationProperties.AutomationId="MailDesk.Compose.Attachment.Remove"
+                  AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Attachment.Remove}"
+                  Command="{Binding RemoveCommand, Mode=OneTime}"
+                  Style="{DynamicResource Md.Button.Icon}"
+                  ToolTip="{loc:Text {x:Type compose:ComposeStrings}, Attachment.Remove}">
+            <ui:SymbolIcon FontSize="{DynamicResource Md.Icon.Small}" Symbol="Dismiss20" />
+          </Button>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" MinHeight="96" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- 寄件者：只有一個身分時是文字；身分為空時顯示「選擇寄件者」並標示必填 -->
+    <Grid Grid.Row="0" Margin="16,12,16,4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding IdentityLabel, Mode=OneTime}" />
+      <ComboBox x:Name="Identity"
+                Grid.Column="1"
+                MinWidth="240"
+                HorizontalAlignment="Left"
+                AutomationProperties.AutomationId="MailDesk.Compose.From"
+                AutomationProperties.HelpText="{Binding IdentityRequiredText, Mode=OneTime}"
+                AutomationProperties.IsRequiredForForm="{Binding IsIdentityRequired}"
+                AutomationProperties.Name="{Binding IdentityLabel, Mode=OneTime}"
+                DisplayMemberPath="Text"
+                SelectedItem="{Binding SelectedIdentity, Mode=TwoWay}"
+                Visibility="{Binding HasSingleIdentity, Converter={StaticResource HiddenWhenTrue}}">
+        <ComboBox.GroupStyle>
+          <GroupStyle>
+            <GroupStyle.HeaderTemplate>
+              <DataTemplate>
+                <TextBlock Margin="8,8,8,4"
+                           Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding Name}" />
+              </DataTemplate>
+            </GroupStyle.HeaderTemplate>
+          </GroupStyle>
+        </ComboBox.GroupStyle>
+      </ComboBox>
+      <TextBlock Grid.Column="1"
+                 VerticalAlignment="Center"
+                 AutomationProperties.AutomationId="MailDesk.Compose.FromText"
+                 Style="{DynamicResource Md.Text.Body}"
+                 Text="{Binding SelectedIdentity.Text}"
+                 Visibility="{Binding HasSingleIdentity, Converter={StaticResource VisibleWhenTrue}}" />
+      <TextBlock Grid.Column="2"
+                 VerticalAlignment="Center"
+                 AutomationProperties.AutomationId="MailDesk.Compose.FromRequired"
+                 Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                 Style="{DynamicResource Md.Text.Caption}"
+                 Text="{Binding IdentityRequiredText, Mode=OneTime}"
+                 Visibility="{Binding IsIdentityRequired, Converter={StaticResource VisibleWhenTrue}}" />
+    </Grid>
+
+    <recipients:RecipientFieldsView x:Name="RecipientsView"
+                                    Grid.Row="1"
+                                    Margin="16,0"
+                                    DataContext="{Binding Recipients}" />
+
+    <!-- 主旨：回覆與全部回覆預設收起，以「主旨」連結展開 -->
+    <Grid Grid.Row="2" Margin="16,0,16,8">
+      <ui:TextBox x:Name="SubjectBox"
+                  AutomationProperties.AutomationId="MailDesk.Compose.Subject"
+                  AutomationProperties.Name="{Binding SubjectLabel, Mode=OneTime}"
+                  PlaceholderText="{Binding SubjectLabel, Mode=OneTime}"
+                  Text="{Binding Subject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                  Visibility="{Binding IsSubjectVisible, Converter={StaticResource VisibleWhenTrue}}" />
+      <Button HorizontalAlignment="Left"
+              AutomationProperties.AutomationId="MailDesk.Compose.ShowSubject"
+              AutomationProperties.HelpText="{Binding ShowSubjectHelp, Mode=OneTime}"
+              Command="{Binding ShowSubjectCommand}"
+              Content="{Binding ShowSubjectText, Mode=OneTime}"
+              Style="{DynamicResource Md.Button.Subtle}"
+              Visibility="{Binding IsSubjectVisible, Converter={StaticResource HiddenWhenTrue}}" />
+    </Grid>
+
+    <StackPanel Grid.Row="3" Margin="16,0,16,8">
+      <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.Compose.Notice"
+                         Margin="0,0,0,8"
+                         Message="{Binding Notice}"
+                         Severity="Warning"
+                         Visibility="{Binding HasNotice, Converter={StaticResource VisibleWhenTrue}}" />
+
+      <!-- 格式工具列：一個 Tab 停駐點，內部以方向鍵移動；純文字格式不顯示 -->
+      <StackPanel x:Name="Toolbar"
+                  AutomationProperties.AutomationId="MailDesk.Compose.Toolbar"
+                  AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Toolbar.Name}"
+                  KeyboardNavigation.DirectionalNavigation="Cycle"
+                  KeyboardNavigation.TabNavigation="Once"
+                  Orientation="Horizontal"
+                  Visibility="{Binding Toolbar.IsVisible, Converter={StaticResource VisibleWhenTrue}}">
+        <ToggleButton Tag="format.bold" IsChecked="{Binding Toolbar.IsBold, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextBold24" /></ToggleButton>
+        <ToggleButton Tag="format.italic" IsChecked="{Binding Toolbar.IsItalic, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextItalic24" /></ToggleButton>
+        <ToggleButton Tag="format.underline" IsChecked="{Binding Toolbar.IsUnderline, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextUnderline24" /></ToggleButton>
+        <ToggleButton Tag="format.strike" IsChecked="{Binding Toolbar.IsStrike, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextStrikethrough24" /></ToggleButton>
+        <Button x:Name="ColorButton" Margin="0,0,4,0" Click="OnColorClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="TextColor24" /></Button>
+        <Button x:Name="SizeButton" Margin="0,0,4,0" Click="OnSizeClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="TextFontSize24" /></Button>
+        <ToggleButton Tag="format.bulletList" IsChecked="{Binding Toolbar.IsBulletList, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextBulletListLtr24" /></ToggleButton>
+        <ToggleButton Tag="format.orderedList" IsChecked="{Binding Toolbar.IsOrderedList, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextNumberListLtr24" /></ToggleButton>
+        <ToggleButton Tag="format.outdent" IsChecked="False" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextIndentDecreaseLtr24" /></ToggleButton>
+        <ToggleButton Tag="format.indent" IsChecked="False" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextIndentIncreaseLtr24" /></ToggleButton>
+        <ToggleButton Tag="format.quote" IsChecked="{Binding Toolbar.IsQuote, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextQuote24" /></ToggleButton>
+        <ToggleButton x:Name="LinkButton" Tag="format.link" IsChecked="{Binding Toolbar.IsLink, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="Link24" /></ToggleButton>
+        <Button x:Name="ImageButton" Margin="0,0,4,0" Click="OnInsertImageClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="ImageAdd24" /></Button>
+        <ToggleButton Tag="format.clear" IsChecked="False" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextClearFormatting24" /></ToggleButton>
+      </StackPanel>
+
+      <!-- 連結的網址：飛出視窗是彈出層，可以蓋在編輯器的網頁區上 -->
+      <controls:Flyout x:Name="LinkFlyout" Placement="Bottom" PlacementTarget="{Binding ElementName=LinkButton}">
+        <StackPanel Width="320" Margin="12">
+          <TextBlock Margin="0,0,0,4" Style="{StaticResource FieldLabel}" Text="{loc:Text {x:Type compose:ComposeStrings}, Link.Address}" />
+          <ui:TextBox x:Name="LinkAddress"
+                      AutomationProperties.AutomationId="MailDesk.Compose.LinkAddress"
+                      AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Link.Address}"
+                      PlaceholderText="https://" />
+          <TextBlock x:Name="LinkError"
+                     Margin="0,4,0,0"
+                     Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                     Style="{DynamicResource Md.Text.Caption}"
+                     Text="{loc:Text {x:Type compose:ComposeStrings}, Link.Invalid}"
+                     Visibility="Collapsed" />
+          <StackPanel Margin="0,8,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button x:Name="RemoveLinkButton"
+                    Margin="0,0,8,0"
+                    AutomationProperties.AutomationId="MailDesk.Compose.RemoveLink"
+                    Click="OnRemoveLinkClick"
+                    Content="{loc:Text {x:Type compose:ComposeStrings}, Link.Remove}" />
+            <Button AutomationProperties.AutomationId="MailDesk.Compose.ApplyLink"
+                    Click="OnApplyLinkClick"
+                    Content="{loc:Text {x:Type compose:ComposeStrings}, Link.Apply}"
+                    IsDefault="True"
+                    Style="{DynamicResource Md.Button.Primary}" />
+          </StackPanel>
+        </StackPanel>
+      </controls:Flyout>
+    </StackPanel>
+
+    <!-- 內文：網頁區是矩形的子視窗，上下以一個像素的邊線與主機的欄位分隔 -->
+    <Border Grid.Row="4"
+            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+            BorderThickness="0,1">
+      <web:WebRegion x:Name="EditorRegion"
+                     AutomationProperties.AutomationId="MailDesk.Compose.Editor"
+                     AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Editor.Name}" />
+    </Border>
+
+    <ItemsControl Grid.Row="5"
+                  Margin="16,8,16,0"
+                  AutomationProperties.AutomationId="MailDesk.Compose.Attachments"
+                  AutomationProperties.Name="{Binding AttachmentsLabel, Mode=OneTime}"
+                  Focusable="False"
+                  ItemTemplate="{StaticResource AttachmentTemplate}"
+                  ItemsSource="{Binding Attachments}"
+                  Visibility="{Binding HasAttachments, Converter={StaticResource VisibleWhenTrue}}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+    </ItemsControl>
+
+    <!-- 寄送分割按鈕、捨棄、附加檔案、彈出、關閉與兩部分的保存狀態 -->
+    <Grid Grid.Row="6" Margin="16,8,16,12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal">
+        <Button x:Name="SendButton"
+                AutomationProperties.AutomationId="compose.send"
+                Click="OnSendClick"
+                Style="{DynamicResource Md.Button.Primary}">
+          <StackPanel Orientation="Horizontal">
+            <ui:SymbolIcon Symbol="Send24" />
+            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{loc:Text {x:Type compose:ComposeStrings}, Send}" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="SendOptionsButton"
+                Margin="2,0,8,0"
+                AutomationProperties.AutomationId="MailDesk.Compose.SendOptions"
+                AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, SendOptions}"
+                Click="OnSendOptionsClick"
+                Style="{DynamicResource Md.Button.Icon}"
+                ToolTip="{loc:Text {x:Type compose:ComposeStrings}, SendOptions}">
+          <ui:SymbolIcon Symbol="ChevronDown20" />
+        </Button>
+        <Button x:Name="AttachButton" Margin="0,0,4,0" Click="OnAttachClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="Attach24" /></Button>
+        <Button x:Name="DiscardButton" Margin="0,0,4,0" Click="OnDiscardClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="Delete24" /></Button>
+        <Button x:Name="MoreButton" Margin="0,0,4,0" Click="OnMoreClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="MoreHorizontal24" /></Button>
+        <Button x:Name="PopOutButton"
+                Margin="0,0,4,0"
+                Click="OnPopOutClick"
+                Style="{DynamicResource Md.Button.Icon}"
+                Visibility="{Binding IsInline, Converter={StaticResource VisibleWhenTrue}}">
+          <ui:SymbolIcon Symbol="WindowNew24" />
+        </Button>
+        <Button x:Name="CloseButton" Click="OnCloseClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="Dismiss24" /></Button>
+      </StackPanel>
+      <StackPanel Grid.Column="2"
+                  VerticalAlignment="Center"
+                  AutomationProperties.AutomationId="MailDesk.Compose.Status"
+                  AutomationProperties.LiveSetting="Polite"
+                  AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Status.Name}">
+        <TextBlock HorizontalAlignment="Right"
+                   AutomationProperties.AutomationId="MailDesk.Compose.Status.Local"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Style="{DynamicResource Md.Text.Caption}"
+                   Text="{Binding LocalStatusText}" />
+        <TextBlock x:Name="ServerStatus"
+                   HorizontalAlignment="Right"
+                   AutomationProperties.AutomationId="MailDesk.Compose.Status.Server"
+                   Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                   Style="{DynamicResource Md.Text.Caption}"
+                   Text="{Binding ServerStatusText}" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

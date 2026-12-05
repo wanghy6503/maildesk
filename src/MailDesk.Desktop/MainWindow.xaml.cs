@@ -10,6 +10,7 @@ using MailDesk.DesignSystem.Overlays;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.CommandPalette;
+using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Operations;
@@ -38,6 +39,11 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     // 分隔線停下來之後才把尺寸寫回偏好：拖曳時每一個像素都寫入設定會變成大量的檔案寫入
     private static readonly TimeSpan SplitterCommitDelay = TimeSpan.FromMilliseconds(300);
 
+    // 內嵌撰寫區的高度：預設、最小，以及閱讀區上方的討論串至少保留的高度
+    private const double InlineComposeDefaultHeight = 360;
+    private const double InlineComposeMinHeight = 240;
+    private const double ReadingAboveComposeMinHeight = 120;
+
     private readonly List<(FrameworkElement Element, FocusRegion Region)> _regions = [];
     private readonly DispatcherTimer _splitterCommit;
     private ShellContext? _context;
@@ -47,6 +53,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     private IDisposable? _overlayCoverage;
     private bool _applyingLayout;
     private bool _placementRestored;
+    private bool _composeClosed;
 
     public MainWindow()
     {
@@ -75,13 +82,14 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             (FloatingFolders, FocusRegion.Navigation),
             (ListPane, FocusRegion.List),
             (ReadingPane, FocusRegion.Reading),
+            (InlineCompose, FocusRegion.Reading),
             (StatusBar, FocusRegion.StatusBar),
         ]);
 
         _commandBar = new CommandBarBuilder(CommandBar, context);
         CommandBar.OverflowChanged += (_, _) => _commandBar.Refresh();
 
-        EscapeHandling.Bind(context.Commands.Registry, this);
+        EscapeHandling.Bind(context.Commands.Registry, new ComposeEscapeContext(this, context.Compose));
         ShortcutRouter.Attach(this, context.Resolver, () => HasModalOverlay, context.ShowUnavailableReason);
         ShortcutRouter.Attach(ReadingPane.Page, context.Resolver, () => HasModalOverlay, context.ShowUnavailableReason);
 
@@ -89,6 +97,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         AttachSearch(context);
         AttachSplitters(context);
         AttachFocus(context);
+        AttachInlineCompose(context);
 
         context.Shell.PropertyChanged += (_, _) => ApplyLayout();
 
@@ -204,6 +213,14 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        // 開著的撰寫檢視要先保存並關閉（未修改的草稿被刪除）；保存是非同步的，所以先取消這次關閉，完成後再關閉一次
+        if (_context is { } compose && !_composeClosed && compose.Compose.Launcher.Open.Count > 0)
+        {
+            e.Cancel = true;
+            _ = CloseComposeThenWindowAsync(compose);
+            return;
+        }
+
         if (_context is { } context)
         {
             WindowPlacementStore.Save(this, context.Settings);
@@ -211,6 +228,48 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         }
 
         base.OnClosing(e);
+    }
+
+    private async Task CloseComposeThenWindowAsync(ShellContext context)
+    {
+        if (_composeClosed)
+        {
+            return;
+        }
+
+        _composeClosed = true;
+        await context.Compose.CloseAllAsync();
+
+        // 不在這次關閉的處理之中再次關閉：排到之後
+        _ = Dispatcher.BeginInvoke(Close);
+    }
+
+    /// <summary>閱讀區下方的內嵌撰寫區：撰寫介面放入或移除撰寫檢視時顯示或收起它與它的分隔線。</summary>
+    private void AttachInlineCompose(ShellContext context)
+    {
+        InlineComposeSplitter.Minimum = InlineComposeMinHeight;
+        InlineComposeSplitter.DefaultValue = InlineComposeDefaultHeight;
+        InlineComposeSplitter.Value = InlineComposeDefaultHeight;
+        InlineComposeSplitter.SmallChange = LayoutTokens.Get("Md.Layout.SplitterKeyboardStep");
+        InlineComposeSplitter.ValueChanged += (_, _) =>
+        {
+            if (InlineCompose.Visibility == Visibility.Visible)
+            {
+                InlineComposeRow.Height = new GridLength(InlineComposeSplitter.Value);
+            }
+        };
+        ReadingArea.SizeChanged += (_, _) =>
+            InlineComposeSplitter.Maximum = Math.Max(InlineComposeMinHeight, ReadingArea.ActualHeight - ReadingAboveComposeMinHeight);
+        context.Compose.AttachInline(InlineCompose, ShowInlineCompose, () => HasModalOverlay);
+    }
+
+    private void ShowInlineCompose(bool show)
+    {
+        Visibility visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        InlineCompose.Visibility = visibility;
+        InlineComposeSplitter.Visibility = visibility;
+        InlineComposeSplitterRow.Height = show ? GridLength.Auto : new GridLength(0);
+        InlineComposeRow.Height = show ? new GridLength(InlineComposeSplitter.Value) : new GridLength(0);
     }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
@@ -554,12 +613,13 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
 
             ListPane.Visibility = readingOverList ? Visibility.Collapsed : Visibility.Visible;
             ReadingPane.Visibility = readingOverList || position != ReadingPanePosition.Off ? Visibility.Visible : Visibility.Collapsed;
+            ReadingArea.Visibility = ReadingPane.Visibility;
             ListSplitter.Visibility = side ? Visibility.Visible : Visibility.Collapsed;
             ReadingSplitter.Visibility = bottom ? Visibility.Visible : Visibility.Collapsed;
 
-            Grid.SetRow(ReadingPane, bottom ? 2 : 0);
-            Grid.SetColumn(ReadingPane, side ? 2 : 0);
-            Grid.SetColumnSpan(ReadingPane, side ? 1 : 3);
+            Grid.SetRow(ReadingArea, bottom ? 2 : 0);
+            Grid.SetColumn(ReadingArea, side ? 2 : 0);
+            Grid.SetColumnSpan(ReadingArea, side ? 1 : 3);
 
             ListColumn.Width = side ? new GridLength(shell.ListPaneWidth) : new GridLength(1, GridUnitType.Star);
             ReadingSplitterColumn.Width = side ? GridLength.Auto : new GridLength(0);

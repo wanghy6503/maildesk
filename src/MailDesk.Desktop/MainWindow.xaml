@@ -1,6 +1,7 @@
 <ui:FluentWindow x:Class="MailDesk.Desktop.MainWindow"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:compose="clr-namespace:MailDesk.Presentation.Compose;assembly=MailDesk.Presentation"
                  xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
                  xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
                  xmlns:input="clr-namespace:MailDesk.Desktop.Input"
@@ -175,11 +176,31 @@
                                  IsPaneAfter="True"
                                  Orientation="Horizontal" />
 
-          <views:ReadingPaneView x:Name="ReadingPane"
-                                 Grid.Row="0"
-                                 Grid.Column="2"
-                                 AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, RegionReading}"
-                                 input:KeyboardScope.Scope="Reading" />
+          <!-- 閱讀區：上方的討論串與下方內嵌的撰寫區，中間的分隔線可以拖曳；沒有內嵌的撰寫檢視時撰寫區收起 -->
+          <Grid x:Name="ReadingArea" Grid.Row="0" Grid.Column="2">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="*" MinHeight="120" />
+              <RowDefinition x:Name="InlineComposeSplitterRow" Height="0" />
+              <RowDefinition x:Name="InlineComposeRow" Height="0" />
+            </Grid.RowDefinitions>
+
+            <views:ReadingPaneView x:Name="ReadingPane"
+                                   AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, RegionReading}"
+                                   input:KeyboardScope.Scope="Reading" />
+
+            <controls:PaneSplitter x:Name="InlineComposeSplitter"
+                                   Grid.Row="1"
+                                   AutomationProperties.AutomationId="MailDesk.InlineComposeSplitter"
+                                   AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Splitter.Name}"
+                                   IsPaneAfter="True"
+                                   Orientation="Horizontal"
+                                   Visibility="Collapsed" />
+
+            <Border x:Name="InlineCompose"
+                    Grid.Row="2"
+                    AutomationProperties.AutomationId="MailDesk.InlineCompose"
+                    Visibility="Collapsed" />
+          </Grid>
         </Grid>
       </Grid>
 

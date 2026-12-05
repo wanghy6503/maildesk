@@ -14,4 +14,8 @@ public sealed class ComposeStrings
     /// <summary>以資源鍵取得已在地化的文字。</summary>
     /// <exception cref="System.Resources.MissingManifestResourceException">資源檔中沒有這個鍵。</exception>
     public static string Get(string key) => Table[key];
+
+    /// <summary>以資源鍵取得格式字串並代入參數。</summary>
+    /// <exception cref="System.Resources.MissingManifestResourceException">資源檔中沒有這個鍵。</exception>
+    public static string Format(string key, params object?[] arguments) => Table.Format(key, arguments);
 }

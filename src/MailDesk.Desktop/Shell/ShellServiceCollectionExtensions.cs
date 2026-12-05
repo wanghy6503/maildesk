@@ -24,6 +24,7 @@ using MailDesk.Infrastructure.SampleData;
 using MailDesk.Infrastructure.Secrets;
 using MailDesk.Infrastructure.Sending;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Storage.Identities;
 using MailDesk.Infrastructure.Storage.Recipients;
 using MailDesk.Infrastructure.Sync;
 using MailDesk.Presentation.CommandPalette;
@@ -68,8 +69,9 @@ internal static class ShellServiceCollectionExtensions
             services.AddAccountUseCases();
             services.AddFolderManagement();
 
-            // 撰寫：收件者的自動完成、本機草稿與寄送的狀態機（寄送的背景工作在之後加入）
+            // 撰寫：收件者的自動完成、寄件身分、本機草稿與寄送的狀態機（寄送的背景工作在之後加入）
             services.AddRecipientSuggestions();
+            services.AddIdentityDirectory();
             services.AddCompose();
             services.AddMessageAssembly();
             services.AddSending();
@@ -146,6 +148,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 資料夾與標籤管理的介面：命令的作用對象、可用性、執行者、名稱輸入、指定用途與資料夾窗格的右鍵選單
         services.AddFolderManagementInterface();
+
+        // 撰寫介面：撰寫檢視、內嵌的撰寫區與獨立撰寫視窗、撰寫命令與開啟撰寫檢視的入口
+        services.AddComposeInterface();
         services.AddSingleton<ShellContext>();
         return services;
     }

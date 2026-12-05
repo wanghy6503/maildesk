@@ -13,11 +13,15 @@ public static class MailMenus
     /// <param name="read">這一次會送出的已讀動作（<see cref="MailActionKind.MarkRead"/> 或 <see cref="MailActionKind.MarkUnread"/>）；選單只放對應的那一個命令。</param>
     /// <param name="star">這一次會送出的星號動作（<see cref="MailActionKind.Star"/> 或 <see cref="MailActionKind.Unstar"/>）；選單項目的文字依它。</param>
     /// <param name="junkView">目前的檢視是垃圾郵件；選單放「不是垃圾郵件」，否則放「標為垃圾郵件」。</param>
-    /// <remarks>回覆與轉寄隨撰寫加入；資料夾窗格的右鍵選單屬於資料夾管理。</remarks>
+    /// <remarks>資料夾窗格的右鍵選單屬於資料夾管理。</remarks>
     public static CommandMenu ThreadList(MailActionKind read, MailActionKind star, bool junkView) => new(
     [
         CommandIds.ListOpen,
         CommandIds.ReadingOpenInNewWindow,
+        CommandMenu.Separator,
+        CommandIds.Reply,
+        CommandIds.ReplyAll,
+        CommandIds.Forward,
         CommandMenu.Separator,
         CommandIds.Archive,
         CommandIds.Delete,

@@ -138,6 +138,24 @@ public sealed class ComposeCommands
         }
     }
 
+    /// <summary>寄送不可用的原因（還沒有寄送處理）；可以寄送時為 <see langword="null"/>。</summary>
+    public string? FindSendUnavailableReason() => _send is null ? _text["Unavailable.SendNotProvided"] : null;
+
+    /// <summary>
+    /// 寄送按鈕與寄送選單：先保存，再交給寄送處理，完成時關閉撰寫檢視。不可用時以短暫通知說明原因。
+    /// </summary>
+    public void Send(ComposeViewModel compose, ComposeSendAction action)
+    {
+        ArgumentNullException.ThrowIfNull(compose);
+        if (FindSendUnavailableReason() is { } reason)
+        {
+            ShowToast(reason);
+            return;
+        }
+
+        Run(SendAsync(compose, action));
+    }
+
     /// <summary>命令此刻的額外不可用原因；可用或不是撰寫相關的命令時為 <see langword="null"/>。</summary>
     public string? FindUnavailableReason(string commandId, CommandTarget? target)
     {
