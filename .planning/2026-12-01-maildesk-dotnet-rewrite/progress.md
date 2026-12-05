@@ -43,6 +43,8 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
   - 驗證：`Build,Format` 通過；Core 871 通過；Infrastructure 2,606 中第一次 3 個、第二次 1 個失敗（都在 `StorageCrashTests`，單獨執行與第三次完整執行都通過，見 Errors）；`StorageSchemaTests` 新增兩個測試（旗標放寬、既有帳號取得帳號身分）通過。
 - 23:25 `briefs/phase-07/`：`common.md`、`editor-protocol.md`（編輯器的文件模型與橋接協定）、`p07-02`、`p07-04`、`p07-11`。
 - 23:28 以 `isolation: worktree` 啟動 P07-11（`max`）、P07-02（`high`）、P07-04（`high`），基準 `2ee14eb`。
+- 約 23:49 P07-04 回報（約 21 分鐘，Core 1,088 通過）；審查範圍與註解（沒有命中）、`git merge --squash`、`Build,Format`、Core、架構測試通過，提交 `5828a00`。採納它對規格的建議（身分為空的草稿歸屬排序第一的帳號、轉寄標頭省略空列與純文字轉寄、名稱只在兩邊都有時比較），寫回規格並建立 `w2-api.md`（`121c964`）。
+- 23:56 啟動 P07-05a（本機草稿儲存，`max`），基準 `121c964`。P07-05 拆成本機（a）與伺服器同步（b）兩段，b 在 a 整合後啟動。
 
 ### Errors
 
