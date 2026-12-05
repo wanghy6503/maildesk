@@ -425,9 +425,10 @@ Phase 依編號順序執行。Phase 9 之後的順序可依使用者的優先需
 - [ ] **P06-07 資料夾與標籤管理**（Sub·W3｜`high`｜依賴：P06-04）
   - 內容：建立、更名、刪除、巢狀（含 IMAP 的 CREATE／RENAME／DELETE、執行者立即執行的入口與集合的寫入，規格 6.14）；資料夾角色對應；清空垃圾桶與垃圾郵件；全部標為已讀。
   - AC：對測試伺服器的端對端測試通過；使用者指定的角色不被同步覆蓋。
-- [ ] **P06-08 活動與需要處理**（Sub·W3｜`high`｜依賴：P06-02）
+- [x] **P06-08 活動與需要處理**（Sub·W3｜`high`｜依賴：P06-02）
   - 內容：待同步與失敗操作的檢視（以郵件或資料夾為單位）、重試與放棄、離線佇列指示、行內通知。
   - AC：失敗操作顯示原因與合法動作；以代理切斷連線後操作排入佇列，恢復後自動送出。
+  - 結果（12-05 08:59 ～ 約 10:10；約 09:26 前一個 session 中斷，09:31 由新的 Subagent 接手同一個 worktree、保留未提交的介面工作；分支 `worktree-agent-ab6593e6a3dd4ded2` 的 `f64970f`，基準之後 5 個 commit：前任 2 個、接手 3 個；squash 整合為 `9ed978e`）：Infrastructure 的 `OperationActivity`（`IOperationActivity` 的實作）、`IOperationReader` 的全帳號未結束批次與討論串的失敗批次、`OperationLog.CanRetry` 改為 internal 並排除伺服器不支援（活動明細與日誌共用）；Presentation 的 `ActivityDetails/`（`ActivityViewModel`、`ActivityBatchViewModel`、`ActivityNavigation`——顯示郵件切到該帳號的所有郵件並選取、`PendingSyncTracker`——3 秒延遲、`ReadingActivityNotice`、`ActivityText` 與資源檔）、`StatusBarService.PendingChanges`（優先於連線警示）、`AccountStatusIcon.Disabled`；DesignSystem 的 `ActivityPanel.Details`、`ShellStatusBar` 面板內的焦點循環與 Esc；Desktop 的 `ActivityShell`、`ActivityDetailsView`、`ReadingNoticeBinder`（主視窗與獨立閱讀視窗）。目錄由 `Activity` 改為 `ActivityDetails`（避免遮住既有的 `Feedback.Activity`）。主工作目錄 `Build,Format`、架構 35、Presentation 1,518（第一次 1 個間歇失敗，重跑 4 次都通過）、DesignSystem 1,077、Infrastructure `Storage` 715（4 略過）、Integration `Operations` 49 通過。端對端情境 6 個見 `findings.md`。
 - [x] **P06-09 當機復原驗證**（Main｜`xhigh`｜依賴：P06-02 ～ P06-08）
   - 內容：在日誌寫入、遠端執行、檢查點推進等關鍵位置強制終止，重啟後驗證。
   - AC：不漏信、不重複執行、不出現已完成但缺資料的狀態（M08）。
