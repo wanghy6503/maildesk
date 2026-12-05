@@ -34,10 +34,10 @@
   </ItemGroup>
 
   <!--
-    閱讀頁在建置期打包，執行期不載入任何外部資源。網頁原始碼沒有改變時不重新打包；
-    node_modules 不存在時先依鎖定檔安裝。打包結果放在輸出目錄的 web\reader。
+    閱讀頁與編輯器在建置期打包，執行期不載入任何外部資源。網頁原始碼沒有改變時不重新打包；
+    node_modules 不存在時先依鎖定檔安裝。打包結果放在輸出目錄的 web\reader 與 web\editor。
   -->
-  <Target Name="BuildMailDeskWebAssets" BeforeTargets="AssignTargetPaths" Inputs="@(MailDeskWebInput)" Outputs="$(MailDeskWebRoot)dist\reader\index.html">
+  <Target Name="BuildMailDeskWebAssets" BeforeTargets="AssignTargetPaths" Inputs="@(MailDeskWebInput)" Outputs="$(MailDeskWebRoot)dist\reader\index.html;$(MailDeskWebRoot)dist\editor\index.html">
     <Exec Command="npm ci" WorkingDirectory="$(MailDeskWebRoot)" Condition="!Exists('$(MailDeskWebRoot)node_modules')" />
     <Exec Command="npm run build" WorkingDirectory="$(MailDeskWebRoot)" />
   </Target>
@@ -46,6 +46,8 @@
     <ItemGroup>
       <_MailDeskWebAsset Include="$(MailDeskWebRoot)dist\reader\**\*" />
       <None Include="@(_MailDeskWebAsset)" Link="web\reader\%(_MailDeskWebAsset.RecursiveDir)%(_MailDeskWebAsset.Filename)%(_MailDeskWebAsset.Extension)" CopyToOutputDirectory="PreserveNewest" />
+      <_MailDeskEditorAsset Include="$(MailDeskWebRoot)dist\editor\**\*" />
+      <None Include="@(_MailDeskEditorAsset)" Link="web\editor\%(_MailDeskEditorAsset.RecursiveDir)%(_MailDeskEditorAsset.Filename)%(_MailDeskEditorAsset.Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 
