@@ -1,14 +1,32 @@
-/* 編輯器所需的基本樣式（取代執行期注入的樣式，因為內容安全政策不允許行內樣式） */
+/*
+  編輯器的樣式（取代執行期注入的樣式，因為內容安全政策不允許行內樣式）。
+  只使用設計 tokens 的 CSS 變數；主機在 init 中以目前的值覆寫根元素上的變數。
+  色彩、字級、對齊與縮排以類別呈現；色盤的值與序列化使用的值一致（深色主題另有可讀的對應色）。
+*/
+@import '../shared/tokens.css';
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 html,
 body {
   margin: 0;
-  font-family: "Segoe UI", "Microsoft JhengHei UI", sans-serif;
+  background: var(--md-surface-content);
+  color: var(--md-text-primary);
+  font-family: var(--md-font-family-ui);
+  font-size: var(--md-font-body-size);
+  line-height: var(--md-font-body-line-height);
 }
 
 .ProseMirror {
   position: relative;
   min-height: 200px;
-  padding: 8px;
+  padding: var(--md-space-8) var(--md-space-12);
   outline: none;
   word-wrap: break-word;
   white-space: pre-wrap;
@@ -21,12 +39,231 @@ body {
   white-space: normal;
 }
 
-.ProseMirror .signature {
-  color: #555;
-  border-top: 1px dashed #bbb;
-  margin-top: 12px;
-  padding-top: 4px;
+/* 段落即一行（與序列化的 div 一致），段落之間不留額外的間距 */
+.ProseMirror p {
+  margin: 0;
+}
+
+.ProseMirror .md-align-center {
+  text-align: center;
+}
+
+.ProseMirror .md-align-right {
+  text-align: right;
+}
+
+.ProseMirror .md-indent-1 {
+  margin-left: 40px;
+}
+
+.ProseMirror .md-indent-2 {
+  margin-left: 80px;
+}
+
+.ProseMirror .md-indent-3 {
+  margin-left: 120px;
+}
+
+.ProseMirror .md-indent-4 {
+  margin-left: 160px;
+}
+
+.ProseMirror ul,
+.ProseMirror ol {
+  margin: 0;
+  padding-left: 28px;
+}
+
+.ProseMirror blockquote {
+  margin: 0 0 0 0.8ex;
+  padding-left: 1ex;
+  border-left: 1px solid var(--md-border-default);
+}
+
+.ProseMirror pre {
+  margin: 0;
+  padding: var(--md-space-8);
+  border-radius: var(--md-radius-control);
+  background: var(--md-surface-subtle);
+  font-family: var(--md-font-family-mono);
+  white-space: pre-wrap;
+}
+
+.ProseMirror code {
+  font-family: var(--md-font-family-mono);
+  background: var(--md-surface-subtle);
+  border-radius: var(--md-radius-small);
+  padding: 0 2px;
+}
+
+.ProseMirror pre code {
+  background: none;
+  padding: 0;
+}
+
+.ProseMirror hr {
+  border: none;
+  border-top: 1px solid var(--md-border-default);
+  margin: var(--md-space-8) 0;
+}
+
+.ProseMirror table {
+  border-collapse: collapse;
+  margin: var(--md-space-4) 0;
+}
+
+.ProseMirror td,
+.ProseMirror th {
+  border: 1px solid var(--md-border-default);
+  padding: var(--md-space-4);
+  vertical-align: top;
+  min-width: 2em;
+}
+
+.ProseMirror th {
+  font-weight: var(--md-font-body-strong-weight);
+}
+
+.ProseMirror a {
+  color: var(--md-accent-text);
+  cursor: text;
+}
+
+/* 固定色盤：淺色主題的值也是序列化到郵件中的值 */
+.md-color-c1 { color: #c62828; }
+.md-color-c2 { color: #d84315; }
+.md-color-c3 { color: #8d6e00; }
+.md-color-c4 { color: #2e7d32; }
+.md-color-c5 { color: #00796b; }
+.md-color-c6 { color: #1565c0; }
+.md-color-c7 { color: #3949ab; }
+.md-color-c8 { color: #7b1fa2; }
+.md-color-c9 { color: #ad1457; }
+.md-color-c10 { color: #616161; }
+
+:root[data-theme="dark"] .md-color-c1 { color: #ff8a80; }
+:root[data-theme="dark"] .md-color-c2 { color: #ffab91; }
+:root[data-theme="dark"] .md-color-c3 { color: #ffd54f; }
+:root[data-theme="dark"] .md-color-c4 { color: #81c784; }
+:root[data-theme="dark"] .md-color-c5 { color: #4db6ac; }
+:root[data-theme="dark"] .md-color-c6 { color: #90caf9; }
+:root[data-theme="dark"] .md-color-c7 { color: #9fa8da; }
+:root[data-theme="dark"] .md-color-c8 { color: #ce93d8; }
+:root[data-theme="dark"] .md-color-c9 { color: #f48fb1; }
+:root[data-theme="dark"] .md-color-c10 { color: #bdbdbd; }
+
+.md-size-small {
+  font-size: 0.8em;
+}
+
+.md-size-large {
+  font-size: 1.3em;
+}
+
+.md-size-huge {
+  font-size: 1.7em;
+}
+
+/* 範本變數：醒目的底色，選取後輸入即取代 */
+.md-variable {
+  background: var(--md-status-warning-surface);
+  color: var(--md-status-warning-text);
+  border-radius: var(--md-radius-small);
+  padding: 0 2px;
+}
+
+.md-image img {
+  max-width: 100%;
+  height: auto;
+}
+
+.md-image-placeholder {
+  display: inline-block;
+  padding: var(--md-space-4) var(--md-space-8);
+  border: 1px dashed var(--md-border-control);
+  border-radius: var(--md-radius-control);
+  color: var(--md-text-secondary);
+}
+
+.md-signature {
+  color: var(--md-text-secondary);
   user-select: none;
+}
+
+.md-signature p {
+  margin: 0;
+}
+
+.md-forward-header {
+  color: var(--md-text-secondary);
+  margin-top: var(--md-space-8);
+  user-select: none;
+}
+
+.md-quote {
+  margin-top: var(--md-space-8);
+  user-select: none;
+}
+
+.md-quote-toolbar {
+  display: flex;
+  gap: var(--md-space-4);
+  margin-bottom: var(--md-space-4);
+}
+
+.md-quote-button {
+  font: inherit;
+  font-size: var(--md-font-caption-size);
+  color: var(--md-text-primary);
+  background: var(--md-surface-subtle);
+  border: 1px solid var(--md-border-default);
+  border-radius: var(--md-radius-control);
+  padding: 2px var(--md-space-8);
+  cursor: default;
+}
+
+.md-quote-button:hover {
+  background: var(--md-state-hover);
+}
+
+.md-quote-button:focus-visible {
+  outline: var(--md-stroke-focus) solid var(--md-focus-ring);
+  outline-offset: 1px;
+}
+
+.md-quote-attribution {
+  color: var(--md-text-secondary);
+  margin-bottom: var(--md-space-4);
+}
+
+.md-quote[data-kind="reply"] .md-quote-frame,
+.md-quote[data-kind="reply"] .md-quote-text {
+  border-left: 1px solid var(--md-border-default);
+  padding-left: 1ex;
+}
+
+/* 框架依內容高度排版，不需要任何指令碼；不支援時維持固定高度 */
+.md-quote-frame {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  frame-sizing: content-height;
+  background: #ffffff;
+}
+
+.md-quote-text {
+  white-space: pre-wrap;
+  color: var(--md-text-secondary);
+}
+
+.md-quote-unavailable {
+  color: var(--md-text-tertiary);
+  font-style: italic;
+}
+
+.ProseMirror-selectednode {
+  outline: var(--md-stroke-focus) solid var(--md-focus-ring);
 }
 
 .ProseMirror-hideselection *::selection {
@@ -37,6 +274,28 @@ body {
   caret-color: transparent;
 }
 
-.ProseMirror-selectednode {
-  outline: 2px solid #8cf;
+.ProseMirror-gapcursor {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+}
+
+.ProseMirror-gapcursor::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid var(--md-text-primary);
+  animation: ProseMirror-cursor-blink 1.1s steps(2, start) infinite;
+}
+
+@keyframes ProseMirror-cursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
 }
