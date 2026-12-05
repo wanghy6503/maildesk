@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>待寄匣</value>
+  </data>
+  <data name="Group.Waiting" xml:space="preserve">
+    <value>等待</value>
+  </data>
+  <data name="Group.Attention" xml:space="preserve">
+    <value>需要處理</value>
+  </data>
+  <data name="Group.Done" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>待寄匣中沒有郵件。</value>
+  </data>
+  <data name="NoSelection" xml:space="preserve">
+    <value>選取一封郵件，查看寄送的狀態與可以採取的動作。</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>（沒有主旨）</value>
+  </data>
+  <data name="Recipients.Two" xml:space="preserve">
+    <value>{0}、{1}</value>
+  </data>
+  <data name="Recipients.More" xml:space="preserve">
+    <value>{0}、{1} 等 {2} 人</value>
+  </data>
+  <data name="NoRecipients" xml:space="preserve">
+    <value>（沒有收件者）</value>
+  </data>
+  <data name="UnknownAccount" xml:space="preserve">
+    <value>未知的帳號</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>「{0}」的寄件已暫停，等待寄出的郵件不會送出。</value>
+  </data>
+  <data name="Row.Name" xml:space="preserve">
+    <value>{0}，{1}，{2}，{3}，{4}</value>
+  </data>
+  <data name="Nav.NameWithCount" xml:space="preserve">
+    <value>待寄匣，{0} 封需要處理</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>待寄匣中的郵件</value>
+  </data>
+  <data name="Detail.Name" xml:space="preserve">
+    <value>寄送的詳細資料</value>
+  </data>
+  <data name="Actions.Name" xml:space="preserve">
+    <value>可以採取的動作</value>
+  </data>
+  <data name="Status.Countdown" xml:space="preserve">
+    <value>{0} 秒後寄出</value>
+  </data>
+  <data name="Status.Delayed" xml:space="preserve">
+    <value>將於 {0} 寄出</value>
+  </data>
+  <data name="Status.ScheduledUnknown" xml:space="preserve">
+    <value>已排程</value>
+  </data>
+  <data name="Status.Queued" xml:space="preserve">
+    <value>等待寄出</value>
+  </data>
+  <data name="Status.QueuedOffline" xml:space="preserve">
+    <value>等待連線</value>
+  </data>
+  <data name="Status.Submitting" xml:space="preserve">
+    <value>寄送中</value>
+  </data>
+  <data name="Status.OutcomeUnknown" xml:space="preserve">
+    <value>不確定是否已寄出</value>
+  </data>
+  <data name="Status.NeedsAttention" xml:space="preserve">
+    <value>無法寄出：{0}</value>
+  </data>
+  <data name="Status.Accepted" xml:space="preserve">
+    <value>已寄出（寄件副本：{0}）</value>
+  </data>
+  <data name="Copy.Saved" xml:space="preserve">
+    <value>已保存</value>
+  </data>
+  <data name="Copy.Saving" xml:space="preserve">
+    <value>保存中</value>
+  </data>
+  <data name="Copy.Failed" xml:space="preserve">
+    <value>無法保存</value>
+  </data>
+  <data name="State.Scheduled" xml:space="preserve">
+    <value>排程中</value>
+  </data>
+  <data name="State.Queued" xml:space="preserve">
+    <value>等待寄出</value>
+  </data>
+  <data name="State.Submitting" xml:space="preserve">
+    <value>寄送中</value>
+  </data>
+  <data name="State.OutcomeUnknown" xml:space="preserve">
+    <value>不確定是否已寄出</value>
+  </data>
+  <data name="State.NeedsAttention" xml:space="preserve">
+    <value>需要處理</value>
+  </data>
+  <data name="State.Accepted" xml:space="preserve">
+    <value>已寄出</value>
+  </data>
+  <data name="Detail.Submission" xml:space="preserve">
+    <value>提交</value>
+  </data>
+  <data name="Detail.Copy" xml:space="preserve">
+    <value>寄件副本</value>
+  </data>
+  <data name="Detail.Recipients" xml:space="preserve">
+    <value>收件者：{0}</value>
+  </data>
+  <data name="Detail.Account" xml:space="preserve">
+    <value>帳號：{0}</value>
+  </data>
+  <data name="Detail.OutcomeUnknown" xml:space="preserve">
+    <value>郵件內容已開始傳送，但沒有收到伺服器最後的回覆，郵件可能已經寄出。可以核對寄件備份、確認已寄出，或重新寄送。</value>
+  </data>
+  <data name="Detail.ReconcileRequested" xml:space="preserve">
+    <value>已要求核對：帳號連線時會在寄件備份中尋找這封郵件。</value>
+  </data>
+  <data name="Detail.ReconcileNotFound" xml:space="preserve">
+    <value>寄件備份中找不到這封郵件；伺服器仍可能已經寄出。</value>
+  </data>
+  <data name="Detail.ReconcileCheckedAt" xml:space="preserve">
+    <value>核對時間：{0}</value>
+  </data>
+  <data name="Detail.Retrying" xml:space="preserve">
+    <value>已失敗 {0} 次，將於 {1} 再試。</value>
+  </data>
+  <data name="Detail.LastError" xml:space="preserve">
+    <value>最後的錯誤：{0}</value>
+  </data>
+  <data name="Detail.LastErrorWithCode" xml:space="preserve">
+    <value>最後的錯誤：{0}（{1}）</value>
+  </data>
+  <data name="Detail.Rejected" xml:space="preserve">
+    <value>被拒的收件者：</value>
+  </data>
+  <data name="Detail.RejectedRecipient" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Detail.ServerResponse" xml:space="preserve">
+    <value>伺服器的回應：{0}</value>
+  </data>
+  <data name="Detail.Accepted" xml:space="preserve">
+    <value>伺服器已於 {0} 接受這封郵件。</value>
+  </data>
+  <data name="Detail.Paused" xml:space="preserve">
+    <value>這個帳號的寄件已暫停。</value>
+  </data>
+  <data name="Detail.Help.SenderDeleted" xml:space="preserve">
+    <value>寄件身分已被刪除或不再屬於這個帳號；只能返回草稿，選擇其他寄件者後再寄送。</value>
+  </data>
+  <data name="Detail.Help.AccountDisabled" xml:space="preserve">
+    <value>帳號已停用。啟用帳號後可以重試；重試會以帳號目前的寄件設定寄出。</value>
+  </data>
+  <data name="Detail.Help.OutgoingSettingsChanged" xml:space="preserve">
+    <value>寄件設定或寄件身分在排程之後改變；重試會以目前的設定寄出。</value>
+  </data>
+  <data name="Detail.Help.ScheduleMissed" xml:space="preserve">
+    <value>預定在 {0} 寄出時應用程式沒有執行，不會自動補寄。</value>
+  </data>
+  <data name="Detail.Help.ScheduleMissedUnknown" xml:space="preserve">
+    <value>預定的寄送時間已過，不會自動補寄。</value>
+  </data>
+  <data name="Detail.CopyFailedHelp" xml:space="preserve">
+    <value>重試副本只會再保存一次，不會重新寄送郵件。</value>
+  </data>
+  <data name="CopyState.NotStarted" xml:space="preserve">
+    <value>寄出之後才會保存</value>
+  </data>
+  <data name="CopyState.NotNeeded" xml:space="preserve">
+    <value>由伺服器自動保存</value>
+  </data>
+  <data name="CopyState.Pending" xml:space="preserve">
+    <value>等待保存</value>
+  </data>
+  <data name="CopyState.Checking" xml:space="preserve">
+    <value>正在核對寄件備份</value>
+  </data>
+  <data name="CopyState.Appending" xml:space="preserve">
+    <value>正在保存到寄件備份</value>
+  </data>
+  <data name="CopyState.OutcomeUnknown" xml:space="preserve">
+    <value>不確定是否已保存，重新連線後會先核對</value>
+  </data>
+  <data name="CopyState.Done" xml:space="preserve">
+    <value>已保存在寄件備份</value>
+  </data>
+  <data name="CopyState.Failed" xml:space="preserve">
+    <value>無法保存到寄件備份</value>
+  </data>
+  <data name="CopyError.NoSentFolder" xml:space="preserve">
+    <value>帳號沒有寄件備份資料夾</value>
+  </data>
+  <data name="CopyError.SnapshotMissing" xml:space="preserve">
+    <value>寄出的郵件內容已不在</value>
+  </data>
+  <data name="CopyError.NotSavedByServer" xml:space="preserve">
+    <value>伺服器沒有自動保存這封郵件</value>
+  </data>
+  <data name="CopyError.Other" xml:space="preserve">
+    <value>郵件伺服器拒絕了要求，或連線失敗</value>
+  </data>
+  <data name="Action.SendNow" xml:space="preserve">
+    <value>立即寄送</value>
+  </data>
+  <data name="Action.Reschedule" xml:space="preserve">
+    <value>變更時間</value>
+  </data>
+  <data name="Action.Retry" xml:space="preserve">
+    <value>重試</value>
+  </data>
+  <data name="Action.Reconcile" xml:space="preserve">
+    <value>核對寄件備份</value>
+  </data>
+  <data name="Action.ConfirmSent" xml:space="preserve">
+    <value>確認已寄出</value>
+  </data>
+  <data name="Action.Resend" xml:space="preserve">
+    <value>重新寄送</value>
+  </data>
+  <data name="Action.ReturnToDraft" xml:space="preserve">
+    <value>返回草稿</value>
+  </data>
+  <data name="Action.Discard" xml:space="preserve">
+    <value>捨棄</value>
+  </data>
+  <data name="Action.RetryCopy" xml:space="preserve">
+    <value>重試副本</value>
+  </data>
+  <data name="Resend.Title" xml:space="preserve">
+    <value>重新寄送這封郵件？</value>
+  </data>
+  <data name="Resend.Message" xml:space="preserve">
+    <value>伺服器可能已經收到這封郵件。重新寄送時，收件者可能會收到兩封相同的郵件。</value>
+  </data>
+  <data name="Resend.Primary" xml:space="preserve">
+    <value>重新寄送</value>
+  </data>
+  <data name="ReturnUnknown.Title" xml:space="preserve">
+    <value>返回草稿？</value>
+  </data>
+  <data name="ReturnUnknown.Message" xml:space="preserve">
+    <value>這封郵件可能已經寄出。返回草稿後再寄送，收件者可能會收到兩封。</value>
+  </data>
+  <data name="ReturnUnknown.Primary" xml:space="preserve">
+    <value>返回草稿</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>捨棄這封郵件？</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>這封郵件與它的草稿都會被刪除。</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>捨棄郵件</value>
+  </data>
+  <data name="RetrySettings.Title" xml:space="preserve">
+    <value>以目前的設定重試？</value>
+  </data>
+  <data name="RetrySettings.Message.AccountDisabled" xml:space="preserve">
+    <value>帳號已停用。重試會以帳號目前的寄件設定與寄件身分寄出；帳號仍停用時不會寄出。</value>
+  </data>
+  <data name="RetrySettings.Message.OutgoingSettingsChanged" xml:space="preserve">
+    <value>寄件設定或寄件身分在排程之後改變。重試會以目前的設定寄出。</value>
+  </data>
+  <data name="RetrySettings.Primary" xml:space="preserve">
+    <value>以目前的設定重試</value>
+  </data>
+  <data name="Done.SendNow" xml:space="preserve">
+    <value>已排入寄送</value>
+  </data>
+  <data name="Done.Reschedule" xml:space="preserve">
+    <value>將於 {0} 寄出</value>
+  </data>
+  <data name="Done.Retry" xml:space="preserve">
+    <value>已重新排入寄送</value>
+  </data>
+  <data name="Done.Reconcile" xml:space="preserve">
+    <value>帳號連線時會核對寄件備份</value>
+  </data>
+  <data name="Done.ConfirmSent" xml:space="preserve">
+    <value>已標示為已寄出</value>
+  </data>
+  <data name="Done.Resend" xml:space="preserve">
+    <value>已重新排入寄送</value>
+  </data>
+  <data name="Done.ReturnToDraft" xml:space="preserve">
+    <value>已返回草稿</value>
+  </data>
+  <data name="Done.ReturnToDraftNotOpened" xml:space="preserve">
+    <value>已返回草稿，可以在草稿中繼續編輯</value>
+  </data>
+  <data name="Done.Discard" xml:space="preserve">
+    <value>已捨棄這封郵件</value>
+  </data>
+  <data name="Done.RetryCopy" xml:space="preserve">
+    <value>帳號連線時會重新保存寄件副本</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>無法「{0}」：這封郵件目前是「{1}」</value>
+  </data>
+  <data name="NotAllowed.Started" xml:space="preserve">
+    <value>已經開始寄送，無法「{0}」</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>這封郵件已不在待寄匣</value>
+  </data>
+  <data name="TimeNotInFuture" xml:space="preserve">
+    <value>寄送時間必須在未來</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>無法完成這個動作，請稍後再試</value>
+  </data>
+</root>

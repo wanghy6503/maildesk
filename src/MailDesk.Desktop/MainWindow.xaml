@@ -7,6 +7,7 @@
                  xmlns:input="clr-namespace:MailDesk.Desktop.Input"
                  xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
                  xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+                 xmlns:outbox="clr-namespace:MailDesk.Desktop.Outbox"
                  xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:views="clr-namespace:MailDesk.Desktop.Views"
@@ -202,6 +203,12 @@
                     Visibility="Collapsed" />
           </Grid>
         </Grid>
+
+        <!-- 待寄匣：顯示時取代清單與閱讀區（兩者保留，回到清單時原樣出現）；鍵盤焦點算在清單區域 -->
+        <outbox:OutboxView x:Name="OutboxPane"
+                           Grid.Column="3"
+                           DataContext="{Binding Outbox}"
+                           Visibility="Collapsed" />
       </Grid>
 
       <!-- 狀態列 -->

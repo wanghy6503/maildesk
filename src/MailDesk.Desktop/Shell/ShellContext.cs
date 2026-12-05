@@ -16,6 +16,7 @@ using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Drafts;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Outbox;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Shell;
@@ -89,8 +90,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         ILoggerFactory loggerFactory,
         ILogger<ShellContext> logger,
         IDraftService? drafts = null,
-        IComposeLauncher? composeLauncher = null)
+        IComposeLauncher? composeLauncher = null,
+        OutboxViewModel? outbox = null)
     {
+        Outbox = outbox;
         _drafts = drafts;
         _composeLauncher = composeLauncher;
         MailOperations = mailOperations;
@@ -189,6 +192,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>撰寫介面：內嵌的撰寫區與獨立撰寫視窗、撰寫命令的執行者與可用性、開啟撰寫檢視的入口。</summary>
     public ComposeShell Compose { get; }
 
+    /// <summary>待寄匣；以範例資料啟動、沒有寄送的服務時為 <see langword="null"/>。</summary>
+    public OutboxViewModel? Outbox { get; }
+
     /// <summary>
     /// 命令的可用性可能已經改變（選取、檢視、最近的內容區域、復原堆疊、帳號），命令列與標頭的按鈕要重新取得；
     /// 一律在介面執行緒上引發。
@@ -200,13 +206,13 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
     public ShortcutResolver Resolver => _resolver;
 
-    /// <summary>目前檢視的名稱：導覽中所在的項目，搜尋結果則是搜尋文字。</summary>
-    public string ViewTitle => Workspace.CurrentView.IsSearch
+    /// <summary>目前檢視的名稱：導覽中所在的項目，搜尋結果則是搜尋文字；顯示待寄匣時是待寄匣。</summary>
+    public string ViewTitle => !Workspace.IsOutboxShown && Workspace.CurrentView.IsSearch
         ? ShellStrings.Table.Format("SearchResultsTitle", Workspace.CurrentView.SearchText)
         : LocationName;
 
     /// <summary>搜尋的範圍：目前所在的位置，與是否已經在搜尋結果中無關。</summary>
-    public string LocationName => CurrentItemName() ?? ShellStrings.Table["WorkspaceMail"];
+    public string LocationName => (Workspace.IsOutboxShown ? Outbox?.Title : CurrentItemName()) ?? ShellStrings.Table["WorkspaceMail"];
 
     public string SearchText => Workspace.CurrentView.SearchText;
 
@@ -289,10 +295,26 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         List.Rows.CollectionChanged += (_, _) => UpdateStatusCounts();
         UpdateStatusCounts();
 
+        // 待寄匣取代清單與閱讀區：位置的名稱與討論串命令的作用對象跟著改變
+        Workspace.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(WorkspaceContext.IsOutboxShown))
+            {
+                OnPropertyChanged(nameof(ViewTitle));
+                OnPropertyChanged(nameof(LocationName));
+                RaiseCommandAvailabilityChanged();
+            }
+        };
+
         ReportSettingsRecovery();
 
         _folderLoad.Watch(Folders.ActivateAsync(Closing));
         _ = Activity.StartAsync(Closing);
+        if (Outbox is not null)
+        {
+            _folderLoad.Watch(Outbox.ActivateAsync(Closing));
+        }
+
         _listLoad.Watch(List.ActivateAsync(Closing));
         _clock.Start();
     }

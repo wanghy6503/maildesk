@@ -45,6 +45,17 @@
                     HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,8">
+          <!-- 最上方的固定項目「待寄匣」（跨帳號）：有寄送時才出現，徽章是需要處理的數量 -->
+          <mail:NavItem x:Name="OutboxItem"
+                        AutomationProperties.AutomationId="MailDesk.FolderPane.Outbox"
+                        AutomationProperties.Name="{Binding Outbox.NavigationName}"
+                        Count="{Binding Outbox.AttentionCount, FallbackValue=0}"
+                        Icon="MailArrowUp24"
+                        IsCountAttention="True"
+                        IsCurrent="{Binding Outbox.IsCurrent, FallbackValue=False}"
+                        Label="{Binding Outbox.Title}"
+                        Visibility="{Binding Outbox.HasEntries, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
+
           <!-- 上方是跨帳號的檢視 -->
           <ItemsControl x:Name="CrossAccountItems" ItemsSource="{Binding Folders.CrossAccountItems}">
             <ItemsControl.ItemTemplate>
