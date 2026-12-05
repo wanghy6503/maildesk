@@ -231,20 +231,19 @@ public sealed class UndoPropertyTests
 
             (long folder, long epoch, long destination) = fixture.Query<(long, long, long)>(
                 "SELECT folder_id, uid_validity, destination_id FROM operation WHERE id = @id", new { id = operation }).Single();
-            Dictionary<long, long> flags = fixture.Query<(long, long)>(
-                    "SELECT t.message_id, coalesce(p.flags, 0) FROM operation_target t"
-                    + " LEFT JOIN placement p ON p.message_id = t.message_id AND p.folder_id = @folder AND p.uid_validity = @epoch AND p.uid = t.uid"
-                    + " WHERE t.operation_id = @id",
-                    new { id = operation, folder, epoch })
-                .GroupBy(row => row.Item1)
-                .ToDictionary(group => group.Key, group => group.Max(row => row.Item2));
+            // 每個目標在目的地各出現一份副本，與伺服器搬移同一封郵件的多份副本時相同
+            List<(long Message, long Flags)> flags = fixture.Query<(long, long)>(
+                "SELECT t.message_id, coalesce(p.flags, 0) FROM operation_target t"
+                + " LEFT JOIN placement p ON p.message_id = t.message_id AND p.folder_id = @folder AND p.uid_validity = @epoch AND p.uid = t.uid"
+                + " WHERE t.operation_id = @id ORDER BY t.uid",
+                new { id = operation, folder, epoch });
 
             await fixture.WriteAsync(t => fixture.Operations.MoveLeftSource(t, operation), ChangeOrigin.LocalAction);
-            var bound = new Dictionary<MessageId, BoundCopy>();
+            var bound = new Dictionary<MessageId, IReadOnlyList<BoundCopy>>();
             foreach ((long message, long set) in flags)
             {
                 long uid = ++_uids;
-                bound[new MessageId(message)] = new BoundCopy(1, uid);
+                bound[new MessageId(message)] = [.. bound.GetValueOrDefault(new MessageId(message)) ?? [], new BoundCopy(1, uid)];
                 await fixture.WriteAsync(t => fixture.Store.UpsertPlacement(
                     t, new MessageId(message), new FolderId(destination), 1, uid, (PlacementFlagSet)set));
             }

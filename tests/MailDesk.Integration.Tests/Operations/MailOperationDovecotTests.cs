@@ -7,6 +7,7 @@ using MailDesk.Integration.Tests.Sync;
 using MailDesk.ProtocolTesting.Imap;
 using MailDesk.ProtocolTesting.Messages;
 using MailKit;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MailDesk.Integration.Tests.Operations;
 
@@ -97,7 +98,7 @@ public sealed class MailOperationDovecotTests(DovecotFixture fixture)
     }
 
     [Fact]
-    public async Task Two_copies_of_one_message_moved_together_both_reach_the_destination_but_bind_to_one_copy()
+    public async Task Two_copies_of_one_message_moved_together_bind_to_their_own_copies_and_undo_moves_both_back()
     {
         await using SyncHarness harness = await SyncHarness.CreateAsync(fixture);
 
@@ -123,10 +124,26 @@ public sealed class MailOperationDovecotTests(DovecotFixture fixture)
             Assert.Empty((await seeder.GetFolderStateAsync("INBOX", _cancellationToken)).Messages);
         }
 
-        // 繫結以郵件為單位：兩個目標都記下 UID 較小的那一份，另一份只是同步寫入的一般副本
+        // 每個目標各自繫結到一份副本：來源 UID 較小的目標得到目的地 UID 較小的那一份
         Assert.Equal(
-            [copies[0], copies[0]],
-            await harness.QueryAsync<long>("SELECT result_uid FROM operation_target WHERE operation_id = @Id ORDER BY id", new { Id = operation }));
+            copies,
+            await harness.QueryAsync<long>("SELECT result_uid FROM operation_target WHERE operation_id = @Id ORDER BY uid", new { Id = operation }));
+
+        // 復原把兩份都移回收件匣
+        long batch = (await harness.QueryAsync<long>("SELECT batch_id FROM operation WHERE id = @Id", new { Id = operation })).Single();
+        var history = new UndoHistory(harness.Writer, harness.Operations, NullLogger<UndoHistory>.Instance);
+        history.Push(MailActionKind.MoveToFolder, new OperationOutcome(batch, [], [], [], CanUndo: true));
+        UndoOutcome? undone = await history.UndoLatestAsync(_cancellationToken);
+        Assert.NotNull(undone);
+        long reverse = (await harness.QueryAsync<long>(
+            "SELECT id FROM operation WHERE id > @Id AND kind = 'move'", new { Id = operation })).Single();
+        await harness.WaitForOperationAsync(reverse, OperationState.Done);
+        await using (ImapSeeder seeder = await ImapSeeder.ConnectAsync(harness.Account, _cancellationToken))
+        {
+            Assert.Empty((await seeder.GetFolderStateAsync("Archive", _cancellationToken)).Messages);
+            Assert.Equal(2, (await seeder.GetFolderStateAsync("INBOX", _cancellationToken)).Messages.Count);
+        }
+
         harness.AssertBareExpunges();
         await harness.AssertConsistentAsync();
     }

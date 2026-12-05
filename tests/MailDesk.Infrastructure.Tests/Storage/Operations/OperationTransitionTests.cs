@@ -67,7 +67,7 @@ public sealed class OperationTransitionTests : IDisposable
         Assert.Equal("awaiting_destination", _fixture.State(ids[0]));
 
         await _fixture.WriteAsync(t => _fixture.Store.UpsertPlacement(t, message.Id, all, 3, 42, PlacementFlagSet.Seen));
-        await _fixture.WriteAsync(t => _fixture.Operations.BindMove(t, ids[0], new Dictionary<MessageId, BoundCopy> { [message.Id] = new BoundCopy(3, 42) }));
+        await _fixture.WriteAsync(t => _fixture.Operations.BindMove(t, ids[0], new Dictionary<MessageId, IReadOnlyList<BoundCopy>> { [message.Id] = [new BoundCopy(3, 42)] }));
 
         Assert.Equal("done", _fixture.State(ids[0]));
         Assert.Equal(["applied"], _fixture.Outcomes(ids[0]));
@@ -76,6 +76,47 @@ public sealed class OperationTransitionTests : IDisposable
             _fixture.Query<(long, long)>("SELECT result_uid_validity, result_uid FROM operation_target WHERE operation_id = @id", new { id = ids[0] }).Single());
         Assert.Equal(3L, _fixture.Query<long?>("SELECT uid_validity FROM operation WHERE id = @id", new { id = ids[1] }).Single());
         Assert.Equal(42L, _fixture.Query<long?>("SELECT uid FROM operation_target WHERE operation_id = @id", new { id = ids[1] }).Single());
+        _fixture.AssertConsistent();
+    }
+
+    [Fact]
+    public async Task Two_copies_of_one_message_bind_to_their_own_destination_copies_and_a_dependent_covers_both()
+    {
+        (AccountId account, FolderId inbox, _, FolderId archive) = await ImapAsync();
+        StoredMessage message = await _fixture.DeliverAsync(account, inbox, TestMail.Message("<a@test>"), uid: 5);
+        await _fixture.WriteAsync(t => _fixture.Store.UpsertPlacement(t, message.Id, inbox, 1, 6, PlacementFlagSet.None));
+        List<long> ids = await _fixture.AppendBatchAsync(
+            new PlannedOperation(
+                account,
+                inbox,
+                new MoveIntent(archive),
+                [OperationTesting.Target(message.Id, inbox, 1, 5), OperationTesting.Target(message.Id, inbox, 1, 6)]),
+            new PlannedOperation(
+                account,
+                archive,
+                new SetFlagIntent(MailFlagKind.Seen, true),
+                [new OperationTarget(message.Id, new PlannedCopy(0)) { Previous = false }]));
+
+        await _fixture.WriteAsync(t => _fixture.Operations.MoveLeftSource(t, ids[0]));
+        await _fixture.WriteAsync(t => _fixture.Store.UpsertPlacement(t, message.Id, archive, 3, 40, PlacementFlagSet.None));
+        await _fixture.WriteAsync(t => _fixture.Store.UpsertPlacement(t, message.Id, archive, 3, 41, PlacementFlagSet.None));
+
+        // 新副本不依 UID 給出時也依 UID 配對：來源 UID 較小的目標得到目的地 UID 較小的副本
+        int bound = await _fixture.WriteAsync(t => _fixture.Operations.BindMove(
+            t, ids[0], new Dictionary<MessageId, IReadOnlyList<BoundCopy>> { [message.Id] = [new BoundCopy(3, 41), new BoundCopy(3, 40)] }));
+
+        Assert.Equal(2, bound);
+        Assert.Equal(["applied", "applied"], _fixture.Outcomes(ids[0]));
+        Assert.Equal(
+            [40L, 41L],
+            _fixture.Query<long>("SELECT result_uid FROM operation_target WHERE operation_id = @id ORDER BY uid", new { id = ids[0] }));
+
+        // 相依操作的一個目標指搬移產生的每一份副本，繫結後展開成兩個，原本的值相同
+        Assert.Equal(3L, _fixture.Query<long?>("SELECT uid_validity FROM operation WHERE id = @id", new { id = ids[1] }).Single());
+        Assert.Equal(
+            [(40L, 0L), (41L, 0L)],
+            _fixture.Query<(long, long)>("SELECT uid, previous FROM operation_target WHERE operation_id = @id ORDER BY uid", new { id = ids[1] }));
+        Assert.Equal(PlacementFlagSet.None, _fixture.Confirmed(archive, 3, 40));
         _fixture.AssertConsistent();
     }
 
@@ -93,7 +134,7 @@ public sealed class OperationTransitionTests : IDisposable
                 [new OperationTarget(message.Id, new PlannedCopy(0)) { Previous = false }]));
 
         await _fixture.WriteAsync(t => _fixture.Operations.MoveLeftSource(t, ids[0]));
-        await _fixture.WriteAsync(t => _fixture.Operations.BindMove(t, ids[0], new Dictionary<MessageId, BoundCopy>()));
+        await _fixture.WriteAsync(t => _fixture.Operations.BindMove(t, ids[0], new Dictionary<MessageId, IReadOnlyList<BoundCopy>>()));
 
         Assert.Equal("done", _fixture.State(ids[0]));
         Assert.Equal(["skipped"], _fixture.Outcomes(ids[0]));
@@ -220,7 +261,7 @@ public sealed class OperationTransitionTests : IDisposable
         Assert.Empty(await Runnable(account));
 
         await _fixture.WriteAsync(t => _fixture.Store.UpsertPlacement(t, message.Id, all, 1, 42, PlacementFlagSet.None));
-        await _fixture.WriteAsync(t => _fixture.Operations.BindMove(t, ids[0], new Dictionary<MessageId, BoundCopy> { [message.Id] = new BoundCopy(1, 42) }));
+        await _fixture.WriteAsync(t => _fixture.Operations.BindMove(t, ids[0], new Dictionary<MessageId, IReadOnlyList<BoundCopy>> { [message.Id] = [new BoundCopy(1, 42)] }));
         Assert.Equal([ids[1]], (await Runnable(account)).Select(o => o.Id));
         _fixture.AssertConsistent();
     }

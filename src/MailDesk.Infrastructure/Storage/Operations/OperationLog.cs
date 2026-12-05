@@ -287,29 +287,31 @@ public sealed class OperationLog
     }
 
     /// <summary>
-    /// 繫結：同步在目的資料夾看到新的副本之後，移除來源副本的已確認狀態、記下每封郵件繫結到的副本、
-    /// 把操作改為完成，並把相依操作的世代與目標 UID 填上。沒有在目的地出現的郵件，它的目標記為略過，
-    /// 相依操作中指向它的目標一併移除；相依操作因此沒有目標時取消。
+    /// 繫結：同步在目的資料夾看到新的副本之後，移除來源副本的已確認狀態、記下每個目標繫結到的副本、
+    /// 把操作改為完成，並把相依操作的世代與目標 UID 填上。目標與新副本依 <see cref="PairMoved"/> 配對；
+    /// 沒有配對到副本的目標記為略過，相依操作中只指向沒有繫結的郵件的目標一併移除；相依操作因此沒有目標時取消。
     /// </summary>
     /// <param name="transaction">寫入交易。</param>
     /// <param name="operation">搬移操作。</param>
-    /// <param name="bound">每封郵件在目的資料夾繫結到的副本；都在同一個世代。</param>
-    /// <exception cref="ArgumentException">繫結到的副本不在同一個世代。</exception>
+    /// <param name="arrived">每封目標郵件在目的資料夾的新副本（UID 不小於送出前記錄的 UIDNEXT）；都在同一個世代。</param>
+    /// <returns>繫結到副本的目標數。</returns>
+    /// <exception cref="ArgumentException">新副本不在同一個世代。</exception>
     /// <exception cref="InvalidOperationException">操作不是未結束的搬移。</exception>
-    public void BindMove(IWriteTransaction transaction, long operation, IReadOnlyDictionary<MessageId, BoundCopy> bound)
+    public int BindMove(IWriteTransaction transaction, long operation, IReadOnlyDictionary<MessageId, IReadOnlyList<BoundCopy>> arrived)
     {
-        ArgumentNullException.ThrowIfNull(bound);
+        ArgumentNullException.ThrowIfNull(arrived);
         LoggedOperation row = Placed(transaction, operation);
         if (row.Kind != OperationKind.Move)
         {
             throw new InvalidOperationException("Only a move binds copies in a destination folder.");
         }
 
-        if (bound.Values.Select(c => c.Epoch).Distinct().Count() > 1)
+        if (arrived.Values.SelectMany(copies => copies).Select(c => c.Epoch).Distinct().Count() > 1)
         {
-            throw new ArgumentException("Every bound copy is in the same epoch of the destination folder.", nameof(bound));
+            throw new ArgumentException("Every bound copy is in the same epoch of the destination folder.", nameof(arrived));
         }
 
+        Dictionary<long, BoundCopy> bound = PairMoved(row, arrived);
         long now = OperationWrites.Now(transaction, _time);
         transaction.Execute(
             "DELETE FROM placement WHERE folder_id = @folder AND uid_validity = @epoch AND uid IN (SELECT value FROM json_each(@uids))",
@@ -318,7 +320,7 @@ public sealed class OperationLog
             ("@uids", MailSql.JsonArray(row.Targets.Where(t => t.Outcome is null && t.Uid is not null).Select(t => t.Uid!.Value))));
         foreach (LoggedTarget target in row.Targets)
         {
-            if (bound.TryGetValue(target.Message, out BoundCopy copy))
+            if (bound.TryGetValue(target.Id, out BoundCopy copy))
             {
                 transaction.Execute(
                     $"UPDATE operation_target SET outcome = '{OperationSql.Applied}', result_uid_validity = @epoch, result_uid = @uid WHERE id = @id",
@@ -333,8 +335,43 @@ public sealed class OperationLog
         }
 
         Finish(transaction, operation, OperationSql.Done, now);
-        BindDependents(transaction, operation, bound, now);
+        BindDependents(
+            transaction,
+            operation,
+            row.Targets.Where(t => bound.ContainsKey(t.Id)).ToLookup(t => t.Message, t => bound[t.Id]),
+            now);
         OperationWrites.Touch(transaction, row.Targets.Select(t => t.Message.Value));
+        return bound.Count;
+    }
+
+    /// <summary>
+    /// 搬移的目標與目的地新副本的配對：同一封郵件的目標依來源 UID、新副本依目的地 UID 的順序一一配對，
+    /// 多出來的目標沒有副本。伺服器依 UID 的順序搬移或複製一組郵件，目的地的 UID 也依同樣的順序配發；
+    /// 同一個搬移的目標都來自同一個資料夾，所以即使順序不同，每個目標仍各自得到一份不同的副本，復原時都移回同一個地方。
+    /// 只配對還沒有結果、有來源 UID 的目標。
+    /// </summary>
+    /// <param name="operation">搬移操作。</param>
+    /// <param name="arrived">每封目標郵件在目的資料夾的新副本。</param>
+    /// <returns>每個配對到副本的目標的識別碼與它的副本。</returns>
+    internal static Dictionary<long, BoundCopy> PairMoved(LoggedOperation operation, IReadOnlyDictionary<MessageId, IReadOnlyList<BoundCopy>> arrived)
+    {
+        var bound = new Dictionary<long, BoundCopy>();
+        foreach (IGrouping<MessageId, LoggedTarget> message in operation.Targets
+            .Where(t => t.Outcome is null && t.Uid is not null)
+            .GroupBy(t => t.Message))
+        {
+            if (!arrived.TryGetValue(message.Key, out IReadOnlyList<BoundCopy>? copies))
+            {
+                continue;
+            }
+
+            foreach ((LoggedTarget target, BoundCopy copy) in message.OrderBy(t => t.Uid).Zip(copies.OrderBy(c => c.Uid)))
+            {
+                bound[target.Id] = copy;
+            }
+        }
+
+        return bound;
     }
 
     /// <summary>
@@ -554,8 +591,11 @@ public sealed class OperationLog
             ("@now", now),
             ("@id", operation));
 
-    /// <summary>把相依操作的世代與目標 UID 填上；沒有繫結到副本的目標移除，因此沒有目標的相依操作取消。</summary>
-    private static void BindDependents(IWriteTransaction transaction, long operation, IReadOnlyDictionary<MessageId, BoundCopy> bound, long now)
+    /// <summary>
+    /// 把相依操作的世代與目標 UID 填上。相依操作以一封郵件的待定副本為目標時，指的是這個搬移為這封郵件產生的每一份副本，
+    /// 所以繫結到幾份就展開成幾個目標（原本的值相同）；沒有繫結到副本的目標移除，因此沒有目標的相依操作取消。
+    /// </summary>
+    private static void BindDependents(IWriteTransaction transaction, long operation, ILookup<MessageId, BoundCopy> bound, long now)
     {
         List<long> dependents = transaction.Query(
             "SELECT id FROM operation WHERE depends_on = @id AND uid_validity IS NULL",
@@ -567,23 +607,39 @@ public sealed class OperationLog
         }
 
         (string Name, object? Value) ids = ("@ids", MailSql.JsonArray(dependents));
-        foreach ((MessageId message, BoundCopy copy) in bound)
+        List<(long Id, long Message)> pending = transaction.Query(
+            "SELECT id, message_id FROM operation_target WHERE operation_id IN (SELECT value FROM json_each(@ids)) AND uid IS NULL",
+            r => (r.GetInt64(0), r.GetInt64(1)),
+            ids);
+        foreach ((long target, long message) in pending)
         {
-            transaction.Execute(
-                "UPDATE operation_target SET uid = @uid WHERE operation_id IN (SELECT value FROM json_each(@ids)) AND message_id = @message AND uid IS NULL",
-                ("@uid", copy.Uid),
-                ids,
-                ("@message", message.Value));
+            BoundCopy[] copies = [.. bound[new MessageId(message)]];
+            if (copies.Length == 0)
+            {
+                continue;
+            }
+
+            transaction.Execute("UPDATE operation_target SET uid = @uid WHERE id = @id", ("@uid", copies[0].Uid), ("@id", target));
+            foreach (BoundCopy copy in copies.Skip(1))
+            {
+                transaction.Execute(
+                    """
+                    INSERT INTO operation_target (operation_id, message_id, uid, previous, previous_labels)
+                    SELECT operation_id, message_id, @uid, previous, previous_labels FROM operation_target WHERE id = @id
+                    """,
+                    ("@uid", copy.Uid),
+                    ("@id", target));
+            }
         }
 
         transaction.Execute(
             "DELETE FROM operation_target WHERE operation_id IN (SELECT value FROM json_each(@ids)) AND uid IS NULL",
             ids);
-        if (bound.Count > 0)
+        if (bound.SelectMany(copies => copies).FirstOrDefault() is { Uid: > 0 } any)
         {
             transaction.Execute(
                 "UPDATE operation SET uid_validity = @epoch WHERE id IN (SELECT value FROM json_each(@ids))",
-                ("@epoch", bound.Values.First().Epoch),
+                ("@epoch", any.Epoch),
                 ids);
         }
 

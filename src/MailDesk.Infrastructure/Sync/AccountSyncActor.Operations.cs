@@ -396,12 +396,12 @@ public sealed partial class AccountSyncActor
             : await OperationCommandAsync((session, ct) => session.SearchExistingAsync(work.AllUids, ct));
         var stillThere = new HashSet<uint>(inSource);
 
-        IReadOnlySet<MessageId> arrived;
+        IReadOnlySet<long> arrived;
         bool sourceOpen = true;
         if (operation.Progress is not null)
         {
-            // 複製已經記錄完成，所以每一封都已經在目的地；只剩來源要清掉
-            arrived = new HashSet<MessageId>(operation.Targets.Select(t => t.Message));
+            // 複製已經記錄完成，所以每一個目標都已經在目的地；只剩來源要清掉
+            arrived = new HashSet<long>(operation.Targets.Select(t => t.Id));
         }
         else
         {
@@ -422,7 +422,7 @@ public sealed partial class AccountSyncActor
             }
 
             bool source = stillThere.Contains((uint)value);
-            bool destination = arrived.Contains(target.Message);
+            bool destination = arrived.Contains(target.Id);
             if (source && !destination)
             {
                 redo.Add((uint)value);
@@ -497,7 +497,7 @@ public sealed partial class AccountSyncActor
             await WriteAsync(transaction =>
             {
                 log.MoveLeftSource(transaction, id, skipped);
-                log.BindMove(transaction, id, new Dictionary<MessageId, BoundCopy>());
+                log.BindMove(transaction, id, new Dictionary<MessageId, IReadOnlyList<BoundCopy>>());
             });
             return new OperationResult(OperationState.Done, skipped.Count);
         }
@@ -547,13 +547,16 @@ public sealed partial class AccountSyncActor
         return Math.Max(Math.Max(fromServer, checkpoint?.UidNext ?? 0), 1);
     }
 
-    /// <summary>目的資料夾中已經出現的目標郵件（以識別鍵對應，UID 不小於送出前記錄的 UIDNEXT）。</summary>
-    private Task<IReadOnlySet<MessageId>> ArrivedInDestinationAsync(OperationWork work) =>
-        _deps.Writer.ExecuteAsync<IReadOnlySet<MessageId>>(
+    /// <summary>
+    /// 已經到達目的資料夾的目標：目的地的新副本（以識別鍵對應，UID 不小於送出前記錄的 UIDNEXT）與目標依繫結的規則配對，
+    /// 同一封郵件有多份副本被一起搬移、只到達一部分時，只有配對到的目標算已到達，其餘的重做。
+    /// </summary>
+    private Task<IReadOnlySet<long>> ArrivedInDestinationAsync(OperationWork work) =>
+        _deps.Writer.ExecuteAsync<IReadOnlySet<long>>(
             WritePriority.Sync,
             ChangeOrigin.Sync,
-            transaction => new HashSet<MessageId>(
-                BoundCopies(transaction, work.Destination!.Id, work.Operation).Keys),
+            transaction => new HashSet<long>(
+                OperationLog.PairMoved(work.Operation, NewCopies(transaction, work.Destination!.Id, work.Operation)).Keys),
             CancellationToken.None);
 
     /// <summary>為了操作而同步一個資料夾（搬移的繫結）；成功的新郵件步驟結束時會繫結等待中的搬移，失敗時等它下一次成功的步驟。</summary>
@@ -583,7 +586,7 @@ public sealed partial class AccountSyncActor
     }
 
     /// <summary>
-    /// 一個資料夾剛完成新郵件步驟：把等著在它繫結的搬移繫結起來——移除來源副本、記下每封郵件繫結到的副本、
+    /// 一個資料夾剛完成新郵件步驟：把等著在它繫結的搬移繫結起來——移除來源副本、記下每個目標繫結到的副本、
     /// 操作完成，並填上相依操作的世代與 UID。已同步範圍還沒涵蓋記錄的 UIDNEXT 之後時這一次不繫結，等下一次成功的步驟。
     /// </summary>
     private async Task BindPendingMovesAsync(FolderId destination)
@@ -643,9 +646,8 @@ public sealed partial class AccountSyncActor
                         continue;
                     }
 
-                    Dictionary<MessageId, BoundCopy> copies = BoundCopies(transaction, destination, operation);
-                    log.BindMove(transaction, id, copies);
-                    done.Add((id, operation.Targets.Count, operation.Targets.Count(t => copies.ContainsKey(t.Message))));
+                    int boundTargets = log.BindMove(transaction, id, NewCopies(transaction, destination, operation));
+                    done.Add((id, operation.Targets.Count, boundTargets));
                 }
 
                 return done;
@@ -664,10 +666,10 @@ public sealed partial class AccountSyncActor
     }
 
     /// <summary>
-    /// 目的資料夾中屬於目標郵件、UID 不小於記錄的 UIDNEXT 的副本，每封郵件取最小的 UID。
-    /// 繫結以郵件為單位：同一封郵件有多份副本被一起搬走時，它們的目標都記下這一份，其餘的副本由同步寫成一般的已確認副本。
+    /// 目的資料夾中屬於目標郵件、UID 不小於記錄的 UIDNEXT 的副本，每封郵件依 UID 排序。
+    /// 同一封郵件有多份副本被一起搬走時，目的地也有多份，由日誌逐一配對給它們的目標。
     /// </summary>
-    private static Dictionary<MessageId, BoundCopy> BoundCopies(IWriteTransaction transaction, FolderId destination, LoggedOperation operation)
+    private static Dictionary<MessageId, IReadOnlyList<BoundCopy>> NewCopies(IWriteTransaction transaction, FolderId destination, LoggedOperation operation)
     {
         if (SyncCheckpointStore.Read(transaction, destination) is not { } checkpoint)
         {
@@ -677,17 +679,18 @@ public sealed partial class AccountSyncActor
         long uidNext = operation.DestinationUidNext ?? 1;
         return transaction.Query(
                 """
-                SELECT message_id, min(uid) FROM placement
+                SELECT message_id, uid FROM placement
                 WHERE folder_id = @folder AND uid_validity = @epoch AND uid >= @uidNext
                   AND message_id IN (SELECT value FROM json_each(@messages))
-                GROUP BY message_id
+                ORDER BY message_id, uid
                 """,
                 r => (Message: new MessageId(r.GetInt64(0)), Copy: new BoundCopy(checkpoint.UidValidity, r.GetInt64(1))),
                 ("@folder", destination.Value),
                 ("@epoch", (long)checkpoint.UidValidity),
                 ("@uidNext", uidNext),
                 ("@messages", MailSql.JsonArray(operation.Targets.Select(t => t.Message.Value).Distinct())))
-            .ToDictionary(row => row.Message, row => row.Copy);
+            .GroupBy(row => row.Message, row => row.Copy)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<BoundCopy>)[.. group]);
     }
 
     /// <summary>以 SELECT 開啟資料夾，記下這條連線開啟它的世代與開啟的方式；已經以讀寫開啟時沿用。</summary>

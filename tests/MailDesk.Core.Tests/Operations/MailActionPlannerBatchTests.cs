@@ -136,6 +136,23 @@ public sealed class MailActionPlannerBatchTests
         Assert.Equal(new PendingCopy(42), plan.Operations[0].DependsOn);
     }
 
+    /// <summary>
+    /// 同一封郵件的兩份副本被一起搬移時，投影中有兩份相同的待定副本；一個待定副本的目標已經指它們全部，
+    /// 所以計畫中只有一個目標（不會因為重複的目標而無法建立操作）。
+    /// </summary>
+    [Fact]
+    public void Two_pending_copies_of_one_message_from_the_same_move_are_one_target()
+    {
+        ThreadFacts moving = Thread(
+            25,
+            Folders,
+            Message(1, 0, [Pending(42, Archive, seen: false), Pending(42, Archive, seen: false)]));
+
+        OperationPlan plan = Plan(new MailAction(MailActionKind.MarkRead), FolderView(Archive), moving);
+
+        Assert.Equal("seen+ @Archive j42 m1j42-", Describe(plan));
+    }
+
     /// <summary>同樣的事實一定得到同樣的計畫，不受副本在清單中的順序影響。</summary>
     [Fact]
     public void The_same_facts_always_give_the_same_plan_whatever_order_the_copies_arrive_in()

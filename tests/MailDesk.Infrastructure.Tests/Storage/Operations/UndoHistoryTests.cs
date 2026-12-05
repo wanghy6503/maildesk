@@ -371,7 +371,7 @@ public sealed class UndoHistoryTests : IDisposable
 
         await _fixture.WriteAsync(t => _fixture.Store.UpsertPlacement(t, message, destination, 1, uid, flags));
         await _fixture.WriteAsync(
-            t => _fixture.Operations.BindMove(t, operation, new Dictionary<MessageId, BoundCopy> { [message] = new BoundCopy(1, uid) }),
+            t => _fixture.Operations.BindMove(t, operation, new Dictionary<MessageId, IReadOnlyList<BoundCopy>> { [message] = [new BoundCopy(1, uid)] }),
             ChangeOrigin.LocalAction);
     }
 

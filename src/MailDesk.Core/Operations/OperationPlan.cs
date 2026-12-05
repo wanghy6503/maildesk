@@ -48,7 +48,8 @@ public sealed record ConfirmedCopy : CopyRef
 
 /// <summary>
 /// 日誌中一個搬移操作在目的地產生、還沒有繫結到伺服器副本的待定副本。
-/// 以它為目標的操作相依於那個搬移，繫結之後才得到世代與 UID。
+/// 以它為目標的操作相依於那個搬移，繫結之後才得到世代與 UID。同一封郵件有多份副本被一起搬移時，
+/// 一個以它為目標的目標指的是這個搬移為這封郵件產生的每一份副本，繫結時展開成每一份。
 /// </summary>
 public sealed record PendingCopy : CopyRef
 {
@@ -65,6 +66,7 @@ public sealed record PendingCopy : CopyRef
 
 /// <summary>
 /// 同一個計畫中前面一個搬移操作將產生的待定副本，例如 Gmail 的郵件從垃圾郵件移回所有郵件之後再加上收件匣標籤。
+/// 和 <see cref="PendingCopy"/> 一樣，一個目標指的是那個搬移為這封郵件產生的每一份副本。
 /// </summary>
 public sealed record PlannedCopy : CopyRef
 {

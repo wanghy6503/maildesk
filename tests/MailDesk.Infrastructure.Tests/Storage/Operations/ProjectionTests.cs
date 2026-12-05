@@ -153,7 +153,7 @@ public sealed class ProjectionTests : IDisposable
 
         // 目的資料夾的同步看到新的副本之後繫結：待定副本消失，來源的已確認副本一併移除
         await _fixture.WriteAsync(t => _fixture.Store.UpsertPlacement(t, message.Id, archive, 1, 20, PlacementFlagSet.None));
-        await _fixture.WriteAsync(t => _fixture.Operations.BindMove(t, move, new Dictionary<MessageId, BoundCopy> { [message.Id] = new BoundCopy(1, 20) }));
+        await _fixture.WriteAsync(t => _fixture.Operations.BindMove(t, move, new Dictionary<MessageId, IReadOnlyList<BoundCopy>> { [message.Id] = [new BoundCopy(1, 20)] }));
 
         Assert.Equal([archive.Value], _fixture.Collections(message.Thread));
         Assert.Null(_fixture.Confirmed(inbox, 1, 5));

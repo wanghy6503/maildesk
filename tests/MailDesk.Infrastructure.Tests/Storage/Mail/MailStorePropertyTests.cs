@@ -861,7 +861,7 @@ public sealed class MailStorePropertyTests
         {
             long destination = operation.Destination!.Value;
             long epoch = _epochs.GetValueOrDefault(destination, 1);
-            var bound = new Dictionary<MessageId, BoundCopy>();
+            var bound = new Dictionary<MessageId, IReadOnlyList<BoundCopy>>();
             foreach (long message in Rows<long>(
                 t, "SELECT message_id FROM operation_target WHERE operation_id = @id AND outcome IS NULL", new { id = operation.Id }))
             {
@@ -872,11 +872,11 @@ public sealed class MailStorePropertyTests
 
                 long uid = ++_uids;
                 fixture.Store.UpsertPlacement(t, new MessageId(message), new FolderId(destination), epoch, uid, (PlacementFlagSet)_random.Next(0, 4));
-                bound[new MessageId(message)] = new BoundCopy(epoch, uid);
+                bound[new MessageId(message)] = [.. bound.GetValueOrDefault(new MessageId(message)) ?? [], new BoundCopy(epoch, uid)];
             }
 
             fixture.Operations.BindMove(t, operation.Id, bound);
-            _log.Add($"  operation {operation.Id} bound {bound.Count} copy(ies) in {destination} epoch {epoch}");
+            _log.Add($"  operation {operation.Id} bound {bound.Values.Sum(copies => copies.Count)} copy(ies) in {destination} epoch {epoch}");
         }
 
         /// <summary>隨機讓一部分目標略過，其餘已套用。</summary>

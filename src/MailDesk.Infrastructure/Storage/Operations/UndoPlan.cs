@@ -148,11 +148,9 @@ public static class UndoPlan
         List<OperationTarget> targets = [];
         switch (operation.State)
         {
-            // 同一封郵件的多份副本在目的地只繫結到一份，所以相同的副本只移回一次
+            // 每個目標各自繫結到目的地的一份副本，同一封郵件的多份副本都各自移回
             case OperationState.Done or OperationState.Failed:
-                foreach (LoggedTarget target in operation.Targets
-                    .Where(t => t.Outcome == TargetOutcome.Applied && t.Bound is not null)
-                    .DistinctBy(t => (t.Message, t.Bound)))
+                foreach (LoggedTarget target in operation.Targets.Where(t => t.Outcome == TargetOutcome.Applied && t.Bound is not null))
                 {
                     BoundCopy bound = target.Bound!.Value;
                     if (effective.Contains(new EffectiveCopy(target.Message, destination, bound.Epoch, bound.Uid)))
@@ -168,7 +166,7 @@ public static class UndoPlan
                 break;
 
             // 還沒繫結：目標是它產生的待定副本，它繫結時反向操作才得到世代與 UID，
-            // 它失敗或被取消時反向操作由日誌一起取消。每封郵件在目的地只會繫結一份副本。
+            // 它失敗或被取消時反向操作由日誌一起取消。每封郵件一個目標：待定副本的目標指它為這封郵件產生的每一份副本，繫結時展開。
             case OperationState.Sending or OperationState.AwaitingDestination:
                 targets.AddRange(operation.Targets
                     .Where(target => target.Outcome is null)

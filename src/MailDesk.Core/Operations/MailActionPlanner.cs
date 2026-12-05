@@ -155,7 +155,10 @@ public sealed class MailActionPlanner : IMailActionPlanner
         /// <summary>已經加入的目標數；用來判斷一個討論串有沒有產生操作。</summary>
         public int TargetCount { get; private set; }
 
-        /// <summary>加入一個目標，傳回它所屬的操作在計畫中的位置。</summary>
+        /// <summary>
+        /// 加入一個目標，傳回它所屬的操作在計畫中的位置。同一封郵件被一起搬移的多份副本在投影中是多份相同的待定副本，
+        /// 而一個待定副本的目標已經指它們全部，所以重複的只加入一次。
+        /// </summary>
         public int Add(AccountId account, FolderId folder, OperationIntent intent, OperationTarget target)
         {
             uint epoch = target.Copy is ConfirmedCopy confirmed ? confirmed.Epoch : 0u;
@@ -166,6 +169,11 @@ public sealed class MailActionPlanner : IMailActionPlanner
                 at = _groups.Count;
                 _index.Add(key, at);
                 _groups.Add(new Group(account, folder, intent));
+            }
+
+            if (producer is not null && _groups[at].Targets.Exists(t => t.Message == target.Message))
+            {
+                return at;
             }
 
             _groups[at].Targets.Add(target);
