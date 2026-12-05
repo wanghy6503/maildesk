@@ -3,6 +3,7 @@
 - **Effort**：high　**依賴**：P03-02（已完成）、P07-01（已完成）
 - **先讀**：`common.md`、規格 8.7、8.8；`src/MailDesk.Infrastructure/Scheduling/IScheduleHandler.cs`（契約）；`src/MailDesk.Infrastructure/Storage/Migrations/0008_schedule.sql`。
 - **擁有的移轉指令稿**：`0008_schedule.sql`。
+- **已整合的相鄰任務**：P07-11（`w2-api.md`）實作了種類 `send` 的 `SendScheduleHandler`，而且**直接以 SQL 寫入與取消 `schedule` 的列**（建立寄送、立即寄送、變更時間、返回草稿；寄送被刪除時由觸發程序刪除排程）。所以你的服務必須提供「重新評估」的方法，並在註冊時讓寄送的變動通知（`ISubmissionReader.Changed`）觸發重新評估（容器中沒有寄送服務時略過）；處理常式只能在「等待中 → 已觸發或已錯過」的條件更新成功之後呼叫。之後可以把 P07-11 改為使用你的寫入 API：在回報中提出建議即可，不要修改 `src/MailDesk.Infrastructure/Sending/**`。
 
 ## 目標
 
