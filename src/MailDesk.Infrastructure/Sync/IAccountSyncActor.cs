@@ -1,3 +1,4 @@
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Protocols.Imap;
@@ -36,6 +37,13 @@ public interface IAccountSyncActor : IAsyncDisposable
 
     /// <summary>系統從睡眠恢復或網路恢復：重設退避並捨棄可能已失效的連線；需要使用者處理的狀態不變。</summary>
     void ConnectionsMayBeStale();
+
+    /// <summary>
+    /// 寄送的 SMTP 驗證被拒而重試已經用完，或寄信的憑證無法取得：與同步自己遇到同一個錯誤時一樣，依錯誤進入需要重新授權、
+    /// 需要設定或需要處理，捨棄連線，直到使用者完成對應的動作。已經需要使用者處理，或錯誤不是這幾種時不做任何事。
+    /// </summary>
+    /// <param name="failure">分類過的驗證錯誤。</param>
+    void OutgoingAuthenticationFailed(MailError failure);
 
     /// <summary>
     /// 在下載連線上執行一個下載工作：依優先級排隊，同一優先級依排入的順序；下載連線需要時建立、閒置 5 分鐘後關閉。

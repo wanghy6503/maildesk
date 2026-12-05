@@ -60,6 +60,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     private bool _settingsChanged;
     private bool _connectionsMayBeStale;
     private bool _idleUnavailable;
+    private MailError? _outgoingAuthenticationFailure;
     private int _running;
 
     // 只由迴圈使用
@@ -125,6 +126,12 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     public void SettingsChanged() => Request(() => _settingsChanged = true);
 
     public void ConnectionsMayBeStale() => Request(() => _connectionsMayBeStale = true);
+
+    public void OutgoingAuthenticationFailed(MailError failure)
+    {
+        ArgumentNullException.ThrowIfNull(failure);
+        Request(() => _outgoingAuthenticationFailure = failure);
+    }
 
     public Task<T> RunDownloadAsync<T>(DownloadPriority priority, Func<ImapSession, CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
         _downloads.EnqueueAsync(priority, work, cancellationToken);
@@ -280,8 +287,11 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         bool stale;
         bool idleUnavailable;
         bool syncNow;
+        MailError? outgoingFailure;
         lock (_gate)
         {
+            outgoingFailure = _outgoingAuthenticationFailure;
+            _outgoingAuthenticationFailure = null;
             settingsChanged = _settingsChanged;
             reset = _resetRequested;
             stale = _connectionsMayBeStale;
@@ -312,6 +322,19 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             ResetBackoff();
             await DropConnectionsAsync();
             _nextFullRoundAt = null;
+        }
+
+        // 寄送的驗證失敗已經用完重試（或憑證無法取得）：帳號與同步自己遇到時一樣進入需要使用者處理的狀態。
+        // 同一批要求中有設定改變或重試時以使用者的動作為準；已經需要使用者處理時不改變原因
+        if (outgoingFailure is not null && !settingsChanged && !reset && _blocked is null)
+        {
+            FailureHandling handling = SyncFailurePolicy.Classify(outgoingFailure, FailureScope.Account);
+            if (handling is FailureHandling.CredentialRetry or FailureHandling.NeedsSetup or FailureHandling.NeedsReauthorization or FailureHandling.NeedsAttention)
+            {
+                LogAccountFailure(outgoingFailure, handling);
+                await DropConnectionsAsync();
+                Block(SyncFailurePolicy.AccountStateFor(handling, retriesExhausted: true), outgoingFailure);
+            }
         }
 
         if (idleUnavailable && !_pollInsteadOfIdle)
@@ -460,7 +483,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             }
 
             signal = _signal.Task;
-            if (_syncNowRequested || _resetRequested || _settingsChanged || _connectionsMayBeStale || _idleUnavailable
+            if (_syncNowRequested || _resetRequested || _settingsChanged || _connectionsMayBeStale || _idleUnavailable || _outgoingAuthenticationFailure is not null
                 || (_blocked is null && _retryAt is null && !_waitingForNetwork
                     && (_quickRequests.Count > 0 || _commandDownloads.Count > 0 || _folderCommands.Count > 0 || _operationsPending)))
             {
