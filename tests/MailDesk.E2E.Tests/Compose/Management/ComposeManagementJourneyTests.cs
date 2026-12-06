@@ -73,6 +73,7 @@ public sealed class ComposeManagementJourneyTests(AccountWizardDovecot dovecot) 
                 "The alias was not saved with its default signature.");
             session.CaptureScreenshot("m01-identities", management);
             management.Patterns.Window.Pattern.Close();
+            Assert.True(Wait.UntilTrue(() => FindWindow(session, ManagementWindowId) is null, Timeout), "The management window did not close.");
 
             // 4. 關閉沒有修改的新信（它被刪除），再開一封：帳號身分的預設簽名在內文中
             first.Patterns.Window.Pattern.Close();

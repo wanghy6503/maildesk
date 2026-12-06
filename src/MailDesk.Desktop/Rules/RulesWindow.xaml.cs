@@ -59,6 +59,8 @@ internal sealed partial class RulesWindow : IConfirmationPresenter
     {
         try
         {
+            // 沒有需要確認的事時確認會同步完成；先讓這次的關閉事件結束，關閉事件中再呼叫 Close 會被忽略，視窗就關不掉
+            await Task.Yield();
             if (await _rules.ConfirmCloseAsync())
             {
                 _closeAllowed = true;
