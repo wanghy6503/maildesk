@@ -1,0 +1,184 @@
+<!--
+  「MCP」分頁：說明；伺服器（啟用、連接埠與套用、狀態或無法啟動的原因、HTTP 端點）；外部代理的授權（共用的授權編輯控制項與儲存、捨棄變更）；
+  權杖（遮罩的文字、顯示或隱藏、複製、重新產生）；外部用戶端的設定協助（命令列與 JSON 範例，唯讀可選取，各有複製）。
+  資料內容是 McpSettingsPageViewModel。MailDesk 不寫入任何其他程式的設定檔，這裡只提供複製。
+-->
+<UserControl x:Class="MailDesk.Desktop.Ai.Access.McpSettingsPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:access="clr-namespace:MailDesk.Presentation.Ai.Access;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:local="clr-namespace:MailDesk.Desktop.Ai.Access"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=access:McpSettingsPageViewModel}"
+             AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp">
+  <UserControl.Resources>
+    <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,24,0,4" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="0,12,0,4" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+
+    <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <!-- 唯讀但可以選取與捲動的文字（權杖、命令列、設定範例），等寬字型 -->
+    <Style x:Key="CodeBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="FontFamily" Value="{DynamicResource Md.Font.Family.Mono}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="ActionRow" TargetType="StackPanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="16">
+      <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.Description" Message="{Binding Description}" Severity="Info" />
+      <TextBlock Margin="0,8,0,0"
+                 AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.Message"
+                 AutomationProperties.LiveSetting="Polite"
+                 Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                 Style="{DynamicResource Md.Text.Body}"
+                 Text="{Binding Message}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding Message, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <!-- 伺服器 -->
+      <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding ServerHeading}" />
+      <controls:SettingsCard x:Name="EnabledCard" Margin="0,4,0,4" Header="{Binding EnabledLabel}">
+        <ui:ToggleSwitch AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.Enabled"
+                         AutomationProperties.LabeledBy="{Binding ElementName=EnabledCard}"
+                         IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                         IsEnabled="{Binding CanEditServer}" />
+      </controls:SettingsCard>
+      <TextBlock x:Name="PortLabel" Style="{StaticResource FieldLabel}" Text="{Binding PortLabel}" />
+      <StackPanel Orientation="Horizontal">
+        <ui:TextBox Width="140"
+                    AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.Port"
+                    AutomationProperties.LabeledBy="{Binding ElementName=PortLabel}"
+                    IsEnabled="{Binding CanEditServer}"
+                    Text="{Binding PortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.ApplyPort"
+                         Command="{Binding ApplyPortCommand}"
+                         Content="{Binding ApplyPortLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.PortError" Style="{StaticResource ErrorText}" Text="{Binding PortError}" />
+      <TextBlock Margin="0,12,0,0"
+                 AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.Status"
+                 AutomationProperties.LiveSetting="Polite"
+                 Text="{Binding StatusText}"
+                 TextWrapping="Wrap">
+        <TextBlock.Style>
+          <!-- 無法啟動時以警示色加上說明原因的文字，不只靠顏色 -->
+          <Style TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+            <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding HasFailed}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.Endpoint" Style="{StaticResource NoteText}" Text="{Binding EndpointText}" />
+
+      <!-- 外部代理的信箱存取 -->
+      <local:MailboxGrantEditor Margin="0,24,0,0" DataContext="{Binding Access.Editor}" />
+      <StackPanel Style="{StaticResource ActionRow}">
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.SaveAccess"
+                         Command="{Binding SaveAccessCommand}"
+                         Content="{Binding SaveAccessLabel}"
+                         IsEnabled="{Binding Access.Editor.IsLoaded}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.RevertAccess"
+                         Command="{Binding RevertAccessCommand}"
+                         Content="{Binding RevertAccessLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+
+      <!-- 權杖 -->
+      <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding TokenHeading}" />
+      <TextBlock Margin="0,0,0,8" Style="{StaticResource NoteText}" Text="{Binding TokenDescription}" />
+      <TextBox AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.Token"
+               AutomationProperties.Name="{Binding TokenName}"
+               Style="{StaticResource CodeBox}"
+               Text="{Binding TokenText, Mode=OneWay}" />
+      <StackPanel Style="{StaticResource ActionRow}">
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.ToggleToken"
+                         Command="{Binding ToggleTokenCommand}"
+                         Content="{Binding ToggleTokenLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.CopyToken"
+                         Command="{Binding CopyTokenCommand}"
+                         Content="{Binding CopyTokenLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <controls:Button AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.RegenerateToken"
+                         Command="{Binding RegenerateTokenCommand}"
+                         Content="{Binding RegenerateTokenLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+
+      <!-- 外部用戶端的設定協助 -->
+      <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding SetupHeading}" />
+      <TextBlock Style="{StaticResource NoteText}" Text="{Binding SetupDescription}" />
+      <TextBlock x:Name="CommandLineLabel" Style="{StaticResource FieldLabel}" Text="{Binding CommandLineLabel}" />
+      <TextBox AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.CommandLine"
+               AutomationProperties.LabeledBy="{Binding ElementName=CommandLineLabel}"
+               Style="{StaticResource CodeBox}"
+               Text="{Binding CommandLine, Mode=OneWay}" />
+      <StackPanel Style="{StaticResource ActionRow}">
+        <controls:Button AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.CopyCommandLine"
+                         Command="{Binding CopyCommandLineCommand}"
+                         Content="{Binding CopyCommandLineLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+      <TextBlock x:Name="ConfigLabel" Style="{StaticResource FieldLabel}" Text="{Binding ConfigLabel}" />
+      <TextBox AcceptsReturn="True"
+               AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.Config"
+               AutomationProperties.LabeledBy="{Binding ElementName=ConfigLabel}"
+               Style="{StaticResource CodeBox}"
+               Text="{Binding ConfigJson, Mode=OneWay}"
+               TextWrapping="NoWrap"
+               HorizontalScrollBarVisibility="Auto" />
+      <StackPanel Margin="0,8,0,16" Orientation="Horizontal">
+        <controls:Button AutomationProperties.AutomationId="MailDesk.AiSettings.Mcp.CopyConfig"
+                         Command="{Binding CopyConfigCommand}"
+                         Content="{Binding CopyConfigLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+
+</UserControl>

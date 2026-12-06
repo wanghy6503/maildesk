@@ -64,6 +64,17 @@ public sealed class NoSideEffectBypassTests
         Assert.Contains(guarded, name => name.StartsWith("MailDesk.Infrastructure.Ai.Agent.AskMailboxConversation+", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void The_rule_applies_to_the_mcp_server_and_its_stdio_mode()
+    {
+        IReadOnlyList<string> guarded = SideEffectReferenceScanner.TypesInScope(Infrastructure.Location, SideEffectRules.IsGuarded);
+
+        Assert.Contains("MailDesk.Infrastructure.Mcp.McpHttpHost", guarded);
+        Assert.Contains("MailDesk.Infrastructure.Mcp.McpServerControl", guarded);
+        Assert.Contains("MailDesk.Infrastructure.Mcp.McpStdioBridge", guarded);
+        Assert.Contains(guarded, name => name.StartsWith("MailDesk.Infrastructure.Mcp.McpHttpHost+", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("MailDesk.Infrastructure.Ai", true)]
     [InlineData("MailDesk.Infrastructure.Ai.Access", true)]

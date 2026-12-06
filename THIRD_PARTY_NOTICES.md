@@ -6,6 +6,8 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 
 ## 隨產品散布的元件
 
+MCP 伺服器以 ASP.NET Core 共用框架（.NET 的一部分，MIT）提供本機 HTTP；以框架相依的方式執行時，電腦需要安裝 ASP.NET Core 執行階段，發行版以自足式部署一併散布。
+
 | 元件 | 版本 | 來源 | 授權 |
 |------|------|------|------|
 | AngleSharp | 1.11.0 | <https://github.com/AngleSharp/AngleSharp> | MIT |
@@ -17,7 +19,8 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 | Ical.Net | 5.2.4 | <https://github.com/ical-org/ical.net> | MIT |
 | MailKit | 5.0.0 | <https://github.com/jstedfast/MailKit> | MIT |
 | Microsoft.Data.Sqlite | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
-| Microsoft.Extensions.AI.Abstractions（由 Anthropic 帶入） | 10.5.1 | <https://github.com/dotnet/extensions> | MIT |
+| Microsoft.Extensions.AI.Abstractions（由 Anthropic 與 ModelContextProtocol 帶入） | 10.11.0 | <https://github.com/dotnet/extensions> | MIT |
+| ModelContextProtocol.AspNetCore（官方 C# SDK，連同它帶入的 ModelContextProtocol 與 ModelContextProtocol.Core） | 2.4.1 | <https://github.com/modelcontextprotocol/csharp-sdk> | Apache-2.0 |
 | Microsoft.Extensions.Hosting | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | NodaTime（由 Ical.Net 帶入） | 3.3.7 | <https://github.com/nodatime/nodatime> | Apache-2.0 |
 | MimeKit.Core（由 MailKit 帶入） | 5.0.0 | <https://github.com/jstedfast/MimeKit> | MIT |

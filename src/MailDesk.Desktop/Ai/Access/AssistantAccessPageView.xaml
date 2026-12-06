@@ -1,0 +1,56 @@
+<!--
+  「助手的信箱存取」分頁：說明、結果訊息、共用的授權編輯控制項（資料內容是 Access.Editor），以及「儲存存取範圍」與「捨棄變更」。
+  資料內容是 AssistantAccessPageViewModel；只有按下儲存才改變授權。
+-->
+<UserControl x:Class="MailDesk.Desktop.Ai.Access.AssistantAccessPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:access="clr-namespace:MailDesk.Presentation.Ai.Access;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:local="clr-namespace:MailDesk.Desktop.Ai.Access"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=access:AssistantAccessPageViewModel}"
+             AutomationProperties.AutomationId="MailDesk.AiSettings.MailboxAccess">
+  <DockPanel Margin="16">
+    <Border Padding="0,12,0,0"
+            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+            BorderThickness="0,1,0,0"
+            DockPanel.Dock="Bottom">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.MailboxAccess.Save"
+                         Command="{Binding SaveCommand}"
+                         Content="{Binding SaveLabel}"
+                         IsEnabled="{Binding Access.Editor.IsLoaded}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button AutomationProperties.AutomationId="MailDesk.AiSettings.MailboxAccess.Revert"
+                         Command="{Binding RevertCommand}"
+                         Content="{Binding RevertLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <TextBlock Margin="0,0,0,8"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Style="{DynamicResource Md.Text.Body}"
+                   Text="{Binding Description}"
+                   TextWrapping="Wrap" />
+        <TextBlock Margin="0,0,0,8"
+                   AutomationProperties.AutomationId="MailDesk.AiSettings.MailboxAccess.Message"
+                   AutomationProperties.LiveSetting="Polite"
+                   Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                   Style="{DynamicResource Md.Text.Body}"
+                   Text="{Binding Message}"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding Message, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        <local:MailboxGrantEditor DataContext="{Binding Access.Editor}" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

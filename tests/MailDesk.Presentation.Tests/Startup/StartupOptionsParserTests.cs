@@ -17,6 +17,7 @@ public sealed class StartupOptionsParserTests
         Assert.False(result.Options.SampleData);
         Assert.False(result.Options.PseudoLocalization);
         Assert.False(result.Options.Unattended);
+        Assert.False(result.Options.McpStdio);
     }
 
     [Fact]
@@ -35,6 +36,7 @@ public sealed class StartupOptionsParserTests
     [InlineData("--sample-data=yes")]
     [InlineData("--pseudo-locale=true")]
     [InlineData("--unattended=1")]
+    [InlineData("--mcp-stdio=on")]
     public void Flag_with_an_inline_value_is_an_error(string argument)
     {
         StartupOptionsParseResult result = StartupOptionsParser.Parse([argument]);
@@ -65,9 +67,22 @@ public sealed class StartupOptionsParserTests
         Assert.True(result.Options.SampleData);
     }
 
+    [Fact]
+    public void Mcp_stdio_is_a_flag_that_combines_with_the_profile()
+    {
+        StartupOptionsParseResult result = StartupOptionsParser.Parse(["--mcp-stdio", "--profile", @"C:\data\profile"]);
+
+        Assert.True(result.IsValid);
+        Assert.True(result.Options.McpStdio);
+        Assert.Equal(@"C:\data\profile", result.Options.ProfileDirectory);
+        Assert.False(result.Options.Unattended);
+    }
+
     [Theory]
     [InlineData("--unattended")]
     [InlineData("--unattended=1")]
+    [InlineData("--mcp-stdio")]
+    [InlineData("--mcp-stdio=1")]
     public void Unattended_is_recognised_before_parsing_even_when_the_arguments_are_invalid(string flag)
     {
         string[] args = ["--bogus", flag, "--theme=sepia"];

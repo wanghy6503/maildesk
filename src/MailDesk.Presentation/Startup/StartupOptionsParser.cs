@@ -11,15 +11,17 @@ public static class StartupOptionsParser
     private const string SampleDataFlag = "--sample-data";
     private const string PseudoLocalizationFlag = "--pseudo-locale";
     private const string UnattendedFlag = "--unattended";
+    private const string McpStdioFlag = "--mcp-stdio";
 
     /// <summary>
     /// 在完整解析之前判斷是否由自動化流程執行。參數有錯時也必須知道這一點，才能決定要不要顯示錯誤視窗；
     /// 因此只要出現這個旗標的名稱就成立，即使寫法本身有錯（例如帶了值）。
+    /// MCP 的標準輸入輸出模式同樣成立：它由外部代理在背景啟動，不得顯示任何視窗。
     /// </summary>
     public static bool IsUnattended(IReadOnlyList<string> args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Any(argument => NameOf(argument) == UnattendedFlag);
+        return args.Any(argument => NameOf(argument) is UnattendedFlag or McpStdioFlag);
     }
 
     public static StartupOptionsParseResult Parse(IReadOnlyList<string> args)
@@ -35,7 +37,7 @@ public static class StartupOptionsParser
             string name = NameOf(argument);
             string? value = name.Length == argument.Length ? null : argument[(name.Length + 1)..];
 
-            if (name is SampleDataFlag or PseudoLocalizationFlag or UnattendedFlag)
+            if (name is SampleDataFlag or PseudoLocalizationFlag or UnattendedFlag or McpStdioFlag)
             {
                 if (value is not null)
                 {
@@ -47,6 +49,7 @@ public static class StartupOptionsParser
                 {
                     SampleDataFlag => options with { SampleData = true },
                     PseudoLocalizationFlag => options with { PseudoLocalization = true },
+                    McpStdioFlag => options with { McpStdio = true },
                     _ => options with { Unattended = true },
                 };
                 continue;

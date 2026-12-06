@@ -8,6 +8,7 @@ using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Ai;
+using MailDesk.Desktop.Ai.Access;
 using MailDesk.Desktop.Ai.Ask;
 using MailDesk.Desktop.Ai.Proposals;
 using MailDesk.Desktop.Ai.Reading;
@@ -40,6 +41,7 @@ using MailDesk.Infrastructure.Conversion;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
 using MailDesk.Infrastructure.Invites;
+using MailDesk.Infrastructure.Mcp;
 using MailDesk.Infrastructure.Mime.Composing;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
@@ -179,6 +181,10 @@ internal static class ShellServiceCollectionExtensions
 
             // 「詢問信箱」：代理迴圈在本機執行，只經由閘道與信箱工具；寫入只能是待確認的提案
             services.AddAskMailbox();
+
+            // MCP 伺服器：預設關閉；啟用後只在回送位址上以權杖提供信箱工具（MCP 的授權），寫入只能是待確認的提案。
+            // 主機服務：主機啟動時依設定在背景開始監聽，主機停止時結束所有工作階段；權杖的機密參照讓啟動時的清理不刪除它
+            services.AddMcpServerControl();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容
@@ -296,6 +302,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 閱讀助手：閱讀區右側的面板、精簡卡片與翻譯的提示；命令一律登錄為需要 AI（以範例資料啟動時說明尚未設定 AI）
         services.AddAiReadingInterface(options);
+
+        // AI 管理視窗的「助手的信箱存取」「MCP」與「稽核」分頁（以範例資料啟動時沒有 AI 管理視窗）
+        services.AddAiAccessInterface(options);
         services.AddSingleton<ShellContext>();
         return services;
     }

@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Assistant.Title" xml:space="preserve">
+    <value>助手的信箱存取</value>
+  </data>
+  <data name="Assistant.Description" xml:space="preserve">
+    <value>「詢問信箱」助手可以查詢的帳號與它可以提出的動作。助手工作區中的「存取範圍」編輯的是同一份授權。</value>
+  </data>
+  <data name="Grant.Save" xml:space="preserve">
+    <value>儲存存取範圍</value>
+  </data>
+  <data name="Grant.Revert" xml:space="preserve">
+    <value>捨棄變更</value>
+  </data>
+  <data name="Grant.Saved" xml:space="preserve">
+    <value>已儲存存取範圍，下一次工具呼叫就會套用。</value>
+  </data>
+  <data name="Unsaved.Title" xml:space="preserve">
+    <value>要儲存變更嗎？</value>
+  </data>
+  <data name="Unsaved.Message.Assistant" xml:space="preserve">
+    <value>助手的信箱存取有尚未儲存的變更。</value>
+  </data>
+  <data name="Unsaved.Message.Mcp" xml:space="preserve">
+    <value>外部代理（MCP）的信箱存取有尚未儲存的變更。</value>
+  </data>
+  <data name="Unsaved.Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Unsaved.Discard" xml:space="preserve">
+    <value>不要儲存</value>
+  </data>
+  <data name="Mcp.Title" xml:space="preserve">
+    <value>MCP</value>
+  </data>
+  <data name="Mcp.Description" xml:space="preserve">
+    <value>MCP 讓這台電腦上的外部 AI 代理（例如 Claude Desktop、Claude Code）以你授權的範圍查詢郵件。伺服器只在這台電腦的回送位址上監聽，每個請求都要帶權杖；整理、草稿與寄送都只會建立提案，由你在 MailDesk 中確認，寄信一律由你按下傳送。</value>
+  </data>
+  <data name="Mcp.Server.Heading" xml:space="preserve">
+    <value>伺服器</value>
+  </data>
+  <data name="Mcp.Enabled" xml:space="preserve">
+    <value>啟用 MCP 伺服器</value>
+  </data>
+  <data name="Mcp.Port" xml:space="preserve">
+    <value>連接埠</value>
+  </data>
+  <data name="Mcp.Port.Apply" xml:space="preserve">
+    <value>套用連接埠</value>
+  </data>
+  <data name="Mcp.Port.Invalid" xml:space="preserve">
+    <value>連接埠必須是 {0} 到 {1} 之間的整數。</value>
+  </data>
+  <data name="Mcp.Status.Stopped" xml:space="preserve">
+    <value>已停止：沒有任何連接埠在監聽。</value>
+  </data>
+  <data name="Mcp.Status.Starting" xml:space="preserve">
+    <value>啟動中…</value>
+  </data>
+  <data name="Mcp.Status.Running" xml:space="preserve">
+    <value>執行中：{0}（{1} 個工作階段，最多 {2} 個）</value>
+  </data>
+  <data name="Mcp.Status.PortInUse" xml:space="preserve">
+    <value>無法啟動：連接埠 {0} 已被其他程式使用。請改用其他連接埠。</value>
+  </data>
+  <data name="Mcp.Status.PortUnavailable" xml:space="preserve">
+    <value>無法啟動：系統不允許使用連接埠 {0}。請改用其他連接埠。</value>
+  </data>
+  <data name="Mcp.Status.TokenUnavailable" xml:space="preserve">
+    <value>無法啟動：權杖無法讀取（可能是由另一位 Windows 使用者建立）。請重新產生權杖。</value>
+  </data>
+  <data name="Mcp.Status.Unexpected" xml:space="preserve">
+    <value>無法啟動，原因已記錄在日誌中。</value>
+  </data>
+  <data name="Mcp.Token.Heading" xml:space="preserve">
+    <value>權杖</value>
+  </data>
+  <data name="Mcp.Token.Description" xml:space="preserve">
+    <value>以 HTTP 連線的用戶端要在每個請求帶上「Authorization: Bearer 權杖」。以標準輸入輸出模式啟動的用戶端不需要權杖，MailDesk 會自己讀取。</value>
+  </data>
+  <data name="Mcp.Token.Name" xml:space="preserve">
+    <value>權杖</value>
+  </data>
+  <data name="Mcp.Token.Masked" xml:space="preserve">
+    <value>••••••••••••••••••••••••</value>
+  </data>
+  <data name="Mcp.Token.Show" xml:space="preserve">
+    <value>顯示</value>
+  </data>
+  <data name="Mcp.Token.Hide" xml:space="preserve">
+    <value>隱藏</value>
+  </data>
+  <data name="Mcp.Token.Copy" xml:space="preserve">
+    <value>複製權杖</value>
+  </data>
+  <data name="Mcp.Token.Regenerate" xml:space="preserve">
+    <value>重新產生</value>
+  </data>
+  <data name="Mcp.Token.Unreadable" xml:space="preserve">
+    <value>權杖無法讀取，重新產生之後才能使用。</value>
+  </data>
+  <data name="Mcp.Token.Regenerate.Title" xml:space="preserve">
+    <value>要重新產生權杖嗎？</value>
+  </data>
+  <data name="Mcp.Token.Regenerate.Message" xml:space="preserve">
+    <value>目前的權杖會立即失效，以它連線的 HTTP 用戶端要改用新的權杖。以標準輸入輸出模式啟動的用戶端會自動使用新的權杖。</value>
+  </data>
+  <data name="Mcp.Token.Regenerate.Primary" xml:space="preserve">
+    <value>重新產生</value>
+  </data>
+  <data name="Mcp.Token.Regenerated" xml:space="preserve">
+    <value>已產生新的權杖。</value>
+  </data>
+  <data name="Mcp.Setup.Heading" xml:space="preserve">
+    <value>外部用戶端的設定</value>
+  </data>
+  <data name="Mcp.Setup.Description" xml:space="preserve">
+    <value>在外部用戶端加入一個以標準輸入輸出模式啟動 MailDesk 的伺服器（使用時 MailDesk 必須正在執行並啟用 MCP）。設定中不需要權杖。MailDesk 不會寫入任何其他程式的設定檔，請自行複製到用戶端的設定中。</value>
+  </data>
+  <data name="Mcp.Setup.CommandLine" xml:space="preserve">
+    <value>命令列</value>
+  </data>
+  <data name="Mcp.Setup.Json" xml:space="preserve">
+    <value>設定範例（JSON）</value>
+  </data>
+  <data name="Mcp.Setup.CopyCommandLine" xml:space="preserve">
+    <value>複製命令列</value>
+  </data>
+  <data name="Mcp.Setup.CopyJson" xml:space="preserve">
+    <value>複製設定範例</value>
+  </data>
+  <data name="Mcp.Setup.Endpoint" xml:space="preserve">
+    <value>以 HTTP 連線的端點：{0}</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>已複製。</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>剪貼簿正被其他程式使用，無法複製。請再試一次。</value>
+  </data>
+  <data name="Audit.Title" xml:space="preserve">
+    <value>稽核</value>
+  </data>
+  <data name="Audit.Description" xml:space="preserve">
+    <value>助手與外部代理每次使用信箱工具都會記錄：時間、用戶端與工作階段、工具、結果、項目數與參數的摘要（不含郵件內容）。紀錄保留 30 天或最近 10,000 筆。</value>
+  </data>
+  <data name="Audit.Client" xml:space="preserve">
+    <value>用戶端</value>
+  </data>
+  <data name="Audit.Client.All" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="Audit.Client.Assistant" xml:space="preserve">
+    <value>助手</value>
+  </data>
+  <data name="Audit.Client.Mcp" xml:space="preserve">
+    <value>外部代理（MCP）</value>
+  </data>
+  <data name="Audit.Period" xml:space="preserve">
+    <value>期間</value>
+  </data>
+  <data name="Audit.Period.All" xml:space="preserve">
+    <value>全部（最多 30 天）</value>
+  </data>
+  <data name="Audit.Period.Day" xml:space="preserve">
+    <value>最近 24 小時</value>
+  </data>
+  <data name="Audit.Period.Week" xml:space="preserve">
+    <value>最近 7 天</value>
+  </data>
+  <data name="Audit.Refresh" xml:space="preserve">
+    <value>重新整理</value>
+  </data>
+  <data name="Audit.NewEntries" xml:space="preserve">
+    <value>有新的紀錄，按「重新整理」顯示。</value>
+  </data>
+  <data name="Audit.LoadMore" xml:space="preserve">
+    <value>載入更多</value>
+  </data>
+  <data name="Audit.Clear" xml:space="preserve">
+    <value>清除紀錄</value>
+  </data>
+  <data name="Audit.Clear.Title" xml:space="preserve">
+    <value>要清除稽核紀錄嗎？</value>
+  </data>
+  <data name="Audit.Clear.Message.All" xml:space="preserve">
+    <value>所有用戶端的稽核紀錄都會刪除，無法復原。</value>
+  </data>
+  <data name="Audit.Clear.Message.Client" xml:space="preserve">
+    <value>「{0}」的稽核紀錄都會刪除，無法復原。</value>
+  </data>
+  <data name="Audit.Clear.Primary" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="Audit.Cleared" xml:space="preserve">
+    <value>已清除 {0} 筆紀錄。</value>
+  </data>
+  <data name="Audit.Empty" xml:space="preserve">
+    <value>沒有符合條件的紀錄。</value>
+  </data>
+  <data name="Audit.LoadFailed" xml:space="preserve">
+    <value>無法讀取稽核紀錄。</value>
+  </data>
+  <data name="Audit.Entries.Name" xml:space="preserve">
+    <value>稽核紀錄</value>
+  </data>
+  <data name="Audit.Column.Time" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="Audit.Column.Client" xml:space="preserve">
+    <value>用戶端</value>
+  </data>
+  <data name="Audit.Column.Tool" xml:space="preserve">
+    <value>工具</value>
+  </data>
+  <data name="Audit.Column.Outcome" xml:space="preserve">
+    <value>結果</value>
+  </data>
+  <data name="Audit.Column.Items" xml:space="preserve">
+    <value>項目</value>
+  </data>
+  <data name="Audit.Column.Arguments" xml:space="preserve">
+    <value>參數</value>
+  </data>
+  <data name="Audit.Session" xml:space="preserve">
+    <value>工作階段 {0}</value>
+  </data>
+  <data name="Audit.Level.ReadOnly" xml:space="preserve">
+    <value>唯讀</value>
+  </data>
+  <data name="Audit.Level.Organize" xml:space="preserve">
+    <value>整理</value>
+  </data>
+  <data name="Audit.Level.Draft" xml:space="preserve">
+    <value>草稿</value>
+  </data>
+  <data name="Audit.Level.Send" xml:space="preserve">
+    <value>寄送</value>
+  </data>
+  <data name="Audit.Tool" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Audit.Outcome.Allowed" xml:space="preserve">
+    <value>允許</value>
+  </data>
+  <data name="Audit.Outcome.Denied" xml:space="preserve">
+    <value>找不到或未授權</value>
+  </data>
+  <data name="Audit.Outcome.InvalidArguments" xml:space="preserve">
+    <value>參數無效</value>
+  </data>
+  <data name="Audit.Outcome.Error" xml:space="preserve">
+    <value>錯誤</value>
+  </data>
+  <data name="Audit.Outcome.ProposalCreated" xml:space="preserve">
+    <value>已建立提案</value>
+  </data>
+  <data name="Audit.Entry.Name" xml:space="preserve">
+    <value>{0}，{1}，{2}，{3}</value>
+  </data>
+</root>

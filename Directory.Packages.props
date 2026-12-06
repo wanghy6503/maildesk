@@ -41,6 +41,11 @@
   <ItemGroup Label="AI">
     <!-- Anthropic 官方 SDK，只由 Anthropic 配接器使用；重試、逾時與轉址由配接器與閘道控制 -->
     <PackageVersion Include="Anthropic" Version="13.17.0" />
+    <!--
+      ModelContextProtocol 官方 SDK 的 Streamable HTTP 伺服器（Kestrel），只由 MCP 伺服器使用；它帶入 ASP.NET Core 的共用框架。
+      它間接相依的 ModelContextProtocol 與 ModelContextProtocol.Core 以確切版本 [2.4.1] 宣告，不另外釘選
+    -->
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>
 
   <ItemGroup Label="測試">

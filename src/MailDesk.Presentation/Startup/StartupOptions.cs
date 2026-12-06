@@ -37,6 +37,12 @@ public sealed record StartupOptions
     /// 否則一個錯誤對話方塊就會讓無人看管的測試卡住直到逾時。
     /// </summary>
     public bool Unattended { get; init; }
+
+    /// <summary>
+    /// MCP 的標準輸入輸出模式：外部代理以子程序啟動，把標準輸入輸出的 JSON-RPC 轉送到同一個設定檔中執行中的 MailDesk。
+    /// 在單一執行個體的檢查之前分流，不建立任何視窗、不取得單一執行個體的鎖、不開啟郵件資料庫；只有 <see cref="ProfileDirectory"/> 有作用。
+    /// </summary>
+    public bool McpStdio { get; init; }
 }
 
 /// <summary>命令列解析結果。有任何錯誤時應用程式不應啟動，以免自動化流程在錯誤的設定檔上執行。</summary>

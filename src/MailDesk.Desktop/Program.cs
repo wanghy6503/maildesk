@@ -70,6 +70,13 @@ internal static class Program
             return RejectStartup([StartupText.ProfileDirectoryInvalid(options.ProfileDirectory ?? string.Empty)], unattended);
         }
 
+        // MCP 的標準輸入輸出模式在單一執行個體的檢查之前分流：它只是轉送給執行中的執行個體，
+        // 不取得鎖、不建立目錄與日誌、不開啟郵件資料庫，也不顯示任何視窗
+        if (options.McpStdio)
+        {
+            return McpStdioMode.Run(profile);
+        }
+
         using SingleInstanceGuard instance = SingleInstanceGuard.Acquire(profile.Root);
         if (!instance.IsPrimary)
         {
