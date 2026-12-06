@@ -7,6 +7,7 @@ using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
+using MailDesk.Desktop.Ai.Proposals;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Folders;
@@ -15,6 +16,7 @@ using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Snooze;
+using MailDesk.Presentation.Ai.Proposals;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
@@ -69,6 +71,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     // 規則的管理介面；以範例資料啟動時沒有
     private readonly IRulesLauncher? _rulesLauncher;
 
+    // AI 提案的清單、自動採用與通知；沒有註冊提案的介面時（例如以範例資料啟動）沒有
+    private readonly AiProposalsShell? _aiProposals;
+
     public ShellContext(
         StartupOptions options,
         ISettingsStore settings,
@@ -112,9 +117,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         ISearchTextNormalizer? searchTextNormalizer = null,
         RuleDisabledNotice? ruleDisabledNotice = null,
         ContactsViewModel? contacts = null,
-        IRulesLauncher? rulesLauncher = null)
+        IRulesLauncher? rulesLauncher = null,
+        AiProposalsShell? aiProposals = null)
     {
         _rulesLauncher = rulesLauncher;
+        _aiProposals = aiProposals;
         Outbox = outbox;
         Contacts = contacts;
         _ruleDisabledNotice = ruleDisabledNotice;
@@ -291,6 +298,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _accountCommands.Bind(Commands.Registry);
         ContactsCommands.Bind(Commands.Registry, Contacts, ShowUnavailableReason);
         RulesCommands.Bind(Commands.Registry, _rulesLauncher, () => Workspace.CurrentView.Account, ShowUnavailableReason);
+        AiProposalCommands.Bind(Commands.Registry, _aiProposals, ShowUnavailableReason);
+        _aiProposals?.Start();
         Sync.CommandRequested += (_, commandId) => Execute(commandId);
         _readingCommands.Bind(Commands.Registry);
         _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);

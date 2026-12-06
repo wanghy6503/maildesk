@@ -1,0 +1,141 @@
+<!--
+  AI 提案清單視窗（命令 ai.proposals.open）。上方說明確認之前不會有任何變更；左側是提案的清單（先列待確認，再列最近處理過的，每一列標示狀態），
+  右側是選取的提案的卡片，在這裡修改參數並採用或拒絕。資料內容是 AiProposalListViewModel。
+-->
+<ui:FluentWindow x:Class="MailDesk.Desktop.Ai.Proposals.AiProposalsWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:local="clr-namespace:MailDesk.Desktop.Ai.Proposals"
+                 xmlns:management="clr-namespace:MailDesk.Desktop.Compose.Management"
+                 xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+                 xmlns:proposals="clr-namespace:MailDesk.Presentation.Ai.Proposals;assembly=MailDesk.Presentation"
+                 xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=proposals:AiProposalListViewModel}"
+                 AutomationProperties.AutomationId="MailDesk.AiProposals"
+                 AutomationProperties.Name="{Binding Title}"
+                 Title="{Binding Title}"
+                 Width="960"
+                 Height="720"
+                 MinWidth="640"
+                 MinHeight="480"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round">
+  <ui:FluentWindow.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+  </ui:FluentWindow.Resources>
+
+  <DockPanel>
+    <ui:TitleBar DockPanel.Dock="Top"
+                 Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                 Title="{Binding Title}"
+                 ShowMinimize="False" />
+
+    <StackPanel Margin="16,0,16,8" DockPanel.Dock="Top">
+      <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.AiProposals.Intro"
+                         Message="{Binding Intro}"
+                         Severity="Info" />
+      <TextBlock Margin="0,8,0,0"
+                 AutomationProperties.AutomationId="MailDesk.AiProposals.Message"
+                 AutomationProperties.LiveSetting="Assertive"
+                 Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding Message}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding Message, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </StackPanel>
+
+    <Grid Margin="16,0,16,16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="320" MinWidth="240" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <!-- 左側：提案的清單 -->
+      <DockPanel>
+        <TextBlock Margin="0,0,0,8"
+                   AutomationProperties.HeadingLevel="Level2"
+                   AutomationProperties.AutomationId="MailDesk.AiProposals.PendingHeading"
+                   AutomationProperties.LiveSetting="Polite"
+                   DockPanel.Dock="Top"
+                   Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                   Style="{DynamicResource Md.Text.BodyStrong}"
+                   Text="{Binding PendingHeading}" />
+        <Grid>
+          <ListBox AutomationProperties.AutomationId="MailDesk.AiProposals.List"
+                   AutomationProperties.Name="{Binding ListName}"
+                   ItemsSource="{Binding Items}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   SelectedItem="{Binding Selected, Mode=TwoWay}">
+            <ListBox.ItemContainerStyle>
+              <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                <Setter Property="AutomationProperties.AutomationId" Value="MailDesk.AiProposals.Row" />
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+              </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="{x:Type proposals:AiProposalCardViewModel}">
+                <StackPanel Margin="4,6">
+                  <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                             Style="{DynamicResource Md.Text.BodyStrong}"
+                             Text="{Binding Title}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                             Style="{DynamicResource Md.Text.Caption}"
+                             Text="{Binding SourceText}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="Status"
+                             Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                             Style="{DynamicResource Md.Text.Caption}"
+                             Text="{Binding StatusText}"
+                             TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <DataTemplate.Triggers>
+                  <!-- 待確認的提案以強調色加上「待確認」的文字標示，不只靠顏色 -->
+                  <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                    <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource Md.Brush.Accent.Text}" />
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Margin="12"
+                     AutomationProperties.AutomationId="MailDesk.AiProposals.Empty"
+                     Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                     IsHitTestVisible="False"
+                     Style="{DynamicResource Md.Text.BodySmall}"
+                     Text="{Binding EmptyText}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding EmptyText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        </Grid>
+      </DockPanel>
+
+      <!-- 右側：選取的提案 -->
+      <Border Grid.Column="2"
+              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="1,0,0,0">
+        <Grid>
+          <TextBlock Margin="16"
+                     AutomationProperties.AutomationId="MailDesk.AiProposals.NoSelection"
+                     Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                     Style="{DynamicResource Md.Text.Body}"
+                     Text="{Binding NoSelectionText}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding HasSelection, Converter={x:Static management:InverseBooleanConverter.Hidden}}" />
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto"
+                        Visibility="{Binding HasSelection, Converter={StaticResource VisibleWhenTrue}}">
+            <local:AiProposalCard Margin="16,0,16,16" DataContext="{Binding Selected}" />
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</ui:FluentWindow>

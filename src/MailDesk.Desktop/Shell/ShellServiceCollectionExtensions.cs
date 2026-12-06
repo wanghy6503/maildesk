@@ -7,6 +7,7 @@ using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
+using MailDesk.Desktop.Ai.Proposals;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
 using MailDesk.Desktop.Contacts;
@@ -21,7 +22,9 @@ using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Sending;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Infrastructure.Accounts;
+using MailDesk.Infrastructure.Ai.Access;
 using MailDesk.Infrastructure.Ai.Gateway;
+using MailDesk.Infrastructure.Ai.Proposals;
 using MailDesk.Infrastructure.Ai.Providers.Anthropic;
 using MailDesk.Infrastructure.Ai.Providers.OpenAiCompatible;
 using MailDesk.Infrastructure.Compose;
@@ -155,6 +158,12 @@ internal static class ShellServiceCollectionExtensions
             services.AddAiGateway();
             services.AddOpenAiCompatibleAdapter();
             services.AddAnthropicAdapter();
+
+            // 提案：工具與代理只能建立提案（只記錄與通知）；信箱存取政策與工具需要提案的入口。提案的執行只在介面的確認路徑，
+            // 提案清單視窗與外部代理的通知由介面註冊
+            services.AddAiProposals();
+            services.AddMailboxAccess();
+            services.AddAiProposalsInterface();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容

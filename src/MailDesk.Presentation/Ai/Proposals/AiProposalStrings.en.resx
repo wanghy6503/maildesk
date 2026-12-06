@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Unavailable" xml:space="preserve">
+    <value>Proposals need the mail database; they are not available with sample data.</value>
+  </data>
+  <data name="Source.Assistant" xml:space="preserve">
+    <value>The Ask your mailbox assistant</value>
+  </data>
+  <data name="Source.Mcp" xml:space="preserve">
+    <value>External agent “{0}”</value>
+  </data>
+  <data name="Source.UnnamedAgent" xml:space="preserve">
+    <value>External agent</value>
+  </data>
+  <data name="Kind.Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Kind.MarkRead" xml:space="preserve">
+    <value>Mark as read</value>
+  </data>
+  <data name="Kind.MarkUnread" xml:space="preserve">
+    <value>Mark as unread</value>
+  </data>
+  <data name="Kind.Star" xml:space="preserve">
+    <value>Star</value>
+  </data>
+  <data name="Kind.Unstar" xml:space="preserve">
+    <value>Unstar</value>
+  </data>
+  <data name="Kind.Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Kind.Label" xml:space="preserve">
+    <value>Change labels</value>
+  </data>
+  <data name="Kind.Snooze" xml:space="preserve">
+    <value>Snooze</value>
+  </data>
+  <data name="Kind.CreateDraft" xml:space="preserve">
+    <value>Create a draft</value>
+  </data>
+  <data name="Kind.CreateReplyDraft" xml:space="preserve">
+    <value>Create a reply draft</value>
+  </data>
+  <data name="Kind.RequestSend" xml:space="preserve">
+    <value>Request to send</value>
+  </data>
+  <data name="Status.Pending" xml:space="preserve">
+    <value>Waiting for you</value>
+  </data>
+  <data name="Status.Applying" xml:space="preserve">
+    <value>Applying</value>
+  </data>
+  <data name="Status.Accepted" xml:space="preserve">
+    <value>Accepted</value>
+  </data>
+  <data name="Status.Rejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="Status.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Status.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Status.FailedBecause" xml:space="preserve">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="Failure.NotAllowed" xml:space="preserve">
+    <value>The access settings changed, or the mail is gone or no longer allowed; nothing was changed.</value>
+  </data>
+  <data name="Failure.InvalidParameters" xml:space="preserve">
+    <value>The settings could not be applied; nothing was changed.</value>
+  </data>
+  <data name="Failure.ReplyDraftExists" xml:space="preserve">
+    <value>This message already has a reply draft in progress; no new draft was created.</value>
+  </data>
+  <data name="Failure.Error" xml:space="preserve">
+    <value>Something went wrong while applying it; it may be only partly done.</value>
+  </data>
+  <data name="Failure.Interrupted" xml:space="preserve">
+    <value>The app closed while applying it; it may be only partly done.</value>
+  </data>
+  <data name="Invalid.Parameters" xml:space="preserve">
+    <value>This proposal cannot be applied as it is.</value>
+  </data>
+  <data name="Invalid.Destination" xml:space="preserve">
+    <value>Choose the folder or label to move to.</value>
+  </data>
+  <data name="Invalid.Label" xml:space="preserve">
+    <value>A label no longer exists or belongs to another account; clear it.</value>
+  </data>
+  <data name="Invalid.LabelBoth" xml:space="preserve">
+    <value>A label cannot be both added and removed.</value>
+  </data>
+  <data name="Invalid.NoLabel" xml:space="preserve">
+    <value>Choose at least one label to add or remove.</value>
+  </data>
+  <data name="Invalid.SnoozeDate" xml:space="preserve">
+    <value>Choose the date to bring it back.</value>
+  </data>
+  <data name="Invalid.SnoozeTimeFormat" xml:space="preserve">
+    <value>Write the time as hours:minutes, for example 14:30.</value>
+  </data>
+  <data name="Invalid.SnoozeTime" xml:space="preserve">
+    <value>The time to bring it back must be in the future.</value>
+  </data>
+  <data name="Invalid.Recipients" xml:space="preserve">
+    <value>Recipients must be email addresses separated by commas.</value>
+  </data>
+  <data name="Invalid.NoRecipient" xml:space="preserve">
+    <value>A request to send needs at least one recipient.</value>
+  </data>
+  <data name="Invalid.Subject" xml:space="preserve">
+    <value>The subject must be a single line.</value>
+  </data>
+  <data name="Invalid.NoIdentity" xml:space="preserve">
+    <value>This account has no sending identity (it may be disabled).</value>
+  </data>
+  <data name="Invalid.Identity" xml:space="preserve">
+    <value>Choose a sending identity of this account.</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Toast.LabelsChanged" xml:space="preserve">
+    <value>Changed the labels of {0} conversation(s)</value>
+  </data>
+  <data name="Toast.NothingChanged" xml:space="preserve">
+    <value>Nothing to change</value>
+  </data>
+  <data name="Toast.Snoozed" xml:space="preserve">
+    <value>Snoozed {0} conversation(s) until {1}</value>
+  </data>
+  <data name="Toast.SnoozeUndone" xml:space="preserve">
+    <value>Snooze change undone</value>
+  </data>
+  <data name="Toast.DraftOpened" xml:space="preserve">
+    <value>Created the draft and opened it; it will not be sent automatically.</value>
+  </data>
+  <data name="Toast.SendDraftOpened" xml:space="preserve">
+    <value>The draft is open; check it and press Send yourself.</value>
+  </data>
+  <data name="Toast.Failed" xml:space="preserve">
+    <value>The proposal could not be applied: {0}</value>
+  </data>
+  <data name="Toast.Automatic" xml:space="preserve">
+    <value>Applied automatically as you asked for this conversation: {0}</value>
+  </data>
+  <data name="Notice.Title" xml:space="preserve">
+    <value>External agent “{0}” proposed {1} action(s) for you to confirm</value>
+  </data>
+  <data name="Notice.Message" xml:space="preserve">
+    <value>Nothing changes until you confirm.</value>
+  </data>
+  <data name="Notice.Open" xml:space="preserve">
+    <value>Open proposals</value>
+  </data>
+  <data name="Title.Organize" xml:space="preserve">
+    <value>{0}: {1} conversation(s)</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Proposed {0}</value>
+  </data>
+  <data name="Card.AutomationName" xml:space="preserve">
+    <value>Proposal from {0}: {1}, {2}</value>
+  </data>
+  <data name="Thread.AutomationName" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+  </data>
+  <data name="Thread.NoSender" xml:space="preserve">
+    <value>(no sender)</value>
+  </data>
+  <data name="Thread.NoSubject" xml:space="preserve">
+    <value>(no subject)</value>
+  </data>
+  <data name="Threads.Label" xml:space="preserve">
+    <value>Affected conversations</value>
+  </data>
+  <data name="Threads.ReplyLabel" xml:space="preserve">
+    <value>Replying to</value>
+  </data>
+  <data name="Threads.ShowMore" xml:space="preserve">
+    <value>Show {0} more</value>
+  </data>
+  <data name="Explanation.Label" xml:space="preserve">
+    <value>The model&apos;s explanation (written by AI, may be wrong)</value>
+  </data>
+  <data name="Draft.NoAutoSend" xml:space="preserve">
+    <value>Accepting creates a draft and opens it; it will not be sent automatically.</value>
+  </data>
+  <data name="Draft.SendNote" xml:space="preserve">
+    <value>Accepting opens the draft with Send focused; nothing is sent until you press Send.</value>
+  </data>
+  <data name="Draft.Identity" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Draft.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Draft.Cc" xml:space="preserve">
+    <value>Cc</value>
+  </data>
+  <data name="Draft.Bcc" xml:space="preserve">
+    <value>Bcc</value>
+  </data>
+  <data name="Draft.Subject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="Draft.Body" xml:space="preserve">
+    <value>Message (plain text)</value>
+  </data>
+  <data name="Draft.ReplyAll" xml:space="preserve">
+    <value>Reply all</value>
+  </data>
+  <data name="Move.Destination" xml:space="preserve">
+    <value>Move to</value>
+  </data>
+  <data name="Label.Heading" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="Label.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Label.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Label.AddName" xml:space="preserve">
+    <value>Add “{0}”</value>
+  </data>
+  <data name="Label.RemoveName" xml:space="preserve">
+    <value>Remove “{0}”</value>
+  </data>
+  <data name="Label.Unknown" xml:space="preserve">
+    <value>(label no longer exists)</value>
+  </data>
+  <data name="Snooze.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Snooze.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Snooze.TimeHint" xml:space="preserve">
+    <value>Hours:minutes in 24-hour time, for example 14:30</value>
+  </data>
+  <data name="Remember" xml:space="preserve">
+    <value>Don&apos;t ask again for this kind of action in this conversation</value>
+  </data>
+  <data name="Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="Message.Unavailable" xml:space="preserve">
+    <value>This proposal was already handled or has expired.</value>
+  </data>
+  <data name="Message.Error" xml:space="preserve">
+    <value>That could not be done; try again.</value>
+  </data>
+  <data name="List.Title" xml:space="preserve">
+    <value>AI proposals</value>
+  </data>
+  <data name="List.Intro" xml:space="preserve">
+    <value>Actions proposed by the assistant and external agents wait for you; nothing changes until you confirm.</value>
+  </data>
+  <data name="List.Pending" xml:space="preserve">
+    <value>{0} waiting for you</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>Proposals</value>
+  </data>
+  <data name="List.Empty" xml:space="preserve">
+    <value>No proposals are waiting for you.</value>
+  </data>
+  <data name="List.NoSelection" xml:space="preserve">
+    <value>Choose a proposal to review it.</value>
+  </data>
+  <data name="List.LoadFailed" xml:space="preserve">
+    <value>The proposals could not be read.</value>
+  </data>
+</root>

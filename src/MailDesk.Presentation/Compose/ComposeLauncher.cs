@@ -46,6 +46,7 @@ public sealed class ComposeLauncher : IComposeLauncher, IDisposable
     private readonly StringTable _text = ComposeStrings.Table;
     private readonly List<ComposeViewModel> _open = [];
     private readonly Dictionary<DraftId, Task<bool>> _opening = [];
+    private readonly Dictionary<DraftId, ComposeOpenOptions> _openOptions = [];
     private ComposeViewModel? _inline;
     private ComposeViewModel? _active;
 
@@ -112,6 +113,32 @@ public sealed class ComposeLauncher : IComposeLauncher, IDisposable
         }
 
         return opening;
+    }
+
+    public async Task<bool> OpenDraftAsync(DraftId draft, ComposeOpenOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        if (Find(draft) is { } open)
+        {
+            Activate(open);
+            if (options.FocusSend)
+            {
+                open.RequestFocus(ComposeFocusTarget.Send);
+            }
+
+            return true;
+        }
+
+        // 新的檢視在建立時（第一個等待之前）取用選項，所以承載者顯示它之前選項已經設定
+        _openOptions[draft] = options;
+        try
+        {
+            return await OpenDraftAsync(draft, cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            _openOptions.Remove(draft);
+        }
     }
 
     public async Task<bool> StartFromMessageAsync(MessageId source, DraftKind kind, CancellationToken cancellationToken = default)
@@ -249,6 +276,11 @@ public sealed class ComposeLauncher : IComposeLauncher, IDisposable
             }
 
             var compose = new ComposeViewModel(draft, services);
+            if (_openOptions.TryGetValue(draft, out ComposeOpenOptions? options))
+            {
+                compose.SetOpenOptions(options);
+            }
+
             bool loaded;
             try
             {
