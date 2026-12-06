@@ -607,7 +607,7 @@
 | `folder` | 資料夾、標籤與檢視集合（`kind`）；角色、角色來源（偵測或使用者指定）；討論串數與未讀討論串數 | 帳號＋種類＋路徑唯一；帳號＋角色唯一（一般除外） |
 | `thread` | 討論串與 3.8 的彙總；寄件者與收件者以 JSON 保存（衍生的讀取模型） | 帳號＋提供者討論串識別唯一 |
 | `thread_reference` | 參照 | 帳號＋Message-ID 為主鍵；討論串 |
-| `message` | 郵件：識別鍵、標頭、位址（JSON）、References（JSON）、時間、摘要、下載完整性、旗標、孤兒時間 | 帳號＋識別鍵唯一；討論串＋收信時間；孤兒時間；原始內容的雜湊 |
+| `message` | 郵件：識別鍵、標頭、位址（JSON）、References（JSON）、時間、摘要、下載完整性、旗標、孤兒時間、是否被取代（`is_superseded`，7.7 第 4 點） | 帳號＋識別鍵唯一；討論串＋收信時間；孤兒時間；原始內容的雜湊；帳號＋Message-ID |
 | `placement` | 副本與旗標 | 資料夾＋世代＋UID 唯一；郵件 |
 | `message_label` | 標籤指派 | 郵件＋標籤為主鍵；標籤 |
 | `thread_folder` | 成員關係 | 集合＋討論串為主鍵；集合＋最後時間＋討論串（清單排序）；討論串 |
@@ -2029,7 +2029,20 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 
 ### 7.16 驗證
 
-（P07-18 依實際的測試填寫。）
+| 規則 | 測試 |
+|------|--------------------|
+| 7.2 寄件身分與我的位址；D23 | Core 的 `Compose/Identities/IdentityRulesTests`、`Compose/AddressEquivalenceTests`（等價形式與我的位址）；Infrastructure 的 `Storage/Identities/IdentityManagerTests`（別名的新增與刪除、刪除別名時草稿改用帳號身分、身分改變時重算帳號的討論串、版本只隨位址、名稱與回覆地址改變）、`Storage/Identities/StorageIdentityDirectoryTests`、`Storage/StorageSchemaTests`（移轉為既有帳號建立帳號身分） |
+| 7.3 草稿（未修改、修訂、狀態、Message-ID）；D24、D26 | Core 的 `Compose/DraftMessageIdTests`；Infrastructure 的 `Storage/Drafts/DraftStoreTests`（只在預期的修訂整份寫入、未修改的判斷、新信改屬於新身分的帳號、回覆不能改用其他帳號的身分、移除帳號）、`Compose/DraftEditingTests` |
+| 7.4 建立草稿與推導規則 | Core 的 `Compose/DraftDerivationTests`、`ReplyRecipientsTests`、`DraftSubjectTests`、`DraftReferencesTests`、`IdentitySelectionTests`、`InitialDocumentTests`、`MailtoTests`、`Drafts/DraftEditStateTests`（初始焦點、回覆收起主旨）；Infrastructure 的 `Compose/DraftCreationTests`（引文的下載與消毒、離線時只有引言、重複按回覆沿用並轉換、轉寄與以附件轉寄、再次寄送、純文字的引文）、`Storage/Drafts/DraftStoreTests.Switching_between_reply_and_reply_all_keeps_the_addresses_the_user_added`；Presentation 的 `Compose/ComposeLauncherTests` |
+| 7.5 編輯器的文件模型（schema、具型別的節點、貼上、輸入法、序列化） | 網頁的 `src/web/src/editor/*.test.ts`（`app`、`paste`、`protocol`、`serialize`）；WebView 的 `Editor/EditorBridgeTests`、`CompositionTests`（以 DevTools 協定模擬的注音組字）、`PasteTests`（Word、Excel、網頁、Gmail、純文字與圖片的剪貼簿樣本）、`SerializationTests`；Core 的 `Compose/Templates/TemplateDocumentTests`；Presentation 的 `Compose/Editor/ComposeEditorProtocolTests`、`ComposeEditorConnectionTests`。真實的輸入法待人工確認（U02） |
+| 7.6 附件；D27 | Infrastructure 的 `Compose/DraftEditingTests`（加入的順序、資料夾與超過上限的拒絕、讀取失敗的重試、貼上的圖片在 HTML 與純文字草稿）、`Storage/Drafts/DraftStoreTests`（上限依加入的順序、附件的內容檔案在草稿存在時不被清理）、`Compose/DraftCreationTests`（轉寄複製附件與引文參照的內嵌圖片）；Presentation 的 `Compose/ComposeViewModelTests`（附件清單、失敗與重試、貼上與拖放）；WebView 的 `ComposeHosting/ComposeHostingTests`、`ComposeBuiltEditorTests`（拖放的檔案以路徑交給主機） |
+| 7.7 本機草稿在清單與閱讀區；D25 | Infrastructure 的 `Storage/Drafts/LocalDraftMessageTests`（本機副本的位置、被取代的伺服器副本不顯示但保留、已提交與已捨棄的草稿仍取代）、`Storage/Lists/DraftListTests`（草稿檢視的計數等於列數）、`Storage/Mail/MailStorePropertyTests`（是否被取代與從頭計算比對）；Presentation 的 `Reading/ReadingCardActionsTests`（草稿卡片不讀取也不下載內文、捨棄與復原、採用其他用戶端的草稿）；E2E 的 `DraftCardJourneyTests`（明確執行） |
+| 7.8 自動儲存與當機復原 | Presentation 的 `Compose/ComposeViewModelTests`（300 毫秒、最長 2 秒、保存中的改變再保存一次、組字中稍後重試、關閉時等待保存、保存失敗不關閉）、`Drafts/DraftRecoveryNoticeTests`；Infrastructure 的 `Compose/DraftEditingTests.Opening_closing_and_crash_recovery_follow_the_open_flag`、`Storage/Drafts/DraftCrashTests`（子程序 `tests/MailDesk.StorageCrashHost` 在保存提交之前與之後被強制終止）；E2E 的 `DraftCrashRecoveryJourneyTests` |
+| 7.9 與伺服器的草稿資料夾同步（M15） | Infrastructure 的 `Storage/Drafts/Sync/DraftSyncRulesTests`、`DraftSyncStoreTests`、`Compose/Sync/DraftSyncCompositionTests`、`Sync/Outbound/OutboundWorkHookTests`；Integration 的 `Drafts/DraftSyncDovecotTests`（取代上一份只用 `UID EXPUNGE`、其他用戶端的刪除與修改、衝突時兩邊都保留、開啟中的草稿不被覆寫、採用、捨棄 10 秒後刪除、寄出後刪除伺服器副本、沒有 UIDPLUS 或草稿資料夾時只保存在本機）、`DraftSyncGmailReplayTests`（Gmail 的逐字命令）、`DraftUploadFaultTests`（附加前後斷線）、`DraftUploadCrashTests`（子程序 `tests/MailDesk.OperationCrashHost` 在附加新修訂前後與記錄新副本時被強制終止）。真實 Gmail 待環境驗證 |
+| 7.10 撰寫介面（欄位、內嵌與獨立視窗、焦點、逐封命令、命令表） | Presentation 的 `Compose/ComposeViewModelTests`、`ComposeCommandsTests`、`ComposeLauncherTests`（新信開在獨立視窗、回覆內嵌、同一份草稿只開一個檢視）、`Compose/Editor/ComposeEditorShortcutTests`（撰寫作用域遮蔽外層的綁定）、`Reading/ReadingCardActionsTests`（逐封命令與卡片按鈕）、`Commands/ShortcutTemplateTests`；WebView 的 `ComposeHosting/ComposeHostingTests`（編輯器的信任區、Tab 交還焦點、右鍵選單）、`ComposeBuiltEditorTests`；E2E 的 `ComposeJourneyTests`（C03 的鍵盤路徑明確執行）、`DraftCardJourneyTests`（明確執行） |
+| 7.11 收件者欄位 | Core 的 `Compose/AddressParserTests`；Infrastructure 的 `Storage/Recipients/RecipientSuggestionTests`；Presentation 的 `Compose/Recipients/RecipientFieldTests`、`RecipientAutocompleteTests`、`RecipientTextTests`；DesignSystem 的 `Mail/RecipientInputTests`（UI Automation 的名稱與移除按鈕、問題不只以顏色表達） |
+| 7.12 簽名、範本與身分的管理 | Core 的 `Compose/Templates/TemplateRulesTests`、`TemplateDocumentTests`；Infrastructure 的 `Storage/Signatures/SignatureLibraryTests`、`Storage/Templates/TemplateLibraryTests`、`Storage/Identities/IdentityManagerTests`；Presentation 的 `Compose/Management/ComposeManagementViewModelTests`、`ComposeSignatureAndTemplateTests`（切換身分只換預設簽名而且不算修改）、`InsertTemplateCommandTests`；E2E 的 `ComposeManagementJourneyTests` |
+| 7.14 移轉 | Infrastructure 的 `Storage/StorageSchemaTests` |
 
 ## 8. 寄送與待寄匣
 
@@ -2251,7 +2264,20 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 
 ### 8.16 驗證
 
-（P07-18 依實際的測試填寫。）
+| 規則 | 測試 |
+|------|--------------------|
+| 8.2 送出前檢查 | Core 的 `Compose/SendCheckTests`；Infrastructure 的 `Sending/Freezing/SendFreezerTests`（依最新的修訂檢查、附件等待 20 秒）；Presentation 的 `Sending/SendCoordinatorTests`（阻擋與警告的對話框、等待附件時唯讀） |
+| 8.3 凍結；D28、D31 | Infrastructure 的 `Sending/Freezing/SendFreezerTests`（檢查之後又保存的草稿不凍結、換了網域的身分產生新的 Message-ID 並寫回草稿）、`Sending/SubmissionCreationTests`（同一個交易、失敗時全部回復、一份草稿最多一筆寄送）、`Sending/SubmissionContentSourceTests`、`Storage/Drafts/DraftStoreTests.Submitting_removes_the_local_draft_message_with_its_thread_and_returning_recreates_them` |
+| 8.4 MIME 組裝（M13） | Infrastructure 的 `Mime/Composing/MessageAssemblerTests`、`MessageAssemblerGoldenTests`（7 個逐位元組的樣本）、`CanonicalMimeTests`、`DraftAssemblyReaderTests`；Integration 的 `Mime/Composing/AssembledMessageDeliveryTests`（SMTP 線路上與寄件備份中的位元組都等於快照） |
+| 8.5 提交狀態機（M21）；D29 | Core 的 `Sending/SubmissionRulesTests`（狀態表逐列）；Infrastructure 的 `Sending/SubmissionCommandTests`、`SubmissionRaceTests`（倒數到期與取消、平行的要求只改變一次）、`SubmissionPreflightTests`、`SubmissionResultTests`、`SubmissionRecoveryTests`、`SubmissionAcceptanceTests`、`SubmissionReaderTests`、`SubmissionInvariantTests`（隨機操作後排程、草稿與寄送一致）；Integration 的 `Sending/SubmissionCrashTests`（子程序 `tests/MailDesk.SubmissionCrashHost` 在提交中被強制終止，重新啟動後是結果待確認、不重送）、`Sending/SentCopy/ReconcileAndPostSendDovecotTests`（核對）。提交前檢查的寄件設定版本只以直接寫入資料庫驗證：產品程式在帳號的連線設定改寫時沒有把它加一 |
+| 8.6 寄件副本狀態機（M11、M12）；D30 | Infrastructure 的 `Sending/SentCopy/SentCopyRulesTests`、`SentCopyStoreTests`、`SentCopyCommandTests`、`SentCopyCompositionTests`（在草稿同步之後執行）；Integration 的 `Sending/SentCopy/SentCopyDovecotTests`（30 秒後核對再附加一次、伺服器已保存時不附加、附加的回覆遺失、明確失敗重試三次、10 分鐘內晚到的重複、沒有 UIDPLUS 時保留重複）、`SentCopyCrashTests`（子程序在附加中被強制終止）、`SentCopyGmailReplayTests`（Gmail 不送出任何命令、結果待確認時在所有郵件核對） |
+| 8.7 送出前倒數與延後寄送 | Presentation 的 `Sending/SendCoordinatorTests`（倒數通知、立即寄送、取消、輸給排程時的說明、延後寄送）、`SendCountdownNoticeTests`、`SendLaterPickerViewModelTests`、`SendingPreferencesTests`；Infrastructure 的 `Sending/SendScheduleHandlerTests`（到期時保留送出動作）；E2E 的 `SendJourneyTests`（S01 寄出、S02 倒數中取消、S03 延後寄送） |
+| 8.8 本機排程（M16 的寄送部分） | Infrastructure 的 `Scheduling/ScheduleServiceTests`（容許 60 秒、睡眠與時間改變後的重新評估、啟動時標為已錯過、觸發與取消只有一個成功、處理常式失敗時一起回復）、`ScheduleStoreTests`、`SendScheduleTests`、`Sending/SendScheduleHandlerTests`。睡眠以注入的時間來源模擬 |
+| 8.9 待寄匣 | Infrastructure 的 `Sending/SubmissionReaderTests`；Presentation 的 `Outbox/OutboxViewModelTests`（三組、合法的動作、確認、需要處理的項目與徽章）、`OutboxWorkspaceTests`；E2E 的 `OutboxJourneyTests`（O01 核對後確認已寄出、O02 重新寄送先警告並沿用同一個 Message-ID） |
+| 8.10 送出後的處理 | Core 的 `Operations/MailActionPlannerRepliedTests`；Infrastructure 的 `Sending/PostSend/PostSendProcessorTests`、`Sending/SubmissionAcceptanceTests`；Integration 的 `Sending/SentCopy/ReconcileAndPostSendDovecotTests`（伺服器上的 `\Answered`、`$Forwarded` 與寄送並封存）、`Drafts/DraftSyncDovecotTests.After_the_draft_is_sent_its_server_copy_is_deleted` |
+| 8.11 SMTP 傳輸 | Infrastructure 的 `Sending/Transport/SendingWorkerTests`（逐帳號依序、不同帳號同時、驗證被拒在 30 與 120 秒後重試、關閉時最多等 10 秒）、`SmtpSendingCompositionTests`、`Sending/SubmissionLoggingTests`（日誌不含位址、主旨與伺服器回應）；Integration 的 `Sending/Transport/SmtpSubmissionTests`（線路上的位元組等於快照、EHLO 是 `[127.0.0.1]`、超過 SIZE 不送出命令、部分收件者被拒時不送 DATA）、`OutgoingAuthenticationReportTests` |
+| 8.12 結果的分類（M10） | Infrastructure 的 `Sending/Transport/SmtpSubmissionClassifierTests`（每一種情況的表格化測試）；Integration 的 `Sending/Transport/SmtpSubmissionTests`（各階段的拒絕、354 之前斷線、內容傳送中與之後斷線、最終回覆遺失與逾時） |
+| 8.14 移轉 | Infrastructure 的 `Storage/StorageSchemaTests` |
 
 ## 9. 搜尋
 
