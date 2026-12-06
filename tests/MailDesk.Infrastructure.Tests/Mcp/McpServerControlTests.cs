@@ -2,10 +2,16 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using MailDesk.Core.Accounts;
+using MailDesk.Core.Ai.Access;
 using MailDesk.Core.Ai.Mcp;
+using MailDesk.Core.Settings;
 using MailDesk.Infrastructure.Mcp;
+using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Tests.Conversion;
 using MailDesk.Infrastructure.Tests.OAuth;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MailDesk.Infrastructure.Tests.Mcp;
@@ -237,6 +243,29 @@ public sealed class McpServerControlTests : IDisposable
         Assert.Equal(Executable, setup.Executable);
         Assert.Equal(["--mcp-stdio", "--profile", Profile], setup.Arguments);
         Assert.Empty(_secrets.Values);
+    }
+
+    [Fact]
+    public async Task The_registration_provides_one_control_that_is_also_a_hosted_service_and_a_secret_source()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
+        services.AddSingleton<ISettingsStore>(_settings);
+        services.AddSingleton<ISecretStore>(_secrets);
+        services.AddSingleton<IMailboxTools>(_tools);
+        services.AddSingleton(ProfileLayout.Resolve(Path.Combine(Path.GetTempPath(), "maildesk-tests", "mcp-profile")));
+        services.AddMcpServerControl();
+        services.AddMcpServerControl();
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        McpServerControl control = provider.GetRequiredService<McpServerControl>();
+        string token = Assert.IsType<string>(control.GetToken());
+        ISecretReferenceSource source = Assert.Single(provider.GetServices<ISecretReferenceSource>());
+
+        Assert.Same(control, provider.GetRequiredService<IMcpServerControl>());
+        Assert.Same(control, Assert.Single(provider.GetServices<IHostedService>()));
+        Assert.Equal(token, _secrets.ValueOf(Assert.Single(await source.ListReferencedSecretsAsync(Token))));
+        Assert.Equal(["--mcp-stdio", "--profile", Path.Combine(Path.GetTempPath(), "maildesk-tests", "mcp-profile")], control.GetClientSetup().Arguments);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)

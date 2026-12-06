@@ -119,13 +119,13 @@ public interface IMcpServerControl
     /// 完成時 <see cref="Status"/> 已經反映結果；無法監聽不擲出例外，以 <see cref="McpServerState.Failed"/> 與原因表示。
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">連接埠不在 <see cref="McpServerSettings.MinPort"/> 到 <see cref="McpServerSettings.MaxPort"/> 之間。</exception>
-    /// <exception cref="IOException">設定無法保存；設定與伺服器都維持原狀。</exception>
+    /// <exception cref="Exception">設定無法保存時擲出保存的例外（例如 <see cref="IOException"/>）；設定與伺服器都維持原狀。</exception>
     Task ApplyAsync(McpServerSettings settings, CancellationToken cancellationToken);
 
     /// <summary>
     /// 目前的權杖；還沒有權杖時產生一個並保存到機密儲存。權杖無法從機密儲存讀取時為 <see langword="null"/>（以 <see cref="RegenerateToken"/> 取代）。
     /// </summary>
-    /// <exception cref="IOException">新的權杖無法保存。</exception>
+    /// <exception cref="Exception">新的權杖或它的參照無法保存時擲出保存的例外（例如 <see cref="IOException"/>）。</exception>
     string? GetToken();
 
     /// <summary>
@@ -133,7 +133,7 @@ public interface IMcpServerControl
     /// 伺服器因權杖無法讀取而失敗時，再以 <see cref="ApplyAsync"/> 啟動。
     /// </summary>
     /// <returns>新的權杖。</returns>
-    /// <exception cref="IOException">新的權杖無法保存；舊的權杖不變。</exception>
+    /// <exception cref="Exception">新的權杖無法保存時擲出保存的例外（例如 <see cref="IOException"/>）；舊的權杖不變。</exception>
     string RegenerateToken();
 
     /// <summary>外部用戶端以標準輸入輸出模式啟動 MailDesk 的命令（含目前設定檔的路徑，不含權杖）。</summary>
