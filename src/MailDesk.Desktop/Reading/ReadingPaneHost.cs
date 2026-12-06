@@ -87,8 +87,9 @@ public sealed class ReadingPaneHost : IDisposable
     /// 呼叫端另外把它設為閱讀區的 <see cref="ReadingViewModel.FindInThread"/>，尋找命令與搜尋結果的標示才會經由它進行。
     /// </summary>
     /// <param name="announcer">結果的數字以它向朗讀者宣告（通常是尋找列本身）。</param>
+    /// <param name="queryValues">由尋找列的文字產生查詢的值（例如再加上簡繁通用的正規化值）；省略時只有原文。</param>
     /// <exception cref="InvalidOperationException">已經建立過。</exception>
-    public ReadingFindViewModel AttachFind(IAnnouncer announcer)
+    public ReadingFindViewModel AttachFind(IAnnouncer announcer, Func<string, IReadOnlyList<string>>? queryValues = null)
     {
         ArgumentNullException.ThrowIfNull(announcer);
         if (_find is not null)
@@ -96,7 +97,7 @@ public sealed class ReadingPaneHost : IDisposable
             throw new InvalidOperationException("Find in conversation is already attached.");
         }
 
-        _find = new ReadingFindViewModel(_reading, announcer);
+        _find = new ReadingFindViewModel(_reading, announcer, queryValues);
         _find.Requested += OnFindRequested;
         return _find;
     }

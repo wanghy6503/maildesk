@@ -144,7 +144,9 @@ export class FindCoordinator {
       return;
     }
     if (this.current?.frame === frame) {
+      // 目前的命中所在的郵件不見了：之後選的命中不捲動，畫面不會因為別的郵件改變而跳走
       this.current = null;
+      this.revealPending = false;
     }
     if (this.query !== null) {
       this.settle();

@@ -239,6 +239,24 @@ describe('FindCoordinator', () => {
     expect(t.last()).toMatchObject({ total: 2 });
   });
 
+  it('picks another current match without scrolling when the message holding the current match goes away', () => {
+    const t = setup(['m1', 'm2']);
+    t.ready('m1', 'm2');
+    t.find.find(1, ['x'], true);
+    t.found('m1', 1, 1);
+    t.found('m2', 1, 1);
+    t.fromAgent('m1', { type: 'current', generation: 1, index: 0, rect });
+    t.find.next();
+    t.fromAgent('m2', { type: 'current', generation: 1, index: 0, rect });
+    const revealed = t.revealed.length;
+    const removed = t.frameOf('m2').frame;
+    t.setFrames(['m1']);
+    t.find.frameRemoved(removed);
+    expect(t.last()).toMatchObject({ total: 1, current: 1 });
+    t.fromAgent('m1', { type: 'current', generation: 1, index: 0, rect });
+    expect(t.revealed).toHaveLength(revealed);
+  });
+
   it('ignores results for an older query', () => {
     const t = setup(['m1']);
     t.ready('m1');
