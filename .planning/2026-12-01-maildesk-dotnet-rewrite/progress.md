@@ -49,6 +49,9 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 13:xx ～ 13:06 整合 Phase 8 第三批：P08-08（約 66 分鐘；偏離——轉換放在引文偵測之後、衍生內容存段落對照、卡片以行內通知呈現——接受並寫入規格第 12 章；Infrastructure 的 CrashConsistency 偶發一次，單獨重跑通過；Format、Web、端對端 9 通過，`3827bc3`）、P08-05（0010 佔位檔與 schema 測試的衝突取 P08-05；Presentation 2,138、DesignSystem 1,113、Storage 1,068、端對端 33 通過，`ed331a1`）、P08-04（LocalSearch 註冊的衝突合併；Search／Sync／Protocols／Lists 997、Integration 48、端對端 7 通過，`a9e81f4`）。`13:06` 啟動 P08-09（基準 `3827bc3`）、P08-13 與 P09-02（基準 `a9e81f4`）。
 - Ical.Net 5.2.4（MIT）與 NodaTime 3.3.7（Apache-2.0）釘選（`21cc447`）。
 - ~13:42 P08-09 回報（約 42 分鐘）並整合：接上 `AddSearchTextNormalization`；s2tw 模式下信內尋找的已知限制與變體版本的格式寫入規格；Core 1,493、Infrastructure 3,541（第一輪 1 個負載偶發、第二輪全過）、Presentation 2,139、架構 35、WebView 尋找 7、端對端 7 通過，`985af86`。啟動 P08-10（基準 `985af86`）。
+- 14:xx O07 的轉換部分：內文依字元集解碼之後才轉換的測試（gb18030、big5、標錯為 big5 的 utf-8），TESTING.md 的 O01 ～ O07 對應到測試（`7986116`）。
+- ~14:20 P09-02 回報並整合：外殼註冊 `AddRules` 與停用的通知（`ShellContext` 持有並釋放）；規格第 10 章依實作更新（收件者欄位合併、正規表示式不做 NFKC、到達的定義、每個動作一批並記錄規則名稱、重跑略過已在目前版本評估過的郵件）；Core 1,606、Infrastructure 3,587（第一輪 1 個負載偶發，重跑通過）、Presentation 2,147、架構 35、Integration 83、端對端 8 通過，`1dcc1a0`。啟動 P09-04、P09-06（基準 `1dcc1a0`）。
+- ~14:50 P08-10 回報（約 35 分鐘）並整合：接受 `StatusBarService.Notice` 與兩個動作的第一次詢問（關閉就是不轉換），規格第 12 章更新；端對端測試的 `ProfileSettings.InChinese()` 把第一次的詢問視為已回答；Presentation 2,193、DesignSystem 1,119、Conversion 79、架構 35、端對端煙霧 18 通過，`1a5cb48`。
 
 ### Errors
 
@@ -58,7 +61,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 8 進行中：P08-01、02、03、06、07 完成，P08-04、05、08 由 Subagent 執行中 |
+| Where am I? | Phase 8：P08-01 ～ 10 完成，P08-13 執行中；Phase 9：P09-01、02 完成，P09-04、06 執行中 |
 | Where am I going? | Phase 7 ～ 9（授權範圍，Phase 9 完成後停止） |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
