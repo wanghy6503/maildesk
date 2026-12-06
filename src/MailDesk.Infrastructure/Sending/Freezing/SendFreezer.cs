@@ -4,6 +4,7 @@ using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Sending;
 using MailDesk.Core.Sending.Freezing;
 using MailDesk.Infrastructure.Mime.Composing;
+using MailDesk.Infrastructure.Reminders;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Drafts;
 using Microsoft.Data.Sqlite;
@@ -322,6 +323,11 @@ public sealed partial class SendFreezer : ISendFreezer
             Countdown = request.Countdown,
             SendAt = request.SendAt,
         });
+        if (request.Reminder is { } reminder)
+        {
+            ReminderRequests.Record(t, submission, reminder, _time.GetUtcNow());
+        }
+
         return new SendFreezeResult(SendFreezeStatus.Frozen, submission);
     }
 
