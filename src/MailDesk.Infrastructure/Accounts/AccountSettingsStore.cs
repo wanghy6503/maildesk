@@ -56,20 +56,38 @@ public sealed partial class AccountSettingsStore : IAccountSettingsStore
             ChangeOrigin.LocalAction,
             transaction =>
             {
-                int updated = transaction.Connection.Execute(
-                    "UPDATE account SET settings = @Settings WHERE id = @Id",
-                    new { Settings = json, Id = account.Value },
+                string? previous = transaction.Connection.QuerySingleOrDefault<string?>(
+                    "SELECT settings FROM account WHERE id = @Id",
+                    new { Id = account.Value },
                     transaction.Transaction);
-                if (updated == 0)
+                if (previous is null)
                 {
                     return false;
                 }
 
+                // 寄信的登入設定改變時寄件設定的版本加一：排程在改變之前的寄送因此在提交前被攔下、轉為需要處理，
+                // 不會默默以另一組登入寄出。只換了機密（例如重新輸入密碼或重新授權）不算改變
+                bool outgoingChanged = AccountSettingsDocument.Parse(previous, out _).Settings is not { } before
+                    || !SameLogin(before.Outgoing, settings.Outgoing);
+                transaction.Connection.Execute(
+                    outgoingChanged
+                        ? "UPDATE account SET settings = @Settings, outgoing_version = outgoing_version + 1 WHERE id = @Id"
+                        : "UPDATE account SET settings = @Settings WHERE id = @Id",
+                    new { Settings = json, Id = account.Value },
+                    transaction.Transaction);
                 transaction.Changes.AccountChanged(account);
                 return true;
             },
             cancellationToken);
     }
+
+    /// <summary>兩組寄信設定以同一個帳號登入同一部伺服器：主機、連接埠、加密方式、使用者名稱與驗證方式都相同。</summary>
+    private static bool SameLogin(ServerSettings before, ServerSettings after) =>
+        string.Equals(before.Host, after.Host, StringComparison.OrdinalIgnoreCase)
+        && before.Port == after.Port
+        && before.Security == after.Security
+        && string.Equals(before.UserName, after.UserName, StringComparison.OrdinalIgnoreCase)
+        && before.Authentication == after.Authentication;
 
     public async Task<IReadOnlySet<SecretId>> ListSecretsAsync(AccountId account, CancellationToken cancellationToken = default)
     {

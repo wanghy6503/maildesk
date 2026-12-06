@@ -253,6 +253,60 @@ public sealed class AccountSettingsStoreTests : IDisposable
         Assert.Equal(content, RawSettings());
     }
 
+    [Fact]
+    public async Task Changing_how_mail_is_sent_raises_the_outgoing_version_but_a_new_secret_alone_does_not()
+    {
+        await _store.WriteAsync(Account, Sample(), TestContext.Current.CancellationToken);
+        long initial = OutgoingVersion();
+
+        // 只換了機密（重新輸入密碼或重新授權）：仍是同一組登入
+        AccountConnectionSettings sample = Sample();
+        var newSecret = new AccountConnectionSettings(
+            sample.Incoming,
+            new ServerSettings("SMTP.example.com", 587, ConnectionSecurity.StartTls, "USER@example.com", AuthenticationMethod.OAuth2, Password),
+            sample.OAuthClient);
+        await _store.WriteAsync(Account, newSecret, TestContext.Current.CancellationToken);
+        long afterSecret = OutgoingVersion();
+
+        // 換了寄信伺服器
+        var newServer = new AccountConnectionSettings(
+            sample.Incoming,
+            new ServerSettings("smtp2.example.com", 587, ConnectionSecurity.StartTls, "user@example.com", AuthenticationMethod.OAuth2, RefreshToken),
+            sample.OAuthClient);
+        await _store.WriteAsync(Account, newServer, TestContext.Current.CancellationToken);
+        long afterServer = OutgoingVersion();
+
+        // 只改收信的設定不影響寄送
+        var newIncoming = new AccountConnectionSettings(
+            new ServerSettings("imap2.example.com", 993, ConnectionSecurity.SslOnConnect, "user@example.com", AuthenticationMethod.Password, Password, Fingerprint),
+            newServer.Outgoing,
+            sample.OAuthClient);
+        await _store.WriteAsync(Account, newIncoming, TestContext.Current.CancellationToken);
+
+        Assert.Equal(initial, afterSecret);
+        Assert.Equal(initial + 1, afterServer);
+        Assert.Equal(afterServer, OutgoingVersion());
+    }
+
+    [Fact]
+    public async Task Writing_over_unreadable_settings_raises_the_outgoing_version()
+    {
+        SetRawSettings("{not json");
+        long before = OutgoingVersion();
+
+        await _store.WriteAsync(Account, Sample(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(before + 1, OutgoingVersion());
+    }
+
+    private long OutgoingVersion()
+    {
+        using Microsoft.Data.Sqlite.SqliteCommand command = _storage.Connection.CreateCommand();
+        command.CommandText = "SELECT outgoing_version FROM account WHERE id = $id";
+        command.Parameters.AddWithValue("$id", Account.Value);
+        return (long)command.ExecuteScalar()!;
+    }
+
     private static AccountConnectionSettings Sample() => new(
         new ServerSettings("imap.example.com", 993, ConnectionSecurity.SslOnConnect, "user@example.com", AuthenticationMethod.Password, Password, Fingerprint),
         new ServerSettings("smtp.example.com", 587, ConnectionSecurity.StartTls, "user@example.com", AuthenticationMethod.OAuth2, RefreshToken),

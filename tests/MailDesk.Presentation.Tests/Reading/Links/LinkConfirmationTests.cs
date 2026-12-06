@@ -1,3 +1,4 @@
+using MailDesk.Core.Compose;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Tests.Feedback;
@@ -148,6 +149,44 @@ public sealed class LinkConfirmationTests
     }
 
     [Fact]
+    public async Task With_a_composer_a_mailto_link_opens_a_new_message_with_its_fields_without_asking()
+    {
+        var composer = new RecordingComposer();
+        var links = new LinkConfirmation(new ConfirmationService(_presenter), _opener, _clipboard, new TrustedLinkDomains(_settings), composer);
+
+        LinkOutcome outcome = await links.HandleAsync(new LinkRequest("mailto:alice@example.com?subject=Hi&cc=bob@example.org", IsUserInitiated: true));
+
+        Assert.Equal(LinkOutcome.Composed, outcome);
+        MailtoMessage message = Assert.Single(composer.Messages);
+        Assert.Equal("Hi", message.Subject);
+        Assert.Empty(_presenter.Shown);
+        Assert.Empty(_opener.Opened);
+    }
+
+    [Fact]
+    public async Task When_the_composer_cannot_open_a_message_the_mailto_link_falls_back_to_copying_the_address()
+    {
+        var composer = new RecordingComposer { Succeeds = false };
+        var links = new LinkConfirmation(new ConfirmationService(_presenter), _opener, _clipboard, new TrustedLinkDomains(_settings), composer);
+
+        Task<LinkOutcome> handling = links.HandleAsync(new LinkRequest("mailto:alice@example.com", IsUserInitiated: true));
+        Answer(ConfirmationChoice.Primary);
+
+        Assert.Equal(LinkOutcome.Copied, await handling);
+        Assert.Equal(["alice@example.com"], _clipboard.Texts);
+    }
+
+    [Fact]
+    public async Task A_mailto_navigation_the_user_did_not_start_never_reaches_the_composer()
+    {
+        var composer = new RecordingComposer();
+        var links = new LinkConfirmation(new ConfirmationService(_presenter), _opener, _clipboard, new TrustedLinkDomains(_settings), composer);
+
+        Assert.Equal(LinkOutcome.Ignored, await links.HandleAsync(new LinkRequest("mailto:alice@example.com", IsUserInitiated: false)));
+        Assert.Empty(composer.Messages);
+    }
+
+    [Fact]
     public async Task Failures_of_the_browser_and_the_clipboard_are_reported()
     {
         _opener.Succeeds = false;
@@ -164,6 +203,23 @@ public sealed class LinkConfirmationTests
 
     private void Answer(ConfirmationChoice choice, bool dontAskAgain = false) =>
         _presenter.Shown.Last().Result.SetResult(new ConfirmationResult(choice, dontAskAgain));
+
+    private sealed class RecordingComposer : IMailtoComposer
+    {
+        public List<MailtoMessage> Messages { get; } = [];
+
+        public bool Succeeds { get; set; } = true;
+
+        public Task<bool> ComposeAsync(MailtoMessage message)
+        {
+            if (Succeeds)
+            {
+                Messages.Add(message);
+            }
+
+            return Task.FromResult(Succeeds);
+        }
+    }
 
     private sealed class RecordingOpener : IExternalLinkOpener
     {

@@ -94,6 +94,7 @@ Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新�
 | 12-06 00:55 | P07-11 的完整執行中 `Rendering.PerformanceTests` 的 1 MB 電子報約 1 秒（上限 200 毫秒）；另有 `CrashConsistencyTests`、`StorageCrashTests`、`ContentPrefetcherTests` 偶發失敗 | — | 推論是平行 Subagent 的負載；Phase 結束的完整檢查在沒有平行工作時觀察 |
 | 12-06 01:05 | `WebRegion` 的 11 個 WebView 測試在主工作目錄也失敗（等待 WPF 面板的淺色表面逾時） | 1 | 與 `src/web` 無關；推論是螢幕關閉或鎖定時取不到像素，Phase 結束時使用者在場再跑 |
 | 12-06 04:40 | P07-09 整合時只跑 Presentation 與 WebView，沒有跑端對端的啟動煙霧；P07-05b 整合時啟動煙霧失敗卻在同一個指令中提交 | 1 | 回歸由二分找到並修正（`9d71453`）；之後動到閱讀區或外殼的整合一律先跑啟動煙霧、`MailDatabaseTests` 與相關旅程，結果確認之後才提交 |
+| 12-06 09:1x | Phase 7 的完整檢查在背景執行時，Main 在主工作目錄修改程式並建置與執行測試（`outgoing_version` 與 `mailto:` 的修正），覆寫了完整檢查正在使用的組件，桌面程式的建置也因端對端鎖住輸出檔而失敗 | 1 | 這次完整檢查的結果作廢；修正提交之後在不動主工作目錄的情況下重跑。之後完整檢查執行期間不在主工作目錄建置或測試 |
 
 ## 5-Question Reboot Check
 

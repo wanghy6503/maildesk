@@ -3,8 +3,10 @@ using System.IO;
 using MailDesk.Core.Settings;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
+using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Reading.Links;
+using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -32,11 +34,15 @@ public static class ReaderHostServiceCollectionExtensions
         services.TryAddSingleton<ITextClipboard>(provider => new WpfTextClipboard(provider.GetRequiredService<ILogger<WpfTextClipboard>>()));
         services.TryAddSingleton<IReaderContextMenu, WpfReaderContextMenu>();
         services.TryAddSingleton(provider => new TrustedLinkDomains(provider.GetRequiredService<ISettingsStore>()));
+        services.TryAddSingleton<IMailtoComposer>(provider => new MailtoComposer(
+            provider.GetService<IComposeLauncher>,
+            provider.GetRequiredService<WorkspaceContext>()));
         services.TryAddSingleton(provider => new LinkConfirmation(
             provider.GetRequiredService<ConfirmationService>(),
             provider.GetRequiredService<IExternalLinkOpener>(),
             provider.GetRequiredService<ITextClipboard>(),
-            provider.GetRequiredService<TrustedLinkDomains>()));
+            provider.GetRequiredService<TrustedLinkDomains>(),
+            provider.GetRequiredService<IMailtoComposer>()));
         services.TryAddSingleton(provider => new ReaderHost(
             new ReaderHostOptions(
                 Path.Combine(provider.GetRequiredService<ProfileLayout>().WebViewDirectory, "reader"),
