@@ -22,7 +22,7 @@
 | [0005](0005-local-storage-and-reactive-data.md) | 本機儲存與反應式資料流 | 已採納 |
 | [0006](0006-mail-protocols-and-sync-engine.md) | 郵件協定、Provider 模型與同步引擎 | 已採納 |
 | [0007](0007-html-rendering-and-compose-editor.md) | HTML 閱讀與撰寫的呈現架構 | 已採納 |
-| [0008](0008-ai-architecture-and-trust-boundaries.md) | AI 架構與信任邊界 | 已採納 |
+| [0008](0008-ai-architecture-and-trust-boundaries.md) | AI 架構與信任邊界 | 已採納（第 1、2 點由 0019 修訂） |
 | [0009](0009-secrets-oauth-and-security-boundaries.md) | 機密保存、OAuth 與安全邊界 | 已採納 |
 | [0010](0010-testing-and-verification-strategy.md) | 測試與驗證策略 | 已採納 |
 | [0011](0011-licensing-and-third-party-assets.md) | 授權與第三方素材 | 已採納 |
@@ -33,6 +33,7 @@
 | [0016](0016-compose-drafts-and-sending.md) | 撰寫、草稿與寄送 | 已採納 |
 | [0017](0017-search-and-taiwan-traditional-display.md) | 搜尋與台灣繁體顯示 | 已採納 |
 | [0018](0018-rules-snooze-reminders-contacts.md) | 規則、稍後處理、提醒與聯絡人 | 已採納 |
+| [0019](0019-ai-gateway-agent-tools-and-permissions.md) | AI 閘道、代理工具與權限模型 | 已採納 |
 
 ## 撰寫格式
 

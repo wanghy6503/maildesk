@@ -14,7 +14,9 @@
 | Phase 5 郵件工作區：瀏覽與閱讀 | 2026-12-03 19:12 | 2026-12-04 18:02 | 約 22 小時 50 分鐘（含夜間閒置與等待） | 完成 |
 | Phase 6 郵件操作、離線日誌與復原 | 2026-12-04 18:39 | 2026-12-05 19:30 | 約 24 小時 50 分鐘（含夜間暫停與依使用者指示的暫停） | 完成 |
 | Phase 7 撰寫、草稿與寄送（M1） | 2026-12-05 22:49 | 2026-12-06 11:51 | 約 13 小時（12-06 07:00 之後與 Phase 8 並行） | 完成 |
-| Phase 8 搜尋與台灣繁體顯示 | 2026-12-06 07:00 | — | — | 進行中 |
+| Phase 8 搜尋與台灣繁體顯示 | 2026-12-06 07:00 | 2026-12-06 18:59 | 約 12 小時（與 Phase 7 收尾、Phase 9 並行） | 完成 |
+| Phase 9 規則、稍後處理、提醒與聯絡人 | 2026-12-06 11:59 | 2026-12-06 18:59 | 約 7 小時（與 Phase 8 並行） | 完成 |
+| Phase 10 AI：核心、助手、智慧信箱與 MCP | 2026-12-06 23:30 | — | — | 進行中 |
 
 Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新編排，見 `task_plan.md` 的「里程碑與 Phase 總覽」。
 
@@ -78,12 +80,22 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|
+## Session: 2026-12-06 Phase 10
+
+### Actions Taken
+
+- 23:30 使用者核准 Phase 10（完成後停止），並回覆彙整的問題：需要螢幕與前景的實測在 Phase 10 完成後提示、使用者在場時進行；同意以 Gmail 驗證設定檔做一次草稿同步、寄一封給該帳號自己、確認寄件備份不重複；Phase 10 中授權真實帳號寫入與對外送出；提供本機 OpenAI 相容測試模型。計畫：授權範圍、Phase 10 設為進行中、新增 P10-18（延後的 Gmail 寫入驗證）；端點資訊存在存放庫外；Agent 記憶更新；重新 attest。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
 ## 5-Question Reboot Check
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 7 ～ 9 完成（授權範圍結束）；停止，等使用者回覆彙整的問題與下一段的授權 |
-| Where am I going? | Phase 7 ～ 9（授權範圍，Phase 9 完成後停止） |
+| Where am I? | Phase 10 進行中（授權範圍到 Phase 10 完成） |
+| Where am I going? | Phase 10 完成後停止，提示使用者進行需要螢幕與前景的實測 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
 | What have I done? | 見各 Phase 的 Handoff 與 `archive/progress-phases-01-06.md` |
