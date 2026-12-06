@@ -343,8 +343,12 @@ internal sealed class FakeProposalSink : IAiProposalSink
 
     public List<AiProposalRequest> Submitted { get; } = [];
 
+    /// <summary>記錄提案之前執行（例如模擬取消）。</summary>
+    public Action<CancellationToken>? BeforeSubmit { get; set; }
+
     public ValueTask<AiProposalId> SubmitAsync(AiProposalRequest request, CancellationToken cancellationToken)
     {
+        BeforeSubmit?.Invoke(cancellationToken);
         Submitted.Add(request);
         var id = new AiProposalId(Submitted.Count);
         _proposals[id.Value] = (request.Origin, AiProposalStatus.Pending);
