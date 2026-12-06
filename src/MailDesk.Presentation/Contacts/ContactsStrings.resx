@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>聯絡人</value>
+  </data>
+  <data name="LocalOnly" xml:space="preserve">
+    <value>聯絡人只存在這台電腦，不會與 Google、Microsoft 或其他通訊錄同步。</value>
+  </data>
+  <data name="Search.Name" xml:space="preserve">
+    <value>搜尋聯絡人</value>
+  </data>
+  <data name="Search.Placeholder" xml:space="preserve">
+    <value>搜尋名稱或位址</value>
+  </data>
+  <data name="ShowHidden" xml:space="preserve">
+    <value>顯示隱藏的位址</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>聯絡人清單</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>還沒有聯絡人。往來過的位址會自動出現在這裡，也可以新增或匯入聯絡人。</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>沒有符合的聯絡人。</value>
+  </data>
+  <data name="NoSelection" xml:space="preserve">
+    <value>選取一位聯絡人以查看詳情。</value>
+  </data>
+  <data name="MultipleSelection" xml:space="preserve">
+    <value>已選取 {0} 位聯絡人。</value>
+  </data>
+  <data name="Action.New" xml:space="preserve">
+    <value>新增聯絡人</value>
+  </data>
+  <data name="Action.Import" xml:space="preserve">
+    <value>匯入 vCard…</value>
+  </data>
+  <data name="Action.ExportAll" xml:space="preserve">
+    <value>匯出全部…</value>
+  </data>
+  <data name="Action.ExportSelected" xml:space="preserve">
+    <value>匯出選取的…</value>
+  </data>
+  <data name="Action.Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Action.Hide" xml:space="preserve">
+    <value>隱藏</value>
+  </data>
+  <data name="Action.Unhide" xml:space="preserve">
+    <value>取消隱藏</value>
+  </data>
+  <data name="Action.ShowAllMail" xml:space="preserve">
+    <value>搜尋往來的郵件</value>
+  </data>
+  <data name="Row.Hidden" xml:space="preserve">
+    <value>已隱藏</value>
+  </data>
+  <data name="Row.Harvested" xml:space="preserve">
+    <value>往來擷取</value>
+  </data>
+  <data name="Detail.Name" xml:space="preserve">
+    <value>聯絡人詳情</value>
+  </data>
+  <data name="Detail.Manual" xml:space="preserve">
+    <value>手動建立的聯絡人</value>
+  </data>
+  <data name="Detail.Harvested" xml:space="preserve">
+    <value>從往來的郵件擷取，唯讀</value>
+  </data>
+  <data name="Detail.HiddenNotice" xml:space="preserve">
+    <value>這個位址已隱藏，不會出現在聯絡人清單與收件者的建議中。</value>
+  </data>
+  <data name="Detail.Addresses" xml:space="preserve">
+    <value>電子郵件</value>
+  </data>
+  <data name="Detail.Phones" xml:space="preserve">
+    <value>電話</value>
+  </data>
+  <data name="Detail.Company" xml:space="preserve">
+    <value>公司</value>
+  </data>
+  <data name="Detail.JobTitle" xml:space="preserve">
+    <value>職稱</value>
+  </data>
+  <data name="Detail.Note" xml:space="preserve">
+    <value>備註</value>
+  </data>
+  <data name="Detail.Interactions" xml:space="preserve">
+    <value>往來</value>
+  </data>
+  <data name="Detail.NoInteractions" xml:space="preserve">
+    <value>這台電腦上還沒有和這個位址的往來紀錄。</value>
+  </data>
+  <data name="Detail.Interaction" xml:space="preserve">
+    <value>{0}：寄出 {1} 封、收到 {2} 封，最後往來 {3}</value>
+  </data>
+  <data name="Detail.InteractionWithAddress" xml:space="preserve">
+    <value>{0}（{4}）：寄出 {1} 封、收到 {2} 封，最後往來 {3}</value>
+  </data>
+  <data name="Detail.Threads" xml:space="preserve">
+    <value>近期往來的討論串</value>
+  </data>
+  <data name="Detail.NoThreads" xml:space="preserve">
+    <value>沒有找到往來的討論串。</value>
+  </data>
+  <data name="Detail.NoSubject" xml:space="preserve">
+    <value>（沒有主旨）</value>
+  </data>
+  <data name="Detail.ThreadName" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="Editor.NewTitle" xml:space="preserve">
+    <value>新增聯絡人</value>
+  </data>
+  <data name="Editor.EditTitle" xml:space="preserve">
+    <value>編輯聯絡人</value>
+  </data>
+  <data name="Editor.DisplayName" xml:space="preserve">
+    <value>顯示名稱</value>
+  </data>
+  <data name="Editor.Addresses" xml:space="preserve">
+    <value>電子郵件位址（每行一個，第一個是主要的）</value>
+  </data>
+  <data name="Editor.Phones" xml:space="preserve">
+    <value>電話（每行一個）</value>
+  </data>
+  <data name="Editor.Company" xml:space="preserve">
+    <value>公司</value>
+  </data>
+  <data name="Editor.JobTitle" xml:space="preserve">
+    <value>職稱</value>
+  </data>
+  <data name="Editor.Note" xml:space="preserve">
+    <value>備註</value>
+  </data>
+  <data name="Editor.Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Editor.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Problem.NoAddress" xml:space="preserve">
+    <value>至少要有一個電子郵件位址。</value>
+  </data>
+  <data name="Problem.InvalidAddress" xml:space="preserve">
+    <value>「{0}」不是有效的電子郵件位址。</value>
+  </data>
+  <data name="Problem.DuplicateAddress" xml:space="preserve">
+    <value>「{0}」重複了。</value>
+  </data>
+  <data name="Problem.AddressInUse" xml:space="preserve">
+    <value>「{0}」已屬於另一位聯絡人。</value>
+  </data>
+  <data name="Unsaved.Title" xml:space="preserve">
+    <value>要儲存聯絡人的變更嗎？</value>
+  </data>
+  <data name="Unsaved.Message" xml:space="preserve">
+    <value>你對這位聯絡人做的變更還沒有儲存。</value>
+  </data>
+  <data name="Unsaved.Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Unsaved.Discard" xml:space="preserve">
+    <value>不要儲存</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>要捨棄變更嗎？</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>你對這位聯絡人做的變更會遺失。</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>捨棄變更</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>要刪除聯絡人嗎？</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>「{0}」會從這台電腦的聯絡人中刪除，無法復原。它的位址如果有往來紀錄，之後仍會以往來擷取的項目出現。</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>刪除聯絡人</value>
+  </data>
+  <data name="Done.Saved" xml:space="preserve">
+    <value>已儲存「{0}」。</value>
+  </data>
+  <data name="Done.Deleted" xml:space="preserve">
+    <value>已刪除「{0}」。</value>
+  </data>
+  <data name="Done.Hidden" xml:space="preserve">
+    <value>已隱藏 {0}。</value>
+  </data>
+  <data name="Done.Unhidden" xml:space="preserve">
+    <value>已取消隱藏 {0}。</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>復原</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>這位聯絡人已不存在。</value>
+  </data>
+  <data name="Import.Done" xml:space="preserve">
+    <value>已讀取 {0} 張卡片：新增 {1} 位、更新 {2} 位、{3} 位已存在而沒有變更。</value>
+  </data>
+  <data name="Import.Skipped" xml:space="preserve">
+    <value>略過 {0} 張沒有電子郵件位址的卡片。</value>
+  </data>
+  <data name="Import.Empty" xml:space="preserve">
+    <value>檔案中沒有 vCard 聯絡人。</value>
+  </data>
+  <data name="Import.ReadFailed" xml:space="preserve">
+    <value>無法讀取「{0}」。</value>
+  </data>
+  <data name="Export.FileName" xml:space="preserve">
+    <value>聯絡人.vcf</value>
+  </data>
+  <data name="Export.Done" xml:space="preserve">
+    <value>已匯出 {0} 位聯絡人到「{1}」。</value>
+  </data>
+  <data name="Export.Nothing" xml:space="preserve">
+    <value>沒有可以匯出的聯絡人。</value>
+  </data>
+  <data name="Export.WriteFailed" xml:space="preserve">
+    <value>無法寫入「{0}」。</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>無法完成這個動作。</value>
+  </data>
+  <data name="Dialog.ImportTitle" xml:space="preserve">
+    <value>匯入 vCard</value>
+  </data>
+  <data name="Dialog.ExportTitle" xml:space="preserve">
+    <value>匯出 vCard</value>
+  </data>
+  <data name="Dialog.Filter" xml:space="preserve">
+    <value>vCard 檔案 (*.vcf;*.vcard)|*.vcf;*.vcard|所有檔案 (*.*)|*.*</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>以範例資料啟動時沒有聯絡人。</value>
+  </data>
+</root>

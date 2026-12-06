@@ -134,7 +134,7 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
 
     private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(WorkspaceContext.IsOutboxShown))
+        if (e.PropertyName == nameof(WorkspaceContext.IsListReplaced))
         {
             UpdateCurrent();
         }
@@ -224,15 +224,15 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>顯示待寄匣時沒有任何檢視或資料夾是目前所在的項目：待寄匣不是檢視描述，它自己的導覽項目另外標示。</summary>
+    /// <summary>顯示待寄匣或聯絡人時沒有任何檢視或資料夾是目前所在的項目：它們不是檢視描述，它們自己的導覽項目另外標示。</summary>
     private void UpdateCurrent()
     {
         MailboxView current = _workspace.CurrentView;
-        bool outbox = _workspace.IsOutboxShown;
+        bool replaced = _workspace.IsListReplaced;
         IEnumerable<NavigationItemViewModel> items = CrossAccountItems.Concat<NavigationItemViewModel>(_folderNodes.Values);
         foreach (NavigationItemViewModel item in items)
         {
-            item.IsCurrent = !outbox
+            item.IsCurrent = !replaced
                 && item.View.Kind == current.Kind
                 && item.View.Account == current.Account
                 && item.View.Folder == current.Folder;

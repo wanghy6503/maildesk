@@ -4,6 +4,7 @@ using MailDesk.Core.Reading;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Tests.Compose;
 using MailDesk.Presentation.Tests.Feedback;
 using MailDesk.Presentation.Tests.Mailbox;
 using MailDesk.Presentation.Workspace;
@@ -482,11 +483,24 @@ public sealed class ReadingViewModelTests : IDisposable
         _files.SaveFile = @"C:\out\a.pdf";
         _content.PartProgress = [new ContentDownloadProgress(250, 1000)];
         var progress = new List<double?>();
-        using Opened opened = await OpenAsync(1, card => progress.AddRange(card.Attachments.Select(a => a.Progress)));
+        using Opened opened = await OpenAsync(1, card =>
+        {
+            lock (progress)
+            {
+                progress.AddRange(card.Attachments.Select(a => a.Progress));
+            }
+        });
 
         await opened.Reading.AttachmentActionAsync(new MessageId(11), "2", ReadingAttachmentAction.Save, _cancellationToken);
 
-        Assert.Contains(25d, progress);
+        // 進度經由 Progress<T> 排入同步內容後才回報，動作完成時回呼不一定已經執行
+        await ComposeTest.EventuallyAsync(() =>
+        {
+            lock (progress)
+            {
+                return progress.Contains(25d);
+            }
+        });
     }
 
     [Fact]

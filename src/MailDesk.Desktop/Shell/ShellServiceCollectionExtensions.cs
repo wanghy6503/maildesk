@@ -10,6 +10,7 @@ using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
+using MailDesk.Desktop.Contacts;
 using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
@@ -20,6 +21,7 @@ using MailDesk.Desktop.Sending;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
+using MailDesk.Infrastructure.Contacts;
 using MailDesk.Infrastructure.Conversion;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
@@ -118,6 +120,9 @@ internal static partial class ShellServiceCollectionExtensions
             // 撰寫：收件者的自動完成、寄件身分、本機草稿與它和伺服器的同步、MIME 組裝、寄送的狀態機、凍結、本機排程、SMTP 傳輸與寄送工作者（主機服務，在同步之後登錄，所以先於同步停止），
             // 以及提交成功之後在同步執行者中做的寄件副本、核對與送出後的處理
             services.AddRecipientSuggestions();
+
+            // 本機聯絡人：手動聯絡人與隱藏的位址（只存在這台電腦），自動完成因此合併手動聯絡人並排除隱藏的位址
+            services.AddContacts();
             services.AddIdentityDirectory();
             services.AddCompose();
             services.AddIdentityManagement();
@@ -222,6 +227,9 @@ internal static partial class ShellServiceCollectionExtensions
 
         // 待寄匣：資料夾窗格的固定項目、三組清單、詳細區的合法動作與需要處理（以範例資料啟動時沒有待寄匣）
         services.AddOutboxInterface();
+
+        // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
+        services.AddContactsInterface();
 
         // 搜尋介面：搜尋欄、說明列、已儲存的搜尋與閱讀區的標示（以範例資料啟動時沒有最近的搜尋與已儲存的搜尋）
         services.AddSearchInterface();
