@@ -20,6 +20,10 @@ namespace MailDesk.Presentation.Search;
 /// 執行之後，語法樹最上層 AND 中的條件詞項（欄位、位置、狀態、時間、大小、帳號、附件）顯示為可以移除的 chip，
 /// 其餘部分（文字詞項，以及含有 OR 或否定的群組）保持為搜尋欄中的文字。再次送出時，搜尋的是 chip 的條件 AND 搜尋欄的文字。
 /// </para>
+/// <para>
+/// 搜尋欄也可以放一個還沒執行的查詢（<see cref="ShowPending"/>，例如以描述搜尋轉換的結果）：條件同樣是 chip、其餘是文字，
+/// 但移除 chip 與範圍只改變搜尋欄，不執行搜尋；按 Enter 才執行，檢視改變或捨棄時恢復為目前檢視的內容。
+/// </para>
 /// <para>所有成員都必須在介面執行緒上呼叫；導覽的變動通知經由建構時指定的同步內容轉到介面執行緒。</para>
 /// </remarks>
 public sealed class SearchBarViewModel : ObservableObject, IDisposable
@@ -44,6 +48,7 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
     private IReadOnlyList<SearchCorrection> _corrections = [];
     private MailboxView? _correctionsView;
     private IReadOnlyList<string> _highlightTerms = [];
+    private string? _pendingNote;
     private CancellationTokenSource? _suggestionCancellation;
     private long _suggestionGeneration;
 
@@ -152,6 +157,25 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _highlightTerms, value);
     }
 
+    /// <summary>
+    /// 搜尋欄中的條件與文字是還沒執行的查詢時，說明它的文字（說明列顯示）；其他時候為 <see langword="null"/>。
+    /// 送出、捨棄或檢視改變時清除。
+    /// </summary>
+    public string? PendingNote
+    {
+        get => _pendingNote;
+        private set
+        {
+            if (SetProperty(ref _pendingNote, value))
+            {
+                OnPropertyChanged(nameof(HasPendingQuery));
+            }
+        }
+    }
+
+    /// <summary>搜尋欄中有還沒執行的查詢（<see cref="ShowPending"/>）。</summary>
+    public bool HasPendingQuery => PendingNote is not null;
+
     /// <summary>導覽的快照；還沒讀到時為 <see langword="null"/>。</summary>
     public MailboxDirectory? Directory => _snapshot;
 
@@ -185,6 +209,7 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
             return;
         }
 
+        PendingNote = null;
         SearchParseResult parsed = SearchQueryParser.Parse(Text.Trim());
         List<SearchNode> parts = [.. _tokens.Select(token => token.Node)];
         if (parsed.Query is not null)
@@ -257,6 +282,14 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
         MailboxView current = _workspace.CurrentView;
         if (chip.Kind == SearchChipKind.Condition)
         {
+            // 還沒執行的查詢：只從搜尋欄去掉這個條件
+            if (chip.Token is { } pending && HasPendingQuery)
+            {
+                _tokens = [.. _tokens.Where(token => !ReferenceEquals(token, pending))];
+                UpdateChips();
+                return;
+            }
+
             if (chip.Token is not { } token || _query is null || !current.IsSearch)
             {
                 return;
@@ -268,7 +301,7 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (current.IsSearch)
+        if (current.IsSearch && !HasPendingQuery)
         {
             _workspace.Search(SearchScopes.Without(current, chip.Kind));
             return;
@@ -277,6 +310,44 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
         _scope = SearchScopes.Without(_scope, chip.Kind);
         UpdateChips();
         OnPropertyChanged(nameof(Scope));
+    }
+
+    /// <summary>
+    /// 把一個還沒執行的查詢放進搜尋欄：最上層 AND 中的條件成為 chip、其餘成為文字，與執行之後的呈現相同，但不執行搜尋。
+    /// 使用者可以移除 chip、修改文字，按 Enter（<see cref="Submit"/>）才在目前的範圍搜尋；說明列以 <paramref name="note"/> 說明這個查詢。
+    /// 已有還沒執行的查詢時取代它。
+    /// </summary>
+    /// <param name="query">查詢的語法樹。</param>
+    /// <param name="note">給使用者看的說明（已經是介面文字）。</param>
+    public void ShowPending(SearchNode query, string note)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentException.ThrowIfNullOrWhiteSpace(note);
+        DismissSuggestions();
+        (_tokens, string text) = Split(query);
+        _correctionsView = null;
+        Corrections = [];
+
+        // 放進來的文字不是使用者的輸入，不要求建議
+        if (SetProperty(ref _text, text, nameof(Text)))
+        {
+            _suggestionsPending = false;
+        }
+
+        PendingNote = note;
+        UpdateChips();
+    }
+
+    /// <summary>捨棄還沒執行的查詢：chip 與文字恢復為目前檢視的內容。沒有還沒執行的查詢時不做任何事。</summary>
+    public void DiscardPending()
+    {
+        if (!HasPendingQuery)
+        {
+            return;
+        }
+
+        PendingNote = null;
+        Synchronize();
     }
 
     public void Dispose()
@@ -335,26 +406,30 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
     private void OnViewChanged(object? sender, EventArgs e)
     {
         DismissSuggestions();
+        PendingNote = null;
         Synchronize();
     }
 
-    // 範圍、語法樹、chip、文字與標示都依目前的檢視重新產生
+    // 範圍、語法樹、chip、文字與標示都依目前的檢視重新產生；有還沒執行的查詢時保留搜尋欄中的條件與文字
     private void Synchronize()
     {
         MailboxView view = _workspace.CurrentView;
         _scope = SearchScopes.Of(view);
         _query = view.IsSearch ? SearchQueryParser.Parse(view.SearchText).Query : null;
-        (_tokens, string text) = Split(_query);
-        if (_correctionsView != view)
+        if (!HasPendingQuery)
         {
-            _correctionsView = null;
-            Corrections = [];
-        }
+            (_tokens, string text) = Split(_query);
+            if (_correctionsView != view)
+            {
+                _correctionsView = null;
+                Corrections = [];
+            }
 
-        // 檢視改變時的文字不是使用者的輸入，不要求建議
-        if (SetProperty(ref _text, text, nameof(Text)))
-        {
-            _suggestionsPending = false;
+            // 檢視改變時的文字不是使用者的輸入，不要求建議
+            if (SetProperty(ref _text, text, nameof(Text)))
+            {
+                _suggestionsPending = false;
+            }
         }
 
         HighlightTerms = TermsToHighlight(_query);
@@ -366,7 +441,7 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
     {
         IReadOnlyList<SearchChip> scope = SearchScopes.Chips(_scope, _snapshot);
         ScopeChips = [.. scope.Where(chip => chip.Kind != SearchChipKind.Filter)];
-        IReadOnlyList<SearchTermError> errors = _list.SearchStatus is { Parse.Errors: { } found } && _workspace.CurrentView.IsSearch ? found : [];
+        IReadOnlyList<SearchTermError> errors = !HasPendingQuery && _list.SearchStatus is { Parse.Errors: { } found } && _workspace.CurrentView.IsSearch ? found : [];
         ConditionChips =
         [
             .. scope.Where(chip => chip.Kind == SearchChipKind.Filter),

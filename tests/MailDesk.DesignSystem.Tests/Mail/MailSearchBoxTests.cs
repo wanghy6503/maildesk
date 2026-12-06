@@ -1,8 +1,10 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using MailDesk.DesignSystem.Interaction;
 using MailDesk.DesignSystem.Mail;
 
 namespace MailDesk.DesignSystem.Tests.Mail;
@@ -187,6 +189,52 @@ public sealed class MailSearchBoxTests
 
         Assert.Equal("from view model", input);
         Assert.Equal(0, notifications);
+    }
+
+    [Fact]
+    public void The_describe_button_appears_only_with_a_label_and_asks_the_caller_to_describe()
+    {
+        (Visibility without, Visibility with, string name, int requests) = WpfThread.Invoke(_ =>
+        {
+            var box = new MailSearchBox();
+            int count = 0;
+            box.DescribeRequested += (_, _) => count++;
+            MailTestHost.Layout(box);
+            var describe = MailTestHost.Part<Button>(box, "PART_Describe");
+            Visibility hidden = describe.Visibility;
+            box.DescribeLabel = "Search by description";
+            describe.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, describe));
+            return (hidden, describe.Visibility, AutomationProperties.GetName(describe), count);
+        });
+
+        Assert.Equal(Visibility.Collapsed, without);
+        Assert.Equal(Visibility.Visible, with);
+        Assert.Equal("Search by description", name);
+        Assert.Equal(1, requests);
+    }
+
+    [Fact]
+    public void An_unavailable_describe_button_explains_why_and_still_asks_the_caller()
+    {
+        (bool unavailable, string help, bool enabled, int requests, bool cleared) = WpfThread.Invoke(_ =>
+        {
+            var box = new MailSearchBox { DescribeLabel = "Search by description", DescribeUnavailableReason = "AI is not set up" };
+            int count = 0;
+            box.DescribeRequested += (_, _) => count++;
+            MailTestHost.Layout(box);
+            var describe = MailTestHost.Part<Button>(box, "PART_Describe");
+            describe.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, describe));
+            bool marked = Availability.GetIsUnavailable(describe);
+            string reason = AutomationProperties.GetHelpText(describe);
+            box.DescribeUnavailableReason = null;
+            return (marked, reason, describe.IsEnabled, count, !Availability.GetIsUnavailable(describe));
+        });
+
+        Assert.True(unavailable);
+        Assert.Equal("AI is not set up", help);
+        Assert.True(enabled);
+        Assert.Equal(1, requests);
+        Assert.True(cleared);
     }
 
     private static TextBox Input(MailSearchBox box) => MailTestHost.Part<TextBox>(box, "PART_Input");

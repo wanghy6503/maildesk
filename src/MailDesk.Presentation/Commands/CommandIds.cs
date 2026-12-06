@@ -49,6 +49,9 @@ public static class CommandIds
     /// <summary>儲存目前的搜尋（查詢文字與範圍），出現在資料夾窗格的「已儲存的搜尋」。</summary>
     public const string SaveSearch = "search.save";
 
+    /// <summary>以自然語言描述要找的郵件，由 AI 轉換成搜尋欄的條件；按 Enter 才執行搜尋。需要 AI 已設定。</summary>
+    public const string SearchDescribe = "search.describe";
+
     public const string FocusNextRegion = "workspace.focusNextRegion";
     public const string FocusPreviousRegion = "workspace.focusPreviousRegion";
     public const string FocusNavigation = "workspace.focusNavigation";

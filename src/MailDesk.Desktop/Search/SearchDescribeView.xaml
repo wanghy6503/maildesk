@@ -1,0 +1,141 @@
+<UserControl x:Class="MailDesk.Desktop.Search.SearchDescribeView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:management="clr-namespace:MailDesk.Desktop.Compose.Management"
+             xmlns:search="clr-namespace:MailDesk.Presentation.Search;assembly=MailDesk.Presentation"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=search:SearchDescribeViewModel}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Top"
+             Margin="{DynamicResource Md.Inset.48}"
+             MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
+             MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}"
+             AutomationProperties.AutomationId="MailDesk.SearchDescribe"
+             AutomationProperties.Name="{Binding Title}">
+  <Border Padding="{DynamicResource Md.Inset.16}" Style="{DynamicResource Md.FloatingSurface}">
+    <StackPanel>
+      <TextBlock Style="{DynamicResource Md.Text.Subtitle}" Text="{Binding Title}" />
+      <TextBlock Margin="0,4,0,0"
+                 AutomationProperties.AutomationId="MailDesk.SearchDescribe.Hint"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding Hint}"
+                 TextWrapping="Wrap" />
+
+      <!-- 尚未設定 AI：說明原因並提供「設定 AI」 -->
+      <mail:InlineNotice Margin="0,12,0,0"
+                         AutomationProperties.AutomationId="MailDesk.SearchDescribe.Unavailable"
+                         Severity="Warning"
+                         Title="{Binding UnavailableReason}"
+                         Visibility="{Binding UnavailableReason, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+      <controls:Button Margin="0,8,0,0"
+                       HorizontalAlignment="Left"
+                       AutomationProperties.AutomationId="MailDesk.SearchDescribe.SetUp"
+                       Command="{Binding SetUpCommand}"
+                       Content="{Binding SetUpText}"
+                       Style="{DynamicResource Md.Button.Standard}"
+                       Visibility="{Binding CanSetUp, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+
+      <!-- Enter 轉換（組字中的 Enter 屬於輸入法），Esc 由覆蓋介面關閉並停止轉換 -->
+      <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Body}" Text="{Binding DescriptionLabel}" />
+      <ui:TextBox x:Name="DescriptionBox"
+                  AutomationProperties.AutomationId="MailDesk.SearchDescribe.Description"
+                  AutomationProperties.Name="{Binding DescriptionLabel}"
+                  IsEnabled="{Binding IsConverting, Converter={x:Static management:InverseBooleanConverter.Instance}}"
+                  Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                  TextWrapping="Wrap"
+                  PreviewKeyDown="OnDescriptionKeyDown" />
+      <TextBlock Margin="0,4,0,0"
+                 AutomationProperties.AutomationId="MailDesk.SearchDescribe.Sharing"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.Caption}"
+                 Text="{Binding Sharing}"
+                 TextWrapping="Wrap" />
+
+      <!-- 沒有結果的原因：無法轉換、失敗的原因或已停止；對話框保持開啟，改了描述可以再試 -->
+      <mail:InlineNotice Margin="0,12,0,0"
+                         AutomationProperties.AutomationId="MailDesk.SearchDescribe.Problem"
+                         AutomationProperties.LiveSetting="Assertive"
+                         Severity="Error"
+                         Title="{Binding Problem}"
+                         Visibility="{Binding Problem, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <!-- 檢視將送出的內容：端點、模型、估計的大小與完整的文字 -->
+      <controls:Button Margin="0,12,0,0"
+                       HorizontalAlignment="Left"
+                       AutomationProperties.AutomationId="MailDesk.SearchDescribe.TogglePreview"
+                       Command="{Binding TogglePreviewCommand}"
+                       Content="{Binding PreviewToggleText}"
+                       Style="{DynamicResource Md.Button.Subtle}" />
+      <StackPanel Margin="0,8,0,0"
+                  AutomationProperties.AutomationId="MailDesk.SearchDescribe.Preview"
+                  Visibility="{Binding IsPreviewVisible, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+        <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Style="{DynamicResource Md.Text.BodySmall}"
+                   Text="{Binding PreviewProblem}"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding PreviewProblem, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        <StackPanel Visibility="{Binding Preview, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
+          <TextBlock AutomationProperties.AutomationId="MailDesk.SearchDescribe.Preview.Endpoint"
+                     Style="{DynamicResource Md.Text.BodySmall}"
+                     Text="{Binding PreviewEndpoint}"
+                     TextWrapping="Wrap" />
+          <TextBlock AutomationProperties.AutomationId="MailDesk.SearchDescribe.Preview.Model"
+                     Style="{DynamicResource Md.Text.BodySmall}"
+                     Text="{Binding PreviewModel}"
+                     TextWrapping="Wrap" />
+          <TextBlock AutomationProperties.AutomationId="MailDesk.SearchDescribe.Preview.Size"
+                     Style="{DynamicResource Md.Text.BodySmall}"
+                     Text="{Binding PreviewSize}" />
+          <TextBlock Margin="0,8,0,4" Style="{DynamicResource Md.Text.BodySmall}" Text="{Binding PreviewTextLabel}" />
+          <TextBox MaxHeight="240"
+                   AutomationProperties.AutomationId="MailDesk.SearchDescribe.Preview.Text"
+                   AutomationProperties.Name="{Binding PreviewTextLabel}"
+                   FontFamily="{DynamicResource Md.Font.Family.Mono}"
+                   IsReadOnly="True"
+                   Text="{Binding PreviewText, Mode=OneWay}"
+                   TextWrapping="Wrap"
+                   VerticalScrollBarVisibility="Auto" />
+        </StackPanel>
+      </StackPanel>
+
+      <StackPanel Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+        <StackPanel Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Visibility="{Binding IsConverting, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+          <ui:ProgressRing Width="16" Height="16" IsIndeterminate="True" />
+          <TextBlock Margin="8,0,0,0"
+                     VerticalAlignment="Center"
+                     AutomationProperties.AutomationId="MailDesk.SearchDescribe.Converting"
+                     Style="{DynamicResource Md.Text.BodySmall}"
+                     Text="{Binding ConvertingText}" />
+        </StackPanel>
+        <controls:Button AutomationProperties.AutomationId="MailDesk.SearchDescribe.Convert"
+                         Command="{Binding ConvertCommand}"
+                         Content="{Binding ConvertText}"
+                         IsEnabled="{Binding CanConvert}"
+                         Style="{DynamicResource Md.Button.Primary}"
+                         Visibility="{Binding IsConverting, Converter={x:Static management:InverseBooleanConverter.Hidden}}" />
+        <controls:Button AutomationProperties.AutomationId="MailDesk.SearchDescribe.Stop"
+                         Command="{Binding StopCommand}"
+                         Content="{Binding StopText}"
+                         Style="{DynamicResource Md.Button.Standard}"
+                         Visibility="{Binding IsConverting, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.SearchDescribe.Close"
+                         Command="{Binding CloseCommand}"
+                         Content="{Binding CloseText}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

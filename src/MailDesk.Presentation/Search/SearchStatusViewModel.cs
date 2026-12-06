@@ -34,6 +34,9 @@ public enum SearchStatusLineKind
 
     /// <summary>遠端搜尋的狀態。</summary>
     Remote,
+
+    /// <summary>搜尋欄中還沒執行的查詢的說明（例如以描述搜尋轉換的條件）。</summary>
+    Pending,
 }
 
 /// <summary>說明列或空狀態上的一個動作。</summary>
@@ -76,7 +79,10 @@ public sealed class SearchStatusViewModel : ObservableObject, IDisposable
         Update();
     }
 
-    /// <summary>說明列的各行，依顯示順序；不是搜尋結果時是空的。</summary>
+    /// <summary>
+    /// 說明列的各行，依顯示順序。搜尋欄有還沒執行的查詢時，第一行是它的說明與「取消」（捨棄它）；
+    /// 除此之外，不是搜尋結果時是空的。
+    /// </summary>
     public IReadOnlyList<SearchStatusLine> Lines
     {
         get => _lines;
@@ -147,7 +153,8 @@ public sealed class SearchStatusViewModel : ObservableObject, IDisposable
 
     private void OnBarChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(SearchBarViewModel.Corrections) or nameof(SearchBarViewModel.ConditionChips) or nameof(SearchBarViewModel.ScopeChips))
+        if (e.PropertyName is nameof(SearchBarViewModel.Corrections) or nameof(SearchBarViewModel.ConditionChips) or nameof(SearchBarViewModel.ScopeChips)
+            or nameof(SearchBarViewModel.PendingNote))
         {
             Update();
         }
@@ -156,14 +163,17 @@ public sealed class SearchStatusViewModel : ObservableObject, IDisposable
     private void Update()
     {
         MailboxView view = _workspace.CurrentView;
+        SearchStatusLine? pending = _bar.PendingNote is { } note
+            ? new SearchStatusLine(SearchStatusLineKind.Pending, note, Action("search.discardPending", "Status.Cancel", _bar.DiscardPending))
+            : null;
         if (!view.IsSearch)
         {
-            Lines = [];
+            Lines = pending is null ? [] : [pending];
             EmptyActions = [];
             return;
         }
 
-        List<SearchStatusLine> lines = [];
+        List<SearchStatusLine> lines = pending is null ? [] : [pending];
         SearchListStatus? status = _list.SearchStatus;
         if (_list.IsLoading)
         {
