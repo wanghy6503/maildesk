@@ -73,7 +73,7 @@
     <value>Question: {0}. {1}</value>
   </data>
   <data name="State.Queued" xml:space="preserve">
-    <value>Preparing</value>
+    <value>Queued</value>
   </data>
   <data name="State.Running" xml:space="preserve">
     <value>Running (round {0})</value>

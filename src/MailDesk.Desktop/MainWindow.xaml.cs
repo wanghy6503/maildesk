@@ -92,6 +92,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             (ListPane, FocusRegion.List),
             (OutboxPane, FocusRegion.List),
             (ContactsPane, FocusRegion.List),
+            (AssistantPane, FocusRegion.List),
             (ReadingPane, FocusRegion.Reading),
             (InlineCompose, FocusRegion.Reading),
             (StatusBar, FocusRegion.StatusBar),
@@ -301,8 +302,8 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     /// </summary>
     private void OnMailWorkspaceClick(object sender, RoutedEventArgs e)
     {
-        // 聯絡人是另一個工作區：按下郵件時先回到清單（目前的檢視與選取都保留著）
-        if (Context.Workspace.IsContactsShown)
+        // 聯絡人與助手是另外的工作區：按下郵件時先回到清單（目前的檢視與選取都保留著）
+        if (Context.Workspace.IsContactsShown || Context.Workspace.IsAssistantShown)
         {
             Context.Workspace.NavigateTo(Context.Workspace.CurrentView);
         }
@@ -318,6 +319,9 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
 
     /// <summary>導覽軌的聯絡人：以聯絡人取代清單與閱讀區。</summary>
     private void OnContactsWorkspaceClick(object sender, RoutedEventArgs e) => Context.Contacts?.Open();
+
+    /// <summary>導覽軌的助手：以「詢問信箱」取代清單與閱讀區。</summary>
+    private void OnAssistantWorkspaceClick(object sender, RoutedEventArgs e) => Context.AskMailbox?.Open();
 
     private async Task ShowOverlayAsync(OverlayViewModel overlay)
     {
@@ -689,7 +693,8 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             FocusRegion.TitleSearch => Search.Focus(),
             FocusRegion.CommandBar => CommandBarRegion.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)),
             FocusRegion.Navigation => FolderPane.IsVisible ? FolderPane.FocusDefault() : MailWorkspaceButton.Focus(),
-            FocusRegion.List => Context.Workspace.IsContactsShown ? ContactsPane.FocusDefault()
+            FocusRegion.List => Context.Workspace.IsAssistantShown ? AssistantPane.FocusDefault()
+                : Context.Workspace.IsContactsShown ? ContactsPane.FocusDefault()
                 : Context.Workspace.IsOutboxShown ? OutboxPane.FocusDefault()
                 : ListPane.FocusDefault(),
             FocusRegion.Reading => ReadingPane.FocusDefault(),
@@ -705,14 +710,14 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
 
     private void OnWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // 從浮動的資料夾面板開啟待寄匣（或開啟聯絡人）之後同樣把面板收起來
-        if (e.PropertyName is nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown))
+        // 從浮動的資料夾面板開啟待寄匣（或開啟聯絡人、助手）之後同樣把面板收起來
+        if (e.PropertyName is nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or nameof(WorkspaceContext.IsAssistantShown))
         {
             FolderFlyout.IsOpen = false;
         }
 
         if (e.PropertyName is nameof(WorkspaceContext.IsReadingViewOverList) or nameof(WorkspaceContext.IsSingleColumnLayout)
-            or nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or null or "")
+            or nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or nameof(WorkspaceContext.IsAssistantShown) or null or "")
         {
             ApplyLayout();
         }
@@ -774,16 +779,19 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             ReadingSplitter.Maximum = Math.Max(shell.Limits.ReadingMinHeight, Panes.ActualHeight - shell.Limits.ListMinHeight);
             ReadingSplitter.Value = shell.ReadingPaneHeight;
 
-            // 待寄匣或聯絡人取代清單與閱讀區：兩者都還在格線中，只是不顯示，網頁區因此不會重新載入
+            // 待寄匣、聯絡人或助手取代清單與閱讀區：兩者都還在格線中，只是不顯示，網頁區因此不會重新載入
             bool outbox = context.Workspace.IsOutboxShown && context.Outbox is not null;
             bool contacts = context.Workspace.IsContactsShown && context.Contacts is not null;
-            ContentPanes.Visibility = outbox || contacts ? Visibility.Collapsed : Visibility.Visible;
+            bool assistant = context.Workspace.IsAssistantShown && context.AskMailbox is not null;
+            bool replaced = outbox || contacts || assistant;
+            ContentPanes.Visibility = replaced ? Visibility.Collapsed : Visibility.Visible;
             OutboxPane.Visibility = outbox ? Visibility.Visible : Visibility.Collapsed;
             ContactsPane.Visibility = contacts ? Visibility.Visible : Visibility.Collapsed;
+            AssistantPane.Visibility = assistant ? Visibility.Visible : Visibility.Collapsed;
 
             context.Workspace.Focus.SetAvailable(FocusRegion.Navigation, true);
-            context.Workspace.Focus.SetAvailable(FocusRegion.Reading, !outbox && !contacts && ReadingPane.Visibility == Visibility.Visible);
-            context.Workspace.Focus.SetAvailable(FocusRegion.List, outbox || contacts || ListPane.Visibility == Visibility.Visible);
+            context.Workspace.Focus.SetAvailable(FocusRegion.Reading, !replaced && ReadingPane.Visibility == Visibility.Visible);
+            context.Workspace.Focus.SetAvailable(FocusRegion.List, replaced || ListPane.Visibility == Visibility.Visible);
         }
         finally
         {

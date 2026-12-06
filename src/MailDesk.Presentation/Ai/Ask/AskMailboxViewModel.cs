@@ -410,9 +410,20 @@ public sealed class AskMailboxViewModel : ObservableObject, IDisposable
         }
 
         turn.Apply(progress);
-        if (progress is AskMailboxToolFinished { Step.Proposal: { } proposal } && ReferenceEquals(conversation, _conversation))
+        if (!ReferenceEquals(conversation, _conversation))
         {
-            _cardLoads.Add(AddCardAsync(turn, proposal));
+            return;
+        }
+
+        switch (progress)
+        {
+            case AskMailboxStarted started:
+                _answeredModel = started.Endpoint.ModelDisplayName;
+                RaiseFooter();
+                break;
+            case AskMailboxToolFinished { Step.Proposal: { } proposal }:
+                _cardLoads.Add(AddCardAsync(turn, proposal));
+                break;
         }
     }
 

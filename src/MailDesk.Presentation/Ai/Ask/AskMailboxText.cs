@@ -40,8 +40,8 @@ public static class AskMailboxText
         return AskMailboxStrings.Format("Trace.Step", tool, result);
     }
 
-    /// <summary>狀態的文字：準備中、執行中（第幾輪）、完成、未完整與原因、失敗與原因、已取消。</summary>
-    /// <param name="state">狀態；執行中以 <paramref name="round"/> 說明第幾輪，第 0 輪（還沒送出）是準備中。</param>
+    /// <summary>狀態的文字：排隊中、執行中（第幾輪）、完成、未完整與原因、失敗與原因、已取消。</summary>
+    /// <param name="state">狀態；排隊中涵蓋開啟工作階段（設定、同意的詢問）與第一輪送出之前，執行中以 <paramref name="round"/> 說明第幾輪。</param>
     /// <param name="round">目前的輪次。</param>
     /// <param name="answer">結束時的結果；進行中為 <see langword="null"/>。</param>
     /// <param name="limits">上限（說明未完整的原因）。</param>

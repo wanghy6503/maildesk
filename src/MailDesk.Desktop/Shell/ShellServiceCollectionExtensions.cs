@@ -7,6 +7,7 @@ using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
+using MailDesk.Desktop.Ai.Ask;
 using MailDesk.Desktop.Ai.Proposals;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
@@ -23,6 +24,7 @@ using MailDesk.Desktop.Sending;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Ai.Access;
+using MailDesk.Infrastructure.Ai.Agent;
 using MailDesk.Infrastructure.Ai.Gateway;
 using MailDesk.Infrastructure.Ai.Proposals;
 using MailDesk.Infrastructure.Ai.Providers.Anthropic;
@@ -164,6 +166,9 @@ internal static class ShellServiceCollectionExtensions
             services.AddAiProposals();
             services.AddMailboxAccess();
             services.AddAiProposalsInterface();
+
+            // 「詢問信箱」：代理迴圈在本機執行，只經由閘道與信箱工具；寫入只能是待確認的提案
+            services.AddAskMailbox();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容
@@ -268,6 +273,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
         services.AddContactsInterface();
+
+        // 「詢問信箱」助手：導覽軌的項目、對話、工具軌跡、引用、提案卡片與存取範圍的編輯（以範例資料啟動時沒有助手）
+        services.AddAskMailboxInterface();
 
         // 搜尋介面：搜尋欄、說明列、已儲存的搜尋與閱讀區的標示（以範例資料啟動時沒有最近的搜尋與已儲存的搜尋）
         services.AddSearchInterface();

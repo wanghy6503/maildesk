@@ -1,4 +1,3 @@
-using System.Globalization;
 using MailDesk.Core.Ai;
 using MailDesk.Core.Ai.Access;
 using MailDesk.Core.Ai.Agent;
@@ -109,7 +108,7 @@ public sealed class AskMailboxViewModelTests : IDisposable
 
         await _h.ViewModel.AskCommand.ExecuteAsync(null);
 
-        Assert.Equal(["準備中", "執行中（第 1 輪）", "執行中（第 2 輪）", "預算在 t:5。"], seen);
+        Assert.Equal(["排隊中", "執行中（第 1 輪）", "執行中（第 2 輪）", "預算在 t:5。"], seen);
         Assert.Equal([("預算在哪裡？", "zh-TW")], conversation.Asked.Select(asked => (asked.Question, asked.Language.Name)));
         AskMailboxTurnViewModel turn = Assert.Single(_h.ViewModel.Turns);
         Assert.Equal(AiTaskState.Completed, turn.State);

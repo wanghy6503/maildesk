@@ -1,0 +1,295 @@
+<UserControl x:Class="MailDesk.Desktop.Ai.Ask.AskMailboxView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ask="clr-namespace:MailDesk.Presentation.Ai.Ask;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:local="clr-namespace:MailDesk.Desktop.Ai.Ask"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:proposals="clr-namespace:MailDesk.Desktop.Ai.Proposals"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=ask:AskMailboxViewModel}"
+             AutomationProperties.AutomationId="MailDesk.AskMailbox"
+             AutomationProperties.Name="{Binding Title}"
+             Focusable="False"
+             IsTabStop="False">
+  <!--
+    「詢問信箱」助手：取代清單與閱讀區。上方是標題、說明與「新的對話」「存取範圍」「檢視將送出的內容」；不能提問時以警示說明原因並提供設定的入口。
+    中間是對話（問題、串流中的回答與狀態、摺疊的工具呼叫軌跡、引用與就地確認的提案卡片），下方是提問的輸入與頁尾的模型、token 與費用。
+    模型的回答、提案的說明與郵件的資料都是不可信的文字，只以 TextBlock 顯示。
+  -->
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <Style x:Key="Speaker" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Caption}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+    </Style>
+
+    <Style x:Key="FooterText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Caption}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="0,0,16,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <!-- 標題、說明與動作 -->
+    <StackPanel Margin="16,12,16,8" DockPanel.Dock="Top">
+      <TextBlock AutomationProperties.HeadingLevel="Level1"
+                 Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                 Style="{DynamicResource Md.Text.Subtitle}"
+                 Text="{Binding Title}" />
+      <mail:InlineNotice Margin="0,8,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AskMailbox.Intro"
+                         Message="{Binding Intro}"
+                         Severity="Info" />
+      <WrapPanel Margin="0,8,0,0">
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.AskMailbox.NewConversation"
+                         Command="{Binding NewConversationCommand}"
+                         Content="{Binding NewConversationLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.AskMailbox.EditAccess"
+                         Command="{Binding EditAccessCommand}"
+                         Content="{Binding EditAccessLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <controls:Button x:Name="PreviewButton"
+                         AutomationProperties.AutomationId="MailDesk.AskMailbox.Preview"
+                         Command="{Binding TogglePreviewCommand}"
+                         Content="{Binding PreviewOpenLabel}"
+                         Style="{DynamicResource Md.Button.Subtle}" />
+      </WrapPanel>
+
+      <!-- 不能提問的原因與設定的入口 -->
+      <StackPanel Margin="0,8,0,0" Visibility="{Binding ReadinessText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
+        <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.AskMailbox.Readiness"
+                           Message="{Binding ReadinessText}"
+                           Severity="Warning" />
+        <WrapPanel Margin="0,6,0,0">
+          <controls:Button Margin="0,0,8,0"
+                           AutomationProperties.AutomationId="MailDesk.AskMailbox.SetUpAccess"
+                           Command="{Binding EditAccessCommand}"
+                           Content="{Binding SetUpAccessLabel}"
+                           Style="{DynamicResource Md.Button.Primary}"
+                           Visibility="{Binding ShowsSetUpAccess, Converter={StaticResource VisibleWhenTrue}}" />
+          <controls:Button AutomationProperties.AutomationId="MailDesk.AskMailbox.SetUpAi"
+                           Command="{Binding SetUpAiCommand}"
+                           Content="{Binding SetUpAiLabel}"
+                           Style="{DynamicResource Md.Button.Primary}"
+                           Visibility="{Binding ShowsSetUpAi, Converter={StaticResource VisibleWhenTrue}}" />
+        </WrapPanel>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- 頁尾：模型、這次對話的 token 與費用 -->
+    <Border Padding="16,6"
+            AutomationProperties.AutomationId="MailDesk.AskMailbox.Footer"
+            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+            BorderThickness="0,1,0,0"
+            DockPanel.Dock="Bottom">
+      <WrapPanel>
+        <TextBlock Style="{StaticResource FooterText}" Text="{Binding FooterModel}" />
+        <TextBlock Style="{StaticResource FooterText}" Text="{Binding FooterTokens}" />
+        <TextBlock Style="{StaticResource FooterText}" Text="{Binding FooterCost}" />
+      </WrapPanel>
+    </Border>
+
+    <!-- 提問 -->
+    <StackPanel Margin="16,8,16,8" DockPanel.Dock="Bottom">
+      <TextBlock Margin="0,0,0,6"
+                 AutomationProperties.AutomationId="MailDesk.AskMailbox.Message"
+                 AutomationProperties.LiveSetting="Assertive"
+                 Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding Message}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding Message, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ui:TextBox x:Name="QuestionBox"
+                    MaxHeight="160"
+                    AcceptsReturn="True"
+                    AutomationProperties.AutomationId="MailDesk.AskMailbox.Question"
+                    AutomationProperties.Name="{Binding QuestionName}"
+                    PlaceholderText="{Binding QuestionPlaceholder}"
+                    PreviewKeyDown="OnQuestionKeyDown"
+                    Text="{Binding Question, UpdateSourceTrigger=PropertyChanged}"
+                    TextWrapping="Wrap"
+                    VerticalScrollBarVisibility="Auto" />
+        <controls:Button Grid.Column="1"
+                         Margin="8,0,0,0"
+                         VerticalAlignment="Bottom"
+                         AutomationProperties.AutomationId="MailDesk.AskMailbox.Ask"
+                         Command="{Binding AskCommand}"
+                         Content="{Binding AskLabel}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button Grid.Column="2"
+                         Margin="8,0,0,0"
+                         VerticalAlignment="Bottom"
+                         AutomationProperties.AutomationId="MailDesk.AskMailbox.Cancel"
+                         Command="{Binding CancelCommand}"
+                         Content="{Binding CancelLabel}"
+                         Style="{DynamicResource Md.Button.Standard}"
+                         Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+      </Grid>
+    </StackPanel>
+
+    <!-- 檢視將送出的內容：唯讀的純文字，與實際送出的第一輪相同 -->
+    <Border Margin="16,0,16,8"
+            Padding="12"
+            AutomationProperties.AutomationId="MailDesk.AskMailbox.PreviewPanel"
+            Background="{DynamicResource Md.Brush.Surface.Subtle}"
+            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource Md.Radius.Control}"
+            DockPanel.Dock="Bottom"
+            Visibility="{Binding IsPreviewOpen, Converter={StaticResource VisibleWhenTrue}}">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top">
+          <controls:Button AutomationProperties.AutomationId="MailDesk.AskMailbox.PreviewClose"
+                           Command="{Binding TogglePreviewCommand}"
+                           Content="{Binding PreviewCloseLabel}"
+                           DockPanel.Dock="Right"
+                           Style="{DynamicResource Md.Button.Subtle}" />
+          <TextBlock AutomationProperties.HeadingLevel="Level2"
+                     Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                     Style="{DynamicResource Md.Text.BodyStrong}"
+                     Text="{Binding PreviewTitle}" />
+        </DockPanel>
+        <TextBlock Margin="0,4,0,8"
+                   DockPanel.Dock="Top"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Style="{DynamicResource Md.Text.Caption}"
+                   Text="{Binding PreviewNote}"
+                   TextWrapping="Wrap" />
+        <TextBox MaxHeight="260"
+                 AutomationProperties.AutomationId="MailDesk.AskMailbox.PreviewText"
+                 AutomationProperties.Name="{Binding PreviewName}"
+                 FontFamily="{DynamicResource Md.Font.Family.Mono}"
+                 HorizontalScrollBarVisibility="Auto"
+                 IsReadOnly="True"
+                 Text="{Binding PreviewText, Mode=OneWay}"
+                 TextWrapping="NoWrap"
+                 VerticalScrollBarVisibility="Auto" />
+      </DockPanel>
+    </Border>
+
+    <!-- 對話 -->
+    <Grid>
+      <ScrollViewer x:Name="ConversationScroll"
+                    AutomationProperties.AutomationId="MailDesk.AskMailbox.Conversation"
+                    AutomationProperties.Name="{Binding ConversationName}"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <ItemsControl Margin="16,0,16,8"
+                      Focusable="False"
+                      ItemsSource="{Binding Turns}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type ask:AskMailboxTurnViewModel}">
+              <StackPanel Margin="0,8,0,8"
+                          AutomationProperties.AutomationId="MailDesk.AskMailbox.Turn"
+                          AutomationProperties.Name="{Binding AutomationName}">
+                <!-- 問題 -->
+                <TextBlock Style="{StaticResource Speaker}" Text="{Binding YouLabel}" />
+                <TextBlock Margin="0,2,0,8"
+                           Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.BodyStrong}"
+                           Text="{Binding Question}"
+                           TextWrapping="Wrap" />
+
+                <!-- 回答與狀態 -->
+                <Border Padding="12"
+                        Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                        BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource Md.Radius.Control}">
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock AutomationProperties.AutomationId="MailDesk.AskMailbox.Status"
+                                 AutomationProperties.LiveSetting="Polite"
+                                 DockPanel.Dock="Right"
+                                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                 Style="{DynamicResource Md.Text.Caption}"
+                                 Text="{Binding StatusText}"
+                                 TextWrapping="Wrap" />
+                      <TextBlock Style="{StaticResource Speaker}" Text="{Binding AssistantLabel}" />
+                    </DockPanel>
+                    <TextBlock Margin="0,6,0,0"
+                               local:AskMailboxAnswerText.Answer="{Binding Answer}"
+                               local:AskMailboxAnswerText.Segments="{Binding Segments}"
+                               AutomationProperties.AutomationId="MailDesk.AskMailbox.Answer"
+                               Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                               Style="{DynamicResource Md.Text.Body}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasAnswer, Converter={StaticResource VisibleWhenTrue}}" />
+                    <TextBlock Margin="0,6,0,0"
+                               AutomationProperties.AutomationId="MailDesk.AskMailbox.InvalidCitations"
+                               Foreground="{DynamicResource Md.Brush.Status.Warning.Text}"
+                               Style="{DynamicResource Md.Text.Caption}"
+                               Text="{Binding InvalidCitationHelp}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasInvalidCitations, Converter={StaticResource VisibleWhenTrue}}" />
+
+                    <!-- 工具呼叫的軌跡：預設摺疊，只有工具與項目數 -->
+                    <Expander Margin="0,8,0,0"
+                              AutomationProperties.AutomationId="MailDesk.AskMailbox.Trace"
+                              Header="{Binding TraceHeading}"
+                              IsExpanded="{Binding IsTraceExpanded, Mode=TwoWay}"
+                              Visibility="{Binding HasSteps, Converter={StaticResource VisibleWhenTrue}}">
+                      <ItemsControl Margin="8,4,0,0" Focusable="False" ItemsSource="{Binding Steps}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="{x:Type ask:AskMailboxStepViewModel}">
+                            <TextBlock Margin="0,1"
+                                       AutomationProperties.AutomationId="MailDesk.AskMailbox.Step"
+                                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                       Style="{DynamicResource Md.Text.BodySmall}"
+                                       Text="{Binding Text}"
+                                       TextWrapping="Wrap" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Expander>
+                  </StackPanel>
+                </Border>
+
+                <!-- 提案：就地確認 -->
+                <StackPanel Margin="0,8,0,0" Visibility="{Binding HasProposals, Converter={StaticResource VisibleWhenTrue}}">
+                  <TextBlock Margin="0,0,0,6"
+                             AutomationProperties.HeadingLevel="Level2"
+                             Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                             Style="{DynamicResource Md.Text.BodyStrong}"
+                             Text="{Binding ProposalsHeading}" />
+                  <ItemsControl Focusable="False" ItemsSource="{Binding Proposals}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <proposals:AiProposalCard Margin="0,0,0,8" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <TextBlock Margin="16"
+                 AutomationProperties.AutomationId="MailDesk.AskMailbox.Empty"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 IsHitTestVisible="False"
+                 Style="{DynamicResource Md.Text.Body}"
+                 Text="{Binding EmptyText}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding EmptyText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,60 @@
+<!--
+  信箱存取授權的對話框：上方是編輯控制項（MailboxGrantEditor），下方是「儲存」與「取消」。資料內容是 MailboxGrantEditorViewModel。
+  「詢問信箱」的「設定存取範圍」以強制回應開啟它；AI 管理視窗的分頁可以直接放入同一個控制項。
+-->
+<ui:FluentWindow x:Class="MailDesk.Desktop.Ai.Access.MailboxGrantWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:access="clr-namespace:MailDesk.Presentation.Ai.Access;assembly=MailDesk.Presentation"
+                 xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+                 xmlns:local="clr-namespace:MailDesk.Desktop.Ai.Access"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=access:MailboxGrantEditorViewModel}"
+                 AutomationProperties.AutomationId="MailDesk.MailboxGrantWindow"
+                 AutomationProperties.Name="{Binding Heading}"
+                 Title="{Binding Heading}"
+                 Width="640"
+                 Height="720"
+                 MinWidth="480"
+                 MinHeight="420"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 ShowInTaskbar="False"
+                 WindowCornerPreference="Round">
+  <DockPanel>
+    <ui:TitleBar DockPanel.Dock="Top"
+                 Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                 Title="{Binding Heading}"
+                 ShowMaximize="False"
+                 ShowMinimize="False" />
+
+    <Border Padding="16,12"
+            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+            BorderThickness="0,1,0,0"
+            DockPanel.Dock="Bottom">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <controls:Button x:Name="SaveButton"
+                         Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.MailboxGrant.Save"
+                         Click="OnSaveClick"
+                         Content="{Binding SaveLabel}"
+                         IsDefault="True"
+                         IsEnabled="{Binding IsLoaded}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button AutomationProperties.AutomationId="MailDesk.MailboxGrant.Cancel"
+                         Content="{Binding CancelLabel}"
+                         IsCancel="True"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <local:MailboxGrantEditor Margin="16,8,16,16" />
+    </ScrollViewer>
+  </DockPanel>
+</ui:FluentWindow>

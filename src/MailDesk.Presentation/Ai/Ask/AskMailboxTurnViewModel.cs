@@ -80,7 +80,7 @@ public sealed class AskMailboxTurnViewModel : ObservableObject
 
     public bool HasAnswer => _answer.Length > 0;
 
-    /// <summary>狀態：準備中、執行中、完成、未完整、失敗或已取消。</summary>
+    /// <summary>狀態：排隊中、執行中、完成、未完整、失敗或已取消。</summary>
     public AiTaskState State => _state;
 
     public bool IsFinished => AiTaskStates.IsFinished(_state);

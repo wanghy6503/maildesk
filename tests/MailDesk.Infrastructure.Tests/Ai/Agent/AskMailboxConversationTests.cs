@@ -1,7 +1,6 @@
 using MailDesk.Core.Ai;
 using MailDesk.Core.Ai.Access;
 using MailDesk.Core.Ai.Agent;
-using MailDesk.Core.Mailbox;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Tests.Ai.Access;
 

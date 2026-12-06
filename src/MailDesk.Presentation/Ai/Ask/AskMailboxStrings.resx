@@ -73,7 +73,7 @@
     <value>問題：{0}。{1}</value>
   </data>
   <data name="State.Queued" xml:space="preserve">
-    <value>準備中</value>
+    <value>排隊中</value>
   </data>
   <data name="State.Running" xml:space="preserve">
     <value>執行中（第 {0} 輪）</value>
