@@ -6,7 +6,10 @@ using Microsoft.Data.Sqlite;
 namespace MailDesk.Infrastructure.Storage.Reading;
 
 /// <summary>一次讀取的帳號與集合；在讀取交易中取得，之後在記憶體中組成資料夾窗格的快照。</summary>
-internal sealed record DirectoryRows(List<AccountRow> Accounts, List<CollectionRow> Collections);
+/// <param name="Accounts">帳號。</param>
+/// <param name="Collections">集合；收件匣的計數已不含稍後處理中的討論串。</param>
+/// <param name="Snoozed">「稍後處理」的計數：各帳號所有郵件檢視集合中稍後處理中的討論串。</param>
+internal sealed record DirectoryRows(List<AccountRow> Accounts, List<CollectionRow> Collections, FolderCounts Snoozed = default);
 
 internal sealed record AccountRow(long Id, string Name, string Address, int IdentityColor);
 
@@ -23,6 +26,18 @@ internal static class MailboxDirectoryReader
 
     private const string CollectionSql =
         "SELECT id, account_id, kind, path, delimiter, role, thread_count, unread_thread_count FROM folder";
+
+    // 稍後處理中的討論串不計入收件匣（成員關係不變，所以從集合的計數中扣除）：每個收件匣集合中的這種討論串數與其中未讀的數
+    private const string SnoozedInInboxSql =
+        "SELECT tf.folder_id, count(*), sum(tf.unread_count > 0) FROM snooze s"
+        + " JOIN thread_folder tf ON tf.thread_id = s.thread_id JOIN folder f ON f.id = tf.folder_id"
+        + " WHERE s.state = 'snoozed' AND f.role = 'inbox' GROUP BY tf.folder_id";
+
+    // 「稍後處理」的計數：與它的清單相同，只算在帳號的所有郵件檢視集合中（可見）的稍後處理中的討論串
+    private const string SnoozedSql =
+        "SELECT count(*), coalesce(sum(tf.unread_count > 0), 0) FROM snooze s"
+        + " JOIN thread_folder tf ON tf.thread_id = s.thread_id JOIN folder f ON f.id = tf.folder_id"
+        + " WHERE s.state = 'snoozed' AND f.role = '" + MailSql.AllMailViewRole + "'";
 
     /// <summary>Gmail 把系統信箱放在這個容器之下；容器本身不能選取，不會被建立成集合。</summary>
     private static readonly string[] SystemContainers = ["[Gmail]", "[Google Mail]"];
@@ -67,7 +82,42 @@ internal static class MailboxDirectoryReader
             }
         }
 
-        return new DirectoryRows(accounts, collections);
+        var hidden = new Dictionary<long, (int Threads, int Unread)>();
+        using (SqliteCommand command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = SnoozedInInboxSql;
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                hidden[reader.GetInt64(0)] = (reader.GetInt32(1), reader.GetInt32(2));
+            }
+        }
+
+        FolderCounts snoozed;
+        using (SqliteCommand command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = SnoozedSql;
+            using SqliteDataReader reader = command.ExecuteReader();
+            reader.Read();
+            snoozed = new FolderCounts(reader.GetInt32(1), reader.GetInt32(0));
+        }
+
+        for (int i = 0; i < collections.Count; i++)
+        {
+            if (hidden.TryGetValue(collections[i].Id, out (int Threads, int Unread) less))
+            {
+                CollectionRow row = collections[i];
+                collections[i] = row with
+                {
+                    Threads = Math.Max(0, row.Threads - less.Threads),
+                    UnreadThreads = Math.Max(0, row.UnreadThreads - less.Unread),
+                };
+            }
+        }
+
+        return new DirectoryRows(accounts, collections, snoozed);
     }
 
     /// <summary>組成快照；一般項目的名稱依 <paramref name="culture"/> 的規則排列。</summary>
@@ -83,7 +133,9 @@ internal static class MailboxDirectoryReader
                 Tree(WithoutGmailImportant([.. byAccount[account.Id]]), order)));
         }
 
-        return new MailboxDirectory(accounts, CrossAccountCounts(rows.Collections));
+        Dictionary<MailboxViewKind, FolderCounts> crossAccount = CrossAccountCounts(rows.Collections);
+        crossAccount[MailboxViewKind.Snoozed] = rows.Snoozed;
+        return new MailboxDirectory(accounts, crossAccount);
     }
 
     /// <summary>
