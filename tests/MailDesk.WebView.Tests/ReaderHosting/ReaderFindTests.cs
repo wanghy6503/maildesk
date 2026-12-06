@@ -102,8 +102,12 @@ public sealed class ReaderFindTests
         Assert.False(await HasCurrentAsync(w, "Report one"));
         Assert.False(await HasCurrentAsync(w, "report two"));
 
+        // 標示的顏色只在標示期間由文件採用的樣式表提供，結束後移除
+        Assert.True(await HasHighlightStyleAsync(w, "Report one"));
+
         Assert.True(w.Post(ReaderHostMessages.ClearFind));
         await WaitForAsync(async () => await HighlightCountAsync(w, "Report one") == 0 && await HighlightCountAsync(w, "report two") == 0, "every highlight is removed");
+        Assert.False(await HasHighlightStyleAsync(w, "Report one"));
 
         string[] after = [await OuterHtmlAsync(w, "Report one"), await OuterHtmlAsync(w, "report two")];
         Assert.Equal(before, after);
@@ -223,6 +227,9 @@ public sealed class ReaderFindTests
 
     private static async Task<bool> HasCurrentAsync(ReaderWindow w, string marker) =>
         (await InFrameAsync(w, marker, "CSS.highlights.has('maildesk-find-current') && CSS.highlights.get('maildesk-find-current').size === 1")).GetBoolean();
+
+    private static async Task<bool> HasHighlightStyleAsync(ReaderWindow w, string marker) =>
+        (await InFrameAsync(w, marker, "[...document.adoptedStyleSheets].some((sheet) => [...sheet.cssRules].some((rule) => rule.cssText.includes('::highlight(maildesk-find)')))")).GetBoolean();
 
     private static async Task<string> OuterHtmlAsync(ReaderWindow w, string marker) =>
         (await InFrameAsync(w, marker, "document.documentElement.outerHTML")).GetString() ?? string.Empty;

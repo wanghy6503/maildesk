@@ -1,21 +1,25 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { findChannel, readAgentToPage, readPageToAgent, type AgentToPage, type MatchRect, type PageToAgent } from './agent-protocol';
-import { FindAgent, install, type HighlightTarget } from './agent';
+import { findChannel, readAgentToPage, readPageToAgent, type AgentToPage, type FindColors, type MatchRect, type PageToAgent } from './agent-protocol';
+import { FindAgent, highlightStyle, install, type HighlightTarget } from './agent';
 import { domAccess } from './text-index';
 
 const token = '0123456789abcdef';
+const colors: FindColors = { match: '#FFC857', matchText: '#0D1626', current: '#8BB5FF', currentText: '#0D1626' };
 
 function setup(html: string) {
   const document = new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, 'text/html');
   const posted: AgentToPage[] = [];
-  const highlights = { all: [] as string[], current: null as string | null };
+  const highlights = { all: [] as string[], current: null as string | null, style: null as FindColors | null };
   const target: HighlightTarget = {
     show: (ranges) => {
       highlights.all = ranges.map((range) => range.toString());
     },
     current: (range) => {
       highlights.current = range === null ? null : range.toString();
+    },
+    style: (value) => {
+      highlights.style = value;
     },
   };
   const measured: string[] = [];
@@ -36,7 +40,7 @@ function setup(html: string) {
     token,
   );
   const send = (message: Record<string, unknown>) => {
-    const read = readPageToAgent({ channel: findChannel, ...message });
+    const read = readPageToAgent({ channel: findChannel, ...(message.type === 'find' ? { colors } : {}), ...message });
     expect(read).not.toBeNull();
     agent.handle(read as PageToAgent);
   };
@@ -55,6 +59,7 @@ describe('FindAgent', () => {
     send({ type: 'find', generation: 4, values: ['apple'] });
     expect(highlights.all).toEqual(['Apple', 'apple', 'ＡＰＰＬＥ']);
     expect(highlights.current).toBeNull();
+    expect(highlights.style).toEqual(colors);
     expect(posted).toEqual([{ channel: findChannel, token, type: 'found', generation: 4, count: 3, truncated: false }]);
   });
 
@@ -102,16 +107,30 @@ describe('FindAgent', () => {
     send({ type: 'clear' });
     expect(highlights.all).toEqual([]);
     expect(highlights.current).toBeNull();
+    expect(highlights.style).toBeNull();
   });
 
   it('reports no matches for an empty result and leaves the document unchanged', () => {
-    const { send, posted, document } = setup('<p>Hello <i>world</i></p>');
+    const { send, posted, document, highlights } = setup('<p>Hello <i>world</i></p>');
     const before = document.documentElement.outerHTML;
     send({ type: 'find', generation: 1, values: ['world'] });
     send({ type: 'current', generation: 1, index: 0 });
     send({ type: 'find', generation: 2, values: ['absent'] });
     expect(posted.at(-1)).toMatchObject({ type: 'found', generation: 2, count: 0 });
+    // 沒有任何標示時不留下樣式
+    expect(highlights.style).toBeNull();
     expect(document.documentElement.outerHTML).toBe(before);
+  });
+});
+
+describe('highlightStyle', () => {
+  it('colors every match and the current match with the theme values and uses system colors under forced colors', () => {
+    expect(highlightStyle(colors)).toBe(
+      '::highlight(maildesk-find){background-color:#FFC857;color:#0D1626}' +
+        '::highlight(maildesk-find-current){background-color:#8BB5FF;color:#0D1626}' +
+        '@media (forced-colors:active){::highlight(maildesk-find){background-color:Mark;color:MarkText}' +
+        '::highlight(maildesk-find-current){background-color:Highlight;color:HighlightText}}',
+    );
   });
 });
 
@@ -132,7 +151,10 @@ describe('install', () => {
 describe('agent messages', () => {
   it.each([
     ['a find without values', { channel: findChannel, type: 'find', generation: 1, values: [] }],
-    ['a find with an extra field', { channel: findChannel, type: 'find', generation: 1, values: ['a'], token }],
+    ['a find with an extra field', { channel: findChannel, type: 'find', generation: 1, values: ['a'], colors, token }],
+    ['a find without colors', { channel: findChannel, type: 'find', generation: 1, values: ['a'] }],
+    ['a find whose color could add a rule', { channel: findChannel, type: 'find', generation: 1, values: ['a'], colors: { ...colors, match: 'red}body{display:none' } }],
+    ['a find whose color could end the style', { channel: findChannel, type: 'find', generation: 1, values: ['a'], colors: { ...colors, currentText: '</style>' } }],
     ['a limit over the match limit', { channel: findChannel, type: 'limit', generation: 1, count: 1000 }],
     ['a current match past the limit', { channel: findChannel, type: 'current', generation: 1, index: 999 }],
     ['another channel', { channel: 'other', type: 'clear' }],

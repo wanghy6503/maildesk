@@ -3,11 +3,24 @@
 // CSS 自訂醒目提示標示命中。它不在文件中插入任何元素、不改變內文，只把命中數與目前命中的位置告訴受信任頁面。
 
 import { isObject, isSessionId } from '../../shared/envelope';
-import { findChannel, readPageToAgent, type AgentToPage, type MatchRect, type PageToAgent } from './agent-protocol';
+import { findChannel, readPageToAgent, type AgentToPage, type FindColors, type MatchRect, type PageToAgent } from './agent-protocol';
 import { buildIndex, domAccess, findMatches, foldQuery, prototypeGetter, rangeOf, type DomAccess, type TextIndex } from './text-index';
 
-/** 全部命中與目前命中的醒目提示名稱；框架的基本樣式以 ::highlight() 為它們指定顏色。 */
+/** 全部命中與目前命中的醒目提示名稱；標示期間採用的樣式表以 ::highlight() 為它們指定顏色。 */
 export const highlightNames = { all: 'maildesk-find', current: 'maildesk-find-current' } as const;
+
+/**
+ * 標示的樣式：同時指定底色與文字色，不論郵件的顏色與紙面都清楚可見；系統的對比主題（強制色彩）下改用系統的標示色與選取色。
+ * 顏色已通過檢查，只含色彩的字元。
+ */
+export function highlightStyle(colors: FindColors): string {
+  return (
+    `::highlight(${highlightNames.all}){background-color:${colors.match};color:${colors.matchText}}` +
+    `::highlight(${highlightNames.current}){background-color:${colors.current};color:${colors.currentText}}` +
+    `@media (forced-colors:active){::highlight(${highlightNames.all}){background-color:Mark;color:MarkText}` +
+    `::highlight(${highlightNames.current}){background-color:Highlight;color:HighlightText}}`
+  );
+}
 
 /** 標示命中的方式；框架中是 CSS 自訂醒目提示，測試以替身記錄。 */
 export interface HighlightTarget {
@@ -15,6 +28,11 @@ export interface HighlightTarget {
   show(ranges: readonly Range[]): void;
   /** 目前的命中；null 時移除。 */
   current(range: Range | null): void;
+  /**
+   * 標示的顏色；null 時移除樣式。樣式只在有標示時存在：框架文件一直帶著 ::highlight() 的樣式時，
+   * 受信任頁面捲動時的回應會明顯變慢（實測一百封郵件的討論串，捲動中的回應時間中位數從 2 毫秒變成 25 毫秒）。
+   */
+  style(colors: FindColors | null): void;
 }
 
 /** 代理與框架文件、受信任頁面之間的接點。 */
@@ -50,7 +68,7 @@ export class FindAgent {
   handle(message: PageToAgent): void {
     switch (message.type) {
       case 'find':
-        this.find(message.generation, message.values);
+        this.find(message.generation, message.values, message.colors);
         break;
       case 'limit':
         if (message.generation === this.generation) {
@@ -74,11 +92,12 @@ export class FindAgent {
         this.currentIndex = null;
         this.env.highlights.show([]);
         this.env.highlights.current(null);
+        this.env.highlights.style(null);
         break;
     }
   }
 
-  private find(generation: number, values: readonly string[]): void {
+  private find(generation: number, values: readonly string[], colors: FindColors): void {
     this.generation = generation;
     this.currentIndex = null;
     let truncated = false;
@@ -94,6 +113,7 @@ export class FindAgent {
       this.ranges = [];
     }
     this.shown = this.ranges.length;
+    this.env.highlights.style(this.ranges.length > 0 ? colors : null);
     this.env.highlights.show(this.ranges);
     this.env.highlights.current(null);
     this.env.post({ channel: findChannel, token: this.token, type: 'found', generation, count: this.ranges.length, truncated });
@@ -113,11 +133,31 @@ export class FindAgent {
   }
 }
 
-/** 以框架文件的 CSS 自訂醒目提示標示命中；目前的命中優先於全部命中的樣式。 */
-function cssHighlights(view: typeof globalThis): HighlightTarget {
+/**
+ * 以框架文件的 CSS 自訂醒目提示標示命中；目前的命中優先於全部命中的樣式。顏色寫在建構的樣式表中、由文件採用，
+ * 不在文件中插入任何元素；文件採用的樣式表從原型的存取方法讀寫（郵件可以用同名的元素遮蔽文件上的屬性）。
+ */
+function cssHighlights(view: typeof globalThis, document: Document): HighlightTarget {
   const registry = view.CSS.highlights;
   const HighlightType = view.Highlight;
+  const adopted = Object.getOwnPropertyDescriptor(view.Document.prototype, 'adoptedStyleSheets') as
+    | { get(this: Document): CSSStyleSheet[]; set(this: Document, sheets: CSSStyleSheet[]): void }
+    | undefined;
+  let sheet: CSSStyleSheet | null = null;
   return {
+    style: (colors) => {
+      if (adopted === undefined) {
+        return;
+      }
+      const others = adopted.get.call(document).filter((item) => item !== sheet);
+      if (colors === null) {
+        adopted.set.call(document, others);
+        return;
+      }
+      sheet ??= new view.CSSStyleSheet();
+      sheet.replaceSync(highlightStyle(colors));
+      adopted.set.call(document, [...others, sheet]);
+    },
     show: (ranges) => {
       if (ranges.length === 0) {
         registry.delete(highlightNames.all);
@@ -172,7 +212,7 @@ export function install(config: unknown): string {
   const agent = new FindAgent(
     {
       dom,
-      highlights: cssHighlights(view),
+      highlights: cssHighlights(view, document),
       post: (message) => {
         parent.postMessage(message, origin);
       },

@@ -1,5 +1,6 @@
 import { getHostChannel, readSessionFromLocation } from '../shared/host';
 import type { RejectReason } from '../shared/envelope';
+import type { FindColors } from './find/agent-protocol';
 import { FindCoordinator } from './find/coordinator';
 import type { FrameTokens } from './frame';
 import { readHostMessage, type HostMessage, type PageMessage } from './protocol';
@@ -40,10 +41,21 @@ function readTokens(): FrameTokens {
     surface: read('--md-surface-content'),
     fontFamily: read('--md-font-family-ui'),
     zoom: Number.isFinite(bodySize) ? bodySize / bodyFontSizeAtScaleOne : 1,
-    findMatch: read('--md-mail-star'),
-    findMatchText: read('--md-text-on-accent'),
-    findCurrent: read('--md-accent-fill'),
-    findCurrentText: read('--md-text-on-accent'),
+  };
+}
+
+/**
+ * 信內尋找標示的顏色：全部命中用星號的強調色、目前的命中用強調色，文字都用強調色底上的文字色。
+ * 每次查詢時讀取，主題改變後的查詢就用新的顏色（主題改變時框架重建，代理會重新收到查詢）。
+ */
+function readFindColors(): FindColors {
+  const style = getComputedStyle(document.documentElement);
+  const read = (name: string): string => style.getPropertyValue(name).trim();
+  return {
+    match: read('--md-mail-star'),
+    matchText: read('--md-text-on-accent'),
+    current: read('--md-accent-fill'),
+    currentText: read('--md-text-on-accent'),
   };
 }
 
@@ -77,6 +89,7 @@ const find: FindCoordinator = new FindCoordinator(
     schedule: (task, delay) => {
       window.setTimeout(task, delay);
     },
+    colors: readFindColors,
   },
   session,
 );

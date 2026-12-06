@@ -2,7 +2,7 @@
 // 決定目前的命中並把它捲到可見，再把總數與目前的位置告訴主機。內文留在框架中，受信任頁面與主機都只看到計數與位置。
 
 import type { PageMessage } from '../protocol';
-import { findChannel, readAgentToPage, type MatchRect, type PageToAgent } from './agent-protocol';
+import { findChannel, readAgentToPage, type FindColors, type MatchRect, type PageToAgent } from './agent-protocol';
 import { matchLimit } from './text-index';
 
 /** 一封郵件的框架。 */
@@ -23,6 +23,8 @@ export interface FindEnvironment {
   reveal(frame: HTMLIFrameElement, rect: MatchRect): void;
   /** 在之後的工作中執行；delay 以毫秒計。 */
   schedule(task: () => void, delay: number): void;
+  /** 標示的顏色（目前主題的 tokens），隨查詢交給代理。 */
+  colors(): FindColors;
 }
 
 /**
@@ -212,7 +214,7 @@ export class FindCoordinator {
 
   private sendFind(frame: HTMLIFrameElement): void {
     if (this.query !== null) {
-      this.env.postToFrame(frame, { channel: findChannel, type: 'find', generation: this.query.generation, values: this.query.values });
+      this.env.postToFrame(frame, { channel: findChannel, type: 'find', generation: this.query.generation, values: this.query.values, colors: this.env.colors() });
     }
   }
 

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { readPageMessage, type PageMessage } from '../protocol';
-import { findChannel, type MatchRect, type PageToAgent } from './agent-protocol';
+import { findChannel, readPageToAgent, type FindColors, type MatchRect, type PageToAgent } from './agent-protocol';
 import { FindCoordinator, readyPatience, type MessageFrame } from './coordinator';
 
 const token = '0123456789abcdef';
 const rect: MatchRect = { top: 100, bottom: 120, left: 10, right: 60 };
+const colors: FindColors = { match: '#A86400', matchText: '#FFFFFF', current: '#2257D6', currentText: '#FFFFFF' };
 
 type FindResult = Extract<PageMessage, { type: 'findResult' }>;
 
@@ -18,7 +19,11 @@ function setup(messageIds: readonly string[]) {
   const find = new FindCoordinator(
     {
       frames: () => frames,
-      postToFrame: (frame, message) => toFrames.push({ messageId: idOf(frame), message }),
+      postToFrame: (frame, message) => {
+        // 送給代理的每一則訊息都必須通過代理的檢查
+        expect(readPageToAgent(message)).not.toBeNull();
+        toFrames.push({ messageId: idOf(frame), message });
+      },
       post: (message) => {
         // 送給主機的每一則結果都必須符合主機端的規則
         const checked = readPageMessage({ ...message, session: token, revision: 0 }, token, 0);
@@ -27,6 +32,7 @@ function setup(messageIds: readonly string[]) {
       },
       reveal: (frame, at) => revealed.push({ messageId: idOf(frame), rect: at }),
       schedule: (task, delay) => timers.push({ task, delay }),
+      colors: () => colors,
     },
     token,
   );
@@ -80,6 +86,7 @@ describe('FindCoordinator', () => {
     t.ready('m1', 'm2', 'm3');
     t.find.find(1, ['report'], true);
     expect(t.toFrames.filter((item) => item.message.type === 'find').map((item) => item.messageId)).toEqual(['m1', 'm2', 'm3']);
+    expect(t.lastTo('m1', 'find')).toEqual({ channel: findChannel, type: 'find', generation: 1, values: ['report'], colors });
     t.found('m1', 1, 2);
     t.found('m2', 1, 0);
     expect(t.results).toEqual([]);

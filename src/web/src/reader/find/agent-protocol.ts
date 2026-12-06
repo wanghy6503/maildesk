@@ -12,6 +12,22 @@ export const findChannel = 'maildesk-find';
 /** 查詢最多的值數與每個值的長度上限，與主機送來的 find 訊息相同。 */
 export const findValueLimits = { count: 4, length: 256 } as const;
 
+/**
+ * 標示的顏色：全部命中與目前命中各自的底色與文字色，來自受信任頁面目前的主題 tokens。
+ * 代理只在標示期間把它們寫進框架文件採用的樣式表；樣式表一直存在時，框架的捲動會明顯變慢。
+ */
+export interface FindColors {
+  readonly match: string;
+  readonly matchText: string;
+  readonly current: string;
+  readonly currentText: string;
+}
+
+const colorKeys = ['match', 'matchText', 'current', 'currentText'] as const;
+
+/** 只接受色彩該有的字元，任何值都無法結束規則或加入其他規則。 */
+const colorPattern = /^(#[0-9A-Fa-f]{3,8}|rgba?\([0-9.,%\s/]+\)|[A-Za-z]+)$/;
+
 /** 命中在框架可視範圍中的位置（CSS 像素）。 */
 export interface MatchRect {
   readonly top: number;
@@ -22,7 +38,7 @@ export interface MatchRect {
 
 /** 受信任頁面送給代理。generation 是主機的查詢世代，代理的回覆原樣帶回。 */
 export type PageToAgent =
-  | { readonly channel: typeof findChannel; readonly type: 'find'; readonly generation: number; readonly values: readonly string[] }
+  | { readonly channel: typeof findChannel; readonly type: 'find'; readonly generation: number; readonly values: readonly string[]; readonly colors: FindColors }
   /** 只標示前 count 個命中（整個討論串最多標示 matchLimit 個，排在後面的郵件分到的可能較少）。 */
   | { readonly channel: typeof findChannel; readonly type: 'limit'; readonly generation: number; readonly count: number }
   /** 把第 index 個命中（從 0 起算）設為目前的命中並回報它的位置；null 表示這份文件沒有目前的命中。 */
@@ -63,6 +79,15 @@ export function isFindValues(value: unknown): value is readonly string[] {
   );
 }
 
+/** 標示的顏色：四個欄位都是色彩。 */
+export function isFindColors(value: unknown): value is FindColors {
+  return (
+    isObject(value) &&
+    hasOnlyKeys(value, colorKeys) &&
+    colorKeys.every((key) => typeof value[key] === 'string' && colorPattern.test(value[key]))
+  );
+}
+
 function isRect(value: unknown): value is MatchRect {
   return (
     isObject(value) &&
@@ -82,7 +107,10 @@ export function readPageToAgent(value: unknown): PageToAgent | null {
   }
   switch (value.type) {
     case 'find':
-      return has(value, ['channel', 'type', 'generation', 'values']) && isGeneration(value.generation) && isFindValues(value.values)
+      return has(value, ['channel', 'type', 'generation', 'values', 'colors']) &&
+        isGeneration(value.generation) &&
+        isFindValues(value.values) &&
+        isFindColors(value.colors)
         ? (value as unknown as PageToAgent)
         : null;
     case 'limit':
