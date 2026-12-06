@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "claude",
+      "kind": "Anthropic",
+      "name": "Claude",
+      "baseAddress": "https://api.anthropic.com",
+      "requiresApiKey": true,
+      "suggestedModels": [
+        { "modelId": "claude-opus-5-5", "purpose": "Quality" },
+        { "modelId": "claude-haiku-5-5", "purpose": "Bulk" }
+      ]
+    },
+    {
+      "id": "openai-compatible",
+      "kind": "OpenAiCompatible",
+      "name": "OpenAI compatible",
+      "baseAddress": null,
+      "requiresApiKey": true,
+      "suggestedModels": []
+    },
+    {
+      "id": "ollama",
+      "kind": "OpenAiCompatible",
+      "name": "Ollama",
+      "baseAddress": "http://127.0.0.1:11434/v1",
+      "requiresApiKey": false,
+      "suggestedModels": []
+    }
+  ],
+  "defaults": [
+    {
+      "kind": "Anthropic",
+      "contextWindow": 200000,
+      "outputTokens": 16000,
+      "capabilities": "Streaming, StructuredOutput, ToolUse, UsageReporting",
+      "tokenLimitField": "MaxTokens"
+    },
+    {
+      "kind": "OpenAiCompatible",
+      "contextWindow": 8192,
+      "outputTokens": 2048,
+      "capabilities": "Streaming",
+      "tokenLimitField": "MaxTokens"
+    }
+  ],
+  "models": [
+    {
+      "kind": "Anthropic",
+      "modelId": "claude-opus-5-5",
+      "displayName": "Claude Opus 5.5",
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "defaultOutputTokens": 64000,
+      "capabilities": "Streaming, StructuredOutput, ToolUse, UsageReporting",
+      "supportsEffort": true,
+      "refusalFallback": true,
+      "inputPricePerMillion": 4.00,
+      "outputPricePerMillion": 20.00
+    },
+    {
+      "kind": "Anthropic",
+      "modelId": "claude-sonnet-5-5",
+      "displayName": "Claude Sonnet 5.5",
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "defaultOutputTokens": 64000,
+      "capabilities": "Streaming, StructuredOutput, ToolUse, UsageReporting",
+      "supportsEffort": true,
+      "refusalFallback": true,
+      "inputPricePerMillion": 2.00,
+      "outputPricePerMillion": 10.00
+    },
+    {
+      "kind": "Anthropic",
+      "modelId": "claude-haiku-5-5",
+      "displayName": "Claude Haiku 5.5",
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "defaultOutputTokens": 64000,
+      "capabilities": "Streaming, StructuredOutput, ToolUse, UsageReporting",
+      "supportsEffort": true,
+      "refusalFallback": false,
+      "inputPricePerMillion": 0.10,
+      "outputPricePerMillion": 0.50
+    },
+    {
+      "kind": "Anthropic",
+      "modelId": "claude-fable-5-2",
+      "displayName": "Claude Fable 5.2",
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "defaultOutputTokens": 64000,
+      "capabilities": "Streaming, StructuredOutput, ToolUse, UsageReporting",
+      "supportsEffort": true,
+      "refusalFallback": true,
+      "inputPricePerMillion": 8.00,
+      "outputPricePerMillion": 40.00
+    }
+  ]
+}

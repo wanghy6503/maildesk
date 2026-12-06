@@ -21,6 +21,8 @@ using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Sending;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Infrastructure.Accounts;
+using MailDesk.Infrastructure.Ai.Gateway;
+using MailDesk.Infrastructure.Ai.Providers.OpenAiCompatible;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
 using MailDesk.Infrastructure.Contacts;
@@ -146,6 +148,11 @@ internal static class ShellServiceCollectionExtensions
             services.AddScheduling();
             services.AddSmtpSending();
             services.AddSentCopy();
+
+            // AI：設定、閘道（佇列、預算、外傳的同意、結果快取）與供應者的配接器。金鑰是機密，閘道同時登錄它的機密參照，
+            // 啟動時的機密清理才不會把 AI 金鑰當成無主的刪除。沒有設定任何供應者時不會送出任何請求
+            services.AddAiGateway();
+            services.AddOpenAiCompatibleAdapter();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容

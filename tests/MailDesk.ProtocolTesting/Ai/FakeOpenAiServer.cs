@@ -128,6 +128,11 @@ public sealed class FakeOpenAiServer : IAsyncDisposable
             {
                 return;
             }
+            catch (InvalidOperationException) when (_stopping.IsCancellationRequested)
+            {
+                // 停止發生在兩次接受之間：接聽已經關閉，下一次接受會回報「沒有在接聽」
+                return;
+            }
 
             Interlocked.Increment(ref _connectionCount);
             Task handler = HandleAsync(client);
