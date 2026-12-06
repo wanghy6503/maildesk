@@ -16,14 +16,13 @@ internal sealed record RoutedText(IReadOnlyList<string> Unigram, IReadOnlyList<s
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>中日韓字元：unigram 索引的片語查詢，任何長度都由索引回答。只隔著標點或空白的中日韓字元合成同一個片語，
-/// 與索引一樣把標點與空白當成分隔。</item>
+/// <item>含任何中日韓字元的詞：整個詞是 unigram 索引的一個片語，任何長度都由索引回答；詞中的英數在 unigram 中是完整的詞元，
+/// 依詞元比對，所以「附件7.pdf」不會找到「附件17.pdf」，「Q3報價」找得到「Q3報價單」。</item>
 /// <item>只有英數、三個字元以上：trigram 索引的片語，也就是子字串查詢（單字內、數字內、位址內的部分都找得到）。</item>
 /// <item>只有英數、一或兩個字元：unigram 索引的詞首查詢（<c>"ab"*</c>）。</item>
-/// <item>中日韓字元與英數相連的詞，切成連續的段落分別路由，再以郵件取交集。</item>
 /// </list>
-/// 已知的限制來自索引的設計：被標點、空白或換行隔開的中文字視為相鄰；英數詞元的一部分直接接中文的查詢
-/// （例如「O單號」中的「O單」）找不到；一、兩個字元的英數只比對詞首。沒有字母或數字的一、兩個字元的段落不參與查詢。
+/// 已知的限制來自索引的設計：被標點、空白或換行隔開的中文字視為相鄰；英數詞元的一部分直接接中文時找不到
+/// （例如「AQ3報價」中的「Q3報價」）；一、兩個字元的英數只比對詞首。只有英數、沒有字母或數字的一、兩個字元的詞不參與查詢。
 /// </remarks>
 internal static class SearchRouting
 {
@@ -79,27 +78,15 @@ internal static class SearchRouting
 
     private static void RouteWord(string word, List<string> unigram, List<string> trigram)
     {
-        List<(string Text, bool Cjk)> runs = Runs(word);
-        if (runs.All(run => !run.Cjk))
+        // 含中日韓字元：整個詞（包括其中的英數與標點）是一個 unigram 片語，相鄰與詞元都由索引判斷
+        if (SearchText.ContainsCjk(word))
         {
-            // 只有英數的詞（片語可以含有空白）：整個詞是一個子字串或一個詞首
-            RouteLatin(SearchText.LatinText(word), unigram, trigram);
+            unigram.Add(SearchText.Phrase(SearchText.Segment(word)));
             return;
         }
 
-        foreach ((string text, bool cjk) in Merge(runs))
-        {
-            if (cjk)
-            {
-                unigram.Add(SearchText.Phrase(SearchText.Segment(text)));
-                continue;
-            }
-
-            foreach (string piece in SearchText.LatinText(text).Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            {
-                RouteLatin(piece, unigram, trigram);
-            }
-        }
+        // 只有英數的詞（片語可以含有空白）：整個詞是一個子字串或一個詞首
+        RouteLatin(SearchText.LatinText(word), unigram, trigram);
     }
 
     private static void RouteLatin(string latin, List<string> unigram, List<string> trigram)
@@ -110,60 +97,11 @@ internal static class SearchRouting
             return;
         }
 
-        // unigram 的分詞把標點當成分隔；沒有字母或數字的段落在索引中沒有詞元
+        // unigram 的分詞把標點當成分隔；沒有字母或數字的詞在索引中沒有詞元
         string segmented = SearchText.Segment(latin);
         if (segmented.Any(char.IsLetterOrDigit))
         {
             unigram.Add(SearchText.Phrase(segmented) + "*");
         }
-    }
-
-    /// <summary>把詞切成中日韓字元與其他字元交替的連續段落。</summary>
-    private static List<(string Text, bool Cjk)> Runs(string word)
-    {
-        var runs = new List<(string Text, bool Cjk)>();
-        var current = new StringBuilder();
-        bool? currentCjk = null;
-        foreach (Rune rune in word.EnumerateRunes())
-        {
-            string text = rune.ToString();
-            bool cjk = SearchText.ContainsCjk(text);
-            if (currentCjk is { } previous && previous != cjk)
-            {
-                runs.Add((current.ToString(), previous));
-                current.Clear();
-            }
-
-            current.Append(text);
-            currentCjk = cjk;
-        }
-
-        if (currentCjk is { } last)
-        {
-            runs.Add((current.ToString(), last));
-        }
-
-        return runs;
-    }
-
-    /// <summary>夾在兩段中日韓字元之間、沒有任何字母或數字的段落（標點、空白）併入前後的中日韓段落，成為同一個片語。</summary>
-    private static List<(string Text, bool Cjk)> Merge(List<(string Text, bool Cjk)> runs)
-    {
-        var merged = new List<(string Text, bool Cjk)>();
-        for (int i = 0; i < runs.Count; i++)
-        {
-            (string text, bool cjk) = runs[i];
-            bool separator = !cjk && i > 0 && i + 1 < runs.Count && runs[i - 1].Cjk && runs[i + 1].Cjk && !text.Any(char.IsLetterOrDigit);
-            if ((cjk || separator) && merged.Count > 0 && merged[^1].Cjk)
-            {
-                merged[^1] = (merged[^1].Text + text, true);
-            }
-            else
-            {
-                merged.Add((text, cjk || separator));
-            }
-        }
-
-        return merged;
     }
 }

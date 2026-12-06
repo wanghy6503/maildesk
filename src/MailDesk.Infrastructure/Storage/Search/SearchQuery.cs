@@ -4,9 +4,8 @@ using Microsoft.Data.Sqlite;
 namespace MailDesk.Infrastructure.Storage.Search;
 
 /// <summary>
-/// 最小的全文查詢：把查詢文字依內容路由到兩個索引，回傳符合的郵件識別碼，用來直接檢查索引的內容（診斷與測試）。
-/// 搜尋語法、排除不存在的郵件、範圍、結果的排序與摘要不在這裡處理；產品的搜尋是搜尋結果的檢視，
-/// 它的路由把中日韓字元與英數相連的詞切成段落分別路由，與這裡把整個詞當作 unigram 片語不同。
+/// 最小的全文查詢：把查詢文字依內容路由到兩個索引，回傳符合的郵件識別碼。
+/// 搜尋語法、排除不存在的郵件、結果的排序與摘要不在這裡處理。
 /// </summary>
 public static class SearchQuery
 {

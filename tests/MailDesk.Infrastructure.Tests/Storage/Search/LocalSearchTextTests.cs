@@ -126,18 +126,38 @@ public sealed class LocalSearchTextTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// 中日韓字元與英數相連的詞切成段落分別路由後取交集：英數段落是子字串，與中文字也不必相鄰，
-    /// 所以「附件7.pdf」也找到「附件17.pdf」。這是路由規則的取捨（英數子字串優先於相鄰），固定在這裡。
+    /// 含中日韓字元的詞整個是一個 unigram 片語，詞中的英數依詞元比對：「附件7.pdf」不會找到「附件17.pdf」，
+    /// 「Q3報價」找得到「Q3報價單」。欄位詞項、否定與片語都套用同一個規則。
     /// </summary>
     [Fact]
-    public async Task Mixed_words_are_split_into_segments_so_the_latin_part_is_a_substring_anywhere()
+    public async Task A_word_with_cjk_characters_is_one_phrase_whose_latin_parts_match_whole_tokens()
     {
         (AccountId account, FolderId inbox) = await _fixture.AccountAsync("other@example.com", "Other");
         long seven = (await _fixture.DeliverAsync(account, inbox, new SearchMessage("附件") { Attachments = ["附件7.pdf"], Minute = 100 })).Thread.Value;
         long seventeen = (await _fixture.DeliverAsync(account, inbox, new SearchMessage("附件") { Attachments = ["附件17.pdf"], Minute = 101 })).Thread.Value;
+        long quote = (await _fixture.DeliverAsync(account, inbox, new SearchMessage("Q3報價單 已確認") { Minute = 102 })).Thread.Value;
 
-        Assert.Equal([seventeen, seven], await _fixture.ThreadsAsync("附件7.pdf"));
-        Assert.Equal([seventeen, seven], await _fixture.ThreadsAsync("filename:\"附件7.pdf\""));
+        Assert.Equal([seven], await _fixture.ThreadsAsync("附件7.pdf"));
+        Assert.Equal([seventeen], await _fixture.ThreadsAsync("附件17.pdf"));
+        Assert.Equal([seven], await _fixture.ThreadsAsync("filename:\"附件7.pdf\""));
+        Assert.Equal([seventeen], await _fixture.ThreadsAsync("filename:附件 -附件7.pdf"));
+        Assert.Equal([quote, _threads[4]], await _fixture.ThreadsAsync("Q3報價"));
+        Assert.Equal([quote], await _fixture.ThreadsAsync("subject:Q3報價單"));
+    }
+
+    /// <summary>
+    /// 已知的限制：英數詞元的一部分直接接中文時找不到，「AQ3報價」中的「Q3」只是詞元「aq3」的一部分。
+    /// 只有英數的詞仍是子字串，所以「Q3」以外的寫法不受影響。
+    /// </summary>
+    [Fact]
+    public async Task Part_of_a_latin_token_directly_before_cjk_characters_is_not_found()
+    {
+        (AccountId account, FolderId inbox) = await _fixture.AccountAsync("other@example.com", "Other");
+        long glued = (await _fixture.DeliverAsync(account, inbox, new SearchMessage("AQ3報價") { Minute = 100 })).Thread.Value;
+
+        Assert.DoesNotContain(glued, await _fixture.ThreadsAsync("Q3報價"));
+        Assert.Contains(glued, await _fixture.ThreadsAsync("AQ3報價"));
+        Assert.Contains(glued, await _fixture.ThreadsAsync("報價 aq3"));
     }
 
     /// <summary>任意的查詢文字（含 FTS5 的語法字元、跳脫字元與各種字元集）都不會讓搜尋失敗：結果是完成或查詢無效。</summary>
