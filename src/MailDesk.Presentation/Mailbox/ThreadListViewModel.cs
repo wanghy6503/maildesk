@@ -44,6 +44,9 @@ public enum ThreadListEmptyKind
 /// </remarks>
 public sealed class ThreadListViewModel : ObservableObject, IDisposable
 {
+    /// <summary>搜尋結果每次載入的討論串數量，不論一般清單的數量。</summary>
+    public const int SearchPageSize = 100;
+
     private readonly WorkspaceContext _workspace;
     private readonly IThreadListSource _source;
     private readonly IMailboxDirectory _directory;
@@ -201,7 +204,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _loadCancellation.Token);
         try
         {
-            ThreadListPage page = await query.LoadMoreAsync(_pageSize, linked.Token);
+            ThreadListPage page = await query.LoadMoreAsync(PageSizeFor(query.View), linked.Token);
             if (IsCurrent(page.Generation))
             {
                 Append(page.Items);
@@ -319,7 +322,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         UpdateEmptyState();
 
         // 回到先前的檢視時至少載入離開時的數量，還原的選取才不會因為尚未載入而被去掉
-        int count = Math.Max(_pageSize, _workspace.RestoredLoadedCount);
+        int count = Math.Max(PageSizeFor(query.View), _workspace.RestoredLoadedCount);
         return LoadFirstPageAsync(query, count, _loadCancellation.Token);
     }
 
@@ -594,6 +597,8 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         folders.SelectMany(folder => Flatten(folder.Children).Prepend(folder));
 
     private bool IsCurrent(long generation) => _query is not null && _query.Generation == generation;
+
+    private int PageSizeFor(MailboxView view) => view.IsSearch ? SearchPageSize : _pageSize;
 
     private List<ThreadId> ItemIds() => [.. Rows.Select(row => row.Id)];
 

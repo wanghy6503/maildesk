@@ -67,6 +67,18 @@ public sealed class SearchEmptyStateTests : IDisposable
     }
 
     [Fact]
+    public async Task Search_results_are_loaded_a_hundred_threads_at_a_time()
+    {
+        using ThreadListViewModel list = await ActivatedAsync();
+
+        _workspace.Search("季報");
+        await list.CurrentLoad;
+
+        Assert.Equal([ThreadListViewModel.SearchPageSize], _source.Last!.Requests);
+        Assert.Equal(100, ThreadListViewModel.SearchPageSize);
+    }
+
+    [Fact]
     public async Task Leaving_the_search_clears_the_search_status()
     {
         using ThreadListViewModel list = await ActivatedAsync();
@@ -148,8 +160,11 @@ public sealed class SearchEmptyStateTests : IDisposable
 
         public SearchListStatus Status => _status;
 
+        public List<int> Requests { get; } = [];
+
         public ValueTask<ThreadListPage> LoadMoreAsync(int count, CancellationToken cancellationToken)
         {
+            Requests.Add(count);
             if (state is { } final)
             {
                 _status = new SearchListStatus(Generation, final, SearchQueryParser.Parse(View.SearchText), null);
