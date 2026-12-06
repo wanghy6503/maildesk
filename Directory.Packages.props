@@ -33,6 +33,9 @@
     <PackageVersion Include="AngleSharp" Version="1.11.0" />
     <PackageVersion Include="AngleSharp.Css" Version="1.6.0" />
     <PackageVersion Include="HtmlSanitizer" Version="11.0.74" />
+    <!-- 會議邀請的 iCalendar 解析（時區與重複規則）；它以 NodaTime 處理時區，間接相依同樣釘選 -->
+    <PackageVersion Include="Ical.Net" Version="5.2.4" />
+    <PackageVersion Include="NodaTime" Version="3.3.7" />
   </ItemGroup>
 
   <ItemGroup Label="測試">
