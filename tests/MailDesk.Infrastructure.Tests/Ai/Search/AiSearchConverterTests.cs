@@ -3,6 +3,8 @@ using MailDesk.Core.Ai.Reading;
 using MailDesk.Core.Ai.Search;
 using MailDesk.Infrastructure.Ai.Prompts;
 using MailDesk.Infrastructure.Ai.Search;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MailDesk.Infrastructure.Tests.Ai.Search;
@@ -260,6 +262,21 @@ public sealed class AiSearchConverterTests : IDisposable
 
         Assert.Equal(AiSearchOutcome.Cancelled, result.Outcome);
         Assert.Empty(_fixture.Adapter.Calls);
+    }
+
+    [Fact]
+    public void The_registration_provides_one_converter_on_the_gateway()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
+        services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
+        services.AddSingleton<IAiGateway>(_fixture.Gateway);
+
+        services.AddAiSearchConversion().AddAiSearchConversion();
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.IsType<AiSearchConverter>(provider.GetRequiredService<IAiSearchConverter>());
+        Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IAiSearchConverter));
     }
 
     private static string Output(string query, string explanation) =>

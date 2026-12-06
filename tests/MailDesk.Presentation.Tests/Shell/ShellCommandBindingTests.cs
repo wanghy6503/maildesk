@@ -144,6 +144,14 @@ public sealed class ShellCommandBindingTests : IDisposable
             new RecordingPresenter(),
             new InlineSynchronizationContext(),
             _ => { }).BindCommand(_registry);
+        new SearchDescribeViewModel(
+            new RecordingPresenter(),
+            _workspace,
+            bar,
+            null,
+            new AiAvailability(null, null, new InlineSynchronizationContext(), []),
+            TimeProvider.System,
+            _ => { }).BindCommand(_registry);
     }
 
     public void Dispose()

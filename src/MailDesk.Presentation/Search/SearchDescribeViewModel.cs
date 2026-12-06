@@ -235,6 +235,15 @@ public sealed class SearchDescribeViewModel : OverlayViewModel, IDisposable
     public Task CurrentWork { get; private set; } = Task.CompletedTask;
 
     /// <summary>
+    /// 綁定命令 <see cref="CommandIds.SearchDescribe"/>：開啟對話框。命令登錄為需要 AI 已設定，所以尚未設定時由命令系統說明原因，不會開啟。
+    /// </summary>
+    public void BindCommand(CommandRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.Bind(CommandIds.SearchDescribe, _ => Open());
+    }
+
+    /// <summary>
     /// 轉換（Enter 或「轉換」）：不可用、描述空白或正在轉換時不做任何事。建構請求時 AI 已不可用的話，以原因說明。
     /// </summary>
     public void Convert()
@@ -262,7 +271,7 @@ public sealed class SearchDescribeViewModel : OverlayViewModel, IDisposable
             PreviewProblem = null;
         }
 
-        _cancellation?.Dispose();
+        // 上一次的權杖可能還在已過期的轉換中使用，所以不釋放它；沒有計時器的取消來源不需要釋放
         _cancellation = new CancellationTokenSource();
         long generation = ++_generation;
         Problem = null;

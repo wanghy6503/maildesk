@@ -69,11 +69,7 @@ internal sealed class SearchShell : IDisposable
         ArgumentNullException.ThrowIfNull(registry);
         SavedSearches.BindCommand(registry);
 
-        // 「尚未設定 AI」由共用的可用性規則判斷（命令登錄為需要 AI），AI 已設定時才會執行到這裡
-        if (Describe is { } describe)
-        {
-            registry.Bind(CommandIds.SearchDescribe, _ => describe.Open());
-        }
+        Describe?.BindCommand(registry);
         await Bar.ActivateAsync(cancellationToken);
         await SavedSearches.ActivateAsync(cancellationToken);
     }

@@ -4,6 +4,7 @@ using MailDesk.Core.Ai.Search;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
 using MailDesk.Presentation.Ai;
+using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Search;
 using MailDesk.Presentation.Tests.Commands;
@@ -338,6 +339,34 @@ public sealed class SearchDescribeTests
 
         Assert.Equal(("quotes from Ming", "en"), Assert.Single(describe.Converter.Prepared));
         Assert.Equal("Conditions from your description: " + Explanation + " Review or edit them, then press Enter to search.", search.Status.Lines[0].Text);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_command_opens_the_dialog_only_when_ai_is_configured(bool configured)
+    {
+        using SearchHarness search = await new SearchHarness().StartAsync();
+        using var describe = new DescribeHarness(search, configured);
+        var registry = new CommandRegistry(WorkspaceCommands.Create());
+        describe.Dialog.BindCommand(registry);
+        var dispatcher = new CommandDispatcher(registry, new AiCommandContext(describe.Availability));
+
+        CommandAvailability result = dispatcher.Execute(CommandIds.SearchDescribe);
+
+        Assert.Equal(configured ? null : "尚未設定 AI", result.Reason);
+        Assert.Equal(configured, describe.Dialog.IsOpen);
+        Assert.Equal(configured ? 1 : 0, search.Overlays.Shown.Count);
+    }
+
+    /// <summary>像外殼一樣把命令的可用性交給 AI 的可用性規則判斷。</summary>
+    private sealed class AiCommandContext(IAiAvailability availability) : ICommandContext
+    {
+        public MailAccountState AccountState => MailAccountState.Operable;
+
+        public CommandTarget? GetTarget(CommandTargetKind kind) => null;
+
+        public string? FindUnavailableReason(string commandId, CommandTarget? target) => availability.FindUnavailableReason(commandId);
     }
 
     /// <summary>以描述搜尋的對話框、替身的轉換服務與 AI 的可用性。</summary>
