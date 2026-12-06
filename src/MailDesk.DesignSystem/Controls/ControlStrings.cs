@@ -29,6 +29,12 @@ public static class ControlStrings
     /// <summary>清單項目旁移除按鈕的輔助名稱格式：<c>{0}</c> 是項目的文字。</summary>
     public static string RemoveItem => Get(nameof(RemoveItem));
 
+    /// <summary>可以調整順序的清單的輔助說明：調整順序的按鍵。</summary>
+    public static string ReorderHelp => Get(nameof(ReorderHelp));
+
+    /// <summary>項目移到新位置之後的輔助通知格式：<c>{0}</c> 是新的位置（從 1 開始），<c>{1}</c> 是項目數。</summary>
+    public static string MovedTo => Get(nameof(MovedTo));
+
     private static string Get(string key) =>
         Resources.GetString(key, CultureInfo.CurrentUICulture)
         ?? throw new MissingManifestResourceException($"The resource '{key}' is not defined in '{Resources.BaseName}'.");

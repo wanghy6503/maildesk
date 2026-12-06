@@ -30,4 +30,10 @@
   <data name="RemoveItem" xml:space="preserve">
     <value>移除「{0}」</value>
   </data>
+  <data name="ReorderHelp" xml:space="preserve">
+    <value>以 Alt+向上鍵或 Alt+向下鍵調整順序</value>
+  </data>
+  <data name="MovedTo" xml:space="preserve">
+    <value>已移到第 {0} 個，共 {1} 個</value>
+  </data>
 </root>
