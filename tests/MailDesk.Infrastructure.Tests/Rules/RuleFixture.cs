@@ -224,15 +224,6 @@ internal sealed class RuleFixture : IDisposable
     public List<(string Action, long Threads, string Source, string? Rule)> Batches() =>
         Query<(string, long, string, string?)>("SELECT action, thread_count, source, rule_name FROM operation_batch ORDER BY id");
 
-    /// <summary>郵件投影後所在的集合（副本的資料夾與標籤）。</summary>
-    public HashSet<long> Locations(MessageId message)
-    {
-        HashSet<long> folders = [.. Query<long>(
-            "SELECT folder_id FROM thread_folder WHERE thread_id = (SELECT thread_id FROM message WHERE id = @id)",
-            new { id = message.Value })];
-        return folders;
-    }
-
     /// <summary>討論串投影後是否在集合中。</summary>
     public bool InCollection(ThreadId thread, FolderId collection) =>
         Scalar<long>("SELECT count(*) FROM thread_folder WHERE thread_id = @thread AND folder_id = @folder", new { thread = thread.Value, folder = collection.Value }) > 0;
