@@ -7,12 +7,14 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Ai.Reading;
+using MailDesk.Desktop.Ai.Triage;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Presentation.Ai.Reading;
+using MailDesk.Presentation.Ai.Triage;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Reading;
@@ -53,6 +55,7 @@ internal sealed partial class ReadingPaneView : UserControl
     private AiReadingShell? _ai;
     private AiReadingPanel? _assistant;
     private FocusTarget? _assistantReturn;
+    private SmartTriageCardViewModel? _triageCard;
 
     public ReadingPaneView()
     {
@@ -169,6 +172,7 @@ internal sealed partial class ReadingPaneView : UserControl
         _reminderNotice = context.Reminders.Notice is { } reminderNotice ? new ReminderNoticeBinder(reminderNotice, ReminderNotice) : null;
 
         AttachAssistant(context);
+        AttachTriageCard(context);
 
         context.Reading.PropertyChanged += OnReadingChanged;
         UpdateState();
@@ -220,6 +224,44 @@ internal sealed partial class ReadingPaneView : UserControl
         _assistant = null;
         _ai = null;
     }
+
+    /// <summary>智慧整理的卡片放在閱讀頁上方、精簡卡片之前；沒有智慧整理（以範例資料啟動或沒有註冊）時不顯示。</summary>
+    private void AttachTriageCard(ShellContext context)
+    {
+        DetachTriageCard();
+        if (context.SmartTriage is not { } triage)
+        {
+            return;
+        }
+
+        _triageCard = triage.Card;
+        TriageCard.Content = new SmartTriageCard { DataContext = triage.Card };
+        triage.Card.PropertyChanged += OnTriageCardChanged;
+        UpdateTriageCard();
+    }
+
+    private void DetachTriageCard()
+    {
+        if (_triageCard is null)
+        {
+            return;
+        }
+
+        _triageCard.PropertyChanged -= OnTriageCardChanged;
+        TriageCard.Content = null;
+        _triageCard = null;
+        UpdateTriageCard();
+    }
+
+    private void OnTriageCardChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(SmartTriageCardViewModel.IsVisible) or null or "")
+        {
+            UpdateTriageCard();
+        }
+    }
+
+    private void UpdateTriageCard() => TriageCard.Visibility = _triageCard?.IsVisible == true ? Visibility.Visible : Visibility.Collapsed;
 
     private void OnAssistantChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -287,6 +329,7 @@ internal sealed partial class ReadingPaneView : UserControl
         }
 
         DetachAssistant();
+        DetachTriageCard();
         _host?.Dispose();
         _host = null;
         _activityNotice?.Detach();

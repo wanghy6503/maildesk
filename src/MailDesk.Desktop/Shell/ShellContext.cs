@@ -9,6 +9,7 @@ using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Ai.Proposals;
 using MailDesk.Desktop.Ai.Reading;
+using MailDesk.Desktop.Ai.Triage;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Folders;
@@ -21,6 +22,7 @@ using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Ai.Ask;
 using MailDesk.Presentation.Ai.Proposals;
 using MailDesk.Presentation.Ai.Reading;
+using MailDesk.Presentation.Ai.Triage;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
@@ -129,10 +131,12 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         IAiAvailability? ai = null,
         IAiSettingsLauncher? aiSettings = null,
         AskMailboxViewModel? askMailbox = null,
-        AiReadingShell? aiReading = null)
+        AiReadingShell? aiReading = null,
+        SmartTriageShell? smartTriage = null)
     {
         AskMailbox = askMailbox;
         AiReading = aiReading;
+        SmartTriage = smartTriage;
         _rulesLauncher = rulesLauncher;
         _aiProposals = aiProposals;
         _aiSettings = aiSettings;
@@ -270,6 +274,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>閱讀助手（側邊面板、精簡卡片與翻譯的提示）；以範例資料啟動時為 <see langword="null"/>。</summary>
     public AiReadingShell? AiReading { get; }
 
+    /// <summary>智慧整理（清單列的重點、閱讀區的卡片與每日簡報）；以範例資料啟動或沒有註冊時為 <see langword="null"/>。</summary>
+    public SmartTriageShell? SmartTriage { get; }
+
     /// <summary>
     /// 信內尋找由尋找列的文字產生查詢的值：原文，簡繁通用開啟時再加上正規化值；沒有簡繁通用（例如以範例資料啟動）時為
     /// <see langword="null"/>，只尋找原文。
@@ -329,6 +336,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _aiProposals?.Start();
         AiCommands.Bind(Commands.Registry, _aiSettings, ShowUnavailableReason);
         AiReadingAssistantCommands.Bind(Commands.Registry, AiReading is { } reading ? reading.Panel.Toggle : null, ShowUnavailableReason);
+        SmartTriageCommands.Bind(Commands.Registry, SmartTriage is { } triage ? triage.OpenBriefing : null, ShowUnavailableReason);
         if (Ai is not null)
         {
             // 使用者在 AI 設定中設定或移除預設模型：需要 AI 的命令的可用性跟著改變

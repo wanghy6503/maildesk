@@ -104,6 +104,13 @@
                          Message="{Binding Reading.RetainedNotice}"
                          Severity="Info" />
 
+      <!-- 智慧整理的卡片（包裹、收據、訂位）：與精簡卡片相同的位置；只顯示本機已有的結果，不執行任何 AI -->
+      <ContentControl x:Name="TriageCard"
+                      DockPanel.Dock="Top"
+                      Margin="{StaticResource Md.Inset.16}"
+                      Focusable="False"
+                      Visibility="Collapsed" />
+
       <!-- AI 的精簡卡片：快取中的摘要與翻譯的提示；只顯示快取，不執行任何 AI -->
       <ContentControl x:Name="AiCard"
                       DockPanel.Dock="Top"

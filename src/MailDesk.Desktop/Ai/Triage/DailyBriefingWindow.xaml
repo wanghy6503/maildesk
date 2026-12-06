@@ -1,0 +1,135 @@
+<!--
+  每日簡報的視窗（命令 ai.briefing.open）：說明只送今天的重點、「產生簡報」「檢視將送出的內容」「取消」「複製」、狀態、
+  以受限的 Markdown 呈現的簡報（不可信的模型文字）與頁尾的模型、token 與費用。資料內容是 DailyBriefingViewModel。
+-->
+<ui:FluentWindow x:Class="MailDesk.Desktop.Ai.Triage.DailyBriefingWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+                 xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+                 xmlns:markdown="clr-namespace:MailDesk.DesignSystem.Markdown;assembly=MailDesk.DesignSystem"
+                 xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+                 xmlns:triage="clr-namespace:MailDesk.Presentation.Ai.Triage;assembly=MailDesk.Presentation"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=triage:DailyBriefingViewModel}"
+                 AutomationProperties.AutomationId="MailDesk.DailyBriefing"
+                 AutomationProperties.Name="{Binding Title}"
+                 Title="{Binding Title}"
+                 Width="720"
+                 Height="640"
+                 MinWidth="480"
+                 MinHeight="360"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round">
+  <ui:FluentWindow.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+  </ui:FluentWindow.Resources>
+
+  <DockPanel>
+    <ui:TitleBar DockPanel.Dock="Top"
+                 Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                 Title="{Binding Title}"
+                 ShowMinimize="False" />
+
+    <StackPanel Margin="16,0,16,8" DockPanel.Dock="Top">
+      <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.DailyBriefing.Description"
+                         Message="{Binding Description}"
+                         Severity="Info" />
+
+      <!-- 尚未設定 AI 時的說明與設定的入口 -->
+      <StackPanel Margin="0,8,0,0" Visibility="{Binding UnavailableText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
+        <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.DailyBriefing.Unavailable"
+                           Message="{Binding UnavailableText}"
+                           Severity="Warning" />
+        <controls:Button Margin="0,6,0,0"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.AutomationId="MailDesk.DailyBriefing.SetUp"
+                         Command="{Binding SetUpCommand}"
+                         Content="{Binding SetUpLabel}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+      </StackPanel>
+
+      <WrapPanel Margin="0,8,0,0">
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.DailyBriefing.Generate"
+                         Command="{Binding GenerateCommand}"
+                         Content="{Binding GenerateLabel}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.DailyBriefing.Preview"
+                         Command="{Binding PreviewCommand}"
+                         Content="{Binding PreviewLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <controls:Button Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="MailDesk.DailyBriefing.Cancel"
+                         Command="{Binding CancelCommand}"
+                         Content="{Binding CancelLabel}"
+                         Style="{DynamicResource Md.Button.Standard}"
+                         Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+        <controls:Button AutomationProperties.AutomationId="MailDesk.DailyBriefing.Copy"
+                         Command="{Binding CopyCommand}"
+                         Content="{Binding CopyLabel}"
+                         Style="{DynamicResource Md.Button.Subtle}" />
+      </WrapPanel>
+
+      <TextBlock Margin="0,8,0,0"
+                 AutomationProperties.AutomationId="MailDesk.DailyBriefing.Status"
+                 AutomationProperties.LiveSetting="Polite"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding StatusText}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding StatusText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </StackPanel>
+
+    <TextBlock Margin="16,0,16,12"
+               AutomationProperties.AutomationId="MailDesk.DailyBriefing.Footer"
+               DockPanel.Dock="Bottom"
+               Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+               Style="{DynamicResource Md.Text.Caption}"
+               Text="{Binding FooterText}"
+               TextWrapping="Wrap"
+               Visibility="{Binding FooterText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+    <ScrollViewer Margin="16,0,16,8"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <!-- 將送出的內容：就是之後送出的請求 -->
+        <Border Margin="0,0,0,12"
+                Padding="12"
+                Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Md.Radius.Control}"
+                Visibility="{Binding IsPreviewOpen, Converter={StaticResource VisibleWhenTrue}}">
+          <StackPanel>
+            <TextBlock AutomationProperties.HeadingLevel="Level2"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.BodyStrong}"
+                       Text="{Binding PreviewHeading}" />
+            <TextBox Margin="0,8,0,0"
+                     AutomationProperties.AutomationId="MailDesk.DailyBriefing.PreviewText"
+                     AutomationProperties.Name="{Binding PreviewHeading}"
+                     FontFamily="{DynamicResource Md.Font.Family.Mono}"
+                     IsReadOnly="True"
+                     MaxHeight="280"
+                     Text="{Binding PreviewText, Mode=OneWay}"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto" />
+          </StackPanel>
+        </Border>
+
+        <markdown:MarkdownView AutomationProperties.AutomationId="MailDesk.DailyBriefing.Text"
+                               Markdown="{Binding Text}"
+                               Visibility="{Binding HasText, Converter={StaticResource VisibleWhenTrue}}" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</ui:FluentWindow>

@@ -31,6 +31,9 @@ public sealed class ThreadRowViewModel : ObservableObject
 {
     private bool _isSelected;
     private bool _isLead;
+    private string? _gist;
+    private string? _gistAutomation;
+    private string? _triageHint;
 
     internal ThreadRowViewModel(ThreadSummary summary, ThreadRowContext context)
     {
@@ -90,6 +93,14 @@ public sealed class ThreadRowViewModel : ObservableObject
     /// <summary>稍後處理中的說明與喚回時間，供圖示的工具提示與輔助技術使用；不在稍後處理中時是空字串。</summary>
     public string SnoozedText { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// 智慧整理的一句話重點（沒有重點時是結構化卡片的一行說明）；只來自本機已有的結果，清單不會因此執行任何 AI。沒有時為 <see langword="null"/>。
+    /// </summary>
+    public string? Gist => _gist;
+
+    /// <summary>智慧整理的「可能需要處理」提示；沒有時為 <see langword="null"/>。</summary>
+    public string? TriageHint => _triageHint;
+
     public string? AccountName { get; private set; }
 
     /// <summary>帳號的識別色索引，1 到 8；找不到帳號時為 0。</summary>
@@ -138,6 +149,28 @@ public sealed class ThreadRowViewModel : ObservableObject
 
         // 整列一起換內容：以空白的屬性名稱通知所有欄位，不逐一通知
         OnPropertyChanged(string.Empty);
+    }
+
+    /// <summary>
+    /// 只換智慧整理的重點與提示（已在地化的文字）；列的其他內容不變。
+    /// </summary>
+    /// <param name="gist">顯示的重點；沒有時為 <see langword="null"/>。</param>
+    /// <param name="gistAutomation">輔助名稱中讀出的重點（例如「AI 重點：…」）。</param>
+    /// <param name="hint">「可能需要處理」的提示。</param>
+    internal void SetTriage(string? gist, string? gistAutomation, string? hint)
+    {
+        if (_gist == gist && _gistAutomation == gistAutomation && _triageHint == hint)
+        {
+            return;
+        }
+
+        _gist = gist;
+        _gistAutomation = gistAutomation;
+        _triageHint = hint;
+        AutomationName = BuildAutomationName();
+        OnPropertyChanged(nameof(Gist));
+        OnPropertyChanged(nameof(TriageHint));
+        OnPropertyChanged(nameof(AutomationName));
     }
 
     /// <summary>
@@ -202,6 +235,16 @@ public sealed class ThreadRowViewModel : ObservableObject
         if (IsSnoozed)
         {
             parts.Add(SnoozedText);
+        }
+
+        if (_triageHint is { } hint)
+        {
+            parts.Add(hint);
+        }
+
+        if (_gistAutomation is { } gist)
+        {
+            parts.Add(gist);
         }
 
         if (ShowsAccount && AccountName is not null)

@@ -34,6 +34,9 @@ public static class CommandIds
     /// <summary>開啟或關閉閱讀區右側的 AI 助手（摘要、翻譯、擷取待辦、建議回覆、提問）；需要 AI 已設定。</summary>
     public const string AiAssistantToggle = "ai.assistant.toggle";
 
+    /// <summary>開啟每日簡報（以今天智慧整理已有的重點彙整一次，只送重點）；需要 AI 已設定。</summary>
+    public const string AiBriefingOpen = "ai.briefing.open";
+
     public const string ThemeSystem = "view.theme.system";
     public const string ThemeLight = "view.theme.light";
     public const string ThemeDark = "view.theme.dark";

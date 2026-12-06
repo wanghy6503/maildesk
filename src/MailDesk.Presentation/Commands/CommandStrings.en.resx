@@ -69,6 +69,9 @@
   <data name="ai.settings.open" xml:space="preserve">
     <value>AI settings</value>
   </data>
+  <data name="ai.briefing.open" xml:space="preserve">
+    <value>Daily briefing</value>
+  </data>
   <data name="ai.assistant.toggle" xml:space="preserve">
     <value>AI assistant</value>
   </data>

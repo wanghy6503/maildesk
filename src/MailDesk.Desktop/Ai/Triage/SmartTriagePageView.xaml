@@ -1,0 +1,170 @@
+<!--
+  「智慧整理」分頁：說明、使用的模型與端點（遠端時以警示提醒並建議本機模型）、送出的內容，
+  以及每個帳號的啟用、每日上限與今天的狀態。資料內容是 SmartTriagePageViewModel。
+-->
+<UserControl x:Class="MailDesk.Desktop.Ai.Triage.SmartTriagePageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:triage="clr-namespace:MailDesk.Presentation.Ai.Triage;assembly=MailDesk.Presentation"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=triage:SmartTriagePageViewModel}"
+             x:Name="Root"
+             AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage">
+  <UserControl.Resources>
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="0,8,0,4" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,24,0,4" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="880"
+                Margin="16"
+                HorizontalAlignment="Left">
+      <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.Description"
+                         Message="{Binding Description}"
+                         Severity="Info" />
+      <TextBlock Margin="0,8,0,0"
+                 AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.Message"
+                 AutomationProperties.LiveSetting="Assertive"
+                 Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding Message}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding Message, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <!-- 使用的模型與端點：遠端時以警示提醒會把郵件送到哪裡 -->
+      <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding EndpointHeading}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.Endpoint"
+                 Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                 Style="{DynamicResource Md.Text.Body}"
+                 Text="{Binding EndpointText}"
+                 TextWrapping="Wrap" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.Content" Style="{StaticResource NoteText}" Text="{Binding ContentText}" />
+      <mail:InlineNotice x:Name="EndpointNote"
+                         Margin="0,8,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.EndpointNote"
+                         Message="{Binding EndpointNote}"
+                         Severity="Info"
+                         Visibility="{Binding EndpointNote, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+      <TextBlock Style="{StaticResource NoteText}" Text="{Binding ModelHint}" />
+      <controls:Button Margin="0,8,0,0"
+                       HorizontalAlignment="Left"
+                       AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.OpenFeatures"
+                       Command="{Binding OpenFeaturesCommand}"
+                       Content="{Binding OpenFeaturesLabel}"
+                       Style="{DynamicResource Md.Button.Standard}" />
+
+      <!-- 每個帳號：啟用、每日上限與今天的狀態 -->
+      <DockPanel Margin="0,24,0,4">
+        <controls:Button AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.Refresh"
+                         Command="{Binding RefreshStatusCommand}"
+                         Content="{Binding RefreshStatusLabel}"
+                         DockPanel.Dock="Right"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <TextBlock Margin="0"
+                   VerticalAlignment="Center"
+                   Style="{StaticResource SectionHeading}"
+                   Text="{Binding AccountsHeading}" />
+      </DockPanel>
+      <TextBlock Style="{StaticResource NoteText}" Text="{Binding AccountsEmptyText}" />
+      <ItemsControl AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.Accounts"
+                    AutomationProperties.Name="{Binding AccountsHeading}"
+                    Focusable="False"
+                    ItemsSource="{Binding Accounts}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type triage:SmartTriageAccountRowViewModel}">
+            <Border Margin="0,0,0,8"
+                    Padding="12"
+                    BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource Md.Radius.Control}">
+              <StackPanel>
+                <DockPanel>
+                  <ui:ToggleSwitch AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.Enabled"
+                                   AutomationProperties.Name="{Binding EnabledName}"
+                                   Content="{Binding EnabledLabel}"
+                                   DockPanel.Dock="Right"
+                                   IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                   IsEnabled="{Binding DataContext.CanEnable, ElementName=Root}" />
+                  <TextBlock VerticalAlignment="Center"
+                             Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                             Style="{DynamicResource Md.Text.BodyStrong}"
+                             Text="{Binding Name}"
+                             TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <Grid Margin="0,4,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="320" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock x:Name="LimitLabel" Style="{StaticResource FieldLabel}" Text="{Binding LimitLabel}" />
+                    <ui:TextBox AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.DailyLimit"
+                                AutomationProperties.LabeledBy="{Binding ElementName=LimitLabel}"
+                                Text="{Binding LimitText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource ErrorText}" Text="{Binding LimitError}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock x:Name="CostLabel" Style="{StaticResource FieldLabel}" Text="{Binding CostLabel}" />
+                    <ui:TextBox AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.DailyCost"
+                                AutomationProperties.LabeledBy="{Binding ElementName=CostLabel}"
+                                Text="{Binding CostText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource ErrorText}" Text="{Binding CostError}" />
+                  </StackPanel>
+                </Grid>
+                <controls:Button Margin="0,8,0,0"
+                                 HorizontalAlignment="Left"
+                                 AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.SaveLimits"
+                                 Command="{Binding SaveLimitsCommand}"
+                                 Content="{Binding SaveLimitsLabel}"
+                                 Style="{DynamicResource Md.Button.Standard}" />
+                <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.RowMessage"
+                           AutomationProperties.LiveSetting="Polite"
+                           Style="{StaticResource NoteText}"
+                           Text="{Binding Message}" />
+                <TextBlock Margin="0,8,0,0"
+                           AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.Today"
+                           Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.BodySmall}"
+                           Text="{Binding StatusText}"
+                           TextWrapping="Wrap" />
+                <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.SmartTriage.TodayNote" Style="{StaticResource NoteText}" Text="{Binding StatusNote}" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

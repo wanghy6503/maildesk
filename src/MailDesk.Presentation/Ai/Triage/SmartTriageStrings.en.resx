@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>Smart triage</value>
+  </data>
+  <data name="Page.Description" xml:space="preserve">
+    <value>Smart triage works in the background on new mail in the inbox: a one-sentence highlight, a "may need action" hint, and cards for parcels, receipts and reservations. It is off by default and turned on per account; only mail that arrives after you turn it on is processed. When an email contains structured data (such as parcel tracking details), it is read directly and not sent to the model. Smart triage never moves, marks or deletes any mail.</value>
+  </data>
+  <data name="Endpoint.Heading" xml:space="preserve">
+    <value>Model and endpoint</value>
+  </data>
+  <data name="Endpoint.Content" xml:space="preserve">
+    <value>Content sent: {0}</value>
+  </data>
+  <data name="Endpoint.ModelHint" xml:space="preserve">
+    <value>Smart triage uses the model chosen for it in Features and budget; without one it uses the bulk and background model, and then the default model.</value>
+  </data>
+  <data name="Endpoint.OpenFeatures" xml:space="preserve">
+    <value>Go to Features and budget</value>
+  </data>
+  <data name="Endpoint.NotConfigured" xml:space="preserve">
+    <value>AI is not set up. Add a model in Providers and models before turning on smart triage.</value>
+  </data>
+  <data name="Endpoint.Text" xml:space="preserve">
+    <value>Model: {0}; endpoint: {1} ({2})</value>
+  </data>
+  <data name="Endpoint.Local" xml:space="preserve">
+    <value>This is a local endpoint: mail does not leave this computer.</value>
+  </data>
+  <data name="Endpoint.Remote" xml:space="preserve">
+    <value>This is a remote endpoint: the headers and text of new mail are sent to {0} in the background. Consider a local model (such as Ollama) so that mail does not leave this computer.</value>
+  </data>
+  <data name="Endpoint.EachSend" xml:space="preserve">
+    <value>This provider asks for confirmation before each send, which background triage cannot do, so no mail is processed. Turn that setting off or choose another model for smart triage.</value>
+  </data>
+  <data name="Accounts.Heading" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="Accounts.Refresh" xml:space="preserve">
+    <value>Refresh today's status</value>
+  </data>
+  <data name="Accounts.Empty" xml:space="preserve">
+    <value>There are no accounts yet.</value>
+  </data>
+  <data name="Account.Name" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Account.EnabledName" xml:space="preserve">
+    <value>Turn on smart triage for {0}</value>
+  </data>
+  <data name="Account.Enabled" xml:space="preserve">
+    <value>Turn on smart triage</value>
+  </data>
+  <data name="Account.DailyLimit" xml:space="preserve">
+    <value>Daily limit (emails)</value>
+  </data>
+  <data name="Account.DailyCost" xml:space="preserve">
+    <value>Daily cost limit (USD, empty for no limit)</value>
+  </data>
+  <data name="Account.SaveLimits" xml:space="preserve">
+    <value>Save limits</value>
+  </data>
+  <data name="Account.LimitInvalid" xml:space="preserve">
+    <value>Enter a whole number of at least 1.</value>
+  </data>
+  <data name="Account.CostInvalid" xml:space="preserve">
+    <value>Enter an amount of at least 0, or leave it empty.</value>
+  </data>
+  <data name="Account.Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="Account.Failed" xml:space="preserve">
+    <value>The settings could not be saved.</value>
+  </data>
+  <data name="Account.Today.None" xml:space="preserve">
+    <value>No mail has been processed today.</value>
+  </data>
+  <data name="Account.Today" xml:space="preserve">
+    <value>Today: {0} emails processed, cost {1}</value>
+  </data>
+  <data name="Account.Stopped.MessageLimit" xml:space="preserve">
+    <value>The daily email limit is reached: mail arriving later today is not processed; it resumes tomorrow.</value>
+  </data>
+  <data name="Account.Stopped.CostLimit" xml:space="preserve">
+    <value>The daily cost limit is reached: mail arriving later today is not processed; it resumes tomorrow.</value>
+  </data>
+  <data name="Account.Stopped.Budget" xml:space="preserve">
+    <value>The overall AI budget is used up: mail arriving later today is not processed; it resumes tomorrow.</value>
+  </data>
+  <data name="Account.Blocked.NotConfigured" xml:space="preserve">
+    <value>Some mail was not processed today: AI is not set up.</value>
+  </data>
+  <data name="Account.Blocked.ConsentRequired" xml:space="preserve">
+    <value>Some mail was not processed today: the remote provider has no consent to receive mail. Turn smart triage off and on again to confirm.</value>
+  </data>
+  <data name="Account.Blocked.ConfirmEachSend" xml:space="preserve">
+    <value>Some mail was not processed today: the provider asks for confirmation before each send.</value>
+  </data>
+  <data name="Account.FailedCount" xml:space="preserve">
+    <value>{0} emails failed today.</value>
+  </data>
+  <data name="Enable.NotConfigured" xml:space="preserve">
+    <value>Smart triage cannot be turned on because AI is not set up.</value>
+  </data>
+  <data name="Enable.EachSend" xml:space="preserve">
+    <value>Smart triage cannot use this provider because it asks for confirmation before each send.</value>
+  </data>
+  <data name="Enable.Confirm.Title" xml:space="preserve">
+    <value>Turn on smart triage?</value>
+  </data>
+  <data name="Enable.Confirm.Local" xml:space="preserve">
+    <value>New mail in the inbox of {0} will be processed in the background by the local endpoint {1} (model {2}); mail does not leave this computer. No mail is moved, marked or deleted.</value>
+  </data>
+  <data name="Enable.Confirm.Remote" xml:space="preserve">
+    <value>New mail in the inbox of {0} will be sent in the background to the remote endpoint {1} (model {2}). Content sent: {3}. Mail content will be sent to this service. Consider a local model instead. No mail is moved, marked or deleted.</value>
+  </data>
+  <data name="Enable.Confirm.Primary" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="Card.Kind.Parcel" xml:space="preserve">
+    <value>Parcel</value>
+  </data>
+  <data name="Card.Kind.Receipt" xml:space="preserve">
+    <value>Receipt</value>
+  </data>
+  <data name="Card.Kind.Reservation" xml:space="preserve">
+    <value>Reservation</value>
+  </data>
+  <data name="Card.Field.Carrier" xml:space="preserve">
+    <value>Carrier</value>
+  </data>
+  <data name="Card.Field.TrackingNumber" xml:space="preserve">
+    <value>Tracking number</value>
+  </data>
+  <data name="Card.Field.ExpectedDelivery" xml:space="preserve">
+    <value>Expected delivery</value>
+  </data>
+  <data name="Card.Field.Merchant" xml:space="preserve">
+    <value>Merchant</value>
+  </data>
+  <data name="Card.Field.Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Card.Field.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Card.Field.ReservationType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Card.Field.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Card.Field.Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Card.Separator" xml:space="preserve">
+    <value> · </value>
+  </data>
+  <data name="Card.Line" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Card.Reservation.FoodEstablishmentReservation" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="Card.Reservation.FlightReservation" xml:space="preserve">
+    <value>Flight</value>
+  </data>
+  <data name="Card.Reservation.LodgingReservation" xml:space="preserve">
+    <value>Lodging</value>
+  </data>
+  <data name="Card.Reservation.TrainReservation" xml:space="preserve">
+    <value>Train</value>
+  </data>
+  <data name="Card.Reservation.BusReservation" xml:space="preserve">
+    <value>Bus</value>
+  </data>
+  <data name="Card.Reservation.RentalCarReservation" xml:space="preserve">
+    <value>Car rental</value>
+  </data>
+  <data name="Card.Reservation.EventReservation" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Card.Reservation.TaxiReservation" xml:space="preserve">
+    <value>Taxi</value>
+  </data>
+  <data name="Card.Reservation.BoatReservation" xml:space="preserve">
+    <value>Boat</value>
+  </data>
+  <data name="Card.Reservation.Reservation" xml:space="preserve">
+    <value>Booking</value>
+  </data>
+  <data name="Card.Origin.Markup" xml:space="preserve">
+    <value>From structured data in the email</value>
+  </data>
+  <data name="Card.Origin.Model" xml:space="preserve">
+    <value>Extracted by AI; every value was found in the email</value>
+  </data>
+  <data name="Card.Name" xml:space="preserve">
+    <value>Smart triage card: {0}</value>
+  </data>
+  <data name="Row.NeedsAction" xml:space="preserve">
+    <value>May need action</value>
+  </data>
+  <data name="Row.GistAutomation" xml:space="preserve">
+    <value>AI highlight: {0}</value>
+  </data>
+  <data name="Row.CardAutomation" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Briefing.Title" xml:space="preserve">
+    <value>Daily briefing</value>
+  </data>
+  <data name="Briefing.Description" xml:space="preserve">
+    <value>Combines today's smart triage highlights into one briefing. Only the highlights and whether they may need action are sent; no email text, senders or subjects.</value>
+  </data>
+  <data name="Briefing.Generate" xml:space="preserve">
+    <value>Generate briefing</value>
+  </data>
+  <data name="Briefing.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Briefing.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Briefing.PreviewHeading" xml:space="preserve">
+    <value>Content to be sent</value>
+  </data>
+  <data name="Briefing.Preview" xml:space="preserve">
+    <value>Review the content to be sent</value>
+  </data>
+  <data name="Briefing.HidePreview" xml:space="preserve">
+    <value>Hide the content to be sent</value>
+  </data>
+  <data name="Briefing.Status.Preparing" xml:space="preserve">
+    <value>Reading today's highlights…</value>
+  </data>
+  <data name="Briefing.Status.Queued" xml:space="preserve">
+    <value>Queued…</value>
+  </data>
+  <data name="Briefing.Status.Running" xml:space="preserve">
+    <value>Generating…</value>
+  </data>
+  <data name="Briefing.Status.Incomplete" xml:space="preserve">
+    <value>The briefing is incomplete: the response was interrupted or cut off.</value>
+  </data>
+  <data name="Briefing.Status.Cancelled" xml:space="preserve">
+    <value>Cancelled.</value>
+  </data>
+  <data name="Briefing.Status.Unexpected" xml:space="preserve">
+    <value>The briefing could not be generated.</value>
+  </data>
+  <data name="Briefing.NoHighlights" xml:space="preserve">
+    <value>There are no highlights today yet. After you turn on smart triage for an account, new mail gets highlights in the background.</value>
+  </data>
+  <data name="Briefing.CopyFailed" xml:space="preserve">
+    <value>Could not copy: the clipboard is in use by another program.</value>
+  </data>
+  <data name="Briefing.Footer" xml:space="preserve">
+    <value>Model: {0}   Tokens: {1}   Cost: {2}</value>
+  </data>
+  <data name="Briefing.PreviewSummary" xml:space="preserve">
+    <value>Endpoint: {0} ({1})
+Model: {2}
+Highlights: {3}, about {4} tokens</value>
+  </data>
+</root>
