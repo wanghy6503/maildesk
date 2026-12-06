@@ -7,6 +7,7 @@ using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
+using MailDesk.Desktop.Ai;
 using MailDesk.Desktop.Ai.Proposals;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
@@ -271,6 +272,10 @@ internal static class ShellServiceCollectionExtensions
 
         // 搜尋介面：搜尋欄、說明列、已儲存的搜尋與閱讀區的標示（以範例資料啟動時沒有最近的搜尋與已儲存的搜尋）
         services.AddSearchInterface();
+
+        // AI 的介面：共用的可用性規則（「尚未設定 AI」與「設定 AI」）、AI 管理視窗與外傳同意的對話框（取代閘道預設的一律拒絕，
+        // 所以必須在閘道之後登錄）。以範例資料啟動時沒有 AI 管理視窗，AI 的命令說明尚未設定
+        services.AddAiInterface(options);
         services.AddSingleton<ShellContext>();
         return services;
     }

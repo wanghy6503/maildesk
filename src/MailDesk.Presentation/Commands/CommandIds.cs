@@ -28,6 +28,8 @@ public static class CommandIds
 
     /// <summary>開啟 AI 提案清單（待確認與最近處理過的提案，逐一確認或拒絕）。</summary>
     public const string AiProposalsOpen = "ai.proposals.open";
+    /// <summary>開啟 AI 管理視窗（供應者與模型、功能與預算、資料外傳）。</summary>
+    public const string AiSettings = "ai.settings.open";
 
     public const string ThemeSystem = "view.theme.system";
     public const string ThemeLight = "view.theme.light";

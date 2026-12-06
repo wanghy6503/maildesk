@@ -1,0 +1,47 @@
+<!--
+  AI 管理視窗：每個分頁一個索引標籤（供應者與模型、功能與預算、資料外傳，以及之後登錄的分頁）。
+  分頁的內容依 ViewModel 的型別套用登錄的檢視（程式碼在建立視窗時加入資源）；確認對話框顯示在這個視窗上。
+-->
+<ui:FluentWindow x:Class="MailDesk.Desktop.Ai.AiSettingsWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:ai="clr-namespace:MailDesk.Presentation.Ai;assembly=MailDesk.Presentation"
+                 xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=ai:AiSettingsViewModel}"
+                 AutomationProperties.AutomationId="MailDesk.AiSettings"
+                 AutomationProperties.Name="{Binding Title}"
+                 Title="{Binding Title}"
+                 Width="1080"
+                 Height="760"
+                 MinWidth="760"
+                 MinHeight="520"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round">
+  <feedback:DialogHost x:Name="Dialogs">
+    <DockPanel>
+      <ui:TitleBar DockPanel.Dock="Top"
+                   Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                   Title="{Binding Title}"
+                   ShowMinimize="False" />
+      <TabControl x:Name="Pages"
+                  Margin="8,0,8,8"
+                  AutomationProperties.AutomationId="MailDesk.AiSettings.Pages"
+                  AutomationProperties.Name="{Binding PagesName}"
+                  ItemsSource="{Binding Pages}"
+                  SelectedItem="{Binding SelectedPage, Mode=TwoWay}">
+        <TabControl.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Title}" />
+          </DataTemplate>
+        </TabControl.ItemTemplate>
+      </TabControl>
+    </DockPanel>
+  </feedback:DialogHost>
+</ui:FluentWindow>

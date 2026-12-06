@@ -66,6 +66,9 @@
   <data name="ai.proposals.open" xml:space="preserve">
     <value>AI proposals</value>
   </data>
+  <data name="ai.settings.open" xml:space="preserve">
+    <value>AI settings</value>
+  </data>
   <data name="view.theme.system" xml:space="preserve">
     <value>Theme: Use system setting</value>
   </data>

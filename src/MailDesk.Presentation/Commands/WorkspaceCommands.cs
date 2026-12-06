@@ -38,6 +38,7 @@ public static class WorkspaceCommands
             Define(CommandIds.AccountShowHelp, general, CommandScope.Application, "QuestionCircle24"),
             Define(CommandIds.ManageRules, general, CommandScope.Application, "Filter24"),
             Define(CommandIds.AiProposalsOpen, general, CommandScope.Application, "TaskListLtr24"),
+            Define(CommandIds.AiSettings, general, CommandScope.Application, "Sparkle24"),
 
             Define(CommandIds.ThemeSystem, view, CommandScope.Application, "DesktopMac24"),
             Define(CommandIds.ThemeLight, view, CommandScope.Application, "WeatherSunny24"),

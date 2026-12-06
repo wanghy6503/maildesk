@@ -1,0 +1,909 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>AI 設定</value>
+  </data>
+  <data name="Pages.Name" xml:space="preserve">
+    <value>AI 設定的分頁</value>
+  </data>
+  <data name="NotConfigured" xml:space="preserve">
+    <value>尚未設定 AI</value>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>設定 AI</value>
+  </data>
+  <data name="Settings.Unavailable" xml:space="preserve">
+    <value>以範例資料啟動時沒有 AI 設定。</value>
+  </data>
+  <data name="Settings.Header" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="Settings.Description" xml:space="preserve">
+    <value>供應者與模型、功能與預算、資料外傳。沒有設定 AI 時其他功能完整可用。</value>
+  </data>
+  <data name="Settings.Open" xml:space="preserve">
+    <value>開啟 AI 設定</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>這個項目已經不存在，清單已重新整理。</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>無法完成這個動作。請再試一次。</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="Command.Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Command.Revert" xml:space="preserve">
+    <value>捨棄變更</value>
+  </data>
+  <data name="Unsaved.Title" xml:space="preserve">
+    <value>要儲存變更嗎？</value>
+  </data>
+  <data name="Unsaved.Message" xml:space="preserve">
+    <value>供應者或模型設定檔有尚未儲存的變更。</value>
+  </data>
+  <data name="Unsaved.Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Unsaved.Discard" xml:space="preserve">
+    <value>不要儲存</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>要捨棄變更嗎？</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>尚未儲存的變更會遺失。</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>捨棄變更</value>
+  </data>
+  <data name="Page.Providers" xml:space="preserve">
+    <value>供應者與模型</value>
+  </data>
+  <data name="Page.Features" xml:space="preserve">
+    <value>功能與預算</value>
+  </data>
+  <data name="Page.DataSharing" xml:space="preserve">
+    <value>資料外傳</value>
+  </data>
+  <data name="Action.Summarize" xml:space="preserve">
+    <value>摘要</value>
+  </data>
+  <data name="Action.Translate" xml:space="preserve">
+    <value>翻譯</value>
+  </data>
+  <data name="Action.ExtractTodos" xml:space="preserve">
+    <value>擷取待辦</value>
+  </data>
+  <data name="Action.SuggestReplies" xml:space="preserve">
+    <value>建議回覆</value>
+  </data>
+  <data name="Action.AskThread" xml:space="preserve">
+    <value>針對討論串提問</value>
+  </data>
+  <data name="Action.Draft" xml:space="preserve">
+    <value>依指示起草</value>
+  </data>
+  <data name="Action.Rewrite" xml:space="preserve">
+    <value>改寫</value>
+  </data>
+  <data name="Action.SuggestSubject" xml:space="preserve">
+    <value>主旨建議</value>
+  </data>
+  <data name="Action.AskMailbox" xml:space="preserve">
+    <value>詢問信箱</value>
+  </data>
+  <data name="Action.NaturalLanguageSearch" xml:space="preserve">
+    <value>以描述搜尋</value>
+  </data>
+  <data name="Action.SmartTriage" xml:space="preserve">
+    <value>智慧整理</value>
+  </data>
+  <data name="Action.DailyBriefing" xml:space="preserve">
+    <value>每日簡報</value>
+  </data>
+  <data name="Action.CustomAction" xml:space="preserve">
+    <value>自訂動作</value>
+  </data>
+  <data name="Effort.Low" xml:space="preserve">
+    <value>低</value>
+  </data>
+  <data name="Effort.Medium" xml:space="preserve">
+    <value>中</value>
+  </data>
+  <data name="Effort.High" xml:space="preserve">
+    <value>高</value>
+  </data>
+  <data name="Effort.ExtraHigh" xml:space="preserve">
+    <value>更高</value>
+  </data>
+  <data name="Effort.Max" xml:space="preserve">
+    <value>最高</value>
+  </data>
+  <data name="Kind.Anthropic" xml:space="preserve">
+    <value>Anthropic</value>
+  </data>
+  <data name="Kind.OpenAiCompatible" xml:space="preserve">
+    <value>OpenAI 相容</value>
+  </data>
+  <data name="Location.Local" xml:space="preserve">
+    <value>本機</value>
+  </data>
+  <data name="Location.Remote" xml:space="preserve">
+    <value>遠端</value>
+  </data>
+  <data name="KeyState.None" xml:space="preserve">
+    <value>沒有金鑰</value>
+  </data>
+  <data name="KeyState.Bound" xml:space="preserve">
+    <value>金鑰已設定</value>
+  </data>
+  <data name="KeyState.NeedsConfirmation" xml:space="preserve">
+    <value>金鑰需要重新輸入或確認沿用</value>
+  </data>
+  <data name="AddressError.Empty" xml:space="preserve">
+    <value>請輸入端點的基底網址。</value>
+  </data>
+  <data name="AddressError.NotAbsolute" xml:space="preserve">
+    <value>請輸入完整的網址，例如 https://api.example.com/v1。</value>
+  </data>
+  <data name="AddressError.UnsupportedScheme" xml:space="preserve">
+    <value>網址必須以 https:// 開頭（本機的端點可以用 http://）。</value>
+  </data>
+  <data name="AddressError.InsecureRemote" xml:space="preserve">
+    <value>遠端的端點必須使用 https：http 會讓郵件內容與金鑰以明文離開這台電腦。只有本機（127.0.0.1、::1、localhost）可以使用 http。</value>
+  </data>
+  <data name="AddressError.UserInfo" xml:space="preserve">
+    <value>網址不能包含帳號或密碼（user:password@）；金鑰請填在金鑰欄。</value>
+  </data>
+  <data name="AddressError.Query" xml:space="preserve">
+    <value>網址不能包含查詢字串（?）。</value>
+  </data>
+  <data name="AddressError.Fragment" xml:space="preserve">
+    <value>網址不能包含片段（#）。</value>
+  </data>
+  <data name="AddressError.InvalidCharacters" xml:space="preserve">
+    <value>網址不能包含空白、控制字元或反斜線。</value>
+  </data>
+  <data name="Capability.Streaming" xml:space="preserve">
+    <value>串流</value>
+  </data>
+  <data name="Capability.StructuredOutput" xml:space="preserve">
+    <value>結構化輸出</value>
+  </data>
+  <data name="Capability.ToolUse" xml:space="preserve">
+    <value>工具呼叫</value>
+  </data>
+  <data name="Capability.UsageReporting" xml:space="preserve">
+    <value>回報用量</value>
+  </data>
+  <data name="Capability.None" xml:space="preserve">
+    <value>無</value>
+  </data>
+  <data name="Content.MessageText" xml:space="preserve">
+    <value>郵件的標頭（寄件者、收件者、日期、主旨、附件檔名）與內文</value>
+  </data>
+  <data name="Content.Selection" xml:space="preserve">
+    <value>你在郵件中選取的文字</value>
+  </data>
+  <data name="Content.Draft" xml:space="preserve">
+    <value>你的草稿</value>
+  </data>
+  <data name="Content.UserText" xml:space="preserve">
+    <value>你輸入的指示、問題或描述</value>
+  </data>
+  <data name="Content.MailboxData" xml:space="preserve">
+    <value>信箱工具取得的郵件資料</value>
+  </data>
+  <data name="Content.Highlights" xml:space="preserve">
+    <value>已產生的郵件重點</value>
+  </data>
+  <data name="Content.None" xml:space="preserve">
+    <value>沒有郵件內容</value>
+  </data>
+  <data name="Cost" xml:space="preserve">
+    <value>US${0}</value>
+  </data>
+  <data name="CostUnknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="CostAtLeast" xml:space="preserve">
+    <value>至少 {0}（{1} 次呼叫的費用未知）</value>
+  </data>
+  <data name="Latency.Milliseconds" xml:space="preserve">
+    <value>{0} 毫秒</value>
+  </data>
+  <data name="Latency.Seconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="Failure.NotConfigured" xml:space="preserve">
+    <value>尚未設定 AI，或這個模型的供應者已被刪除、端點已改變。</value>
+  </data>
+  <data name="Failure.KeyUnavailable" xml:space="preserve">
+    <value>無法讀取金鑰。請在 AI 設定中重新輸入金鑰。</value>
+  </data>
+  <data name="Failure.KeyNotConfirmed" xml:space="preserve">
+    <value>端點的來源在保存金鑰之後改變了，金鑰沒有送出。請在 AI 設定中重新輸入金鑰或確認沿用。</value>
+  </data>
+  <data name="Failure.ConsentRequired" xml:space="preserve">
+    <value>資料政策尚未同意，沒有送出任何內容。</value>
+  </data>
+  <data name="Failure.BudgetExceeded" xml:space="preserve">
+    <value>預算不足：這次的估計用量會超過每日或每月的上限。</value>
+  </data>
+  <data name="Failure.Authentication" xml:space="preserve">
+    <value>驗證失敗：金鑰無效或已過期。</value>
+  </data>
+  <data name="Failure.PermissionDenied" xml:space="preserve">
+    <value>權限不足：這把金鑰不能使用這個模型或功能。</value>
+  </data>
+  <data name="Failure.InvalidRequest" xml:space="preserve">
+    <value>端點拒絕了請求。</value>
+  </data>
+  <data name="Failure.InvalidRequest.Typed" xml:space="preserve">
+    <value>端點拒絕了請求（{0}）。</value>
+  </data>
+  <data name="Failure.ModelNotFound" xml:space="preserve">
+    <value>找不到模型。請確認模型識別碼；端點的路徑也可能不正確，例如少了 /v1。</value>
+  </data>
+  <data name="Failure.ContextTooLong" xml:space="preserve">
+    <value>內容超過模型的上限。</value>
+  </data>
+  <data name="Failure.RateLimited" xml:space="preserve">
+    <value>已達到速率限制。</value>
+  </data>
+  <data name="Failure.Overloaded" xml:space="preserve">
+    <value>服務目前過載。</value>
+  </data>
+  <data name="Failure.ServerError" xml:space="preserve">
+    <value>伺服器錯誤。</value>
+  </data>
+  <data name="Failure.ServerError.Status" xml:space="preserve">
+    <value>伺服器錯誤（HTTP {0}）。</value>
+  </data>
+  <data name="Failure.Network" xml:space="preserve">
+    <value>無法連線到端點。請確認網址與網路連線。</value>
+  </data>
+  <data name="Failure.Timeout" xml:space="preserve">
+    <value>等待回應逾時。</value>
+  </data>
+  <data name="Failure.Redirected" xml:space="preserve">
+    <value>端點要求轉址；為了保護金鑰，沒有跟隨。請確認基底網址。</value>
+  </data>
+  <data name="Failure.Redirected.Target" xml:space="preserve">
+    <value>端點要求轉址到 {0}；為了保護金鑰，沒有跟隨。請確認基底網址。</value>
+  </data>
+  <data name="Failure.InvalidResponse" xml:space="preserve">
+    <value>端點的回應格式不正確。</value>
+  </data>
+  <data name="Failure.Refusal" xml:space="preserve">
+    <value>模型拒絕了這個請求。</value>
+  </data>
+  <data name="Failure.Refusal.Category" xml:space="preserve">
+    <value>模型拒絕了這個請求（{0}）。</value>
+  </data>
+  <data name="Failure.CapabilityMissing" xml:space="preserve">
+    <value>這個模型設定檔沒有宣告需要的能力：{0}。</value>
+  </data>
+  <data name="Failure.RetryAt" xml:space="preserve">
+    <value>{0}可以在 {1} 之後再試。</value>
+  </data>
+  <data name="Template.claude.Name" xml:space="preserve">
+    <value>Claude</value>
+  </data>
+  <data name="Template.claude.Description" xml:space="preserve">
+    <value>Anthropic 的 Claude 服務，需要金鑰。郵件內容會送到 Anthropic。</value>
+  </data>
+  <data name="Template.openai-compatible.Name" xml:space="preserve">
+    <value>OpenAI 相容</value>
+  </data>
+  <data name="Template.openai-compatible.Description" xml:space="preserve">
+    <value>任何提供 OpenAI 相容端點的服務或公司閘道。填寫基底網址（通常以 /v1 結尾）與金鑰。</value>
+  </data>
+  <data name="Template.ollama.Name" xml:space="preserve">
+    <value>Ollama</value>
+  </data>
+  <data name="Template.ollama.Description" xml:space="preserve">
+    <value>在這台電腦上執行的 Ollama，不需要金鑰；郵件內容不會離開這台電腦。</value>
+  </data>
+  <data name="Purpose.Quality" xml:space="preserve">
+    <value>品質</value>
+  </data>
+  <data name="Purpose.Bulk" xml:space="preserve">
+    <value>大量與低延遲</value>
+  </data>
+  <data name="Providers.Heading" xml:space="preserve">
+    <value>供應者</value>
+  </data>
+  <data name="Providers.ListName" xml:space="preserve">
+    <value>供應者</value>
+  </data>
+  <data name="Providers.Add" xml:space="preserve">
+    <value>新增供應者</value>
+  </data>
+  <data name="Providers.Delete" xml:space="preserve">
+    <value>刪除供應者</value>
+  </data>
+  <data name="Providers.Empty" xml:space="preserve">
+    <value>還沒有任何供應者。從範本新增：Claude、OpenAI 相容或 Ollama。</value>
+  </data>
+  <data name="Providers.NoSelection" xml:space="preserve">
+    <value>選取一個供應者，或從範本新增。</value>
+  </data>
+  <data name="Providers.Delete.Title" xml:space="preserve">
+    <value>刪除供應者「{0}」？</value>
+  </data>
+  <data name="Providers.Delete.Message" xml:space="preserve">
+    <value>它的金鑰與模型設定檔會一併刪除；使用這些模型的動作改用預設模型。</value>
+  </data>
+  <data name="Providers.Delete.Primary" xml:space="preserve">
+    <value>刪除供應者</value>
+  </data>
+  <data name="Provider.NewHeading" xml:space="preserve">
+    <value>新增供應者：{0}</value>
+  </data>
+  <data name="Provider.Name" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="Provider.NameRequired" xml:space="preserve">
+    <value>請輸入名稱。</value>
+  </data>
+  <data name="Provider.Address" xml:space="preserve">
+    <value>端點的基底網址</value>
+  </data>
+  <data name="Provider.AddressPreview" xml:space="preserve">
+    <value>會保存為 {0}（{1}）。</value>
+  </data>
+  <data name="Provider.OriginChange" xml:space="preserve">
+    <value>端點的來源會從 {0} 改為 {1}：儲存之後，原本的資料外傳同意失效，原本的金鑰也不會再送出，需要重新輸入金鑰或確認沿用。</value>
+  </data>
+  <data name="Provider.ConfirmEachSend" xml:space="preserve">
+    <value>每次送出前確認</value>
+  </data>
+  <data name="Provider.ConfirmEachSend.Description" xml:space="preserve">
+    <value>每個任務或對話送出前都詢問一次，而不是只在第一次詢問。本機端點不需要外傳的同意。</value>
+  </data>
+  <data name="Provider.Key" xml:space="preserve">
+    <value>金鑰</value>
+  </data>
+  <data name="Provider.Key.Required" xml:space="preserve">
+    <value>這個服務需要金鑰。金鑰存在 Windows 的機密儲存，不會寫進設定檔，也不會再顯示。</value>
+  </data>
+  <data name="Provider.Key.Optional" xml:space="preserve">
+    <value>本機端點可以不需要金鑰；需要時金鑰存在 Windows 的機密儲存，不會寫進設定檔。</value>
+  </data>
+  <data name="Provider.Key.Set" xml:space="preserve">
+    <value>設定金鑰</value>
+  </data>
+  <data name="Provider.Key.Replace" xml:space="preserve">
+    <value>更換金鑰</value>
+  </data>
+  <data name="Provider.Key.Save" xml:space="preserve">
+    <value>儲存金鑰</value>
+  </data>
+  <data name="Provider.Key.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Provider.Key.Remove" xml:space="preserve">
+    <value>移除金鑰</value>
+  </data>
+  <data name="Provider.Key.Confirm" xml:space="preserve">
+    <value>確認沿用金鑰</value>
+  </data>
+  <data name="Provider.KeyNeedsConfirmation" xml:space="preserve">
+    <value>端點的來源在保存金鑰之後改變了，原本的金鑰不會送出。請輸入新的金鑰，或確認在 {0} 沿用原本的金鑰。</value>
+  </data>
+  <data name="Provider.Key.Saved" xml:space="preserve">
+    <value>金鑰已儲存。下一次以這個供應者執行時會再詢問資料外傳的同意。</value>
+  </data>
+  <data name="Provider.Key.Removed" xml:space="preserve">
+    <value>金鑰已移除。</value>
+  </data>
+  <data name="Provider.Key.Confirmed" xml:space="preserve">
+    <value>已確認沿用金鑰。下一次以這個供應者執行時會再詢問資料外傳的同意。</value>
+  </data>
+  <data name="Provider.Key.Failed" xml:space="preserve">
+    <value>無法儲存金鑰的變更，設定維持原狀。</value>
+  </data>
+  <data name="Provider.Key.Remove.Title" xml:space="preserve">
+    <value>移除金鑰？</value>
+  </data>
+  <data name="Provider.Key.Remove.Message" xml:space="preserve">
+    <value>金鑰會從機密儲存刪除；需要時要重新輸入。</value>
+  </data>
+  <data name="Provider.Key.Remove.Primary" xml:space="preserve">
+    <value>移除金鑰</value>
+  </data>
+  <data name="Provider.Row.Name" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="Provider.Row.Endpoint" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Provider.Row.InvalidAddress" xml:space="preserve">
+    <value>網址不被接受</value>
+  </data>
+  <data name="Provider.Row.Detail" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="Models.Heading" xml:space="preserve">
+    <value>模型</value>
+  </data>
+  <data name="Models.ListName" xml:space="preserve">
+    <value>模型設定檔</value>
+  </data>
+  <data name="Models.List" xml:space="preserve">
+    <value>取得模型清單</value>
+  </data>
+  <data name="Models.NewModelId" xml:space="preserve">
+    <value>模型識別碼（從清單選，或手動填寫）</value>
+  </data>
+  <data name="Models.Add" xml:space="preserve">
+    <value>新增模型</value>
+  </data>
+  <data name="Models.Suggested.Heading" xml:space="preserve">
+    <value>建議的模型</value>
+  </data>
+  <data name="Models.Suggested" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Models.Delete" xml:space="preserve">
+    <value>刪除模型</value>
+  </data>
+  <data name="Models.MakeDefault" xml:space="preserve">
+    <value>設為預設模型</value>
+  </data>
+  <data name="Models.MadeDefault" xml:space="preserve">
+    <value>「{0}」是預設模型，AI 已可以使用。</value>
+  </data>
+  <data name="Models.Listing" xml:space="preserve">
+    <value>正在取得模型清單…</value>
+  </data>
+  <data name="Models.ListNotSupported" xml:space="preserve">
+    <value>這個端點不支援列出模型；請手動填寫模型識別碼。</value>
+  </data>
+  <data name="Models.ListEmpty" xml:space="preserve">
+    <value>端點沒有回報任何模型；請手動填寫模型識別碼。</value>
+  </data>
+  <data name="Models.Listed" xml:space="preserve">
+    <value>取得 {0} 個模型。從清單選一個，或手動填寫。</value>
+  </data>
+  <data name="Models.ListFailed" xml:space="preserve">
+    <value>無法取得模型清單：{0}仍然可以手動填寫模型識別碼。</value>
+  </data>
+  <data name="Models.Delete.Title" xml:space="preserve">
+    <value>刪除模型「{0}」？</value>
+  </data>
+  <data name="Models.Delete.Message" xml:space="preserve">
+    <value>使用它的預設與動作設定會改回未指定。</value>
+  </data>
+  <data name="Models.Delete.Primary" xml:space="preserve">
+    <value>刪除模型</value>
+  </data>
+  <data name="Model.Row.Name" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="Model.Row.Detail" xml:space="preserve">
+    <value>{0} · 輸出上限 {1} · 版本 {2}</value>
+  </data>
+  <data name="Model.Row.Default" xml:space="preserve">
+    <value>{0} · 預設模型</value>
+  </data>
+  <data name="Model.NewHeading" xml:space="preserve">
+    <value>新增模型</value>
+  </data>
+  <data name="Model.Version" xml:space="preserve">
+    <value>版本 {0}（任何修改都讓版本加一，先前的快取結果不會再被使用）</value>
+  </data>
+  <data name="Model.Known" xml:space="preserve">
+    <value>已知的模型：{0}，模型的輸出上限是 {1} token。預設值來自能力表。</value>
+  </data>
+  <data name="Model.Unknown" xml:space="preserve">
+    <value>未知的模型：使用保守的預設值，請依端點的說明修改。</value>
+  </data>
+  <data name="Model.ModelId" xml:space="preserve">
+    <value>模型識別碼</value>
+  </data>
+  <data name="Model.ModelIdRequired" xml:space="preserve">
+    <value>請輸入模型識別碼。</value>
+  </data>
+  <data name="Model.DisplayName" xml:space="preserve">
+    <value>顯示名稱（空白時使用模型識別碼）</value>
+  </data>
+  <data name="Model.ContextWindow" xml:space="preserve">
+    <value>Context 上限（token）</value>
+  </data>
+  <data name="Model.MaxOutputTokens" xml:space="preserve">
+    <value>每次呼叫的輸出上限（token）</value>
+  </data>
+  <data name="Model.MaxOutputTokens.Help" xml:space="preserve">
+    <value>模型每次最多產生的 token 數。送出前的預算檢查以「估計的輸入 + 這個上限」計算，所以上限越大，預算的估計越大，越容易判定預算不足。</value>
+  </data>
+  <data name="Model.CountInvalid" xml:space="preserve">
+    <value>請輸入大於 0 的整數。</value>
+  </data>
+  <data name="Model.OutputExceedsContext" xml:space="preserve">
+    <value>輸出上限不能超過 context 上限。</value>
+  </data>
+  <data name="Model.OutputEstimate" xml:space="preserve">
+    <value>每次呼叫在送出前以 {0} 個輸出 token 估計預算。</value>
+  </data>
+  <data name="Model.OutputEstimate.Cost" xml:space="preserve">
+    <value>{0}以這個模型的單價，輸出部分最多約 {1}。</value>
+  </data>
+  <data name="Model.HighOutput" xml:space="preserve">
+    <value>這個上限遠高於摘要、翻譯與一般回覆需要的量：預算的估計會偏大，接近上限時任務容易被判為預算不足。建議調低到 {0}。</value>
+  </data>
+  <data name="Model.UseSuggestedOutput" xml:space="preserve">
+    <value>改為 {0}</value>
+  </data>
+  <data name="Model.Capabilities" xml:space="preserve">
+    <value>能力（配接器只使用宣告的能力）</value>
+  </data>
+  <data name="Model.TokenLimitField" xml:space="preserve">
+    <value>輸出上限的欄位</value>
+  </data>
+  <data name="TokenLimitField.MaxTokens" xml:space="preserve">
+    <value>max_tokens</value>
+  </data>
+  <data name="TokenLimitField.MaxCompletionTokens" xml:space="preserve">
+    <value>max_completion_tokens</value>
+  </data>
+  <data name="TokenLimitField.None" xml:space="preserve">
+    <value>不送出（由伺服器決定）</value>
+  </data>
+  <data name="Model.SupportsEffort" xml:space="preserve">
+    <value>送出推理強度</value>
+  </data>
+  <data name="Model.RefusalFallback" xml:space="preserve">
+    <value>拒絕時改用 Anthropic 建議的模型</value>
+  </data>
+  <data name="Model.Prices" xml:space="preserve">
+    <value>單價（美元，每百萬 token；選填）</value>
+  </data>
+  <data name="Model.Prices.Help" xml:space="preserve">
+    <value>單價未知時費用顯示為「未知」，預算只計 token。</value>
+  </data>
+  <data name="Model.InputPrice" xml:space="preserve">
+    <value>輸入</value>
+  </data>
+  <data name="Model.OutputPrice" xml:space="preserve">
+    <value>輸出</value>
+  </data>
+  <data name="Model.PriceInvalid" xml:space="preserve">
+    <value>單價必須是不小於 0 的數字，或留空。</value>
+  </data>
+  <data name="Model.PriceBoth" xml:space="preserve">
+    <value>輸入與輸出的單價要同時填寫或同時留空。</value>
+  </data>
+  <data name="Model.Rejected" xml:space="preserve">
+    <value>無法儲存這個模型設定檔：內容不合法，或它的供應者已不存在。</value>
+  </data>
+  <data name="Model.Test" xml:space="preserve">
+    <value>測試連線</value>
+  </data>
+  <data name="Model.Test.Note" xml:space="preserve">
+    <value>連線測試只送出固定的一句文字，不含任何郵件內容，也不需要資料外傳的同意；用量照記並計入預算。</value>
+  </data>
+  <data name="Model.Test.Running" xml:space="preserve">
+    <value>正在測試連線…</value>
+  </data>
+  <data name="Model.Test.Succeeded" xml:space="preserve">
+    <value>連線成功。延遲 {0}；回應的模型：{1}；{2}</value>
+  </data>
+  <data name="Model.Test.NotMeasured" xml:space="preserve">
+    <value>未測量</value>
+  </data>
+  <data name="Model.Test.NotReported" xml:space="preserve">
+    <value>未回報</value>
+  </data>
+  <data name="Model.Test.UsageReported" xml:space="preserve">
+    <value>有回報用量。</value>
+  </data>
+  <data name="Model.Test.UsageNotReported" xml:space="preserve">
+    <value>沒有回報用量（這個模型的費用會是未知）。</value>
+  </data>
+  <data name="Model.Test.Failed" xml:space="preserve">
+    <value>連線測試失敗：{0}</value>
+  </data>
+  <data name="Model.Test.Error" xml:space="preserve">
+    <value>無法完成連線測試。</value>
+  </data>
+  <data name="Features.Models.Heading" xml:space="preserve">
+    <value>模型</value>
+  </data>
+  <data name="Features.DefaultModel" xml:space="preserve">
+    <value>預設模型</value>
+  </data>
+  <data name="Features.DefaultModel.Unset" xml:space="preserve">
+    <value>未選擇</value>
+  </data>
+  <data name="Features.DefaultModel.None" xml:space="preserve">
+    <value>沒有預設模型時 AI 視為尚未設定；選一個模型設定檔作為預設模型。</value>
+  </data>
+  <data name="Features.DefaultModel.NoModels" xml:space="preserve">
+    <value>還沒有任何模型設定檔。先在「供應者與模型」新增供應者與模型。</value>
+  </data>
+  <data name="Features.BulkModel" xml:space="preserve">
+    <value>大量與背景模型</value>
+  </data>
+  <data name="Features.BulkModel.Description" xml:space="preserve">
+    <value>智慧整理這類背景工作使用的模型；建議使用本機或低價的模型。</value>
+  </data>
+  <data name="Features.UseDefault" xml:space="preserve">
+    <value>使用預設模型</value>
+  </data>
+  <data name="Features.ModelOption" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Features.Actions.Heading" xml:space="preserve">
+    <value>每個動作的模型與推理強度</value>
+  </data>
+  <data name="Features.Actions.Description" xml:space="preserve">
+    <value>沒有指定模型的動作使用預設模型。推理強度只送給接受它的模型。</value>
+  </data>
+  <data name="Features.Actions.Action" xml:space="preserve">
+    <value>動作</value>
+  </data>
+  <data name="Features.Actions.Model" xml:space="preserve">
+    <value>模型</value>
+  </data>
+  <data name="Features.Actions.Effort" xml:space="preserve">
+    <value>推理強度</value>
+  </data>
+  <data name="Features.Actions.NoEffort" xml:space="preserve">
+    <value>這個模型不使用推理強度。</value>
+  </data>
+  <data name="Features.Action.ModelName" xml:space="preserve">
+    <value>{0}的模型</value>
+  </data>
+  <data name="Features.Action.EffortName" xml:space="preserve">
+    <value>{0}的推理強度</value>
+  </data>
+  <data name="Features.Budget.Heading" xml:space="preserve">
+    <value>預算</value>
+  </data>
+  <data name="Features.Budget.Description" xml:space="preserve">
+    <value>上限適用全部的 AI 用量；空白表示沒有上限。送出前以估計的輸入加上輸出上限檢查剩餘額度，不足時不送出。單價未知的模型只計 token。</value>
+  </data>
+  <data name="Features.Budget.DailyCost" xml:space="preserve">
+    <value>每日費用上限（美元）</value>
+  </data>
+  <data name="Features.Budget.MonthlyCost" xml:space="preserve">
+    <value>每月費用上限（美元）</value>
+  </data>
+  <data name="Features.Budget.DailyTokens" xml:space="preserve">
+    <value>每日 token 上限</value>
+  </data>
+  <data name="Features.Budget.MonthlyTokens" xml:space="preserve">
+    <value>每月 token 上限</value>
+  </data>
+  <data name="Features.Budget.CostInvalid" xml:space="preserve">
+    <value>請輸入不小於 0 的金額，或留空。</value>
+  </data>
+  <data name="Features.Budget.TokensInvalid" xml:space="preserve">
+    <value>請輸入不小於 0 的整數，或留空。</value>
+  </data>
+  <data name="Features.Budget.Save" xml:space="preserve">
+    <value>儲存預算</value>
+  </data>
+  <data name="Features.Budget.Saved" xml:space="preserve">
+    <value>預算已儲存。</value>
+  </data>
+  <data name="Features.Budget.Failed" xml:space="preserve">
+    <value>無法儲存預算，設定維持原狀。</value>
+  </data>
+  <data name="Features.Budget.Unsaved" xml:space="preserve">
+    <value>預算有尚未儲存的變更。</value>
+  </data>
+  <data name="Features.Usage.Heading" xml:space="preserve">
+    <value>目前的用量</value>
+  </data>
+  <data name="Features.Usage.Refresh" xml:space="preserve">
+    <value>重新整理</value>
+  </data>
+  <data name="Features.Usage.Today" xml:space="preserve">
+    <value>今天：{0}。{1}</value>
+  </data>
+  <data name="Features.Usage.Month" xml:space="preserve">
+    <value>本月：{0}。{1}</value>
+  </data>
+  <data name="Features.Usage.Period" xml:space="preserve">
+    <value>{0} 次呼叫、{1} token、費用 {2}</value>
+  </data>
+  <data name="Features.Usage.NoLimit" xml:space="preserve">
+    <value>沒有上限。</value>
+  </data>
+  <data name="Features.Usage.Limit" xml:space="preserve">
+    <value>上限：{0}。</value>
+  </data>
+  <data name="Features.Usage.TokenLimit" xml:space="preserve">
+    <value>{0} token</value>
+  </data>
+  <data name="Features.Usage.BothLimits" xml:space="preserve">
+    <value>{0}、{1}</value>
+  </data>
+  <data name="Features.Usage.UnknownCost" xml:space="preserve">
+    <value>部分呼叫的費用未知（模型沒有單價或沒有回報用量），顯示的費用不完整；這些呼叫仍以 token 計入預算。</value>
+  </data>
+  <data name="Features.Usage.Failed" xml:space="preserve">
+    <value>無法讀取目前的用量。</value>
+  </data>
+  <data name="Features.Switches.Heading" xml:space="preserve">
+    <value>功能</value>
+  </data>
+  <data name="Features.ReadingCard" xml:space="preserve">
+    <value>閱讀區的精簡卡片</value>
+  </data>
+  <data name="Features.ReadingCard.Description" xml:space="preserve">
+    <value>討論串已有快取的摘要時，在閱讀區頂端顯示前兩個重點；不會自動執行任何 AI。</value>
+  </data>
+  <data name="Features.TranslationPrompt" xml:space="preserve">
+    <value>翻譯的提示</value>
+  </data>
+  <data name="Features.TranslationPrompt.Description" xml:space="preserve">
+    <value>郵件的語言與介面語言不同時詢問要不要翻譯（以本機的文字偵測判斷，不外傳）。</value>
+  </data>
+  <data name="Features.Languages" xml:space="preserve">
+    <value>不再提示翻譯的語言</value>
+  </data>
+  <data name="Features.Languages.Empty" xml:space="preserve">
+    <value>沒有。在翻譯的提示上選擇「不再提示」會加到這裡。</value>
+  </data>
+  <data name="Features.Languages.Item" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Features.Languages.Remove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="Features.Languages.RemoveName" xml:space="preserve">
+    <value>移除「{0}」</value>
+  </data>
+  <data name="Features.Cache.Heading" xml:space="preserve">
+    <value>AI 快取</value>
+  </data>
+  <data name="Features.Cache.Description" xml:space="preserve">
+    <value>已產生的結果（例如摘要與翻譯）保存在這台電腦，同樣的內容再次執行時直接使用。清除快取不影響設定、用量與稽核紀錄。</value>
+  </data>
+  <data name="Features.Cache.Clear" xml:space="preserve">
+    <value>清除 AI 快取</value>
+  </data>
+  <data name="Features.Cache.Confirm.Title" xml:space="preserve">
+    <value>清除全部的 AI 快取？</value>
+  </data>
+  <data name="Features.Cache.Confirm.Message" xml:space="preserve">
+    <value>已產生的摘要、翻譯等結果會被刪除，之後需要重新執行（會再次送出內容並計入用量）。設定與稽核紀錄不受影響。</value>
+  </data>
+  <data name="Features.Cache.Confirm.Primary" xml:space="preserve">
+    <value>清除 AI 快取</value>
+  </data>
+  <data name="Features.Cache.Cleared" xml:space="preserve">
+    <value>已清除 {0} 筆 AI 結果。</value>
+  </data>
+  <data name="Features.Cache.Failed" xml:space="preserve">
+    <value>無法清除 AI 快取。</value>
+  </data>
+  <data name="Data.Description" xml:space="preserve">
+    <value>每個功能只在你使用時送出內容（智慧整理是預設關閉的背景功能）。本機的端點不會讓資料離開這台電腦；遠端的供應者第一次使用前會詢問你的同意。</value>
+  </data>
+  <data name="Data.Flows.Heading" xml:space="preserve">
+    <value>每個功能送出的內容</value>
+  </data>
+  <data name="Data.Flows.Name" xml:space="preserve">
+    <value>資料外傳的總覽</value>
+  </data>
+  <data name="Data.Flows.Feature" xml:space="preserve">
+    <value>功能</value>
+  </data>
+  <data name="Data.Flows.Trigger" xml:space="preserve">
+    <value>觸發方式</value>
+  </data>
+  <data name="Data.Flows.Content" xml:space="preserve">
+    <value>送出的內容</value>
+  </data>
+  <data name="Data.Flows.Endpoint" xml:space="preserve">
+    <value>端點</value>
+  </data>
+  <data name="Data.Flows.Location" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="Data.Flow.Name" xml:space="preserve">
+    <value>{0}：{1}；送出{2}；端點 {3}；{4}</value>
+  </data>
+  <data name="Data.Trigger.Manual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+  <data name="Data.Trigger.Background" xml:space="preserve">
+    <value>背景（預設關閉）</value>
+  </data>
+  <data name="Data.Endpoint" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Data.Endpoint.NotConfigured" xml:space="preserve">
+    <value>尚未設定</value>
+  </data>
+  <data name="Data.Location.None" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Data.Consents.Heading" xml:space="preserve">
+    <value>已同意的供應者</value>
+  </data>
+  <data name="Data.Consents.Description" xml:space="preserve">
+    <value>同意綁定端點的來源與金鑰；任一個改變後同意失效，下一次執行會再詢問。撤回之後同樣會再詢問。</value>
+  </data>
+  <data name="Data.Consents.Name" xml:space="preserve">
+    <value>已同意的供應者</value>
+  </data>
+  <data name="Data.Consents.Empty" xml:space="preserve">
+    <value>還沒有同意任何遠端供應者。第一次以遠端供應者執行 AI 時會詢問。</value>
+  </data>
+  <data name="Data.Consent.Granted" xml:space="preserve">
+    <value>同意於 {0}</value>
+  </data>
+  <data name="Data.Consent.Valid" xml:space="preserve">
+    <value>有效</value>
+  </data>
+  <data name="Data.Consent.Lapsed" xml:space="preserve">
+    <value>已失效：端點的來源或金鑰在同意之後改變了</value>
+  </data>
+  <data name="Data.Consent.EachSend" xml:space="preserve">
+    <value>每次送出前確認</value>
+  </data>
+  <data name="Data.Consent.Revoke" xml:space="preserve">
+    <value>撤回同意</value>
+  </data>
+  <data name="Data.Consent.RevokeName" xml:space="preserve">
+    <value>撤回對「{0}」的同意</value>
+  </data>
+  <data name="Data.Consent.Name" xml:space="preserve">
+    <value>{0}，{1}，{2}</value>
+  </data>
+  <data name="Data.Consent.Revoked" xml:space="preserve">
+    <value>已撤回對「{0}」的同意；下一次以它執行 AI 時會再詢問。</value>
+  </data>
+  <data name="Consent.Title" xml:space="preserve">
+    <value>要把內容送到「{0}」嗎？</value>
+  </data>
+  <data name="Consent.Endpoint" xml:space="preserve">
+    <value>端點：{0}</value>
+  </data>
+  <data name="Consent.Model" xml:space="preserve">
+    <value>模型：{0}</value>
+  </data>
+  <data name="Consent.Model.Named" xml:space="preserve">
+    <value>模型：{0}（{1}）</value>
+  </data>
+  <data name="Consent.Content" xml:space="preserve">
+    <value>這次會送出：{0}</value>
+  </data>
+  <data name="Consent.Warning" xml:space="preserve">
+    <value>郵件內容會送到這個服務。這個服務如何使用與保存資料，依它的資料政策而定。</value>
+  </data>
+  <data name="Consent.Remember" xml:space="preserve">
+    <value>允許之後會記住這個同意；端點或金鑰改變時會再詢問，也可以在 AI 設定的「資料外傳」撤回。</value>
+  </data>
+  <data name="Consent.EachSend" xml:space="preserve">
+    <value>這個供應者設定了每次送出前確認，下一次仍會詢問。</value>
+  </data>
+  <data name="Consent.Allow" xml:space="preserve">
+    <value>允許</value>
+  </data>
+  <data name="Consent.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+</root>

@@ -2,6 +2,7 @@
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ai="clr-namespace:MailDesk.Presentation.Ai;assembly=MailDesk.Presentation"
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
              xmlns:conversion="clr-namespace:MailDesk.Desktop.Conversion"
              xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
@@ -135,6 +136,19 @@
         <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.ManageRules"
                          Click="OnManageRules"
                          Content="{loc:Text {x:Type rules:RuleStrings}, Settings.Manage}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </controls:SettingsCard>
+
+      <!-- AI：管理視窗的入口（以範例資料啟動時沒有 AI 設定，不顯示） -->
+      <controls:SettingsCard x:Name="AiCard"
+                             Description="{loc:Text {x:Type ai:AiStrings}, Settings.Description}"
+                             Header="{loc:Text {x:Type ai:AiStrings}, Settings.Header}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="Sparkle24" />
+        </controls:SettingsCard.Icon>
+        <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.AiSettings"
+                         Click="OnAiSettings"
+                         Content="{loc:Text {x:Type ai:AiStrings}, Settings.Open}"
                          Style="{DynamicResource Md.Button.Standard}" />
       </controls:SettingsCard>
     </StackPanel>
