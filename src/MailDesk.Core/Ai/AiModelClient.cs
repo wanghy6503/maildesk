@@ -207,6 +207,10 @@ public enum AiFinishReason
 }
 
 /// <summary>token 用量；欄位不明時是 <see langword="null"/>。</summary>
+/// <param name="InputTokens">全部的輸入 token，**包含**快取讀取與寫入的部分；費用以它計算（不另外折扣快取，估計偏保守）。</param>
+/// <param name="OutputTokens">輸出 token。</param>
+/// <param name="CacheReadInputTokens">其中由快取讀取的部分，只供顯示；供應者沒有分開回報時是 <see langword="null"/>。</param>
+/// <param name="CacheWriteInputTokens">其中寫入快取的部分，只供顯示。</param>
 public sealed record AiUsage(long? InputTokens, long? OutputTokens, long? CacheReadInputTokens = null, long? CacheWriteInputTokens = null);
 
 /// <summary>模型清單中的一個模型。</summary>
