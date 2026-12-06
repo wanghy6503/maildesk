@@ -11,6 +11,7 @@ using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
+using MailDesk.Desktop.Outbox;
 using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Sending;
 using MailDesk.Infrastructure.Accounts;
@@ -173,6 +174,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 寄送的介面：送出前檢查、等待附件、凍結、倒數通知與延後寄送的選擇器（以範例資料啟動時寄送不可用）
         services.AddSendingInterface();
+
+        // 待寄匣：資料夾窗格的固定項目、三組清單、詳細區的合法動作與需要處理（以範例資料啟動時沒有待寄匣）
+        services.AddOutboxInterface();
         services.AddSingleton<ShellContext>();
         return services;
     }

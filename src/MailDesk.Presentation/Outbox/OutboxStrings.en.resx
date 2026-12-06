@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Outbox</value>
+  </data>
+  <data name="Group.Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Group.Attention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="Group.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>There are no messages in the outbox.</value>
+  </data>
+  <data name="NoSelection" xml:space="preserve">
+    <value>Select a message to see its sending status and what you can do.</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>(No subject)</value>
+  </data>
+  <data name="Recipients.Two" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Recipients.More" xml:space="preserve">
+    <value>{0}, {1} and others ({2} recipients)</value>
+  </data>
+  <data name="NoRecipients" xml:space="preserve">
+    <value>(No recipients)</value>
+  </data>
+  <data name="UnknownAccount" xml:space="preserve">
+    <value>Unknown account</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>Sending is paused for “{0}”; messages waiting to be sent will not go out.</value>
+  </data>
+  <data name="Row.Name" xml:space="preserve">
+    <value>{0}, {1}, {2}, {3}, {4}</value>
+  </data>
+  <data name="Nav.NameWithCount" xml:space="preserve">
+    <value>Outbox, {0} need attention</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>Messages in the outbox</value>
+  </data>
+  <data name="Detail.Name" xml:space="preserve">
+    <value>Sending details</value>
+  </data>
+  <data name="Actions.Name" xml:space="preserve">
+    <value>Available actions</value>
+  </data>
+  <data name="Status.Countdown" xml:space="preserve">
+    <value>Sending in {0} s</value>
+  </data>
+  <data name="Status.Delayed" xml:space="preserve">
+    <value>Sending at {0}</value>
+  </data>
+  <data name="Status.ScheduledUnknown" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="Status.Queued" xml:space="preserve">
+    <value>Waiting to send</value>
+  </data>
+  <data name="Status.QueuedOffline" xml:space="preserve">
+    <value>Waiting for a connection</value>
+  </data>
+  <data name="Status.Submitting" xml:space="preserve">
+    <value>Sending</value>
+  </data>
+  <data name="Status.OutcomeUnknown" xml:space="preserve">
+    <value>Not sure whether it was sent</value>
+  </data>
+  <data name="Status.NeedsAttention" xml:space="preserve">
+    <value>Couldn't send: {0}</value>
+  </data>
+  <data name="Status.Accepted" xml:space="preserve">
+    <value>Sent (copy in Sent: {0})</value>
+  </data>
+  <data name="Copy.Saved" xml:space="preserve">
+    <value>saved</value>
+  </data>
+  <data name="Copy.Saving" xml:space="preserve">
+    <value>saving</value>
+  </data>
+  <data name="Copy.Failed" xml:space="preserve">
+    <value>couldn't save</value>
+  </data>
+  <data name="State.Scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="State.Queued" xml:space="preserve">
+    <value>Waiting to send</value>
+  </data>
+  <data name="State.Submitting" xml:space="preserve">
+    <value>Sending</value>
+  </data>
+  <data name="State.OutcomeUnknown" xml:space="preserve">
+    <value>Not sure whether it was sent</value>
+  </data>
+  <data name="State.NeedsAttention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="State.Accepted" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="Detail.Submission" xml:space="preserve">
+    <value>Submission</value>
+  </data>
+  <data name="Detail.Copy" xml:space="preserve">
+    <value>Copy in Sent</value>
+  </data>
+  <data name="Detail.Recipients" xml:space="preserve">
+    <value>To: {0}</value>
+  </data>
+  <data name="Detail.Account" xml:space="preserve">
+    <value>Account: {0}</value>
+  </data>
+  <data name="Detail.OutcomeUnknown" xml:space="preserve">
+    <value>The message started to transfer but the server's final reply never arrived, so it may already have been sent. You can check the Sent folder, confirm that it was sent, or send it again.</value>
+  </data>
+  <data name="Detail.ReconcileRequested" xml:space="preserve">
+    <value>Check requested: the Sent folder will be searched for this message when the account is connected.</value>
+  </data>
+  <data name="Detail.ReconcileNotFound" xml:space="preserve">
+    <value>The message isn't in the Sent folder; the server may still have sent it.</value>
+  </data>
+  <data name="Detail.ReconcileCheckedAt" xml:space="preserve">
+    <value>Checked at {0}</value>
+  </data>
+  <data name="Detail.Retrying" xml:space="preserve">
+    <value>Failed {0} times; trying again at {1}.</value>
+  </data>
+  <data name="Detail.LastError" xml:space="preserve">
+    <value>Last error: {0}</value>
+  </data>
+  <data name="Detail.LastErrorWithCode" xml:space="preserve">
+    <value>Last error: {0} ({1})</value>
+  </data>
+  <data name="Detail.Rejected" xml:space="preserve">
+    <value>Rejected recipients:</value>
+  </data>
+  <data name="Detail.RejectedRecipient" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Detail.ServerResponse" xml:space="preserve">
+    <value>Server response: {0}</value>
+  </data>
+  <data name="Detail.Accepted" xml:space="preserve">
+    <value>The server accepted the message at {0}.</value>
+  </data>
+  <data name="Detail.Paused" xml:space="preserve">
+    <value>Sending is paused for this account.</value>
+  </data>
+  <data name="Detail.Help.SenderDeleted" xml:space="preserve">
+    <value>The sending identity was deleted or no longer belongs to this account. Return the message to a draft and choose another sender.</value>
+  </data>
+  <data name="Detail.Help.AccountDisabled" xml:space="preserve">
+    <value>The account is disabled. Enable it, then retry; the retry uses the account's current sending settings.</value>
+  </data>
+  <data name="Detail.Help.OutgoingSettingsChanged" xml:space="preserve">
+    <value>The sending settings or identity changed after the message was scheduled; a retry uses the current settings.</value>
+  </data>
+  <data name="Detail.Help.ScheduleMissed" xml:space="preserve">
+    <value>The app wasn't running at the scheduled time ({0}), so the message wasn't sent automatically.</value>
+  </data>
+  <data name="Detail.Help.ScheduleMissedUnknown" xml:space="preserve">
+    <value>The scheduled time has passed, so the message wasn't sent automatically.</value>
+  </data>
+  <data name="Detail.CopyFailedHelp" xml:space="preserve">
+    <value>Retrying only saves the copy again; it doesn't resend the message.</value>
+  </data>
+  <data name="CopyState.NotStarted" xml:space="preserve">
+    <value>Saved after the message is sent</value>
+  </data>
+  <data name="CopyState.NotNeeded" xml:space="preserve">
+    <value>The server saves it automatically</value>
+  </data>
+  <data name="CopyState.Pending" xml:space="preserve">
+    <value>Waiting to save</value>
+  </data>
+  <data name="CopyState.Checking" xml:space="preserve">
+    <value>Checking the Sent folder</value>
+  </data>
+  <data name="CopyState.Appending" xml:space="preserve">
+    <value>Saving to the Sent folder</value>
+  </data>
+  <data name="CopyState.OutcomeUnknown" xml:space="preserve">
+    <value>Not sure whether it was saved; it will be checked after reconnecting</value>
+  </data>
+  <data name="CopyState.Done" xml:space="preserve">
+    <value>Saved in the Sent folder</value>
+  </data>
+  <data name="CopyState.Failed" xml:space="preserve">
+    <value>Couldn't save to the Sent folder</value>
+  </data>
+  <data name="CopyError.NoSentFolder" xml:space="preserve">
+    <value>The account has no Sent folder</value>
+  </data>
+  <data name="CopyError.SnapshotMissing" xml:space="preserve">
+    <value>The sent message's content is no longer available</value>
+  </data>
+  <data name="CopyError.NotSavedByServer" xml:space="preserve">
+    <value>The server didn't save the message</value>
+  </data>
+  <data name="CopyError.Other" xml:space="preserve">
+    <value>The mail server refused the request, or the connection failed</value>
+  </data>
+  <data name="Action.SendNow" xml:space="preserve">
+    <value>Send now</value>
+  </data>
+  <data name="Action.Reschedule" xml:space="preserve">
+    <value>Change time</value>
+  </data>
+  <data name="Action.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Action.Reconcile" xml:space="preserve">
+    <value>Check Sent folder</value>
+  </data>
+  <data name="Action.ConfirmSent" xml:space="preserve">
+    <value>Confirm sent</value>
+  </data>
+  <data name="Action.Resend" xml:space="preserve">
+    <value>Send again</value>
+  </data>
+  <data name="Action.ReturnToDraft" xml:space="preserve">
+    <value>Return to draft</value>
+  </data>
+  <data name="Action.Discard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Action.RetryCopy" xml:space="preserve">
+    <value>Retry copy</value>
+  </data>
+  <data name="Resend.Title" xml:space="preserve">
+    <value>Send this message again?</value>
+  </data>
+  <data name="Resend.Message" xml:space="preserve">
+    <value>The server may already have received this message. If you send it again, recipients may get two copies.</value>
+  </data>
+  <data name="Resend.Primary" xml:space="preserve">
+    <value>Send again</value>
+  </data>
+  <data name="ReturnUnknown.Title" xml:space="preserve">
+    <value>Return to draft?</value>
+  </data>
+  <data name="ReturnUnknown.Message" xml:space="preserve">
+    <value>This message may already have been sent. If you return it to a draft and send it again, recipients may get two copies.</value>
+  </data>
+  <data name="ReturnUnknown.Primary" xml:space="preserve">
+    <value>Return to draft</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>Discard this message?</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>The message and its draft will be deleted.</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>Discard message</value>
+  </data>
+  <data name="RetrySettings.Title" xml:space="preserve">
+    <value>Retry with the current settings?</value>
+  </data>
+  <data name="RetrySettings.Message.AccountDisabled" xml:space="preserve">
+    <value>The account is disabled. A retry uses the account's current sending settings and identity; nothing is sent while the account stays disabled.</value>
+  </data>
+  <data name="RetrySettings.Message.OutgoingSettingsChanged" xml:space="preserve">
+    <value>The sending settings or identity changed after the message was scheduled. A retry uses the current settings.</value>
+  </data>
+  <data name="RetrySettings.Primary" xml:space="preserve">
+    <value>Retry with current settings</value>
+  </data>
+  <data name="Done.SendNow" xml:space="preserve">
+    <value>Queued to send</value>
+  </data>
+  <data name="Done.Reschedule" xml:space="preserve">
+    <value>Sending at {0}</value>
+  </data>
+  <data name="Done.Retry" xml:space="preserve">
+    <value>Queued to send again</value>
+  </data>
+  <data name="Done.Reconcile" xml:space="preserve">
+    <value>The Sent folder will be checked when the account is connected</value>
+  </data>
+  <data name="Done.ConfirmSent" xml:space="preserve">
+    <value>Marked as sent</value>
+  </data>
+  <data name="Done.Resend" xml:space="preserve">
+    <value>Queued to send again</value>
+  </data>
+  <data name="Done.ReturnToDraft" xml:space="preserve">
+    <value>Returned to draft</value>
+  </data>
+  <data name="Done.ReturnToDraftNotOpened" xml:space="preserve">
+    <value>Returned to draft; you can keep editing it in Drafts</value>
+  </data>
+  <data name="Done.Discard" xml:space="preserve">
+    <value>Message discarded</value>
+  </data>
+  <data name="Done.RetryCopy" xml:space="preserve">
+    <value>The copy will be saved again when the account is connected</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>“{0}” isn't available: the message is now “{1}”</value>
+  </data>
+  <data name="NotAllowed.Started" xml:space="preserve">
+    <value>Sending has already started, so “{0}” isn't available</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>This message is no longer in the outbox</value>
+  </data>
+  <data name="TimeNotInFuture" xml:space="preserve">
+    <value>The sending time must be in the future</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>That didn't work. Try again later.</value>
+  </data>
+</root>

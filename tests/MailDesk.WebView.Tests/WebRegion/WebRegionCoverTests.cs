@@ -49,6 +49,21 @@ public sealed class WebRegionCoverTests
     });
 
     [Fact]
+    public Task A_region_that_is_collapsed_does_not_hold_up_covering() => RegionWindow.RunAsync(async (theme, w) =>
+    {
+        // 被收起的瀏覽器不繪製，擷取畫面不會完成；遮罩的對話框不能因此等不到顯示的時機。
+        // 等待的時間短於擷取的時間上限，所以通過代表沒有去擷取，而不是等到逾時
+        w.Region.Theme = theme;
+        await w.ShowAsync();
+        await w.LoadAsync(Pattern);
+        w.Region.Visibility = Visibility.Collapsed;
+
+        IDisposable hold = await OverlayCoordinator.For(w.Window).CoverAsync().WaitAsync(TimeSpan.FromSeconds(1));
+        hold.Dispose();
+        w.Region.Visibility = Visibility.Visible;
+    });
+
+    [Fact]
     public Task The_scrim_darkens_a_snapshot_that_is_identical_to_the_live_content() => RegionWindow.RunAsync(async (theme, w) =>
     {
         w.Region.Theme = theme;

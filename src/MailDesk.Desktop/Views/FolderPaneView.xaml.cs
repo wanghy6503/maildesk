@@ -215,6 +215,12 @@ internal sealed partial class FolderPaneView : UserControl
             return;
         }
 
+        if (ReferenceEquals(item, OutboxItem))
+        {
+            context.Outbox?.Open();
+            return;
+        }
+
         switch (item.DataContext)
         {
             case NavigationItemViewModel navigation:

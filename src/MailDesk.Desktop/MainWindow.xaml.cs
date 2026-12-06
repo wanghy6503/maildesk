@@ -82,6 +82,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             (FolderPane, FocusRegion.Navigation),
             (FloatingFolders, FocusRegion.Navigation),
             (ListPane, FocusRegion.List),
+            (OutboxPane, FocusRegion.List),
             (ReadingPane, FocusRegion.Reading),
             (InlineCompose, FocusRegion.Reading),
             (StatusBar, FocusRegion.StatusBar),
@@ -149,10 +150,10 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     public bool FocusedControlHasTransientState => false;
 
     /// <inheritdoc/>
-    public int SelectionCount => Context.Workspace.SelectionCount;
+    public int SelectionCount => Context.Workspace.IsOutboxShown ? 0 : Context.Workspace.SelectionCount;
 
     /// <inheritdoc/>
-    public bool IsSearchResult => Context.Workspace.CurrentView.IsSearch;
+    public bool IsSearchResult => !Context.Workspace.IsOutboxShown && Context.Workspace.CurrentView.IsSearch;
 
     /// <inheritdoc/>
     public bool IsReadingViewInListPosition => Context.Workspace.IsReadingViewOverList;
@@ -391,7 +392,15 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         StatusBar.SetBinding(
             ShellStatusBar.IsActivityPanelOpenProperty,
             new System.Windows.Data.Binding(nameof(context.Activity.ViewModel.IsOpen)) { Source = context.Activity.ViewModel, Mode = System.Windows.Data.BindingMode.TwoWay });
-        Attention.Click += (_, _) => context.Activity.ViewModel.Open();
+
+        // 最早的需要處理項目有前往的動作時（例如待寄匣的一列）前往它，否則打開活動明細
+        Attention.Click += (_, _) =>
+        {
+            if (!context.Attention.ShowOldest())
+            {
+                context.Activity.ViewModel.Open();
+            }
+        };
     }
 
     private void UpdateNotifications()
@@ -584,7 +593,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             FocusRegion.TitleSearch => Search.Focus(),
             FocusRegion.CommandBar => CommandBarRegion.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)),
             FocusRegion.Navigation => FolderPane.IsVisible ? FolderPane.FocusDefault() : MailWorkspaceButton.Focus(),
-            FocusRegion.List => ListPane.FocusDefault(),
+            FocusRegion.List => Context.Workspace.IsOutboxShown ? OutboxPane.FocusDefault() : ListPane.FocusDefault(),
             FocusRegion.Reading => ReadingPane.FocusDefault(),
             FocusRegion.StatusBar => StatusBar.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)),
             _ => false,
@@ -598,7 +607,13 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
 
     private void OnWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(WorkspaceContext.IsReadingViewOverList) or nameof(WorkspaceContext.IsSingleColumnLayout) or null or "")
+        // 從浮動的資料夾面板開啟待寄匣之後同樣把面板收起來
+        if (e.PropertyName == nameof(WorkspaceContext.IsOutboxShown))
+        {
+            FolderFlyout.IsOpen = false;
+        }
+
+        if (e.PropertyName is nameof(WorkspaceContext.IsReadingViewOverList) or nameof(WorkspaceContext.IsSingleColumnLayout) or nameof(WorkspaceContext.IsOutboxShown) or null or "")
         {
             ApplyLayout();
         }
@@ -660,9 +675,14 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             ReadingSplitter.Maximum = Math.Max(shell.Limits.ReadingMinHeight, Panes.ActualHeight - shell.Limits.ListMinHeight);
             ReadingSplitter.Value = shell.ReadingPaneHeight;
 
+            // 待寄匣取代清單與閱讀區：兩者都還在格線中，只是不顯示，網頁區因此不會重新載入
+            bool outbox = context.Workspace.IsOutboxShown && context.Outbox is not null;
+            ContentPanes.Visibility = outbox ? Visibility.Collapsed : Visibility.Visible;
+            OutboxPane.Visibility = outbox ? Visibility.Visible : Visibility.Collapsed;
+
             context.Workspace.Focus.SetAvailable(FocusRegion.Navigation, true);
-            context.Workspace.Focus.SetAvailable(FocusRegion.Reading, ReadingPane.Visibility == Visibility.Visible);
-            context.Workspace.Focus.SetAvailable(FocusRegion.List, ListPane.Visibility == Visibility.Visible);
+            context.Workspace.Focus.SetAvailable(FocusRegion.Reading, !outbox && ReadingPane.Visibility == Visibility.Visible);
+            context.Workspace.Focus.SetAvailable(FocusRegion.List, outbox || ListPane.Visibility == Visibility.Visible);
         }
         finally
         {

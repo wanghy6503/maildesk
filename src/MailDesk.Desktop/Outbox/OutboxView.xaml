@@ -1,0 +1,224 @@
+<UserControl x:Class="MailDesk.Desktop.Outbox.OutboxView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:outbox="clr-namespace:MailDesk.Presentation.Outbox;assembly=MailDesk.Presentation"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=outbox:OutboxViewModel}"
+             AutomationProperties.AutomationId="MailDesk.Outbox"
+             AutomationProperties.Name="{Binding Title}"
+             Focusable="False"
+             IsTabStop="False">
+  <!--
+    待寄匣：取代清單與閱讀區。左側是依等待、需要處理、完成分組的清單，右側是選取的那一列的詳細區：
+    提交與寄件副本各一行，下方只有讀取模型列出的合法動作
+  -->
+  <DockPanel>
+    <StackPanel Margin="16,12,16,8" DockPanel.Dock="Top">
+      <TextBlock AutomationProperties.HeadingLevel="Level1"
+                 Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                 Style="{DynamicResource Md.Text.Subtitle}"
+                 Text="{Binding Title}" />
+      <mail:InlineNotice Margin="0,8,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Outbox.Paused"
+                         Message="{Binding PausedNotice}"
+                         Severity="Warning"
+                         Visibility="{Binding PausedNotice, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </StackPanel>
+
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="2*" MinWidth="260" />
+        <ColumnDefinition Width="3*" MinWidth="280" />
+      </Grid.ColumnDefinitions>
+
+      <Grid Grid.Column="0">
+        <ListBox x:Name="List"
+                 AutomationProperties.AutomationId="MailDesk.Outbox.List"
+                 AutomationProperties.Name="{Binding ListName}"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 ItemsSource="{Binding Rows}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                 SelectionMode="Single">
+          <ListBox.GroupStyle>
+            <GroupStyle>
+              <GroupStyle.HeaderTemplate>
+                <DataTemplate>
+                  <TextBlock Margin="12,8,12,4"
+                             AutomationProperties.HeadingLevel="Level2"
+                             Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                             Style="{DynamicResource Md.Text.Caption}"
+                             Text="{Binding Name}" />
+                </DataTemplate>
+              </GroupStyle.HeaderTemplate>
+            </GroupStyle>
+          </ListBox.GroupStyle>
+          <ListBox.ItemContainerStyle>
+            <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+              <Setter Property="AutomationProperties.AutomationId" Value="MailDesk.Outbox.Row" />
+              <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type outbox:OutboxRowViewModel}">
+              <Grid Margin="4,6">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.BodyStrong}"
+                           Text="{Binding Recipients}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1"
+                           Margin="8,0,0,0"
+                           Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding Time}" />
+                <TextBlock Grid.Row="1"
+                           Grid.ColumnSpan="2"
+                           Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.Body}"
+                           Text="{Binding Subject}"
+                           TextTrimming="CharacterEllipsis" />
+                <WrapPanel Grid.Row="2" Grid.ColumnSpan="2">
+                  <TextBlock Margin="0,0,12,0"
+                             Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                             Style="{DynamicResource Md.Text.Caption}"
+                             Text="{Binding Account}" />
+                  <TextBlock x:Name="Status"
+                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                             Style="{DynamicResource Md.Text.Caption}"
+                             Text="{Binding Status}" />
+                </WrapPanel>
+              </Grid>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+                  <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock x:Name="Empty"
+                   Margin="16"
+                   AutomationProperties.AutomationId="MailDesk.Outbox.Empty"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Style="{DynamicResource Md.Text.Body}"
+                   Text="{Binding EmptyText}"
+                   TextWrapping="Wrap" />
+      </Grid>
+
+      <Border Grid.Column="1"
+              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="1,0,0,0">
+        <Grid>
+          <TextBlock x:Name="NoSelection"
+                     Margin="16"
+                     AutomationProperties.AutomationId="MailDesk.Outbox.NoSelection"
+                     Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                     Style="{DynamicResource Md.Text.Body}"
+                     Text="{Binding NoSelectionText}"
+                     TextWrapping="Wrap" />
+
+          <ScrollViewer x:Name="Detail"
+                        AutomationProperties.AutomationId="MailDesk.Outbox.Detail"
+                        AutomationProperties.Name="{Binding DataContext.DetailName, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        DataContext="{Binding Detail}"
+                        Focusable="False"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="16,4,16,16">
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Outbox.Subject"
+                         AutomationProperties.HeadingLevel="Level2"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.BodyStrong}"
+                         Text="{Binding Subject}"
+                         TextWrapping="Wrap" />
+              <TextBlock Margin="0,4,0,0"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding Recipients}"
+                         TextWrapping="Wrap" />
+              <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding Account}"
+                         TextWrapping="Wrap" />
+
+              <!-- 提交 -->
+              <TextBlock Margin="0,16,0,0"
+                         AutomationProperties.HeadingLevel="Level3"
+                         Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding SubmissionTitle}" />
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Outbox.Submission.State"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding SubmissionState}"
+                         TextWrapping="Wrap" />
+              <TextBlock Margin="0,2,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Outbox.Submission.Lines"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding SubmissionDetails}"
+                         TextWrapping="Wrap" />
+
+              <!-- 寄件副本 -->
+              <TextBlock Margin="0,16,0,0"
+                         AutomationProperties.HeadingLevel="Level3"
+                         Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding CopyTitle}" />
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Outbox.Copy.State"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding CopyState}"
+                         TextWrapping="Wrap" />
+              <TextBlock Margin="0,2,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Outbox.Copy.Lines"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding CopyDetails}"
+                         TextWrapping="Wrap" />
+
+              <!-- 只有現在合法的動作 -->
+              <ItemsControl Margin="0,16,0,0"
+                            AutomationProperties.AutomationId="MailDesk.Outbox.Actions"
+                            AutomationProperties.Name="{Binding ActionsName}"
+                            Focusable="False"
+                            ItemsSource="{Binding Actions}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type outbox:OutboxActionViewModel}">
+                    <controls:Button Margin="0,0,8,8"
+                                     AutomationProperties.AutomationId="{Binding AutomationId}"
+                                     Command="{Binding Command}"
+                                     Content="{Binding Label}"
+                                     Style="{DynamicResource Md.Button.Standard}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

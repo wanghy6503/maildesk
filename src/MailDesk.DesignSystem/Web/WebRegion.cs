@@ -41,6 +41,9 @@ public sealed class WebRegion : FrameworkElement, ICoverableRegion
     private const string SurfaceBrushKey = "Md.Brush.Surface.Content";
     private const string SurfaceColorKey = "Md.Color.Surface.Content";
 
+    /// <summary>擷取畫面的時間上限；超過時以頁面底色代替快照。</summary>
+    private static readonly TimeSpan CaptureTimeout = TimeSpan.FromSeconds(2);
+
     private readonly Grid _root = new() { UseLayoutRounding = true };
     private readonly Border _cover = new() { ClipToBounds = true, Visibility = Visibility.Collapsed };
     private readonly Image _snapshot = new() { Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
@@ -216,15 +219,38 @@ public sealed class WebRegion : FrameworkElement, ICoverableRegion
     /// <summary>以顯示器的像素密度擷取目前的畫面；尚未有內容或擷取失敗時回傳 <see langword="null"/>。</summary>
     private async Task<BitmapSource?> CaptureAsync()
     {
-        if (_webView?.CoreWebView2 is not { } core || !_hasContent)
+        // 不在畫面上（自己或上層被收起）的瀏覽器不繪製，擷取不會完成；這時沒有看得到的內容，以底色代替即可
+        if (_webView?.CoreWebView2 is not { } core || !_hasContent || !IsVisible)
         {
             return null;
         }
 
         try
         {
-            using MemoryStream stream = new();
-            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+            MemoryStream stream = new();
+
+            // 瀏覽器暫時沒有繪製（例如螢幕關閉）時擷取不會完成；遮罩不能因此一直等下去，逾時就以底色代替。
+            // 逾時的擷取之後仍可能寫入資料流，所以資料流留到它結束才釋放，它的失敗也在那時被觀察
+            Task capture = core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+            try
+            {
+                await capture.WaitAsync(CaptureTimeout);
+            }
+            catch (TimeoutException)
+            {
+                _ = capture.ContinueWith(
+                    finished =>
+                    {
+                        _ = finished.Exception;
+                        stream.Dispose();
+                    },
+                    CancellationToken.None,
+                    TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+                return null;
+            }
+
+            using MemoryStream completed = stream;
             stream.Position = 0;
             BitmapFrame frame = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
 

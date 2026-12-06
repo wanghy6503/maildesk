@@ -30,8 +30,14 @@ public sealed class DraftCrashRecoveryJourneyTests(AccountWizardDovecot dovecot)
             // 1. 撰寫一封新信並等它保存
             OperationJourneyTests.InvokeCommand(session, "mail.compose");
             AutomationElement window = WaitForComposeWindow(session);
-            Within(window, "MailDesk.Compose.Subject").Patterns.Value.Pattern.SetValue("當機前的草稿");
             AutomationElement local = Within(window, "MailDesk.Compose.Status.Local");
+            Assert.True(Wait.UntilTrue(() => local.Name.StartsWith("已儲存", StringComparison.Ordinal), Timeout), "The new draft was not saved: " + local.Name);
+            Within(window, "MailDesk.Compose.Subject").Patterns.Value.Pattern.SetValue("當機前的草稿");
+
+            // 標題跟隨主旨表示修改已經套用；自動儲存在第一個尚未保存的改變 2 秒後執行，
+            // 所以等過這段延遲再確認已儲存，否則可能在修改保存之前就結束了程序
+            Assert.True(Wait.UntilTrue(() => window.Name == "當機前的草稿", Timeout), "The edit was not applied: " + window.Name);
+            await Task.Delay(TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
             Assert.True(Wait.UntilTrue(() => local.Name.StartsWith("已儲存", StringComparison.Ordinal), Timeout), "The draft was not saved: " + local.Name);
 
             // 2. 撰寫視窗還開著時強制結束整個程序
