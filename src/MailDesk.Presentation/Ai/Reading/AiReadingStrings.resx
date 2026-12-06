@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Panel.Title" xml:space="preserve">
+    <value>AI 助手</value>
+  </data>
+  <data name="Panel.Close" xml:space="preserve">
+    <value>關閉 AI 助手</value>
+  </data>
+  <data name="Panel.NoSource" xml:space="preserve">
+    <value>選取一個討論串，就可以在這裡摘要、翻譯、擷取待辦、建議回覆或提問。</value>
+  </data>
+  <data name="Panel.Scope" xml:space="preserve">
+    <value>範圍</value>
+  </data>
+  <data name="Panel.Action" xml:space="preserve">
+    <value>動作</value>
+  </data>
+  <data name="Panel.TargetLanguage" xml:space="preserve">
+    <value>翻譯成</value>
+  </data>
+  <data name="Panel.Question" xml:space="preserve">
+    <value>問題</value>
+  </data>
+  <data name="Panel.Model" xml:space="preserve">
+    <value>模型</value>
+  </data>
+  <data name="Panel.Preview" xml:space="preserve">
+    <value>檢視將送出的內容</value>
+  </data>
+  <data name="Panel.Run" xml:space="preserve">
+    <value>執行</value>
+  </data>
+  <data name="Panel.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Panel.Result" xml:space="preserve">
+    <value>結果</value>
+  </data>
+  <data name="Scope.Message" xml:space="preserve">
+    <value>此郵件</value>
+  </data>
+  <data name="Scope.Thread" xml:space="preserve">
+    <value>整串</value>
+  </data>
+  <data name="Scope.Selection" xml:space="preserve">
+    <value>選取的文字</value>
+  </data>
+  <data name="Scope.SelectionHint" xml:space="preserve">
+    <value>在郵件中選取文字，再從右鍵選單開啟 AI 助手，就可以只處理選取的文字。</value>
+  </data>
+  <data name="Scope.SelectionPreview" xml:space="preserve">
+    <value>選取的文字：「{0}」</value>
+  </data>
+  <data name="Action.Summarize" xml:space="preserve">
+    <value>摘要</value>
+  </data>
+  <data name="Action.Translate" xml:space="preserve">
+    <value>翻譯</value>
+  </data>
+  <data name="Action.ExtractTodos" xml:space="preserve">
+    <value>擷取待辦</value>
+  </data>
+  <data name="Action.SuggestReplies" xml:space="preserve">
+    <value>建議回覆</value>
+  </data>
+  <data name="Action.AskThread" xml:space="preserve">
+    <value>提問</value>
+  </data>
+  <data name="Language.zh-TW" xml:space="preserve">
+    <value>台灣繁體中文</value>
+  </data>
+  <data name="Language.en" xml:space="preserve">
+    <value>英文</value>
+  </data>
+  <data name="Language.ja" xml:space="preserve">
+    <value>日文</value>
+  </data>
+  <data name="Language.ko" xml:space="preserve">
+    <value>韓文</value>
+  </data>
+  <data name="Language.zh-CN" xml:space="preserve">
+    <value>簡體中文</value>
+  </data>
+  <data name="Language.fr" xml:space="preserve">
+    <value>法文</value>
+  </data>
+  <data name="Language.de" xml:space="preserve">
+    <value>德文</value>
+  </data>
+  <data name="Language.es" xml:space="preserve">
+    <value>西班牙文</value>
+  </data>
+  <data name="Model.Default" xml:space="preserve">
+    <value>動作的預設（{0}）</value>
+  </data>
+  <data name="Preview.Title" xml:space="preserve">
+    <value>將送出的內容</value>
+  </data>
+  <data name="Preview.Endpoint" xml:space="preserve">
+    <value>端點：{0}（{1}）</value>
+  </data>
+  <data name="Preview.Model" xml:space="preserve">
+    <value>模型：{0}（{1}）</value>
+  </data>
+  <data name="Preview.Size" xml:space="preserve">
+    <value>估計大小：約 {0} 個 token，共 {1} 段</value>
+  </data>
+  <data name="Preview.Combine" xml:space="preserve">
+    <value>各段完成之後，還會以各段的結果再送出一次彙整的請求。</value>
+  </data>
+  <data name="Preview.Segment" xml:space="preserve">
+    <value>段落 {0}</value>
+  </data>
+  <data name="Preview.Close" xml:space="preserve">
+    <value>關閉檢視</value>
+  </data>
+  <data name="Preview.Failed" xml:space="preserve">
+    <value>無法準備將送出的內容：{0}</value>
+  </data>
+  <data name="Status.Preparing" xml:space="preserve">
+    <value>正在準備…</value>
+  </data>
+  <data name="Status.Queued" xml:space="preserve">
+    <value>排隊中</value>
+  </data>
+  <data name="Status.Running" xml:space="preserve">
+    <value>執行中</value>
+  </data>
+  <data name="Status.Completed" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="Status.Incomplete" xml:space="preserve">
+    <value>未完整</value>
+  </data>
+  <data name="Status.Failed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="Status.Cancelled" xml:space="preserve">
+    <value>已取消</value>
+  </data>
+  <data name="Status.Received" xml:space="preserve">
+    <value>已收到 {0} 個字元</value>
+  </data>
+  <data name="Gap.OutputTruncated" xml:space="preserve">
+    <value>輸出達到長度上限而被截斷。</value>
+  </data>
+  <data name="Gap.UnknownFinish" xml:space="preserve">
+    <value>回應以無法辨識的原因結束。</value>
+  </data>
+  <data name="Gap.Interrupted" xml:space="preserve">
+    <value>回應沒有正常結束。</value>
+  </data>
+  <data name="Gap.InterruptedBecause" xml:space="preserve">
+    <value>回應中斷：{0}</value>
+  </data>
+  <data name="Gap.SegmentFailed" xml:space="preserve">
+    <value>部分段落沒有結果：{0}</value>
+  </data>
+  <data name="Gap.MissingBody" xml:space="preserve">
+    <value>{0} 封郵件的內文還沒有下載，沒有送出。</value>
+  </data>
+  <data name="Gap.InputTruncated" xml:space="preserve">
+    <value>內容超過長度：{0} 封郵件只處理了部分或沒有送出。</value>
+  </data>
+  <data name="Gap.SourceChanged" xml:space="preserve">
+    <value>之後有新郵件，結果不包含它。</value>
+  </data>
+  <data name="Cancel.User" xml:space="preserve">
+    <value>你取消了這次執行。</value>
+  </data>
+  <data name="Cancel.ApplicationExited" xml:space="preserve">
+    <value>應用程式結束時取消。</value>
+  </data>
+  <data name="Problem.SourceNotFound" xml:space="preserve">
+    <value>郵件已經不存在。</value>
+  </data>
+  <data name="Problem.NoContent" xml:space="preserve">
+    <value>範圍內的郵件都還沒有內文，沒有可以送出的內容。</value>
+  </data>
+  <data name="Problem.Unexpected" xml:space="preserve">
+    <value>發生了預期之外的錯誤。</value>
+  </data>
+  <data name="Newer.Text" xml:space="preserve">
+    <value>之後有新郵件，結果不包含它。</value>
+  </data>
+  <data name="Newer.Rerun" xml:space="preserve">
+    <value>重新執行</value>
+  </data>
+  <data name="Summary.Points" xml:space="preserve">
+    <value>重點</value>
+  </data>
+  <data name="Summary.Asks" xml:space="preserve">
+    <value>對方的要求</value>
+  </data>
+  <data name="Summary.NeedsAction.Yes" xml:space="preserve">
+    <value>需要你處理</value>
+  </data>
+  <data name="Summary.NeedsAction.No" xml:space="preserve">
+    <value>不需要你處理</value>
+  </data>
+  <data name="Summary.NeedsAction.Unclear" xml:space="preserve">
+    <value>不確定是否需要你處理</value>
+  </data>
+  <data name="Summary.Reason" xml:space="preserve">
+    <value>理由：{0}</value>
+  </data>
+  <data name="Summary.Empty" xml:space="preserve">
+    <value>沒有重點。</value>
+  </data>
+  <data name="Mark.InvalidSourceRemoved" xml:space="preserve">
+    <value>來源無效</value>
+  </data>
+  <data name="Mark.NoSource" xml:space="preserve">
+    <value>沒有來源</value>
+  </data>
+  <data name="Mark.QuoteNotFound" xml:space="preserve">
+    <value>原文中找不到</value>
+  </data>
+  <data name="Mark.DueNotResolved" xml:space="preserve">
+    <value>未提供明確日期</value>
+  </data>
+  <data name="Mark.OwnerNotFound" xml:space="preserve">
+    <value>負責人不在原文中</value>
+  </data>
+  <data name="Todo.Owner" xml:space="preserve">
+    <value>負責人：{0}</value>
+  </data>
+  <data name="Todo.Due" xml:space="preserve">
+    <value>期限：{0}</value>
+  </data>
+  <data name="Todo.DueWithText" xml:space="preserve">
+    <value>期限：{0}（原文：{1}）</value>
+  </data>
+  <data name="Todo.NoDue" xml:space="preserve">
+    <value>期限：未提供明確日期</value>
+  </data>
+  <data name="Todo.Quote" xml:space="preserve">
+    <value>引用：「{0}」</value>
+  </data>
+  <data name="Todo.Snooze" xml:space="preserve">
+    <value>稍後處理到期限</value>
+  </data>
+  <data name="Todo.SnoozeChoose" xml:space="preserve">
+    <value>稍後處理…</value>
+  </data>
+  <data name="Todo.Empty" xml:space="preserve">
+    <value>沒有擷取到待辦。</value>
+  </data>
+  <data name="Reply.Tone.Formal" xml:space="preserve">
+    <value>正式</value>
+  </data>
+  <data name="Reply.Tone.Friendly" xml:space="preserve">
+    <value>友善</value>
+  </data>
+  <data name="Reply.Tone.Direct" xml:space="preserve">
+    <value>直接</value>
+  </data>
+  <data name="Reply.Insert" xml:space="preserve">
+    <value>放進回覆草稿</value>
+  </data>
+  <data name="Reply.Copy" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Reply.Empty" xml:space="preserve">
+    <value>沒有建議的回覆。</value>
+  </data>
+  <data name="Translation.Original" xml:space="preserve">
+    <value>原文</value>
+  </data>
+  <data name="Translation.Translated" xml:space="preserve">
+    <value>翻譯</value>
+  </data>
+  <data name="Translation.NotAligned" xml:space="preserve">
+    <value>段落數與原文不同，以整段對照。</value>
+  </data>
+  <data name="Translation.Empty" xml:space="preserve">
+    <value>沒有翻譯。</value>
+  </data>
+  <data name="Answer.Question" xml:space="preserve">
+    <value>問題：{0}</value>
+  </data>
+  <data name="Answer.Empty" xml:space="preserve">
+    <value>沒有回答。</value>
+  </data>
+  <data name="Answer.InvalidCitations" xml:space="preserve">
+    <value>回答中有無效的引用：{0}</value>
+  </data>
+  <data name="Sources.Title" xml:space="preserve">
+    <value>來源</value>
+  </data>
+  <data name="Source.Description" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="Source.RevealName" xml:space="preserve">
+    <value>前往 {0}：{1}，{2}</value>
+  </data>
+  <data name="Footer.Previous" xml:space="preserve">
+    <value>先前的結果（{0}，{1}）</value>
+  </data>
+  <data name="Footer.Tokens" xml:space="preserve">
+    <value>輸入 {0}、輸出 {1} token</value>
+  </data>
+  <data name="Footer.TokensUnknown" xml:space="preserve">
+    <value>token 數未知</value>
+  </data>
+  <data name="Footer.CostUnknown" xml:space="preserve">
+    <value>費用未知</value>
+  </data>
+  <data name="Footer.Separator" xml:space="preserve">
+    <value>　·　</value>
+  </data>
+  <data name="Result.Copy" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Result.Retry" xml:space="preserve">
+    <value>重試</value>
+  </data>
+  <data name="Result.Copied" xml:space="preserve">
+    <value>已複製</value>
+  </data>
+  <data name="Result.CopyFailed" xml:space="preserve">
+    <value>無法複製：剪貼簿正被其他程式使用。</value>
+  </data>
+  <data name="Prompt.Text" xml:space="preserve">
+    <value>這封郵件看起來是{0}，要翻譯嗎？</value>
+  </data>
+  <data name="Prompt.Translate" xml:space="preserve">
+    <value>翻譯</value>
+  </data>
+  <data name="Prompt.Suppress" xml:space="preserve">
+    <value>不再提示這種語言</value>
+  </data>
+  <data name="Detected.TraditionalChinese" xml:space="preserve">
+    <value>繁體中文</value>
+  </data>
+  <data name="Detected.SimplifiedChinese" xml:space="preserve">
+    <value>簡體中文</value>
+  </data>
+  <data name="Detected.Japanese" xml:space="preserve">
+    <value>日文</value>
+  </data>
+  <data name="Detected.Korean" xml:space="preserve">
+    <value>韓文</value>
+  </data>
+  <data name="Detected.English" xml:space="preserve">
+    <value>英文</value>
+  </data>
+  <data name="Detected.OtherLatin" xml:space="preserve">
+    <value>以拉丁字母書寫的其他語言</value>
+  </data>
+  <data name="Detected.Cyrillic" xml:space="preserve">
+    <value>以西里爾字母書寫的語言</value>
+  </data>
+  <data name="Detected.Other" xml:space="preserve">
+    <value>其他語言</value>
+  </data>
+  <data name="Card.Name" xml:space="preserve">
+    <value>AI 摘要</value>
+  </data>
+  <data name="Card.Title" xml:space="preserve">
+    <value>AI 摘要（先前的結果）</value>
+  </data>
+  <data name="Card.Open" xml:space="preserve">
+    <value>開啟助手</value>
+  </data>
+  <data name="Handoff.ReplyExists" xml:space="preserve">
+    <value>這封郵件已有回覆草稿：建議的內容已複製，請在想要的位置貼上。</value>
+  </data>
+  <data name="Handoff.ReplyFailed" xml:space="preserve">
+    <value>無法建立回覆草稿。</value>
+  </data>
+</root>

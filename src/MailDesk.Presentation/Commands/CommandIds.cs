@@ -31,6 +31,9 @@ public static class CommandIds
     /// <summary>開啟 AI 管理視窗（供應者與模型、功能與預算、資料外傳）。</summary>
     public const string AiSettings = "ai.settings.open";
 
+    /// <summary>開啟或關閉閱讀區右側的 AI 助手（摘要、翻譯、擷取待辦、建議回覆、提問）；需要 AI 已設定。</summary>
+    public const string AiAssistantToggle = "ai.assistant.toggle";
+
     public const string ThemeSystem = "view.theme.system";
     public const string ThemeLight = "view.theme.light";
     public const string ThemeDark = "view.theme.dark";

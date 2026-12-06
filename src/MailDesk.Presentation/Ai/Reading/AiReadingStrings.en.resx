@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Panel.Title" xml:space="preserve">
+    <value>AI assistant</value>
+  </data>
+  <data name="Panel.Close" xml:space="preserve">
+    <value>Close the AI assistant</value>
+  </data>
+  <data name="Panel.NoSource" xml:space="preserve">
+    <value>Select a conversation to summarize it, translate it, extract to-dos, get suggested replies or ask a question.</value>
+  </data>
+  <data name="Panel.Scope" xml:space="preserve">
+    <value>Scope</value>
+  </data>
+  <data name="Panel.Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Panel.TargetLanguage" xml:space="preserve">
+    <value>Translate into</value>
+  </data>
+  <data name="Panel.Question" xml:space="preserve">
+    <value>Question</value>
+  </data>
+  <data name="Panel.Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Panel.Preview" xml:space="preserve">
+    <value>Review what will be sent</value>
+  </data>
+  <data name="Panel.Run" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="Panel.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Panel.Result" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="Scope.Message" xml:space="preserve">
+    <value>This message</value>
+  </data>
+  <data name="Scope.Thread" xml:space="preserve">
+    <value>Whole conversation</value>
+  </data>
+  <data name="Scope.Selection" xml:space="preserve">
+    <value>Selected text</value>
+  </data>
+  <data name="Scope.SelectionHint" xml:space="preserve">
+    <value>To work on selected text only, select text in a message and open the AI assistant from the right-click menu.</value>
+  </data>
+  <data name="Scope.SelectionPreview" xml:space="preserve">
+    <value>Selected text: "{0}"</value>
+  </data>
+  <data name="Action.Summarize" xml:space="preserve">
+    <value>Summarize</value>
+  </data>
+  <data name="Action.Translate" xml:space="preserve">
+    <value>Translate</value>
+  </data>
+  <data name="Action.ExtractTodos" xml:space="preserve">
+    <value>Extract to-dos</value>
+  </data>
+  <data name="Action.SuggestReplies" xml:space="preserve">
+    <value>Suggest replies</value>
+  </data>
+  <data name="Action.AskThread" xml:space="preserve">
+    <value>Ask</value>
+  </data>
+  <data name="Language.zh-TW" xml:space="preserve">
+    <value>Traditional Chinese (Taiwan)</value>
+  </data>
+  <data name="Language.en" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language.ja" xml:space="preserve">
+    <value>Japanese</value>
+  </data>
+  <data name="Language.ko" xml:space="preserve">
+    <value>Korean</value>
+  </data>
+  <data name="Language.zh-CN" xml:space="preserve">
+    <value>Simplified Chinese</value>
+  </data>
+  <data name="Language.fr" xml:space="preserve">
+    <value>French</value>
+  </data>
+  <data name="Language.de" xml:space="preserve">
+    <value>German</value>
+  </data>
+  <data name="Language.es" xml:space="preserve">
+    <value>Spanish</value>
+  </data>
+  <data name="Model.Default" xml:space="preserve">
+    <value>Default for the action ({0})</value>
+  </data>
+  <data name="Preview.Title" xml:space="preserve">
+    <value>What will be sent</value>
+  </data>
+  <data name="Preview.Endpoint" xml:space="preserve">
+    <value>Endpoint: {0} ({1})</value>
+  </data>
+  <data name="Preview.Model" xml:space="preserve">
+    <value>Model: {0} ({1})</value>
+  </data>
+  <data name="Preview.Size" xml:space="preserve">
+    <value>Estimated size: about {0} tokens in {1} parts</value>
+  </data>
+  <data name="Preview.Combine" xml:space="preserve">
+    <value>After all parts finish, one more request combines their results.</value>
+  </data>
+  <data name="Preview.Segment" xml:space="preserve">
+    <value>Part {0}</value>
+  </data>
+  <data name="Preview.Close" xml:space="preserve">
+    <value>Close the review</value>
+  </data>
+  <data name="Preview.Failed" xml:space="preserve">
+    <value>The content to send could not be prepared: {0}</value>
+  </data>
+  <data name="Status.Preparing" xml:space="preserve">
+    <value>Preparing…</value>
+  </data>
+  <data name="Status.Queued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="Status.Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Status.Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Status.Incomplete" xml:space="preserve">
+    <value>Incomplete</value>
+  </data>
+  <data name="Status.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Status.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Status.Received" xml:space="preserve">
+    <value>{0} characters received</value>
+  </data>
+  <data name="Gap.OutputTruncated" xml:space="preserve">
+    <value>The output reached its length limit and was cut off.</value>
+  </data>
+  <data name="Gap.UnknownFinish" xml:space="preserve">
+    <value>The response ended for an unrecognized reason.</value>
+  </data>
+  <data name="Gap.Interrupted" xml:space="preserve">
+    <value>The response did not end normally.</value>
+  </data>
+  <data name="Gap.InterruptedBecause" xml:space="preserve">
+    <value>The response was interrupted: {0}</value>
+  </data>
+  <data name="Gap.SegmentFailed" xml:space="preserve">
+    <value>Some parts have no result: {0}</value>
+  </data>
+  <data name="Gap.MissingBody" xml:space="preserve">
+    <value>The body of {0} message(s) is not downloaded and was not sent.</value>
+  </data>
+  <data name="Gap.InputTruncated" xml:space="preserve">
+    <value>The content is too long: {0} message(s) were sent only in part or not at all.</value>
+  </data>
+  <data name="Gap.SourceChanged" xml:space="preserve">
+    <value>New mail arrived later and is not included in the result.</value>
+  </data>
+  <data name="Cancel.User" xml:space="preserve">
+    <value>You cancelled this run.</value>
+  </data>
+  <data name="Cancel.ApplicationExited" xml:space="preserve">
+    <value>Cancelled when the app closed.</value>
+  </data>
+  <data name="Problem.SourceNotFound" xml:space="preserve">
+    <value>The mail no longer exists.</value>
+  </data>
+  <data name="Problem.NoContent" xml:space="preserve">
+    <value>None of the messages in this scope has a downloaded body, so there is nothing to send.</value>
+  </data>
+  <data name="Problem.Unexpected" xml:space="preserve">
+    <value>An unexpected error occurred.</value>
+  </data>
+  <data name="Newer.Text" xml:space="preserve">
+    <value>New mail arrived later and is not included in the result.</value>
+  </data>
+  <data name="Newer.Rerun" xml:space="preserve">
+    <value>Run again</value>
+  </data>
+  <data name="Summary.Points" xml:space="preserve">
+    <value>Key points</value>
+  </data>
+  <data name="Summary.Asks" xml:space="preserve">
+    <value>What they ask</value>
+  </data>
+  <data name="Summary.NeedsAction.Yes" xml:space="preserve">
+    <value>Needs your action</value>
+  </data>
+  <data name="Summary.NeedsAction.No" xml:space="preserve">
+    <value>No action needed from you</value>
+  </data>
+  <data name="Summary.NeedsAction.Unclear" xml:space="preserve">
+    <value>Unclear whether you need to act</value>
+  </data>
+  <data name="Summary.Reason" xml:space="preserve">
+    <value>Reason: {0}</value>
+  </data>
+  <data name="Summary.Empty" xml:space="preserve">
+    <value>No key points.</value>
+  </data>
+  <data name="Mark.InvalidSourceRemoved" xml:space="preserve">
+    <value>Invalid source</value>
+  </data>
+  <data name="Mark.NoSource" xml:space="preserve">
+    <value>No source</value>
+  </data>
+  <data name="Mark.QuoteNotFound" xml:space="preserve">
+    <value>Not found in the original</value>
+  </data>
+  <data name="Mark.DueNotResolved" xml:space="preserve">
+    <value>No explicit date</value>
+  </data>
+  <data name="Mark.OwnerNotFound" xml:space="preserve">
+    <value>Owner not in the original</value>
+  </data>
+  <data name="Todo.Owner" xml:space="preserve">
+    <value>Owner: {0}</value>
+  </data>
+  <data name="Todo.Due" xml:space="preserve">
+    <value>Due: {0}</value>
+  </data>
+  <data name="Todo.DueWithText" xml:space="preserve">
+    <value>Due: {0} (original: {1})</value>
+  </data>
+  <data name="Todo.NoDue" xml:space="preserve">
+    <value>Due: no explicit date</value>
+  </data>
+  <data name="Todo.Quote" xml:space="preserve">
+    <value>Quote: "{0}"</value>
+  </data>
+  <data name="Todo.Snooze" xml:space="preserve">
+    <value>Snooze until the due date</value>
+  </data>
+  <data name="Todo.SnoozeChoose" xml:space="preserve">
+    <value>Snooze…</value>
+  </data>
+  <data name="Todo.Empty" xml:space="preserve">
+    <value>No to-dos were found.</value>
+  </data>
+  <data name="Reply.Tone.Formal" xml:space="preserve">
+    <value>Formal</value>
+  </data>
+  <data name="Reply.Tone.Friendly" xml:space="preserve">
+    <value>Friendly</value>
+  </data>
+  <data name="Reply.Tone.Direct" xml:space="preserve">
+    <value>Direct</value>
+  </data>
+  <data name="Reply.Insert" xml:space="preserve">
+    <value>Put in a reply draft</value>
+  </data>
+  <data name="Reply.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Reply.Empty" xml:space="preserve">
+    <value>No suggested replies.</value>
+  </data>
+  <data name="Translation.Original" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="Translation.Translated" xml:space="preserve">
+    <value>Translation</value>
+  </data>
+  <data name="Translation.NotAligned" xml:space="preserve">
+    <value>The paragraph counts differ, so the whole text is shown side by side.</value>
+  </data>
+  <data name="Translation.Empty" xml:space="preserve">
+    <value>No translation.</value>
+  </data>
+  <data name="Answer.Question" xml:space="preserve">
+    <value>Question: {0}</value>
+  </data>
+  <data name="Answer.Empty" xml:space="preserve">
+    <value>No answer.</value>
+  </data>
+  <data name="Answer.InvalidCitations" xml:space="preserve">
+    <value>The answer cites sources that were not sent: {0}</value>
+  </data>
+  <data name="Sources.Title" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="Source.Description" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Source.RevealName" xml:space="preserve">
+    <value>Go to {0}: {1}, {2}</value>
+  </data>
+  <data name="Footer.Previous" xml:space="preserve">
+    <value>Earlier result ({0}, {1})</value>
+  </data>
+  <data name="Footer.Tokens" xml:space="preserve">
+    <value>{0} input and {1} output tokens</value>
+  </data>
+  <data name="Footer.TokensUnknown" xml:space="preserve">
+    <value>Token count unknown</value>
+  </data>
+  <data name="Footer.CostUnknown" xml:space="preserve">
+    <value>Cost unknown</value>
+  </data>
+  <data name="Footer.Separator" xml:space="preserve">
+    <value> · </value>
+  </data>
+  <data name="Result.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Result.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Result.Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Result.CopyFailed" xml:space="preserve">
+    <value>Could not copy: another app is using the clipboard.</value>
+  </data>
+  <data name="Prompt.Text" xml:space="preserve">
+    <value>This message looks like it is in {0}. Translate it?</value>
+  </data>
+  <data name="Prompt.Translate" xml:space="preserve">
+    <value>Translate</value>
+  </data>
+  <data name="Prompt.Suppress" xml:space="preserve">
+    <value>Don't ask for this language</value>
+  </data>
+  <data name="Detected.TraditionalChinese" xml:space="preserve">
+    <value>Traditional Chinese</value>
+  </data>
+  <data name="Detected.SimplifiedChinese" xml:space="preserve">
+    <value>Simplified Chinese</value>
+  </data>
+  <data name="Detected.Japanese" xml:space="preserve">
+    <value>Japanese</value>
+  </data>
+  <data name="Detected.Korean" xml:space="preserve">
+    <value>Korean</value>
+  </data>
+  <data name="Detected.English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Detected.OtherLatin" xml:space="preserve">
+    <value>a non-English language in Latin script</value>
+  </data>
+  <data name="Detected.Cyrillic" xml:space="preserve">
+    <value>a language in Cyrillic script</value>
+  </data>
+  <data name="Detected.Other" xml:space="preserve">
+    <value>another language</value>
+  </data>
+  <data name="Card.Name" xml:space="preserve">
+    <value>AI summary</value>
+  </data>
+  <data name="Card.Title" xml:space="preserve">
+    <value>AI summary (earlier result)</value>
+  </data>
+  <data name="Card.Open" xml:space="preserve">
+    <value>Open the assistant</value>
+  </data>
+  <data name="Handoff.ReplyExists" xml:space="preserve">
+    <value>There is already a reply draft for this message. The suggestion was copied; paste it where you want it.</value>
+  </data>
+  <data name="Handoff.ReplyFailed" xml:space="preserve">
+    <value>The reply draft could not be created.</value>
+  </data>
+</root>

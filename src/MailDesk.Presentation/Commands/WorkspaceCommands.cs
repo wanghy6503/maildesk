@@ -97,6 +97,9 @@ public static class WorkspaceCommands
             Define(CommandIds.ReadingOriginalColors, reading, CommandScope.Window, "Color24"),
             Define(CommandIds.ReadingFind, reading, CommandScope.Reading, "Search24", CommandTargetKind.SingleConversation),
 
+            // AI 助手不宣告作用對象：AI 尚未設定時說明的是「尚未設定 AI」而不是「請先選取」；沒有討論串時面板自己說明
+            Define(CommandIds.AiAssistantToggle, reading, CommandScope.Window, "Sparkle24"),
+
             Define(CommandIds.Undo, edit, CommandScope.Window, "ArrowUndo24"),
 
             DefineMail(CommandIds.Compose, CommandTargetKind.None, "Compose24"),
