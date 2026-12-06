@@ -3,6 +3,7 @@ using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
 using MailDesk.Infrastructure.RemoteSearch;
+using MailDesk.Infrastructure.Storage.Search;
 using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Infrastructure.Storage.Lists;
@@ -12,7 +13,10 @@ namespace MailDesk.Infrastructure.Storage.Lists;
 /// 訂閱變更集並在相關的變更之後重新查詢已載入的範圍。所有讀取都經由 <see cref="IStorageReader"/>。
 /// 搜尋的檢視（<see cref="MailboxView.IsSearch"/>）開啟的查詢實作 <see cref="ISearchThreadListQuery"/>，結果由本機搜尋產生。
 /// </summary>
-/// <remarks>開啟的查詢訂閱了變更集與計時器，使用完一定要釋放。</remarks>
+/// <remarks>
+/// 開啟的查詢訂閱了變更集與計時器，使用完一定要釋放。搜尋的涵蓋範圍的計數由這個來源開啟的所有查詢共用一份快取，
+/// 快取在建立時訂閱變更集與索引進度的通知（與來源同壽命），任何變更都讓它失效。
+/// </remarks>
 public sealed class ThreadListSource : IThreadListSource
 {
     private readonly IStorageReader _reader;
@@ -22,6 +26,7 @@ public sealed class ThreadListSource : IThreadListSource
     private readonly ISearchTextNormalizer _searchTextNormalizer;
     private readonly ISearchIndexStatus? _searchIndexStatus;
     private readonly IDisplayConversion? _displayConversion;
+    private readonly SearchCoverageCache _searchCoverage;
     private long _generation;
 
     /// <param name="reader">唯讀的資料庫讀取。</param>
@@ -54,6 +59,7 @@ public sealed class ThreadListSource : IThreadListSource
         _searchTextNormalizer = searchTextNormalizer ?? NoSearchTextNormalizer.Instance;
         _searchIndexStatus = searchIndexStatus;
         _displayConversion = displayConversion;
+        _searchCoverage = new SearchCoverageCache(changes, searchIndexStatus);
     }
 
     /// <summary>搜尋第一頁的時間預算；超過時取消並回報沒有完成。不大於零時第一頁一律沒有完成（測試用）。</summary>
@@ -82,6 +88,7 @@ public sealed class ThreadListSource : IThreadListSource
                 generation,
                 _searchTextNormalizer,
                 _searchIndexStatus,
+                _searchCoverage,
                 SearchTimeBudget,
                 CultureInfo.CurrentUICulture,
                 RemoteSearch)
