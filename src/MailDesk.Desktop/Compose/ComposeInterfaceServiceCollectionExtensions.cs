@@ -49,6 +49,7 @@ internal static class ComposeInterfaceServiceCollectionExtensions
                     IdentityManager = provider.GetService<IIdentityManager>(),
                     Toasts = provider.GetRequiredService<ToastService>(),
                     ReportFailure = exception => ComposeShellLog.ComposeWorkFailed(logger, exception),
+                    Threads = provider.GetService<IThreadReader>(),
                 }
                 : null;
             return new ComposeShell(

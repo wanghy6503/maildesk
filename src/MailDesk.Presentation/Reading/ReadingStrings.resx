@@ -298,6 +298,9 @@
   <data name="DiscardDraft" xml:space="preserve">
     <value>捨棄</value>
   </data>
+  <data name="Unsubscribe" xml:space="preserve">
+    <value>退訂</value>
+  </data>
   <data name="ConflictVersion" xml:space="preserve">
     <value>衝突的版本</value>
   </data>

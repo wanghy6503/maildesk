@@ -297,6 +297,9 @@
   <data name="DiscardDraft" xml:space="preserve">
     <value>Discard</value>
   </data>
+  <data name="Unsubscribe" xml:space="preserve">
+    <value>Unsubscribe</value>
+  </data>
   <data name="ConflictVersion" xml:space="preserve">
     <value>Conflicting version</value>
   </data>

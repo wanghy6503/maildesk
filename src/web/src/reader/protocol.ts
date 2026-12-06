@@ -16,6 +16,8 @@ export const limits = {
   noticeDetails: 10,
   noticeActions: 4,
   cardActions: 6,
+  /** 卡片標頭的警示：每種最多一則。 */
+  cardWarnings: 4,
   detailRows: 16,
   /** 名稱、摘要、通知與字串表的文字。 */
   text: 1000,
@@ -54,10 +56,12 @@ export const attachmentIcons = [
 ] as const;
 export const attachmentActions = ['open', 'save', 'cancel'] as const;
 /**
- * 卡片上的動作。一般郵件的卡片是回覆、全部回覆、轉寄與「更多」（逐封命令的選單由主機以原生選單呈現）；
+ * 卡片上的動作。一般郵件的卡片是退訂（有退訂方式時）、回覆、全部回覆、轉寄與「更多」（逐封命令的選單由主機以原生選單呈現）；
  * 草稿卡片是繼續編輯與捨棄。按鈕的文字來自字串表，頁面只決定呈現的位置。
  */
-export const cardActionIds = ['reply', 'replyAll', 'forward', 'more', 'continueDraft', 'discardDraft'] as const;
+export const cardActionIds = ['reply', 'replyAll', 'forward', 'more', 'continueDraft', 'discardDraft', 'unsubscribe'] as const;
+/** 卡片標頭的警示：回覆地址與寄件者的組織不同、含有文字與實際網址不符的連結。 */
+export const cardWarningKinds = ['replyTo', 'deceptiveLinks'] as const;
 export const colorModes = ['theme', 'originalOnPaper', 'mailAdapts'] as const;
 export const avatarColors = ['identity-1', 'identity-2', 'identity-3', 'identity-4', 'identity-5', 'identity-6', 'identity-7', 'identity-8'] as const;
 
@@ -66,6 +70,7 @@ export type AttachmentState = (typeof attachmentStates)[number];
 export type AttachmentIcon = (typeof attachmentIcons)[number];
 export type AttachmentAction = (typeof attachmentActions)[number];
 export type CardActionId = (typeof cardActionIds)[number];
+export type CardWarningKind = (typeof cardWarningKinds)[number];
 export type ColorMode = (typeof colorModes)[number];
 export type AvatarColor = (typeof avatarColors)[number];
 
@@ -106,6 +111,12 @@ export interface CardAction {
    * 使用者因此能以鍵盤讀到原因。
    */
   readonly unavailableReason: string | null;
+}
+
+/** 卡片標頭的一則警示；摺疊與展開時都顯示。 */
+export interface CardWarning {
+  readonly kind: CardWarningKind;
+  readonly text: string;
 }
 
 export type Body =
@@ -151,6 +162,8 @@ export interface Card {
   /** 收件者摘要，按下時展開詳細標頭。 */
   readonly recipients: string;
   readonly details: readonly DetailRow[];
+  /** 標頭的警示，每種最多一則；沒有時是空的。 */
+  readonly warnings: readonly CardWarning[];
   readonly notices: readonly Notice[];
   readonly attachments: readonly Attachment[];
   /** 卡片的動作，依呈現的順序；只在展開時顯示。 */
@@ -349,6 +362,11 @@ function readCardAction(value: unknown): CardAction {
   };
 }
 
+function readCardWarning(value: unknown): CardWarning {
+  const warning = object(value, ['kind', 'text']);
+  return { kind: oneOf(required(warning, 'kind'), cardWarningKinds), text: nonEmptyText(required(warning, 'text'), limits.text) };
+}
+
 function readBody(value: unknown): Body | null {
   if (value === null) {
     return null;
@@ -400,6 +418,7 @@ const cardFieldReaders: { readonly [K in keyof CardChanges]-?: (value: unknown) 
   fullTime: (value) => text(value, limits.shortText),
   recipients: (value) => text(value, limits.text),
   details: (value) => list(value, limits.detailRows, readDetailRow),
+  warnings: (value) => unique(list(value, limits.cardWarnings, readCardWarning), (warning) => warning.kind),
   notices: (value) => unique(list(value, limits.notices, readNotice), (notice) => notice.kind),
   attachments: (value) => unique(list(value, limits.attachments, readAttachment), (attachment) => attachment.id),
   actions: (value) => unique(list(value, limits.cardActions, readCardAction), (action) => action.id),

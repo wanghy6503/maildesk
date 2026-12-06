@@ -26,6 +26,7 @@
         { "label": "日期", "value": "2026年12月1日 週二 上午 9:30" },
         { "label": "所在位置", "value": "收件匣" }
       ],
+      "warnings": [],
       "notices": [],
       "attachments": [],
       "actions": [
@@ -59,6 +60,10 @@
         { "label": "副本", "value": "陳大文 <wen@example.org>, 林美玲 <mei@example.org>, 張志強 <chiang@example.org>" },
         { "label": "日期", "value": "2026年12月2日 週三 下午 2:32" },
         { "label": "所在位置", "value": "收件匣" }
+      ],
+      "warnings": [
+        { "kind": "replyTo", "text": "回覆地址（team@example.net）與寄件者的網域不同" },
+        { "kind": "deceptiveLinks", "text": "含有文字與實際網址不符的連結" }
       ],
       "notices": [
         {
@@ -114,6 +119,7 @@
       "fullTime": "2026年12月2日 週三 下午 3:05",
       "recipients": "寄給 我",
       "details": [],
+      "warnings": [],
       "notices": [
         { "kind": "bodyUnavailable", "text": "需要連線才能下載這封郵件", "details": [], "actions": [{ "id": "retry", "label": "重試" }] }
       ],
@@ -144,9 +150,10 @@
       "fullTime": "2026年12月2日 週三 下午 4:10",
       "recipients": "寄給 我",
       "details": [],
+      "warnings": [],
       "notices": [],
       "attachments": [],
-      "actions": [],
+      "actions": [{ "id": "unsubscribe", "unavailableReason": null }],
       "body": { "kind": "message", "text": "這封郵件沒有文字內容" }
     },
     {
@@ -169,6 +176,7 @@
         { "label": "收件者", "value": "王小明 <ming@example.com>" },
         { "label": "密件副本", "value": "archive@example.com" }
       ],
+      "warnings": [],
       "notices": [],
       "attachments": [],
       "actions": [
@@ -202,6 +210,7 @@
       "fullTime": "2026年12月2日 週三 下午 5:20",
       "recipients": "寄給 王小明",
       "details": [],
+      "warnings": [],
       "notices": [],
       "attachments": [],
       "actions": [
