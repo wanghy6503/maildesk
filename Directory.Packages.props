@@ -38,6 +38,11 @@
     <PackageVersion Include="NodaTime" Version="3.3.7" />
   </ItemGroup>
 
+  <ItemGroup Label="AI">
+    <!-- Anthropic 官方 SDK，只由 Anthropic 配接器使用；重試、逾時與轉址由配接器與閘道控制 -->
+    <PackageVersion Include="Anthropic" Version="13.17.0" />
+  </ItemGroup>
+
   <ItemGroup Label="測試">
     <PackageVersion Include="FlaUI.UIA3" Version="5.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
