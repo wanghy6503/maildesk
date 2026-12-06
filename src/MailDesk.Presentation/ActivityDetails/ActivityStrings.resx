@@ -24,6 +24,9 @@
   <data name="Batch" xml:space="preserve">
     <value>{0}：{1} 個討論串</value>
   </data>
+  <data name="BatchByRule" xml:space="preserve">
+    <value>{1}（規則「{0}」）：{2} 個討論串</value>
+  </data>
   <data name="Created" xml:space="preserve">
     <value>建立於 {0}</value>
   </data>

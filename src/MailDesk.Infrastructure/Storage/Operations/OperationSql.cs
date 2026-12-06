@@ -126,18 +126,23 @@ internal static class OperationSql
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, null),
     };
 
+    /// <summary>
+    /// 批次的來源欄位的值。規則的批次寫成 <c>automatic</c> 加上規則的名稱（<c>rule_name</c>）：來源欄位的檢查條件
+    /// 不重建資料表就無法放寬，而重建被操作參照的資料表會串聯刪除操作，所以以名稱欄位區分。
+    /// </summary>
     public static string Name(OperationSource source) => source switch
     {
         OperationSource.User => "user",
-        OperationSource.Automatic => "automatic",
+        OperationSource.Automatic or OperationSource.Rule => "automatic",
         OperationSource.Undo => "undo",
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
     };
 
-    public static OperationSource Source(string name) => name switch
+    /// <summary>由來源欄位與規則名稱欄位讀回批次的來源。</summary>
+    public static OperationSource Source(string name, string? ruleName) => name switch
     {
         "user" => OperationSource.User,
-        "automatic" => OperationSource.Automatic,
+        "automatic" => ruleName is null ? OperationSource.Automatic : OperationSource.Rule,
         "undo" => OperationSource.Undo,
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, null),
     };

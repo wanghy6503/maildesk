@@ -30,7 +30,7 @@ internal sealed record AccountFacts(string Address, bool UsesLabels);
 internal readonly record struct AccountViews(long Starred, long AllMail);
 
 /// <summary>
-/// 這個交易中新增、內文改變與刪除的郵件，供同一交易中的其他參與者（例如全文索引）使用。
+/// 這個交易中新增、新到達、內文改變與刪除的郵件，供同一交易中的其他參與者（例如全文索引、規則）使用。
 /// 以 <c>transaction.State&lt;MailWriteLog&gt;()</c> 取得；與參與者的登錄順序無關，寫入方法執行時就已記錄。
 /// </summary>
 public sealed class MailWriteLog
@@ -38,9 +38,16 @@ public sealed class MailWriteLog
     private readonly HashSet<MessageId> _created = [];
     private readonly HashSet<MessageId> _bodyWritten = [];
     private readonly HashSet<MessageId> _deleted = [];
+    private readonly HashSet<MessageId> _arrived = [];
 
     /// <summary>這個交易建立的郵件。</summary>
     public IReadOnlySet<MessageId> Created => _created;
+
+    /// <summary>
+    /// 這個交易建立的郵件中，由同步的新郵件步驟在初次同步已完成的資料夾寫入的（新到達的郵件，規則只套用於它們）。
+    /// 回補、核對、搜尋補抓、繫結時已存在的郵件與本機草稿都不在其中。是 <see cref="Created"/> 的子集合。
+    /// </summary>
+    public IReadOnlySet<MessageId> Arrived => _arrived;
 
     /// <summary>寫入了內文部分內容的郵件（不含之後在同一交易中被刪除的）。</summary>
     public IReadOnlySet<MessageId> BodyWritten => _bodyWritten;
@@ -52,11 +59,21 @@ public sealed class MailWriteLog
 
     internal void BodyContentWritten(long message) => _bodyWritten.Add(new MessageId(message));
 
+    /// <summary>同步的寫入記下這個交易建立的郵件是新到達的；不是這個交易建立的郵件不記。</summary>
+    internal void MessageArrived(MessageId message)
+    {
+        if (_created.Contains(message))
+        {
+            _arrived.Add(message);
+        }
+    }
+
     internal void MessageDeleted(long message)
     {
         var id = new MessageId(message);
         _created.Remove(id);
         _bodyWritten.Remove(id);
+        _arrived.Remove(id);
         _deleted.Add(id);
     }
 }

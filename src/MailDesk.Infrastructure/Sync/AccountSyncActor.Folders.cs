@@ -291,7 +291,10 @@ public sealed partial class AccountSyncActor
                         .. result.Items.Select(item => new WriteUnit(item.Uid, item, IncomingMessageMapper.Map(item), null)),
                     .. outcome.RemovedUids.Select(uid => new WriteUnit(uid, null, null, null)),
                 ];
-                    await WriteStepAsync(folder, validity, step.Priority, units, outcome.Checkpoint, previous);
+
+                    // 新到達的郵件：新郵件步驟寫入、而且這一輪開始時資料夾的回補已完成；初次的大量歷史同步因此不會被規則搬動
+                    bool arrivals = summaries.Purpose == SyncStepPurpose.NewMessages && previous is { BackfillComplete: true };
+                    await WriteStepAsync(folder, validity, step.Priority, units, outcome.Checkpoint, previous, arrivals);
                     return new StepRun(outcome.Next, result.Items.Count, result.Error);
                 }
 
@@ -337,8 +340,16 @@ public sealed partial class AccountSyncActor
     /// <summary>
     /// 把一個步驟的資料分成以時間決定大小的交易寫入；檢查點與最後一批在同一個交易中。沒有資料而檢查點沒有改變時不寫入。
     /// 新郵件寫入之後記錄 MIME 對應發現的資料問題（郵件識別碼、UID 與原因）。
+    /// <paramref name="arrivals"/> 時建立的郵件記為新到達的（<see cref="FolderSyncWriter"/> 的同名參數）。
     /// </summary>
-    private async Task WriteStepAsync(SyncFolder folder, uint uidValidity, SyncWritePriority priority, IReadOnlyList<WriteUnit> units, SyncCheckpoint checkpoint, SyncCheckpoint? previous)
+    private async Task WriteStepAsync(
+        SyncFolder folder,
+        uint uidValidity,
+        SyncWritePriority priority,
+        IReadOnlyList<WriteUnit> units,
+        SyncCheckpoint checkpoint,
+        SyncCheckpoint? previous,
+        bool arrivals = false)
     {
         if (units.Count == 0 && checkpoint == previous)
         {
@@ -354,7 +365,7 @@ public sealed partial class AccountSyncActor
             bool last = index + count >= all.Length;
             var batch = new ArraySegment<WriteUnit>(all, index, count);
             LabelDirectory? labels = _labels?.Clone();
-            var writer = new FolderSyncWriter(_deps.Store, _account, folder.Id, uidValidity, labels);
+            var writer = new FolderSyncWriter(_deps.Store, _account, folder.Id, uidValidity, labels, arrivals);
             long started = 0;
             List<(uint Uid, MessageId Message, IReadOnlyList<MessageDataProblem> Problems)> problems = await _deps.Writer.ExecuteAsync(
                 writePriority,

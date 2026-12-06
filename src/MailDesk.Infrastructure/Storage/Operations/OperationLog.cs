@@ -31,17 +31,25 @@ public sealed class OperationLog
     /// <param name="action">產生批次的動作名稱，供介面說明；不得為空。</param>
     /// <param name="threadCount">動作處理的討論串數。</param>
     /// <param name="source">來源。</param>
+    /// <param name="ruleName">來源是規則時，規則的名稱（活動明細以它說明）；其他來源不得指定。</param>
     /// <returns>批次的識別碼。</returns>
-    public long CreateBatch(IWriteTransaction transaction, string action, int threadCount, OperationSource source)
+    /// <exception cref="ArgumentException">來源是規則而沒有名稱，或其他來源指定了名稱。</exception>
+    public long CreateBatch(IWriteTransaction transaction, string action, int threadCount, OperationSource source, string? ruleName = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(action);
         ArgumentOutOfRangeException.ThrowIfNegative(threadCount);
+        if ((source == OperationSource.Rule) == string.IsNullOrEmpty(ruleName))
+        {
+            throw new ArgumentException("Exactly the batches written by a rule name the rule.", nameof(ruleName));
+        }
+
         return transaction.Int64(
-            "INSERT INTO operation_batch (action, thread_count, source, created_at) VALUES (@action, @count, @source, @now) RETURNING id",
+            "INSERT INTO operation_batch (action, thread_count, source, created_at, rule_name) VALUES (@action, @count, @source, @now, @rule) RETURNING id",
             ("@action", action),
             ("@count", (long)threadCount),
             ("@source", OperationSql.Name(source)),
-            ("@now", OperationWrites.Now(transaction, _time)));
+            ("@now", OperationWrites.Now(transaction, _time)),
+            ("@rule", ruleName));
     }
 
     /// <summary>
