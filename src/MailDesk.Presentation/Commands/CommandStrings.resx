@@ -69,6 +69,9 @@
   <data name="ai.settings.open" xml:space="preserve">
     <value>AI 設定</value>
   </data>
+  <data name="ai.briefing.open" xml:space="preserve">
+    <value>每日簡報</value>
+  </data>
   <data name="ai.assistant.toggle" xml:space="preserve">
     <value>AI 助手</value>
   </data>

@@ -48,6 +48,9 @@ public static class AiSettingsPageIds
     /// <summary>功能與預算。</summary>
     public const string Features = "features";
 
+    /// <summary>智慧整理（逐帳號的啟用、每日上限與今天的狀態）。</summary>
+    public const string SmartTriage = "smartTriage";
+
     /// <summary>資料外傳。</summary>
     public const string DataSharing = "dataSharing";
 
@@ -65,6 +68,7 @@ public static class AiSettingsPageIds
     {
         Providers => 100,
         Features => 200,
+        SmartTriage => 250,
         DataSharing => 300,
         MailboxAccess => 400,
         Mcp => 500,

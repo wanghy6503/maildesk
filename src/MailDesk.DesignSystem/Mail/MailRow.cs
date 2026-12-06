@@ -77,6 +77,14 @@ public sealed class MailRow : Control
     /// <summary>稍後處理中的說明（含喚回時間）；圖示的工具提示、輔助名稱與列的輔助名稱都用它。</summary>
     public static readonly DependencyProperty SnoozedTextProperty = Register<string?>(nameof(SnoozedText), null);
 
+    /// <summary>
+    /// 智慧整理的一句話重點（呼叫端只提供已有的結果）；有值時取代摘要的位置，狀態圖示中另有 AI 的標記，工具提示是重點本身。
+    /// </summary>
+    public static readonly DependencyProperty GistProperty = Register<string?>(nameof(Gist), null, OnGistChanged);
+
+    /// <summary>「可能需要處理」的提示文字；有值時顯示提示圖示，圖示的工具提示、輔助名稱與列的輔助名稱都用它。</summary>
+    public static readonly DependencyProperty TriageHintProperty = Register<string?>(nameof(TriageHint), null, OnTriageHintChanged);
+
     /// <summary>帳號名稱；只在檢視包含多個帳號時提供，空白時不顯示帳號標記也不讀出帳號。</summary>
     public static readonly DependencyProperty AccountNameProperty = Register<string?>(nameof(AccountName), null, OnAccountNameChanged);
 
@@ -142,6 +150,14 @@ public sealed class MailRow : Control
     private static readonly DependencyPropertyKey HasPreviewKey = RegisterReadOnly(nameof(HasPreview));
 
     public static readonly DependencyProperty HasPreviewProperty = HasPreviewKey.DependencyProperty;
+
+    private static readonly DependencyPropertyKey HasGistKey = RegisterReadOnly(nameof(HasGist));
+
+    public static readonly DependencyProperty HasGistProperty = HasGistKey.DependencyProperty;
+
+    private static readonly DependencyPropertyKey HasTriageHintKey = RegisterReadOnly(nameof(HasTriageHint));
+
+    public static readonly DependencyProperty HasTriageHintProperty = HasTriageHintKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey HasAccountKey = RegisterReadOnly(nameof(HasAccount));
 
@@ -234,6 +250,10 @@ public sealed class MailRow : Control
 
     public string? SnoozedText { get => (string?)GetValue(SnoozedTextProperty); set => SetValue(SnoozedTextProperty, value); }
 
+    public string? Gist { get => (string?)GetValue(GistProperty); set => SetValue(GistProperty, value); }
+
+    public string? TriageHint { get => (string?)GetValue(TriageHintProperty); set => SetValue(TriageHintProperty, value); }
+
     public string? AccountName { get => (string?)GetValue(AccountNameProperty); set => SetValue(AccountNameProperty, value); }
 
     public int AccountIdentity { get => (int)GetValue(AccountIdentityProperty); set => SetValue(AccountIdentityProperty, value); }
@@ -274,6 +294,10 @@ public sealed class MailRow : Control
 
     public bool HasPreview => (bool)GetValue(HasPreviewProperty);
 
+    public bool HasGist => (bool)GetValue(HasGistProperty);
+
+    public bool HasTriageHint => (bool)GetValue(HasTriageHintProperty);
+
     public bool HasAccount => (bool)GetValue(HasAccountProperty);
 
     public bool HasQuickActions => (bool)GetValue(HasQuickActionsProperty);
@@ -285,7 +309,7 @@ public sealed class MailRow : Control
 
     /// <summary>
     /// 依規格的順序組成輔助名稱：未讀、寄件者摘要、主旨、時間、討論串數量、含草稿、有附件、已加星號、
-    /// 待同步、需要處理、稍後處理中、帳號；只包含成立的項目。
+    /// 待同步、需要處理、稍後處理中、智慧整理的提示與重點、帳號；只包含成立的項目。
     /// </summary>
     public string ComposeAccessibleName() => MailStrings.Join(
     [
@@ -301,6 +325,8 @@ public sealed class MailRow : Control
         IsPendingSync ? (string.IsNullOrWhiteSpace(PendingSyncText) ? MailStrings.PendingSync : PendingSyncText) : null,
         NeedsAttention ? MailStrings.NeedsAttention : null,
         IsSnoozed ? SnoozedText : null,
+        HasTriageHint ? TriageHint : null,
+        HasGist ? Gist : null,
         HasAccount ? MailStrings.Format("AccountLabel", AccountName) : null,
     ]);
 
@@ -343,6 +369,12 @@ public sealed class MailRow : Control
 
     private static void OnPreviewChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         d.SetValue(HasPreviewKey, !string.IsNullOrWhiteSpace((string?)e.NewValue));
+
+    private static void OnGistChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        d.SetValue(HasGistKey, !string.IsNullOrWhiteSpace((string?)e.NewValue));
+
+    private static void OnTriageHintChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        d.SetValue(HasTriageHintKey, !string.IsNullOrWhiteSpace((string?)e.NewValue));
 
     private static void OnAccountNameChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         d.SetValue(HasAccountKey, !string.IsNullOrWhiteSpace((string?)e.NewValue));

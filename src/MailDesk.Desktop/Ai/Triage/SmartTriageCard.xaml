@@ -1,0 +1,68 @@
+<!--
+  閱讀區頂端的智慧整理卡片（包裹、收據、訂位）：種類、有值的欄位與來源的說明。資料內容是 SmartTriageCardViewModel。
+  只顯示本機已有的結果，不執行任何 AI；與閱讀助手的精簡卡片放在同一個位置、相同的外觀。欄位的值以純文字顯示。
+-->
+<UserControl x:Class="MailDesk.Desktop.Ai.Triage.SmartTriageCard"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:triage="clr-namespace:MailDesk.Presentation.Ai.Triage;assembly=MailDesk.Presentation"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=triage:SmartTriageCardViewModel}"
+             AutomationProperties.AutomationId="MailDesk.TriageCard"
+             AutomationProperties.Name="{Binding AutomationName}"
+             Focusable="False">
+  <Border Padding="12"
+          Background="{DynamicResource Md.Brush.Surface.Subtle}"
+          BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+          BorderThickness="1"
+          CornerRadius="{DynamicResource Md.Radius.Control}">
+    <StackPanel>
+      <StackPanel Orientation="Horizontal">
+        <ui:SymbolIcon Margin="0,0,6,0"
+                       VerticalAlignment="Center"
+                       FontSize="{DynamicResource Md.Icon.Small}"
+                       Foreground="{DynamicResource Md.Brush.Accent.Text}"
+                       Symbol="Sparkle24" />
+        <TextBlock VerticalAlignment="Center"
+                   AutomationProperties.AutomationId="MailDesk.TriageCard.Title"
+                   Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                   Style="{DynamicResource Md.Text.BodyStrong}"
+                   Text="{Binding Title}" />
+      </StackPanel>
+      <ItemsControl Margin="0,6,0,0"
+                    AutomationProperties.AutomationId="MailDesk.TriageCard.Fields"
+                    Focusable="False"
+                    ItemsSource="{Binding Fields}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type triage:SmartTriageField}">
+            <Grid Margin="0,0,0,2">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" MinWidth="88" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Margin="0,0,12,0"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.BodySmall}"
+                         Text="{Binding Label}" />
+              <TextBlock Grid.Column="1"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding Value}"
+                         TextWrapping="Wrap" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Margin="0,4,0,0"
+                 AutomationProperties.AutomationId="MailDesk.TriageCard.Origin"
+                 Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                 Style="{DynamicResource Md.Text.Caption}"
+                 Text="{Binding OriginText}"
+                 TextWrapping="Wrap" />
+    </StackPanel>
+  </Border>
+</UserControl>

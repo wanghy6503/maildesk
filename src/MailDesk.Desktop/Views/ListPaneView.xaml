@@ -89,6 +89,8 @@
                         HasAttachment="{Binding HasAttachments}"
                         HasDraft="{Binding HasDraft}"
                         HasConflictDraft="{Binding Summary.HasConflictDraft}"
+                        Gist="{Binding Gist}"
+                        TriageHint="{Binding TriageHint}"
                         HighlightTerms="{Binding DataContext.Search.Bar.HighlightTerms, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         IsLead="{Binding IsLead}"
                         IsSnoozed="{Binding IsSnoozed}"

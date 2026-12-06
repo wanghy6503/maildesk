@@ -25,6 +25,7 @@ public sealed class WorkspaceCommandsTests
         ("rules.manage", "管理規則", App, CommandTargetKind.None),
         ("ai.proposals.open", "AI 提案清單", App, CommandTargetKind.None),
         ("ai.settings.open", "AI 設定", App, CommandTargetKind.None),
+        ("ai.briefing.open", "每日簡報", App, CommandTargetKind.None),
         ("view.theme.system", "外觀：跟隨系統", App, CommandTargetKind.None),
         ("view.theme.light", "外觀：淺色", App, CommandTargetKind.None),
         ("view.theme.dark", "外觀：深色", App, CommandTargetKind.None),

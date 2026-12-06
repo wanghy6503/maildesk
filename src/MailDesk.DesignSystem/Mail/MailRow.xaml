@@ -178,6 +178,22 @@
                            Symbol="ErrorCircle16"
                            ToolTip="{x:Static mail:MailStrings.NeedsAttention}"
                            Visibility="Collapsed" />
+            <ui:SymbolIcon x:Name="HintIcon"
+                           Margin="4,0,0,0"
+                           Filled="True"
+                           FontSize="{DynamicResource Md.Icon.Small}"
+                           Foreground="{DynamicResource Md.Brush.Status.Warning.Text}"
+                           Symbol="Important16"
+                           AutomationProperties.Name="{Binding TriageHint, RelativeSource={RelativeSource TemplatedParent}}"
+                           ToolTip="{Binding TriageHint, RelativeSource={RelativeSource TemplatedParent}}"
+                           Visibility="Collapsed" />
+            <ui:SymbolIcon x:Name="GistIcon"
+                           Margin="4,0,0,0"
+                           FontSize="{DynamicResource Md.Icon.Small}"
+                           Foreground="{DynamicResource Md.Brush.Accent.Text}"
+                           Symbol="Sparkle16"
+                           ToolTip="{Binding Gist, RelativeSource={RelativeSource TemplatedParent}}"
+                           Visibility="Collapsed" />
           </StackPanel>
         </Grid>
 
@@ -311,6 +327,16 @@
         <Setter TargetName="PreviewText" Property="Visibility" Value="Collapsed" />
         <Setter TargetName="PreviewRun" Property="mail:TextHighlight.Text" Value="" />
       </Trigger>
+      <!-- 智慧整理的重點取代摘要的位置（緊密密度時接在主旨之後）；AI 的標記與提示在狀態圖示中 -->
+      <Trigger Property="HasGist" Value="True">
+        <Setter TargetName="PreviewText" Property="Visibility" Value="Visible" />
+        <Setter TargetName="PreviewText" Property="mail:TextHighlight.Text" Value="{Binding Gist, RelativeSource={RelativeSource TemplatedParent}}" />
+        <Setter TargetName="PreviewRun" Property="mail:TextHighlight.Text" Value="{Binding Gist, RelativeSource={RelativeSource TemplatedParent}, StringFormat=' — {0}'}" />
+        <Setter TargetName="GistIcon" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="HasTriageHint" Value="True">
+        <Setter TargetName="HintIcon" Property="Visibility" Value="Visible" />
+      </Trigger>
       <Trigger Property="HasAccount" Value="True">
         <Setter TargetName="Account" Property="Visibility" Value="Visible" />
       </Trigger>
@@ -435,6 +461,8 @@
         <Setter TargetName="SnoozeIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="SyncIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="AttentionIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="HintIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="GistIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="SubjectText" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="SubjectPreviewText" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="SubjectRun" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
@@ -565,6 +593,22 @@
                          Symbol="ErrorCircle16"
                          ToolTip="{x:Static mail:MailStrings.NeedsAttention}"
                          Visibility="Collapsed" />
+          <ui:SymbolIcon x:Name="HintIcon"
+                         Margin="4,0,0,0"
+                         Filled="True"
+                         FontSize="{DynamicResource Md.Icon.Small}"
+                         Foreground="{DynamicResource Md.Brush.Status.Warning.Text}"
+                         Symbol="Important16"
+                         AutomationProperties.Name="{Binding TriageHint, RelativeSource={RelativeSource TemplatedParent}}"
+                         ToolTip="{Binding TriageHint, RelativeSource={RelativeSource TemplatedParent}}"
+                         Visibility="Collapsed" />
+          <ui:SymbolIcon x:Name="GistIcon"
+                         Margin="4,0,0,0"
+                         FontSize="{DynamicResource Md.Icon.Small}"
+                         Foreground="{DynamicResource Md.Brush.Accent.Text}"
+                         Symbol="Sparkle16"
+                         ToolTip="{Binding Gist, RelativeSource={RelativeSource TemplatedParent}}"
+                         Visibility="Collapsed" />
         </StackPanel>
         <mail:AccountTag x:Name="Account"
                          Grid.Column="7"
@@ -642,6 +686,13 @@
       <Trigger Property="HasPreview" Value="False">
         <Setter TargetName="PreviewRun" Property="mail:TextHighlight.Text" Value="" />
       </Trigger>
+      <Trigger Property="HasGist" Value="True">
+        <Setter TargetName="PreviewRun" Property="mail:TextHighlight.Text" Value="{Binding Gist, RelativeSource={RelativeSource TemplatedParent}, StringFormat=' — {0}'}" />
+        <Setter TargetName="GistIcon" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="HasTriageHint" Value="True">
+        <Setter TargetName="HintIcon" Property="Visibility" Value="Visible" />
+      </Trigger>
       <Trigger Property="HasAccount" Value="True">
         <Setter TargetName="Account" Property="Visibility" Value="Visible" />
       </Trigger>
@@ -718,6 +769,8 @@
         <Setter TargetName="SnoozeIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="SyncIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="AttentionIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="HintIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="GistIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="Account" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="TimeText" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="QuickActions" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />

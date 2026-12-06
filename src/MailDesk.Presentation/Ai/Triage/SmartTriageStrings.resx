@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>智慧整理</value>
+  </data>
+  <data name="Page.Description" xml:space="preserve">
+    <value>智慧整理在背景為新到達收件匣的郵件產生一句話的重點、「可能需要處理」的提示，以及包裹、收據與訂位的卡片。預設關閉，逐帳號啟用；只處理啟用之後新到達的郵件。郵件中有結構化資料（例如包裹的追蹤資訊）時直接讀取，不送給模型。智慧整理不會搬動、標記或刪除任何郵件。</value>
+  </data>
+  <data name="Endpoint.Heading" xml:space="preserve">
+    <value>模型與端點</value>
+  </data>
+  <data name="Endpoint.Content" xml:space="preserve">
+    <value>送出的內容：{0}</value>
+  </data>
+  <data name="Endpoint.ModelHint" xml:space="preserve">
+    <value>智慧整理使用「功能與預算」中智慧整理的模型；沒有指定時使用「大量與背景」模型，再沒有時使用預設模型。</value>
+  </data>
+  <data name="Endpoint.OpenFeatures" xml:space="preserve">
+    <value>前往「功能與預算」</value>
+  </data>
+  <data name="Endpoint.NotConfigured" xml:space="preserve">
+    <value>尚未設定 AI。先在「供應者與模型」新增模型，才能啟用智慧整理。</value>
+  </data>
+  <data name="Endpoint.Text" xml:space="preserve">
+    <value>模型：{0}；端點：{1}（{2}）</value>
+  </data>
+  <data name="Endpoint.Local" xml:space="preserve">
+    <value>這是本機的端點：郵件不會離開這台電腦。</value>
+  </data>
+  <data name="Endpoint.Remote" xml:space="preserve">
+    <value>這是遠端的端點：新郵件的標頭與內文會在背景送到 {0}。建議改用本機模型（例如 Ollama），郵件就不會離開這台電腦。</value>
+  </data>
+  <data name="Endpoint.EachSend" xml:space="preserve">
+    <value>這個供應者設了「每次送出前確認」，背景的智慧整理無法逐封詢問，因此不會處理任何郵件。請取消這個設定，或為智慧整理選擇其他模型。</value>
+  </data>
+  <data name="Accounts.Heading" xml:space="preserve">
+    <value>帳號</value>
+  </data>
+  <data name="Accounts.Refresh" xml:space="preserve">
+    <value>重新整理今天的狀態</value>
+  </data>
+  <data name="Accounts.Empty" xml:space="preserve">
+    <value>還沒有任何帳號。</value>
+  </data>
+  <data name="Account.Name" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Account.EnabledName" xml:space="preserve">
+    <value>為 {0} 啟用智慧整理</value>
+  </data>
+  <data name="Account.Enabled" xml:space="preserve">
+    <value>啟用智慧整理</value>
+  </data>
+  <data name="Account.DailyLimit" xml:space="preserve">
+    <value>每日上限（封）</value>
+  </data>
+  <data name="Account.DailyCost" xml:space="preserve">
+    <value>每日費用上限（美元，留空表示沒有上限）</value>
+  </data>
+  <data name="Account.SaveLimits" xml:space="preserve">
+    <value>儲存上限</value>
+  </data>
+  <data name="Account.LimitInvalid" xml:space="preserve">
+    <value>請輸入不小於 1 的整數。</value>
+  </data>
+  <data name="Account.CostInvalid" xml:space="preserve">
+    <value>請輸入不小於 0 的金額，或留空。</value>
+  </data>
+  <data name="Account.Saved" xml:space="preserve">
+    <value>已儲存。</value>
+  </data>
+  <data name="Account.Failed" xml:space="preserve">
+    <value>無法儲存設定。</value>
+  </data>
+  <data name="Account.Today.None" xml:space="preserve">
+    <value>今天還沒有處理任何郵件。</value>
+  </data>
+  <data name="Account.Today" xml:space="preserve">
+    <value>今天：已處理 {0} 封，費用 {1}</value>
+  </data>
+  <data name="Account.Stopped.MessageLimit" xml:space="preserve">
+    <value>已達每日封數上限：今天之後到達的郵件不再處理，明天恢復。</value>
+  </data>
+  <data name="Account.Stopped.CostLimit" xml:space="preserve">
+    <value>已達每日費用上限：今天之後到達的郵件不再處理，明天恢復。</value>
+  </data>
+  <data name="Account.Stopped.Budget" xml:space="preserve">
+    <value>AI 的整體預算不足：今天之後到達的郵件不再處理，明天恢復。</value>
+  </data>
+  <data name="Account.Blocked.NotConfigured" xml:space="preserve">
+    <value>今天有郵件沒有處理：尚未設定 AI。</value>
+  </data>
+  <data name="Account.Blocked.ConsentRequired" xml:space="preserve">
+    <value>今天有郵件沒有處理：遠端的供應者還沒有外傳的同意。關閉再啟用智慧整理即可確認。</value>
+  </data>
+  <data name="Account.Blocked.ConfirmEachSend" xml:space="preserve">
+    <value>今天有郵件沒有處理：供應者設了「每次送出前確認」。</value>
+  </data>
+  <data name="Account.FailedCount" xml:space="preserve">
+    <value>今天有 {0} 封處理失敗。</value>
+  </data>
+  <data name="Enable.NotConfigured" xml:space="preserve">
+    <value>尚未設定 AI，無法啟用智慧整理。</value>
+  </data>
+  <data name="Enable.EachSend" xml:space="preserve">
+    <value>這個供應者設了「每次送出前確認」，背景的智慧整理無法使用它。</value>
+  </data>
+  <data name="Enable.Confirm.Title" xml:space="preserve">
+    <value>啟用智慧整理？</value>
+  </data>
+  <data name="Enable.Confirm.Local" xml:space="preserve">
+    <value>啟用之後，{0} 新到達收件匣的郵件會在背景送到本機的 {1}（模型 {2}）處理，郵件不會離開這台電腦。不會搬動、標記或刪除任何郵件。</value>
+  </data>
+  <data name="Enable.Confirm.Remote" xml:space="preserve">
+    <value>啟用之後，{0} 新到達收件匣的郵件會在背景送到遠端的 {1}（模型 {2}）。送出的內容：{3}。郵件內容會送到這個服務。建議改用本機模型。不會搬動、標記或刪除任何郵件。</value>
+  </data>
+  <data name="Enable.Confirm.Primary" xml:space="preserve">
+    <value>啟用</value>
+  </data>
+  <data name="Card.Kind.Parcel" xml:space="preserve">
+    <value>包裹</value>
+  </data>
+  <data name="Card.Kind.Receipt" xml:space="preserve">
+    <value>收據</value>
+  </data>
+  <data name="Card.Kind.Reservation" xml:space="preserve">
+    <value>訂位</value>
+  </data>
+  <data name="Card.Field.Carrier" xml:space="preserve">
+    <value>承運者</value>
+  </data>
+  <data name="Card.Field.TrackingNumber" xml:space="preserve">
+    <value>追蹤號碼</value>
+  </data>
+  <data name="Card.Field.ExpectedDelivery" xml:space="preserve">
+    <value>預計送達</value>
+  </data>
+  <data name="Card.Field.Merchant" xml:space="preserve">
+    <value>商家</value>
+  </data>
+  <data name="Card.Field.Amount" xml:space="preserve">
+    <value>金額</value>
+  </data>
+  <data name="Card.Field.Date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="Card.Field.ReservationType" xml:space="preserve">
+    <value>類型</value>
+  </data>
+  <data name="Card.Field.Time" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="Card.Field.Location" xml:space="preserve">
+    <value>地點</value>
+  </data>
+  <data name="Card.Separator" xml:space="preserve">
+    <value> · </value>
+  </data>
+  <data name="Card.Line" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Card.Reservation.FoodEstablishmentReservation" xml:space="preserve">
+    <value>餐廳</value>
+  </data>
+  <data name="Card.Reservation.FlightReservation" xml:space="preserve">
+    <value>航班</value>
+  </data>
+  <data name="Card.Reservation.LodgingReservation" xml:space="preserve">
+    <value>住宿</value>
+  </data>
+  <data name="Card.Reservation.TrainReservation" xml:space="preserve">
+    <value>火車</value>
+  </data>
+  <data name="Card.Reservation.BusReservation" xml:space="preserve">
+    <value>客運</value>
+  </data>
+  <data name="Card.Reservation.RentalCarReservation" xml:space="preserve">
+    <value>租車</value>
+  </data>
+  <data name="Card.Reservation.EventReservation" xml:space="preserve">
+    <value>活動</value>
+  </data>
+  <data name="Card.Reservation.TaxiReservation" xml:space="preserve">
+    <value>計程車</value>
+  </data>
+  <data name="Card.Reservation.BoatReservation" xml:space="preserve">
+    <value>船班</value>
+  </data>
+  <data name="Card.Reservation.Reservation" xml:space="preserve">
+    <value>預約</value>
+  </data>
+  <data name="Card.Origin.Markup" xml:space="preserve">
+    <value>取自郵件中的結構化資料</value>
+  </data>
+  <data name="Card.Origin.Model" xml:space="preserve">
+    <value>AI 擷取，每個值都已確認出現在郵件中</value>
+  </data>
+  <data name="Card.Name" xml:space="preserve">
+    <value>智慧整理的卡片：{0}</value>
+  </data>
+  <data name="Row.NeedsAction" xml:space="preserve">
+    <value>可能需要處理</value>
+  </data>
+  <data name="Row.GistAutomation" xml:space="preserve">
+    <value>AI 重點：{0}</value>
+  </data>
+  <data name="Row.CardAutomation" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Briefing.Title" xml:space="preserve">
+    <value>每日簡報</value>
+  </data>
+  <data name="Briefing.Description" xml:space="preserve">
+    <value>以今天智慧整理已有的重點彙整一次。只送出重點與是否可能需要處理，不送任何郵件內文、寄件者或主旨。</value>
+  </data>
+  <data name="Briefing.Generate" xml:space="preserve">
+    <value>產生簡報</value>
+  </data>
+  <data name="Briefing.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Briefing.Copy" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Briefing.PreviewHeading" xml:space="preserve">
+    <value>將送出的內容</value>
+  </data>
+  <data name="Briefing.Preview" xml:space="preserve">
+    <value>檢視將送出的內容</value>
+  </data>
+  <data name="Briefing.HidePreview" xml:space="preserve">
+    <value>隱藏將送出的內容</value>
+  </data>
+  <data name="Briefing.Status.Preparing" xml:space="preserve">
+    <value>正在讀取今天的重點…</value>
+  </data>
+  <data name="Briefing.Status.Queued" xml:space="preserve">
+    <value>排隊中…</value>
+  </data>
+  <data name="Briefing.Status.Running" xml:space="preserve">
+    <value>產生中…</value>
+  </data>
+  <data name="Briefing.Status.Incomplete" xml:space="preserve">
+    <value>簡報未完整：回應被中斷或截斷。</value>
+  </data>
+  <data name="Briefing.Status.Cancelled" xml:space="preserve">
+    <value>已取消。</value>
+  </data>
+  <data name="Briefing.Status.Unexpected" xml:space="preserve">
+    <value>無法產生簡報。</value>
+  </data>
+  <data name="Briefing.NoHighlights" xml:space="preserve">
+    <value>今天還沒有任何重點。為帳號啟用智慧整理之後，新到達的郵件會在背景產生重點。</value>
+  </data>
+  <data name="Briefing.CopyFailed" xml:space="preserve">
+    <value>無法複製：剪貼簿正被其他程式使用。</value>
+  </data>
+  <data name="Briefing.Footer" xml:space="preserve">
+    <value>模型：{0}　token：{1}　費用：{2}</value>
+  </data>
+  <data name="Briefing.PreviewSummary" xml:space="preserve">
+    <value>端點：{0}（{1}）
+模型：{2}
+重點：{3} 則，約 {4} 個 token</value>
+  </data>
+</root>
