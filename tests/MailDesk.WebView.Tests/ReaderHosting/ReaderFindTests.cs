@@ -106,8 +106,12 @@ public sealed class ReaderFindTests
         Assert.True(await HasHighlightStyleAsync(w, "Report one"));
 
         Assert.True(w.Post(ReaderHostMessages.ClearFind));
+        w.Page.DeactivateFind();
         await WaitForAsync(async () => await HighlightCountAsync(w, "Report one") == 0 && await HighlightCountAsync(w, "report two") == 0, "every highlight is removed");
         Assert.False(await HasHighlightStyleAsync(w, "Report one"));
+
+        // 再次尋找時，已在框架中的代理照常回應
+        Assert.Equal(new ReadingFindResult(5, 3, 1, LimitReached: false), await FindAsync(w, 5, ["report", "報告"]));
 
         string[] after = [await OuterHtmlAsync(w, "Report one"), await OuterHtmlAsync(w, "report two")];
         Assert.Equal(before, after);
@@ -193,6 +197,9 @@ public sealed class ReaderFindTests
         int before = w.MessagesOfType(ReaderPageMessages.FindResult).Count;
         JsonObject fields = HostProtocol.Find(generation, values, showCurrent);
         HostProtocol.Validate(ReaderHostMessages.Find, fields);
+
+        // 與閱讀窗格的主機相同：送出查詢之前開始尋找（把代理放進郵件框架）
+        w.Page.ActivateFind();
         Assert.True(w.Post(ReaderHostMessages.Find, fields));
         return await NextResultAsync(w, before);
     }

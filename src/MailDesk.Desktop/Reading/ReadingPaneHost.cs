@@ -183,6 +183,7 @@ public sealed class ReadingPaneHost : IDisposable
         switch (request.Kind)
         {
             case ReadingFindRequestKind.Find:
+                _page.ActivateFind();
                 Post(ReaderHostMessages.Find, ReaderProtocol.Find(request.Generation, request.Values, request.ShowCurrent));
                 break;
             case ReadingFindRequestKind.Next:
@@ -193,6 +194,7 @@ public sealed class ReadingPaneHost : IDisposable
                 break;
             default:
                 Post(ReaderHostMessages.ClearFind, null);
+                _page.DeactivateFind();
                 break;
         }
     }
