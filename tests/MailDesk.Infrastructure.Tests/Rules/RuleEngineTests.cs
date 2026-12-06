@@ -1,3 +1,4 @@
+using Dapper;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Operations;
 using MailDesk.Core.Rules;
@@ -277,6 +278,22 @@ public sealed class RuleEngineTests : IDisposable
         Assert.Equal(3, await _rules.Engine.ProcessPendingAsync(Token));
 
         Assert.Equal([("MarkRead", 3L, "automatic", (string?)"Read")], _rules.Batches());
+    }
+
+    [Fact]
+    public async Task Exactly_the_batches_written_by_a_rule_name_their_rule_and_read_back_as_rule_batches()
+    {
+        await _rules.MailboxAsync();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _rules.WriteAsync(t => _rules.Log.CreateBatch(t, "Archive", 1, OperationSource.Rule)));
+        await Assert.ThrowsAsync<ArgumentException>(() => _rules.WriteAsync(t => _rules.Log.CreateBatch(t, "Archive", 1, OperationSource.User, "Rule")));
+        long batch = await _rules.WriteAsync(t => _rules.Log.CreateBatch(t, "Archive", 1, OperationSource.Rule, "Newsletters"));
+        await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => _rules.WriteAsync(t => t.Connection.Execute(
+            "INSERT INTO operation_batch (action, thread_count, source, created_at, rule_name) VALUES ('Archive', 1, 'user', 0, 'Rule')",
+            transaction: t.Transaction)));
+
+        LoggedBatch? read = await new StorageOperationReader(_rules.Storage).GetBatchAsync(batch, Token);
+        Assert.Equal((OperationSource.Rule, "Newsletters"), (read!.Source, read.RuleName));
     }
 
     private static RuleCondition From(string value) => new(RuleField.From, RuleComparison.Contains, value);
