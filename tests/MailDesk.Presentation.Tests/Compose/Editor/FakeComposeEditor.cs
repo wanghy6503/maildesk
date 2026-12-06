@@ -19,6 +19,8 @@ internal sealed class FakeComposeEditor : IComposeEditor
 
     public event EventHandler<ComposeEditorSelection>? SelectionChanged;
 
+    public event EventHandler? CompositionChanged;
+
     public event EventHandler<ComposeEditorReport>? ContentReported;
 
     public event EventHandler<ComposePastedImage>? ImagePasted;
@@ -35,7 +37,14 @@ internal sealed class FakeComposeEditor : IComposeEditor
 
     public long Revision { get; set; }
 
+    public bool IsComposing { get; private set; }
+
     public List<ComposeEditorFormat> Starts { get; } = [];
+
+    public int SelectionRequests { get; private set; }
+
+    /// <summary>讀出選取的結果；預設是空白文件的整份內文。</summary>
+    public ComposeEditorTextRangeResult SelectionResult { get; set; } = new(ComposeEditorStatus.Applied, new ComposeEditorTextRange(0, "r1", 0, 2, string.Empty, true));
 
     public int EndedDrafts { get; private set; }
 
@@ -137,6 +146,25 @@ internal sealed class FakeComposeEditor : IComposeEditor
 
         ContentRequests++;
         return Task.FromResult(ContentResult);
+    }
+
+    public Task<ComposeEditorTextRangeResult> RequestSelectionAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!_started)
+        {
+            return Task.FromResult(new ComposeEditorTextRangeResult(ComposeEditorStatus.NotStarted, null));
+        }
+
+        SelectionRequests++;
+        return Task.FromResult(SelectionResult);
+    }
+
+    /// <summary>輸入法組字開始或結束：改變 <see cref="IsComposing"/> 並引發 <see cref="CompositionChanged"/>。</summary>
+    public void RaiseComposition(bool composing)
+    {
+        IsComposing = composing;
+        CompositionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void SetQuoteDisplay(string sourceMessageId, string html) => QuoteDisplays.Add((sourceMessageId, html));

@@ -188,6 +188,58 @@ public sealed class EditorSession
     public async Task<JsonElement> RequestContentAsync() =>
         await TryRequestContentAsync() ?? throw new InvalidOperationException($"The editor rejected the content request: {string.Join(", ", RejectionsByEditor)}.");
 
+    /// <summary>讀出選取的範圍與文字（requestSelection）；編輯器拒絕時傳回 null。</summary>
+    public async Task<JsonElement?> TryRequestSelectionAsync()
+    {
+        string requestId = $"select-{++_requests}";
+        long revision = Revision;
+        int baseline = _accepted.Count;
+        await PostAsync(new JsonObject { ["type"] = "requestSelection", ["session"] = Id, ["revision"] = revision, ["requestId"] = requestId });
+        JsonElement reply = await WaitForNewAsync(
+            baseline,
+            message => (BridgeInbox.IsType(message, "selectedText") && message.GetProperty("requestId").GetString() == requestId)
+                || (BridgeInbox.IsType(message, "rejected") && message.GetProperty("rejectedType").GetString() == "requestSelection"),
+            $"the selection for {requestId}");
+        return BridgeInbox.IsType(reply, "selectedText") ? reply : null;
+    }
+
+    /// <summary>
+    /// 以撰寫助手的命令取代讀出的範圍，等到編輯器以文件變更（接受）或拒絕回覆；傳回拒絕的原因，接受時傳回 null。
+    /// </summary>
+    public async Task<string?> ReplaceRangeAsync(JsonElement range, string text)
+    {
+        int baseline = _accepted.Count;
+        await RunCommandAsync("replaceRange", new JsonObject
+        {
+            ["range"] = range.GetProperty("requestId").GetString(),
+            ["expected"] = range.GetProperty("text").GetString(),
+            ["text"] = text,
+        });
+        JsonElement reply = await WaitForNewAsync(
+            baseline,
+            message => BridgeInbox.IsType(message, "changed") || (BridgeInbox.IsType(message, "rejected") && message.GetProperty("rejectedType").GetString() == "runCommand"),
+            "the replacement to be applied or refused");
+        return BridgeInbox.IsType(reply, "rejected") ? reply.GetProperty("reason").GetString() : null;
+    }
+
+    /// <summary>以 DOM 選取選起第一個含有指定文字的文字節點中的那段文字，並等編輯器讀入新的選取。</summary>
+    public async Task SelectTextAsync(string needle)
+    {
+        string json = JsonSerializer.Serialize(needle);
+        JsonElement selected = await _zone.EvaluateAsync($$"""
+            (() => {
+              const walker = document.createTreeWalker(document.querySelector('.ProseMirror'), NodeFilter.SHOW_TEXT);
+              for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                const index = node.data.indexOf({{json}});
+                if (index >= 0) { getSelection().setBaseAndExtent(node, index, node, index + {{json}}.length); return true; }
+              }
+              return false;
+            })()
+            """);
+        Assert.True(selected.GetBoolean(), $"Text '{needle}' was not found in the editor.");
+        await Task.Delay(150);
+    }
+
     public Task RunCommandAsync(string command, JsonObject? args = null)
     {
         var message = new JsonObject { ["type"] = "runCommand", ["session"] = Id, ["revision"] = Revision, ["command"] = command };

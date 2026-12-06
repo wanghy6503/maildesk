@@ -127,6 +127,13 @@ class Harness {
     return this.content().doc as JsonNode;
   }
 
+  /** 讀出選取的範圍與文字；編輯器拒絕時傳回 undefined。 */
+  selection(): Message | undefined {
+    const requestId = `s-${String(++this.requests)}`;
+    this.send({ type: 'requestSelection', session, revision: this.revision, requestId });
+    return this.sent.find((message) => message.type === 'selectedText' && message.requestId === requestId);
+  }
+
   rejections(): string[] {
     return this.of('rejected').map((message) => String(message.reason));
   }
@@ -579,6 +586,131 @@ describe('commands', () => {
     expect(page.content().text).toBe('x');
     page.send({ type: 'setLocked', session, locked: false });
     expect(page.editor.isEditable).toBe(true);
+  });
+});
+
+describe('writing assistant ranges', () => {
+  it('reads the selected text and range, or the body before the first typed node when nothing usable is selected', () => {
+    const page = new Harness().start();
+    page.setDocument(doc(p(text('第一段')), p(), p(text('第二段'), { type: 'hardBreak' }, text('換行')), signature('7', '王小明'), quote('reply', true)));
+    page.editor.commands.setTextSelection({ from: 2, to: 4 });
+    expect(page.selection()).toEqual({ type: 'selectedText', requestId: 's-1', revision: page.revision, from: 2, to: 4, text: '一段', whole: false, session });
+    page.editor.commands.setTextSelection(3);
+    expect(page.selection()).toMatchObject({ from: 0, to: 15, text: '第一段\n\n第二段\n換行', whole: true });
+    // 全選連同簽名與引文時不能整段取代，同樣改用整份內文
+    page.editor.commands.selectAll();
+    expect(page.selection()).toMatchObject({ from: 0, to: 15, whole: true });
+    expect(page.rejections()).toEqual([]);
+  });
+
+  it('replaces the remembered range after edits outside it, once, as one step that undo restores', async () => {
+    const page = new Harness().start();
+    page.setDocument(doc(p(text('前文')), p(text('要改寫的句子')), p(text('後文'))));
+    page.editor.commands.setTextSelection({ from: 5, to: 11 });
+    const selected = page.selection();
+    expect(selected).toMatchObject({ text: '要改寫的句子', whole: false });
+    page.editor.commands.setTextSelection(1);
+    page.type('新');
+    page.editor.commands.setTextSelection(page.editor.state.doc.content.size - 1);
+    page.type('！');
+    await settle();
+
+    page.command('replaceRange', { range: selected?.requestId, expected: '要改寫的句子', text: '改好的句子' });
+    expect(page.rejections()).toEqual([]);
+    expect(page.last('changed')).toMatchObject({ origin: 'host' });
+    expect(page.doc()).toEqual(doc(p(text('新前文')), p(text('改好的句子')), p(text('後文！'))));
+
+    page.command('replaceRange', { range: selected?.requestId, expected: '改好的句子', text: '再一次' });
+    expect(page.rejections()).toEqual(['invalid-payload']);
+    page.command('undo');
+    expect(page.doc()).toEqual(doc(p(text('新前文')), p(text('要改寫的句子')), p(text('後文！'))));
+  });
+
+  it('refuses to replace when the text inside the range changed, the document was replaced or the text differs', async () => {
+    const page = new Harness().start();
+    page.setDocument(doc(p(text('原本的內容'))));
+    page.editor.commands.setTextSelection({ from: 1, to: 6 });
+    const edited = page.selection();
+    page.editor.commands.setTextSelection(3);
+    page.type('改');
+    await settle();
+    page.command('replaceRange', { range: edited?.requestId, expected: '原本的內容', text: '建議' });
+
+    page.editor.commands.selectAll();
+    const beforeReset = page.selection();
+    page.setDocument(doc(p(text('原本改的內容'))));
+    page.command('replaceRange', { range: beforeReset?.requestId, expected: '原本改的內容', text: '建議' });
+
+    page.editor.commands.selectAll();
+    const current = page.selection();
+    page.command('replaceRange', { range: current?.requestId, expected: '別的文字', text: '建議' });
+    page.command('replaceRange', { range: 'never-read', expected: '', text: '建議' });
+
+    expect(page.rejections()).toEqual(['invalid-payload', 'invalid-payload', 'invalid-payload', 'invalid-payload']);
+    expect(page.doc()).toEqual(doc(p(text('原本改的內容'))));
+  });
+
+  it('replaces the whole body before the signature and quote and keeps an empty paragraph before the signature', () => {
+    const page = new Harness().start();
+    page.setDocument(doc(p(), signature('7', '王小明'), quote('reply', true)));
+    const body = page.selection();
+    expect(body).toMatchObject({ from: 0, to: 2, text: '', whole: true });
+    page.command('replaceRange', { range: body?.requestId, expected: '', text: '您好：\n\n謝謝。' });
+    expect(page.doc()).toEqual(doc(p(text('您好：')), p(), p(text('謝謝。')), p(), signature('7', '王小明'), quote('reply', true)));
+  });
+
+  it('inserts text at the end of the selection without replacing it', () => {
+    const page = new Harness().start();
+    page.setDocument(doc(p(text('甲乙'))));
+    page.editor.commands.setTextSelection({ from: 1, to: 2 });
+    page.command('insertText', { text: '丙' });
+    expect(page.doc()).toEqual(doc(p(text('甲丙乙'))));
+    page.command('insertText', { text: '第一行\n第二行' });
+    expect(page.doc()).toEqual(doc(p(text('甲丙第一行')), p(text('第二行乙'))));
+    page.command('undo');
+    expect(page.doc()).toEqual(doc(p(text('甲丙乙'))));
+  });
+
+  it('reads and replaces in the plain format too', () => {
+    const page = new Harness().start('plain');
+    page.setDocument({ type: 'doc', content: [{ type: 'paragraph', content: [text('純文字')] }] });
+    const body = page.selection();
+    expect(body).toMatchObject({ text: '純文字', whole: true });
+    page.command('replaceRange', { range: body?.requestId, expected: '純文字', text: '改寫\n兩行' });
+    expect(page.doc()).toEqual({ type: 'doc', content: [{ type: 'paragraph', content: [text('改寫')] }, { type: 'paragraph', content: [text('兩行')] }] });
+  });
+
+  it('reports the composition state without any text and refuses to read or replace the selection while composing', async () => {
+    const page = new Harness().start();
+    page.setDocument(doc(p(text('前'))));
+    page.editor.commands.setTextSelection({ from: 1, to: 2 });
+    const range = page.selection();
+    page.editor.commands.setTextSelection(2);
+    const revision = page.revision;
+
+    page.compositionStart();
+    expect(page.last('composition')).toEqual({ type: 'composition', composing: true, session });
+    page.send({ type: 'requestSelection', session, revision, requestId: 'during' });
+    page.send({ type: 'runCommand', session, revision, command: 'replaceRange', args: { range: range?.requestId, expected: '前', text: '後' } });
+    expect(page.of('rejected').map((message) => [message.reason, message.rejectedType])).toEqual([
+      ['composing', 'requestSelection'],
+      ['composing', 'runCommand'],
+    ]);
+    expect(page.of('selectedText')).toHaveLength(1);
+
+    page.type('中');
+    page.compositionEnd('中');
+    await settle();
+    expect(page.of('composition')).toEqual([
+      { type: 'composition', composing: true, session },
+      { type: 'composition', composing: false, session },
+    ]);
+    const lastChanged = page.sent.lastIndexOf(page.last('changed') as Message);
+    const ended = page.sent.findIndex((message) => message.type === 'composition' && message.composing === false);
+    expect(ended).toBeGreaterThan(lastChanged);
+    // 組字發生在範圍之後，範圍沒有被改動，所以組字結束後可以取代
+    page.command('replaceRange', { range: range?.requestId, expected: '前', text: '後' });
+    expect(page.doc()).toEqual(doc(p(text('後中'))));
   });
 });
 

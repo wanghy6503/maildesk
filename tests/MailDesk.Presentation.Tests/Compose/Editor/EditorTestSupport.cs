@@ -95,6 +95,12 @@ internal sealed class SimulatedEditorPage : IComposeEditorPage
     /// <summary>決定一份文件是否被接受。</summary>
     public Func<JsonNode?, bool> AcceptDocument { get; set; } = _ => true;
 
+    /// <summary><c>requestSelection</c> 回覆的文字。</summary>
+    public string SelectionText { get; set; } = "selected";
+
+    /// <summary><c>requestSelection</c> 回覆的是整份內文。</summary>
+    public bool SelectionWhole { get; set; }
+
     public string? Session => Loads.Count == 0 ? null : Loads[^1];
 
     public event EventHandler? Available;
@@ -155,6 +161,9 @@ internal sealed class SimulatedEditorPage : IComposeEditorPage
         Send(new { type = "changed", revision = Revision, origin = "user" });
     }
 
+    /// <summary>回報輸入法組字開始或結束。</summary>
+    public void Composition(bool composing) => Send(new { type = "composition", composing });
+
     /// <summary>送回所有排隊的回應，直到沒有新的回應。</summary>
     public void Flush()
     {
@@ -186,7 +195,8 @@ internal sealed class SimulatedEditorPage : IComposeEditorPage
     private void Respond(JsonObject message)
     {
         string type = (string)message["type"]!;
-        if (type.StartsWith("barrier-", StringComparison.Ordinal) || type is not ("init" or "setDocument" or "importHtml" or "runCommand" or "requestContent" or "setQuoteDisplay" or "setImageSources" or "setLocked" or "focus"))
+        if (type.StartsWith("barrier-", StringComparison.Ordinal)
+            || type is not ("init" or "setDocument" or "importHtml" or "runCommand" or "requestContent" or "requestSelection" or "setQuoteDisplay" or "setImageSources" or "setLocked" or "focus"))
         {
             Reject("unknown-type", type);
             return;
@@ -203,7 +213,7 @@ internal sealed class SimulatedEditorPage : IComposeEditorPage
             return;
         }
 
-        if (type is "setDocument" or "importHtml" or "runCommand" or "requestContent")
+        if (type is "setDocument" or "importHtml" or "runCommand" or "requestContent" or "requestSelection")
         {
             if (Composing)
             {
@@ -254,6 +264,18 @@ internal sealed class SimulatedEditorPage : IComposeEditorPage
                         Send(new { type = "changed", revision = Revision, origin = "host" });
                     }
 
+                    return;
+                case "requestSelection":
+                    Send(new
+                    {
+                        type = "selectedText",
+                        requestId = (string)message["requestId"]!,
+                        revision = Revision,
+                        from = 1,
+                        to = 1 + SelectionText.Length,
+                        text = SelectionText,
+                        whole = SelectionWhole,
+                    });
                     return;
                 default:
                     Send(new

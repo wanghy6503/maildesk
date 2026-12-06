@@ -140,7 +140,40 @@ public sealed class ComposeEditorProtocolTests
         { """{"type":"requestConfirm","session":"0123456789abcdef","action":"makeQuoteEditable"}""", typeof(ComposeEditorConfirmMessage) },
         { """{"type":"rejected","session":"0123456789abcdef","reason":"composing","rejectedType":"runCommand"}""", typeof(ComposeEditorRejectedMessage) },
         { """{"type":"rejected","session":"0123456789abcdef","reason":"invalid-payload","rejectedType":null}""", typeof(ComposeEditorRejectedMessage) },
+        { """{"type":"selectedText","session":"0123456789abcdef","requestId":"r2","revision":3,"from":0,"to":4,"text":"","whole":true}""", typeof(ComposeEditorSelectedTextMessage) },
+        { """{"type":"composition","session":"0123456789abcdef","composing":true}""", typeof(ComposeEditorCompositionMessage) },
     };
+
+    [Fact]
+    public void The_selection_request_carries_the_revision_and_the_request_id_and_its_reply_carries_the_range()
+    {
+        JsonObject request = Parse(ComposeEditorProtocol.RequestSelection(Session, 9, "r4"));
+        ComposeEditorProtocol.TryRead(
+            """{"type":"selectedText","session":"0123456789abcdef","requestId":"r4","revision":9,"from":3,"to":12,"text":"第一行\n第二行","whole":false}""",
+            Session, out ComposeEditorMessage? reply, out _, out _);
+        ComposeEditorProtocol.TryRead("""{"type":"composition","session":"0123456789abcdef","composing":false}""", Session, out ComposeEditorMessage? composition, out _, out _);
+
+        Assert.Equal(["requestId", "revision", "session", "type"], Keys(request));
+        Assert.Equal(9, (long)request["revision"]!);
+        Assert.Throws<ArgumentException>(() => ComposeEditorProtocol.RequestSelection(Session, 9, "r 4"));
+        Assert.Equal(new ComposeEditorTextRange(9, "r4", 3, 12, "第一行\n第二行", false), Assert.IsType<ComposeEditorSelectedTextMessage>(reply).Range);
+        Assert.False(Assert.IsType<ComposeEditorCompositionMessage>(composition).IsComposing);
+    }
+
+    [Fact]
+    public void Replacing_and_inserting_carry_only_plain_text_with_line_feeds_and_tabs()
+    {
+        Assert.Equal("""{"range":"r3","expected":"","text":"您好：\n\n謝謝。\t"}""", ComposeEditorCommand.ReplaceRange("r3", string.Empty, "您好：\n\n謝謝。\t").ArgumentsJson);
+        Assert.Equal("""{"text":"x"}""", ComposeEditorCommand.InsertText("x").ArgumentsJson);
+        Assert.True(ComposeEditorCommand.IsValidText("a\nb"));
+        Assert.False(ComposeEditorCommand.IsValidText("a\r\nb"));
+        Assert.False(ComposeEditorCommand.IsValidText(string.Empty));
+        Assert.Throws<ArgumentException>(() => ComposeEditorCommand.ReplaceRange("r 3", "a", "b"));
+        Assert.Throws<ArgumentException>(() => ComposeEditorCommand.ReplaceRange("r3", "a", string.Empty));
+        Assert.Throws<ArgumentException>(() => ComposeEditorCommand.ReplaceRange("r3", "a", "b\u0000c"));
+        Assert.Throws<ArgumentException>(() => ComposeEditorCommand.ReplaceRange("r3", "a", new string('x', ComposeEditorCommand.MaxTextLength + 1)));
+        Assert.Throws<ArgumentException>(() => ComposeEditorCommand.InsertText("a\rb"));
+    }
 
     [Theory]
     [MemberData(nameof(ValidEditorMessages))]
@@ -203,6 +236,12 @@ public sealed class ComposeEditorProtocolTests
     [InlineData("""{"type":"focusLeave","session":"0123456789abcdef","direction":"up"}""", ComposeEditorMessageProblem.InvalidField)]
     [InlineData("""{"type":"requestConfirm","session":"0123456789abcdef","action":"deleteAll"}""", ComposeEditorMessageProblem.InvalidField)]
     [InlineData("""{"type":"rejected","session":"0123456789abcdef","reason":"malformed","rejectedType":"init"}""", ComposeEditorMessageProblem.InvalidField)]
+    [InlineData("""{"type":"selectedText","session":"0123456789abcdef","requestId":"r1","revision":3,"from":5,"to":4,"text":"","whole":false}""", ComposeEditorMessageProblem.InvalidField)]
+    [InlineData("""{"type":"selectedText","session":"0123456789abcdef","requestId":"r1","revision":3,"from":-1,"to":4,"text":"","whole":false}""", ComposeEditorMessageProblem.InvalidField)]
+    [InlineData("""{"type":"selectedText","session":"0123456789abcdef","requestId":"r1","revision":3,"from":0,"to":4,"text":null,"whole":false}""", ComposeEditorMessageProblem.InvalidField)]
+    [InlineData("""{"type":"selectedText","session":"0123456789abcdef","requestId":"r1","revision":3,"from":0,"to":4,"text":""}""", ComposeEditorMessageProblem.UnexpectedFields)]
+    [InlineData("""{"type":"composition","session":"0123456789abcdef","composing":"yes"}""", ComposeEditorMessageProblem.InvalidField)]
+    [InlineData("""{"type":"composition","session":"0123456789abcdef","composing":true,"text":"ㄓ"}""", ComposeEditorMessageProblem.UnexpectedFields)]
     public void Invalid_editor_messages_are_not_accepted(string json, ComposeEditorMessageProblem expected)
     {
         Assert.False(ComposeEditorProtocol.TryRead(json, Session, out ComposeEditorMessage? message, out ComposeEditorMessageProblem problem, out _));
