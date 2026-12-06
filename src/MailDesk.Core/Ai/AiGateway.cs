@@ -159,7 +159,7 @@ public sealed record AiUsageOverview(AiUsagePeriod Today, AiUsagePeriod ThisMont
 /// </summary>
 /// <remarks>
 /// <para>內容處理類的動作（摘要、翻譯、擷取、建議回覆、提問、撰寫助手、自訂動作、智慧整理）以 <see cref="StartTaskAsync"/> 執行；
-/// 代理迴圈與自然語言搜尋以 <see cref="OpenSessionAsync"/> 逐次呼叫。</para>
+/// 代理迴圈以 <see cref="OpenSessionAsync"/> 逐次呼叫；自然語言搜尋是有驗證函式的任務。</para>
 /// <para>失敗一律帶原因（<see cref="AiFailure"/>）回到呼叫端，不靜默吞掉；部分結果是「未完整」，不當成成功。</para>
 /// </remarks>
 public interface IAiGateway
