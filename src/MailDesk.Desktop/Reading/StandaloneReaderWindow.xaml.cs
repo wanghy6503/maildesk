@@ -64,7 +64,8 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
     /// <paramref name="createLinks"/> 以同一個確認服務建立連結確認，兩者的對話框都顯示在這個視窗上；
     /// <paramref name="createAutoMarkRead"/> 為閱讀區接上自動標已讀（沒有操作日誌時傳回 <see langword="null"/>），視窗關閉時處置；
     /// <paramref name="createActivityNotice"/> 為閱讀區建立失敗變更的行內通知與待同步圖示，視窗關閉時處置。
-    /// 尋找命令的快捷鍵（<paramref name="shortcuts"/> 目前的綁定）在這個視窗中開啟它自己的尋找列。
+    /// 尋找命令的快捷鍵（<paramref name="shortcuts"/> 目前的綁定）在這個視窗中開啟它自己的尋找列；
+    /// <paramref name="findQueryValues"/> 由尋找列的文字產生查詢的值（簡繁通用開啟時再加上正規化值），省略時只尋找原文。
     /// </summary>
     public void Attach(
         ThreadId thread,
@@ -77,7 +78,8 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         CommandRegistry commands,
         ShortcutService shortcuts,
         string appName,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        Func<string, IReadOnlyList<string>>? findQueryValues = null)
     {
         Thread = thread;
         _appName = appName;
@@ -96,7 +98,7 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
 
         // 信內尋找：這個視窗自己的尋找列，尋找命令的快捷鍵與 Esc 在這個視窗中處理（主視窗的命令系統作用在主視窗的閱讀窗格）
         _shortcuts = shortcuts;
-        _find = host.AttachFind(FindBar);
+        _find = host.AttachFind(FindBar, findQueryValues);
         FindBar.Attach(_find);
         FindBar.FocusReturned += (_, _) => Page.FocusContent();
         _reading.FindInThread = _find;

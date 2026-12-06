@@ -1,4 +1,5 @@
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Search;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
@@ -329,6 +330,19 @@ public sealed class ReadingFindViewModelTests : IDisposable
         Assert.Equal(ReadingFindViewModel.MaxValueLength, Assert.Single(Assert.Single(_requests).Values).Length);
     }
 
+    [Fact]
+    public async Task Simplified_input_also_searches_its_taiwan_form_so_the_converted_body_is_found()
+    {
+        var normalizer = new TaiwanNormalizer();
+        await OpenThreadAsync(1, [Message(11)], text => normalizer.QueryValues(text));
+        await _find!.OpenAsync();
+
+        _find.Text = " 软件 ";
+        _find.Text = "軟體";
+
+        Assert.Equal([["软件", "軟體"], ["軟體"]], _requests.Select(request => request.Values));
+    }
+
     private IEnumerable<ReadingCard> Cards() => _reading!.Items.OfType<ReadingCardItem>().Select(item => item.Card);
 
     private async Task<ReadingFindViewModel> OpenBarAsync()
@@ -394,6 +408,24 @@ public sealed class ReadingFindViewModelTests : IDisposable
     {
         Snippet = "摘要",
     };
+
+    /// <summary>簡繁通用的替身：把「软件」正規化為「軟體」；與原文相同時傳回空。</summary>
+    private sealed class TaiwanNormalizer : ISearchTextNormalizer
+    {
+        public string? VariantsVersion => "test-1";
+
+        public event EventHandler? VersionChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public string? Normalize(string text)
+        {
+            string result = text.Replace("软件", "軟體", StringComparison.Ordinal);
+            return result == text ? null : result;
+        }
+    }
 
     /// <summary>以值比較尋找的動作（查詢的值是清單，記錄本身的相等只比較參考）。</summary>
     private sealed class RequestComparer : IEqualityComparer<ReadingFindRequest>

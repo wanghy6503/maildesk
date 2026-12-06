@@ -20,6 +20,7 @@ public readonly record struct SearchIndexProgress(int Pending, int Total, bool I
 
 /// <summary>
 /// 全文索引補上的進度，供搜尋的涵蓋範圍顯示「索引更新中」與進度。應用程式啟動後自動開始補上。
+/// 有簡繁通用時，進度另外包含變體的重寫（功能開啟、字典或保護詞改變之後），兩者的剩下數相加。
 /// </summary>
 public interface ISearchIndexStatus
 {
