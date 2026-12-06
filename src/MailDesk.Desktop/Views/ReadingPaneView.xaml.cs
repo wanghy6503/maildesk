@@ -4,12 +4,15 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Threading;
 using MailDesk.Desktop.ActivityDetails;
+using MailDesk.Desktop.Ai.Reading;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Snooze;
+using MailDesk.Presentation.Ai.Reading;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Reading;
@@ -37,6 +40,7 @@ internal sealed partial class ReadingPaneView : UserControl
         CommandIds.Archive,
         CommandIds.Delete,
         CommandIds.ToggleStar,
+        CommandIds.AiAssistantToggle,
     ];
 
     private readonly Dictionary<Button, string> _actions = [];
@@ -46,6 +50,9 @@ internal sealed partial class ReadingPaneView : UserControl
     private SnoozeNoticeBinder? _snoozeNotice;
     private ReminderNoticeBinder? _reminderNotice;
     private Button? _back;
+    private AiReadingShell? _ai;
+    private AiReadingPanel? _assistant;
+    private FocusTarget? _assistantReturn;
 
     public ReadingPaneView()
     {
@@ -60,6 +67,27 @@ internal sealed partial class ReadingPaneView : UserControl
 
     /// <summary>關閉尋找列並移除標示。</summary>
     public void CancelFind() => FindBar.Cancel();
+
+    /// <summary>AI 助手的面板（焦點區域「助手」的根元素）。</summary>
+    public FrameworkElement AssistantArea => AssistantRegion;
+
+    /// <summary>AI 助手開啟中。</summary>
+    public bool IsAssistantOpen => _ai?.Panel.IsOpen == true;
+
+    /// <summary>AI 助手開啟中而且鍵盤焦點在其中：這時的 Esc 關閉助手（結果與輸入的問題都保留）。</summary>
+    public bool HasFocusedAssistant => IsAssistantOpen && AssistantRegion.IsKeyboardFocusWithin;
+
+    /// <summary>AI 助手中有展開的下拉清單：這時的 Esc 先收起它。</summary>
+    public bool HasOpenAssistantDropDown => IsAssistantOpen && _assistant?.HasOpenDropDown == true;
+
+    /// <summary>收起 AI 助手中展開的下拉清單。</summary>
+    public void CloseAssistantDropDowns() => _assistant?.CloseDropDowns();
+
+    /// <summary>關閉 AI 助手；焦點在其中時回到開啟它的位置。</summary>
+    public void CloseAssistant() => _ai?.Panel.Close();
+
+    /// <summary>把焦點移到 AI 助手；沒有開啟時傳回 <see langword="false"/>。</summary>
+    public bool FocusAssistant() => IsAssistantOpen && _assistant?.FocusFirst() == true;
 
     private ShellContext? Context => DataContext as ShellContext;
 
@@ -140,8 +168,108 @@ internal sealed partial class ReadingPaneView : UserControl
         _reminderNotice?.Detach();
         _reminderNotice = context.Reminders.Notice is { } reminderNotice ? new ReminderNoticeBinder(reminderNotice, ReminderNotice) : null;
 
+        AttachAssistant(context);
+
         context.Reading.PropertyChanged += OnReadingChanged;
         UpdateState();
+    }
+
+    /// <summary>
+    /// AI 助手：面板放在網頁區右側，精簡卡片放在閱讀頁上方，閱讀頁的右鍵選單加上「AI 助手」。
+    /// 面板開啟時記住焦點所在的位置並把焦點移進面板，關閉時焦點若在面板中就回到那個位置。沒有助手（以範例資料啟動）時都不顯示。
+    /// </summary>
+    private void AttachAssistant(ShellContext context)
+    {
+        DetachAssistant();
+        if (context.AiReading is not { } ai)
+        {
+            return;
+        }
+
+        _ai = ai;
+        _assistant = new AiReadingPanel { DataContext = ai.Panel };
+        AssistantRegion.Child = _assistant;
+        AiCard.Content = new AiReadingCard { DataContext = ai.Card };
+        ai.Panel.PropertyChanged += OnAssistantChanged;
+        ai.Card.PropertyChanged += OnCardChanged;
+        if (_host is not null)
+        {
+            _host.Page.AssistantRequested = context.OpenAssistantWithSelection;
+        }
+
+        UpdateCard();
+        UpdateAssistant(moveFocus: false);
+    }
+
+    private void DetachAssistant()
+    {
+        if (_ai is null)
+        {
+            return;
+        }
+
+        _ai.Panel.PropertyChanged -= OnAssistantChanged;
+        _ai.Card.PropertyChanged -= OnCardChanged;
+        if (_host is not null)
+        {
+            _host.Page.AssistantRequested = null;
+        }
+
+        AssistantRegion.Child = null;
+        AiCard.Content = null;
+        _assistant = null;
+        _ai = null;
+    }
+
+    private void OnAssistantChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AiReadingAssistantViewModel.IsOpen))
+        {
+            UpdateAssistant(moveFocus: true);
+        }
+    }
+
+    private void OnCardChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AiReadingCardViewModel.HasContent) or null or "")
+        {
+            UpdateCard();
+        }
+    }
+
+    private void UpdateCard() => AiCard.Visibility = _ai?.Card.HasContent == true ? Visibility.Visible : Visibility.Collapsed;
+
+    private void UpdateAssistant(bool moveFocus)
+    {
+        FocusRegions? focus = Context?.Workspace.Focus;
+        if (IsAssistantOpen)
+        {
+            if (AssistantRegion.Visibility == Visibility.Visible)
+            {
+                return;
+            }
+
+            _assistantReturn = focus?.Capture();
+            AssistantRegion.Visibility = Visibility.Visible;
+            focus?.SetAvailable(FocusRegion.Assistant, true);
+            if (moveFocus && focus is not null)
+            {
+                // 面板要先排版完成才有可以取得焦點的元素
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () => focus.MoveTo(FocusRegion.Assistant));
+            }
+
+            return;
+        }
+
+        bool hadFocus = AssistantRegion.IsKeyboardFocusWithin;
+        AssistantRegion.Visibility = Visibility.Collapsed;
+        focus?.SetAvailable(FocusRegion.Assistant, false);
+        if (hadFocus && focus is not null && _assistantReturn is { } target)
+        {
+            focus.Restore(target);
+        }
+
+        _assistantReturn = null;
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -158,6 +286,7 @@ internal sealed partial class ReadingPaneView : UserControl
             _find = null;
         }
 
+        DetachAssistant();
         _host?.Dispose();
         _host = null;
         _activityNotice?.Detach();

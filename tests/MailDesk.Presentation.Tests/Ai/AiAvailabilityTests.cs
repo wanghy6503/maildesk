@@ -67,7 +67,7 @@ public sealed class AiAvailabilityTests : IDisposable
     public void The_command_system_shows_not_set_up_as_the_reason_for_ai_commands()
     {
         using AiAvailability availability = Create();
-        var registry = new CommandRegistry([.. WorkspaceCommands.Create(), new CommandDefinition(AssistantCommand, "AI 助手", "AI", null, CommandScope.Window, CommandTargetKind.None)]);
+        var registry = new CommandRegistry(WorkspaceCommands.Create());
         registry.Bind(AssistantCommand, _ => throw new InvalidOperationException("An unavailable command must not run."));
         var dispatcher = new CommandDispatcher(registry, new AiCommandContext(availability));
 

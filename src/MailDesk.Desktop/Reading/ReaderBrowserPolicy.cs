@@ -10,8 +10,8 @@ namespace MailDesk.Desktop.Reading;
 /// <param name="LinkText">連結的文字；框架導覽與新視窗要求拿不到，為 <see langword="null"/>。</param>
 internal sealed record ReaderLink(string Address, bool IsUserInitiated, string? LinkText);
 
-/// <summary>瀏覽器回報的一次右鍵：選單的項目與位置（裝置無關單位，相對於網頁區左上角）。</summary>
-internal sealed record ReaderContextMenuRequest(IReadOnlyList<ReaderMenuItem> Items, System.Drawing.Point Location);
+/// <summary>瀏覽器回報的一次右鍵：選單的項目、位置（裝置無關單位，相對於網頁區左上角）與選取的文字（沒有時為 <see langword="null"/>）。</summary>
+internal sealed record ReaderContextMenuRequest(IReadOnlyList<ReaderMenuItem> Items, System.Drawing.Point Location, string? Selection = null);
 
 /// <summary>
 /// 閱讀區瀏覽器的政策，在瀏覽器建立後、第一次導覽之前套用到一個 <see cref="CoreWebView2"/>：
@@ -149,11 +149,12 @@ internal sealed class ReaderBrowserPolicy
     {
         args.Handled = true;
         CoreWebView2ContextMenuTarget target = args.ContextMenuTarget;
+        string? selection = target.HasSelection ? target.SelectionText : null;
         IReadOnlyList<ReaderMenuItem> items = ReaderContextMenu.ItemsFor(
             target.HasLinkUri ? target.LinkUri : null,
             target.HasLinkText ? target.LinkText : null,
-            target.HasSelection ? target.SelectionText : null);
-        ContextMenuRequested?.Invoke(this, new ReaderContextMenuRequest(items, args.Location));
+            selection);
+        ContextMenuRequested?.Invoke(this, new ReaderContextMenuRequest(items, args.Location, selection));
     }
 
     private void OnDownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs args)

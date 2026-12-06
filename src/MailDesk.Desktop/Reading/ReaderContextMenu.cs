@@ -20,6 +20,9 @@ public enum ReaderMenuCommand
 
     /// <summary>複製選取的文字。</summary>
     CopyText,
+
+    /// <summary>開啟 AI 助手；有選取的文字時以它為範圍。</summary>
+    Assistant,
 }
 
 /// <summary>右鍵選單的一個項目。</summary>
@@ -63,6 +66,10 @@ public static class ReaderContextMenu
 
         return items;
     }
+
+    /// <summary>「AI 助手」的項目；值是選取的文字，沒有選取時是空字串。</summary>
+    public static ReaderMenuItem AssistantItem(string? selection) =>
+        new(ReaderMenuCommand.Assistant, Text["MenuAssistant"], selection ?? string.Empty);
 }
 
 /// <summary>以原生選單呈現閱讀區的右鍵選單。測試以替身代替，不在使用者的桌面上開啟任何選單。</summary>

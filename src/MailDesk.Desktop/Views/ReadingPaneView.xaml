@@ -9,6 +9,12 @@
              AutomationProperties.AutomationId="MailDesk.ReadingPane"
              Background="{DynamicResource Md.Brush.Surface.Content}">
   <Grid>
+    <!-- 第二欄是按需開啟的 AI 助手：在網頁區之外，與它並排，不覆蓋閱讀頁 -->
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
     <mail:EmptyState x:Name="Empty"
                      AutomationProperties.AutomationId="MailDesk.ReadingPane.Empty"
                      Description="{Binding Reading.EmptyDescription}"
@@ -98,7 +104,22 @@
                          Message="{Binding Reading.RetainedNotice}"
                          Severity="Info" />
 
+      <!-- AI 的精簡卡片：快取中的摘要與翻譯的提示；只顯示快取，不執行任何 AI -->
+      <ContentControl x:Name="AiCard"
+                      DockPanel.Dock="Top"
+                      Margin="{StaticResource Md.Inset.16}"
+                      Focusable="False"
+                      Visibility="Collapsed" />
+
       <web:WebRegion x:Name="Page" AutomationProperties.AutomationId="MailDesk.ReadingPane.Page" />
     </DockPanel>
+
+    <!-- AI 助手的面板：寬 360（介於 320 與 400 之間），左側一條分隔線 -->
+    <Border x:Name="AssistantRegion"
+            Grid.Column="1"
+            Width="360"
+            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+            BorderThickness="1,0,0,0"
+            Visibility="Collapsed" />
   </Grid>
 </UserControl>

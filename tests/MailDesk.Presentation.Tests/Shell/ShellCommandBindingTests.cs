@@ -3,6 +3,7 @@ using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Ai.Ask;
 using MailDesk.Presentation.Ai.Proposals;
+using MailDesk.Presentation.Ai.Reading;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
@@ -132,6 +133,7 @@ public sealed class ShellCommandBindingTests : IDisposable
         AiCommands.Bind(_registry, null, _ => { });
         AiProposalCommands.Bind(_registry, null, _ => { });
         AskMailboxCommands.Bind(_registry, null, _ => { });
+        AiReadingAssistantCommands.Bind(_registry, null, _ => { });
 
         var launcher = new ComposeLauncher(null, _workspace, new InMemorySettingsStore(), new FakeComposeHost());
         new ComposeCommands(launcher, _workspace, null, null, null, null, null, _ => { }).Bind(_registry);

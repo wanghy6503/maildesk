@@ -10,6 +10,7 @@ using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Ai;
 using MailDesk.Desktop.Ai.Ask;
 using MailDesk.Desktop.Ai.Proposals;
+using MailDesk.Desktop.Ai.Reading;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
 using MailDesk.Desktop.Contacts;
@@ -292,6 +293,9 @@ internal static class ShellServiceCollectionExtensions
         // AI 的介面：共用的可用性規則（「尚未設定 AI」與「設定 AI」）、AI 管理視窗與外傳同意的對話框（取代閘道預設的一律拒絕，
         // 所以必須在閘道之後登錄）。以範例資料啟動時沒有 AI 管理視窗，AI 的命令說明尚未設定
         services.AddAiInterface(options);
+
+        // 閱讀助手：閱讀區右側的面板、精簡卡片與翻譯的提示；命令一律登錄為需要 AI（以範例資料啟動時說明尚未設定 AI）
+        services.AddAiReadingInterface(options);
         services.AddSingleton<ShellContext>();
         return services;
     }

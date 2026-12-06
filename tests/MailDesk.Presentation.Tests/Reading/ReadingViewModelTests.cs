@@ -770,6 +770,22 @@ public sealed class ReadingViewModelTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Revealing_a_message_expands_it_and_asks_the_page_to_scroll_to_it_but_ignores_other_messages()
+    {
+        Thread(1, [Message(11, Alice), Message(12, Alice), Message(13, Alice)]);
+        var scrolled = new List<MessageId>();
+        using Opened opened = await OpenAsync(1);
+        opened.Reading.ScrollToCardRequested += (_, e) => scrolled.Add(e.Message);
+        Assert.False(Card(opened, 11).Expanded);
+
+        await opened.Reading.RevealMessageAsync(new MessageId(11), _cancellationToken);
+        await opened.Reading.RevealMessageAsync(new MessageId(99), _cancellationToken);
+
+        Assert.True(Card(opened, 11).Expanded);
+        Assert.Equal([new MessageId(11)], scrolled);
+    }
+
     private static IReadOnlyList<ReadingCard> Cards(Opened opened) =>
         [.. opened.Reading.Items.OfType<ReadingCardItem>().Select(item => item.Card)];
 
