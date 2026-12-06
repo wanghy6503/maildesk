@@ -107,8 +107,8 @@ public sealed class SearchIndex : ITransactionParticipant
     /// </remarks>
     /// <param name="writer">寫入者。</param>
     /// <param name="progress">
-    /// 每個交易提交後同步回報一次（在提交後繼續執行的執行緒上，依序回報）：補上中為
-    /// <see cref="SearchIndexProgress.IsBackfilling"/> 為真；最後一次回報為假，剩下的郵件數為 0。
+    /// 每個交易提交後同步回報一次（在提交後繼續執行的執行緒上，依序回報）。補上期間的回報
+    /// <see cref="SearchIndexProgress.IsBackfilling"/> 為真；最後一次回報為假、剩下的郵件數為 0。
     /// 沒有任何郵件要補上時只回報一次。被取消時不另外回報。
     /// </param>
     /// <param name="cancellationToken">在批次之間取消；已提交的批次不復原。</param>
@@ -142,7 +142,7 @@ public sealed class SearchIndex : ITransactionParticipant
             pending = Math.Max(0, pending - step.Written);
             if (step.After is { } recounted)
             {
-                // 這一輪已經走到最舊的郵件：精確地重新計算。補上期間以舊規則寫入的郵件只可能來自游標之上，再從最新的開始一輪
+                // 這一輪已經走到最舊的郵件：精確地重新計算；仍有剩下的郵件（只可能在游標之上）時，再從最新的開始一輪
                 (pending, total) = recounted;
                 if (pending == 0)
                 {
