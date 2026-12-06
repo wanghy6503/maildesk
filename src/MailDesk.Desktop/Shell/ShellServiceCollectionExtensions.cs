@@ -25,6 +25,7 @@ using MailDesk.Infrastructure.Mime.Composing;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
+using MailDesk.Infrastructure.RemoteSearch;
 using MailDesk.Infrastructure.Rendering;
 using MailDesk.Infrastructure.SampleData;
 using MailDesk.Infrastructure.Scheduling;
@@ -92,6 +93,9 @@ internal static class ShellServiceCollectionExtensions
             services.AddOAuth();
             services.AddMailSync();
             services.AddContentDownloads();
+
+            // 遠端搜尋：搜尋的檢視在本機第一頁之後請各帳號的同步執行者在伺服器上搜尋，把命中帶回本機
+            services.AddRemoteSearch();
             services.AddAccountUseCases();
             services.AddFolderManagement();
 

@@ -154,7 +154,7 @@ public sealed partial class AccountSyncActor
 
     /// <summary>
     /// 完整的一輪中、步驟之間：控制要求與使用者的立即同步中斷這一輪；操作、資料夾命令、寄出類工作、
-    /// IDLE 通知（與輪詢）的快速同步與命令連線上的下載在這裡執行。
+    /// IDLE 通知（與輪詢）的快速同步、命令連線上的下載與遠端搜尋在這裡執行。
     /// </summary>
     /// <returns>是否捨棄目前資料夾的一輪（有它自己的快速同步），以及命令連線是否被用來開啟其他資料夾。</returns>
     private async Task<(bool Abandon, bool Disturbed)> ServicePendingWorkAsync(SyncFolder current)
@@ -226,6 +226,8 @@ public sealed partial class AccountSyncActor
             disturbed = true;
         }
 
+        // 遠端搜尋的一件工作（一個命令）；它可能開啟了其他資料夾
+        disturbed |= await RunRemoteSearchAsync();
         return (abandon, disturbed);
     }
 

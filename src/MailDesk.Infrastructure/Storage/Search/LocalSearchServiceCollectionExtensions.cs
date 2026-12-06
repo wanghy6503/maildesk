@@ -1,6 +1,7 @@
 using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
+using MailDesk.Infrastructure.RemoteSearch;
 using MailDesk.Infrastructure.Storage.Lists;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -34,7 +35,11 @@ public static class LocalSearchServiceCollectionExtensions
             provider.GetRequiredService<ILogger<ThreadListSource>>(),
             provider.GetRequiredService<ISearchTextNormalizer>(),
             provider.GetService<ISearchIndexStatus>(),
-            provider.GetService<IDisplayConversion>())));
+            provider.GetService<IDisplayConversion>())
+        {
+            // 有註冊遠端搜尋（AddRemoteSearch）時，搜尋的檢視在第一頁完成之後也在伺服器上搜尋
+            RemoteSearch = provider.GetService<IRemoteSearchService>(),
+        }));
         return services;
     }
 }

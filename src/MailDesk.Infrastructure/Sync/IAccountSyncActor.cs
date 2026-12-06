@@ -2,6 +2,7 @@ using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Protocols.Imap;
+using MailKit.Search;
 
 namespace MailDesk.Infrastructure.Sync;
 
@@ -79,6 +80,33 @@ public interface IAccountSyncActor : IAsyncDisposable
     /// 結果不明的情形因此由下一次 LIST 決定實際的狀態，不自動重做。
     /// </returns>
     Task<T> RunFolderCommandAsync<T>(Func<ImapSession, CancellationToken, Task<T>> command, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// 遠端搜尋：在命令連線上開啟資料夾並以 <paramref name="query"/> 搜尋 UID。依排入的順序執行，排在資料夾命令與命令連線上的下載之後、
+    /// 同步的步驟之前，完整的一輪中也在步驟之間執行；每件工作只有一個搜尋命令，所以不會讓同步等太久。
+    /// </summary>
+    /// <param name="folder">被同步的資料夾。</param>
+    /// <param name="query">搜尋條件（見 <see cref="ImapSession.SearchAsync(SearchQuery, CancellationToken)"/>）。</param>
+    /// <param name="cancellationToken">取消；只在工作開始之前有效，已經送出的命令照常完成（中斷命令會讓命令連線斷線）。</param>
+    /// <returns>
+    /// 符合的 UID；資料夾的世代與同步檢查點不同或還沒有檢查點時是空的。命令失敗時以 <see cref="Core.Accounts.MailErrorException"/> 結束
+    /// （伺服器不支援 UTF-8 字元集時帶有 <c>[BADCHARSET]</c> 回應碼）；帳號目前沒有連上伺服器時不送出，同樣以它結束；
+    /// 資料夾不在列出的結果中時是 <see cref="Core.Accounts.MailErrorReason.FolderMissing"/>。
+    /// </returns>
+    Task<RemoteFolderHits> SearchRemoteAsync(FolderId folder, SearchQuery query, CancellationToken cancellationToken) =>
+        Task.FromException<RemoteFolderHits>(new NotSupportedException("This sync actor does not run remote searches."));
+
+    /// <summary>
+    /// 遠端搜尋：把命中的 UID 帶進本機。本機已有副本的不動，其餘以完整摘要抓取（一個命令），經同步的寫入路徑寫入，不改變同步檢查點；
+    /// 之後回補看到同一個 UID 時以識別鍵找回同一封郵件。排程與失敗的方式與 <see cref="SearchRemoteAsync"/> 相同。
+    /// </summary>
+    /// <param name="folder">被同步的資料夾。</param>
+    /// <param name="uidValidity">搜尋時的世代（<see cref="RemoteFolderHits.UidValidity"/>）；與現在的世代或檢查點不同時不做任何事。</param>
+    /// <param name="uids">要帶進本機的 UID。</param>
+    /// <param name="cancellationToken">取消；只在工作開始之前有效。</param>
+    /// <returns>現在本機有副本的郵件與這次寫入的郵件；內文由呼叫端另外以按需的下載取得。</returns>
+    Task<RemoteBringInResult> BringInRemoteHitsAsync(FolderId folder, uint uidValidity, IReadOnlyList<uint> uids, CancellationToken cancellationToken) =>
+        Task.FromException<RemoteBringInResult>(new NotSupportedException("This sync actor does not run remote searches."));
 }
 
 /// <summary>建立一個帳號的同步執行者。</summary>
