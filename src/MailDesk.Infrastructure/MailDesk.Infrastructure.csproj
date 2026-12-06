@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Anthropic" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="HtmlSanitizer" />
     <PackageReference Include="Ical.Net" />
