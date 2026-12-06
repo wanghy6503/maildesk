@@ -76,6 +76,9 @@ internal static class ShellServiceCollectionExtensions
             // 全文索引的背景補上：移轉或索引版本改變之後，依每封郵件的索引狀態逐批重新索引（主機服務），並提供進度給涵蓋範圍
             services.AddSearchIndexBackfill();
 
+            // 搜尋的簡繁通用：以 OpenCC 正規化並寫入變體索引（交易參與者與背景補上），功能關閉時不載入引擎
+            services.AddSearchTextNormalization();
+
             // 本機搜尋：搜尋的檢視以查詢語言與全文索引供應結果、涵蓋範圍與狀態（取代一般清單的讀取來源）
             services.AddLocalSearch();
 

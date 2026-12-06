@@ -35,6 +35,21 @@ public sealed class ReaderFindTests
         AssertNoRejections(w);
     });
 
+    /// <summary>
+    /// 台灣繁體顯示時內文已經轉換：以簡體輸入時，查詢同時帶著原文與簡繁通用的正規化值，正規化值找得到轉換後的文字。
+    /// </summary>
+    [Fact]
+    public Task Simplified_input_finds_the_converted_text_through_its_normalized_value() => RunAsync(async w =>
+    {
+        await ShowAsync(w, ("m1", "<p>新的軟體版本，請更新軟體。</p>"), ("m2", "<p>Nothing to see here.</p>"));
+
+        ReadingFindResult result = await FindAsync(w, 1, ["软件", "軟體"]);
+
+        Assert.Equal(new ReadingFindResult(1, 2, 1, LimitReached: false), result);
+        Assert.Equal(2, await HighlightCountAsync(w, "新的軟體版本"));
+        AssertNoRejections(w);
+    });
+
     /// <summary>下一個與上一個跨郵件移動目前的命中，最後一個之後回到第一個、第一個之前回到最後一個。</summary>
     [Fact]
     public Task Next_and_previous_move_across_messages_and_wrap_around() => RunAsync(async w =>

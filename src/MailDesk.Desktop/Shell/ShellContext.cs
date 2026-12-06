@@ -1,6 +1,7 @@
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Compose.Drafts;
+using MailDesk.Core.Search;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
@@ -93,9 +94,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         ILogger<ShellContext> logger,
         IDraftService? drafts = null,
         IComposeLauncher? composeLauncher = null,
-        OutboxViewModel? outbox = null)
+        OutboxViewModel? outbox = null,
+        ISearchTextNormalizer? searchTextNormalizer = null)
     {
         Outbox = outbox;
+        FindQueryValues = searchTextNormalizer is null ? null : text => searchTextNormalizer.QueryValues(text);
         _drafts = drafts;
         _composeLauncher = composeLauncher;
         MailOperations = mailOperations;
@@ -200,6 +203,12 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
     /// <summary>待寄匣；以範例資料啟動、沒有寄送的服務時為 <see langword="null"/>。</summary>
     public OutboxViewModel? Outbox { get; }
+
+    /// <summary>
+    /// 信內尋找由尋找列的文字產生查詢的值：原文，簡繁通用開啟時再加上正規化值；沒有簡繁通用（例如以範例資料啟動）時為
+    /// <see langword="null"/>，只尋找原文。
+    /// </summary>
+    public Func<string, IReadOnlyList<string>>? FindQueryValues { get; }
 
     /// <summary>
     /// 命令的可用性可能已經改變（選取、檢視、最近的內容區域、復原堆疊、帳號），命令列與標頭的按鈕要重新取得；

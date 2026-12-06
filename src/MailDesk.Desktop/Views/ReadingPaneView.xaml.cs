@@ -107,8 +107,8 @@ internal sealed partial class ReadingPaneView : UserControl
         {
             _host = context.CreateReadingPane(Page);
 
-            // 信內尋找：尋找列是結果的朗讀來源；閱讀區經由它執行尋找命令與搜尋結果的標示
-            _find = _host.AttachFind(FindBar);
+            // 信內尋找：尋找列是結果的朗讀來源；閱讀區經由它執行尋找命令與搜尋結果的標示。查詢同時尋找原文與簡繁通用的正規化值
+            _find = _host.AttachFind(FindBar, context.FindQueryValues);
             FindBar.Attach(_find);
             context.Reading.FindInThread = _find;
         }

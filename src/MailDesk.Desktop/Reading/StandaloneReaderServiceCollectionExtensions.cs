@@ -3,6 +3,7 @@ using MailDesk.Core.Content;
 using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
+using MailDesk.Core.Search;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Operations;
@@ -46,6 +47,9 @@ internal static class StandaloneReaderServiceCollectionExtensions
         public IStandaloneReaderWindow Create(ThreadId thread, MessageId? fullContent)
         {
             var window = new StandaloneReaderWindow();
+
+            // 信內尋找同時尋找原文與簡繁通用的正規化值；沒有簡繁通用（以範例資料啟動）時只尋找原文
+            ISearchTextNormalizer? normalizer = services.GetService<ISearchTextNormalizer>();
             window.Attach(
                 thread,
                 confirmations => new ReadingViewModel(
@@ -79,7 +83,8 @@ internal static class StandaloneReaderServiceCollectionExtensions
                 services.GetRequiredService<CommandRegistry>(),
                 services.GetRequiredService<ShortcutService>(),
                 ShellStrings.Table["AppName"],
-                services.GetRequiredService<ILoggerFactory>());
+                services.GetRequiredService<ILoggerFactory>(),
+                normalizer is null ? null : text => normalizer.QueryValues(text));
             if (fullContent is { } message)
             {
                 window.ShowFullContent(message);

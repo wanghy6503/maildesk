@@ -267,23 +267,44 @@ public sealed class SearchIndex : ITransactionParticipant
 
     private static void Remove(IWriteTransaction transaction, IEnumerable<long> messages)
     {
+        SearchIndexWrites writes = transaction.State<SearchIndexWrites>();
         foreach (long message in messages.Distinct())
         {
             foreach (string sql in DeleteRows)
             {
                 transaction.Execute(sql, ("@id", message));
             }
+
+            writes.Removed(message);
         }
     }
 
     /// <summary>
     /// 以目前（提交前）的資料寫入郵件的兩列主要索引與索引狀態；已經不存在的郵件略過。呼叫端要先刪除舊的列。
+    /// 寫入的索引欄位記在交易的 <see cref="SearchIndexWrites"/>，排在之後的變體索引以同一份萃取結果寫入變體。
     /// </summary>
     private void Insert(IWriteTransaction transaction, IReadOnlyCollection<long> messages)
     {
+        SearchIndexWrites writes = transaction.State<SearchIndexWrites>();
+        foreach ((long message, SearchDocument document, bool bodyIndexed) in Extract(transaction, messages))
+        {
+            Write(transaction, InsertUnigram, message, document, SearchText.Segment);
+            Write(transaction, InsertTrigram, message, document, SearchText.LatinText);
+            transaction.Execute(InsertDocument, ("@id", message), ("@version", CurrentVersion), ("@bodyIndexed", bodyIndexed ? 1 : 0));
+            writes.Written(message, document);
+        }
+    }
+
+    /// <summary>
+    /// 以目前（提交前）的資料萃取郵件的索引欄位與「是否有任何內文部分的內容」；已經不存在的郵件略過。
+    /// 內文從內容檔案區讀取，內文已被回收（或內容檔案不存在）的郵件內文是空字串。
+    /// </summary>
+    internal List<(long Message, SearchDocument Document, bool BodyIndexed)> Extract(IWriteTransaction transaction, IReadOnlyCollection<long> messages)
+    {
+        var documents = new List<(long, SearchDocument, bool)>();
         if (messages.Count == 0)
         {
-            return;
+            return documents;
         }
 
         string ids = MailSql.JsonArray(messages);
@@ -335,10 +356,10 @@ public sealed class SearchIndex : ITransactionParticipant
         {
             List<SearchBodyPart>? body = bodies.GetValueOrDefault(message);
             SearchDocument document = SearchDocument.Create(subject, ReadAddresses(addresses), body ?? [], attachments.GetValueOrDefault(message), _decoder);
-            Write(transaction, InsertUnigram, message, document, SearchText.Segment);
-            Write(transaction, InsertTrigram, message, document, SearchText.LatinText);
-            transaction.Execute(InsertDocument, ("@id", message), ("@version", CurrentVersion), ("@bodyIndexed", body is null ? 0 : 1));
+            documents.Add((message, document, body is not null));
         }
+
+        return documents;
     }
 
     private static void Write(IWriteTransaction transaction, string sql, long message, SearchDocument document, Func<string, string> normalize) =>
