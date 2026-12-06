@@ -1,6 +1,7 @@
 using System.Globalization;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
+using MailDesk.Infrastructure.RemoteSearch;
 using MailDesk.Infrastructure.Storage.Search;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +21,11 @@ namespace MailDesk.Infrastructure.Storage.Lists;
 /// 所以都觸發重新查詢；背景補上索引與簡繁通用的版本改變不發布變更集，另依它們的通知重新查詢。
 /// 第一頁完成時與每次重新查詢時重新計算涵蓋範圍，載入更多不計算。
 /// </para>
+/// <para>
+/// 有遠端搜尋時，第一頁第一次完成（查詢有效、沒有超過時間預算）之後開始一次遠端搜尋；每個帳號的進度放在狀態的
+/// <see cref="SearchListStatus.Remote"/>，之後本機的重新查詢沿用最新的遠端進度。帶回的郵件經變更集讓本機查詢重新執行。
+/// 查詢釋放時取消遠端搜尋，之後送達的遠端進度丟棄。
+/// </para>
 /// </remarks>
 internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadListQuery
 {
@@ -31,12 +37,20 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
     private readonly ISearchTextNormalizer _normalizer;
     private readonly ISearchIndexStatus? _indexStatus;
     private readonly TimeSpan _budget;
+    private readonly CultureInfo _culture;
+    private readonly IRemoteSearchService? _remoteSearch;
 
     // 釋放時取消，中斷正在執行的讀取；之後的讀取一開始就被取消。不釋放：沒有計時器，也不取用等候控制代碼
     private readonly CancellationTokenSource _disposal = new();
     private readonly Lock _statusGate = new();
+    private readonly Lock _publishGate = new();
     private SearchListStatus _status;
     private volatile bool _budgetEnabled = true;
+
+    // 以 _statusGate 保護
+    private IReadOnlyList<RemoteSearchStatus> _remoteStatuses = [];
+    private bool _remoteStarted;
+    private IRemoteSearch? _remote;
 
     public SearchThreadListQuery(
         IStorageReader reader,
@@ -48,7 +62,8 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
         ISearchTextNormalizer normalizer,
         ISearchIndexStatus? indexStatus,
         TimeSpan budget,
-        CultureInfo culture)
+        CultureInfo culture,
+        IRemoteSearchService? remoteSearch = null)
         : base(reader, changes, timeProvider, logger, view, generation)
     {
         _reader = reader;
@@ -56,6 +71,8 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
         _normalizer = normalizer;
         _indexStatus = indexStatus;
         _budget = budget;
+        _culture = culture;
+        _remoteSearch = remoteSearch;
         _search = new LocalSearch(normalizer, indexStatus, timeProvider, culture);
         _status = new SearchListStatus(generation, SearchResultState.Searching, null, null);
     }
@@ -74,6 +91,17 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
     }
 
     public void DisableTimeBudget() => _budgetEnabled = false;
+
+    public void SearchServerForMore(AccountId account)
+    {
+        IRemoteSearch? remote;
+        lock (_statusGate)
+        {
+            remote = _remote;
+        }
+
+        remote?.SearchMore(account);
+    }
 
     internal override void Start()
     {
@@ -114,6 +142,11 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
         }
 
         Publish(new SearchListStatus(Generation, read.State, read.Parse, first ? read.Coverage : Status.Coverage));
+        if (first && read.State == SearchResultState.Completed && read.Parse?.Query is { } query)
+        {
+            StartRemoteSearch(query);
+        }
+
         return new ThreadListRead(NoCollections, read.Items, read.HasMore);
     }
 
@@ -157,6 +190,56 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
 
         _normalizer.VersionChanged -= OnSearchInputChanged;
         _disposal.Cancel();
+        IRemoteSearch? remote;
+        lock (_statusGate)
+        {
+            remote = _remote;
+            _remote = null;
+        }
+
+        remote?.Dispose();
+    }
+
+    /// <summary>開始遠端搜尋（每個查詢只有一次）；已經釋放時立即取消它。</summary>
+    private void StartRemoteSearch(SearchNode query)
+    {
+        if (_remoteSearch is null)
+        {
+            return;
+        }
+
+        lock (_statusGate)
+        {
+            if (_remoteStarted || _disposal.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _remoteStarted = true;
+        }
+
+        IRemoteSearch remote = _remoteSearch.Start(View, query, _culture, OnRemoteChanged);
+        lock (_statusGate)
+        {
+            if (!_disposal.IsCancellationRequested)
+            {
+                _remote = remote;
+                return;
+            }
+        }
+
+        remote.Dispose();
+    }
+
+    /// <summary>遠端搜尋的進度：沿用目前本機的狀態，換上新的遠端進度。</summary>
+    private void OnRemoteChanged(IReadOnlyList<RemoteSearchStatus> statuses)
+    {
+        lock (_statusGate)
+        {
+            _remoteStatuses = statuses;
+        }
+
+        Publish(current => current);
     }
 
     /// <summary>
@@ -197,19 +280,32 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
 
     private void OnSearchInputChanged(object? sender, EventArgs e) => ScheduleRequery();
 
-    /// <summary>狀態改變時記錄並通知；與清單的變動依發生的順序送達，釋放之後不再通知。</summary>
-    private void Publish(SearchListStatus status)
+    /// <summary>
+    /// 狀態改變時記錄並通知；與清單的變動依發生的順序送達，釋放之後不再通知。本機的狀態一律帶著最新的遠端進度。
+    /// </summary>
+    private void Publish(SearchListStatus status) => Publish(_ => status);
+
+    /// <summary>
+    /// 以目前的狀態算出新的狀態（換上最新的遠端進度）並通知。本機的讀取與遠端的進度來自不同的執行緒，
+    /// 所以「記錄與通知」整體依序進行，最後送達的一定是記錄的狀態。
+    /// </summary>
+    private void Publish(Func<SearchListStatus, SearchListStatus> next)
     {
-        lock (_statusGate)
+        lock (_publishGate)
         {
-            if (_status.Equals(status))
+            SearchListStatus status;
+            lock (_statusGate)
             {
-                return;
+                status = next(_status) with { Remote = _remoteStatuses };
+                if (_status.Equals(status))
+                {
+                    return;
+                }
+
+                _status = status;
             }
 
-            _status = status;
+            RaiseUnlessDisposed(() => StatusChanged?.Invoke(this, status));
         }
-
-        RaiseUnlessDisposed(() => StatusChanged?.Invoke(this, status));
     }
 }

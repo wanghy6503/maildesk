@@ -224,6 +224,26 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
             ? actor.RunFolderCommandAsync(command, cancellationToken)
             : Task.FromException<T>(new MailErrorException(new MailError(MailErrorReason.Unreachable, "FOLDER COMMAND account not syncing")));
 
+    /// <summary>
+    /// 遠端搜尋：在帳號的命令連線上以條件搜尋一個資料夾；詳見 <see cref="IAccountSyncActor.SearchRemoteAsync"/>。
+    /// </summary>
+    /// <exception cref="MailErrorException">帳號的同步執行者沒有在執行（停用、移除或尚未啟動），命令沒有送出。</exception>
+    public Task<RemoteFolderHits> SearchRemoteAsync(AccountId account, FolderId folder, MailKit.Search.SearchQuery query, CancellationToken cancellationToken = default) =>
+        ActorOf(account) is { } actor
+            ? actor.SearchRemoteAsync(folder, query, cancellationToken)
+            : Task.FromException<RemoteFolderHits>(NotSyncing());
+
+    /// <summary>
+    /// 遠端搜尋：把命中的 UID 帶進本機；詳見 <see cref="IAccountSyncActor.BringInRemoteHitsAsync"/>。
+    /// </summary>
+    /// <exception cref="MailErrorException">帳號的同步執行者沒有在執行（停用、移除或尚未啟動），命令沒有送出。</exception>
+    public Task<RemoteBringInResult> BringInRemoteHitsAsync(AccountId account, FolderId folder, uint uidValidity, IReadOnlyList<uint> uids, CancellationToken cancellationToken = default) =>
+        ActorOf(account) is { } actor
+            ? actor.BringInRemoteHitsAsync(folder, uidValidity, uids, cancellationToken)
+            : Task.FromException<RemoteBringInResult>(NotSyncing());
+
+    private static MailErrorException NotSyncing() => new(new MailError(MailErrorReason.Unreachable, "REMOTE SEARCH account not syncing"));
+
     /// <summary>執行一個帳號的同步執行者；它擲出未預期的例外時記錄、等待後以新的實例重新啟動。</summary>
     private async Task RunAsync(AccountId account, Runner runner)
     {

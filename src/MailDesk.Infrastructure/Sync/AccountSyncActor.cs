@@ -48,12 +48,14 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     private readonly DownloadLane _downloads;
     private readonly IDisposable? _localChanges;
     private readonly IAccountOutboundWork[] _outboundWorks;
+    private readonly RemoteSearchCommands _remoteCommands;
 
     // 其他執行緒送來的要求，以 _gate 保護
     private readonly Lock _gate = new();
     private readonly List<string> _quickRequests = [];
     private readonly List<DownloadWork> _commandDownloads = [];
     private readonly List<FolderCommandWork> _folderCommands = [];
+    private readonly List<RemoteSearchWork> _remoteSearches = [];
     private TaskCompletionSource _signal = NewSignal();
 
     // 有操作日誌時建構就是 true：啟動後列出資料夾，第一個步驟就要核對送出中的操作並送出日誌中等待的操作
@@ -123,6 +125,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         _operationsPending = dependencies.Operations is not null;
         _localChanges = dependencies.Operations is null ? null : dependencies.Changes?.Subscribe(LocalChangeCommitted);
         _outboundWorks = CreateOutboundWorks(dependencies.Outbound);
+        _remoteCommands = new RemoteSearchCommands(dependencies.Reader, dependencies.Writer, dependencies.Store, account);
         _outboundPending = _outboundWorks.Length > 0;
     }
 
@@ -274,6 +277,9 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
                 case SyncWorkKind.Downloads:
                     await RunCommandDownloadsAsync();
                     break;
+                case SyncWorkKind.RemoteSearch:
+                    await RunRemoteSearchAsync();
+                    break;
                 case SyncWorkKind.Operations:
                 case SyncWorkKind.FolderCommands:
                 case SyncWorkKind.Outbound:
@@ -372,6 +378,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
 
             FailCommandDownloads(_status.Error);
             FailFolderCommands(_status.Error);
+            FailRemoteSearches(_status.Error);
         }
         else if (syncNow)
         {
@@ -388,6 +395,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
 
             FailCommandDownloads(_status.Error);
             FailFolderCommands(_status.Error);
+            FailRemoteSearches(_status.Error);
         }
     }
 
@@ -445,6 +453,12 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             if (_commandDownloads.Count > 0)
             {
                 return new SyncWork(SyncWorkKind.Downloads);
+            }
+
+            // 遠端搜尋同樣是使用者正在等的工作；它要以列出的資料夾找到路徑，還沒列出時由完整一輪的步驟之間執行
+            if (_folders is not null && _remoteSearches.Count > 0)
+            {
+                return new SyncWork(SyncWorkKind.RemoteSearch);
             }
 
             // 還沒列出資料夾時無法把操作的資料夾識別碼對應到路徑：先做完整的一輪，操作在它的步驟之間執行
@@ -513,7 +527,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             signal = _signal.Task;
             if (_syncNowRequested || _resetRequested || _settingsChanged || _connectionsMayBeStale || _idleUnavailable || _outgoingAuthenticationFailure is not null
                 || (_blocked is null && _retryAt is null && !_waitingForNetwork
-                    && (_quickRequests.Count > 0 || _commandDownloads.Count > 0 || _folderCommands.Count > 0 || _operationsPending || _outboundPending)))
+                    && (_quickRequests.Count > 0 || _commandDownloads.Count > 0 || _folderCommands.Count > 0 || _remoteSearches.Count > 0 || _operationsPending || _outboundPending)))
             {
                 return;
             }
@@ -628,6 +642,9 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
             return;
         }
 
+        // 立即重新連線重做時，遠端搜尋的工作留在佇列中（被切斷的那一件已經排回最前面）
+        FailRemoteSearches(error);
+
         switch (handling)
         {
             case FailureHandling.Backoff:
@@ -727,6 +744,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         }
 
         CancelFolderCommands();
+        CancelRemoteSearches();
         await DisposeCommandAsync();
     }
 
@@ -786,6 +804,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         Operations,
         FolderCommands,
         Outbound,
+        RemoteSearch,
     }
 
     /// <summary>這條連線上一次開啟某個資料夾的結果：世代，以及是不是以讀寫（SELECT）開啟的。</summary>

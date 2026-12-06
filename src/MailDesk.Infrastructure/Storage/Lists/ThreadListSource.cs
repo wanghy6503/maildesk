@@ -1,6 +1,7 @@
 using System.Globalization;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
+using MailDesk.Infrastructure.RemoteSearch;
 using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Infrastructure.Storage.Lists;
@@ -51,6 +52,12 @@ public sealed class ThreadListSource : IThreadListSource
     public TimeSpan SearchTimeBudget { get; init; } = TimeSpan.FromSeconds(3);
 
     /// <summary>
+    /// 遠端搜尋：搜尋的檢視在第一頁完成之後以它在伺服器上搜尋，進度在狀態的 <see cref="SearchListStatus.Remote"/>；
+    /// 沒有時只有本機的結果，遠端的狀態是空的。
+    /// </summary>
+    public IRemoteSearchService? RemoteSearch { get; init; }
+
+    /// <summary>
     /// 開啟一個檢視的即時查詢。搜尋的檢視以開啟時的介面語言（<see cref="CultureInfo.CurrentUICulture"/>）解析 <c>in:</c> 的角色名稱。
     /// </summary>
     public IThreadListQuery Open(MailboxView view)
@@ -68,7 +75,8 @@ public sealed class ThreadListSource : IThreadListSource
                 _searchTextNormalizer,
                 _searchIndexStatus,
                 SearchTimeBudget,
-                CultureInfo.CurrentUICulture)
+                CultureInfo.CurrentUICulture,
+                RemoteSearch)
             : new ThreadListQuery(_reader, _changes, _timeProvider, _logger, view, generation);
         query.Start();
         return query;
