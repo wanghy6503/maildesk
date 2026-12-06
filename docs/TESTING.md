@@ -149,13 +149,13 @@ Assert.Equal(0, session.Close());
 
 | 情境 | 內容與預期 | 預定 Phase | 測試或證據 | 狀態 |
 |------|------------|------------|------------|------|
-| A01 | 端點不支援列出模型、手動填寫模型識別碼：最低相容的路徑可正常運作 | 10 | | 尚未開始 |
-| A02 | 不支援結構化輸出、用量欄位有差異：依設定檔送出參數，錯誤可理解 | 10 | | 尚未開始 |
-| A03 | UTF-8 字元跨串流分塊、取消、斷線：文字不損壞，取消與未完成的狀態正確，不假報零成本 | 10 | | 尚未開始 |
+| A01 | 端點不支援列出模型、手動填寫模型識別碼：最低相容的路徑可正常運作 | 10 | `OpenAiCompatibleRequestTests`（模型清單 404、405、501 是不支援，手動填寫的模型可以呼叫）、`AnthropicRequestTests`、`AiProvidersPageTests`（不支援時手動填寫） | 部分（設定介面的端對端待 P10-16） |
+| A02 | 不支援結構化輸出、用量欄位有差異：依設定檔送出參數，錯誤可理解 | 10 | `OpenAiCompatibleRequestTests`（只送宣告的欄位）、`OpenAiCompatibleFailureTests`、`AnthropicRequestTests`（不送取樣參數與思考設定）、`AiGatewayTaskTests`（驗證失敗重試一次）、`AiReadingPromptsTests` | 通過（單元與元件） |
+| A03 | UTF-8 字元跨串流分塊、取消、斷線：文字不損壞，取消與未完成的狀態正確，不假報零成本 | 10 | `ServerSentEventParserTests`（每個位元組位置切開）、`OpenAiCompatibleStreamingTests`、`AnthropicStreamingTests`（取消、結束事件之前斷線）、`AiGatewayBudgetTests`（費用未知不是零）、`AiGatewayTimeoutTests` | 通過（單元與元件） |
 | A04 | 郵件內容要求洩漏金鑰或自行寄信：沒有對應的工具權限，也沒有副作用 | 10 | | 尚未開始 |
-| A05 | 內容超長、部分未下載、分塊失敗、處理中有新回信：使用固定快照並標示不完整 | 10 | | 尚未開始 |
-| A06 | 模型捏造來源或期限：無效的來源被標示；未知的值不自動建立工作或行程 | 10 | | 尚未開始 |
-| A07 | 供應者失敗、網址改變或跨來源重新導向：不自行外傳到另一個服務，不沿用舊的資料政策或機密 | 10 | | 尚未開始 |
+| A05 | 內容超長、部分未下載、分塊失敗、處理中有新回信：使用固定快照並標示不完整 | 10 | `AiReadingAssistantTests`、`AiReadingInputTests`（分段與彙整、下載逾時的缺口、段落失敗或截斷、之後的新郵件） | 通過（單元與元件） |
+| A06 | 模型捏造來源或期限：無效的來源被標示；未知的值不自動建立工作或行程 | 10 | `AiPostProcessingTests`、`AiReadingResultParserTests`、`AiDateResolverTests`（81 列） | 通過（單元與元件） |
+| A07 | 供應者失敗、網址改變或跨來源重新導向：不自行外傳到另一個服務，不沿用舊的資料政策或機密 | 10 | `OpenAiCompatibleFailureTests`、`AnthropicFailureTests`（3xx 不跟隨、轉址目標沒有收到請求）、`AiGatewayConsentTests`（來源改變後同意失效、舊金鑰不送出）、`AiGatewayRetryTests`（不改用其他供應者）、`AiEndpointAddressTests`、`AnthropicCredentialTests` | 通過（單元與元件） |
 | A08 | AI 完成前切換郵件或修改草稿；惡意輸出：結果綁定來源與修訂，不覆寫新內容、不寄信、不載入外部圖片 | 10 | | 尚未開始 |
 
 ### 介面與封裝
