@@ -62,6 +62,9 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 整合 P09-06（`db987ff`；`ShellServiceCollectionExtensions` 的 using 衝突；聯絡人近期往來改用新的 `LocalSearch` 介面（不需要涵蓋範圍，給它一個不訂閱變更的快取）；修正下載進度測試的競態（等 Progress 的回呼）；兩個當機一致性測試負載偶發、單獨重跑通過；端對端 12）。派 P09-03、P09-07（基準 `db987ff`）。
 - 整合 P09-04（`52f7ac2`；`ShellContext` 兩邊都保留、0013 取正式版、schema 測試的資料表清單合併；Core 1,647、Presentation 2,245、DesignSystem 1,119、Infrastructure 1,291、架構 35、端對端 32 含截圖與 J01、J02）。P08-11 依 P08-13 的量測完成；Phase 8 與 9 的完整檢查合併為一次（決定記在計畫）。
 - Phase 8 的 Handoff（`handoffs/phase-08-search-opencc.md`）先寫好；完整檢查的列標為待合併的完整檢查。
+- Phase 8 的變更紀錄與功能矩陣（`058fad5`、`2e35a63`）。
+- P09-08 回報（約 54 分鐘）並整合：接上 `AddOneClickUnsubscribe`、`AddUnsubscribeInterface`；一鍵退訂沒有位址檢查（回報中的風險）→ 改用遠端圖片的處理常式（只連公開位址、不經代理），測試改以公開測試位址導向本機伺服器並新增拒絕私有位址的測試；Web 第一次負載偶發、重跑通過；`78babe4`。派 P09-05（基準 `2e35a63`）。
+- P09-03 回報（約 55 分鐘）並整合（無衝突；`d058913`）。
 
 ### Errors
 
@@ -71,7 +74,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 8：只剩 P08-12（與 Phase 9 合併完整檢查）；Phase 9：P09-01、02、04、06 完成，P09-03、07、08 執行中，P09-05 待派 |
+| Where am I? | Phase 8：只剩 P08-12（與 Phase 9 合併完整檢查）；Phase 9：P09-01 ～ 04、06、08 完成，P09-05、07 執行中，之後 P09-09 |
 | Where am I going? | Phase 7 ～ 9（授權範圍，Phase 9 完成後停止） |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
