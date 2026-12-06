@@ -38,11 +38,11 @@ flowchart TD
 
 | 專案 | 資料夾 |
 |------|--------|
-| Core | `Mailbox`（讀取契約）、`Mail`（郵件識別碼的配置、識別鍵、參照取樣）、`Accounts`（帳號連線設定與 OAuth 用戶端、機密與連線憑證的介面、錯誤分類、OAuth 登入與用戶端登錄的介面、帳號用例與登入檢查的介面、帳號狀態的投影；`Providers` 供應者描述與自動帶入）、`Sync`（同步的契約型別、同步規劃器、帳號同步的狀態與控制介面）、`Content`（內文、附件與原始郵件的下載請求與結果）、`Settings` |
-| Infrastructure | `Profiles`、`Logging`、`SingleInstance`、`Settings`、`SampleData`、`Storage`（`Core` 儲存核心、`Mail` 郵件儲存、`Content` 內容檔案區、`Search` 全文索引、`Recipients` 收件者歷史、`Migrations` 移轉指令稿）、`Accounts`（帳號設定與連線憑證的來源、帳號用例、登入檢查、機密清理）、`Secrets`、`OAuth`（授權碼流程、轉址接收器、權杖管理、用戶端登錄）、`Protocols`（IMAP 配接器與 IMAP、SMTP 的連線建立）、`Mime`（摘要到寫入模型的對應、部分的角色、解碼與摘要）、`Sync`（同步執行者、帳號監督者、同步檢查點的讀寫、伺服器與資料庫的比對）、`Downloads`（內文與附件的按需下載、背景預抓） |
-| Presentation | `Startup`、`Localization`、`Settings`、`Commands`、`CommandPalette`、`ShortcutHelp`、`Workspace`、`Mailbox`、`Reading` |
+| Core | `Mailbox`（讀取契約）、`Mail`（郵件識別碼的配置、識別鍵、參照取樣）、`Accounts`（帳號連線設定與 OAuth 用戶端、機密與連線憑證的介面、錯誤分類、OAuth 登入與用戶端登錄的介面、帳號用例與登入檢查的介面、帳號狀態的投影；`Providers` 供應者描述與自動帶入）、`Sync`（同步的契約型別、同步規劃器、帳號同步的狀態與控制介面）、`Content`（內文、附件與原始郵件的下載請求與結果）、`Settings`、`Compose`（寄件身分與我的位址、回覆與轉寄的推導、主旨前綴、References、`mailto:`、Message-ID、送出前檢查等純函式；`Drafts` 草稿服務的契約、`Identities`、`Recipients`、`Signatures`、`Templates`）、`Sending`（提交與寄件副本的狀態表、待寄匣的讀取與命令的介面；`Freezing` 凍結的介面）、`Scheduling`（本機排程的模型、讀取與重新評估的介面） |
+| Infrastructure | `Profiles`、`Logging`、`SingleInstance`、`Settings`、`SampleData`、`Storage`（`Core` 儲存核心、`Mail` 郵件儲存、`Content` 內容檔案區、`Search` 全文索引、`Recipients` 收件者歷史與自動完成、`Drafts` 本機草稿與草稿同步的記錄、`Identities` 寄件身分、`Signatures` 簽名與內嵌圖片、`Templates` 範本、`Migrations` 移轉指令稿）、`Accounts`（帳號設定與連線憑證的來源、帳號用例、登入檢查、機密清理）、`Secrets`、`OAuth`（授權碼流程、轉址接收器、權杖管理、用戶端登錄）、`Protocols`（IMAP 配接器與 IMAP、SMTP 的連線建立）、`Mime`（摘要到寫入模型的對應、部分的角色、解碼與摘要；`Composing` MIME 組裝與規範形式）、`Sync`（同步執行者、帳號監督者、同步檢查點的讀寫、伺服器與資料庫的比對；`Outbound` 寄出類工作的掛勾）、`Downloads`（內文與附件的按需下載、背景預抓）、`Compose`（草稿服務：建立與推導、引文的下載與消毒、附件；`Sync` 草稿同步）、`Sending`（寄送的儲存與狀態轉換、寄送排程的處理常式；`Freezing` 凍結、`Transport` SMTP 傳輸與寄送工作者、`SentCopy` 寄件副本與核對、`PostSend` 送出後的處理）、`Scheduling`（本機排程服務與儲存） |
+| Presentation | `Startup`、`Localization`、`Settings`、`Commands`、`CommandPalette`、`ShortcutHelp`、`Workspace`、`Mailbox`、`Reading`、`Compose`（撰寫檢視的 ViewModel、自動儲存、撰寫與格式命令、開啟撰寫檢視的入口；`Editor` 編輯器頁面的協定與連線、`Recipients` 收件者欄位、`Management` 身分、簽名與範本的管理）、`Drafts`（草稿卡片的動作、當機復原的通知）、`Sending`（送出前檢查與凍結的協調、倒數、延後寄送的選擇器）、`Outbox`（待寄匣） |
 | DesignSystem | `Tokens`、`Theming`、`Themes`、`Interaction`、`Overlays`，以及各類元件的樣式 |
-| Desktop | `Startup`、`Localization`、`Input`、`CommandPalette`、`ShortcutHelp` |
+| Desktop | `Startup`、`Localization`、`Input`、`CommandPalette`、`ShortcutHelp`、`Compose`（內嵌撰寫區與獨立撰寫視窗、編輯器的 WebView2 主機、收件者欄位的檢視、`Management` 管理視窗）、`Sending`（延後寄送的視窗）、`Outbox`（待寄匣的檢視） |
 
 ## 啟動流程
 
@@ -54,10 +54,10 @@ flowchart TD
 4. **建立設定檔目錄、開啟日誌。**
 5. **建立主機與相依注入容器，讀取設定檔。** 設定檔損壞或由較新的版本寫入時改名保留為備份並以預設值繼續；讀不到（例如被其他程式鎖住）時不繼續啟動。
    郵件資料庫在這一步之後、主視窗出現之前以移轉執行器升到最新版本（升級前備份）；資料庫的版本比應用程式新或移轉失敗時不繼續啟動（結束代碼 1），資料庫不被修改。程式一開始就設定 MIME 解析（登錄字碼頁的編碼提供者、放寬單一標頭的長度上限），Big5、GB18030 的郵件才能解碼。
-   主機在移轉之後才啟動，它的背景服務依序是儲存的維護、同步的監督者（為每個啟用的帳號啟動同步執行者）、內容的預抓與機密的清理；範例資料沒有郵件資料庫，也沒有帳號與同步。
+   主機在移轉之後才啟動，它的背景服務依序是儲存的維護、同步的監督者（為每個啟用的帳號啟動同步執行者）、內容的預抓與機密的清理、本機排程（先把錯過的排程標為已錯過）與寄送工作者（先把上次在提交中結束的寄送標為結果待確認）；範例資料沒有郵件資料庫，也沒有帳號、同步、草稿與寄送。
 6. **決定介面文化。** 依語言偏好，在建立任何介面物件之前決定；執行期間不再切換。
-7. **套用外觀、顯示主視窗、進入訊息迴圈。** 外觀由主題服務依保存的偏好套用；`--theme` 只影響本次執行。系統從睡眠恢復時通知同步重設退避並重新連線。
-8. **主視窗關閉後**停止接收喚起通知、停止背景服務（與啟動相反的順序：機密的清理、內容的預抓、帳號同步（IDLE 以 DONE 結束、連線登出）、內容檔案的清理與每小時的快取回收；孤兒郵件由同步執行者依帳號清除），在背景執行緒上把寫入佇列中剩下的請求執行完再關閉資料庫，記錄結束代碼。
+7. **套用外觀、顯示主視窗、進入訊息迴圈。** 外觀由主題服務依保存的偏好套用；`--theme` 只影響本次執行。系統從睡眠恢復時通知同步重設退避並重新連線；恢復與系統時間改變時也讓本機排程重新評估，睡眠跨過的排程因此是已錯過，不會在醒來後補做。
+8. **主視窗關閉後**停止接收喚起通知、停止背景服務（與啟動相反的順序：寄送工作者（正在提交的寄送最多等 10 秒，仍未完成時中斷，下次啟動時是結果待確認）、本機排程、機密的清理、內容的預抓、帳號同步（IDLE 以 DONE 結束、連線登出）、內容檔案的清理與每小時的快取回收；孤兒郵件由同步執行者依帳號清除），在背景執行緒上把寫入佇列中剩下的請求執行完再關閉資料庫，記錄結束代碼。
 
 以 `--unattended` 啟動時，任何一步都不顯示會等待使用者回應的視窗，只以結束代碼、標準錯誤與日誌表達結果；自動化測試都使用它。
 
@@ -170,6 +170,33 @@ flowchart LR
 - **工作脈絡**（`MailDesk.Presentation.Workspace`）是不含 WPF 的模型：目前的檢視、選取（含錨點與前導項目）、閱讀窗格的位置與可見性、返回堆疊、每個檢視的狀態保存、焦點區域的循環，以及命令作用對象的解析。清單控制項不保存選取，只把滑鼠與鍵盤輸入轉成對這個模型的呼叫。規則在 [規格 2.1 到 2.5](SPEC.md#21-工作區與檢視)，理由在 [ADR-0013](adr/0013-workspace-interaction-model.md)。
 - **ViewModel**（`Mailbox`、`Reading`）訂閱讀取契約並把變動增量套用到集合；介面執行緒的切換由建構時傳入的同步內容決定，測試中使用同步的實作。
 
+## 撰寫、草稿與寄送
+
+規則在 [規格第 7、8 章](SPEC.md#7-撰寫與草稿)，理由在 [ADR-0016](adr/0016-compose-drafts-and-sending.md)。以範例資料啟動時沒有草稿服務與寄送，撰寫與寄送的命令不可用。
+
+```mermaid
+flowchart LR
+    Compose["撰寫檢視<br/>Presentation.Compose"] -->|IDraftService| Drafts["草稿服務<br/>Infrastructure.Compose"]
+    Drafts --> DraftStore["本機草稿<br/>Storage/Drafts"]
+    Compose -->|IComposeSendHandler| Coordinator["寄送的協調<br/>Presentation.Sending"]
+    Coordinator -->|ISendFreezer| Freezer["凍結<br/>Sending/Freezing"]
+    Freezer --> Assembler["MIME 組裝<br/>Mime/Composing"]
+    Freezer --> Submissions["寄送的儲存與狀態轉換<br/>Sending"]
+    Scheduler["本機排程<br/>Scheduling"] -->|IScheduleHandler| Submissions
+    Submissions --> Worker["寄送工作者<br/>Sending/Transport"]
+    Worker -->|SMTP| Server["郵件伺服器"]
+    Actor["同步執行者<br/>Sync"] -->|IOutboundWorkSource| Outbound["草稿同步、寄件副本、送出後的處理<br/>Compose/Sync、Sending/SentCopy、Sending/PostSend"]
+    Outbound -->|IMAP| Server
+    Outbox["待寄匣<br/>Presentation.Outbox"] -->|ISubmissionReader、ISubmissionCommands| Submissions
+```
+
+- **契約與純規則在 Core。** `Compose` 的推導（回覆的收件者、主旨前綴、References、身分的選擇、`mailto:`、初始的文件）與送出前檢查是不讀資料庫的純函式；草稿、身分、簽名、範本與收件者建議的服務介面在它的子資料夾。`Sending` 是提交與寄件副本的狀態表、待寄匣的讀取（`ISubmissionReader`）與命令（`ISubmissionCommands`、`ISentCopyCommands`），`Sending/Freezing` 是凍結（`ISendFreezer`）；`Scheduling` 是排程的讀取與重新評估。Presentation 只經由這些介面使用撰寫與寄送。
+- **草稿。** `Compose` 的草稿服務建立草稿（下載並消毒引文、複製來源的附件與內嵌資源）、保存修訂、捨棄與當機復原；資料在 `Storage/Drafts`。本機草稿郵件與被取代的伺服器副本由郵件儲存的重算維護，所以清單、計數與閱讀區不需要另一個來源。
+- **寄出類工作。** 需要 IMAP 的工作由帳號的同步執行者在操作日誌與資料夾命令之後執行，不另外建立連線：每一種工作實作 `IOutboundWorkSource`（`Sync/Outbound`），依 `OutboundWorkOrder` 先草稿同步（`Compose/Sync`）、再寄件副本（`Sending/SentCopy`，含結果待確認的核對與 `Sending/PostSend` 的送出後的處理）。送出後的已回覆、已轉寄與封存是來源為自動的批次，經過操作日誌送出。
+- **寄送。** `Sending/Freezing` 在一個交易中組裝規範形式的 MIME（`Mime/Composing`）、寫入快照、建立寄送並把草稿改為已提交；`Sending` 的儲存以目前的狀態為條件執行每一個轉換，介面與排程的要求都是這樣的轉換。`Sending/Transport` 的寄送工作者（主機服務）逐帳號依序、每次以新的 SMTP 連線提交，並依傳送進度分類結果。
+- **本機排程。** `Scheduling` 的排程服務（主機服務）只為最早到期的排程設一個計時器；處理常式依種類以 `IScheduleHandler` 登錄（寄送的是 `Sending` 的寄送排程處理常式），排程的狀態與擁有者的轉換在同一個交易中寫入。之後的稍後處理與提醒以新的種類加入。
+- **介面。** Presentation 的 `ComposeLauncher` 是開啟撰寫檢視的唯一入口（`IComposeLauncher`），擁有所有開啟中的撰寫檢視；顯示由 Desktop 的 `Compose` 承載（閱讀區下方的內嵌撰寫區、獨立撰寫視窗）。`Sending` 的寄送協調處理送出前檢查、等待附件、凍結與倒數通知；`Outbox` 是待寄匣。編輯器以標準的 WebView2 控制項承載 `src/web/src/editor` 的網頁資產，使用自己的使用者資料夾，只提供編輯器的資產與已登錄的圖片，其他請求與導覽一律拒絕；收件者欄位的控制項在 DesignSystem 的 `Mail`。
+
 ## 介面
 
 - **外殼**使用 WPF 與 WPF-UI（Mica 視窗、標題列、導覽等元件），建立在上述的設計系統之上，見 [ADR-0003](adr/0003-ui-framework-and-design-system.md)。
@@ -180,8 +207,6 @@ flowchart LR
 
 | 範圍 | 設計紀錄 |
 |------|----------|
-| 帳號、IMAP 同步、操作日誌、寄送 | [ADR-0006](adr/0006-mail-protocols-and-sync-engine.md) |
-| HTML 閱讀與撰寫 | [ADR-0007](adr/0007-html-rendering-and-compose-editor.md) |
 | AI | [ADR-0008](adr/0008-ai-architecture-and-trust-boundaries.md) |
 | OAuth（機密保存已實作，見「本機儲存」） | [ADR-0009](adr/0009-secrets-oauth-and-security-boundaries.md) |
 | 搜尋介面與查詢語法（全文索引已實作） | [ADR-0005](adr/0005-local-storage-and-reactive-data.md) |

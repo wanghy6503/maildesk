@@ -28,14 +28,14 @@
 | F05 | 三種閱讀版面 | 重設計 | 閱讀窗格在右側、下方或關閉；窄視窗自動調整但不覆寫偏好；導覽可收合 | 2 | 完成：[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md) |
 | F06 | 已讀、星號、封存 | 重設計 | 明確意圖而非切換；單封與多選；離線可操作並可追蹤 | 6 | 完成：[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md) |
 | F07 | 搬移、垃圾郵件、垃圾桶、永久刪除 | 重設計 | 行為分開；永久刪除獨立確認；絕不以清除整個資料夾的方式刪信 | 6 | 完成：[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)；真實 Gmail 只驗證標籤，封存與垃圾桶以重播與 Dovecot 驗證 |
-| F08 | 新郵件、回覆、全部回覆、轉寄 | 保留 | 欄位推導、引文格式與 Legacy 規則一致；References 使用完整鏈；保留原信內嵌圖片 | 7 | 未開始 |
-| F09 | 寄件別名與簽名 | 保留 | 每帳號多個寄件身分；每身分預設簽名；不自動改用其他帳號寄送 | 7 | 未開始 |
-| F10 | HTML 與純文字編輯 | 重設計 | 新編輯器；以文件模型為真實來源；格式轉換有提示 | 7 | 未開始 |
-| F11 | 草稿自動儲存與同步 | 重設計 | 本機即時復原；同步到伺服器草稿資料夾；衝突保留副本 | 7 | 未開始 |
-| F12 | 附件、內嵌圖片、拖放與貼上 | 保留 | Unicode 檔名、多檔、內嵌圖片；原始位元組不被改動；按需下載 | 5、7 | 閱讀端完成（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）；撰寫端在 Phase 7 |
-| F13 | 郵件範本 | 保留 | 主旨與內容、變數填值；與 AI 提示詞範本分開 | 7 | 未開始 |
-| F14 | 撤銷寄送 | 重設計 | 送出前倒數，由本機排程執行；提交開始後不宣稱可召回 | 7 | 未開始 |
-| F15 | 延後寄送 | 重設計 | 本機持久化排程；錯過時間時等待使用者處理 | 7 | 未開始 |
+| F08 | 新郵件、回覆、全部回覆、轉寄 | 保留 | 欄位推導、引文格式與 Legacy 規則一致；References 使用完整鏈；保留原信內嵌圖片 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)（以 Dovecot、可編寫行為的 SMTP 伺服器與 Gmail 重播驗證）；真實 Gmail 的寄送待環境驗證 |
+| F09 | 寄件別名與簽名 | 保留 | 每帳號多個寄件身分；每身分預設簽名；不自動改用其他帳號寄送 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
+| F10 | HTML 與純文字編輯 | 重設計 | 新編輯器；以文件模型為真實來源；格式轉換有提示 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)；真實的注音、倉頡輸入與 Excel 貼上待環境驗證（只有模擬的組字與剪貼簿樣本） |
+| F11 | 草稿自動儲存與同步 | 重設計 | 本機即時復原；同步到伺服器草稿資料夾；衝突保留副本 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)（同步以 Dovecot 與 Gmail 重播驗證）；真實 Gmail 的草稿同步待環境驗證 |
+| F12 | 附件、內嵌圖片、拖放與貼上 | 保留 | Unicode 檔名、多檔、內嵌圖片；原始位元組不被改動；按需下載 | 5、7 | 完成：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)（閱讀端）、[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)（撰寫端） |
+| F13 | 郵件範本 | 保留 | 主旨與內容、變數填值；與 AI 提示詞範本分開 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
+| F14 | 撤銷寄送 | 重設計 | 送出前倒數，由本機排程執行；提交開始後不宣稱可召回 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)；倒數秒數目前只能在設定檔修改，設定介面在 Phase 11 |
+| F15 | 延後寄送 | 重設計 | 本機持久化排程；錯過時間時等待使用者處理 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
 | F16 | 稍後處理與未回覆提醒 | 重設計 | 本機狀態，不依賴雲端也不寄信給自己；新回覆可提前喚回 | 9 | 未開始 |
 | F17 | 來信規則 | 重設計 | 存在資料庫；只套用於新到郵件；模擬執行；失敗時停用並說明 | 9 | 未開始 |
 | F18 | 搜尋、篩選、儲存搜尋 | 重設計 | 在工作區內搜尋；中文可查；顯示涵蓋範圍；離開時回到原位置 | 8 | 未開始 |
@@ -43,12 +43,12 @@
 | F20 | 原始郵件、EML 匯入與匯出 | 重設計 | 完整原始內容才可匯出原件；匯入到本機封存，不自動上傳 | 11 | 未開始 |
 | F21 | 主題、字級、密度 | 重設計 | 跟隨系統、淺色、深色、高對比；標準與緊密；以原色顯示郵件 | 2、11 | 主題、字級、密度（[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md)）與以原色顯示（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）完成；其餘在 Phase 15 |
 | F22 | 快捷鍵與鍵盤導覽 | 重設計 | 單一命令系統；Gmail 與 Outlook 風格範本；可重新綁定；焦點不被背景工作搶走 | 2、11 | 單一命令系統與鍵盤導覽完成（[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md)）；風格範本與重新綁定在 Phase 15 |
-| F23 | 獨立閱讀與撰寫視窗 | 保留 | 視窗狀態可恢復；多視窗仍只有一個同步與寄送協調者 | 5、7、11 | 獨立閱讀視窗完成（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）；撰寫視窗在 Phase 7，視窗狀態恢復在 Phase 14 |
+| F23 | 獨立閱讀與撰寫視窗 | 保留 | 視窗狀態可恢復；多視窗仍只有一個同步與寄送協調者 | 5、7、11 | 獨立閱讀視窗（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）與獨立撰寫視窗（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；視窗狀態恢復在 Phase 11 |
 | F24 | Windows 整合 | 保留 | 系統匣、通知、`mailto:`、開機啟動、未讀徽章、檔案拖放 | 11 | 未開始 |
-| F25 | 收件者自動完成與本機聯絡人 | 保留 | 依往來頻率排名；本機編輯；基本 vCard 匯入匯出 | 7、9 | 未開始 |
+| F25 | 收件者自動完成與本機聯絡人 | 保留 | 依往來頻率排名；本機編輯；基本 vCard 匯入匯出 | 7、9 | 收件者自動完成完成（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）；本機聯絡人的編輯與 vCard 在 Phase 9 |
 | F26 | 簡體轉台灣繁體顯示（OpenCC） | 新增 | 全域、帳號、單封三層設定；原件不變；簡繁皆可搜尋 | 8 | 未開始 |
 | F27 | 自選模型的 AI 助手 | 新增／AI 取代 | 多供應者與模型；摘要、翻譯、待辦擷取、回覆草稿、潤稿、自訂動作 | 10 | 未開始 |
-| F28 | 同步與寄件診斷 | 新增 | 需要處理的項目集中呈現，可針對單項處理 | 6、7、11 | 郵件操作的部分完成（活動明細、需要處理、行內通知，[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)）；寄件待 Phase 8、診斷待 Phase 15 |
+| F28 | 同步與寄件診斷 | 新增 | 需要處理的項目集中呈現，可針對單項處理 | 6、7、11 | 郵件操作的部分（活動明細、需要處理、行內通知，[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)）與寄件的部分（待寄匣、寄送與寄件副本的需要處理，[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；診斷待 Phase 11 |
 | F29 | 備份、還原、快取管理 | 新增 | 保存不可重建的資料；還原後暫停遠端寫入與寄件 | 11 | 未開始 |
 | F30 | 一般操作的復原 | 保留 | 多層復原；反向意圖；不可逆與結果不明的操作不承諾可復原 | 6 | 完成：[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md) |
 | F31 | 命令面板與快捷鍵速查 | 新增 | 所有命令可搜尋並執行；顯示目前綁定 | 2 | 完成：[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md) |
