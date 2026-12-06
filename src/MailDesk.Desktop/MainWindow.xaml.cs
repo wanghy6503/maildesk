@@ -127,6 +127,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         context.Start();
         ApplyLayout();
         _commandBar.Refresh();
+        RefreshDescribe();
     }
 
     private ShellContext Context => _context ?? throw new InvalidOperationException("The shell is not attached yet.");
@@ -331,6 +332,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             FolderNameViewModel => new FolderNameView(),
             FolderRoleViewModel => new FolderRoleView(),
             SavedSearchNameViewModel => new SavedSearchNameView(),
+            SearchDescribeViewModel => new SearchDescribeView(),
             SnoozePickerViewModel => new SnoozePickerView(),
             ReminderPickerViewModel => new ReminderPickerView(),
             _ => throw new NotSupportedException($"No view is registered for {overlay.GetType().Name}."),
@@ -517,6 +519,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     /// <summary>
     /// 搜尋欄與它的 ViewModel：使用者的輸入、組字狀態、送出、採用建議與移除 chip 交給 ViewModel；
     /// ViewModel 的文字、chip 與建議放回搜尋欄。取得焦點時要求建議（空白時是最近的搜尋與運算子提示）。
+    /// 「以描述搜尋」的按鈕經由命令系統執行，不可用的原因隨命令的可用性更新。
     /// </summary>
     private void AttachSearch(ShellContext context)
     {
@@ -549,12 +552,29 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         bar.PropertyChanged += (_, e) => ShowSearchBar(bar, e.PropertyName);
         ShowSearchBar(bar, null);
 
+        // 命令在外殼開始之後才綁定執行者：不可用的原因在開始之後與每次可用性改變時取得
+        if (context.Search.Describe is not null)
+        {
+            Search.DescribeLabel = context.Commands.Registry.Get(CommandIds.SearchDescribe).Title;
+            Search.DescribeRequested += (_, _) => context.Execute(CommandIds.SearchDescribe);
+            context.CommandAvailabilityChanged += (_, _) => RefreshDescribe();
+        }
+
         static void RemoveChip(SearchBarViewModel bar, object item)
         {
             if (item is SearchChipItem { Tag: SearchChip chip })
             {
                 bar.Remove(chip);
             }
+        }
+    }
+
+    /// <summary>「以描述搜尋」按鈕的不可用原因（例如尚未設定 AI）；沒有這個功能時不做任何事。</summary>
+    private void RefreshDescribe()
+    {
+        if (Context.Search.Describe is not null)
+        {
+            Search.DescribeUnavailableReason = Context.Commands.GetAvailability(CommandIds.SearchDescribe).Reason;
         }
     }
 
