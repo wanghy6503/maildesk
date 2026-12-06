@@ -183,7 +183,8 @@
                      VerticalAlignment="Center"
                      Foreground="{DynamicResource Md.Brush.Text.Primary}"
                      Style="{DynamicResource Md.Text.Body}"
-                     Text="{TemplateBinding Subject}"
+                     mail:TextHighlight.Text="{TemplateBinding Subject}"
+                     mail:TextHighlight.Terms="{TemplateBinding HighlightTerms}"
                      TextTrimming="CharacterEllipsis"
                      ToolTip="{TemplateBinding Subject}" />
           <TextBlock x:Name="SubjectPreviewText"
@@ -192,11 +193,11 @@
                      Style="{DynamicResource Md.Text.Body}"
                      TextTrimming="CharacterEllipsis"
                      ToolTip="{TemplateBinding Subject}"
-                     Visibility="Collapsed"><Run x:Name="SubjectRun" Text="{Binding Subject, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><Run x:Name="PreviewRun"
+                     Visibility="Collapsed"><Span x:Name="SubjectRun" mail:TextHighlight.Text="{Binding Subject, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" mail:TextHighlight.Terms="{Binding HighlightTerms, RelativeSource={RelativeSource TemplatedParent}}" /><Span x:Name="PreviewRun"
                  FontSize="{DynamicResource Md.Font.BodySmall.Size}"
                  FontWeight="{DynamicResource Md.Font.BodySmall.Weight}"
                  Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                 Text="{Binding Preview, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay, StringFormat=' — {0}'}" /></TextBlock>
+                 mail:TextHighlight.Text="{Binding Preview, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay, StringFormat=' — {0}'}" mail:TextHighlight.Terms="{Binding HighlightTerms, RelativeSource={RelativeSource TemplatedParent}}" /></TextBlock>
           <TextBlock x:Name="ThreadCount"
                      Grid.Column="1"
                      Margin="8,0,0,0"
@@ -212,7 +213,8 @@
                    Grid.Column="2"
                    Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                    Style="{DynamicResource Md.Text.BodySmall}"
-                   Text="{TemplateBinding Preview}"
+                   mail:TextHighlight.Text="{TemplateBinding Preview}"
+                   mail:TextHighlight.Terms="{TemplateBinding HighlightTerms}"
                    TextTrimming="CharacterEllipsis" />
 
         <!-- 右側：時間（滑過時換成快速動作）與帳號標記 -->
@@ -296,15 +298,15 @@
       </Trigger>
       <Trigger Property="HasPreview" Value="False">
         <Setter TargetName="PreviewText" Property="Visibility" Value="Collapsed" />
-        <Setter TargetName="PreviewRun" Property="Text" Value="" />
+        <Setter TargetName="PreviewRun" Property="mail:TextHighlight.Text" Value="" />
       </Trigger>
       <Trigger Property="HasAccount" Value="True">
         <Setter TargetName="Account" Property="Visibility" Value="Visible" />
       </Trigger>
       <Trigger Property="HasSubject" Value="False">
-        <Setter TargetName="SubjectText" Property="Text" Value="{x:Static mail:MailStrings.NoSubject}" />
+        <Setter TargetName="SubjectText" Property="mail:TextHighlight.Text" Value="{x:Static mail:MailStrings.NoSubject}" />
         <Setter TargetName="SubjectText" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Tertiary}" />
-        <Setter TargetName="SubjectRun" Property="Text" Value="{x:Static mail:MailStrings.NoSubject}" />
+        <Setter TargetName="SubjectRun" Property="mail:TextHighlight.Text" Value="{x:Static mail:MailStrings.NoSubject}" />
         <Setter TargetName="SubjectRun" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Tertiary}" />
       </Trigger>
       <Trigger Property="IsUnread" Value="True">
@@ -507,11 +509,11 @@
                    Foreground="{DynamicResource Md.Brush.Text.Primary}"
                    Style="{DynamicResource Md.Text.Body}"
                    TextTrimming="CharacterEllipsis"
-                   ToolTip="{TemplateBinding Subject}"><Run x:Name="SubjectRun" Text="{Binding Subject, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><Run x:Name="PreviewRun"
+                   ToolTip="{TemplateBinding Subject}"><Span x:Name="SubjectRun" mail:TextHighlight.Text="{Binding Subject, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" mail:TextHighlight.Terms="{Binding HighlightTerms, RelativeSource={RelativeSource TemplatedParent}}" /><Span x:Name="PreviewRun"
                FontSize="{DynamicResource Md.Font.BodySmall.Size}"
                FontWeight="{DynamicResource Md.Font.BodySmall.Weight}"
                Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-               Text="{Binding Preview, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay, StringFormat=' — {0}'}" /></TextBlock>
+               mail:TextHighlight.Text="{Binding Preview, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay, StringFormat=' — {0}'}" mail:TextHighlight.Terms="{Binding HighlightTerms, RelativeSource={RelativeSource TemplatedParent}}" /></TextBlock>
         <TextBlock x:Name="ThreadCount"
                    Grid.Column="5"
                    Margin="8,0,0,0"
@@ -615,13 +617,13 @@
         <Setter TargetName="ThreadCount" Property="Visibility" Value="Collapsed" />
       </Trigger>
       <Trigger Property="HasPreview" Value="False">
-        <Setter TargetName="PreviewRun" Property="Text" Value="" />
+        <Setter TargetName="PreviewRun" Property="mail:TextHighlight.Text" Value="" />
       </Trigger>
       <Trigger Property="HasAccount" Value="True">
         <Setter TargetName="Account" Property="Visibility" Value="Visible" />
       </Trigger>
       <Trigger Property="HasSubject" Value="False">
-        <Setter TargetName="SubjectRun" Property="Text" Value="{x:Static mail:MailStrings.NoSubject}" />
+        <Setter TargetName="SubjectRun" Property="mail:TextHighlight.Text" Value="{x:Static mail:MailStrings.NoSubject}" />
         <Setter TargetName="SubjectRun" Property="Foreground" Value="{DynamicResource Md.Brush.Text.Tertiary}" />
       </Trigger>
       <Trigger Property="IsUnread" Value="True">

@@ -111,6 +111,12 @@ public sealed class MailRow : Control
     /// </summary>
     public static readonly DependencyProperty AccessibleNameProperty = Register<string?>(nameof(AccessibleName), null);
 
+    /// <summary>
+    /// 要在主旨與摘要中以強調樣式標示的詞（搜尋結果的文字詞項）；空白或沒有時不標示。
+    /// 比對不分全形半形與大小寫（<see cref="TextHighlight"/>）。
+    /// </summary>
+    public static readonly DependencyProperty HighlightTermsProperty = Register<IReadOnlyList<string>?>(nameof(HighlightTerms), null);
+
     public static readonly RoutedEvent SelectionToggleRequestedEvent = EventManager.RegisterRoutedEvent(
         nameof(SelectionToggleRequested), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(MailRow));
 
@@ -245,6 +251,12 @@ public sealed class MailRow : Control
     }
 
     public string? AccessibleName { get => (string?)GetValue(AccessibleNameProperty); set => SetValue(AccessibleNameProperty, value); }
+
+    public IReadOnlyList<string>? HighlightTerms
+    {
+        get => (IReadOnlyList<string>?)GetValue(HighlightTermsProperty);
+        set => SetValue(HighlightTermsProperty, value);
+    }
 
     public MailRowLayout Layout => (MailRowLayout)GetValue(LayoutProperty);
 

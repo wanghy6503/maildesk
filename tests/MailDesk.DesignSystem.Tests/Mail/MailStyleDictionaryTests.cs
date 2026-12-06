@@ -154,8 +154,8 @@ public sealed class MailStyleDictionaryTests
         yield return ("filter bar", () => Named(new FilterBar { Items = { new FilterChip { Content = "All", IsChecked = true }, new FilterChip { Content = "Unread", Count = 3 } } }, "Filters"), 380);
         yield return ("search box", () => new MailSearchBox
         {
-            ScopeText = "Inbox",
-            Conditions = new[] { "From: Ming" },
+            Scopes = new[] { new SearchChipItem { Label = "Inbox" }, new SearchChipItem { Label = "All mail", IsRemovable = false } },
+            Conditions = new[] { new SearchChipItem { Label = "From: Ming" }, new SearchChipItem { Label = "after:2026-13-01", Problem = "Not a date" } },
             Text = "report",
             PlaceholderText = "Search mail",
             IsBusy = true,

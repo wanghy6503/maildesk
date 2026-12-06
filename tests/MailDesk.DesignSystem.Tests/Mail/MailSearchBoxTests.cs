@@ -83,11 +83,11 @@ public sealed class MailSearchBoxTests
     [Fact]
     public void Backspace_at_the_start_of_the_input_asks_to_remove_the_last_condition()
     {
-        (List<object> removed, bool handled) = WpfThread.Invoke(_ =>
+        (List<string> removed, bool handled) = WpfThread.Invoke(_ =>
         {
-            var box = new MailSearchBox { Conditions = new[] { "From: Ming", "Has attachments" } };
-            List<object> requests = [];
-            box.ConditionRemoveRequested += (_, e) => requests.Add(e.Item);
+            var box = new MailSearchBox { Conditions = Chips("From: Ming", "Has attachments") };
+            List<string> requests = [];
+            box.ConditionRemoveRequested += (_, e) => requests.Add(((SearchChipItem)e.Item).Label);
             using HwndSource source = MailTestHost.Host(box);
             KeyEventArgs args = KeyPress(source, Key.Back, Keyboard.PreviewKeyDownEvent);
             Input(box).RaiseEvent(args);
@@ -103,7 +103,7 @@ public sealed class MailSearchBoxTests
     {
         int requests = WpfThread.Invoke(_ =>
         {
-            var box = new MailSearchBox { Conditions = new[] { "From: Ming" }, Text = "abc" };
+            var box = new MailSearchBox { Conditions = Chips("From: Ming"), Text = "abc" };
             int count = 0;
             box.ConditionRemoveRequested += (_, _) => count++;
             using HwndSource source = MailTestHost.Host(box);
@@ -119,13 +119,13 @@ public sealed class MailSearchBoxTests
     [Fact]
     public void The_close_button_of_a_condition_asks_to_remove_that_condition()
     {
-        List<object> removed = WpfThread.Invoke(_ =>
+        List<string> removed = WpfThread.Invoke(_ =>
         {
-            var box = new MailSearchBox { Conditions = new[] { "From: Ming", "Has attachments" } };
-            List<object> requests = [];
-            box.ConditionRemoveRequested += (_, e) => requests.Add(e.Item);
+            var box = new MailSearchBox { Conditions = Chips("From: Ming", "Has attachments") };
+            List<string> requests = [];
+            box.ConditionRemoveRequested += (_, e) => requests.Add(((SearchChipItem)e.Item).Label);
             MailTestHost.Layout(box);
-            Button first = MailTestHost.Descendants(box).OfType<Button>().First(button => button.Name == "RemoveCondition");
+            Button first = MailTestHost.Descendants(box).OfType<Button>().First(button => button.Name == SearchChip.RemovePart);
             first.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, first));
             return requests;
         });
@@ -189,24 +189,9 @@ public sealed class MailSearchBoxTests
         Assert.Equal(0, notifications);
     }
 
-    [Fact]
-    public void Clicking_the_scope_asks_the_caller_to_change_it()
-    {
-        int requests = WpfThread.Invoke(_ =>
-        {
-            var box = new MailSearchBox { ScopeText = "Inbox" };
-            int count = 0;
-            box.ScopeRequested += (_, _) => count++;
-            MailTestHost.Layout(box);
-            var scope = MailTestHost.Part<Button>(box, "PART_Scope");
-            scope.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, scope));
-            return count;
-        });
-
-        Assert.Equal(1, requests);
-    }
-
     private static TextBox Input(MailSearchBox box) => MailTestHost.Part<TextBox>(box, "PART_Input");
+
+    private static SearchChipItem[] Chips(params string[] labels) => [.. labels.Select(label => new SearchChipItem { Label = label })];
 
     private static TextCompositionEventArgs Composition(IInputElement target, string text, RoutedEvent routedEvent) =>
         new(InputManager.Current.PrimaryKeyboardDevice, new TextComposition(InputManager.Current, target, text)) { RoutedEvent = routedEvent };
