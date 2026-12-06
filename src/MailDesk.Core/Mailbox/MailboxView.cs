@@ -10,6 +10,12 @@ public enum MailboxViewKind
     Drafts,
     Sent,
     AllMail,
+
+    /// <summary>
+    /// 稍後處理中的討論串（跨帳號或單一帳號），依喚回時間由近到遠排列；清單列的時間是喚回時間。
+    /// 不是集合：搜尋以它為範圍時改為所有郵件。
+    /// </summary>
+    Snoozed,
 }
 
 /// <summary>清單的篩選條件。</summary>

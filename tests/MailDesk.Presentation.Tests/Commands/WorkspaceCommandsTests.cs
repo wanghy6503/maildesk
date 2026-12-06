@@ -91,6 +91,8 @@ public sealed class WorkspaceCommandsTests
         ("mail.markNotJunk", "不是垃圾郵件", Win, CommandTargetKind.SelectedConversations),
         ("mail.label", "標籤", Win, CommandTargetKind.SelectedConversations),
         ("mail.deletePermanently", "永久刪除", Win, CommandTargetKind.SelectedConversations),
+        ("mail.snooze", "稍後處理", Win, CommandTargetKind.SelectedConversations),
+        ("mail.unsnooze", "取消稍後處理", Win, CommandTargetKind.SelectedConversations),
         ("message.markUnread", "將這封標為未讀", Read, CommandTargetKind.SingleMessage),
         ("message.toggleStar", "加上或移除這封的星號", Read, CommandTargetKind.SingleMessage),
         ("message.delete", "刪除這封", Read, CommandTargetKind.SingleMessage),

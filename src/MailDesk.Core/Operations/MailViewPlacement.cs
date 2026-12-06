@@ -77,6 +77,10 @@ public static class MailViewPlacements
                 return MailViewPlacement.Sent;
             case MailboxViewKind.AllMail:
                 return MailViewPlacement.AllMailView;
+
+            // 稍後處理的檢視跨越資料夾而且不是集合：動作的來源範圍與搜尋結果相同（封存只處理收件匣中的副本）
+            case MailboxViewKind.Snoozed:
+                return MailViewPlacement.Search;
             default:
                 if (account?.Find(view.Folder!.Value) is not CollectionFacts collection)
                 {

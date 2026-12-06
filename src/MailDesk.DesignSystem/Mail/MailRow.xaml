@@ -154,6 +154,14 @@
                            Symbol="Star16"
                            ToolTip="{x:Static mail:MailStrings.Starred}"
                            Visibility="Collapsed" />
+            <ui:SymbolIcon x:Name="SnoozeIcon"
+                           Margin="4,0,0,0"
+                           FontSize="{DynamicResource Md.Icon.Small}"
+                           Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                           Symbol="Clock16"
+                           AutomationProperties.Name="{Binding SnoozedText, RelativeSource={RelativeSource TemplatedParent}}"
+                           ToolTip="{Binding SnoozedText, RelativeSource={RelativeSource TemplatedParent}}"
+                           Visibility="Collapsed" />
             <ui:SymbolIcon x:Name="SyncIcon"
                            Margin="4,0,0,0"
                            FontSize="{DynamicResource Md.Icon.Small}"
@@ -286,6 +294,9 @@
       </Trigger>
       <Trigger Property="IsStarred" Value="True">
         <Setter TargetName="StarIcon" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="IsSnoozed" Value="True">
+        <Setter TargetName="SnoozeIcon" Property="Visibility" Value="Visible" />
       </Trigger>
       <Trigger Property="IsPendingSync" Value="True">
         <Setter TargetName="SyncIcon" Property="Visibility" Value="Visible" />
@@ -421,6 +432,7 @@
         <Setter TargetName="SenderText" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="AttachmentIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="StarIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="SnoozeIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="SyncIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="AttentionIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="SubjectText" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
@@ -529,6 +541,14 @@
                          Symbol="Attach16"
                          ToolTip="{x:Static mail:MailStrings.HasAttachment}"
                          Visibility="Collapsed" />
+          <ui:SymbolIcon x:Name="SnoozeIcon"
+                         Margin="4,0,0,0"
+                         FontSize="{DynamicResource Md.Icon.Small}"
+                         Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                         Symbol="Clock16"
+                         AutomationProperties.Name="{Binding SnoozedText, RelativeSource={RelativeSource TemplatedParent}}"
+                         ToolTip="{Binding SnoozedText, RelativeSource={RelativeSource TemplatedParent}}"
+                         Visibility="Collapsed" />
           <ui:SymbolIcon x:Name="SyncIcon"
                          Margin="4,0,0,0"
                          FontSize="{DynamicResource Md.Icon.Small}"
@@ -606,6 +626,9 @@
       </Trigger>
       <Trigger Property="IsStarred" Value="True">
         <Setter TargetName="StarIcon" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="IsSnoozed" Value="True">
+        <Setter TargetName="SnoozeIcon" Property="Visibility" Value="Visible" />
       </Trigger>
       <Trigger Property="IsPendingSync" Value="True">
         <Setter TargetName="SyncIcon" Property="Visibility" Value="Visible" />
@@ -692,6 +715,7 @@
         <Setter TargetName="PreviewRun" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="ThreadCount" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="AttachmentIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
+        <Setter TargetName="SnoozeIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="SyncIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="AttentionIcon" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />
         <Setter TargetName="Account" Property="Foreground" Value="{DynamicResource Md.Brush.Text.OnSelected}" />

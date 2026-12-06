@@ -318,6 +318,9 @@ public sealed class SampleMailbox : IMailboxDirectory, IThreadListSource, IThrea
             MailboxViewKind.Starred => thread.Summary.IsStarred && !discarded,
             MailboxViewKind.Drafts => thread.Summary.HasDraft,
             MailboxViewKind.Sent => HasRole(FolderRole.Sent),
+
+            // 範例資料沒有稍後處理
+            MailboxViewKind.Snoozed => false,
             _ => !discarded,
         };
     }

@@ -237,4 +237,7 @@
   <data name="AutoMarkRead.Manual" xml:space="preserve">
     <value>Manually</value>
   </data>
+  <data name="QuickAction.Snooze" xml:space="preserve">
+    <value>Snooze</value>
+  </data>
 </root>

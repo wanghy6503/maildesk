@@ -101,6 +101,7 @@ internal sealed class MailIconConverter : IValueConverter
             MailboxViewKind.Starred => "Star24",
             MailboxViewKind.Drafts => "Drafts24",
             MailboxViewKind.Sent => "Send24",
+            MailboxViewKind.Snoozed => "Clock24",
             _ => "MailMultiple24",
         },
         FolderRole role => role switch

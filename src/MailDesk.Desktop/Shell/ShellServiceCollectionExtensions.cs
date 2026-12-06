@@ -18,6 +18,7 @@ using MailDesk.Desktop.Outbox;
 using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Sending;
+using MailDesk.Desktop.Snooze;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
@@ -39,6 +40,7 @@ using MailDesk.Infrastructure.Sending;
 using MailDesk.Infrastructure.Sending.Freezing;
 using MailDesk.Infrastructure.Sending.SentCopy;
 using MailDesk.Infrastructure.Sending.Transport;
+using MailDesk.Infrastructure.Snooze;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Identities;
 using MailDesk.Infrastructure.Storage.Recipients;
@@ -93,6 +95,9 @@ internal static partial class ShellServiceCollectionExtensions
                 provider.GetRequiredService<SynchronizationContext>(),
                 openRules: null,
                 onFailure: exception => RuleNoticeFailed(provider.GetRequiredService<ILogger<RuleDisabledNotice>>(), exception)));
+
+            // 稍後處理：只存在這台電腦的本機狀態；喚回是本機排程（處理常式在這裡登錄），別人的新郵件提早喚回（交易參與者排在郵件儲存之後）
+            services.AddSnooze();
 
             // 本機搜尋：搜尋的檢視以查詢語言與全文索引供應結果、涵蓋範圍與狀態（取代一般清單的讀取來源）
             services.AddLocalSearch();
@@ -211,6 +216,9 @@ internal static partial class ShellServiceCollectionExtensions
 
         // 郵件操作的介面：命令的可用性、執行者、選擇器、快速動作、拖放與自動標已讀
         services.AddMailOperationsInterface();
+
+        // 稍後處理的介面：命令的執行者與可用性、時間選擇器、快速動作與閱讀區的通知（以範例資料啟動時命令不可用）
+        services.AddSnoozeInterface();
 
         // 活動明細與需要處理：等待送出與失敗的變更、狀態列、閱讀區的行內通知
         services.AddActivityDetails();

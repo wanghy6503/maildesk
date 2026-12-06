@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav.Snoozed" xml:space="preserve">
+    <value>稍後處理</value>
+  </data>
+  <data name="Nav.Help" xml:space="preserve">
+    <value>稍後處理只存在這台電腦，不會同步到其他裝置。</value>
+  </data>
+  <data name="Picker.Title" xml:space="preserve">
+    <value>稍後處理到</value>
+  </data>
+  <data name="Picker.Choice.LaterToday" xml:space="preserve">
+    <value>今天稍晚</value>
+  </data>
+  <data name="Picker.Choice.Tonight" xml:space="preserve">
+    <value>今晚</value>
+  </data>
+  <data name="Picker.Choice.Tomorrow" xml:space="preserve">
+    <value>明天</value>
+  </data>
+  <data name="Picker.Choice.ThisWeekend" xml:space="preserve">
+    <value>本週末</value>
+  </data>
+  <data name="Picker.Choice.NextWeek" xml:space="preserve">
+    <value>下週</value>
+  </data>
+  <data name="Picker.Choice.NextMonth" xml:space="preserve">
+    <value>下個月</value>
+  </data>
+  <data name="Picker.Custom" xml:space="preserve">
+    <value>自訂日期與時間</value>
+  </data>
+  <data name="Picker.Date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="Picker.Time" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="Picker.TimeHint" xml:space="preserve">
+    <value>24 小時制的「時:分」，例如 14:30</value>
+  </data>
+  <data name="Picker.Confirm" xml:space="preserve">
+    <value>稍後處理</value>
+  </data>
+  <data name="Picker.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Picker.MissingDate" xml:space="preserve">
+    <value>請選擇日期。</value>
+  </data>
+  <data name="Picker.InvalidTime" xml:space="preserve">
+    <value>時間要寫成「時:分」，例如 14:30。</value>
+  </data>
+  <data name="Picker.NotInFuture" xml:space="preserve">
+    <value>喚回時間必須晚於現在。</value>
+  </data>
+  <data name="Picker.LocalOnly" xml:space="preserve">
+    <value>稍後處理只存在這台電腦，不會同步到其他裝置；伺服器上的郵件不會被搬動。</value>
+  </data>
+  <data name="Toast.Snoozed" xml:space="preserve">
+    <value>已稍後處理 {0} 個討論串，{1} 喚回</value>
+  </data>
+  <data name="Toast.Unsnoozed" xml:space="preserve">
+    <value>已取消稍後處理 {0} 個討論串</value>
+  </data>
+  <data name="Toast.NoChange" xml:space="preserve">
+    <value>沒有需要變更的討論串</value>
+  </data>
+  <data name="Toast.Undone" xml:space="preserve">
+    <value>已復原稍後處理的變更</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>復原</value>
+  </data>
+  <data name="Unavailable.NotSnoozed" xml:space="preserve">
+    <value>選取的討論串都不在稍後處理中</value>
+  </data>
+  <data name="Notice.Snoozed" xml:space="preserve">
+    <value>稍後處理到 {0}</value>
+  </data>
+  <data name="Notice.Late" xml:space="preserve">
+    <value>延遲喚回：原定 {0}，當時這台電腦沒有執行 MailDesk</value>
+  </data>
+  <data name="Notice.Reply" xml:space="preserve">
+    <value>收到新的回覆，已提早喚回</value>
+  </data>
+  <data name="Notice.Unsnooze" xml:space="preserve">
+    <value>取消稍後處理</value>
+  </data>
+  <data name="Row.Snoozed" xml:space="preserve">
+    <value>稍後處理到 {0}</value>
+  </data>
+  <data name="Settings.WakeOnReply" xml:space="preserve">
+    <value>稍後處理期間收到新回覆時提早喚回</value>
+  </data>
+</root>

@@ -122,16 +122,25 @@ internal static class FolderQueries
         return new FolderNamingRules(delimiter, SameLevel(siblings, parentPath, delimiter), parentPath);
     }
 
-    /// <summary>檢視中還有未讀郵件的討論串，依清單順序。</summary>
+    /// <summary>
+    /// 檢視中還有未讀郵件的討論串，依清單順序。與清單一致：收件匣不含稍後處理中的討論串，
+    /// 「稍後處理」是所有郵件檢視集合中稍後處理中的討論串。
+    /// </summary>
     public static IReadOnlyList<ThreadId> ReadUnreadThreads(SqliteConnection connection, SqliteTransaction transaction, MailboxView view)
     {
         List<long> collections = ResolveCollections(connection, transaction, view);
+        HashSet<long> inboxes =
+        [
+            .. connection.Query<long>("SELECT id FROM folder WHERE id IN @Ids AND role = 'inbox'", new { Ids = collections }, transaction),
+        ];
         var threads = new List<(long Thread, long LastMessageAt)>();
         foreach (long folder in collections)
         {
             threads.AddRange(connection.Query<(long, long)>(
-                "SELECT thread_id, last_message_at FROM thread_folder WHERE folder_id = @Folder AND unread_count > 0",
-                new { Folder = folder },
+                "SELECT thread_id, last_message_at FROM thread_folder WHERE folder_id = @Folder AND unread_count > 0"
+                + " AND (@Snoozed = 0 OR thread_id IN (SELECT thread_id FROM snooze WHERE state = 'snoozed'))"
+                + " AND (@Inbox = 0 OR thread_id NOT IN (SELECT thread_id FROM snooze WHERE state = 'snoozed'))",
+                new { Folder = folder, Snoozed = view.Kind == MailboxViewKind.Snoozed, Inbox = inboxes.Contains(folder) },
                 transaction));
         }
 
@@ -264,6 +273,9 @@ internal static class FolderQueries
             MailboxViewKind.Sent => MailSql.Name(CollectionRole.Sent),
             MailboxViewKind.Starred => MailSql.StarredViewRole,
             MailboxViewKind.AllMail => MailSql.AllMailViewRole,
+
+            // 稍後處理不是集合：它的討論串都在所有郵件檢視集合中，由呼叫端再以稍後處理的狀態篩選
+            MailboxViewKind.Snoozed => MailSql.AllMailViewRole,
             _ => throw new ArgumentOutOfRangeException(nameof(view), view.Kind, null),
         };
         return

@@ -13,8 +13,9 @@ public static class MailMenus
     /// <param name="read">這一次會送出的已讀動作（<see cref="MailActionKind.MarkRead"/> 或 <see cref="MailActionKind.MarkUnread"/>）；選單只放對應的那一個命令。</param>
     /// <param name="star">這一次會送出的星號動作（<see cref="MailActionKind.Star"/> 或 <see cref="MailActionKind.Unstar"/>）；選單項目的文字依它。</param>
     /// <param name="junkView">目前的檢視是垃圾郵件；選單放「不是垃圾郵件」，否則放「標為垃圾郵件」。</param>
+    /// <param name="snoozed">選取中有稍後處理中的討論串；選單在「稍後處理」之後多放「取消稍後處理」。</param>
     /// <remarks>資料夾窗格的右鍵選單屬於資料夾管理。</remarks>
-    public static CommandMenu ThreadList(MailActionKind read, MailActionKind star, bool junkView) => new(
+    public static CommandMenu ThreadList(MailActionKind read, MailActionKind star, bool junkView, bool snoozed = false) => new(
     [
         CommandIds.ListOpen,
         CommandIds.ReadingOpenInNewWindow,
@@ -31,6 +32,9 @@ public static class MailMenus
         CommandMenu.Separator,
         read == MailActionKind.MarkRead ? CommandIds.MarkRead : CommandIds.MarkUnread,
         CommandIds.ToggleStar,
+        CommandMenu.Separator,
+        CommandIds.Snooze,
+        .. snoozed ? [CommandIds.Unsnooze] : Array.Empty<string>(),
         CommandMenu.Separator,
         CommandIds.RemoveFromView,
     ])

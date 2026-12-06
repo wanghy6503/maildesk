@@ -77,6 +77,13 @@
                          AutomationProperties.AutomationId="MailDesk.ReadingPane.ActivityNotice"
                          Visibility="Collapsed" />
 
+      <!-- 顯示中的討論串稍後處理中：說明喚回時間並提供取消；延遲與提早的喚回在開啟之前另外說明 -->
+      <mail:InlineNotice x:Name="SnoozeNotice"
+                         DockPanel.Dock="Top"
+                         Margin="{StaticResource Md.Inset.16}"
+                         AutomationProperties.AutomationId="MailDesk.ReadingPane.SnoozeNotice"
+                         Visibility="Collapsed" />
+
       <mail:InlineNotice x:Name="Retained"
                          DockPanel.Dock="Top"
                          Margin="{StaticResource Md.Inset.16}"

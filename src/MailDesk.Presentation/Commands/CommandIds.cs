@@ -114,6 +114,12 @@ public static class CommandIds
     /// <summary>只在垃圾桶與垃圾郵件的檢視可用；執行前一定要確認。</summary>
     public const string DeletePermanently = "mail.deletePermanently";
 
+    /// <summary>開啟稍後處理的時間選擇器；只改本機狀態，可以復原。</summary>
+    public const string Snooze = "mail.snooze";
+
+    /// <summary>稍後處理中的討論串回到收件匣；只改本機狀態，可以復原。</summary>
+    public const string Unsnooze = "mail.unsnooze";
+
     public const string MessageMarkUnread = "message.markUnread";
     public const string MessageToggleStar = "message.toggleStar";
     public const string MessageDelete = "message.delete";

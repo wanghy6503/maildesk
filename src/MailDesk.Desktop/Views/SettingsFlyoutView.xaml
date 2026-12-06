@@ -90,6 +90,16 @@
         <StackPanel x:Name="QuickActionSlots" AutomationProperties.AutomationId="MailDesk.Settings.QuickActions" />
       </controls:SettingsCard>
 
+      <!-- 稍後處理期間收到別人的新郵件時提早喚回；名稱與「只存在這台電腦」的說明由程式碼取自稍後處理的介面文字 -->
+      <controls:SettingsCard x:Name="WakeOnReplyCard">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="Clock24" />
+        </controls:SettingsCard.Icon>
+        <ui:ToggleSwitch x:Name="WakeOnReplySwitch"
+                         AutomationProperties.AutomationId="MailDesk.Settings.WakeOnReply"
+                         AutomationProperties.LabeledBy="{Binding ElementName=WakeOnReplyCard}" />
+      </controls:SettingsCard>
+
       <controls:SettingsCard x:Name="TemplateCard" Header="{loc:Text {x:Type shell:ShellStrings}, ShortcutTemplateLabel}">
         <controls:SettingsCard.Icon>
           <ui:SymbolIcon Symbol="Keyboard24" />

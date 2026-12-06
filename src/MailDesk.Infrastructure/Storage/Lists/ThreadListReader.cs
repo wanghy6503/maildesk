@@ -50,17 +50,45 @@ internal static class ThreadListReader
     internal const string FilterSql =
         " AND (@unread = 0 OR unread_count > 0) AND (@starred = 0 OR is_starred = 1) AND (@attachments = 0 OR has_attachments = 1)";
 
+    // 收件匣的集合（@inbox = 1）排除稍後處理中的討論串，以及已喚回、使用者還沒開啟而以喚回時間排序的討論串
+    // （後者由 WokenBeyondSql 與 WokenWithinSql 以排序時間另外讀取）；其他集合不受稍後處理影響。同樣以參數開關
+    internal const string SnoozeSql =
+        " AND (@inbox = 0 OR NOT EXISTS (SELECT 1 FROM snooze s WHERE s.thread_id = thread_folder.thread_id"
+        + " AND (s.state = 'snoozed' OR s.sort_at IS NOT NULL)))";
+
     /// <summary>一個集合中排在界線之後的成員關係，依清單順序，最多 <c>@limit</c> 列。</summary>
     internal const string BeyondSql =
         "SELECT thread_id, last_message_at, unread_count FROM thread_folder"
-        + " WHERE folder_id = @folder AND (last_message_at, thread_id) < (@last, @thread)" + FilterSql
+        + " WHERE folder_id = @folder AND (last_message_at, thread_id) < (@last, @thread)" + FilterSql + SnoozeSql
         + " ORDER BY last_message_at DESC, thread_id DESC LIMIT @limit";
 
     /// <summary>一個集合中排在界線之前或正在界線上的成員關係，依清單順序。</summary>
     internal const string WithinSql =
         "SELECT thread_id, last_message_at, unread_count FROM thread_folder"
-        + " WHERE folder_id = @folder AND (last_message_at, thread_id) >= (@last, @thread)" + FilterSql
+        + " WHERE folder_id = @folder AND (last_message_at, thread_id) >= (@last, @thread)" + FilterSql + SnoozeSql
         + " ORDER BY last_message_at DESC, thread_id DESC";
+
+    // 收件匣中已喚回、使用者還沒開啟的討論串：排序鍵是喚回的時刻與集合內最後時間中較晚的一個，所以排在喚回時刻的位置。
+    // 這種討論串很少，不需要沿著索引讀取；篩選一樣套用在成員關係列上
+    private const string WokenSql =
+        "SELECT tf.thread_id, max(tf.last_message_at, s.sort_at), tf.unread_count FROM snooze s"
+        + " JOIN thread_folder tf ON tf.thread_id = s.thread_id AND tf.folder_id = @folder"
+        + " WHERE s.state = 'woken' AND s.sort_at IS NOT NULL" + FilterSql;
+
+    /// <summary>一個收件匣集合中已喚回而以排序時間排列、排在界線之後的討論串，依清單順序，最多 <c>@limit</c> 列。</summary>
+    private const string WokenBeyondSql =
+        WokenSql + " AND (max(tf.last_message_at, s.sort_at), tf.thread_id) < (@last, @thread) ORDER BY 2 DESC, 1 DESC LIMIT @limit";
+
+    /// <summary>一個收件匣集合中已喚回而以排序時間排列、排在界線之前或正在界線上的討論串，依清單順序。</summary>
+    private const string WokenWithinSql =
+        WokenSql + " AND (max(tf.last_message_at, s.sort_at), tf.thread_id) >= (@last, @thread) ORDER BY 2 DESC, 1 DESC";
+
+    // 稍後處理中的討論串的喚回時間；清單列（例如搜尋結果）以它標示
+    private const string SnoozedUntilSql =
+        "SELECT thread_id, wake_at FROM snooze WHERE thread_id IN (SELECT value FROM json_each(@ids)) AND state = 'snoozed'";
+
+    private const string InboxRoleSql =
+        "SELECT id FROM folder WHERE id IN (SELECT value FROM json_each(@ids)) AND role = 'inbox'";
 
     private const string SummarySql =
         "SELECT id, account_id, subject, snippet, senders, recipients, message_count, starred_count, draft_count, has_attachments"
@@ -95,13 +123,21 @@ internal static class ThreadListReader
     public static ThreadListRead ReadPage(SqliteConnection connection, SqliteTransaction transaction, MailboxView view, ThreadSortKey after, int count)
     {
         HashSet<long> collections = Resolve(connection, transaction, view);
+        HashSet<long> inboxes = InboxCollections(connection, transaction, view, collections);
         var rows = new List<Membership>();
         using (SqliteCommand beyond = Command(connection, transaction, BeyondSql, view.Filter))
+        using (SqliteCommand woken = Command(connection, transaction, WokenBeyondSql, view.Filter))
         {
             foreach (long folder in collections)
             {
-                Bind(beyond, folder, after, (long)count + 1);
+                bool inbox = inboxes.Contains(folder);
+                Bind(beyond, folder, after, (long)count + 1, inbox);
                 ReadMemberships(beyond, rows);
+                if (inbox)
+                {
+                    Bind(woken, folder, after, (long)count + 1, inbox);
+                    ReadMemberships(woken, rows);
+                }
             }
         }
 
@@ -119,19 +155,34 @@ internal static class ThreadListReader
     public static ThreadListRead ReadRange(SqliteConnection connection, SqliteTransaction transaction, MailboxView view, ThreadSortKey boundary)
     {
         HashSet<long> collections = Resolve(connection, transaction, view);
+        HashSet<long> inboxes = InboxCollections(connection, transaction, view, collections);
         var rows = new List<Membership>();
         bool hasMore = false;
         using (SqliteCommand within = Command(connection, transaction, WithinSql, view.Filter))
         using (SqliteCommand beyond = Command(connection, transaction, BeyondSql, view.Filter))
+        using (SqliteCommand wokenWithin = Command(connection, transaction, WokenWithinSql, view.Filter))
+        using (SqliteCommand wokenBeyond = Command(connection, transaction, WokenBeyondSql, view.Filter))
         {
             foreach (long folder in collections)
             {
-                Bind(within, folder, boundary, limit: null);
+                bool inbox = inboxes.Contains(folder);
+                Bind(within, folder, boundary, limit: null, inbox);
                 ReadMemberships(within, rows);
                 if (!hasMore)
                 {
-                    Bind(beyond, folder, boundary, limit: 1);
+                    Bind(beyond, folder, boundary, limit: 1, inbox);
                     hasMore = beyond.ExecuteScalar() is not null;
+                }
+
+                if (inbox)
+                {
+                    Bind(wokenWithin, folder, boundary, limit: null, inbox);
+                    ReadMemberships(wokenWithin, rows);
+                    if (!hasMore)
+                    {
+                        Bind(wokenBeyond, folder, boundary, limit: 1, inbox);
+                        hasMore = wokenBeyond.ExecuteScalar() is not null;
+                    }
                 }
             }
         }
@@ -160,6 +211,9 @@ internal static class ThreadListReader
                 MailboxViewKind.Sent => MailSql.Name(CollectionRole.Sent),
                 MailboxViewKind.Starred => MailSql.StarredViewRole,
                 MailboxViewKind.AllMail => MailSql.AllMailViewRole,
+
+                // 稍後處理不是集合：它的清單由另外的查詢從所有郵件檢視集合中讀取，搜尋以它為範圍時就是所有郵件
+                MailboxViewKind.Snoozed => MailSql.AllMailViewRole,
                 _ => throw new ArgumentOutOfRangeException(nameof(view), view.Kind, null),
             });
         }
@@ -179,6 +233,34 @@ internal static class ThreadListReader
         return collections;
     }
 
+    /// <summary>
+    /// 集合中角色為收件匣的：統一收件匣的集合都是；資料夾與標籤的檢視看它的角色；其他檢視沒有收件匣。
+    /// 收件匣的清單排除稍後處理中的討論串，並把已喚回的討論串排在喚回時刻的位置。
+    /// </summary>
+    private static HashSet<long> InboxCollections(SqliteConnection connection, SqliteTransaction transaction, MailboxView view, HashSet<long> collections)
+    {
+        if (view.Kind == MailboxViewKind.UnifiedInbox)
+        {
+            return collections;
+        }
+
+        if (view.Kind is not (MailboxViewKind.Folder or MailboxViewKind.Label) || collections.Count == 0)
+        {
+            return [];
+        }
+
+        var inboxes = new HashSet<long>();
+        string ids = "[" + string.Join(',', collections.Select(c => c.ToString(CultureInfo.InvariantCulture))) + "]";
+        using SqliteCommand command = Ids(connection, transaction, InboxRoleSql, ids);
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            inboxes.Add(reader.GetInt64(0));
+        }
+
+        return inboxes;
+    }
+
     private static SqliteCommand Command(SqliteConnection connection, SqliteTransaction transaction, string sql, ThreadFilter filter)
     {
         SqliteCommand command = connection.CreateCommand();
@@ -195,11 +277,13 @@ internal static class ThreadListReader
 
         // 界線以內的查詢沒有筆數上限；敘述中沒有用到的參數不會被繫結
         command.Parameters.Add("@limit", SqliteType.Integer);
+        command.Parameters.Add("@inbox", SqliteType.Integer);
         return command;
     }
 
-    private static void Bind(SqliteCommand command, long folder, ThreadSortKey boundary, long? limit)
+    private static void Bind(SqliteCommand command, long folder, ThreadSortKey boundary, long? limit, bool inbox)
     {
+        command.Parameters["@inbox"].Value = inbox ? 1L : 0L;
         command.Parameters["@folder"].Value = folder;
         command.Parameters["@last"].Value = boundary.LastMessageAt;
         command.Parameters["@thread"].Value = boundary.Thread;
@@ -263,6 +347,16 @@ internal static class ThreadListReader
             }
         }
 
+        var snoozedUntil = new Dictionary<long, long>();
+        using (SqliteCommand command = Ids(connection, transaction, SnoozedUntilSql, ids))
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                snoozedUntil[reader.GetInt64(0)] = reader.GetInt64(1);
+            }
+        }
+
         var conflicts = new HashSet<long>();
         using (SqliteCommand command = Ids(connection, transaction, ConflictDraftSql, ids))
         using (SqliteDataReader reader = command.ExecuteReader())
@@ -295,6 +389,7 @@ internal static class ThreadListReader
                 attention)
             {
                 HasConflictDraft = conflicts.Contains(row.Key.Thread),
+                SnoozedUntil = snoozedUntil.TryGetValue(row.Key.Thread, out long wake) ? DateTimeOffset.FromUnixTimeMilliseconds(wake) : null,
             });
         }
 

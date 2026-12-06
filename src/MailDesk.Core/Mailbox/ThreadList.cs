@@ -21,7 +21,10 @@ public sealed record EmailAddress(string? DisplayName, string Address);
 /// </param>
 /// <param name="Subject">主旨；郵件沒有主旨時是空字串。</param>
 /// <param name="Snippet">最後一封郵件內文的開頭；內文尚未下載時為 <see langword="null"/>。</param>
-/// <param name="LastActivity">檢視範圍內最後一封郵件的收信時間；清單依它由新到舊排列。</param>
+/// <param name="LastActivity">
+/// 檢視範圍內最後一封郵件的收信時間；清單依它由新到舊排列。兩個例外：收件匣與統一收件匣中已喚回、使用者還沒開啟的討論串
+/// 是喚回時刻與最後一封郵件的時間中較晚的一個；「稍後處理」檢視中是喚回時間（清單依它由近到遠排列）。
+/// </param>
 /// <param name="MessageCount">郵件數，至少為 1。</param>
 /// <param name="IsUnread">檢視範圍內有任何一封未讀的郵件。</param>
 /// <param name="IsStarred">有任何一封加上星號的郵件。</param>
@@ -47,6 +50,11 @@ public sealed record ThreadSummary(
 {
     /// <summary>含有編輯中的衝突副本（其他用戶端修改了同一份草稿時保留下來的另一個版本）；清單列標示「衝突的版本」。</summary>
     public bool HasConflictDraft { get; init; }
+
+    /// <summary>
+    /// 討論串稍後處理中時的喚回時間；不在稍後處理中時為 <see langword="null"/>。清單列（例如搜尋結果與所有郵件）以圖示標示。
+    /// </summary>
+    public DateTimeOffset? SnoozedUntil { get; init; }
 }
 
 /// <summary>討論串離開清單的原因。</summary>

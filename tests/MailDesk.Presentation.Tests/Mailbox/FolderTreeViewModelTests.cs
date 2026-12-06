@@ -33,9 +33,9 @@ public sealed class FolderTreeViewModelTests : IDisposable
         Assert.Empty(tree.Accounts);
         Assert.False(tree.HasAccounts);
         Assert.Equal(
-            [MailboxViewKind.UnifiedInbox, MailboxViewKind.Starred, MailboxViewKind.Drafts, MailboxViewKind.Sent, MailboxViewKind.AllMail],
+            [MailboxViewKind.UnifiedInbox, MailboxViewKind.Starred, MailboxViewKind.Drafts, MailboxViewKind.Sent, MailboxViewKind.AllMail, MailboxViewKind.Snoozed],
             tree.CrossAccountItems.Select(item => item.Kind));
-        Assert.Equal(["統一收件匣", "星號", "草稿", "寄件備份", "所有郵件"], tree.CrossAccountItems.Select(item => item.Name));
+        Assert.Equal(["統一收件匣", "星號", "草稿", "寄件備份", "所有郵件", "稍後處理"], tree.CrossAccountItems.Select(item => item.Name));
     }
 
     [Fact]

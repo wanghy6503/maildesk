@@ -23,6 +23,9 @@ public enum QuickAction
 
     /// <summary>開啟移動選擇器。</summary>
     Move,
+
+    /// <summary>開啟稍後處理的時間選擇器。</summary>
+    Snooze,
 }
 
 /// <summary>
