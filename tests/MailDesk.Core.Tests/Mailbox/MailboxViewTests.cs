@@ -94,6 +94,18 @@ public sealed class MailboxViewTests
         Assert.NotEqual(inbox, unread);
     }
 
+    [Fact]
+    public void Searching_trash_and_spam_too_is_a_different_search_view()
+    {
+        var search = new MailboxView(MailboxViewKind.Folder, Work, Projects) { SearchText = "報價" };
+
+        MailboxView expanded = search with { SearchIncludesTrashAndSpam = true };
+
+        Assert.False(search.SearchIncludesTrashAndSpam);
+        Assert.NotEqual(search, expanded);
+        Assert.Equal(expanded, search with { SearchIncludesTrashAndSpam = true });
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(9)]

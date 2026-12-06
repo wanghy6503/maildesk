@@ -79,4 +79,11 @@ public sealed record MailboxView
     }
 
     public bool IsSearch => SearchText.Length > 0;
+
+    /// <summary>
+    /// 搜尋也包含垃圾桶與垃圾郵件（「也搜尋垃圾桶與垃圾郵件」）：範圍加上帳號範圍內的垃圾桶與垃圾郵件，
+    /// 只在它們之中有副本的郵件也參與。為否時，範圍不是它們、查詢也沒有指向它們的 <c>in:</c> 時排除這些郵件。
+    /// 只對搜尋的檢視有意義。
+    /// </summary>
+    public bool SearchIncludesTrashAndSpam { get; init; }
 }
