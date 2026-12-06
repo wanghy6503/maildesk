@@ -24,6 +24,9 @@
   <data name="Batch" xml:space="preserve">
     <value>{0}: {1} conversation(s)</value>
   </data>
+  <data name="BatchByRule" xml:space="preserve">
+    <value>{1} (rule "{0}"): {2} conversation(s)</value>
+  </data>
   <data name="Created" xml:space="preserve">
     <value>Started at {0}</value>
   </data>

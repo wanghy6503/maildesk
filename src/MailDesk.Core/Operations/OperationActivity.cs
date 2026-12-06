@@ -46,7 +46,11 @@ public sealed record ActivityBatch(
     ActivityBatchState State,
     ActivityError? LastError,
     bool CanRetry,
-    IReadOnlyList<ThreadId> Threads);
+    IReadOnlyList<ThreadId> Threads)
+{
+    /// <summary>批次由來信規則寫入時，規則在寫入當時的名稱；其他批次為 <see langword="null"/>。</summary>
+    public string? RuleName { get; init; }
+}
 
 /// <summary>
 /// 活動明細、需要處理與狀態列的「N 個變更等待送出」使用的操作日誌讀取與動作。所有方法都可以從任何執行緒呼叫。

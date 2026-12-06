@@ -50,11 +50,21 @@ internal sealed partial class SyncHarness : IAsyncDisposable
     private readonly int _previousHeaderLimit;
     private readonly Lock _gate = new();
     private readonly List<AccountSyncStatus> _statuses = [];
+    private readonly ITransactionParticipant[] _participants;
     private CancellationTokenSource? _stop;
     private Task? _run;
 
-    private SyncHarness(DovecotFixture fixture, ImapTestAccount account, TimeProvider time, FaultProxy proxy, CommandRewriter? rewriter, string root, int previousHeaderLimit)
+    private SyncHarness(
+        DovecotFixture fixture,
+        ImapTestAccount account,
+        TimeProvider time,
+        FaultProxy proxy,
+        CommandRewriter? rewriter,
+        string root,
+        int previousHeaderLimit,
+        ITransactionParticipant[] participants)
     {
+        _participants = participants;
         _fixture = fixture;
         _previousHeaderLimit = previousHeaderLimit;
         Account = account;
@@ -132,13 +142,15 @@ internal sealed partial class SyncHarness : IAsyncDisposable
     /// <param name="account">沿用的 Dovecot 帳號；預設建立新的。</param>
     /// <param name="withRewriter">在代理前面架一個命令改寫中繼。</param>
     /// <param name="hideCapabilities">代理隱藏的能力（必須在連線之前隱藏）。</param>
+    /// <param name="participants">登錄在郵件儲存、全文索引與收件者歷史之後的其他交易參與者（例如記錄新到達郵件的規則參與者）。</param>
     public static async Task<SyncHarness> CreateAsync(
         DovecotFixture fixture,
         TimeProvider? time = null,
         MailConnectionOptions? connection = null,
         ImapTestAccount? account = null,
         bool withRewriter = false,
-        string[]? hideCapabilities = null)
+        string[]? hideCapabilities = null,
+        ITransactionParticipant[]? participants = null)
     {
         // 與桌面程式相同，建立郵件用戶端之前完成 MIME 的設定；它改變整個程序的預設值，釋放時還原
         int previousHeaderLimit = ParserOptions.Default.MaxHeaderLength;
@@ -152,7 +164,7 @@ internal sealed partial class SyncHarness : IAsyncDisposable
         CommandRewriter? rewriter = withRewriter ? CommandRewriter.Start(proxy.Host, proxy.Port) : null;
         string root = Path.Combine(Path.GetTempPath(), "maildesk-sync-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
-        var harness = new SyncHarness(fixture, account ?? fixture.CreateAccount(), time ?? TimeProvider.System, proxy, rewriter, root, previousHeaderLimit);
+        var harness = new SyncHarness(fixture, account ?? fixture.CreateAccount(), time ?? TimeProvider.System, proxy, rewriter, root, previousHeaderLimit, participants ?? []);
         await harness.InitializeAsync(connection ?? new MailConnectionOptions());
         return harness;
     }
@@ -340,7 +352,7 @@ internal sealed partial class SyncHarness : IAsyncDisposable
         Store = new MailStore(Time);
         Operations = new OperationLog(Time);
         Content = new ContentStore(Path.Combine(Root, "content"), NullLogger<ContentStore>.Instance);
-        Writer = new StorageWriter(connections, [Store, new SearchIndex(Content), new RecipientHistoryRecorder()], TimeProvider.System, NullLogger<StorageWriter>.Instance);
+        Writer = new StorageWriter(connections, [Store, new SearchIndex(Content), new RecipientHistoryRecorder(), .. _participants], TimeProvider.System, NullLogger<StorageWriter>.Instance);
         Reader = new StorageReader(connections);
         AccountId = await Writer.ExecuteAsync(
             WritePriority.Interactive,

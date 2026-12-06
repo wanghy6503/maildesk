@@ -215,4 +215,8 @@ public sealed record LoggedBatch(
     int ThreadCount,
     OperationSource Source,
     DateTimeOffset CreatedAt,
-    IReadOnlyList<LoggedOperation> Operations);
+    IReadOnlyList<LoggedOperation> Operations)
+{
+    /// <summary>來源是規則時，規則在寫入當時的名稱；其他來源為 <see langword="null"/>。</summary>
+    public string? RuleName { get; init; }
+}

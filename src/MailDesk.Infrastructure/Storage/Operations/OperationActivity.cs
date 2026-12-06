@@ -120,7 +120,10 @@ public sealed partial class OperationActivity : IOperationActivity, IDisposable
             StateOf(row.Batch.Operations),
             LastErrorOf(row.Batch.Operations),
             CanRetryAny(row.Batch.Operations),
-            row.Threads)),
+            row.Threads)
+        {
+            RuleName = row.Batch.RuleName,
+        }),
     ];
 
     private void OnChanged(ChangeSet changes)

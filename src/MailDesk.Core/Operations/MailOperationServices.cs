@@ -26,6 +26,9 @@ public enum OperationSource
 
     /// <summary>復原產生的反向操作；不加入復原堆疊。</summary>
     Undo,
+
+    /// <summary>來信規則的動作；不加入復原堆疊，活動明細以規則的名稱說明。</summary>
+    Rule,
 }
 
 /// <summary>執行一個動作的結果。</summary>
@@ -58,7 +61,7 @@ public interface IMailOperations
     /// <param name="action">動作。</param>
     /// <param name="view">目前的檢視。</param>
     /// <param name="threads">作用對象，依清單順序；已不存在的討論串略過。</param>
-    /// <param name="source">批次的來源。</param>
+    /// <param name="source">批次的來源；不能是 <see cref="OperationSource.Rule"/>（規則的批次帶有規則的名稱，由規則的執行寫入）。</param>
     /// <param name="cancellationToken">寫入開始之前取消時不寫入。</param>
     ValueTask<OperationOutcome> PerformAsync(
         MailAction action,

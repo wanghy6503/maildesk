@@ -20,13 +20,18 @@ public sealed class FolderSyncWriter
     private readonly AccountId _account;
     private readonly FolderId _folder;
     private readonly LabelDirectory? _labels;
+    private readonly bool _arrivals;
 
     /// <param name="store">郵件儲存。</param>
     /// <param name="account">資料夾所屬的帳號。</param>
     /// <param name="folder">資料夾。</param>
     /// <param name="uidValidity">寫入的副本的世代：檢查點的世代。</param>
     /// <param name="labels">使用標籤的帳號的標籤目錄；不使用標籤的帳號為 <see langword="null"/>。</param>
-    public FolderSyncWriter(MailStore store, AccountId account, FolderId folder, uint uidValidity, LabelDirectory? labels)
+    /// <param name="arrivals">
+    /// 寫入的是新到達的郵件：同步的新郵件步驟，而且資料夾的初次同步（回補）已完成。這時這次寫入建立的郵件記入
+    /// <see cref="MailWriteLog.Arrived"/>，規則據此判斷要評估哪些郵件；回補、核對與搜尋補抓都不是。
+    /// </param>
+    public FolderSyncWriter(MailStore store, AccountId account, FolderId folder, uint uidValidity, LabelDirectory? labels, bool arrivals = false)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentOutOfRangeException.ThrowIfZero(uidValidity);
@@ -35,6 +40,7 @@ public sealed class FolderSyncWriter
         _folder = folder;
         UidValidity = uidValidity;
         _labels = labels;
+        _arrivals = arrivals;
     }
 
     /// <summary>寫入的副本的世代。</summary>
@@ -101,6 +107,12 @@ public sealed class FolderSyncWriter
         if (stored.Created && mapping.PreviewSnippet is { } snippet)
         {
             _store.SetSnippet(transaction, stored.Id, snippet);
+        }
+
+        // 已存在的郵件（例如繫結自己的搬移、其他用戶端搬回收件匣）不是新到達的
+        if (stored.Created && _arrivals)
+        {
+            transaction.State<MailWriteLog>().MessageArrived(stored.Id);
         }
 
         return stored;

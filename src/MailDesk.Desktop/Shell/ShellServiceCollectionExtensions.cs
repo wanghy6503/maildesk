@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows.Threading;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Rules;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
@@ -27,6 +28,7 @@ using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
 using MailDesk.Infrastructure.RemoteSearch;
 using MailDesk.Infrastructure.Rendering;
+using MailDesk.Infrastructure.Rules;
 using MailDesk.Infrastructure.SampleData;
 using MailDesk.Infrastructure.Scheduling;
 using MailDesk.Infrastructure.Secrets;
@@ -46,6 +48,7 @@ using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Rules;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Startup;
@@ -57,7 +60,7 @@ using Microsoft.Extensions.Logging;
 namespace MailDesk.Desktop.Shell;
 
 /// <summary>把外殼需要的服務註冊進相依注入容器。</summary>
-internal static class ShellServiceCollectionExtensions
+internal static partial class ShellServiceCollectionExtensions
 {
     public static IServiceCollection AddShell(this IServiceCollection services, StartupOptions options)
     {
@@ -78,6 +81,15 @@ internal static class ShellServiceCollectionExtensions
 
             // 搜尋的簡繁通用：以 OpenCC 正規化並寫入變體索引（交易參與者與背景補上），功能關閉時不載入引擎
             services.AddSearchTextNormalization();
+
+            // 來信規則：新到達的郵件依規則評估一次，動作經操作日誌；自動停用的規則以通知列說明（規則的設定頁加入前沒有前往的動作）
+            services.AddRules();
+            services.AddSingleton(provider => new RuleDisabledNotice(
+                provider.GetRequiredService<IMailRules>(),
+                provider.GetRequiredService<NotificationBarService>(),
+                provider.GetRequiredService<SynchronizationContext>(),
+                openRules: null,
+                onFailure: exception => RuleNoticeFailed(provider.GetRequiredService<ILogger<RuleDisabledNotice>>(), exception)));
 
             // 本機搜尋：搜尋的檢視以查詢語言與全文索引供應結果、涵蓋範圍與狀態（取代一般清單的讀取來源）
             services.AddLocalSearch();
@@ -212,4 +224,7 @@ internal static class ShellServiceCollectionExtensions
         services.AddSingleton<ShellContext>();
         return services;
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Opening the rules from a disabled-rule notice failed unexpectedly")]
+    private static partial void RuleNoticeFailed(ILogger logger, Exception exception);
 }

@@ -50,11 +50,13 @@ public static class ActivityText
         return Lookup("Action." + action, UnknownAction);
     }
 
-    /// <summary>一列的說明：動作與它處理的討論串數。</summary>
+    /// <summary>一列的說明：動作與它處理的討論串數；來信規則寫入的批次另外帶出規則的名稱。</summary>
     public static string Batch(ActivityBatch batch)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        return Text.Format("Batch", Action(batch.Action), batch.ThreadCount);
+        return batch.RuleName is { } rule
+            ? Text.Format("BatchByRule", rule, Action(batch.Action), batch.ThreadCount)
+            : Text.Format("Batch", Action(batch.Action), batch.ThreadCount);
     }
 
     /// <summary>建立的時間，以指定的時區顯示日期與時刻。</summary>

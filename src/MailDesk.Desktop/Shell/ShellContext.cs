@@ -21,6 +21,7 @@ using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Outbox;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
+using MailDesk.Presentation.Rules;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Startup;
@@ -57,6 +58,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private WebRegion? _readingRegion;
     private string _statusCounts = string.Empty;
     private bool _disposed;
+
+    // 自動停用的規則以通知列說明；由容器建立、與外殼同生命週期
+    private readonly RuleDisabledNotice? _ruleDisabledNotice;
 
     public ShellContext(
         StartupOptions options,
@@ -95,9 +99,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         IDraftService? drafts = null,
         IComposeLauncher? composeLauncher = null,
         OutboxViewModel? outbox = null,
-        ISearchTextNormalizer? searchTextNormalizer = null)
+        ISearchTextNormalizer? searchTextNormalizer = null,
+        RuleDisabledNotice? ruleDisabledNotice = null)
     {
         Outbox = outbox;
+        _ruleDisabledNotice = ruleDisabledNotice;
         FindQueryValues = searchTextNormalizer is null ? null : text => searchTextNormalizer.QueryValues(text);
         _drafts = drafts;
         _composeLauncher = composeLauncher;
@@ -402,6 +408,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         }
 
         _disposed = true;
+        _ruleDisabledNotice?.Dispose();
 
         // 主視窗關閉時一併關閉獨立閱讀視窗；否則程式會只剩它們而繼續執行與同步
         _readerWindows.CloseAll();

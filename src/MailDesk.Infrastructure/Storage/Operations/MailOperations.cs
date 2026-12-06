@@ -71,7 +71,15 @@ public sealed class MailOperations : IMailOperations
     /// <param name="view">目前的檢視。</param>
     /// <param name="threads">作用對象，依清單順序；已不存在的討論串略過。</param>
     /// <param name="source">批次的來源。</param>
-    public OperationOutcome Perform(IWriteTransaction transaction, MailAction action, MailboxView view, IReadOnlyList<ThreadId> threads, OperationSource source)
+    /// <param name="ruleName">來源是規則時，規則的名稱（活動明細以它說明）；其他來源不指定。</param>
+    /// <exception cref="ArgumentException">來源是規則而沒有名稱，或其他來源指定了名稱。</exception>
+    public OperationOutcome Perform(
+        IWriteTransaction transaction,
+        MailAction action,
+        MailboxView view,
+        IReadOnlyList<ThreadId> threads,
+        OperationSource source,
+        string? ruleName = null)
     {
         ArgumentNullException.ThrowIfNull(transaction);
         ArgumentNullException.ThrowIfNull(action);
@@ -90,7 +98,7 @@ public sealed class MailOperations : IMailOperations
         }
 
         MailActionKind? resolved = Resolved(action, view, plan.Changed, facts, accounts);
-        long batch = _log.CreateBatch(transaction, (resolved ?? action.Kind).ToString(), plan.Changed.Count, source);
+        long batch = _log.CreateBatch(transaction, (resolved ?? action.Kind).ToString(), plan.Changed.Count, source, ruleName);
         var written = new List<long>(plan.Operations.Count);
         foreach (PlannedOperation operation in plan.Operations)
         {

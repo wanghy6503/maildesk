@@ -16,7 +16,7 @@ internal static class OperationRows
     public const string TargetColumns =
         "t.id, t.operation_id, t.message_id, t.uid, t.previous, t.previous_labels, t.outcome, t.result_uid_validity, t.result_uid";
 
-    public const string BatchColumns = "b.id, b.action, b.thread_count, b.source, b.created_at";
+    public const string BatchColumns = "b.id, b.action, b.thread_count, b.source, b.created_at, b.rule_name";
 
     /// <summary>可以執行的操作（6.9 的條件）的識別碼，依建立的順序。</summary>
     public const string RunnableIdsSql =
@@ -74,9 +74,12 @@ internal static class OperationRows
         r.GetInt64(0),
         r.GetString(1),
         (int)r.GetInt64(2),
-        OperationSql.Source(r.GetString(3)),
+        OperationSql.Source(r.GetString(3), r.StringOrNull(5)),
         DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(4)),
-        operations);
+        operations)
+    {
+        RuleName = r.StringOrNull(5),
+    };
 
     /// <summary>把讀到的目標接到它們的操作上，並依操作原本的順序傳回。</summary>
     public static List<LoggedOperation> Attach(List<LoggedOperation> operations, IEnumerable<(long Operation, LoggedTarget Target)> targets)
