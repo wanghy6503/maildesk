@@ -372,6 +372,26 @@ public sealed class FolderManagementTests : IDisposable
         Assert.False(_fixture.Flags(snoozed.Id).Unread);
     }
 
+    /// <summary>與「提醒」的清單一致：只含有等待中或已觸發的提醒的討論串。</summary>
+    [Fact]
+    public async Task Marking_the_reminders_view_read_takes_only_conversations_with_an_active_reminder()
+    {
+        AccountId account = await _fixture.AddAccountAsync();
+        FolderId inbox = await _fixture.CollectionAsync(account, "INBOX", CollectionRole.Inbox);
+        StoredMessage reminded = await _fixture.DeliverAsync(account, inbox, TestMail.Message("<a@example.com>"), uid: 3);
+        StoredMessage other = await _fixture.DeliverAsync(account, inbox, TestMail.Message("<b@example.com>", subject: "Other"), uid: 4);
+        await _fixture.WriteAsync(t => t.Connection.Execute(
+            "INSERT INTO reminder (thread_id, account_id, header_message_id, due_at, created_at) VALUES (@thread, @account, 'a@example.com', 1, 0)",
+            new { thread = reminded.Thread.Value, account = account.Value },
+            t.Transaction));
+
+        OperationOutcome outcome = await _folders.MarkAllReadAsync(FolderTarget.ForCrossAccountView(MailboxViewKind.Reminders), Token);
+
+        Assert.Equal([reminded.Thread], outcome.Changed);
+        Assert.False(_fixture.Flags(reminded.Id).Unread);
+        Assert.True(_fixture.Flags(other.Id).Unread);
+    }
+
     [Fact]
     public async Task Marking_a_folder_without_unread_mail_read_writes_nothing()
     {
