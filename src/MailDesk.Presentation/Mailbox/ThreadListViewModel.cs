@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Search;
 using MailDesk.Presentation.ActivityDetails;
 using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Workspace;
@@ -25,6 +26,12 @@ public enum ThreadListEmptyKind
 
     NoSearchResults,
     NoFilterResults,
+
+    /// <summary>搜尋的查詢有無效的詞項，沒有執行；原因在 <see cref="ThreadListViewModel.SearchStatus"/>。</summary>
+    InvalidSearch,
+
+    /// <summary>搜尋的第一頁超過時間預算而停止，不代表沒有結果。</summary>
+    IncompleteSearch,
 }
 
 /// <summary>
@@ -57,6 +64,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     private bool _isLoadingMore;
     private bool _hasMore;
     private ThreadListEmptyKind? _emptyKind;
+    private SearchListStatus? _searchStatus;
 
     /// <param name="workspace">工作脈絡。</param>
     /// <param name="source">討論串清單的讀取介面。</param>
@@ -143,6 +151,8 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         ThreadListEmptyKind.NoThreads => MailboxStrings.Table["EmptyNoThreadsTitle" + ViewSuffix()],
         ThreadListEmptyKind.NoSearchResults => MailboxStrings.Table.Format("EmptyNoSearchResultsTitle", _workspace.CurrentView.SearchText),
         ThreadListEmptyKind.NoFilterResults => MailboxStrings.Table["EmptyNoFilterResultsTitle"],
+        ThreadListEmptyKind.InvalidSearch => SearchListStrings.Table["EmptyInvalidSearchTitle"],
+        ThreadListEmptyKind.IncompleteSearch => SearchListStrings.Table["EmptyIncompleteSearchTitle"],
         _ => null,
     };
 
@@ -154,8 +164,20 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         ThreadListEmptyKind.NoThreads => MailboxStrings.Table["EmptyNoThreadsDescription" + ViewSuffix()],
         ThreadListEmptyKind.NoSearchResults => MailboxStrings.Table["EmptyNoSearchResultsDescription"],
         ThreadListEmptyKind.NoFilterResults => MailboxStrings.Table["EmptyNoFilterResultsDescription"],
+        ThreadListEmptyKind.InvalidSearch => SearchListStrings.Table["EmptyInvalidSearchDescription"],
+        ThreadListEmptyKind.IncompleteSearch => SearchListStrings.Table["EmptyIncompleteSearchDescription"],
         _ => null,
     };
+
+    /// <summary>
+    /// 搜尋結果的檢視的狀態（修正、無效的原因、涵蓋範圍）；不是搜尋的檢視、或還沒有任何狀態時為 <see langword="null"/>。
+    /// 只有目前世代的狀態會出現在這裡。
+    /// </summary>
+    public SearchListStatus? SearchStatus
+    {
+        get => _searchStatus;
+        private set => SetProperty(ref _searchStatus, value);
+    }
 
     /// <summary>目前檢視的第一次載入；供呼叫端等待或觀察失敗。</summary>
     public Task CurrentLoad { get; private set; } = Task.CompletedTask;
@@ -284,7 +306,13 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
 
         IThreadListQuery query = _source.Open(_workspace.CurrentView);
         query.Changed += OnQueryChanged;
+        if (query is ISearchThreadListQuery search)
+        {
+            search.StatusChanged += OnSearchStatusChanged;
+        }
+
         _query = query;
+        SearchStatus = (query as ISearchThreadListQuery)?.Status;
         HasMore = false;
         IsLoadingMore = false;
         IsLoading = true;
@@ -315,6 +343,12 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         {
             if (_query == query)
             {
+                // 載入的結果送達之前搜尋的狀態已經是這次執行的狀態
+                if (query is ISearchThreadListQuery search)
+                {
+                    SearchStatus = search.Status;
+                }
+
                 IsLoading = false;
                 UpdateEmptyState();
             }
@@ -322,6 +356,20 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     }
 
     private void OnQueryChanged(object? sender, ThreadListChange change) => _uiContext.Post(_ => Apply(change), null);
+
+    private void OnSearchStatusChanged(object? sender, SearchListStatus status) => _uiContext.Post(_ => ApplySearchStatus(status), null);
+
+    private void ApplySearchStatus(SearchListStatus status)
+    {
+        // 檢視描述改變之後才送達的舊狀態直接丟棄
+        if (!IsCurrent(status.Generation))
+        {
+            return;
+        }
+
+        SearchStatus = status;
+        UpdateEmptyState();
+    }
 
     private void Apply(ThreadListChange change)
     {
@@ -484,6 +532,8 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         EmptyKind = Rows.Count > 0 ? null
             : _accountsLoaded && !HasAccounts ? ThreadListEmptyKind.NoAccounts
             : IsLoading || !_accountsLoaded ? null
+            : view.IsSearch && SearchStatus?.State == SearchResultState.Invalid ? ThreadListEmptyKind.InvalidSearch
+            : view.IsSearch && SearchStatus?.State == SearchResultState.Incomplete ? ThreadListEmptyKind.IncompleteSearch
             : _status.IsInitialSync(view.Account) ? ThreadListEmptyKind.InitialSync
             : _status.IsOffline(view.Account) ? ThreadListEmptyKind.Offline
             : view.IsSearch ? ThreadListEmptyKind.NoSearchResults
@@ -552,6 +602,11 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         if (_query is not null)
         {
             _query.Changed -= OnQueryChanged;
+            if (_query is ISearchThreadListQuery search)
+            {
+                search.StatusChanged -= OnSearchStatusChanged;
+            }
+
             _query.Dispose();
             _query = null;
         }

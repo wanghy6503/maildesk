@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EmptyInvalidSearchTitle" xml:space="preserve">
+    <value>查詢無效</value>
+  </data>
+  <data name="EmptyInvalidSearchDescription" xml:space="preserve">
+    <value>查詢中有無法使用的條件，修正之後再搜尋。</value>
+  </data>
+  <data name="EmptyIncompleteSearchTitle" xml:space="preserve">
+    <value>搜尋沒有完成</value>
+  </data>
+  <data name="EmptyIncompleteSearchDescription" xml:space="preserve">
+    <value>搜尋這台電腦上的郵件花了太久而停止，這不代表沒有符合的郵件。</value>
+  </data>
+</root>

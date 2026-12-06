@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EmptyInvalidSearchTitle" xml:space="preserve">
+    <value>This search isn't valid</value>
+  </data>
+  <data name="EmptyInvalidSearchDescription" xml:space="preserve">
+    <value>Some conditions in the search can't be used. Correct them and search again.</value>
+  </data>
+  <data name="EmptyIncompleteSearchTitle" xml:space="preserve">
+    <value>The search didn't finish</value>
+  </data>
+  <data name="EmptyIncompleteSearchDescription" xml:space="preserve">
+    <value>Searching the mail on this computer took too long and was stopped. This doesn't mean that nothing matches.</value>
+  </data>
+</root>
