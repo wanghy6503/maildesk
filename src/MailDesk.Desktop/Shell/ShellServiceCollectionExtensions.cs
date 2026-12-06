@@ -22,6 +22,7 @@ using MailDesk.Desktop.Sending;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Ai.Gateway;
+using MailDesk.Infrastructure.Ai.Providers.Anthropic;
 using MailDesk.Infrastructure.Ai.Providers.OpenAiCompatible;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
@@ -153,6 +154,7 @@ internal static class ShellServiceCollectionExtensions
             // 啟動時的機密清理才不會把 AI 金鑰當成無主的刪除。沒有設定任何供應者時不會送出任何請求
             services.AddAiGateway();
             services.AddOpenAiCompatibleAdapter();
+            services.AddAnthropicAdapter();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容

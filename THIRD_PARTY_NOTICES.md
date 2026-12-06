@@ -10,12 +10,14 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 |------|------|------|------|
 | AngleSharp | 1.11.0 | <https://github.com/AngleSharp/AngleSharp> | MIT |
 | AngleSharp.Css（由 HtmlSanitizer 帶入） | 1.6.0 | <https://github.com/AngleSharp/AngleSharp.Css> | MIT |
+| Anthropic（官方 C# SDK） | 13.17.0 | <https://github.com/anthropics/anthropic-sdk-csharp> | Apache-2.0 |
 | CommunityToolkit.Mvvm | 8.4.2 | <https://github.com/CommunityToolkit/dotnet> | MIT |
 | Dapper | 2.1.100 | <https://github.com/DapperLib/Dapper> | Apache-2.0 |
 | HtmlSanitizer | 11.0.74 | <https://github.com/mganss/HtmlSanitizer> | MIT |
 | Ical.Net | 5.2.4 | <https://github.com/ical-org/ical.net> | MIT |
 | MailKit | 5.0.0 | <https://github.com/jstedfast/MailKit> | MIT |
 | Microsoft.Data.Sqlite | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.AI.Abstractions（由 Anthropic 帶入） | 10.5.1 | <https://github.com/dotnet/extensions> | MIT |
 | Microsoft.Extensions.Hosting | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | NodaTime（由 Ical.Net 帶入） | 3.3.7 | <https://github.com/nodatime/nodatime> | Apache-2.0 |
 | MimeKit.Core（由 MailKit 帶入） | 5.0.0 | <https://github.com/jstedfast/MimeKit> | MIT |
