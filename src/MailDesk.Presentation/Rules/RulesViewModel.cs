@@ -37,6 +37,9 @@ public sealed class RulesViewModel : ObservableObject, IDisposable
     private bool _readingAccounts;
     private bool _readAccountsAgain;
     private bool _busy;
+
+    // 正在同步帳號或規則的集合：清單與下拉選單在集合改變時可能暫時清除選取並寫回，這段期間忽略
+    private bool _syncing;
     private bool _disposed;
 
     public RulesViewModel(RulesServices services)
@@ -94,7 +97,7 @@ public sealed class RulesViewModel : ObservableObject, IDisposable
         get => _account;
         set
         {
-            if (!ReferenceEquals(value, _account))
+            if (!_syncing && !ReferenceEquals(value, _account))
             {
                 _ = ChangeAccountAsync(value);
             }
@@ -119,7 +122,7 @@ public sealed class RulesViewModel : ObservableObject, IDisposable
         get => _selectedRow;
         set
         {
-            if (!ReferenceEquals(value, _selectedRow))
+            if (!_syncing && !ReferenceEquals(value, _selectedRow))
             {
                 _ = ChangeSelectionAsync(value);
             }
@@ -626,7 +629,16 @@ public sealed class RulesViewModel : ObservableObject, IDisposable
         Editor = null;
         Select(null);
         _rowsById.Clear();
-        Rows.Clear();
+        _syncing = true;
+        try
+        {
+            Rows.Clear();
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
         Version = 0;
         OnPropertyChanged(nameof(EmptyText));
         Rerun.SetAccount(account, 0);
@@ -733,27 +745,35 @@ public sealed class RulesViewModel : ObservableObject, IDisposable
         }
 
         // 以移動與插入同步清單，選取的列的容器因此保留（清單控制項的選取與焦點不會跳掉）
-        for (int index = 0; index < desired.Count; index++)
+        _syncing = true;
+        try
         {
-            int existing = Rows.IndexOf(desired[index]);
-            if (existing == index)
+            for (int index = 0; index < desired.Count; index++)
             {
-                continue;
+                int existing = Rows.IndexOf(desired[index]);
+                if (existing == index)
+                {
+                    continue;
+                }
+
+                if (existing >= 0)
+                {
+                    Rows.Move(existing, index);
+                }
+                else
+                {
+                    Rows.Insert(index, desired[index]);
+                }
             }
 
-            if (existing >= 0)
+            while (Rows.Count > desired.Count)
             {
-                Rows.Move(existing, index);
-            }
-            else
-            {
-                Rows.Insert(index, desired[index]);
+                Rows.RemoveAt(Rows.Count - 1);
             }
         }
-
-        while (Rows.Count > desired.Count)
+        finally
         {
-            Rows.RemoveAt(Rows.Count - 1);
+            _syncing = false;
         }
 
         OnPropertyChanged(nameof(EmptyText));
@@ -784,6 +804,8 @@ public sealed class RulesViewModel : ObservableObject, IDisposable
             }
         }
 
+        // 清單控制項在集合改變時可能清除了選取；再通知一次讓它選回來
+        OnPropertyChanged(nameof(SelectedRow));
         MoveUpCommand.NotifyCanExecuteChanged();
         MoveDownCommand.NotifyCanExecuteChanged();
     }
@@ -824,11 +846,22 @@ public sealed class RulesViewModel : ObservableObject, IDisposable
         var merged = options.Select(option => Accounts.FirstOrDefault(existing => SameOption(existing, option)) ?? option).ToList();
         if (!Accounts.SequenceEqual(merged))
         {
-            Accounts.Clear();
-            foreach (RuleAccountOption option in merged)
+            _syncing = true;
+            try
             {
-                Accounts.Add(option);
+                Accounts.Clear();
+                foreach (RuleAccountOption option in merged)
+                {
+                    Accounts.Add(option);
+                }
             }
+            finally
+            {
+                _syncing = false;
+            }
+
+            // 下拉選單在清除集合時清除了選取；再通知一次讓它選回顯示中的帳號
+            OnPropertyChanged(nameof(SelectedAccount));
         }
 
         _accountsLoaded = true;

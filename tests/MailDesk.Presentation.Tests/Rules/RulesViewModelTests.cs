@@ -1,3 +1,4 @@
+using MailDesk.Core.Mailbox;
 using MailDesk.Core.Rules;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Rules;
@@ -163,6 +164,58 @@ public sealed class RulesViewModelTests : IDisposable
         Assert.Same(selected, Rules.SelectedRow);
         Assert.False(Rules.MoveDownCommand.CanExecute(null));
         Assert.Equal(2, Store.VersionOf(Mail.Work));
+    }
+
+    [Fact]
+    public async Task A_list_that_clears_its_selection_while_the_rules_are_rearranged_keeps_the_rule_and_its_unsaved_changes()
+    {
+        Store.Add(Mail.Work, "一");
+        MailRule second = Store.Add(Mail.Work, "二");
+        Store.Add(Mail.Work, "三");
+        await _harness.LoadAsync(rule: second.Id);
+        RuleRowViewModel selected = Rules.SelectedRow!;
+        RuleEditorViewModel editor = _harness.Editor;
+        editor.Name = "二（改）";
+
+        // 像清單控制項：項目移動或移除時暫時清除選取並寫回
+        Rules.Rows.CollectionChanged += (_, _) => Rules.SelectedRow = null;
+        await Rules.MoveAsync(1, 0);
+
+        Assert.Equal(["二", "一", "三"], _harness.RowNames);
+        Assert.Same(selected, Rules.SelectedRow);
+        Assert.Same(editor, Rules.Editor);
+        Assert.Equal("二（改）", editor.Name);
+        Assert.Empty(_harness.Dialogs.Shown);
+    }
+
+    [Fact]
+    public async Task A_drop_down_that_clears_its_selection_while_the_accounts_change_keeps_the_shown_account()
+    {
+        MailRule rule = Store.Add(Mail.Personal, "收據");
+        await _harness.LoadAsync(Mail.Personal, rule.Id);
+        RuleEditorViewModel editor = _harness.Editor;
+        editor.Name = "收據（改）";
+        Rules.Accounts.CollectionChanged += (_, _) => Rules.SelectedAccount = null;
+        MailboxDirectory directory = _harness.Directory.Value;
+
+        _harness.Directory.Change(directory with
+        {
+            Accounts =
+            [
+                directory.Accounts[0],
+                directory.Accounts[1] with
+                {
+                    Folders = [.. directory.Accounts[1].Folders, RulesHarness.Folder(new FolderId(25), "旅遊", FolderRole.General, isLabel: true)],
+                },
+            ],
+        });
+        await Rules.CurrentLoad;
+
+        Assert.Equal(Mail.Personal, Rules.SelectedAccount?.Id);
+        Assert.Contains("旅遊", Rules.SelectedAccount!.Destinations.Select(destination => destination.Path));
+        Assert.Same(editor, Rules.Editor);
+        Assert.Equal(["收據"], _harness.RowNames);
+        Assert.Empty(_harness.Dialogs.Shown);
     }
 
     [Fact]
