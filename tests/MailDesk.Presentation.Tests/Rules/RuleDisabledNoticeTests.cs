@@ -12,7 +12,7 @@ namespace MailDesk.Presentation.Tests.Rules;
 
 /// <summary>
 /// 規則被自動停用時的通知：標題帶規則的名稱、說明原因、提供「開啟規則」，事件轉到介面的同步內容才發布；
-/// 以及活動明細中規則的批次帶出規則的名稱。
+/// 規則重新啟用或被刪除時移除；以及活動明細中規則的批次帶出規則的名稱。
 /// </summary>
 public sealed class RuleDisabledNoticeTests : IDisposable
 {
@@ -30,16 +30,18 @@ public sealed class RuleDisabledNoticeTests : IDisposable
     [InlineData(RuleDisabledReason.RegexTimeout, "它的正規表示式比對一封郵件超過 100 毫秒，為了不拖慢收信已停用。修改條件之後再啟用它。")]
     [InlineData(RuleDisabledReason.RegexInvalid, "它的正規表示式無法使用。修改條件之後再啟用它。")]
     [InlineData(RuleDisabledReason.DestinationMissing, "動作的目的資料夾或標籤已不存在。選擇其他目的地之後再啟用它。")]
-    public void A_disabled_rule_is_announced_on_the_notification_bar_with_its_name_and_reason(RuleDisabledReason reason, string message)
+    public async Task A_disabled_rule_is_announced_on_the_notification_bar_with_its_name_and_reason(RuleDisabledReason reason, string message)
     {
         using RuleDisabledNotice notice = Notice();
+        MailRule rule = _rules.Add(Account, "電子報");
 
-        _rules.Disable(new RuleDisabledEventArgs(Account, new RuleId(7), "電子報", reason));
+        _rules.Disable(rule.Id, reason);
         Assert.Empty(_notifications.Items);
         _ui.RunAll();
+        await notice.CurrentCheck;
 
         Notification notification = Assert.Single(_notifications.Items);
-        Assert.Equal(RuleDisabledNotice.NotificationId(new RuleId(7)), notification.Id);
+        Assert.Equal(RuleDisabledNotice.NotificationId(rule.Id), notification.Id);
         Assert.Equal(NotificationSeverity.Warning, notification.Severity);
         Assert.Equal("規則「電子報」已停用", notification.Title);
         Assert.Equal(message, notification.Message);
@@ -47,14 +49,44 @@ public sealed class RuleDisabledNoticeTests : IDisposable
     }
 
     [Fact]
-    public async Task Open_rules_opens_the_rule_and_removes_the_notification()
+    public async Task Open_rules_goes_to_the_rule_and_the_notification_stays_until_the_rule_is_turned_back_on()
     {
         using RuleDisabledNotice notice = Notice();
-        notice.Publish(new RuleDisabledEventArgs(Account, new RuleId(7), "電子報", RuleDisabledReason.DestinationMissing));
+        MailRule rule = _rules.Add(Account, "電子報");
+        _rules.Disable(rule.Id, RuleDisabledReason.DestinationMissing);
+        _ui.RunAll();
+        await notice.CurrentCheck;
 
-        await _notifications.InvokeActionAsync(RuleDisabledNotice.NotificationId(new RuleId(7)), 0);
+        await _notifications.InvokeActionAsync(RuleDisabledNotice.NotificationId(rule.Id), 0);
 
-        Assert.Equal([(Account, new RuleId(7))], _opened);
+        Assert.Equal([(Account, rule.Id)], _opened);
+        Assert.Single(_notifications.Items);
+
+        await _rules.UpdateAsync(rule.Id, _rules.Of(Account)[0].Definition with { Enabled = true }, TestContext.Current.CancellationToken);
+        _ui.RunAll();
+        await notice.CurrentCheck;
+
+        Assert.Empty(_notifications.Items);
+    }
+
+    [Fact]
+    public async Task Deleting_a_disabled_rule_removes_its_notification_and_other_changes_keep_it()
+    {
+        using RuleDisabledNotice notice = Notice();
+        MailRule rule = _rules.Add(Account, "電子報");
+        MailRule other = _rules.Add(Account, "收據");
+        _rules.Disable(rule.Id, RuleDisabledReason.RegexTimeout);
+        _ui.RunAll();
+        await notice.CurrentCheck;
+
+        await _rules.UpdateAsync(other.Id, other.Definition with { Name = "收據 2" }, TestContext.Current.CancellationToken);
+        _ui.RunAll();
+        await notice.CurrentCheck;
+        Assert.Single(_notifications.Items);
+
+        await _rules.DeleteAsync(rule.Id, TestContext.Current.CancellationToken);
+        _ui.RunAll();
+        await notice.CurrentCheck;
         Assert.Empty(_notifications.Items);
     }
 
@@ -77,8 +109,9 @@ public sealed class RuleDisabledNoticeTests : IDisposable
     {
         RuleDisabledNotice notice = Notice();
         notice.Dispose();
+        MailRule rule = _rules.Add(Account, "電子報");
 
-        _rules.Disable(new RuleDisabledEventArgs(Account, new RuleId(7), "電子報", RuleDisabledReason.RegexTimeout));
+        _rules.Disable(rule.Id, RuleDisabledReason.RegexTimeout);
 
         Assert.Equal(0, _ui.Pending);
     }
@@ -116,28 +149,4 @@ public sealed class RuleDisabledNoticeTests : IDisposable
             return Task.CompletedTask;
         },
         exception => throw new InvalidOperationException("Unexpected failure.", exception));
-
-    /// <summary>只引發事件的規則；其他方法不會被呼叫。</summary>
-    private sealed class FakeRules : IMailRules
-    {
-        public event EventHandler<RulesChangedEventArgs>? Changed;
-
-        public event EventHandler<RuleDisabledEventArgs>? RuleDisabled;
-
-        public void Disable(RuleDisabledEventArgs args)
-        {
-            RuleDisabled?.Invoke(this, args);
-            Changed?.Invoke(this, new RulesChangedEventArgs(args.Account));
-        }
-
-        public Task<RuleSet> GetRulesAsync(AccountId account, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<MailRule> CreateAsync(AccountId account, RuleDefinition definition, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<MailRule> UpdateAsync(RuleId rule, RuleDefinition definition, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task DeleteAsync(RuleId rule, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task ReorderAsync(AccountId account, IReadOnlyList<RuleId> order, CancellationToken cancellationToken) => throw new NotSupportedException();
-    }
 }

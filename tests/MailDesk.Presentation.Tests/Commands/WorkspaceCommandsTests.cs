@@ -22,6 +22,7 @@ public sealed class WorkspaceCommandsTests
         ("account.signInAgain", "重新登入帳號", App, CommandTargetKind.None),
         ("account.viewCertificate", "檢視伺服器憑證", App, CommandTargetKind.None),
         ("account.showHelp", "帳號問題的說明", App, CommandTargetKind.None),
+        ("rules.manage", "管理規則", App, CommandTargetKind.None),
         ("view.theme.system", "外觀：跟隨系統", App, CommandTargetKind.None),
         ("view.theme.light", "外觀：淺色", App, CommandTargetKind.None),
         ("view.theme.dark", "外觀：深色", App, CommandTargetKind.None),

@@ -8,6 +8,7 @@ using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Rules;
 using MailDesk.Presentation.Search;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Shell;
@@ -124,6 +125,7 @@ public sealed class ShellCommandBindingTests : IDisposable
             _ => { });
         _mail.Bind(_registry);
         ContactsCommands.Bind(_registry, null, _ => { });
+        RulesCommands.Bind(_registry, null, () => null, _ => { });
 
         var launcher = new ComposeLauncher(null, _workspace, new InMemorySettingsStore(), new FakeComposeHost());
         new ComposeCommands(launcher, _workspace, null, null, null, null, null, _ => { }).Bind(_registry);
