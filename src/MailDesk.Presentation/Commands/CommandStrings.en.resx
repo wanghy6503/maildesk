@@ -63,6 +63,9 @@
   <data name="rules.manage" xml:space="preserve">
     <value>Manage rules</value>
   </data>
+  <data name="ai.proposals.open" xml:space="preserve">
+    <value>AI proposals</value>
+  </data>
   <data name="view.theme.system" xml:space="preserve">
     <value>Theme: Use system setting</value>
   </data>

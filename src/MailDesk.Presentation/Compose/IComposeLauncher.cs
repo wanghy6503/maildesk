@@ -14,6 +14,14 @@ public interface IComposeLauncher
     Task<bool> OpenDraftAsync(DraftId draft, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// 以選項開啟既有的草稿（例如使用者確認的 AI 提案建立的草稿）。不會寄出任何東西：<see cref="ComposeOpenOptions.FocusSend"/>
+    /// 只把焦點放在「傳送」按鈕，仍由使用者按下。草稿已經開啟時啟用它（要求時把焦點移到「傳送」）。
+    /// 預設的實作忽略選項，與 <see cref="OpenDraftAsync(DraftId, CancellationToken)"/> 相同。
+    /// </summary>
+    Task<bool> OpenDraftAsync(DraftId draft, ComposeOpenOptions options, CancellationToken cancellationToken = default) =>
+        OpenDraftAsync(draft, cancellationToken);
+
+    /// <summary>
     /// 為一封郵件建立回覆、全部回覆、轉寄、以附件轉寄或再次寄送的草稿並開啟；同一封郵件已有編輯中的回覆草稿時沿用它。
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> 是新信。</exception>
@@ -24,4 +32,19 @@ public interface IComposeLauncher
     /// <param name="mailto">由 <c>mailto:</c> 網址解析出的內容；沒有時為 <see langword="null"/>。</param>
     /// <param name="cancellationToken">取消建立；草稿已建立之後取消不會刪除它。</param>
     Task<bool> NewMessageAsync(AccountId? viewAccount, MailtoMessage? mailto = null, CancellationToken cancellationToken = default);
+}
+
+/// <summary>開啟撰寫檢視的選項。</summary>
+public sealed record ComposeOpenOptions
+{
+    /// <summary>
+    /// 初始焦點放在「傳送」按鈕，而不是收件者、主旨或內文：寄送要求在使用者確認之後開啟，由使用者自己按下傳送。
+    /// </summary>
+    public bool FocusSend { get; init; }
+
+    /// <summary>
+    /// 編輯器載入文件之後立即保存一次（不算使用者的修改）。草稿的文件由程式寫入、還沒有經過編輯器序列化成 HTML 與純文字時使用，
+    /// 讓使用者沒有修改就直接寄出時，寄出的也是編輯器序列化的內文。
+    /// </summary>
+    public bool SaveWhenLoaded { get; init; }
 }

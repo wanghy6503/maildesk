@@ -197,8 +197,8 @@ internal sealed partial class ComposeView : UserControl
 
         _initialFocusDone = true;
 
-        // 內文開頭的初始焦點由檢視模型在編輯器載入文件之後交給編輯器
-        if (_compose.InitialFocus != ComposeFocus.Body)
+        // 內文開頭的初始焦點由檢視模型在編輯器載入文件之後交給編輯器；焦點在「傳送」時由這裡設定
+        if (_compose.StartsAtSend || _compose.InitialFocus != ComposeFocus.Body)
         {
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, FocusInitial);
         }
@@ -206,6 +206,12 @@ internal sealed partial class ComposeView : UserControl
 
     private void FocusInitial()
     {
+        if (_compose?.StartsAtSend == true)
+        {
+            SendButton.Focus();
+            return;
+        }
+
         switch (_compose?.InitialFocus)
         {
             case ComposeFocus.Subject:
@@ -258,6 +264,9 @@ internal sealed partial class ComposeView : UserControl
                     break;
                 case ComposeFocusTarget.Identity:
                     Identity.Focus();
+                    break;
+                case ComposeFocusTarget.Send:
+                    SendButton.Focus();
                     break;
                 case ComposeFocusTarget.Attachments:
                     if (!AttachmentList.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)))

@@ -71,6 +71,9 @@ public enum ComposeFocusTarget
 
     /// <summary>附件清單（寄送被失敗的附件或附件的總和擋下時）。</summary>
     Attachments,
+
+    /// <summary>「傳送」按鈕（寄送要求：由使用者自己按下傳送）。</summary>
+    Send,
 }
 
 /// <summary>
@@ -126,6 +129,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     private bool _editorHasDocument;
     private bool _sessionPrepared;
     private bool _focusBodyWhenReady;
+    private ComposeOpenOptions _openOptions = new();
     private bool _isSaving;
     private bool _isInline;
     private bool _loading;
@@ -185,6 +189,12 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
 
     /// <summary>已載入並開啟草稿。</summary>
     public bool IsLoaded { get; private set; }
+
+    /// <summary>
+    /// 初始焦點在「傳送」按鈕（開啟時的 <see cref="ComposeOpenOptions.FocusSend"/>）：承載檢視把焦點放在傳送，
+    /// 編輯器載入文件之後也不把焦點移到內文。
+    /// </summary>
+    public bool StartsAtSend => _openOptions.FocusSend;
 
     /// <summary>已經結束，不能再使用。</summary>
     public bool IsClosed => _closed;
@@ -435,7 +445,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         _editor = editor;
         _editorHasDocument = false;
         _sessionPrepared = false;
-        _focusBodyWhenReady = InitialFocus == ComposeFocus.Body;
+        _focusBodyWhenReady = InitialFocus == ComposeFocus.Body && !StartsAtSend;
         editor.Ready += OnEditorReady;
         editor.PageLost += OnEditorPageLost;
         editor.Changed += OnEditorChanged;
@@ -540,6 +550,13 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
 
     /// <summary>設定編輯器唯讀（寄送等待附件時）；保留焦點與選取。</summary>
     public void SetLocked(bool locked) => _editor?.SetLocked(locked);
+
+    /// <summary>設定開啟時的選項；由開啟入口在承載者顯示檢視、接上編輯器之前呼叫。</summary>
+    internal void SetOpenOptions(ComposeOpenOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _openOptions = options;
+    }
 
     /// <summary>要求把焦點移到收件者欄位。</summary>
     public void FocusTo() => FocusRequested?.Invoke(this, ComposeFocusTarget.To);
@@ -1390,6 +1407,12 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         else if (await editor.SetDocumentAsync(_document ?? EmptyDocument()).ConfigureAwait(true) == ComposeEditorStatus.Applied && ReferenceEquals(editor, _editor))
         {
             _editorHasDocument = true;
+            if (_openOptions.SaveWhenLoaded)
+            {
+                // 文件由程式寫入、還沒有經過編輯器序列化：保存一次讓 HTML 與純文字跟上文件；這不是使用者的修改
+                _openOptions = _openOptions with { SaveWhenLoaded = false };
+                _autoSave.Changed();
+            }
         }
 
         if (!ReferenceEquals(editor, _editor))

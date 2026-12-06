@@ -63,6 +63,9 @@
   <data name="rules.manage" xml:space="preserve">
     <value>管理規則</value>
   </data>
+  <data name="ai.proposals.open" xml:space="preserve">
+    <value>AI 提案清單</value>
+  </data>
   <data name="view.theme.system" xml:space="preserve">
     <value>外觀：跟隨系統</value>
   </data>

@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Unavailable" xml:space="preserve">
+    <value>提案清單需要郵件資料庫；以範例資料執行時無法使用。</value>
+  </data>
+  <data name="Source.Assistant" xml:space="preserve">
+    <value>「詢問信箱」助手</value>
+  </data>
+  <data name="Source.Mcp" xml:space="preserve">
+    <value>外部代理「{0}」</value>
+  </data>
+  <data name="Source.UnnamedAgent" xml:space="preserve">
+    <value>外部代理</value>
+  </data>
+  <data name="Kind.Archive" xml:space="preserve">
+    <value>封存</value>
+  </data>
+  <data name="Kind.MarkRead" xml:space="preserve">
+    <value>標為已讀</value>
+  </data>
+  <data name="Kind.MarkUnread" xml:space="preserve">
+    <value>標為未讀</value>
+  </data>
+  <data name="Kind.Star" xml:space="preserve">
+    <value>加上星號</value>
+  </data>
+  <data name="Kind.Unstar" xml:space="preserve">
+    <value>移除星號</value>
+  </data>
+  <data name="Kind.Move" xml:space="preserve">
+    <value>搬移</value>
+  </data>
+  <data name="Kind.Label" xml:space="preserve">
+    <value>變更標籤</value>
+  </data>
+  <data name="Kind.Snooze" xml:space="preserve">
+    <value>稍後處理</value>
+  </data>
+  <data name="Kind.CreateDraft" xml:space="preserve">
+    <value>建立草稿</value>
+  </data>
+  <data name="Kind.CreateReplyDraft" xml:space="preserve">
+    <value>建立回覆草稿</value>
+  </data>
+  <data name="Kind.RequestSend" xml:space="preserve">
+    <value>寄送要求</value>
+  </data>
+  <data name="Status.Pending" xml:space="preserve">
+    <value>待確認</value>
+  </data>
+  <data name="Status.Applying" xml:space="preserve">
+    <value>處理中</value>
+  </data>
+  <data name="Status.Accepted" xml:space="preserve">
+    <value>已採用</value>
+  </data>
+  <data name="Status.Rejected" xml:space="preserve">
+    <value>已拒絕</value>
+  </data>
+  <data name="Status.Expired" xml:space="preserve">
+    <value>已過期</value>
+  </data>
+  <data name="Status.Failed" xml:space="preserve">
+    <value>執行失敗</value>
+  </data>
+  <data name="Status.FailedBecause" xml:space="preserve">
+    <value>執行失敗：{0}</value>
+  </data>
+  <data name="Failure.NotAllowed" xml:space="preserve">
+    <value>授權已改變，或作用的郵件已不存在或不在授權範圍內；沒有做任何變更。</value>
+  </data>
+  <data name="Failure.InvalidParameters" xml:space="preserve">
+    <value>參數無法執行；沒有做任何變更。</value>
+  </data>
+  <data name="Failure.ReplyDraftExists" xml:space="preserve">
+    <value>這封郵件已經有編輯中的回覆草稿；沒有建立新的草稿。</value>
+  </data>
+  <data name="Failure.Error" xml:space="preserve">
+    <value>執行時發生錯誤，可能只完成了一部分。</value>
+  </data>
+  <data name="Failure.Interrupted" xml:space="preserve">
+    <value>執行中應用程式結束，可能只完成了一部分。</value>
+  </data>
+  <data name="Invalid.Parameters" xml:space="preserve">
+    <value>這個提案的內容無法執行。</value>
+  </data>
+  <data name="Invalid.Destination" xml:space="preserve">
+    <value>請選擇要搬移到的資料夾或標籤。</value>
+  </data>
+  <data name="Invalid.Label" xml:space="preserve">
+    <value>有標籤已不存在或不屬於這個帳號，請取消它。</value>
+  </data>
+  <data name="Invalid.LabelBoth" xml:space="preserve">
+    <value>同一個標籤不能同時加上與去掉。</value>
+  </data>
+  <data name="Invalid.NoLabel" xml:space="preserve">
+    <value>請至少選擇一個要加上或去掉的標籤。</value>
+  </data>
+  <data name="Invalid.SnoozeDate" xml:space="preserve">
+    <value>請選擇喚回的日期。</value>
+  </data>
+  <data name="Invalid.SnoozeTimeFormat" xml:space="preserve">
+    <value>時間要寫成「時:分」，例如 14:30。</value>
+  </data>
+  <data name="Invalid.SnoozeTime" xml:space="preserve">
+    <value>喚回時間必須晚於現在。</value>
+  </data>
+  <data name="Invalid.Recipients" xml:space="preserve">
+    <value>收件者要是電子郵件位址，以逗號分隔。</value>
+  </data>
+  <data name="Invalid.NoRecipient" xml:space="preserve">
+    <value>寄送要求至少要有一位收件者。</value>
+  </data>
+  <data name="Invalid.Subject" xml:space="preserve">
+    <value>主旨只能有一行。</value>
+  </data>
+  <data name="Invalid.NoIdentity" xml:space="preserve">
+    <value>這個帳號沒有可以寄件的身分（帳號可能已停用）。</value>
+  </data>
+  <data name="Invalid.Identity" xml:space="preserve">
+    <value>請選擇這個帳號的寄件身分。</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>復原</value>
+  </data>
+  <data name="Toast.LabelsChanged" xml:space="preserve">
+    <value>已變更 {0} 個討論串的標籤</value>
+  </data>
+  <data name="Toast.NothingChanged" xml:space="preserve">
+    <value>沒有需要變更的討論串</value>
+  </data>
+  <data name="Toast.Snoozed" xml:space="preserve">
+    <value>已稍後處理 {0} 個討論串到 {1}</value>
+  </data>
+  <data name="Toast.SnoozeUndone" xml:space="preserve">
+    <value>已復原稍後處理</value>
+  </data>
+  <data name="Toast.DraftOpened" xml:space="preserve">
+    <value>已建立草稿並開啟撰寫視窗；不會自動寄出。</value>
+  </data>
+  <data name="Toast.SendDraftOpened" xml:space="preserve">
+    <value>已開啟草稿；確認內容後由你按下「傳送」。</value>
+  </data>
+  <data name="Toast.Failed" xml:space="preserve">
+    <value>無法採用提案：{0}</value>
+  </data>
+  <data name="Toast.Automatic" xml:space="preserve">
+    <value>已依「這次對話中不再詢問」自動採用：{0}</value>
+  </data>
+  <data name="Notice.Title" xml:space="preserve">
+    <value>外部代理「{0}」提出 {1} 項待確認的動作</value>
+  </data>
+  <data name="Notice.Message" xml:space="preserve">
+    <value>你確認之前不會有任何變更。</value>
+  </data>
+  <data name="Notice.Open" xml:space="preserve">
+    <value>開啟提案清單</value>
+  </data>
+  <data name="Title.Organize" xml:space="preserve">
+    <value>{0} {1} 個討論串</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>提出於 {0}</value>
+  </data>
+  <data name="Card.AutomationName" xml:space="preserve">
+    <value>{0}的提案：{1}，{2}</value>
+  </data>
+  <data name="Thread.AutomationName" xml:space="preserve">
+    <value>{0}，{1}，{2}</value>
+  </data>
+  <data name="Thread.NoSender" xml:space="preserve">
+    <value>（沒有寄件者）</value>
+  </data>
+  <data name="Thread.NoSubject" xml:space="preserve">
+    <value>（沒有主旨）</value>
+  </data>
+  <data name="Threads.Label" xml:space="preserve">
+    <value>受影響的討論串</value>
+  </data>
+  <data name="Threads.ReplyLabel" xml:space="preserve">
+    <value>回覆的郵件</value>
+  </data>
+  <data name="Threads.ShowMore" xml:space="preserve">
+    <value>顯示其餘 {0} 個</value>
+  </data>
+  <data name="Explanation.Label" xml:space="preserve">
+    <value>模型的說明（由 AI 產生，可能有誤）</value>
+  </data>
+  <data name="Draft.NoAutoSend" xml:space="preserve">
+    <value>採用後建立草稿並開啟撰寫視窗；不會自動寄出。</value>
+  </data>
+  <data name="Draft.SendNote" xml:space="preserve">
+    <value>採用後開啟草稿並把焦點放在「傳送」；不會自動寄出，由你按下傳送。</value>
+  </data>
+  <data name="Draft.Identity" xml:space="preserve">
+    <value>寄件者</value>
+  </data>
+  <data name="Draft.To" xml:space="preserve">
+    <value>收件者</value>
+  </data>
+  <data name="Draft.Cc" xml:space="preserve">
+    <value>副本</value>
+  </data>
+  <data name="Draft.Bcc" xml:space="preserve">
+    <value>密件副本</value>
+  </data>
+  <data name="Draft.Subject" xml:space="preserve">
+    <value>主旨</value>
+  </data>
+  <data name="Draft.Body" xml:space="preserve">
+    <value>內文（純文字）</value>
+  </data>
+  <data name="Draft.ReplyAll" xml:space="preserve">
+    <value>全部回覆</value>
+  </data>
+  <data name="Move.Destination" xml:space="preserve">
+    <value>搬移到</value>
+  </data>
+  <data name="Label.Heading" xml:space="preserve">
+    <value>標籤</value>
+  </data>
+  <data name="Label.Add" xml:space="preserve">
+    <value>加上</value>
+  </data>
+  <data name="Label.Remove" xml:space="preserve">
+    <value>去掉</value>
+  </data>
+  <data name="Label.AddName" xml:space="preserve">
+    <value>加上「{0}」</value>
+  </data>
+  <data name="Label.RemoveName" xml:space="preserve">
+    <value>去掉「{0}」</value>
+  </data>
+  <data name="Label.Unknown" xml:space="preserve">
+    <value>（已不存在的標籤）</value>
+  </data>
+  <data name="Snooze.Date" xml:space="preserve">
+    <value>喚回日期</value>
+  </data>
+  <data name="Snooze.Time" xml:space="preserve">
+    <value>喚回時間</value>
+  </data>
+  <data name="Snooze.TimeHint" xml:space="preserve">
+    <value>24 小時制的「時:分」，例如 14:30</value>
+  </data>
+  <data name="Remember" xml:space="preserve">
+    <value>這次對話中同類的動作不再詢問</value>
+  </data>
+  <data name="Accept" xml:space="preserve">
+    <value>採用</value>
+  </data>
+  <data name="Reject" xml:space="preserve">
+    <value>拒絕</value>
+  </data>
+  <data name="Message.Unavailable" xml:space="preserve">
+    <value>這個提案已經處理過或已過期。</value>
+  </data>
+  <data name="Message.Error" xml:space="preserve">
+    <value>無法完成這個動作，請再試一次。</value>
+  </data>
+  <data name="List.Title" xml:space="preserve">
+    <value>AI 提案</value>
+  </data>
+  <data name="List.Intro" xml:space="preserve">
+    <value>助手與外部代理提出的動作都要經過你確認；確認之前不會有任何變更。</value>
+  </data>
+  <data name="List.Pending" xml:space="preserve">
+    <value>待確認 {0} 項</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>提案</value>
+  </data>
+  <data name="List.Empty" xml:space="preserve">
+    <value>沒有待確認的提案。</value>
+  </data>
+  <data name="List.NoSelection" xml:space="preserve">
+    <value>選擇一個提案以檢視與確認。</value>
+  </data>
+  <data name="List.LoadFailed" xml:space="preserve">
+    <value>無法讀取提案。</value>
+  </data>
+</root>
