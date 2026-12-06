@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Assistant.Title" xml:space="preserve">
+    <value>Assistant mailbox access</value>
+  </data>
+  <data name="Assistant.Description" xml:space="preserve">
+    <value>The accounts the Ask mailbox assistant can search and the actions it can propose. &quot;Access&quot; in the assistant workspace edits the same grant.</value>
+  </data>
+  <data name="Grant.Save" xml:space="preserve">
+    <value>Save access</value>
+  </data>
+  <data name="Grant.Revert" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="Grant.Saved" xml:space="preserve">
+    <value>Access saved. It applies from the next tool call.</value>
+  </data>
+  <data name="Unsaved.Title" xml:space="preserve">
+    <value>Save your changes?</value>
+  </data>
+  <data name="Unsaved.Message.Assistant" xml:space="preserve">
+    <value>The assistant mailbox access has unsaved changes.</value>
+  </data>
+  <data name="Unsaved.Message.Mcp" xml:space="preserve">
+    <value>The mailbox access for external agents (MCP) has unsaved changes.</value>
+  </data>
+  <data name="Unsaved.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Unsaved.Discard" xml:space="preserve">
+    <value>Don&apos;t save</value>
+  </data>
+  <data name="Mcp.Title" xml:space="preserve">
+    <value>MCP</value>
+  </data>
+  <data name="Mcp.Description" xml:space="preserve">
+    <value>MCP lets external AI agents on this computer (for example Claude Desktop or Claude Code) search your mail within the access you grant. The server listens only on this computer&apos;s loopback address and every request needs the token. Organizing, drafts and sending only create proposals that you confirm in MailDesk, and you always press Send yourself.</value>
+  </data>
+  <data name="Mcp.Server.Heading" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Mcp.Enabled" xml:space="preserve">
+    <value>Turn on the MCP server</value>
+  </data>
+  <data name="Mcp.Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Mcp.Port.Apply" xml:space="preserve">
+    <value>Apply port</value>
+  </data>
+  <data name="Mcp.Port.Invalid" xml:space="preserve">
+    <value>The port must be a whole number from {0} to {1}.</value>
+  </data>
+  <data name="Mcp.Status.Stopped" xml:space="preserve">
+    <value>Stopped: no port is listening.</value>
+  </data>
+  <data name="Mcp.Status.Starting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="Mcp.Status.Running" xml:space="preserve">
+    <value>Running: {0} ({1} sessions, at most {2})</value>
+  </data>
+  <data name="Mcp.Status.PortInUse" xml:space="preserve">
+    <value>Couldn&apos;t start: port {0} is used by another program. Choose another port.</value>
+  </data>
+  <data name="Mcp.Status.PortUnavailable" xml:space="preserve">
+    <value>Couldn&apos;t start: Windows doesn&apos;t allow port {0}. Choose another port.</value>
+  </data>
+  <data name="Mcp.Status.TokenUnavailable" xml:space="preserve">
+    <value>Couldn&apos;t start: the token can&apos;t be read (it may have been created by another Windows user). Regenerate the token.</value>
+  </data>
+  <data name="Mcp.Status.Unexpected" xml:space="preserve">
+    <value>Couldn&apos;t start. The reason is in the log.</value>
+  </data>
+  <data name="Mcp.Token.Heading" xml:space="preserve">
+    <value>Token</value>
+  </data>
+  <data name="Mcp.Token.Description" xml:space="preserve">
+    <value>Clients that connect over HTTP send &quot;Authorization: Bearer token&quot; with every request. Clients started in stdio mode don&apos;t need the token; MailDesk reads it itself.</value>
+  </data>
+  <data name="Mcp.Token.Name" xml:space="preserve">
+    <value>Token</value>
+  </data>
+  <data name="Mcp.Token.Masked" xml:space="preserve">
+    <value>••••••••••••••••••••••••</value>
+  </data>
+  <data name="Mcp.Token.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Mcp.Token.Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Mcp.Token.Copy" xml:space="preserve">
+    <value>Copy token</value>
+  </data>
+  <data name="Mcp.Token.Regenerate" xml:space="preserve">
+    <value>Regenerate</value>
+  </data>
+  <data name="Mcp.Token.Unreadable" xml:space="preserve">
+    <value>The token can&apos;t be read. Regenerate it before using it.</value>
+  </data>
+  <data name="Mcp.Token.Regenerate.Title" xml:space="preserve">
+    <value>Regenerate the token?</value>
+  </data>
+  <data name="Mcp.Token.Regenerate.Message" xml:space="preserve">
+    <value>The current token stops working immediately; HTTP clients that use it need the new token. Clients started in stdio mode use the new token automatically.</value>
+  </data>
+  <data name="Mcp.Token.Regenerate.Primary" xml:space="preserve">
+    <value>Regenerate</value>
+  </data>
+  <data name="Mcp.Token.Regenerated" xml:space="preserve">
+    <value>A new token was created.</value>
+  </data>
+  <data name="Mcp.Setup.Heading" xml:space="preserve">
+    <value>External client setup</value>
+  </data>
+  <data name="Mcp.Setup.Description" xml:space="preserve">
+    <value>In the external client, add a server that starts MailDesk in stdio mode (MailDesk must be running with MCP turned on). The setup doesn&apos;t need the token. MailDesk never writes other programs&apos; settings files; copy this into the client&apos;s settings yourself.</value>
+  </data>
+  <data name="Mcp.Setup.CommandLine" xml:space="preserve">
+    <value>Command line</value>
+  </data>
+  <data name="Mcp.Setup.Json" xml:space="preserve">
+    <value>Example settings (JSON)</value>
+  </data>
+  <data name="Mcp.Setup.CopyCommandLine" xml:space="preserve">
+    <value>Copy command line</value>
+  </data>
+  <data name="Mcp.Setup.CopyJson" xml:space="preserve">
+    <value>Copy example</value>
+  </data>
+  <data name="Mcp.Setup.Endpoint" xml:space="preserve">
+    <value>Endpoint for HTTP clients: {0}</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied.</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Another program is using the clipboard, so this couldn&apos;t be copied. Try again.</value>
+  </data>
+  <data name="Audit.Title" xml:space="preserve">
+    <value>Audit</value>
+  </data>
+  <data name="Audit.Description" xml:space="preserve">
+    <value>Every time the assistant or an external agent uses a mailbox tool, MailDesk records the time, client and session, tool, outcome, item count and a summary of the arguments (never mail content). Records are kept for 30 days or the latest 10,000.</value>
+  </data>
+  <data name="Audit.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Audit.Client.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Audit.Client.Assistant" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="Audit.Client.Mcp" xml:space="preserve">
+    <value>External agents (MCP)</value>
+  </data>
+  <data name="Audit.Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Audit.Period.All" xml:space="preserve">
+    <value>All (up to 30 days)</value>
+  </data>
+  <data name="Audit.Period.Day" xml:space="preserve">
+    <value>Last 24 hours</value>
+  </data>
+  <data name="Audit.Period.Week" xml:space="preserve">
+    <value>Last 7 days</value>
+  </data>
+  <data name="Audit.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Audit.NewEntries" xml:space="preserve">
+    <value>There are new records. Select Refresh to show them.</value>
+  </data>
+  <data name="Audit.LoadMore" xml:space="preserve">
+    <value>Load more</value>
+  </data>
+  <data name="Audit.Clear" xml:space="preserve">
+    <value>Clear records</value>
+  </data>
+  <data name="Audit.Clear.Title" xml:space="preserve">
+    <value>Clear the audit records?</value>
+  </data>
+  <data name="Audit.Clear.Message.All" xml:space="preserve">
+    <value>The audit records of every client will be deleted. This can&apos;t be undone.</value>
+  </data>
+  <data name="Audit.Clear.Message.Client" xml:space="preserve">
+    <value>The audit records of &quot;{0}&quot; will be deleted. This can&apos;t be undone.</value>
+  </data>
+  <data name="Audit.Clear.Primary" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Audit.Cleared" xml:space="preserve">
+    <value>Cleared {0} records.</value>
+  </data>
+  <data name="Audit.Empty" xml:space="preserve">
+    <value>No records match.</value>
+  </data>
+  <data name="Audit.LoadFailed" xml:space="preserve">
+    <value>The audit records couldn&apos;t be read.</value>
+  </data>
+  <data name="Audit.Entries.Name" xml:space="preserve">
+    <value>Audit records</value>
+  </data>
+  <data name="Audit.Column.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Audit.Column.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Audit.Column.Tool" xml:space="preserve">
+    <value>Tool</value>
+  </data>
+  <data name="Audit.Column.Outcome" xml:space="preserve">
+    <value>Outcome</value>
+  </data>
+  <data name="Audit.Column.Items" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="Audit.Column.Arguments" xml:space="preserve">
+    <value>Arguments</value>
+  </data>
+  <data name="Audit.Session" xml:space="preserve">
+    <value>Session {0}</value>
+  </data>
+  <data name="Audit.Level.ReadOnly" xml:space="preserve">
+    <value>read only</value>
+  </data>
+  <data name="Audit.Level.Organize" xml:space="preserve">
+    <value>organize</value>
+  </data>
+  <data name="Audit.Level.Draft" xml:space="preserve">
+    <value>draft</value>
+  </data>
+  <data name="Audit.Level.Send" xml:space="preserve">
+    <value>send</value>
+  </data>
+  <data name="Audit.Tool" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Audit.Outcome.Allowed" xml:space="preserve">
+    <value>Allowed</value>
+  </data>
+  <data name="Audit.Outcome.Denied" xml:space="preserve">
+    <value>Not found or not permitted</value>
+  </data>
+  <data name="Audit.Outcome.InvalidArguments" xml:space="preserve">
+    <value>Invalid arguments</value>
+  </data>
+  <data name="Audit.Outcome.Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Audit.Outcome.ProposalCreated" xml:space="preserve">
+    <value>Proposal created</value>
+  </data>
+  <data name="Audit.Entry.Name" xml:space="preserve">
+    <value>{0}, {1}, {2}, {3}</value>
+  </data>
+</root>

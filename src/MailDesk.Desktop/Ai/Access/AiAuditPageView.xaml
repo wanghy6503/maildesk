@@ -1,0 +1,178 @@
+<!--
+  「稽核」分頁：說明；用戶端與期間的篩選、重新整理與清除；有新紀錄的提示；紀錄的清單（時間、用戶端與工作階段、工具與等級、結果、項目數、參數的摘要）；
+  沒有紀錄的說明與「載入更多」。資料內容是 AiAuditPageViewModel。
+-->
+<UserControl x:Class="MailDesk.Desktop.Ai.Access.AiAuditPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:access="clr-namespace:MailDesk.Presentation.Ai.Access;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=access:AiAuditPageViewModel}"
+             AutomationProperties.AutomationId="MailDesk.AiSettings.Audit">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <Style x:Key="ColumnHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="4,8,8,4" />
+    </Style>
+
+    <Style x:Key="Cell" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="Row" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.Body}"
+                 Text="{Binding Description}"
+                 TextWrapping="Wrap" />
+      <TextBlock Margin="0,8,0,0"
+                 AutomationProperties.AutomationId="MailDesk.AiSettings.Audit.Message"
+                 AutomationProperties.LiveSetting="Polite"
+                 Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                 Style="{DynamicResource Md.Text.Body}"
+                 Text="{Binding Message}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding Message, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <!-- 篩選與動作 -->
+      <WrapPanel Margin="0,12,0,0">
+        <StackPanel Margin="0,0,16,8">
+          <TextBlock x:Name="ClientLabel"
+                     Margin="0,0,0,4"
+                     Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                     Style="{DynamicResource Md.Text.BodySmall}"
+                     Text="{Binding ClientLabel}" />
+          <ComboBox MinWidth="200"
+                    AutomationProperties.AutomationId="MailDesk.AiSettings.Audit.Client"
+                    AutomationProperties.LabeledBy="{Binding ElementName=ClientLabel}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding Clients}"
+                    SelectedItem="{Binding SelectedClient, Mode=TwoWay}" />
+        </StackPanel>
+        <StackPanel Margin="0,0,16,8">
+          <TextBlock x:Name="PeriodLabel"
+                     Margin="0,0,0,4"
+                     Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                     Style="{DynamicResource Md.Text.BodySmall}"
+                     Text="{Binding PeriodLabel}" />
+          <ComboBox MinWidth="200"
+                    AutomationProperties.AutomationId="MailDesk.AiSettings.Audit.Period"
+                    AutomationProperties.LabeledBy="{Binding ElementName=PeriodLabel}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding Periods}"
+                    SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}" />
+        </StackPanel>
+        <controls:Button Margin="0,0,8,8"
+                         VerticalAlignment="Bottom"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.Audit.Refresh"
+                         Command="{Binding RefreshCommand}"
+                         Content="{Binding RefreshLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <controls:Button Margin="0,0,8,8"
+                         VerticalAlignment="Bottom"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.Audit.Clear"
+                         Command="{Binding ClearCommand}"
+                         Content="{Binding ClearLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </WrapPanel>
+      <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.AiSettings.Audit.NewEntries"
+                         Message="{Binding NewEntriesText}"
+                         Severity="Info"
+                         Visibility="{Binding HasNewEntries, Converter={StaticResource VisibleWhenTrue}}" />
+
+      <Grid Margin="0,8,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="150" />
+          <ColumnDefinition Width="150" />
+          <ColumnDefinition Width="200" />
+          <ColumnDefinition Width="130" />
+          <ColumnDefinition Width="48" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource ColumnHeading}" Text="{Binding TimeColumn}" />
+        <TextBlock Grid.Column="1" Style="{StaticResource ColumnHeading}" Text="{Binding ClientColumn}" />
+        <TextBlock Grid.Column="2" Style="{StaticResource ColumnHeading}" Text="{Binding ToolColumn}" />
+        <TextBlock Grid.Column="3" Style="{StaticResource ColumnHeading}" Text="{Binding OutcomeColumn}" />
+        <TextBlock Grid.Column="4" Style="{StaticResource ColumnHeading}" Text="{Binding ItemsColumn}" />
+        <TextBlock Grid.Column="5" Style="{StaticResource ColumnHeading}" Text="{Binding ArgumentsColumn}" />
+      </Grid>
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Orientation="Horizontal">
+      <controls:Button AutomationProperties.AutomationId="MailDesk.AiSettings.Audit.LoadMore"
+                       Command="{Binding LoadMoreCommand}"
+                       Content="{Binding LoadMoreLabel}"
+                       Style="{DynamicResource Md.Button.Standard}"
+                       Visibility="{Binding HasMore, Converter={StaticResource VisibleWhenTrue}}" />
+    </StackPanel>
+
+    <Grid>
+      <ListBox AutomationProperties.AutomationId="MailDesk.AiSettings.Audit.Entries"
+               AutomationProperties.Name="{Binding EntriesName}"
+               ItemContainerStyle="{StaticResource Row}"
+               ItemsSource="{Binding Entries}"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               VirtualizingPanel.IsVirtualizing="True">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="{x:Type access:AiAuditEntryViewModel}">
+            <Grid Margin="0,4">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="130" />
+                <ColumnDefinition Width="48" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Style="{StaticResource Cell}" Text="{Binding Time}" />
+              <StackPanel Grid.Column="1">
+                <TextBlock Style="{StaticResource Cell}" Text="{Binding Client}" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding Session}"
+                           TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Style="{StaticResource Cell}" Text="{Binding Tool}" />
+              <TextBlock x:Name="Outcome" Grid.Column="3" Style="{StaticResource Cell}" Text="{Binding Outcome}" />
+              <TextBlock Grid.Column="4" Style="{StaticResource Cell}" Text="{Binding Items}" />
+              <TextBlock Grid.Column="5"
+                         FontFamily="{DynamicResource Md.Font.Family.Mono}"
+                         Style="{StaticResource Cell}"
+                         Text="{Binding Arguments}" />
+            </Grid>
+            <DataTemplate.Triggers>
+              <!-- 被拒絕的呼叫以警示色標示，結果的文字本身已說明原因 -->
+              <DataTrigger Binding="{Binding IsRefused}" Value="True">
+                <Setter TargetName="Outcome" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Warning.Text}" />
+              </DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock Margin="8"
+                 HorizontalAlignment="Left"
+                 VerticalAlignment="Top"
+                 AutomationProperties.AutomationId="MailDesk.AiSettings.Audit.Empty"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.Body}"
+                 Text="{Binding EmptyText}"
+                 Visibility="{Binding EmptyText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Grid>
+  </DockPanel>
+</UserControl>
