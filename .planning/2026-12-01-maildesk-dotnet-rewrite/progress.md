@@ -97,6 +97,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - ~01:3x P10-10 回報（約 80 分鐘）並整合（`52c35c0`）：存取政策、19 個工具與閘門、稽核（0018；0017 佔位）、沒有旁路的架構規則（掃描方法本體的成員參考，含 6 個反例）。Build、Format、Infrastructure AI 323、結構 13、Core AI 66、架構 52 通過（回報中 Infrastructure 全套的 2 個偶發是當機一致性與遠端搜尋，單獨重跑通過）。採納的規格補充（`29384cb`）：固定說明用英文、更寬的圍欄清洗、未同步的位置也看排除、一個帳號一個提案、寄送要求至少一位收件者、計數上限。執行者必須在 AI 與 MCP 命名空間之外（Presentation），與 P10-11 的任務說明一致。派 P10-11（基準 `29384cb`）。
 - P10-02 回報（約 94 分鐘）並整合（`d615c04`）：0017 取代佔位檔、結構測試的資料表清單合併；修正 OpenAI 假伺服器在兩次接受之間停止的競態（AI 測試三輪中出現一次）；桌面程式註冊閘道與 OpenAI 相容配接器。Build、Format、Infrastructure AI 482、Storage 1,106、Core AI 195、架構 54、MailDatabaseTests 3 通過；AppLaunchTests 的截圖斷言因螢幕關閉（WPF 不繪製）無法驗證。
 - P10-03 回報（約 48 分鐘）並整合（`ac070b6`）：Anthropic 13.17.0（Apache-2.0，帶入 Microsoft.Extensions.AI.Abstractions 10.5.1，MIT），第三方聲明更新；桌面程式註冊。抓到並修正：沒有金鑰時 SDK 會讀環境變數的 Bearer 權杖。Build、Format、AI 628、架構 54、MailDatabaseTests 2 通過。規格依閘道的回報補充（`d7d7602`）。派 P10-05、P10-06（基準 `d7d7602`）。
+- ~02:2x P10-11 回報（約 68 分鐘）並整合（`126b3e8`）：提案的儲存（0019）、介面層唯一的執行者、卡片與清單視窗、記住、外部代理的通知；它修改了 `ShellContext`（綁定新命令，偵錯建置會檢查每個命令都有執行者）與撰寫的開啟選項（`FocusSend`、`SaveWhenLoaded`）。結構測試的清單合併；桌面程式註冊 `AddAiProposals`、`AddMailboxAccess`、`AddAiProposalsInterface`；格式檢查一次失敗（using 的順序），以 dotnet format 修正。Build、Format、AI 640、結構與移轉 21、Presentation 2,423、Core 1,936、架構 56、MailDatabaseTests 2 通過。派 P10-12（基準 `126b3e8`；授權編輯先放在助手的工作區、可用性先在自己的範圍判斷、回答先以純文字）。
 
 ### Errors
 
