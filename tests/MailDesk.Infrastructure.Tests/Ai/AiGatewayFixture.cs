@@ -129,6 +129,9 @@ internal sealed class AiGatewayFixture : IDisposable
 
     public ScriptedConsentPrompt Consent { get; } = new();
 
+    /// <summary>以它取代 <see cref="Consent"/> 交給閘道（例如沒有介面時的預設）。</summary>
+    public IAiConsentPrompt? Prompt { get; set; }
+
     public StorageWriter Writer { get; }
 
     public StorageReader Reader { get; }
@@ -142,7 +145,7 @@ internal sealed class AiGatewayFixture : IDisposable
         Settings,
         [Adapter, Anthropic],
         Secrets,
-        Consent,
+        Prompt ?? Consent,
         Writer,
         Reader,
         Options,

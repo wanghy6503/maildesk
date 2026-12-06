@@ -89,8 +89,37 @@ internal sealed class FakeAiAdapter(AiProviderKind kind = AiProviderKind.OpenAiC
     public static FakeBehavior Gated(TaskCompletionSource gate, TaskCompletionSource? started = null, string text = "OK") =>
         (call, cancellationToken) => GatedReply(gate, started, text, cancellationToken);
 
+    /// <summary>
+    /// 每隔 <paramref name="interval"/> 產生一次 <paramref name="each"/>；<paramref name="count"/> 次之後正常結束並回覆（沒有指定時一直產生到取消）。
+    /// </summary>
+    public static FakeBehavior Trickle(TimeSpan interval, AiStreamEvent each, int? count = null) =>
+        (_, cancellationToken) => Trickling(interval, each, count, cancellationToken);
+
+    /// <summary>等待 <paramref name="delay"/> 之後才回覆（模擬正在載入的本機模型）。</summary>
+    public static FakeBehavior Delayed(TimeSpan delay, string text = "OK") =>
+        (call, cancellationToken) => DelayedReply(delay, text, cancellationToken);
+
     public static AiModelException Error(AiFailureKind kind, int? status = null, TimeSpan? retryAfter = null, string? serverType = null) =>
         new(kind, $"Simulated {kind}.") { StatusCode = status, RetryAfter = retryAfter, ServerErrorType = serverType };
+
+    private static async IAsyncEnumerable<AiStreamEvent> Trickling(TimeSpan interval, AiStreamEvent each, int? count, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        for (int i = 0; count is null || i < count; i++)
+        {
+            await Task.Delay(interval, cancellationToken);
+            yield return each;
+        }
+
+        yield return new AiUsageReported(new AiUsage(10, 5));
+        yield return new AiResponseCompleted(AiFinishReason.EndTurn, new AiMessage(AiRole.Assistant, []));
+    }
+
+    private static async IAsyncEnumerable<AiStreamEvent> DelayedReply(TimeSpan delay, string text, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await Task.Delay(delay, cancellationToken);
+        yield return new AiTextDelta(text);
+        yield return new AiResponseCompleted(AiFinishReason.EndTurn, new AiMessage(AiRole.Assistant, [new AiTextContent(text)]));
+    }
 
     private static async IAsyncEnumerable<AiStreamEvent> Events(AiStreamEvent[] events, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
