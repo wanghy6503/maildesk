@@ -17,6 +17,7 @@ using MailDesk.Desktop.Sending;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
+using MailDesk.Infrastructure.Conversion;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
 using MailDesk.Infrastructure.Mime.Composing;
@@ -162,6 +163,9 @@ internal static class ShellServiceCollectionExtensions
         services.AddComposeEditorHost();
         services.AddMessageRendering();
         services.AddStandaloneReader();
+
+        // 台灣繁體顯示的轉換引擎（OpenCC）：註冊不載入，第一次以轉換的模式使用時才在背景載入；全部不轉換時從不載入
+        services.AddChineseConversion();
 
         // 郵件操作的介面：命令的可用性、執行者、選擇器、快速動作、拖放與自動標已讀
         services.AddMailOperationsInterface();

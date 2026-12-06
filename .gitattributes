@@ -22,6 +22,9 @@
 *.exe binary
 *.eml binary
 
+# 隨附的 OpenCC 建置產物：清單記錄每個檔案的雜湊，任何行尾轉換都會讓執行時的核對失敗
+third_party/opencc/** binary
+
 # 套件鎖定檔由工具產生，合併時不逐行比對
 packages.lock.json linguist-generated=true
 package-lock.json linguist-generated=true

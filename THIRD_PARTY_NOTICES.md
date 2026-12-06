@@ -51,6 +51,8 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 | ESLint、`@eslint/js` | 10.16.0、10.0.1 | <https://github.com/eslint/eslint> | MIT | 網頁資產的靜態檢查 |
 | typescript-eslint | 8.74.0 | <https://github.com/typescript-eslint/typescript-eslint> | MIT | 網頁資產的靜態檢查 |
 | Dovecot 容器映像 | 2.4.5 | <https://hub.docker.com/r/dovecot/dovecot> | MIT 與 LGPL-2.1 | 測試執行時拉取的 IMAP 伺服器，不包含在存放庫或產品中 |
+| OpenCC 官方 Windows 可攜包（`OpenCC-1.4.2-windows-x64-portable.zip`） | 1.4.2 | <https://github.com/BYVoid/OpenCC/releases> | Apache-2.0 | 產生 OpenCC 封裝的黃金樣本、建置時比對字典；由建置工具下載，不包含在存放庫或產品中 |
+| OpenCC 的測試案例與美國憲法譯文 | 1.4.2 | <https://github.com/BYVoid/OpenCC> | Apache-2.0（憲法譯文屬公有領域） | OpenCC 封裝的黃金樣本語料的一部分（`tests/MailDesk.Infrastructure.Tests/Conversion/Golden`） |
 
 ## 隨附的原生元件
 
@@ -58,7 +60,12 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 
 | 元件 | 版本 | 來源 commit | 雜湊（SHA-256） | 建置參數 | 授權 |
 |------|------|-------------|-----------------|----------|------|
-| （尚無） | | | | | |
+| OpenCC（`opencc.dll`、攤平後的 `s2tw`、`s2twp` 字典與設定檔），<https://github.com/BYVoid/OpenCC> | 1.4.2（標籤 `ver.1.4.2`） | `025f371dc76b598d77384fbdab90c937471844d8` | `opencc.dll`：`3912f2bbeb88b78e486eab8b4fd7e08ca6b14100f43cbbb766570412e5509374`；每個隨附檔案的雜湊見 [third_party/opencc/manifest.json](third_party/opencc/manifest.json) | x64 Release、`/MT`、`/Brepro`、`/utf-8`、`/d1trimfile`；只建 `libopencc`；字典群組在建置時攤平；步驟見 [tools/opencc/README.md](tools/opencc/README.md) | Apache-2.0 |
+| marisa-trie（隨 OpenCC 原始碼提供，靜態連結進 `opencc.dll`） | 0.3.1 | 同上 | 同上 | 同上 | BSD-2-Clause 或 LGPL-2.1-or-later 擇一（MailDesk 依 BSD-2-Clause 使用） |
+| darts-clone（隨 OpenCC 原始碼提供的標頭檔，編譯進 `opencc.dll`） | 0.32h | 同上 | 同上 | 同上 | BSD-2-Clause |
+| RapidJSON（隨 OpenCC 原始碼提供的標頭檔，編譯進 `opencc.dll`） | 1.1.0 | 同上 | 同上 | 同上 | MIT |
+
+授權全文隨檔案安裝在應用程式目錄的 `opencc` 子目錄（`LICENSE` 與 `licenses/`），來源是 [third_party/opencc/](third_party/opencc/)。
 
 ## 移植自 Mailspring 的資料性內容
 

@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>$(MailDeskTargetFramework)</TargetFramework>
+    <!-- 原始碼產生的平台叫用封送處理程式碼與 OpenCC 的指標參數需要 unsafe -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +24,14 @@
   <ItemGroup>
     <!-- 資源名稱固定，不隨資料夾位置改變；StorageSchema 以這個前置字串找出所有移轉 -->
     <EmbeddedResource Include="Storage\Migrations\*.sql" LogicalName="MailDesk.Storage.Migrations.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      隨附的 OpenCC（DLL、字典、設定檔、清單與授權檔）複製到輸出目錄的 opencc 子目錄；
+      參考本專案的桌面程式與測試專案也會在自己的輸出目錄得到同樣的檔案。
+    -->
+    <None Include="..\..\third_party\opencc\**\*" Link="opencc\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>

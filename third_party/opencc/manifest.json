@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "opencc": {
+    "version": "1.4.2",
+    "tag": "ver.1.4.2",
+    "commit": "025f371dc76b598d77384fbdab90c937471844d8",
+    "repository": "https://github.com/BYVoid/OpenCC.git"
+  },
+  "engineVersion": "1.4.2+d87431e05559",
+  "dictionaryVersion": "1.4.2+7169ba704176ab65",
+  "library": "opencc.dll",
+  "configs": {
+    "s2tw": "s2tw.json",
+    "s2twp": "s2twp.json"
+  },
+  "build": {
+    "architecture": "x64",
+    "configuration": "Release",
+    "generator": "Visual Studio 17 2022",
+    "cxxFlags": "/DWIN32 /D_WINDOWS /W3 /GR /EHsc /utf-8 /Brepro /d1trimfile:<source>\\",
+    "cmakeOptions": [
+      "-DBUILD_SHARED_LIBS=ON",
+      "-DENABLE_GTEST=OFF",
+      "-DENABLE_BENCHMARK=OFF",
+      "-DBUILD_OPENCC_JIEBA_PLUGIN=OFF",
+      "-DBUILD_PYTHON=OFF",
+      "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW",
+      "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded",
+      "-DCMAKE_SHARED_LINKER_FLAGS=/Brepro",
+      "-DCMAKE_EXE_LINKER_FLAGS=/Brepro",
+      "-DCMAKE_INSTALL_PREFIX=C:/Program Files/MailDesk/opencc"
+    ],
+    "targets": [
+      "libopencc",
+      "opencc",
+      "opencc_dict"
+    ],
+    "dictionaries": "flattened: segmentation STPhrasesMerged; conversion STFlat then TWFlat (s2tw) or TWPFlat (s2twp)"
+  },
+  "toolchain": {
+    "visualStudio": "17.14.42",
+    "msvc": "19.44.35229.0",
+    "vcTools": "14.44.35207",
+    "windowsSdk": "10.0.26100.0",
+    "cmake": "3.31.6-msvc6",
+    "node": "v24.22.1"
+  },
+  "libraryDependents": [
+    "KERNEL32.dll"
+  ],
+  "libraryExports": [
+    "opencc_close",
+    "opencc_convert_utf8",
+    "opencc_convert_utf8_free",
+    "opencc_convert_utf8_to_buffer",
+    "opencc_error",
+    "opencc_open",
+    "opencc_open_w"
+  ],
+  "files": [
+    {
+      "path": "CJK_Compatibility_Ideographs.ocd2",
+      "role": "dictionary",
+      "bytes": 13843,
+      "sha256": "4b1faa6649012f524068ec18c0fb520ead343c11cbe0a8e4c8853ca61369d666"
+    },
+    {
+      "path": "LICENSE",
+      "role": "license",
+      "bytes": 9165,
+      "sha256": "b534e465949558eec2597b04f5092b5e161236a68dfbfd04d547592ac3964308"
+    },
+    {
+      "path": "STFlat.ocd2",
+      "role": "dictionary",
+      "bytes": 979428,
+      "sha256": "8f815722e22b2a988025f05a96f952906005ff3c80517bdc0e8a10a1f0b15417"
+    },
+    {
+      "path": "STPhrasesMerged.ocd2",
+      "role": "dictionary",
+      "bytes": 940160,
+      "sha256": "aa4179878ff5f66aa4b2482a7f1e38285ab18407c7ccf4ee80b40183f0bce43c"
+    },
+    {
+      "path": "TWFlat.ocd2",
+      "role": "dictionary",
+      "bytes": 4947,
+      "sha256": "ad8f3394ecc82af23a0c7d9b22de66e4964680a0be0693988f09e822a270536e"
+    },
+    {
+      "path": "TWPFlat.ocd2",
+      "role": "dictionary",
+      "bytes": 24711,
+      "sha256": "74264d51b8deb257da9ed81a1c7efa7b3120b9223dcc226c4dec3a323dc4583f"
+    },
+    {
+      "path": "licenses/darts-clone.md",
+      "role": "license",
+      "bytes": 1320,
+      "sha256": "c6ab19db56ed127201dfb05346ea702ab53c4e387f43eafc343a7f4c2f2ae91e"
+    },
+    {
+      "path": "licenses/marisa-trie.md",
+      "role": "license",
+      "bytes": 2275,
+      "sha256": "edf58dab34c3dc239ba4ba2d5d3d844d8c5b442aa4dd1149fac81b2d8c6cb8d1"
+    },
+    {
+      "path": "licenses/rapidjson.txt",
+      "role": "license",
+      "bytes": 1796,
+      "sha256": "47915dddcdf1569c9c0c7c54fef51a672ec1b86fb9d7ed8fb31c08c67bce843b"
+    },
+    {
+      "path": "opencc.dll",
+      "role": "library",
+      "bytes": 908800,
+      "sha256": "3912f2bbeb88b78e486eab8b4fd7e08ca6b14100f43cbbb766570412e5509374"
+    },
+    {
+      "path": "s2tw.json",
+      "role": "config",
+      "bytes": 573,
+      "sha256": "9298e655b2e388717e666a4af57965a1c91766ff30853dc813e024d105c3b793"
+    },
+    {
+      "path": "s2twp.json",
+      "role": "config",
+      "bytes": 595,
+      "sha256": "2554e51a7c92fa8f3dbfd21162c950ded8981b2c30877f2e6418ce8639f6d338"
+    }
+  ]
+}
