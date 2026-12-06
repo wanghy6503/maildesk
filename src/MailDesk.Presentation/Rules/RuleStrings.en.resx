@@ -27,4 +27,451 @@
   <data name="OpenRules" xml:space="preserve">
     <value>Open rules</value>
   </data>
+  <data name="ShortReason.RegexTimeout" xml:space="preserve">
+    <value>regular expression timed out</value>
+  </data>
+  <data name="ShortReason.RegexInvalid" xml:space="preserve">
+    <value>regular expression can't be used</value>
+  </data>
+  <data name="ShortReason.DestinationMissing" xml:space="preserve">
+    <value>destination no longer exists</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="Account.Label" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Account.Text" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="LocalOnly" xml:space="preserve">
+    <value>Rules are stored only on this computer and apply only to mail that arrives from now on. To apply them to mail already in a folder, use "Run on a folder".</value>
+  </data>
+  <data name="NoAccounts" xml:space="preserve">
+    <value>No accounts yet. Add an account to create rules for it.</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>Rules aren't available with sample data.</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="List.Empty" xml:space="preserve">
+    <value>This account has no rules yet.</value>
+  </data>
+  <data name="Row.Enabled" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Row.Disabled" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Row.DisabledBecause" xml:space="preserve">
+    <value>Off: {0}</value>
+  </data>
+  <data name="Row.EnabledSwitch" xml:space="preserve">
+    <value>Turn on "{0}"</value>
+  </data>
+  <data name="Row.AutomationName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Command.New" xml:space="preserve">
+    <value>New rule</value>
+  </data>
+  <data name="Command.Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Command.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Command.MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Command.MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Command.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Command.Revert" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="CopyName" xml:space="preserve">
+    <value>{0} (copy)</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>Delete the rule "{0}"?</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>Rules are stored only on this computer; a deleted rule can't be restored. Actions it already took aren't affected.</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>Delete rule</value>
+  </data>
+  <data name="Unsaved.Title" xml:space="preserve">
+    <value>Save changes to the rule?</value>
+  </data>
+  <data name="Unsaved.Message" xml:space="preserve">
+    <value>This rule has unsaved changes.</value>
+  </data>
+  <data name="Unsaved.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Unsaved.Discard" xml:space="preserve">
+    <value>Don't save</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>Discard changes to the rule?</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>Unsaved changes will be lost.</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>This rule no longer exists; it may have been deleted elsewhere.</value>
+  </data>
+  <data name="AccountGone" xml:space="preserve">
+    <value>This account no longer exists.</value>
+  </data>
+  <data name="EnableFailed" xml:space="preserve">
+    <value>Couldn't turn on "{0}": {1}</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Couldn't complete this action. Try again.</value>
+  </data>
+  <data name="Editor.NoSelection" xml:space="preserve">
+    <value>Select a rule to edit, or create a new one.</value>
+  </data>
+  <data name="Editor.NewTitle" xml:space="preserve">
+    <value>New rule</value>
+  </data>
+  <data name="Editor.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Editor.Enabled" xml:space="preserve">
+    <value>Turn this rule on</value>
+  </data>
+  <data name="Editor.MatchMode" xml:space="preserve">
+    <value>Match</value>
+  </data>
+  <data name="MatchMode.All" xml:space="preserve">
+    <value>All of the following conditions</value>
+  </data>
+  <data name="MatchMode.Any" xml:space="preserve">
+    <value>Any of the following conditions</value>
+  </data>
+  <data name="Editor.Conditions" xml:space="preserve">
+    <value>Conditions</value>
+  </data>
+  <data name="Editor.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Editor.AddCondition" xml:space="preserve">
+    <value>Add condition</value>
+  </data>
+  <data name="Editor.AddAction" xml:space="preserve">
+    <value>Add action</value>
+  </data>
+  <data name="Editor.StopProcessing" xml:space="preserve">
+    <value>Stop processing later rules after this one matches</value>
+  </data>
+  <data name="Editor.DisabledBecause" xml:space="preserve">
+    <value>This rule was turned off automatically: {0}</value>
+  </data>
+  <data name="Editor.CannotSave" xml:space="preserve">
+    <value>Can't save yet:</value>
+  </data>
+  <data name="Condition.Name" xml:space="preserve">
+    <value>Condition {0}</value>
+  </data>
+  <data name="Condition.Remove" xml:space="preserve">
+    <value>Remove condition {0}</value>
+  </data>
+  <data name="Condition.Field" xml:space="preserve">
+    <value>Field of condition {0}</value>
+  </data>
+  <data name="Condition.Comparison" xml:space="preserve">
+    <value>Comparison of condition {0}</value>
+  </data>
+  <data name="Condition.Value" xml:space="preserve">
+    <value>Value of condition {0}</value>
+  </data>
+  <data name="Condition.Attachment" xml:space="preserve">
+    <value>Condition {0}: attachments</value>
+  </data>
+  <data name="Attachment.Yes" xml:space="preserve">
+    <value>Has attachments</value>
+  </data>
+  <data name="Attachment.No" xml:space="preserve">
+    <value>Has no attachments</value>
+  </data>
+  <data name="Field.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Field.Recipients" xml:space="preserve">
+    <value>Recipients (To, Cc, Bcc)</value>
+  </data>
+  <data name="Field.Cc" xml:space="preserve">
+    <value>Cc</value>
+  </data>
+  <data name="Field.ReplyTo" xml:space="preserve">
+    <value>Reply-to</value>
+  </data>
+  <data name="Field.Subject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="Field.Body" xml:space="preserve">
+    <value>Body</value>
+  </data>
+  <data name="Field.AttachmentName" xml:space="preserve">
+    <value>Attachment name</value>
+  </data>
+  <data name="Field.HasAttachment" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="Comparison.Contains" xml:space="preserve">
+    <value>contains</value>
+  </data>
+  <data name="Comparison.DoesNotContain" xml:space="preserve">
+    <value>doesn't contain</value>
+  </data>
+  <data name="Comparison.BeginsWith" xml:space="preserve">
+    <value>begins with</value>
+  </data>
+  <data name="Comparison.EndsWith" xml:space="preserve">
+    <value>ends with</value>
+  </data>
+  <data name="Comparison.EqualTo" xml:space="preserve">
+    <value>is</value>
+  </data>
+  <data name="Comparison.MatchesRegex" xml:space="preserve">
+    <value>matches regular expression</value>
+  </data>
+  <data name="RuleAction.Name" xml:space="preserve">
+    <value>Action {0}</value>
+  </data>
+  <data name="RuleAction.Remove" xml:space="preserve">
+    <value>Remove action {0}</value>
+  </data>
+  <data name="RuleAction.Kind" xml:space="preserve">
+    <value>Action {0}</value>
+  </data>
+  <data name="RuleAction.Destination" xml:space="preserve">
+    <value>Destination of action {0}</value>
+  </data>
+  <data name="Kind.MarkRead" xml:space="preserve">
+    <value>Mark as read</value>
+  </data>
+  <data name="Kind.Star" xml:space="preserve">
+    <value>Star</value>
+  </data>
+  <data name="Kind.MoveToFolder" xml:space="preserve">
+    <value>Move to folder</value>
+  </data>
+  <data name="Kind.AddLabel" xml:space="preserve">
+    <value>Apply label</value>
+  </data>
+  <data name="Kind.Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Kind.MoveToTrash" xml:space="preserve">
+    <value>Move to Trash</value>
+  </data>
+  <data name="Destination.Missing" xml:space="preserve">
+    <value>(folder or label no longer exists)</value>
+  </data>
+  <data name="Problem.NameEmpty" xml:space="preserve">
+    <value>Enter a name for the rule.</value>
+  </data>
+  <data name="Problem.NoConditions" xml:space="preserve">
+    <value>Add at least one condition.</value>
+  </data>
+  <data name="Problem.NoActions" xml:space="preserve">
+    <value>Add at least one action.</value>
+  </data>
+  <data name="Problem.ValueEmpty" xml:space="preserve">
+    <value>Enter the text to match.</value>
+  </data>
+  <data name="Problem.HasAttachmentValueInvalid" xml:space="preserve">
+    <value>Choose whether the message has attachments.</value>
+  </data>
+  <data name="Problem.RegexInvalid" xml:space="preserve">
+    <value>The regular expression can't be used.</value>
+  </data>
+  <data name="Problem.DestinationRequired" xml:space="preserve">
+    <value>Choose a destination.</value>
+  </data>
+  <data name="Problem.DestinationNotAllowed" xml:space="preserve">
+    <value>This action doesn't take a destination.</value>
+  </data>
+  <data name="Problem.DestinationMissing" xml:space="preserve">
+    <value>The destination folder or label no longer exists. Choose another destination.</value>
+  </data>
+  <data name="Problem.ActionNotSupported" xml:space="preserve">
+    <value>This account doesn't support this action.</value>
+  </data>
+  <data name="Problem.InCondition" xml:space="preserve">
+    <value>Condition {0}: {1}</value>
+  </data>
+  <data name="Problem.InAction" xml:space="preserve">
+    <value>Action {0}: {1}</value>
+  </data>
+  <data name="Regex.Syntax" xml:space="preserve">
+    <value>The regular expression has a syntax error: {0} (near character {1}).</value>
+  </data>
+  <data name="Regex.Unsupported" xml:space="preserve">
+    <value>Backreferences, lookarounds, atomic groups, conditionals and other constructs that need backtracking aren't supported.</value>
+  </data>
+  <data name="Regex.Error.InsufficientClosingParentheses" xml:space="preserve">
+    <value>a closing parenthesis ")" is missing</value>
+  </data>
+  <data name="Regex.Error.InsufficientOpeningParentheses" xml:space="preserve">
+    <value>there is an extra closing parenthesis ")"</value>
+  </data>
+  <data name="Regex.Error.UnterminatedBracket" xml:space="preserve">
+    <value>a character set is missing "]"</value>
+  </data>
+  <data name="Regex.Error.QuantifierAfterNothing" xml:space="preserve">
+    <value>a quantifier (*, +, ?, {}) has nothing to repeat</value>
+  </data>
+  <data name="Regex.Error.NestedQuantifiersNotParenthesized" xml:space="preserve">
+    <value>consecutive quantifiers must be separated by parentheses</value>
+  </data>
+  <data name="Regex.Error.UnescapedEndingBackslash" xml:space="preserve">
+    <value>the trailing backslash "\" isn't escaped</value>
+  </data>
+  <data name="Regex.Error.UnrecognizedEscape" xml:space="preserve">
+    <value>an escape sequence isn't recognized</value>
+  </data>
+  <data name="Regex.Error.ReversedCharacterRange" xml:space="preserve">
+    <value>a character range is in reverse order</value>
+  </data>
+  <data name="Regex.Error.ReversedQuantifierRange" xml:space="preserve">
+    <value>a repetition range is in reverse order</value>
+  </data>
+  <data name="Regex.Error.Other" xml:space="preserve">
+    <value>the pattern can't be parsed</value>
+  </data>
+  <data name="Simulation.Title" xml:space="preserve">
+    <value>Test run</value>
+  </data>
+  <data name="Simulation.Folder" xml:space="preserve">
+    <value>Folder for the test run</value>
+  </data>
+  <data name="Simulation.Run" xml:space="preserve">
+    <value>Test run</value>
+  </data>
+  <data name="Simulation.Notice" xml:space="preserve">
+    <value>A test run only lists the conversations that would match. It doesn't change any mail or send anything to the server.</value>
+  </data>
+  <data name="Simulation.Running" xml:space="preserve">
+    <value>Matching…</value>
+  </data>
+  <data name="Simulation.None" xml:space="preserve">
+    <value>No conversations in "{0}" would match.</value>
+  </data>
+  <data name="Simulation.Count" xml:space="preserve">
+    <value>{1} conversations in "{0}" would match.</value>
+  </data>
+  <data name="Simulation.FirstOnly" xml:space="preserve">
+    <value>The newest {0} are listed below.</value>
+  </data>
+  <data name="Simulation.WithoutBody" xml:space="preserve">
+    <value>{0} messages haven't been downloaded yet; their body conditions count as not matching.</value>
+  </data>
+  <data name="Simulation.RegexTimedOut" xml:space="preserve">
+    <value>Matching the regular expression took too long for some messages; they count as not matching, and the rule would be turned off when it runs.</value>
+  </data>
+  <data name="Simulation.Invalid" xml:space="preserve">
+    <value>Fix the conditions before running a test.</value>
+  </data>
+  <data name="Simulation.FolderGone" xml:space="preserve">
+    <value>The folder no longer exists.</value>
+  </data>
+  <data name="Simulation.Failed" xml:space="preserve">
+    <value>Couldn't complete the test run.</value>
+  </data>
+  <data name="Simulation.List" xml:space="preserve">
+    <value>Matching conversations</value>
+  </data>
+  <data name="Simulation.Row" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>(No subject)</value>
+  </data>
+  <data name="Rerun.Title" xml:space="preserve">
+    <value>Run on a folder</value>
+  </data>
+  <data name="Rerun.Description" xml:space="preserve">
+    <value>Runs this account's saved rules that are on against the mail in a folder. Mail already processed with the current rules is skipped.</value>
+  </data>
+  <data name="Rerun.Folder" xml:space="preserve">
+    <value>Folder to run on</value>
+  </data>
+  <data name="Rerun.Start" xml:space="preserve">
+    <value>Run rules</value>
+  </data>
+  <data name="Rerun.Cancel" xml:space="preserve">
+    <value>Stop running</value>
+  </data>
+  <data name="Rerun.NoRules" xml:space="preserve">
+    <value>This account has no rules that are on.</value>
+  </data>
+  <data name="Rerun.Confirm.Title" xml:space="preserve">
+    <value>Run rules on "{0}"?</value>
+  </data>
+  <data name="Rerun.Confirm.Message" xml:space="preserve">
+    <value>Matching mail will be acted on by {0} rules that are on. This changes mail on the server (for example moving, archiving or moving to Trash). Rule actions can't be undone with Undo; you can review them in the activity details.</value>
+  </data>
+  <data name="Rerun.Confirm.Primary" xml:space="preserve">
+    <value>Run rules</value>
+  </data>
+  <data name="Rerun.SaveFirst.Title" xml:space="preserve">
+    <value>Save changes to the rule first?</value>
+  </data>
+  <data name="Rerun.SaveFirst.Message" xml:space="preserve">
+    <value>Running uses the saved rules; unsaved changes to this rule won't apply.</value>
+  </data>
+  <data name="Rerun.SaveFirst.Save" xml:space="preserve">
+    <value>Save and continue</value>
+  </data>
+  <data name="Rerun.SaveFirst.Skip" xml:space="preserve">
+    <value>Continue without saving</value>
+  </data>
+  <data name="Rerun.Progress" xml:space="preserve">
+    <value>Running on "{0}": {1} of {2} conversations processed</value>
+  </data>
+  <data name="Rerun.Done" xml:space="preserve">
+    <value>Finished running on "{0}": {1} conversations processed, {2} messages evaluated, {3} matched and were acted on.</value>
+  </data>
+  <data name="Rerun.Cancelled" xml:space="preserve">
+    <value>Stopped running on "{0}" after {1} conversations; actions already taken aren't undone.</value>
+  </data>
+  <data name="Rerun.FolderGone" xml:space="preserve">
+    <value>The folder no longer exists.</value>
+  </data>
+  <data name="Rerun.Failed" xml:space="preserve">
+    <value>Couldn't finish running the rules. Work already done isn't undone.</value>
+  </data>
+  <data name="Close.Rerun.Title" xml:space="preserve">
+    <value>Stop running and close?</value>
+  </data>
+  <data name="Close.Rerun.Message" xml:space="preserve">
+    <value>Closing the window stops the run in progress; work already done isn't undone.</value>
+  </data>
+  <data name="Close.Rerun.Primary" xml:space="preserve">
+    <value>Stop and close</value>
+  </data>
+  <data name="Settings.Header" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="Settings.Description" xml:space="preserve">
+    <value>Sort newly arriving mail automatically by sender, subject and more. Rules are stored only on this computer.</value>
+  </data>
+  <data name="Settings.Manage" xml:space="preserve">
+    <value>Manage rules…</value>
+  </data>
 </root>

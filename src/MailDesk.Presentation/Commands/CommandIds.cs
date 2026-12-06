@@ -23,6 +23,9 @@ public static class CommandIds
     /// <summary>查看說明：供應者或組織的設定要由使用者在供應者那邊處理。</summary>
     public const string AccountShowHelp = "account.showHelp";
 
+    /// <summary>開啟規則的管理介面（每個帳號的規則清單、編輯、模擬執行與重跑）。</summary>
+    public const string ManageRules = "rules.manage";
+
     public const string ThemeSystem = "view.theme.system";
     public const string ThemeLight = "view.theme.light";
     public const string ThemeDark = "view.theme.dark";

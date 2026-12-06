@@ -27,4 +27,451 @@
   <data name="OpenRules" xml:space="preserve">
     <value>開啟規則</value>
   </data>
+  <data name="ShortReason.RegexTimeout" xml:space="preserve">
+    <value>正規表示式比對逾時</value>
+  </data>
+  <data name="ShortReason.RegexInvalid" xml:space="preserve">
+    <value>正規表示式無法使用</value>
+  </data>
+  <data name="ShortReason.DestinationMissing" xml:space="preserve">
+    <value>目的地已不存在</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>規則</value>
+  </data>
+  <data name="Account.Label" xml:space="preserve">
+    <value>帳號</value>
+  </data>
+  <data name="Account.Text" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="LocalOnly" xml:space="preserve">
+    <value>規則只存在這台電腦，只套用於之後新到達的郵件。要套用到已在信箱中的郵件，請使用「對資料夾重跑」。</value>
+  </data>
+  <data name="NoAccounts" xml:space="preserve">
+    <value>尚未新增帳號。新增帳號之後就能為它建立規則。</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>以範例資料啟動時沒有規則。</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>規則清單</value>
+  </data>
+  <data name="List.Empty" xml:space="preserve">
+    <value>這個帳號還沒有規則。</value>
+  </data>
+  <data name="Row.Enabled" xml:space="preserve">
+    <value>已啟用</value>
+  </data>
+  <data name="Row.Disabled" xml:space="preserve">
+    <value>已停用</value>
+  </data>
+  <data name="Row.DisabledBecause" xml:space="preserve">
+    <value>已停用：{0}</value>
+  </data>
+  <data name="Row.EnabledSwitch" xml:space="preserve">
+    <value>啟用「{0}」</value>
+  </data>
+  <data name="Row.AutomationName" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="Command.New" xml:space="preserve">
+    <value>新增規則</value>
+  </data>
+  <data name="Command.Duplicate" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Command.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Command.MoveUp" xml:space="preserve">
+    <value>上移</value>
+  </data>
+  <data name="Command.MoveDown" xml:space="preserve">
+    <value>下移</value>
+  </data>
+  <data name="Command.Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Command.Revert" xml:space="preserve">
+    <value>捨棄變更</value>
+  </data>
+  <data name="CopyName" xml:space="preserve">
+    <value>{0}（副本）</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>刪除規則「{0}」？</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>規則只存在這台電腦，刪除之後無法復原。已經執行過的動作不受影響。</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>刪除規則</value>
+  </data>
+  <data name="Unsaved.Title" xml:space="preserve">
+    <value>要儲存規則的變更嗎？</value>
+  </data>
+  <data name="Unsaved.Message" xml:space="preserve">
+    <value>這條規則有尚未儲存的變更。</value>
+  </data>
+  <data name="Unsaved.Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Unsaved.Discard" xml:space="preserve">
+    <value>不要儲存</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>捨棄規則的變更？</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>尚未儲存的變更會遺失。</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>捨棄變更</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>這條規則已不存在，可能已在別處刪除。</value>
+  </data>
+  <data name="AccountGone" xml:space="preserve">
+    <value>這個帳號已不存在。</value>
+  </data>
+  <data name="EnableFailed" xml:space="preserve">
+    <value>無法啟用「{0}」：{1}</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>無法完成這個動作，請再試一次。</value>
+  </data>
+  <data name="Editor.NoSelection" xml:space="preserve">
+    <value>選擇一條規則來編輯，或新增規則。</value>
+  </data>
+  <data name="Editor.NewTitle" xml:space="preserve">
+    <value>新規則</value>
+  </data>
+  <data name="Editor.Name" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="Editor.Enabled" xml:space="preserve">
+    <value>啟用這條規則</value>
+  </data>
+  <data name="Editor.MatchMode" xml:space="preserve">
+    <value>比對方式</value>
+  </data>
+  <data name="MatchMode.All" xml:space="preserve">
+    <value>符合以下全部條件</value>
+  </data>
+  <data name="MatchMode.Any" xml:space="preserve">
+    <value>符合以下任一條件</value>
+  </data>
+  <data name="Editor.Conditions" xml:space="preserve">
+    <value>條件</value>
+  </data>
+  <data name="Editor.Actions" xml:space="preserve">
+    <value>動作</value>
+  </data>
+  <data name="Editor.AddCondition" xml:space="preserve">
+    <value>新增條件</value>
+  </data>
+  <data name="Editor.AddAction" xml:space="preserve">
+    <value>新增動作</value>
+  </data>
+  <data name="Editor.StopProcessing" xml:space="preserve">
+    <value>符合後不再處理後續的規則</value>
+  </data>
+  <data name="Editor.DisabledBecause" xml:space="preserve">
+    <value>這條規則已自動停用：{0}</value>
+  </data>
+  <data name="Editor.CannotSave" xml:space="preserve">
+    <value>還不能儲存：</value>
+  </data>
+  <data name="Condition.Name" xml:space="preserve">
+    <value>條件 {0}</value>
+  </data>
+  <data name="Condition.Remove" xml:space="preserve">
+    <value>移除條件 {0}</value>
+  </data>
+  <data name="Condition.Field" xml:space="preserve">
+    <value>條件 {0} 的欄位</value>
+  </data>
+  <data name="Condition.Comparison" xml:space="preserve">
+    <value>條件 {0} 的比較方式</value>
+  </data>
+  <data name="Condition.Value" xml:space="preserve">
+    <value>條件 {0} 的值</value>
+  </data>
+  <data name="Condition.Attachment" xml:space="preserve">
+    <value>條件 {0}：有沒有附件</value>
+  </data>
+  <data name="Attachment.Yes" xml:space="preserve">
+    <value>有附件</value>
+  </data>
+  <data name="Attachment.No" xml:space="preserve">
+    <value>沒有附件</value>
+  </data>
+  <data name="Field.From" xml:space="preserve">
+    <value>寄件者</value>
+  </data>
+  <data name="Field.Recipients" xml:space="preserve">
+    <value>收件者（To、Cc、Bcc）</value>
+  </data>
+  <data name="Field.Cc" xml:space="preserve">
+    <value>副本（Cc）</value>
+  </data>
+  <data name="Field.ReplyTo" xml:space="preserve">
+    <value>回覆地址</value>
+  </data>
+  <data name="Field.Subject" xml:space="preserve">
+    <value>主旨</value>
+  </data>
+  <data name="Field.Body" xml:space="preserve">
+    <value>內文</value>
+  </data>
+  <data name="Field.AttachmentName" xml:space="preserve">
+    <value>附件檔名</value>
+  </data>
+  <data name="Field.HasAttachment" xml:space="preserve">
+    <value>附件</value>
+  </data>
+  <data name="Comparison.Contains" xml:space="preserve">
+    <value>包含</value>
+  </data>
+  <data name="Comparison.DoesNotContain" xml:space="preserve">
+    <value>不包含</value>
+  </data>
+  <data name="Comparison.BeginsWith" xml:space="preserve">
+    <value>開頭是</value>
+  </data>
+  <data name="Comparison.EndsWith" xml:space="preserve">
+    <value>結尾是</value>
+  </data>
+  <data name="Comparison.EqualTo" xml:space="preserve">
+    <value>等於</value>
+  </data>
+  <data name="Comparison.MatchesRegex" xml:space="preserve">
+    <value>符合正規表示式</value>
+  </data>
+  <data name="RuleAction.Name" xml:space="preserve">
+    <value>動作 {0}</value>
+  </data>
+  <data name="RuleAction.Remove" xml:space="preserve">
+    <value>移除動作 {0}</value>
+  </data>
+  <data name="RuleAction.Kind" xml:space="preserve">
+    <value>動作 {0}</value>
+  </data>
+  <data name="RuleAction.Destination" xml:space="preserve">
+    <value>動作 {0} 的目的地</value>
+  </data>
+  <data name="Kind.MarkRead" xml:space="preserve">
+    <value>標為已讀</value>
+  </data>
+  <data name="Kind.Star" xml:space="preserve">
+    <value>加上星號</value>
+  </data>
+  <data name="Kind.MoveToFolder" xml:space="preserve">
+    <value>搬移到資料夾</value>
+  </data>
+  <data name="Kind.AddLabel" xml:space="preserve">
+    <value>加上標籤</value>
+  </data>
+  <data name="Kind.Archive" xml:space="preserve">
+    <value>封存</value>
+  </data>
+  <data name="Kind.MoveToTrash" xml:space="preserve">
+    <value>移到垃圾桶</value>
+  </data>
+  <data name="Destination.Missing" xml:space="preserve">
+    <value>（已不存在的資料夾或標籤）</value>
+  </data>
+  <data name="Problem.NameEmpty" xml:space="preserve">
+    <value>輸入規則的名稱。</value>
+  </data>
+  <data name="Problem.NoConditions" xml:space="preserve">
+    <value>至少要有一個條件。</value>
+  </data>
+  <data name="Problem.NoActions" xml:space="preserve">
+    <value>至少要有一個動作。</value>
+  </data>
+  <data name="Problem.ValueEmpty" xml:space="preserve">
+    <value>輸入要比對的文字。</value>
+  </data>
+  <data name="Problem.HasAttachmentValueInvalid" xml:space="preserve">
+    <value>選擇有附件或沒有附件。</value>
+  </data>
+  <data name="Problem.RegexInvalid" xml:space="preserve">
+    <value>正規表示式無法使用。</value>
+  </data>
+  <data name="Problem.DestinationRequired" xml:space="preserve">
+    <value>選擇目的地。</value>
+  </data>
+  <data name="Problem.DestinationNotAllowed" xml:space="preserve">
+    <value>這個動作不需要目的地。</value>
+  </data>
+  <data name="Problem.DestinationMissing" xml:space="preserve">
+    <value>目的資料夾或標籤已不存在，請選擇其他目的地。</value>
+  </data>
+  <data name="Problem.ActionNotSupported" xml:space="preserve">
+    <value>這個帳號不支援這個動作。</value>
+  </data>
+  <data name="Problem.InCondition" xml:space="preserve">
+    <value>條件 {0}：{1}</value>
+  </data>
+  <data name="Problem.InAction" xml:space="preserve">
+    <value>動作 {0}：{1}</value>
+  </data>
+  <data name="Regex.Syntax" xml:space="preserve">
+    <value>正規表示式的語法有誤：{0}（第 {1} 個字元附近）。</value>
+  </data>
+  <data name="Regex.Unsupported" xml:space="preserve">
+    <value>不支援反向參照、環視、原子群組與條件式等需要回溯的構造。</value>
+  </data>
+  <data name="Regex.Error.InsufficientClosingParentheses" xml:space="preserve">
+    <value>缺少右括號「)」</value>
+  </data>
+  <data name="Regex.Error.InsufficientOpeningParentheses" xml:space="preserve">
+    <value>多了一個右括號「)」</value>
+  </data>
+  <data name="Regex.Error.UnterminatedBracket" xml:space="preserve">
+    <value>字元集合缺少「]」</value>
+  </data>
+  <data name="Regex.Error.QuantifierAfterNothing" xml:space="preserve">
+    <value>量詞（*、+、?、{}）前面沒有可以重複的內容</value>
+  </data>
+  <data name="Regex.Error.NestedQuantifiersNotParenthesized" xml:space="preserve">
+    <value>連續的量詞要以括號分開</value>
+  </data>
+  <data name="Regex.Error.UnescapedEndingBackslash" xml:space="preserve">
+    <value>結尾的反斜線「\」沒有跳脫</value>
+  </data>
+  <data name="Regex.Error.UnrecognizedEscape" xml:space="preserve">
+    <value>無法辨識的跳脫序列</value>
+  </data>
+  <data name="Regex.Error.ReversedCharacterRange" xml:space="preserve">
+    <value>字元範圍的起點大於終點</value>
+  </data>
+  <data name="Regex.Error.ReversedQuantifierRange" xml:space="preserve">
+    <value>重複次數的範圍顛倒</value>
+  </data>
+  <data name="Regex.Error.Other" xml:space="preserve">
+    <value>無法解析這個樣式</value>
+  </data>
+  <data name="Simulation.Title" xml:space="preserve">
+    <value>模擬執行</value>
+  </data>
+  <data name="Simulation.Folder" xml:space="preserve">
+    <value>模擬執行的資料夾</value>
+  </data>
+  <data name="Simulation.Run" xml:space="preserve">
+    <value>模擬執行</value>
+  </data>
+  <data name="Simulation.Notice" xml:space="preserve">
+    <value>模擬執行只列出會符合的討論串，不會改變任何郵件，也不會送出伺服器命令。</value>
+  </data>
+  <data name="Simulation.Running" xml:space="preserve">
+    <value>正在比對…</value>
+  </data>
+  <data name="Simulation.None" xml:space="preserve">
+    <value>「{0}」中沒有會符合的討論串。</value>
+  </data>
+  <data name="Simulation.Count" xml:space="preserve">
+    <value>「{0}」中有 {1} 個討論串會符合。</value>
+  </data>
+  <data name="Simulation.FirstOnly" xml:space="preserve">
+    <value>以下列出最新的 {0} 個。</value>
+  </data>
+  <data name="Simulation.WithoutBody" xml:space="preserve">
+    <value>有 {0} 封郵件的內文還沒下載，它們的內文條件以不符合計算。</value>
+  </data>
+  <data name="Simulation.RegexTimedOut" xml:space="preserve">
+    <value>有郵件的正規表示式比對超過時間上限，以不符合計算；這條規則執行時會因此被停用。</value>
+  </data>
+  <data name="Simulation.Invalid" xml:space="preserve">
+    <value>條件有問題，還不能模擬執行。</value>
+  </data>
+  <data name="Simulation.FolderGone" xml:space="preserve">
+    <value>資料夾已不存在。</value>
+  </data>
+  <data name="Simulation.Failed" xml:space="preserve">
+    <value>無法完成模擬執行。</value>
+  </data>
+  <data name="Simulation.List" xml:space="preserve">
+    <value>會符合的討論串</value>
+  </data>
+  <data name="Simulation.Row" xml:space="preserve">
+    <value>{0}，{1}，{2}</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>（沒有主旨）</value>
+  </data>
+  <data name="Rerun.Title" xml:space="preserve">
+    <value>對資料夾重跑</value>
+  </data>
+  <data name="Rerun.Description" xml:space="preserve">
+    <value>以這個帳號目前已儲存、啟用中的規則重新處理資料夾中的郵件。已用目前的規則處理過的郵件會略過。</value>
+  </data>
+  <data name="Rerun.Folder" xml:space="preserve">
+    <value>重跑的資料夾</value>
+  </data>
+  <data name="Rerun.Start" xml:space="preserve">
+    <value>重跑規則</value>
+  </data>
+  <data name="Rerun.Cancel" xml:space="preserve">
+    <value>取消重跑</value>
+  </data>
+  <data name="Rerun.NoRules" xml:space="preserve">
+    <value>這個帳號沒有啟用中的規則。</value>
+  </data>
+  <data name="Rerun.Confirm.Title" xml:space="preserve">
+    <value>對「{0}」重跑規則？</value>
+  </data>
+  <data name="Rerun.Confirm.Message" xml:space="preserve">
+    <value>符合的郵件會依 {0} 條啟用中的規則執行動作，這會改變伺服器上的郵件（例如搬移、封存或移到垃圾桶）。規則的動作不能以「復原」還原，可以在活動明細中查看。</value>
+  </data>
+  <data name="Rerun.Confirm.Primary" xml:space="preserve">
+    <value>重跑規則</value>
+  </data>
+  <data name="Rerun.SaveFirst.Title" xml:space="preserve">
+    <value>先儲存規則的變更？</value>
+  </data>
+  <data name="Rerun.SaveFirst.Message" xml:space="preserve">
+    <value>重跑使用已儲存的規則；這條規則尚未儲存的變更不會套用。</value>
+  </data>
+  <data name="Rerun.SaveFirst.Save" xml:space="preserve">
+    <value>儲存並繼續</value>
+  </data>
+  <data name="Rerun.SaveFirst.Skip" xml:space="preserve">
+    <value>不儲存，繼續</value>
+  </data>
+  <data name="Rerun.Progress" xml:space="preserve">
+    <value>正在重跑「{0}」：已處理 {1} / {2} 個討論串</value>
+  </data>
+  <data name="Rerun.Done" xml:space="preserve">
+    <value>「{0}」重跑完成：處理了 {1} 個討論串、評估 {2} 封郵件，其中 {3} 封符合規則並執行了動作。</value>
+  </data>
+  <data name="Rerun.Cancelled" xml:space="preserve">
+    <value>已取消重跑「{0}」：已處理 {1} 個討論串，已執行的動作不會復原。</value>
+  </data>
+  <data name="Rerun.FolderGone" xml:space="preserve">
+    <value>資料夾已不存在。</value>
+  </data>
+  <data name="Rerun.Failed" xml:space="preserve">
+    <value>無法完成重跑。已處理的部分不會復原。</value>
+  </data>
+  <data name="Close.Rerun.Title" xml:space="preserve">
+    <value>停止重跑並關閉？</value>
+  </data>
+  <data name="Close.Rerun.Message" xml:space="preserve">
+    <value>關閉視窗會取消正在進行的重跑；已處理的部分不會復原。</value>
+  </data>
+  <data name="Close.Rerun.Primary" xml:space="preserve">
+    <value>停止並關閉</value>
+  </data>
+  <data name="Settings.Header" xml:space="preserve">
+    <value>規則</value>
+  </data>
+  <data name="Settings.Description" xml:space="preserve">
+    <value>依寄件者、主旨等條件自動整理新到達的郵件。規則只存在這台電腦。</value>
+  </data>
+  <data name="Settings.Manage" xml:space="preserve">
+    <value>管理規則…</value>
+  </data>
 </root>

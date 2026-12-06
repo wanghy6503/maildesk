@@ -30,4 +30,10 @@
   <data name="RemoveItem" xml:space="preserve">
     <value>Remove {0}</value>
   </data>
+  <data name="ReorderHelp" xml:space="preserve">
+    <value>Press Alt+Up or Alt+Down to change the order</value>
+  </data>
+  <data name="MovedTo" xml:space="preserve">
+    <value>Moved to position {0} of {1}</value>
+  </data>
 </root>

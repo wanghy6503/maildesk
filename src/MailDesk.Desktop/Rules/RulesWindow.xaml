@@ -1,0 +1,493 @@
+<!--
+  規則的管理視窗（每個帳號一頁）。上方選擇帳號並說明規則只存在這台電腦、只套用於新到達的郵件；左側是規則清單（Alt+方向鍵或拖曳調整順序，
+  Delete 鍵刪除）與對資料夾重跑；右側是選取的規則的編輯器與模擬執行。資料內容是 RulesViewModel；確認對話框顯示在這個視窗上。
+-->
+<ui:FluentWindow x:Class="MailDesk.Desktop.Rules.RulesWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+                 xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
+                 xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+                 xmlns:management="clr-namespace:MailDesk.Desktop.Compose.Management"
+                 xmlns:rules="clr-namespace:MailDesk.Presentation.Rules;assembly=MailDesk.Presentation"
+                 xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+                 xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=rules:RulesViewModel}"
+                 AutomationProperties.AutomationId="MailDesk.Rules"
+                 AutomationProperties.Name="{Binding Title}"
+                 Title="{Binding Title}"
+                 Width="1080"
+                 Height="760"
+                 MinWidth="760"
+                 MinHeight="520"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round">
+  <ui:FluentWindow.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="0,12,0,4" />
+    </Style>
+
+    <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,16,0,4" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <!-- 條件列：欄位、比較方式與值（「附件」欄位改為有或沒有附件），錯誤顯示在下方 -->
+    <DataTemplate x:Key="ConditionTemplate" DataType="{x:Type rules:RuleConditionRowViewModel}">
+      <StackPanel>
+        <WrapPanel>
+          <ComboBox MinWidth="160"
+                    Margin="0,0,8,4"
+                    AutomationProperties.AutomationId="MailDesk.Rules.Condition.Field"
+                    AutomationProperties.Name="{Binding FieldName}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding Fields}"
+                    SelectedItem="{Binding SelectedField, Mode=TwoWay}" />
+          <ComboBox MinWidth="150"
+                    Margin="0,0,8,4"
+                    AutomationProperties.AutomationId="MailDesk.Rules.Condition.Comparison"
+                    AutomationProperties.Name="{Binding ComparisonName}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding Comparisons}"
+                    SelectedItem="{Binding SelectedComparison, Mode=TwoWay}"
+                    Visibility="{Binding IsTextField, Converter={StaticResource VisibleWhenTrue}}" />
+          <ui:TextBox MinWidth="220"
+                      Margin="0,0,8,4"
+                      AutomationProperties.AutomationId="MailDesk.Rules.Condition.Value"
+                      AutomationProperties.Name="{Binding ValueName}"
+                      Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                      Visibility="{Binding IsTextField, Converter={StaticResource VisibleWhenTrue}}" />
+          <ComboBox MinWidth="150"
+                    Margin="0,0,8,4"
+                    AutomationProperties.AutomationId="MailDesk.Rules.Condition.Attachment"
+                    AutomationProperties.Name="{Binding AttachmentName}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding AttachmentChoices}"
+                    SelectedItem="{Binding SelectedAttachment, Mode=TwoWay}"
+                    Visibility="{Binding IsAttachmentField, Converter={StaticResource VisibleWhenTrue}}" />
+        </WrapPanel>
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Rules.Condition.Error" Style="{StaticResource ErrorText}" Text="{Binding Error}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- 動作列：動作與（搬移、標籤時的）目的地 -->
+    <DataTemplate x:Key="ActionTemplate" DataType="{x:Type rules:RuleActionRowViewModel}">
+      <StackPanel>
+        <WrapPanel>
+          <ComboBox MinWidth="160"
+                    Margin="0,0,8,4"
+                    AutomationProperties.AutomationId="MailDesk.Rules.Action.Kind"
+                    AutomationProperties.Name="{Binding KindName}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding Kinds}"
+                    SelectedItem="{Binding SelectedKind, Mode=TwoWay}" />
+          <ComboBox MinWidth="220"
+                    Margin="0,0,8,4"
+                    AutomationProperties.AutomationId="MailDesk.Rules.Action.Destination"
+                    AutomationProperties.Name="{Binding DestinationName}"
+                    DisplayMemberPath="Path"
+                    ItemsSource="{Binding Destinations}"
+                    SelectedItem="{Binding SelectedDestination, Mode=TwoWay}"
+                    Visibility="{Binding NeedsDestination, Converter={StaticResource VisibleWhenTrue}}" />
+        </WrapPanel>
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Rules.Action.Error" Style="{StaticResource ErrorText}" Text="{Binding Error}" />
+      </StackPanel>
+    </DataTemplate>
+  </ui:FluentWindow.Resources>
+
+  <feedback:DialogHost x:Name="Dialogs">
+    <DockPanel>
+      <ui:TitleBar DockPanel.Dock="Top"
+                   Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                   Title="{Binding Title}"
+                   ShowMinimize="False" />
+
+      <!-- 帳號與只存在這台電腦的說明 -->
+      <StackPanel Margin="16,0,16,8" DockPanel.Dock="Top">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="AccountLabel"
+                     Margin="0,0,8,0"
+                     VerticalAlignment="Center"
+                     Style="{DynamicResource Md.Text.Body}"
+                     Text="{Binding AccountLabel}" />
+          <ComboBox MinWidth="320"
+                    AutomationProperties.AutomationId="MailDesk.Rules.Account"
+                    AutomationProperties.LabeledBy="{Binding ElementName=AccountLabel}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding Accounts}"
+                    SelectedItem="{Binding SelectedAccount, Mode=TwoWay}" />
+        </StackPanel>
+        <mail:InlineNotice Margin="0,8,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Rules.LocalOnly"
+                           Message="{Binding LocalOnlyNotice}"
+                           Severity="Info" />
+        <TextBlock Margin="0,8,0,0"
+                   AutomationProperties.AutomationId="MailDesk.Rules.NoAccounts"
+                   Style="{StaticResource NoteText}"
+                   Text="{Binding NoAccountsText}" />
+        <TextBlock Margin="0,8,0,0"
+                   AutomationProperties.AutomationId="MailDesk.Rules.Message"
+                   AutomationProperties.LiveSetting="Assertive"
+                   Style="{StaticResource ErrorText}"
+                   Text="{Binding Message}" />
+      </StackPanel>
+
+      <Grid Margin="16,0,16,16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="340" MinWidth="280" />
+          <ColumnDefinition Width="16" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 左側：規則清單與對資料夾重跑 -->
+        <DockPanel>
+          <WrapPanel DockPanel.Dock="Top">
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Rules.New"
+                             Command="{Binding NewCommand}"
+                             Content="{Binding NewLabel}"
+                             Style="{DynamicResource Md.Button.Primary}" />
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Rules.Duplicate"
+                             Command="{Binding DuplicateCommand}"
+                             Content="{Binding DuplicateLabel}"
+                             Style="{DynamicResource Md.Button.Standard}" />
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Rules.Delete"
+                             Command="{Binding DeleteCommand}"
+                             Content="{Binding DeleteLabel}"
+                             Style="{DynamicResource Md.Button.Standard}" />
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Rules.MoveUp"
+                             Command="{Binding MoveUpCommand}"
+                             Content="{Binding MoveUpLabel}"
+                             Style="{DynamicResource Md.Button.Standard}" />
+            <controls:Button Margin="0,0,0,8"
+                             AutomationProperties.AutomationId="MailDesk.Rules.MoveDown"
+                             Command="{Binding MoveDownCommand}"
+                             Content="{Binding MoveDownLabel}"
+                             Style="{DynamicResource Md.Button.Standard}" />
+          </WrapPanel>
+
+          <!-- 對資料夾重跑：帳號層級，使用已儲存的規則 -->
+          <Border Margin="0,12,0,0"
+                  Padding="12"
+                  AutomationProperties.AutomationId="MailDesk.Rules.Rerun"
+                  AutomationProperties.Name="{Binding Title}"
+                  Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                  BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource Md.Radius.Control}"
+                  DataContext="{Binding Rerun}"
+                  DockPanel.Dock="Bottom">
+            <StackPanel>
+              <TextBlock AutomationProperties.HeadingLevel="Level2"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.BodyStrong}"
+                         Text="{Binding Title}" />
+              <TextBlock Margin="0,4,0,8" Style="{StaticResource NoteText}" Text="{Binding Description}" />
+              <ComboBox AutomationProperties.AutomationId="MailDesk.Rules.Rerun.Folder"
+                        AutomationProperties.Name="{Binding FolderName}"
+                        DisplayMemberPath="Path"
+                        IsEnabled="{Binding IsRunning, Converter={x:Static management:InverseBooleanConverter.Instance}}"
+                        ItemsSource="{Binding Folders}"
+                        SelectedItem="{Binding SelectedFolder, Mode=TwoWay}" />
+              <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                <controls:Button AutomationProperties.AutomationId="MailDesk.Rules.Rerun.Start"
+                                 Command="{Binding StartCommand}"
+                                 Content="{Binding StartLabel}"
+                                 Style="{DynamicResource Md.Button.Standard}" />
+                <controls:Button Margin="8,0,0,0"
+                                 AutomationProperties.AutomationId="MailDesk.Rules.Rerun.Cancel"
+                                 Command="{Binding CancelCommand}"
+                                 Content="{Binding CancelLabel}"
+                                 Style="{DynamicResource Md.Button.Standard}"
+                                 Visibility="{Binding IsRunning, Converter={StaticResource VisibleWhenTrue}}" />
+              </StackPanel>
+              <ProgressBar Margin="0,8,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Rules.Rerun.Progress"
+                           AutomationProperties.Name="{Binding ProgressText, TargetNullValue={x:Static sys:String.Empty}}"
+                           Maximum="{Binding Total, Mode=OneWay}"
+                           Value="{Binding Processed, Mode=OneWay}"
+                           Visibility="{Binding IsRunning, Converter={StaticResource VisibleWhenTrue}}" />
+              <TextBlock Margin="0,4,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Rules.Rerun.ProgressText"
+                         Style="{StaticResource NoteText}"
+                         Text="{Binding ProgressText}" />
+              <TextBlock Margin="0,4,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Rules.Rerun.Unavailable"
+                         Style="{StaticResource NoteText}"
+                         Text="{Binding UnavailableText}" />
+              <TextBlock Margin="0,4,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Rules.Rerun.Result"
+                         AutomationProperties.LiveSetting="Polite"
+                         Style="{StaticResource NoteText}"
+                         Text="{Binding ResultText}" />
+            </StackPanel>
+          </Border>
+
+          <Grid>
+            <controls:ReorderList x:Name="RuleList"
+                                  AutomationProperties.AutomationId="MailDesk.Rules.List"
+                                  AutomationProperties.Name="{Binding ListName}"
+                                  ItemsSource="{Binding Rows}"
+                                  MoveRequested="OnMoveRequested"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  SelectedItem="{Binding SelectedRow, Mode=TwoWay}">
+              <controls:ReorderList.InputBindings>
+                <KeyBinding Key="Delete" Command="{Binding DeleteCommand}" />
+              </controls:ReorderList.InputBindings>
+              <controls:ReorderList.ItemContainerStyle>
+                <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                  <Setter Property="AutomationProperties.AutomationId" Value="MailDesk.Rules.Row" />
+                  <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                </Style>
+              </controls:ReorderList.ItemContainerStyle>
+              <controls:ReorderList.ItemTemplate>
+                <DataTemplate DataType="{x:Type rules:RuleRowViewModel}">
+                  <Grid Margin="4,6">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                                 Style="{DynamicResource Md.Text.BodyStrong}"
+                                 Text="{Binding Name}"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock x:Name="Status"
+                                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                 Style="{DynamicResource Md.Text.Caption}"
+                                 Text="{Binding StatusText}"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1"
+                                     Margin="8,0,0,0"
+                                     VerticalAlignment="Center"
+                                     AutomationProperties.AutomationId="MailDesk.Rules.Row.Enabled"
+                                     AutomationProperties.Name="{Binding EnabledSwitchName}"
+                                     IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+                  </Grid>
+                  <DataTemplate.Triggers>
+                    <!-- 自動停用的規則以警示色加上「已停用：原因」的文字標示，不只靠顏色 -->
+                    <DataTrigger Binding="{Binding IsAutoDisabled}" Value="True">
+                      <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Warning.Text}" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </controls:ReorderList.ItemTemplate>
+            </controls:ReorderList>
+            <TextBlock Margin="12"
+                       AutomationProperties.AutomationId="MailDesk.Rules.Empty"
+                       IsHitTestVisible="False"
+                       Style="{StaticResource NoteText}"
+                       Text="{Binding EmptyText}" />
+          </Grid>
+        </DockPanel>
+
+        <!-- 右側：編輯器與模擬執行 -->
+        <Border Grid.Column="2"
+                BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                BorderThickness="1,0,0,0">
+          <Grid>
+            <TextBlock Margin="16"
+                       AutomationProperties.AutomationId="MailDesk.Rules.NoSelection"
+                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{Binding NoSelectionText}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding IsEditing, Converter={x:Static management:InverseBooleanConverter.Hidden}}" />
+
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding IsEditing, Converter={StaticResource VisibleWhenTrue}}">
+              <StackPanel x:Name="EditorPanel"
+                          Margin="16,0,16,16"
+                          AutomationProperties.AutomationId="MailDesk.Rules.Editor"
+                          DataContext="{Binding Editor}">
+                <TextBlock AutomationProperties.HeadingLevel="Level1"
+                           Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.Subtitle}"
+                           Text="{Binding Title}" />
+                <mail:InlineNotice Margin="0,8,0,0"
+                                   AutomationProperties.AutomationId="MailDesk.Rules.Editor.DisabledReason"
+                                   Message="{Binding DisabledReasonText}"
+                                   Severity="Warning"
+                                   Visibility="{Binding DisabledReasonText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+                <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding NameLabel}" />
+                <ui:TextBox AutomationProperties.AutomationId="MailDesk.Rules.Editor.Name"
+                            AutomationProperties.Name="{Binding NameLabel}"
+                            Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <CheckBox Margin="0,8,0,0"
+                          AutomationProperties.AutomationId="MailDesk.Rules.Editor.Enabled"
+                          Content="{Binding EnabledLabel}"
+                          IsChecked="{Binding Enabled, Mode=TwoWay}" />
+
+                <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding MatchModeLabel}" />
+                <ComboBox MinWidth="240"
+                          HorizontalAlignment="Left"
+                          AutomationProperties.AutomationId="MailDesk.Rules.Editor.MatchMode"
+                          AutomationProperties.Name="{Binding MatchModeLabel}"
+                          DisplayMemberPath="Text"
+                          ItemsSource="{Binding MatchModes}"
+                          SelectedItem="{Binding SelectedMatchMode, Mode=TwoWay}" />
+
+                <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding ConditionsLabel}" />
+                <controls:RowList AddCommand="{Binding AddConditionCommand}"
+                                  AddLabel="{Binding AddConditionLabel}"
+                                  AutomationProperties.AutomationId="MailDesk.Rules.Editor.Conditions"
+                                  AutomationProperties.Name="{Binding ConditionsLabel}"
+                                  ItemNamePath="Name"
+                                  ItemTemplate="{StaticResource ConditionTemplate}"
+                                  ItemsSource="{Binding Conditions}"
+                                  RemoveCommand="{Binding RemoveConditionCommand}"
+                                  RemoveNamePath="RemoveName" />
+
+                <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding ActionsLabel}" />
+                <controls:RowList AddCommand="{Binding AddActionCommand}"
+                                  AddLabel="{Binding AddActionLabel}"
+                                  AutomationProperties.AutomationId="MailDesk.Rules.Editor.Actions"
+                                  AutomationProperties.Name="{Binding ActionsLabel}"
+                                  ItemNamePath="Name"
+                                  ItemTemplate="{StaticResource ActionTemplate}"
+                                  ItemsSource="{Binding Actions}"
+                                  RemoveCommand="{Binding RemoveActionCommand}"
+                                  RemoveNamePath="RemoveName" />
+
+                <CheckBox Margin="0,12,0,0"
+                          AutomationProperties.AutomationId="MailDesk.Rules.Editor.StopProcessing"
+                          Content="{Binding StopProcessingLabel}"
+                          IsChecked="{Binding StopProcessing, Mode=TwoWay}" />
+
+                <TextBlock Margin="0,12,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Rules.Editor.CannotSave"
+                           Style="{StaticResource ErrorText}"
+                           Text="{Binding CannotSaveText}" />
+                <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                  <controls:Button AutomationProperties.AutomationId="MailDesk.Rules.Editor.Save"
+                                   Command="{Binding DataContext.SaveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   Content="{Binding DataContext.SaveLabel, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   Style="{DynamicResource Md.Button.Primary}" />
+                  <controls:Button Margin="8,0,0,0"
+                                   AutomationProperties.AutomationId="MailDesk.Rules.Editor.Revert"
+                                   Command="{Binding DataContext.RevertCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   Content="{Binding DataContext.RevertLabel, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   Style="{DynamicResource Md.Button.Standard}" />
+                </StackPanel>
+
+                <!-- 模擬執行：以編輯中的條件比對，不改變任何郵件 -->
+                <StackPanel Margin="0,16,0,0"
+                            AutomationProperties.AutomationId="MailDesk.Rules.Simulation"
+                            AutomationProperties.Name="{Binding Title}"
+                            DataContext="{Binding Simulation}">
+                  <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding Title}" />
+                  <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.Rules.Simulation.Notice" Message="{Binding Notice}" Severity="Info" />
+                  <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                    <ComboBox MinWidth="220"
+                              AutomationProperties.AutomationId="MailDesk.Rules.Simulation.Folder"
+                              AutomationProperties.Name="{Binding FolderName}"
+                              DisplayMemberPath="Path"
+                              ItemsSource="{Binding Folders}"
+                              SelectedItem="{Binding SelectedFolder, Mode=TwoWay}" />
+                    <controls:Button Margin="8,0,0,0"
+                                     AutomationProperties.AutomationId="MailDesk.Rules.Simulation.Run"
+                                     Command="{Binding RunCommand}"
+                                     Content="{Binding RunLabel}"
+                                     Style="{DynamicResource Md.Button.Standard}" />
+                  </StackPanel>
+                  <TextBlock Margin="0,8,0,0"
+                             AutomationProperties.AutomationId="MailDesk.Rules.Simulation.Result"
+                             AutomationProperties.LiveSetting="Polite"
+                             Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                             Style="{DynamicResource Md.Text.Body}"
+                             Text="{Binding ResultText}"
+                             TextWrapping="Wrap"
+                             Visibility="{Binding ResultText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                  <TextBlock Margin="0,4,0,0"
+                             AutomationProperties.AutomationId="MailDesk.Rules.Simulation.Detail"
+                             Style="{StaticResource NoteText}"
+                             Text="{Binding DetailText}" />
+                  <TextBlock Margin="0,4,0,0"
+                             AutomationProperties.AutomationId="MailDesk.Rules.Simulation.Error"
+                             Style="{StaticResource ErrorText}"
+                             Text="{Binding ErrorText}" />
+                  <ListBox MaxHeight="320"
+                           Margin="0,8,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Rules.Simulation.List"
+                           AutomationProperties.Name="{Binding ListName}"
+                           ItemsSource="{Binding Rows}"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.Style>
+                      <Style BasedOn="{StaticResource {x:Type ListBox}}" TargetType="ListBox">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </ListBox.Style>
+                    <ListBox.ItemContainerStyle>
+                      <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                      </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate DataType="{x:Type rules:RuleSimulationRow}">
+                        <Grid Margin="4,4">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                                       Style="{DynamicResource Md.Text.BodyStrong}"
+                                       Text="{Binding Subject}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                       Style="{DynamicResource Md.Text.Caption}"
+                                       Text="{Binding Sender}"
+                                       TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="1"
+                                     Margin="8,0,0,0"
+                                     Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                                     Style="{DynamicResource Md.Text.Caption}"
+                                     Text="{Binding Date}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
+    </DockPanel>
+  </feedback:DialogHost>
+</ui:FluentWindow>

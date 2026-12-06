@@ -2,7 +2,6 @@ using System.IO;
 using System.Windows.Threading;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
-using MailDesk.Core.Rules;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
@@ -16,6 +15,7 @@ using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
 using MailDesk.Desktop.Reading;
+using MailDesk.Desktop.Rules;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Sending;
 using MailDesk.Desktop.Snooze;
@@ -53,7 +53,6 @@ using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
-using MailDesk.Presentation.Rules;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Startup;
@@ -65,7 +64,7 @@ using Microsoft.Extensions.Logging;
 namespace MailDesk.Desktop.Shell;
 
 /// <summary>把外殼需要的服務註冊進相依注入容器。</summary>
-internal static partial class ShellServiceCollectionExtensions
+internal static class ShellServiceCollectionExtensions
 {
     public static IServiceCollection AddShell(this IServiceCollection services, StartupOptions options)
     {
@@ -87,14 +86,9 @@ internal static partial class ShellServiceCollectionExtensions
             // 搜尋的簡繁通用：以 OpenCC 正規化並寫入變體索引（交易參與者與背景補上），功能關閉時不載入引擎
             services.AddSearchTextNormalization();
 
-            // 來信規則：新到達的郵件依規則評估一次，動作經操作日誌；自動停用的規則以通知列說明（規則的設定頁加入前沒有前往的動作）
+            // 來信規則：新到達的郵件依規則評估一次，動作經操作日誌；規則的管理視窗，自動停用的規則以通知列說明並可「開啟規則」前往
             services.AddRules();
-            services.AddSingleton(provider => new RuleDisabledNotice(
-                provider.GetRequiredService<IMailRules>(),
-                provider.GetRequiredService<NotificationBarService>(),
-                provider.GetRequiredService<SynchronizationContext>(),
-                openRules: null,
-                onFailure: exception => RuleNoticeFailed(provider.GetRequiredService<ILogger<RuleDisabledNotice>>(), exception)));
+            services.AddRulesInterface();
 
             // 稍後處理：只存在這台電腦的本機狀態；喚回是本機排程（處理常式在這裡登錄），別人的新郵件提早喚回（交易參與者排在郵件儲存之後）
             services.AddSnooze();
@@ -250,7 +244,4 @@ internal static partial class ShellServiceCollectionExtensions
         services.AddSingleton<ShellContext>();
         return services;
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Opening the rules from a disabled-rule notice failed unexpectedly")]
-    private static partial void RuleNoticeFailed(ILogger logger, Exception exception);
 }

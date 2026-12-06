@@ -65,6 +65,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     // 自動停用的規則以通知列說明；由容器建立、與外殼同生命週期
     private readonly RuleDisabledNotice? _ruleDisabledNotice;
 
+    // 規則的管理介面；以範例資料啟動時沒有
+    private readonly IRulesLauncher? _rulesLauncher;
+
     public ShellContext(
         StartupOptions options,
         ISettingsStore settings,
@@ -106,8 +109,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         OutboxViewModel? outbox = null,
         ISearchTextNormalizer? searchTextNormalizer = null,
         RuleDisabledNotice? ruleDisabledNotice = null,
-        ContactsViewModel? contacts = null)
+        ContactsViewModel? contacts = null,
+        IRulesLauncher? rulesLauncher = null)
     {
+        _rulesLauncher = rulesLauncher;
         Outbox = outbox;
         Contacts = contacts;
         _ruleDisabledNotice = ruleDisabledNotice;
@@ -279,6 +284,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _accountWizard.Bind(Commands.Registry);
         _accountCommands.Bind(Commands.Registry);
         ContactsCommands.Bind(Commands.Registry, Contacts, ShowUnavailableReason);
+        RulesCommands.Bind(Commands.Registry, _rulesLauncher, () => Workspace.CurrentView.Account, ShowUnavailableReason);
         Sync.CommandRequested += (_, commandId) => Execute(commandId);
         _readingCommands.Bind(Commands.Registry);
         _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);

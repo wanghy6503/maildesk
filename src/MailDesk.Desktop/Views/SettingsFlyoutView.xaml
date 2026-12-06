@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
              xmlns:conversion="clr-namespace:MailDesk.Desktop.Conversion"
              xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:rules="clr-namespace:MailDesk.Presentation.Rules;assembly=MailDesk.Presentation"
              xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              AutomationProperties.AutomationId="MailDesk.Settings"
@@ -122,6 +123,20 @@
 
       <!-- 閱讀與中文顯示：台灣繁體顯示的全域模式、保護詞與轉換引擎（帳號覆寫在帳號節點的選單） -->
       <conversion:ChineseDisplaySettingsView DataContext="{Binding ChineseDisplay.Settings}" />
+
+      <!-- 規則：管理視窗的入口（以範例資料啟動時沒有規則，不顯示） -->
+      <controls:SettingsCard x:Name="RulesCard"
+                             Margin="0,8,0,4"
+                             Description="{loc:Text {x:Type rules:RuleStrings}, Settings.Description}"
+                             Header="{loc:Text {x:Type rules:RuleStrings}, Settings.Header}">
+        <controls:SettingsCard.Icon>
+          <ui:SymbolIcon Symbol="Filter24" />
+        </controls:SettingsCard.Icon>
+        <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.ManageRules"
+                         Click="OnManageRules"
+                         Content="{loc:Text {x:Type rules:RuleStrings}, Settings.Manage}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </controls:SettingsCard>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

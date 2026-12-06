@@ -17,7 +17,7 @@ using MailDesk.Presentation.Workspace;
 namespace MailDesk.Desktop.Views;
 
 /// <summary>
-/// 設定飛出視窗：外觀、閱讀窗格的位置、自動標已讀、快速動作、快捷鍵範本，以及閱讀與中文顯示（自己繫結它的呈現模型）。
+/// 設定飛出視窗：外觀、閱讀窗格的位置、自動標已讀、快速動作、快捷鍵範本、閱讀與中文顯示（自己繫結它的呈現模型），以及規則的管理入口。
 /// 每一項變更立即套用並保存。
 /// </summary>
 internal sealed partial class SettingsFlyoutView : UserControl
@@ -84,6 +84,7 @@ internal sealed partial class SettingsFlyoutView : UserControl
         ReadingPaneChoice.SelectedIndex = Array.IndexOf(ReadingPanes, context.Shell.ReadingPanePosition);
         TemplateChoice.SelectedIndex = Array.IndexOf(Templates, context.Shortcuts.Settings.Template);
         SingleKeySwitch.IsChecked = context.Shortcuts.Settings.SingleKeyShortcutsEnabled;
+        RulesCard.Visibility = context.Options.SampleData ? Visibility.Collapsed : Visibility.Visible;
 
         // 沒有操作日誌時（範例資料）沒有自動標已讀與快速動作，不顯示它們的設定
         AutoMarkRead? autoMarkRead = context.MailOperations.AutoMarkRead;
@@ -198,6 +199,8 @@ internal sealed partial class SettingsFlyoutView : UserControl
             Refresh();
         }
     }
+
+    private void OnManageRules(object sender, RoutedEventArgs e) => Context?.Execute(CommandIds.ManageRules);
 
     private void SetSingleKey(bool enabled)
     {

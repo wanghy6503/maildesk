@@ -211,6 +211,65 @@
     </Setter>
   </Style>
 
+  <!-- 可以調整順序的清單：外觀與一般清單相同，順序以 Alt+方向鍵或拖曳調整 -->
+  <Style BasedOn="{StaticResource {x:Type ListBox}}" TargetType="md:ReorderList" />
+
+  <!--
+    可以新增與移除的編輯列：每一列右側是移除按鈕，清單下方是新增按鈕；兩種按鈕都是 Tab 鍵的停駐點。
+    移除按鈕只有圖示，輔助名稱與工具提示取自項目（例如「移除條件 1」）。
+  -->
+  <Style TargetType="md:RowList">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="md:RowList">
+          <StackPanel>
+            <ItemsPresenter />
+            <Button x:Name="PART_AddButton"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="AddRow"
+                    AutomationProperties.Name="{TemplateBinding AddLabel}"
+                    Command="{Binding AddRowCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                    Style="{DynamicResource Md.Button.Subtle}">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon VerticalAlignment="Center" FontSize="{DynamicResource Md.Icon.Small}" Symbol="Add16" />
+                <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Text="{TemplateBinding AddLabel}" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="md:RowListItem">
+    <Setter Property="Margin" Value="0,0,0,8" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="md:RowListItem">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ContentPresenter />
+            <Button x:Name="PART_RemoveButton"
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Top"
+                    AutomationProperties.AutomationId="RemoveRow"
+                    AutomationProperties.Name="{TemplateBinding RemoveName}"
+                    Command="{Binding RemoveRowCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                    Style="{DynamicResource Md.Button.Icon}"
+                    ToolTip="{TemplateBinding RemoveName}">
+              <ui:SymbolIcon FontSize="{DynamicResource Md.Icon.Small}" Symbol="Dismiss16" />
+            </Button>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- 樹狀項目的展開箭頭：不取得焦點，展開與收合以鍵盤的左右方向鍵操作樹狀項目本身 -->
   <Style x:Key="Md.TreeView.Expander" TargetType="ToggleButton">
     <Setter Property="OverridesDefaultStyle" Value="True" />

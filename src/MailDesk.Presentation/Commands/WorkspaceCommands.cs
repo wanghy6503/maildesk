@@ -36,6 +36,7 @@ public static class WorkspaceCommands
             Define(CommandIds.AccountSignInAgain, general, CommandScope.Application, "Key24"),
             Define(CommandIds.AccountViewCertificate, general, CommandScope.Application, "Certificate24"),
             Define(CommandIds.AccountShowHelp, general, CommandScope.Application, "QuestionCircle24"),
+            Define(CommandIds.ManageRules, general, CommandScope.Application, "Filter24"),
 
             Define(CommandIds.ThemeSystem, view, CommandScope.Application, "DesktopMac24"),
             Define(CommandIds.ThemeLight, view, CommandScope.Application, "WeatherSunny24"),
