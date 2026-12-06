@@ -111,6 +111,9 @@
   <data name="search.save" xml:space="preserve">
     <value>Save this search</value>
   </data>
+  <data name="search.describe" xml:space="preserve">
+    <value>Search by description</value>
+  </data>
   <data name="workspace.focusNextRegion" xml:space="preserve">
     <value>Next region</value>
   </data>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>以描述搜尋</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>用自己的話描述要找的郵件，例如「上個月王小明寄來、有附件的報價」。AI 把描述轉換成搜尋欄的條件，你確認或修改之後按 Enter 才會搜尋。</value>
+  </data>
+  <data name="DescriptionLabel" xml:space="preserve">
+    <value>描述</value>
+  </data>
+  <data name="Sharing" xml:space="preserve">
+    <value>只會送出你的描述、今天的日期與介面語言；不會送出資料夾名稱、聯絡人或任何郵件內容。</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>轉換</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="Converting" xml:space="preserve">
+    <value>轉換中…</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>已停止轉換。</value>
+  </data>
+  <data name="NotConvertible" xml:space="preserve">
+    <value>無法把這段描述轉換成搜尋條件。請換個說法再試一次。</value>
+  </data>
+  <data name="Unexpected" xml:space="preserve">
+    <value>轉換時發生非預期的錯誤。</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>依描述轉換的條件：{0} 確認或修改條件之後按 Enter 搜尋。</value>
+  </data>
+  <data name="Preview.Show" xml:space="preserve">
+    <value>檢視將送出的內容</value>
+  </data>
+  <data name="Preview.Hide" xml:space="preserve">
+    <value>隱藏將送出的內容</value>
+  </data>
+  <data name="Preview.Endpoint" xml:space="preserve">
+    <value>端點：{0}（{1}）</value>
+  </data>
+  <data name="Preview.Model" xml:space="preserve">
+    <value>模型：{0}（{1}）</value>
+  </data>
+  <data name="Preview.Size" xml:space="preserve">
+    <value>大小：估計約 {0} 個 token</value>
+  </data>
+  <data name="Preview.Text" xml:space="preserve">
+    <value>完整的文字</value>
+  </data>
+  <data name="Preview.Empty" xml:space="preserve">
+    <value>輸入描述之後就能檢視將送出的內容。</value>
+  </data>
+</root>

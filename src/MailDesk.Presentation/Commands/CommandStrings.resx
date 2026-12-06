@@ -111,6 +111,9 @@
   <data name="search.save" xml:space="preserve">
     <value>儲存這個搜尋</value>
   </data>
+  <data name="search.describe" xml:space="preserve">
+    <value>以描述搜尋</value>
+  </data>
   <data name="workspace.focusNextRegion" xml:space="preserve">
     <value>下一個區域</value>
   </data>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Search by description</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Describe the emails you are looking for in your own words, for example “quotes from Ming with attachments last month”. AI turns the description into conditions in the search box; nothing is searched until you review them and press Enter.</value>
+  </data>
+  <data name="DescriptionLabel" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Sharing" xml:space="preserve">
+    <value>Only your description, today’s date and the interface language are sent. Folder names, contacts and email content are never sent.</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Convert</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Converting" xml:space="preserve">
+    <value>Converting…</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>The conversion was stopped.</value>
+  </data>
+  <data name="NotConvertible" xml:space="preserve">
+    <value>This description could not be turned into search conditions. Try describing it another way.</value>
+  </data>
+  <data name="Unexpected" xml:space="preserve">
+    <value>An unexpected error occurred while converting.</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>Conditions from your description: {0} Review or edit them, then press Enter to search.</value>
+  </data>
+  <data name="Preview.Show" xml:space="preserve">
+    <value>Review what will be sent</value>
+  </data>
+  <data name="Preview.Hide" xml:space="preserve">
+    <value>Hide what will be sent</value>
+  </data>
+  <data name="Preview.Endpoint" xml:space="preserve">
+    <value>Endpoint: {0} ({1})</value>
+  </data>
+  <data name="Preview.Model" xml:space="preserve">
+    <value>Model: {0} ({1})</value>
+  </data>
+  <data name="Preview.Size" xml:space="preserve">
+    <value>Size: about {0} tokens (estimate)</value>
+  </data>
+  <data name="Preview.Text" xml:space="preserve">
+    <value>Full text</value>
+  </data>
+  <data name="Preview.Empty" xml:space="preserve">
+    <value>Enter a description to review what will be sent.</value>
+  </data>
+</root>
