@@ -50,6 +50,7 @@ public sealed class WorkspaceCommandsTests
         ("nav.goToDrafts", "前往草稿", Win, CommandTargetKind.None),
         ("nav.goToSent", "前往寄件備份", Win, CommandTargetKind.None),
         ("nav.goToContacts", "前往聯絡人", Win, CommandTargetKind.None),
+        ("ai.ask.open", "詢問信箱", Win, CommandTargetKind.None),
         ("list.selectNext", "下一個討論串", List, CommandTargetKind.None),
         ("list.selectPrevious", "上一個討論串", List, CommandTargetKind.None),
         ("list.extendNext", "向下延伸選取", List, CommandTargetKind.None),

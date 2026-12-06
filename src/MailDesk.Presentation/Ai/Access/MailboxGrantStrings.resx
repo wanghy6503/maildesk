@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Heading.Assistant" xml:space="preserve">
+    <value>助手的信箱存取</value>
+  </data>
+  <data name="Heading.Mcp" xml:space="preserve">
+    <value>外部代理（MCP）的信箱存取</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>只有勾選的帳號可以存取。討論串中任何一封郵件位於排除的資料夾或標籤時，整個討論串都不可存取。</value>
+  </data>
+  <data name="Level.Label" xml:space="preserve">
+    <value>授權等級</value>
+  </data>
+  <data name="Level.ReadOnly" xml:space="preserve">
+    <value>唯讀：查詢與讀取</value>
+  </data>
+  <data name="Level.Organize" xml:space="preserve">
+    <value>整理：另可提出封存、搬移、標籤、標記與稍後處理</value>
+  </data>
+  <data name="Level.Draft" xml:space="preserve">
+    <value>草稿：另可提出建立草稿</value>
+  </data>
+  <data name="Level.Send" xml:space="preserve">
+    <value>寄送：另可提出寄送要求，由你按下傳送</value>
+  </data>
+  <data name="Level.Note" xml:space="preserve">
+    <value>整理以上的動作都只會建立提案，你確認之後才會進行。</value>
+  </data>
+  <data name="Accounts.Label" xml:space="preserve">
+    <value>帳號</value>
+  </data>
+  <data name="Accounts.Empty" xml:space="preserve">
+    <value>還沒有任何帳號。</value>
+  </data>
+  <data name="Account.Grant" xml:space="preserve">
+    <value>允許存取 {0}</value>
+  </data>
+  <data name="Account.Title" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Folders.Label" xml:space="preserve">
+    <value>排除的資料夾與標籤</value>
+  </data>
+  <data name="Folders.Note" xml:space="preserve">
+    <value>排除上層資料夾不會連帶排除它的子資料夾。</value>
+  </data>
+  <data name="Folders.Empty" xml:space="preserve">
+    <value>這個帳號還沒有資料夾。</value>
+  </data>
+  <data name="Folder.Exclude" xml:space="preserve">
+    <value>排除 {0}</value>
+  </data>
+  <data name="Folder.LabelTag" xml:space="preserve">
+    <value>標籤</value>
+  </data>
+  <data name="Missing.Notice" xml:space="preserve">
+    <value>這個帳號的垃圾郵件或垃圾桶目前沒有排除（授權建立時可能還沒同步到它們）。</value>
+  </data>
+  <data name="Missing.Exclude" xml:space="preserve">
+    <value>排除垃圾郵件與垃圾桶</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>無法讀取帳號與資料夾。</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>無法儲存存取範圍。</value>
+  </data>
+</root>

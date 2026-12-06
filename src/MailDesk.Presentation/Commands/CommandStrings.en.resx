@@ -144,6 +144,9 @@
   <data name="nav.goToContacts" xml:space="preserve">
     <value>Go to Contacts</value>
   </data>
+  <data name="ai.ask.open" xml:space="preserve">
+    <value>Ask mailbox</value>
+  </data>
   <data name="list.selectNext" xml:space="preserve">
     <value>Next conversation</value>
   </data>

@@ -67,6 +67,7 @@ public static class WorkspaceCommands
             Define(CommandIds.GoToDrafts, navigation, CommandScope.Window, "Drafts24"),
             Define(CommandIds.GoToSent, navigation, CommandScope.Window, "Send24"),
             Define(CommandIds.GoToContacts, navigation, CommandScope.Window, "People24"),
+            Define(CommandIds.AiAskOpen, navigation, CommandScope.Window, "BotSparkle24"),
 
             Define(CommandIds.ListSelectNext, list, CommandScope.List),
             Define(CommandIds.ListSelectPrevious, list, CommandScope.List),

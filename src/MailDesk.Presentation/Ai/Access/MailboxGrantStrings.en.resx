@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Heading.Assistant" xml:space="preserve">
+    <value>Assistant's mailbox access</value>
+  </data>
+  <data name="Heading.Mcp" xml:space="preserve">
+    <value>Mailbox access for external agents (MCP)</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Only the checked accounts can be accessed. A thread is off limits when any of its messages is in an excluded folder or label.</value>
+  </data>
+  <data name="Level.Label" xml:space="preserve">
+    <value>Access level</value>
+  </data>
+  <data name="Level.ReadOnly" xml:space="preserve">
+    <value>Read only: search and read</value>
+  </data>
+  <data name="Level.Organize" xml:space="preserve">
+    <value>Organize: also propose archiving, moving, labels, marks and snoozing</value>
+  </data>
+  <data name="Level.Draft" xml:space="preserve">
+    <value>Drafts: also propose drafts</value>
+  </data>
+  <data name="Level.Send" xml:space="preserve">
+    <value>Send: also propose sending; you press Send</value>
+  </data>
+  <data name="Level.Note" xml:space="preserve">
+    <value>Organizing and above only create proposals; nothing happens until you confirm.</value>
+  </data>
+  <data name="Accounts.Label" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="Accounts.Empty" xml:space="preserve">
+    <value>There are no accounts yet.</value>
+  </data>
+  <data name="Account.Grant" xml:space="preserve">
+    <value>Allow access to {0}</value>
+  </data>
+  <data name="Account.Title" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Folders.Label" xml:space="preserve">
+    <value>Excluded folders and labels</value>
+  </data>
+  <data name="Folders.Note" xml:space="preserve">
+    <value>Excluding a folder does not exclude its subfolders.</value>
+  </data>
+  <data name="Folders.Empty" xml:space="preserve">
+    <value>This account has no folders yet.</value>
+  </data>
+  <data name="Folder.Exclude" xml:space="preserve">
+    <value>Exclude {0}</value>
+  </data>
+  <data name="Folder.LabelTag" xml:space="preserve">
+    <value>label</value>
+  </data>
+  <data name="Missing.Notice" xml:space="preserve">
+    <value>This account's junk or trash is not excluded (it may not have been synced when access was granted).</value>
+  </data>
+  <data name="Missing.Exclude" xml:space="preserve">
+    <value>Exclude junk and trash</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>The accounts and folders could not be read.</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>The access could not be saved.</value>
+  </data>
+</root>
