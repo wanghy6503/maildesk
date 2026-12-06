@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 8 與 Phase 9 並行（授權範圍 Phase 7 ～ 9，Phase 9 完成後停止）。** Phase 8：P08-01 ～ 11、13 完成；P08-12 的完整檢查與 Phase 9 合併，Phase 8 的 Handoff、變更紀錄與功能矩陣已寫。Phase 9：P09-01 ～ 04、06、08 完成（`d058913`）；P09-07（基準 `db987ff`）、P09-05（基準 `2e35a63`）執行中；都整合後做 P09-09：規則對新到郵件生效的端對端旅程、一次完整檢查（涵蓋 Phase 8 與 9）、Phase 9 的 Handoff、文件同步，然後停止並向使用者提出彙整的問題。P09-07 整合時更新第三方聲明（Ical.Net、NodaTime）。整合時動到閱讀區或外殼一律先跑啟動煙霧與 `MailDatabaseTests`；完整檢查執行期間不在主工作目錄建置。已知在負載下偶發：Infrastructure 的 `CrashConsistencyTests`、`StorageCrashTests`、`ContentPrefetcherTests`、`Rendering.PerformanceTests`（單獨重跑）。
+**Phase 8 與 Phase 9 的任務全部整合完畢（`148afe0`）；合併的完整檢查執行中**（`check.ps1 -Check Build,Format,Test,Web,Integration,E2E,Perf`，12-06 晚間）。通過後：勾選 P08-12 與 Phase 8 驗收、Phase 8 標為完成；寫 Phase 9 的 Handoff、文件同步、勾選 P09-09 與 Phase 9 驗收、Phase 9 標為完成；然後**停止**（授權範圍到 Phase 9），向使用者提出彙整的問題（真實帳號寫入的同意與測試收件者、需要螢幕與前景的實測：截圖審查、注音與 Excel 貼上、明確執行的端對端）。完整檢查執行期間不在主工作目錄建置。已知在負載下偶發：Infrastructure 的 `CrashConsistencyTests`、`StorageCrashTests`、`ContentPrefetcherTests`、`Rendering.PerformanceTests`（單獨重跑）。
 Gmail 驗證用的設定檔（含登入權杖與真實郵件）保留在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。
 
 ## Current Phase
@@ -357,16 +357,18 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
   - 內容：本機稍後處理狀態（從收件匣與統一收件匣隱藏，仍可在稍後處理、全部郵件與搜尋找到）、到期或收到新回覆時喚回、時間預設與日期選擇、未讀徽章的計數定義、錯過時間的處理。
   - AC：到期與新回覆的喚回規則以時間推移測試驗證（M16 的稍後處理部分）；徽章數與檢視一致。
   - 結果：`52f7ac2`（前任因用量限制停止，新的 Subagent 接手同一個 worktree 補上命令列並驗收）；移轉 0013；規格 10.4 依實作更新（喚回排序在開啟並離開時清除、批次面板不放）。Core 1,647、Presentation 2,245、DesignSystem 1,119、Infrastructure 1,291、架構 35、端對端 32（含截圖、J01、J02）通過。
-- [ ] **P09-05 未回覆提醒**（Sub·W2｜`high`｜依賴：P07-14、P07-15）
+- [x] **P09-05 未回覆提醒**（Sub·W2｜`high`｜依賴：P07-14、P07-15）
   - 內容：寄送時設定提醒、期限內無回覆則提醒並把討論串帶回、收到回覆自動取消、提醒檢視。
   - AC：時間推移測試；取消提醒與清除通知是兩個不同動作。
+  - 結果：`e03a729`；移轉 0016（排序時間、每個討論串最多一個有效提醒、撰寫時的提醒要求）；寄送被接受後才生效；規格 10.5 更新。Core 1,733、Presentation 2,343、Infrastructure 1,456、架構 35、端對端 36 通過。
 - [x] **P09-06 本機聯絡人**（Sub·W1｜`high`｜依賴：P04-08）
   - 內容：聯絡人檢視（往來擷取與手動編輯）、詳情與近期往來討論串、新增／編輯／刪除、基本 vCard 匯入匯出、與收件者自動完成整合。
   - AC：vCard 往返測試；介面明示為本機範圍，不暗示雲端雙向同步。
   - 結果：`db987ff`；移轉 0014；聯絡人詳情的近期往來改用 P08-13 後的本機搜尋介面；修正閱讀區下載進度測試的競態；規格 10.6 與不變條件 D39 更新。Core 1,621、Presentation 2,219、Infrastructure 1,231（兩個當機一致性測試負載偶發，單獨重跑通過）、端對端 12 通過。
-- [ ] **P09-07 會議邀請卡片與回覆**（Sub·W2｜`high`｜依賴：P05-07、P07-15）
+- [x] **P09-07 會議邀請卡片與回覆**（Sub·W2｜`high`｜依賴：P05-07、P07-15）
   - 內容：偵測並解析郵件中的邀請（請求、取消、回覆）、以卡片顯示時間（含時區）、地點、主辦人與與會者、接受／暫定／拒絕並寄出回覆給主辦人、在本機記住答案、同一邀請有較新版本時提示；匯出為行事曆檔交給外部程式。
   - AC：樣本邀請（含時區、全天、重複、取消）的解析測試；回覆郵件的內容與收件者正確；不宣稱已寫入任何行事曆。
+  - 結果：`148afe0`；Ical.Net 5.2.4（第三方聲明已更新）；閱讀頁協定與 P09-08 的欄位合併；主外殼與獨立閱讀視窗接上邀請服務；規格 8.4、10.7 更新。Core 1,733、Presentation 2,368、Infrastructure 1,586、Integration 回覆送達 1、Web（vitest、WebView）、端對端 9 通過。
 - [x] **P09-08 退訂與安全提示**（Sub·W1｜`medium`｜依賴：P05-02）
   - 內容：退訂（一鍵退訂不帶 Cookie 不跟隨轉址、其次郵件、其次網頁）、回覆地址網域與寄件者不同的警示、連結文字與實際網址不符的警示。
   - AC：規則測試；警示檢查討論串內所有郵件。

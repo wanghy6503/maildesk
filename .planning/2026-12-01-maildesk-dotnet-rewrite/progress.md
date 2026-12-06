@@ -66,6 +66,10 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - P09-08 回報（約 54 分鐘）並整合：接上 `AddOneClickUnsubscribe`、`AddUnsubscribeInterface`；一鍵退訂沒有位址檢查（回報中的風險）→ 改用遠端圖片的處理常式（只連公開位址、不經代理），測試改以公開測試位址導向本機伺服器並新增拒絕私有位址的測試；Web 第一次負載偶發、重跑通過；`78babe4`。派 P09-05（基準 `2e35a63`）。
 - P09-03 回報（約 55 分鐘）並整合（無衝突；`d058913`）。
 - 規則的端對端旅程（`RuleJourneyTests`，`edf04fd`）：下拉選單在視窗不是作用中時立即收起 → 改用預設動作；UI Automation 的視窗關閉對規則視窗無效、標題列關閉按鈕沒有輔助名稱 → 以識別碼按下；飛出視窗開著時程式不結束 → 測試先收起飛出視窗並記入 findings；管理視窗的關閉改為先讓關閉事件結束（同步完成時不重入）。
+- Phase 9 已整合部分的變更紀錄與功能矩陣（`9fda6d3`）。
+- P09-05 回報（約 64 分鐘）並整合：外殼註冊與 `ComposeViewModel` 的 using 衝突；0015 佔位；規格 10.5 與資料表；`e03a729`。
+- P09-07 回報（約 100 分鐘）並整合：閱讀頁協定（C# 與 TypeScript）與 P09-08 的警示、退訂欄位衝突，兩邊都保留；0015 取正式版；接上 `AddInvites`、獨立閱讀視窗的邀請服務、`Reading.OpenThread`；第三方聲明；規格 8.4、10.7；`148afe0`。
+- 合併的完整檢查開始（Build、Format、Test、Web、Integration、E2E、Perf）。
 
 ### Errors
 
@@ -75,7 +79,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 8：只剩 P08-12（與 Phase 9 合併完整檢查）；Phase 9：P09-01 ～ 04、06、08 完成，P09-05、07 執行中，之後 P09-09 |
+| Where am I? | Phase 8 與 9 的任務都已整合；合併的完整檢查執行中，之後兩個 Phase 的收尾，然後停止並詢問使用者 |
 | Where am I going? | Phase 7 ～ 9（授權範圍，Phase 9 完成後停止） |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
