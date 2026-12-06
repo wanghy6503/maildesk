@@ -158,6 +158,26 @@ public sealed class MailboxProposalToolTests : IDisposable
             _fixture.InvokeAsync(MailboxToolNames.ArchiveThreads, "{\"threads\":[" + string.Join(',', threads.Select(t => $"\"{t}\"")) + "]}");
     }
 
+    [Theory]
+    [InlineData(MailboxToolNames.ArchiveThreads, "")]
+    [InlineData(MailboxToolNames.MarkThreads, ",\"mark\":\"read\"")]
+    [InlineData(MailboxToolNames.SnoozeThreads, ",\"until\":\"2027-01-01T09:00:00Z\"")]
+    [InlineData(MailboxToolNames.MoveThreads, ",\"destination\":\"{inbox}\"")]
+    [InlineData(MailboxToolNames.LabelThreads, ",\"add\":[\"{label}\"]")]
+    public async Task Every_organize_tool_refuses_a_thread_in_an_excluded_folder(string tool, string extra)
+    {
+        LabelAccount account = await _fixture.LabelAccountAsync();
+        FolderId work = await _fixture.CollectionAsync(account.Id, "Work", kind: CollectionKind.Label);
+        StoredMessage spam = await _fixture.DeliverAsync(account.Id, account.Spam, new TestMail("Spam"));
+        _fixture.Grant(MailboxAccessLevel.Organize, MailboxAccessFixture.Open(account.Id, account.Spam, account.Trash));
+        string parameters = extra.Replace("{inbox}", F(account.InboxLabel), StringComparison.Ordinal).Replace("{label}", F(work), StringComparison.Ordinal);
+
+        MailboxToolResult result = await _fixture.InvokeAsync(tool, "{\"threads\":[\"" + T(spam) + "\"]" + parameters + "}");
+
+        AssertDenied(result);
+        Assert.Empty(_fixture.Proposals.Submitted);
+    }
+
     [Fact]
     public async Task One_organize_proposal_cannot_span_two_accounts()
     {

@@ -102,6 +102,7 @@ public sealed class AiAccessAuditStore : IAiAccessAudit
     }
 
     /// <inheritdoc/>
+    /// <remarks>超過保留期限、還沒有被下一次寫入清理的紀錄不會讀出。</remarks>
     public Task<AiAccessAuditPage> ReadAsync(AiAccessAuditQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -117,7 +118,8 @@ public sealed class AiAccessAuditStore : IAiAccessAudit
                         SELECT id AS Id, at AS At, client AS Client, session_id AS SessionId, tool AS Tool, level AS Level,
                                outcome AS Outcome, item_count AS ItemCount, arguments AS Arguments
                         FROM ai_access_audit
-                        WHERE (@client IS NULL OR client = @client)
+                        WHERE at >= @cutoff
+                          AND (@client IS NULL OR client = @client)
                           AND (@from IS NULL OR at >= @from)
                           AND (@to IS NULL OR at < @to)
                           AND (@before IS NULL OR id < @before)
@@ -130,6 +132,7 @@ public sealed class AiAccessAuditStore : IAiAccessAudit
                             from = query.From?.ToUnixTimeMilliseconds(),
                             to = query.To?.ToUnixTimeMilliseconds(),
                             before = query.Before,
+                            cutoff = _time.GetUtcNow().AddDays(-IAiAccessAudit.RetentionDays).ToUnixTimeMilliseconds(),
                             take = query.Limit + 1,
                         },
                         transaction).Select(ToEntry),

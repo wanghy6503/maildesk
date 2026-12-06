@@ -121,6 +121,15 @@ public sealed class AiAccessAuditTests : IDisposable
     }
 
     [Fact]
+    public async Task Records_past_the_retention_period_are_not_read_even_before_the_next_write()
+    {
+        await _fixture.Audit.RecordAsync(AiClientKind.Mcp, "old", MailboxToolNames.ListAccounts, MailboxAccessLevel.ReadOnly, MailboxToolOutcome.Allowed, 0, string.Empty, MailboxAccessFixture.Token);
+        _fixture.Clock.Advance(TimeSpan.FromDays(31));
+
+        Assert.Empty(await _fixture.AuditAsync());
+    }
+
+    [Fact]
     public async Task Only_the_latest_ten_thousand_records_are_kept()
     {
         long at = MailboxAccessFixture.Start.ToUnixTimeMilliseconds();

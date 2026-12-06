@@ -85,6 +85,10 @@ public sealed record MailboxToolResult(
 /// <see cref="MailboxToolOutcome.InvalidArguments"/>，這時不執行任何查詢。識別碼依 <see cref="MailboxToolIds"/> 的寫法，
 /// 格式不正確的識別碼與不存在、未授權的對象回傳相同的 <see cref="MailboxToolOutcome.Denied"/>。
 /// </para>
+/// <para>
+/// 結果中的文字是交給模型的資料，呼叫端原樣送出，不得再拼接郵件內容。稽核紀錄無法寫入時，結果改為
+/// <see cref="MailboxToolOutcome.Error"/>，不交出任何郵件資料。
+/// </para>
 /// </remarks>
 public interface IMailboxTools
 {
@@ -100,7 +104,10 @@ public interface IMailboxTools
     /// <param name="origin">用戶端種類（決定授權）、工作階段（提案與提案狀態的範圍）與顯示名稱（不可信）。</param>
     /// <param name="toolName">工具名稱（<see cref="MailboxToolNames"/>）；不在目前等級可用的工具中時是 <see cref="MailboxToolOutcome.Denied"/>。</param>
     /// <param name="argumentsJson">參數的 JSON 物件文字；空白等於 <c>{}</c>。</param>
-    /// <param name="cancellationToken">取消時擲出 <see cref="OperationCanceledException"/>，不寫入稽核。</param>
+    /// <param name="cancellationToken">
+    /// 取消時擲出 <see cref="OperationCanceledException"/>；仍寫入一筆分類為 <see cref="MailboxToolOutcome.Error"/> 的稽核紀錄。
+    /// 提案的入口已經記錄了提案之後才取消時，提案仍然存在（待使用者確認，不會自行執行）。
+    /// </param>
     ValueTask<MailboxToolResult> InvokeAsync(AiProposalOrigin origin, string toolName, string argumentsJson, CancellationToken cancellationToken);
 }
 

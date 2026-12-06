@@ -201,6 +201,23 @@ public sealed class MailboxReadToolTests : IDisposable
     }
 
     [Fact]
+    public async Task List_attachments_denies_a_message_in_a_blocked_or_foreign_thread()
+    {
+        ImapAccount account = await _fixture.ImapAccountAsync();
+        ImapAccount other = await _fixture.ImapAccountAsync("other@example.net");
+        StoredMessage junk = await _fixture.DeliverAsync(account.Id, account.Junk, new TestMail("Junk") { Attachments = [("prize.txt", "text/plain", null)] });
+        StoredMessage foreign = await _fixture.DeliverAsync(other.Id, other.Inbox, new TestMail("Other") { Attachments = [("other.txt", "text/plain", null)] });
+        _fixture.Grant(MailboxAccessLevel.ReadOnly, MailboxAccessFixture.Open(account.Id, account.Junk));
+
+        MailboxToolResult blocked = await _fixture.InvokeAsync(MailboxToolNames.ListAttachments, $$"""{"message":"{{MailboxToolIds.Format(junk.Id)}}"}""");
+        MailboxToolResult unauthorized = await _fixture.InvokeAsync(MailboxToolNames.ListAttachments, $$"""{"message":"{{MailboxToolIds.Format(foreign.Id)}}"}""");
+        MailboxToolResult malformed = await _fixture.InvokeAsync(MailboxToolNames.ListAttachments, """{"message":"m:abc"}""");
+
+        AssertSameDenial(blocked, unauthorized, malformed);
+        Assert.DoesNotContain("prize.txt", blocked.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Get_attachment_text_reads_a_downloaded_text_attachment()
     {
         ImapAccount account = await _fixture.ImapAccountAsync();
