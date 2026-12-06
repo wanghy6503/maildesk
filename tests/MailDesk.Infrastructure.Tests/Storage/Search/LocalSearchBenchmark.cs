@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace MailDesk.Infrastructure.Tests.Storage.Search;
 
 /// <summary>
-/// 粗略的本機搜尋量測：以合成資料產生器寫入一萬封郵件（三個帳號、內文與全文索引都經由產品的寫入路徑）的 WAL 檔案資料庫，
+/// 粗略的本機搜尋量測：以合成資料產生器寫入一萬或十萬封郵件（三個帳號、內文與全文索引都經由產品的寫入路徑）的 WAL 檔案資料庫，
 /// 再經由真正的讀取端與清單來源量測搜尋第一頁（100 個討論串，含涵蓋範圍）的時間。
 /// 冷：每次以新的讀取端（新的連線，SQLite 頁快取是空的；作業系統的檔案快取通常已熱）；暖：同一個讀取端暖身後的中位數與 p95。
 /// 只在明確要求時執行，結果寫在測試輸出：
@@ -18,7 +18,6 @@ namespace MailDesk.Infrastructure.Tests.Storage.Search;
 /// </summary>
 public sealed class LocalSearchBenchmark
 {
-    private const int Messages = 10_000;
     private const int ColdSamples = 5;
     private const int WarmSamples = 30;
     private const int Warmup = 5;
@@ -43,12 +42,14 @@ public sealed class LocalSearchBenchmark
         ("no match", "麒麟獸"),
     ];
 
-    [Fact(Explicit = true)]
-    public async Task Measures_first_pages_over_ten_thousand_messages()
+    [Theory(Explicit = true)]
+    [InlineData(10_000)]
+    [InlineData(100_000)]
+    public async Task Measures_first_pages(int messages)
     {
         using var profile = new SyntheticProfile();
         Stopwatch writing = Stopwatch.StartNew();
-        SyntheticMailResult result = await profile.GenerateAsync(Messages, seed: 11);
+        SyntheticMailResult result = await profile.GenerateAsync(messages, seed: 11);
         Report($"wrote {result.Messages} messages ({result.Threads} threads, {result.Accounts} accounts) in {writing.Elapsed.TotalSeconds:F1} s");
 
         var connections = new StorageConnectionFactory(result.Profile.DatabaseFile);
