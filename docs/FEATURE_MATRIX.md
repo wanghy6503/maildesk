@@ -38,7 +38,7 @@
 | F15 | 延後寄送 | 重設計 | 本機持久化排程；錯過時間時等待使用者處理 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
 | F16 | 稍後處理與未回覆提醒 | 重設計 | 本機狀態，不依賴雲端也不寄信給自己；新回覆可提前喚回 | 9 | 未開始 |
 | F17 | 來信規則 | 重設計 | 存在資料庫；只套用於新到郵件；模擬執行；失敗時停用並說明 | 9 | 未開始 |
-| F18 | 搜尋、篩選、儲存搜尋 | 重設計 | 在工作區內搜尋；中文可查；顯示涵蓋範圍；離開時回到原位置 | 8 | 未開始 |
+| F18 | 搜尋、篩選、儲存搜尋 | 重設計 | 在工作區內搜尋；中文可查；顯示涵蓋範圍；離開時回到原位置 | 8 | 完成：[Phase 8 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-08-search-opencc.md)（J03 的鍵盤路徑待使用者在場時跑） |
 | F19 | 附件預覽與列印 | 保留 | 與閱讀使用同一安全政策；不啟用巨集 | 11 | 未開始 |
 | F20 | 原始郵件、EML 匯入與匯出 | 重設計 | 完整原始內容才可匯出原件；匯入到本機封存，不自動上傳 | 11 | 未開始 |
 | F21 | 主題、字級、密度 | 重設計 | 跟隨系統、淺色、深色、高對比；標準與緊密；以原色顯示郵件 | 2、11 | 主題、字級、密度（[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md)）與以原色顯示（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）完成；其餘在 Phase 15 |
@@ -46,7 +46,7 @@
 | F23 | 獨立閱讀與撰寫視窗 | 保留 | 視窗狀態可恢復；多視窗仍只有一個同步與寄送協調者 | 5、7、11 | 獨立閱讀視窗（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）與獨立撰寫視窗（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；視窗狀態恢復在 Phase 11 |
 | F24 | Windows 整合 | 保留 | 系統匣、通知、`mailto:`、開機啟動、未讀徽章、檔案拖放 | 11 | 未開始 |
 | F25 | 收件者自動完成與本機聯絡人 | 保留 | 依往來頻率排名；本機編輯；基本 vCard 匯入匯出 | 7、9 | 收件者自動完成完成（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）；本機聯絡人的編輯與 vCard 在 Phase 9 |
-| F26 | 簡體轉台灣繁體顯示（OpenCC） | 新增 | 全域、帳號、單封三層設定；原件不變；簡繁皆可搜尋 | 8 | 未開始 |
+| F26 | 簡體轉台灣繁體顯示（OpenCC） | 新增 | 全域、帳號、單封三層設定；原件不變；簡繁皆可搜尋 | 8 | 完成：[Phase 8 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-08-search-opencc.md) |
 | F27 | 自選模型的 AI 助手 | 新增／AI 取代 | 多供應者與模型；摘要、翻譯、待辦擷取、回覆草稿、潤稿、自訂動作 | 10 | 未開始 |
 | F28 | 同步與寄件診斷 | 新增 | 需要處理的項目集中呈現，可針對單項處理 | 6、7、11 | 郵件操作的部分（活動明細、需要處理、行內通知，[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)）與寄件的部分（待寄匣、寄送與寄件副本的需要處理，[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；診斷待 Phase 11 |
 | F29 | 備份、還原、快取管理 | 新增 | 保存不可重建的資料；還原後暫停遠端寫入與寄件 | 11 | 未開始 |
