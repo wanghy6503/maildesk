@@ -51,6 +51,7 @@ public static class WorkspaceCommands
             Define(CommandIds.ToggleFolderPane, view, CommandScope.Window, "PanelLeft24"),
 
             Define(CommandIds.FocusSearch, workspace, CommandScope.Window, "Search24"),
+            Define(CommandIds.SaveSearch, workspace, CommandScope.Window, "BookmarkSearch24"),
             Define(CommandIds.FocusNextRegion, workspace, CommandScope.Window),
             Define(CommandIds.FocusPreviousRegion, workspace, CommandScope.Window),
             Define(CommandIds.FocusNavigation, workspace, CommandScope.Window),

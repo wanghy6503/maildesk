@@ -37,6 +37,10 @@ public static class CommandIds
     public const string ToggleFolderPane = "view.toggleFolderPane";
 
     public const string FocusSearch = "workspace.focusSearch";
+
+    /// <summary>儲存目前的搜尋（查詢文字與範圍），出現在資料夾窗格的「已儲存的搜尋」。</summary>
+    public const string SaveSearch = "search.save";
+
     public const string FocusNextRegion = "workspace.focusNextRegion";
     public const string FocusPreviousRegion = "workspace.focusPreviousRegion";
     public const string FocusNavigation = "workspace.focusNavigation";

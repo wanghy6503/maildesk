@@ -147,4 +147,59 @@ public sealed class SearchAndBackTests
         Assert.False(workspace.IsReadingViewOverList);
         Assert.Equal(Ids(2), workspace.SelectedThreads);
     }
+    [Fact]
+    public void Searching_in_a_given_scope_records_the_view_it_started_from()
+    {
+        WorkspaceContext workspace = Loaded(5);
+        MailboxView scoped = new MailboxView(MailboxViewKind.AllMail, new AccountId(1)) { SearchText = "報價" };
+
+        workspace.Search(scoped);
+
+        Assert.Equal(scoped, workspace.CurrentView);
+        Assert.Equal([BackEntryKind.SearchResults], workspace.BackStack);
+    }
+
+    [Fact]
+    public void Changing_the_scope_or_trash_and_spam_of_search_results_keeps_a_single_record_back_to_the_starting_view()
+    {
+        WorkspaceContext workspace = Loaded(8);
+        workspace.Click(T(4));
+        workspace.SetScrollAnchor(T(3));
+        workspace.Search("報價");
+        workspace.SetItems(Ids(2, 4), []);
+
+        workspace.Search(new MailboxView(MailboxViewKind.AllMail) { SearchText = "報價" });
+        workspace.Search(workspace.CurrentView with { SearchIncludesTrashAndSpam = true });
+        workspace.Search(workspace.CurrentView with { SearchText = "合約" });
+
+        Assert.Equal([BackEntryKind.SearchResults], workspace.BackStack);
+        Assert.True(workspace.GoBack());
+        workspace.SetItems(Ids(1, 2, 3, 4, 5, 6, 7, 8), []);
+        Assert.Equal(Inbox, workspace.CurrentView);
+        Assert.Equal(Ids(4), workspace.SelectedThreads);
+        Assert.Equal(T(3), workspace.ScrollAnchor);
+        Assert.False(workspace.CanGoBack);
+    }
+
+    [Fact]
+    public void Searching_with_a_view_that_is_not_a_search_is_rejected()
+    {
+        WorkspaceContext workspace = Loaded(3);
+
+        Assert.Throws<ArgumentException>(() => workspace.Search(new MailboxView(MailboxViewKind.AllMail)));
+        Assert.Equal(Inbox, workspace.CurrentView);
+    }
+
+    [Fact]
+    public void Searching_the_same_view_again_changes_nothing()
+    {
+        WorkspaceContext workspace = Loaded(3);
+        workspace.Search("報價");
+        int switches = 0;
+        workspace.ViewChanged += (_, _) => switches++;
+
+        workspace.Search(workspace.CurrentView);
+
+        Assert.Equal(0, switches);
+    }
 }

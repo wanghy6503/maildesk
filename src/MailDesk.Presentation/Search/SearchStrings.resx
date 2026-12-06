@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Scope.AllAccounts" xml:space="preserve">
+    <value>所有帳號的{0}</value>
+  </data>
+  <data name="Scope.AllMail" xml:space="preserve">
+    <value>所有郵件</value>
+  </data>
+  <data name="Scope.MissingFolder" xml:space="preserve">
+    <value>已不存在的資料夾</value>
+  </data>
+  <data name="Scope.MissingAccount" xml:space="preserve">
+    <value>已不存在的帳號</value>
+  </data>
+  <data name="Scope.TrashAndSpam" xml:space="preserve">
+    <value>包含垃圾桶與垃圾郵件</value>
+  </data>
+  <data name="Scope.Join" xml:space="preserve">
+    <value>{0}．{1}</value>
+  </data>
+  <data name="Filter.Unread" xml:space="preserve">
+    <value>未讀</value>
+  </data>
+  <data name="Filter.Starred" xml:space="preserve">
+    <value>已加星號</value>
+  </data>
+  <data name="Filter.HasAttachments" xml:space="preserve">
+    <value>有附件</value>
+  </data>
+  <data name="Chip.Remove" xml:space="preserve">
+    <value>移除「{0}」</value>
+  </data>
+  <data name="Chip.Problem" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Token.Field" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Token.Negated" xml:space="preserve">
+    <value>排除：{0}</value>
+  </data>
+  <data name="Token.After" xml:space="preserve">
+    <value>{0} 起</value>
+  </data>
+  <data name="Token.Before" xml:space="preserve">
+    <value>{0} 以前</value>
+  </data>
+  <data name="Token.NewerThan" xml:space="preserve">
+    <value>最近 {0}</value>
+  </data>
+  <data name="Token.OlderThan" xml:space="preserve">
+    <value>超過 {0}</value>
+  </data>
+  <data name="Token.Larger" xml:space="preserve">
+    <value>大於 {0}</value>
+  </data>
+  <data name="Token.Smaller" xml:space="preserve">
+    <value>小於 {0}</value>
+  </data>
+  <data name="Token.Is.unread" xml:space="preserve">
+    <value>未讀</value>
+  </data>
+  <data name="Token.Is.read" xml:space="preserve">
+    <value>已讀</value>
+  </data>
+  <data name="Token.Is.starred" xml:space="preserve">
+    <value>已加星號</value>
+  </data>
+  <data name="Token.Is.unstarred" xml:space="preserve">
+    <value>沒有星號</value>
+  </data>
+  <data name="Token.Is.draft" xml:space="preserve">
+    <value>草稿</value>
+  </data>
+  <data name="Token.Has.attachment" xml:space="preserve">
+    <value>有附件</value>
+  </data>
+  <data name="Field.From" xml:space="preserve">
+    <value>寄件者</value>
+  </data>
+  <data name="Field.To" xml:space="preserve">
+    <value>收件者</value>
+  </data>
+  <data name="Field.Cc" xml:space="preserve">
+    <value>副本</value>
+  </data>
+  <data name="Field.Subject" xml:space="preserve">
+    <value>主旨</value>
+  </data>
+  <data name="Field.Body" xml:space="preserve">
+    <value>內文</value>
+  </data>
+  <data name="Field.FileName" xml:space="preserve">
+    <value>附件檔名</value>
+  </data>
+  <data name="Field.Location" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="Field.Is" xml:space="preserve">
+    <value>狀態</value>
+  </data>
+  <data name="Field.Has" xml:space="preserve">
+    <value>包含</value>
+  </data>
+  <data name="Field.After" xml:space="preserve">
+    <value>這一天以後</value>
+  </data>
+  <data name="Field.Before" xml:space="preserve">
+    <value>這一天以前</value>
+  </data>
+  <data name="Field.NewerThan" xml:space="preserve">
+    <value>最近一段時間</value>
+  </data>
+  <data name="Field.OlderThan" xml:space="preserve">
+    <value>超過一段時間</value>
+  </data>
+  <data name="Field.Larger" xml:space="preserve">
+    <value>大於</value>
+  </data>
+  <data name="Field.Smaller" xml:space="preserve">
+    <value>小於</value>
+  </data>
+  <data name="Field.Account" xml:space="preserve">
+    <value>帳號</value>
+  </data>
+  <data name="Suggest.ClearRecent" xml:space="preserve">
+    <value>清除最近的搜尋</value>
+  </data>
+  <data name="Suggest.Today" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="Suggest.Yesterday" xml:space="preserve">
+    <value>昨天</value>
+  </data>
+  <data name="Suggest.DaysAgo" xml:space="preserve">
+    <value>{0} 天前</value>
+  </data>
+  <data name="Suggest.YearAgo" xml:space="preserve">
+    <value>一年前</value>
+  </data>
+  <data name="Status.Searching" xml:space="preserve">
+    <value>正在搜尋這台電腦上的郵件…</value>
+  </data>
+  <data name="Status.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Status.Coverage" xml:space="preserve">
+    <value>已搜尋這台電腦上 {0} 封郵件的標頭，其中 {1} 封有已下載的內文。</value>
+  </data>
+  <data name="Status.Backfill" xml:space="preserve">
+    <value>較舊的郵件尚未同步：{0}</value>
+  </data>
+  <data name="Status.Indexing" xml:space="preserve">
+    <value>索引更新中，部分郵件可能還找不到（已完成 {0}%）。</value>
+  </data>
+  <data name="Status.ExcludesTrash" xml:space="preserve">
+    <value>不含只在垃圾桶或垃圾郵件中的郵件。</value>
+  </data>
+  <data name="Status.IncludeTrash" xml:space="preserve">
+    <value>也搜尋垃圾桶與垃圾郵件</value>
+  </data>
+  <data name="Status.Continue" xml:space="preserve">
+    <value>繼續搜尋</value>
+  </data>
+  <data name="Status.Invalid" xml:space="preserve">
+    <value>「{0}」：{1}</value>
+  </data>
+  <data name="Status.Corrected" xml:space="preserve">
+    <value>已修正查詢：{0}</value>
+  </data>
+  <data name="Reason.InvalidDate" xml:space="preserve">
+    <value>日期要寫成 YYYY-MM-DD、YYYY/MM/DD、today 或 yesterday</value>
+  </data>
+  <data name="Reason.InvalidRelativeTime" xml:space="preserve">
+    <value>要寫成數字加 d、w、m 或 y</value>
+  </data>
+  <data name="Reason.InvalidSize" xml:space="preserve">
+    <value>要寫成數字，可以加 k 或 m</value>
+  </data>
+  <data name="Reason.UnknownLocation" xml:space="preserve">
+    <value>找不到這個資料夾、標籤或檢視</value>
+  </data>
+  <data name="Reason.UnsupportedValue" xml:space="preserve">
+    <value>不是可以使用的值</value>
+  </data>
+  <data name="Correction.UnclosedQuote" xml:space="preserve">
+    <value>缺少右引號，片語延伸到結尾</value>
+  </data>
+  <data name="Correction.UnclosedParenthesis" xml:space="preserve">
+    <value>缺少右括號，已在結尾補上</value>
+  </data>
+  <data name="Correction.UnmatchedClosingParenthesis" xml:space="preserve">
+    <value>多餘的右括號已忽略</value>
+  </data>
+  <data name="Correction.UnknownField" xml:space="preserve">
+    <value>「{0}」不是欄位，當作文字搜尋</value>
+  </data>
+  <data name="Correction.MissingValue" xml:space="preserve">
+    <value>「{0}」之後沒有值，已忽略</value>
+  </data>
+  <data name="Correction.EmptyPhrase" xml:space="preserve">
+    <value>空的引號已忽略</value>
+  </data>
+  <data name="Correction.EmptyGroup" xml:space="preserve">
+    <value>空的括號已忽略</value>
+  </data>
+  <data name="Correction.DanglingOperator" xml:space="preserve">
+    <value>缺少條件的「{0}」已忽略</value>
+  </data>
+  <data name="Remote.Searching" xml:space="preserve">
+    <value>正在搜尋伺服器：{0}</value>
+  </data>
+  <data name="Remote.Fetched" xml:space="preserve">
+    <value>{0}：從伺服器帶回 {1} 封郵件</value>
+  </data>
+  <data name="Remote.HasMore" xml:space="preserve">
+    <value>{0}：伺服器上還有更多符合的郵件</value>
+  </data>
+  <data name="Remote.More" xml:space="preserve">
+    <value>再找 200 封</value>
+  </data>
+  <data name="Remote.LocalOnly" xml:space="preserve">
+    <value>查詢只有這台電腦就能判斷的條件，不搜尋伺服器。</value>
+  </data>
+  <data name="Remote.NeedsConnection" xml:space="preserve">
+    <value>{0}：需要連線才能搜尋伺服器</value>
+  </data>
+  <data name="Remote.NotSyncing" xml:space="preserve">
+    <value>{0}：帳號沒有在同步，不搜尋伺服器</value>
+  </data>
+  <data name="Remote.NotSupported" xml:space="preserve">
+    <value>{0}：伺服器不支援這個搜尋</value>
+  </data>
+  <data name="Remote.Failed" xml:space="preserve">
+    <value>{0}：搜尋伺服器失敗，這台電腦上的結果不受影響</value>
+  </data>
+  <data name="Remote.Semantics" xml:space="preserve">
+    <value>伺服器只比對送出的文字；所有結果都由這台電腦再比對一次。</value>
+  </data>
+  <data name="List.Separator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="Empty.BodiesMissing" xml:space="preserve">
+    <value>已下載的內容中沒有符合的郵件；有 {0} 封郵件的內文尚未下載。</value>
+  </data>
+  <data name="Empty.RemoteRunning" xml:space="preserve">
+    <value>正在搜尋伺服器。</value>
+  </data>
+  <data name="Empty.NeedsConnection" xml:space="preserve">
+    <value>需要連線才能搜尋伺服器。</value>
+  </data>
+  <data name="Empty.Join" xml:space="preserve">
+    <value>{0}{1}</value>
+  </data>
+  <data name="Empty.Backfill" xml:space="preserve">
+    <value>較舊的郵件尚未同步，同步之後可能找得到。</value>
+  </data>
+  <data name="Empty.Indexing" xml:space="preserve">
+    <value>索引更新中，部分郵件可能還找不到。</value>
+  </data>
+  <data name="Empty.ClearConditions" xml:space="preserve">
+    <value>清除條件</value>
+  </data>
+  <data name="Saved.Section" xml:space="preserve">
+    <value>已儲存的搜尋</value>
+  </data>
+  <data name="Saved.SectionHelp" xml:space="preserve">
+    <value>已儲存的搜尋只存在這台電腦；開啟時搜尋這台電腦上的郵件。</value>
+  </data>
+  <data name="Saved.Done" xml:space="preserve">
+    <value>已儲存搜尋「{0}」。</value>
+  </data>
+  <data name="Saved.Rename" xml:space="preserve">
+    <value>重新命名</value>
+  </data>
+  <data name="Saved.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Saved.MoveUp" xml:space="preserve">
+    <value>上移</value>
+  </data>
+  <data name="Saved.MoveDown" xml:space="preserve">
+    <value>下移</value>
+  </data>
+  <data name="Saved.Deleted" xml:space="preserve">
+    <value>已刪除已儲存的搜尋「{0}」。</value>
+  </data>
+  <data name="Saved.Missing.Title" xml:space="preserve">
+    <value>這個搜尋的範圍已不存在</value>
+  </data>
+  <data name="Saved.Missing.Message" xml:space="preserve">
+    <value>「{0}」的範圍中的帳號或資料夾已被移除。可以改在所有郵件中搜尋，或刪除這個已儲存的搜尋。</value>
+  </data>
+  <data name="Saved.Missing.AllMail" xml:space="preserve">
+    <value>改為所有郵件</value>
+  </data>
+  <data name="Saved.Missing.Delete" xml:space="preserve">
+    <value>刪除這個搜尋</value>
+  </data>
+  <data name="Save.Unavailable.NotSearch" xml:space="preserve">
+    <value>先搜尋，才能儲存這個搜尋</value>
+  </data>
+  <data name="Save.Unavailable.NoStore" xml:space="preserve">
+    <value>範例資料不能儲存搜尋</value>
+  </data>
+  <data name="Rename.Title" xml:space="preserve">
+    <value>重新命名已儲存的搜尋</value>
+  </data>
+  <data name="Rename.Description" xml:space="preserve">
+    <value>查詢：{0}</value>
+  </data>
+  <data name="Rename.Label" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="Rename.Submit" xml:space="preserve">
+    <value>重新命名</value>
+  </data>
+  <data name="Rename.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Rename.Empty" xml:space="preserve">
+    <value>名稱不能是空白</value>
+  </data>
+</root>

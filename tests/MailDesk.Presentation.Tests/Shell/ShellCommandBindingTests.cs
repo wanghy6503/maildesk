@@ -7,6 +7,7 @@ using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Search;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
@@ -15,6 +16,7 @@ using MailDesk.Presentation.Tests.Accounts;
 using MailDesk.Presentation.Tests.Commands;
 using MailDesk.Presentation.Tests.Compose;
 using MailDesk.Presentation.Tests.Feedback;
+using MailDesk.Presentation.Tests.Mailbox;
 using MailDesk.Presentation.Tests.Operations;
 using MailDesk.Presentation.Tests.Reading;
 using MailDesk.Presentation.Workspace;
@@ -123,6 +125,17 @@ public sealed class ShellCommandBindingTests : IDisposable
 
         var launcher = new ComposeLauncher(null, _workspace, new InMemorySettingsStore(), new FakeComposeHost());
         new ComposeCommands(launcher, _workspace, null, null, null, null, null, _ => { }).Bind(_registry);
+
+        var bar = new SearchBarViewModel(_workspace, new FakeDirectory(), _list, new SearchSuggestionEngine(null, null, TimeProvider.System), null, new InlineSynchronizationContext(), _ => { });
+        new SavedSearchesViewModel(
+            _workspace,
+            bar,
+            null,
+            new ConfirmationService(new RecordingConfirmationPresenter()),
+            new ToastService(TimeProvider.System, new RecordingAnnouncer()),
+            new RecordingPresenter(),
+            new InlineSynchronizationContext(),
+            _ => { }).BindCommand(_registry);
     }
 
     public void Dispose()

@@ -35,6 +35,7 @@ public sealed class WorkspaceCommandsTests
         ("view.readingPane.off", "閱讀窗格：關閉", Win, CommandTargetKind.None),
         ("view.toggleFolderPane", "顯示或隱藏資料夾窗格", Win, CommandTargetKind.None),
         ("workspace.focusSearch", "搜尋", Win, CommandTargetKind.None),
+        ("search.save", "儲存這個搜尋", Win, CommandTargetKind.None),
         ("workspace.focusNextRegion", "下一個區域", Win, CommandTargetKind.None),
         ("workspace.focusPreviousRegion", "上一個區域", Win, CommandTargetKind.None),
         ("workspace.focusNavigation", "前往導覽", Win, CommandTargetKind.None),
