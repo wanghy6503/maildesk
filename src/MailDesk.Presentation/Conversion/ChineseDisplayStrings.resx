@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Section.Title" xml:space="preserve">
+    <value>閱讀與中文顯示</value>
+  </data>
+  <data name="Mode.Label" xml:space="preserve">
+    <value>簡體中文的顯示</value>
+  </data>
+  <data name="Mode.Off" xml:space="preserve">
+    <value>不轉換</value>
+  </data>
+  <data name="Mode.Off.Description" xml:space="preserve">
+    <value>郵件中的簡體中文照原文顯示。</value>
+  </data>
+  <data name="Mode.TaiwanCharacters" xml:space="preserve">
+    <value>台灣字形</value>
+  </data>
+  <data name="Mode.TaiwanCharacters.Description" xml:space="preserve">
+    <value>簡體字顯示為台灣字形，詞彙不變，例如「软件」顯示為「軟件」。</value>
+  </data>
+  <data name="Mode.TaiwanPhrases" xml:space="preserve">
+    <value>台灣字形與常用詞彙</value>
+  </data>
+  <data name="Mode.TaiwanPhrases.Description" xml:space="preserve">
+    <value>另外把詞彙換成台灣的常用說法，例如「软件」顯示為「軟體」。</value>
+  </data>
+  <data name="Terms.Label" xml:space="preserve">
+    <value>保護詞</value>
+  </data>
+  <data name="Terms.Description" xml:space="preserve">
+    <value>這些詞保持原文、不轉換，例如姓名、公司與產品的名稱。比對的是原文，簡體原文中的詞請輸入簡體的寫法。</value>
+  </data>
+  <data name="Terms.None" xml:space="preserve">
+    <value>沒有保護詞</value>
+  </data>
+  <data name="Terms.Count" xml:space="preserve">
+    <value>{0} 個保護詞</value>
+  </data>
+  <data name="Terms.NewLabel" xml:space="preserve">
+    <value>新增保護詞</value>
+  </data>
+  <data name="Terms.NewPlaceholder" xml:space="preserve">
+    <value>輸入要保持原文的詞</value>
+  </data>
+  <data name="Terms.Add" xml:space="preserve">
+    <value>新增</value>
+  </data>
+  <data name="Terms.SearchLabel" xml:space="preserve">
+    <value>搜尋保護詞</value>
+  </data>
+  <data name="Terms.ListLabel" xml:space="preserve">
+    <value>保護詞清單</value>
+  </data>
+  <data name="Terms.Empty" xml:space="preserve">
+    <value>還沒有保護詞。</value>
+  </data>
+  <data name="Terms.NoMatch" xml:space="preserve">
+    <value>沒有符合「{0}」的保護詞。</value>
+  </data>
+  <data name="Terms.Duplicate" xml:space="preserve">
+    <value>「{0}」已在清單中。</value>
+  </data>
+  <data name="Engine.Label" xml:space="preserve">
+    <value>轉換引擎</value>
+  </data>
+  <data name="Engine.NotLoaded" xml:space="preserve">
+    <value>尚未載入；第一次需要轉換時才載入。</value>
+  </data>
+  <data name="Engine.Available" xml:space="preserve">
+    <value>可以使用。</value>
+  </data>
+  <data name="Engine.Unavailable" xml:space="preserve">
+    <value>無法使用：{0}。所有文字顯示原文。</value>
+  </data>
+  <data name="Engine.WithVersions" xml:space="preserve">
+    <value>{0}引擎 {1}；字典 {2}</value>
+  </data>
+  <data name="Engine.Retry" xml:space="preserve">
+    <value>重試</value>
+  </data>
+  <data name="Failure.ManifestInvalid" xml:space="preserve">
+    <value>隨附檔案的清單無效</value>
+  </data>
+  <data name="Failure.FileMissing" xml:space="preserve">
+    <value>缺少引擎或字典檔案</value>
+  </data>
+  <data name="Failure.FileMismatch" xml:space="preserve">
+    <value>引擎或字典檔案不符</value>
+  </data>
+  <data name="Failure.LibraryLoadFailed" xml:space="preserve">
+    <value>無法載入轉換引擎</value>
+  </data>
+  <data name="Failure.CreateFailed" xml:space="preserve">
+    <value>無法建立轉換器</value>
+  </data>
+  <data name="Status.Unavailable" xml:space="preserve">
+    <value>台灣繁體顯示暫時無法使用（{0}）</value>
+  </data>
+  <data name="Account.Menu" xml:space="preserve">
+    <value>台灣繁體顯示</value>
+  </data>
+  <data name="Account.Inherit" xml:space="preserve">
+    <value>沿用全域設定（{0}）</value>
+  </data>
+  <data name="FirstChoice.Title" xml:space="preserve">
+    <value>要把簡體中文顯示為台灣繁體嗎？</value>
+  </data>
+  <data name="FirstChoice.Message" xml:space="preserve">
+    <value>只改變顯示，郵件的原文不變；之後可以在設定中變更。關閉這則通知表示不轉換。</value>
+  </data>
+  <data name="FirstChoice.Phrases" xml:space="preserve">
+    <value>台灣字形與常用詞彙（建議）</value>
+  </data>
+  <data name="FirstChoice.Characters" xml:space="preserve">
+    <value>只轉換字形</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>無法保存台灣繁體顯示的設定。</value>
+  </data>
+</root>

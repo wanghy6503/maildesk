@@ -44,6 +44,36 @@ public sealed class StatusBarServiceTests
     }
 
     [Fact]
+    public void A_notice_replaces_the_idle_text_without_changing_the_kind_until_it_is_cleared()
+    {
+        var changed = new List<string?>();
+        _status.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        _status.Notice = "Taiwan Traditional display is temporarily unavailable";
+        Assert.Equal((StatusKind.Idle, "Taiwan Traditional display is temporarily unavailable"), (_status.Kind, _status.StatusText));
+        Assert.Contains(nameof(StatusBarService.StatusText), changed);
+
+        _status.Notice = null;
+        Assert.Equal((StatusKind.Idle, "Last synced at 2:32 PM"), (_status.Kind, _status.StatusText));
+    }
+
+    [Fact]
+    public void Activities_and_alerts_take_priority_over_a_notice()
+    {
+        _status.Notice = "Taiwan Traditional display is temporarily unavailable";
+
+        _status.Start(new Activity("sync-work", "Syncing Inbox"));
+        Assert.Equal((StatusKind.Busy, "Syncing Inbox"), (_status.Kind, _status.StatusText));
+
+        _status.ConnectionAlert = "Offline";
+        Assert.Equal((StatusKind.Attention, "Offline"), (_status.Kind, _status.StatusText));
+
+        _status.ConnectionAlert = null;
+        _status.Finish("sync-work");
+        Assert.Equal((StatusKind.Idle, "Taiwan Traditional display is temporarily unavailable"), (_status.Kind, _status.StatusText));
+    }
+
+    [Fact]
     public void Finishing_the_last_activity_returns_to_the_idle_text()
     {
         _status.Start(new Activity("sync-work", "Syncing Inbox"));

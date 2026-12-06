@@ -38,6 +38,7 @@ public sealed class StatusBarService : ObservableObject
     private readonly List<Activity> _activities = [];
     private string? _connectionAlert;
     private string? _pendingChanges;
+    private string? _notice;
     private string _idleText = string.Empty;
 
     public StatusBarService()
@@ -59,7 +60,7 @@ public sealed class StatusBarService : ObservableObject
         StatusKind.Attention => _pendingChanges ?? _connectionAlert!,
         StatusKind.Busy when _activities.Count == 1 => _activities[0].Description,
         StatusKind.Busy => _text.Format("ActivitiesInProgress", _activities.Count),
-        _ => _idleText,
+        _ => _notice ?? _idleText,
     };
 
     /// <summary>沒有任何工作與警示時顯示的文字，例如上次同步的時間；由發布者提供。</summary>
@@ -98,6 +99,22 @@ public sealed class StatusBarService : ObservableObject
         set
         {
             if (SetProperty(ref _pendingChanges, string.IsNullOrWhiteSpace(value) ? null : value))
+            {
+                OnStatusChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// 一項功能暫時無法使用之類的說明，例如「台灣繁體顯示暫時無法使用」；沒有時為 <see langword="null"/>。
+    /// 它不是連線狀態也不是工作，所以不改變 <see cref="Kind"/>，只在沒有警示與工作時取代閒置的文字。
+    /// </summary>
+    public string? Notice
+    {
+        get => _notice;
+        set
+        {
+            if (SetProperty(ref _notice, string.IsNullOrWhiteSpace(value) ? null : value))
             {
                 OnStatusChanged();
             }
