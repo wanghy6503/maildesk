@@ -95,6 +95,8 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 00:1x 收件者輸入的無障礙缺口修正（`b6ae53d`：標記清單改用以視覺樹子元素為子項目的對等項；新增測試；DesignSystem 1,137 通過）。
 - 00:4x P10-04 回報（約 44 分鐘）並整合（`f53d880`）：OpenAI 相容配接器、SSE 解析器、假伺服器；Infrastructure.Tests 以連結編入 ProtocolTesting/Ai（接受）。Build、Format、AI 146、架構 35 通過；Infrastructure 中負載敏感的 4 個在平行建置下失敗，單獨重跑全過。採納回報的建議：`AiUsage.InputTokens` 定義為含快取的全部輸入（`0fdbb70`）；404 可能是端點路徑錯誤的說明留給 P10-06。派 P10-03（基準 `0fdbb70`）。
 - ~01:3x P10-10 回報（約 80 分鐘）並整合（`52c35c0`）：存取政策、19 個工具與閘門、稽核（0018；0017 佔位）、沒有旁路的架構規則（掃描方法本體的成員參考，含 6 個反例）。Build、Format、Infrastructure AI 323、結構 13、Core AI 66、架構 52 通過（回報中 Infrastructure 全套的 2 個偶發是當機一致性與遠端搜尋，單獨重跑通過）。採納的規格補充（`29384cb`）：固定說明用英文、更寬的圍欄清洗、未同步的位置也看排除、一個帳號一個提案、寄送要求至少一位收件者、計數上限。執行者必須在 AI 與 MCP 命名空間之外（Presentation），與 P10-11 的任務說明一致。派 P10-11（基準 `29384cb`）。
+- P10-02 回報（約 94 分鐘）並整合（`d615c04`）：0017 取代佔位檔、結構測試的資料表清單合併；修正 OpenAI 假伺服器在兩次接受之間停止的競態（AI 測試三輪中出現一次）；桌面程式註冊閘道與 OpenAI 相容配接器。Build、Format、Infrastructure AI 482、Storage 1,106、Core AI 195、架構 54、MailDatabaseTests 3 通過；AppLaunchTests 的截圖斷言因螢幕關閉（WPF 不繪製）無法驗證。
+- P10-03 回報（約 48 分鐘）並整合（`ac070b6`）：Anthropic 13.17.0（Apache-2.0，帶入 Microsoft.Extensions.AI.Abstractions 10.5.1，MIT），第三方聲明更新；桌面程式註冊。抓到並修正：沒有金鑰時 SDK 會讀環境變數的 Bearer 權杖。Build、Format、AI 628、架構 54、MailDatabaseTests 2 通過。規格依閘道的回報補充（`d7d7602`）。派 P10-05、P10-06（基準 `d7d7602`）。
 
 ### Errors
 
