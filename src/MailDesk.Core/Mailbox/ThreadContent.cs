@@ -84,6 +84,12 @@ public sealed record ThreadMessage(
     /// 本機草稿郵件沒有 MIME 部分，閱讀區以草稿卡片顯示它（繼續編輯、捨棄），不下載也不顯示內文。
     /// </summary>
     public DraftId? Draft { get; init; }
+
+    /// <summary><c>List-Unsubscribe</c> 標頭展開折行後的原始值；沒有這個標頭時為 <see langword="null"/>。</summary>
+    public string? ListUnsubscribe { get; init; }
+
+    /// <summary><c>List-Unsubscribe-Post</c> 標頭展開折行後的原始值；沒有這個標頭時為 <see langword="null"/>。</summary>
+    public string? ListUnsubscribePost { get; init; }
 }
 
 /// <summary>一個討論串的內容。</summary>
