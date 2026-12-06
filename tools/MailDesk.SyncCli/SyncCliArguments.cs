@@ -14,6 +14,7 @@ public enum SyncCliCommand
     AddOAuth,
     Sync,
     Verify,
+    RebuildSearch,
 }
 
 /// <summary>解析並檢查過的命令列：每個值都已驗證，執行時不會再因參數失敗。</summary>
@@ -96,6 +97,8 @@ public static class SyncCliArguments
               --display-name <name>  --trust-imap-certificate <sha256>  --trust-smtp-certificate <sha256>
           sync <account> [--until-idle]              Sync the account (ID or address); --until-idle stops once nothing is left to sync.
           verify <account>                           Compare every synced folder on the server with the database, read-only.
+          rebuild-search                             Clear the full-text search index and rewrite it for every message, showing progress.
+                                                     If it is cancelled, MailDesk completes the index in the background on its next start.
 
         Exit codes: 0 success; 1 failure, including differences found by verify; 2 invalid command or arguments.
         """;
@@ -123,6 +126,7 @@ public static class SyncCliArguments
         [SyncCliCommand.AddOAuth] = ["display-name", "trust-imap-certificate", "trust-smtp-certificate"],
         [SyncCliCommand.Sync] = ["until-idle"],
         [SyncCliCommand.Verify] = [],
+        [SyncCliCommand.RebuildSearch] = [],
     };
 
     private static readonly Dictionary<string, SyncCliCommand> Commands = new(StringComparer.Ordinal)
@@ -134,6 +138,7 @@ public static class SyncCliArguments
         ["add-oauth"] = SyncCliCommand.AddOAuth,
         ["sync"] = SyncCliCommand.Sync,
         ["verify"] = SyncCliCommand.Verify,
+        ["rebuild-search"] = SyncCliCommand.RebuildSearch,
     };
 
     /// <summary>解析命令列。</summary>
@@ -291,6 +296,9 @@ public static class SyncCliArguments
                 return Expect(positional, 1, 1, kind == SyncCliCommand.Sync ? "sync <account>" : "verify <account>", errors)
                     ? request with { Account = positional[0] }
                     : request;
+            case SyncCliCommand.RebuildSearch:
+                Expect(positional, 0, 0, "rebuild-search", errors);
+                return request;
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, "The command is not a defined value.");
         }

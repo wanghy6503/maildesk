@@ -105,6 +105,7 @@ public static class SyncCliApp
                 SyncCliCommand.AddOAuth => await commands.AddOAuthAsync(request, cancellationToken),
                 SyncCliCommand.Sync => await commands.SyncAsync(request, cancellationToken),
                 SyncCliCommand.Verify => await commands.VerifyAsync(request, cancellationToken),
+                SyncCliCommand.RebuildSearch => await commands.RebuildSearchAsync(cancellationToken),
                 _ => throw new InvalidOperationException("The command has no handler."),
             };
         }

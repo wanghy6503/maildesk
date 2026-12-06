@@ -34,6 +34,7 @@ using MailDesk.Infrastructure.Sending.Transport;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Identities;
 using MailDesk.Infrastructure.Storage.Recipients;
+using MailDesk.Infrastructure.Storage.Search;
 using MailDesk.Infrastructure.Storage.Signatures;
 using MailDesk.Infrastructure.Storage.Templates;
 using MailDesk.Infrastructure.Sync;
@@ -67,6 +68,9 @@ internal static class ShellServiceCollectionExtensions
         else
         {
             services.AddMailboxStorage();
+
+            // 全文索引的背景補上：移轉或索引版本改變之後，依每封郵件的索引狀態逐批重新索引（主機服務），並提供進度給涵蓋範圍
+            services.AddSearchIndexBackfill();
 
             // 帳號與同步。機密以目前的 Windows 使用者加密保存。同步的監督者、內容的預抓與機密的清理都是主機服務：
             // 主機在郵件資料庫移轉之後才啟動，關閉視窗後隨主機停止（預抓先於同步停止）

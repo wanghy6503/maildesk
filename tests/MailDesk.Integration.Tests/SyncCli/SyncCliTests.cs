@@ -168,7 +168,7 @@ public sealed class SyncCliTests(DovecotFixture fixture) : IDisposable
 
         Assert.Equal(SyncCliApp.Succeeded, help.Exit);
         string[] commands = [.. help.Output.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0 && char.IsAsciiLetterLower(line[0])).Select(line => line.Split(' ')[0])];
-        Assert.Equal(["accounts", "import-client", "import-client", "add-password", "add-oauth", "sync", "verify"], commands);
+        Assert.Equal(["accounts", "import-client", "import-client", "add-password", "add-oauth", "sync", "verify", "rebuild-search"], commands);
     }
 
     [Fact]

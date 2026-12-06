@@ -36,8 +36,8 @@ public sealed class StorageSchemaTests
     public void Search_indexes_are_contentless_and_delete_by_message_id()
     {
         using SqliteConnection connection = OpenMigrated();
-        Execute(connection, "INSERT INTO search_unigram (rowid, subject, sender, recipients, body, variants) VALUES (4194304, '會 議', '', '', '', '')");
-        Execute(connection, "INSERT INTO search_trigram (rowid, subject, sender, recipients, body, variants) VALUES (4194304, 'invoice', '', '', '', '')");
+        Execute(connection, "INSERT INTO search_unigram (rowid, subject, sender, recipients, body, attachments) VALUES (4194304, '會 議', '', '', '', '')");
+        Execute(connection, "INSERT INTO search_trigram (rowid, subject, sender, recipients, body, attachments) VALUES (4194304, 'invoice', '', '', '', '')");
 
         Assert.Equal("4194304", Query(connection, "SELECT rowid FROM search_unigram WHERE search_unigram MATCH '\"會 議\"'").Single());
         Assert.Equal("4194304", Query(connection, "SELECT rowid FROM search_trigram WHERE search_trigram MATCH '\"voi\"'").Single());

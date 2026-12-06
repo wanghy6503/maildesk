@@ -6,7 +6,7 @@ using MailDesk.Infrastructure.Tests.Storage.Mail;
 
 namespace MailDesk.Infrastructure.Tests.Storage.Search;
 
-/// <summary>全文索引的增量維護：新增、內文下載、內文回收、清除與帳號刪除，以查詢函式驗證找得到與找不到。</summary>
+/// <summary>全文索引的增量維護：新增、附件檔名、內文下載、內文回收、清除與帳號刪除，以查詢函式驗證找得到與找不到。</summary>
 public sealed class SearchIndexTests
 {
     [Fact]
@@ -257,5 +257,80 @@ public sealed class SearchIndexTests
 
         Assert.Empty(fixture.Find("回復"));
         Assert.Empty(fixture.Rowids("search_unigram"));
+        Assert.Empty(fixture.IndexStates());
+    }
+
+    [Fact]
+    public async Task Attachment_file_names_are_indexed_including_chinese_long_and_several_names()
+    {
+        using var fixture = new SearchFixture();
+        (AccountId account, FolderId inbox) = await fixture.SetupAsync();
+        const string longName = "2026年度第三季營運檢討會議_財務部彙整版本_v12_最終確認稿（請勿外流）_附錄A至附錄F完整資料.xlsx";
+        MessagePart[] parts =
+        [
+            new("1", "text/plain", PartRole.Body) { Charset = "utf-8" },
+            new("2", "application/pdf", PartRole.Attachment) { FileName = "報價單.pdf" },
+            new("3", "application/vnd.ms-excel", PartRole.Attachment) { FileName = longName },
+            new("4", "image/png", PartRole.Attachment) { FileName = "Screenshot 2026-12-01 at 10.15.42.png" },
+        ];
+        StoredMessage stored = await fixture.DeliverAsync(account, inbox, TestMail.Message("<a@x>", subject: "附件", parts: parts), uid: 1);
+        StoredMessage other = await fixture.DeliverAsync(account, inbox, TestMail.Message("<b@x>", subject: "沒有附件", received: MailFixture.Start.AddMinutes(1)), uid: 2);
+
+        long[] expected = [stored.Id.Value];
+        Assert.Equal(expected, fixture.Find("報價單"));
+        Assert.Equal(expected, fixture.Find("報價單.pdf"));
+        Assert.Equal(expected, fixture.Find("營運檢討會議"));
+        Assert.Equal(expected, fixture.Find("財務部彙整版本"));
+        Assert.Equal(expected, fixture.Find("請勿外流"));
+        Assert.Equal(expected, fixture.Find("附錄A"));
+        Assert.Equal(expected, fixture.Find("v12"));
+        Assert.Equal(expected, fixture.Find("xlsx"));
+        Assert.Equal(expected, fixture.Find("Screenshot"));
+        Assert.Equal(expected, fixture.Find("10.15.42"));
+        Assert.Equal(expected, fixture.Find("2026-12-01"));
+        Assert.Equal(expected, fixture.Find("pdf"));
+        Assert.Equal(expected, fixture.Find("報價單 xlsx Screenshot"));
+        Assert.Empty(fixture.Find("docx"));
+        Assert.Equal([other.Id.Value, stored.Id.Value], fixture.Find("附件"));
+    }
+
+    [Fact]
+    public async Task Only_named_attachment_parts_contribute_file_names()
+    {
+        using var fixture = new SearchFixture();
+        (AccountId account, FolderId inbox) = await fixture.SetupAsync();
+        MessagePart[] parts =
+        [
+            new("1", "text/html", PartRole.Body) { Charset = "utf-8", FileName = "內文檔名.html" },
+            new("2", "image/png", PartRole.Inline) { FileName = "內嵌標誌.png", ContentId = "logo@example.com" },
+            new("3", "application/octet-stream", PartRole.Attachment),
+            new("4", "application/octet-stream", PartRole.Other) { FileName = "其他部分.bin" },
+            new("5", "application/zip", PartRole.Attachment) { FileName = "   " },
+        ];
+
+        StoredMessage stored = await fixture.DeliverAsync(account, inbox, TestMail.Message("<a@x>", subject: "主旨", parts: parts), uid: 1);
+
+        Assert.Equal([stored.Id.Value], fixture.Find("主旨"));
+        Assert.Empty(fixture.Find("內文檔名"));
+        Assert.Empty(fixture.Find("內嵌標誌"));
+        Assert.Empty(fixture.Find("其他部分"));
+        Assert.Empty(fixture.Find("html"));
+        Assert.Empty(fixture.Find("png"));
+    }
+
+    [Fact]
+    public async Task Attachment_file_names_are_normalized_like_the_other_fields()
+    {
+        using var fixture = new SearchFixture();
+        (AccountId account, FolderId inbox) = await fixture.SetupAsync();
+        MessagePart[] parts = [new("2", "application/pdf", PartRole.Attachment) { FileName = "ＱＵＯＴＥ－２０２６（修訂）.pdf" }];
+
+        StoredMessage stored = await fixture.DeliverAsync(account, inbox, TestMail.Message("<a@x>", parts: parts), uid: 1);
+
+        long[] expected = [stored.Id.Value];
+        Assert.Equal(expected, fixture.Find("quote"));
+        Assert.Equal(expected, fixture.Find("QUOTE-2026"));
+        Assert.Equal(expected, fixture.Find("修訂"));
+        Assert.Equal(expected, fixture.Find("２０２６"));
     }
 }

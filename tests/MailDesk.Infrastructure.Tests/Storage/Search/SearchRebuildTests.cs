@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MailDesk.Infrastructure.Tests.Storage.Search;
 
-/// <summary>背景重建：與增量維護的結果一致、分批、進度、取消，以及重建期間的寫入。</summary>
+/// <summary>背景重建：與增量維護的結果一致、索引狀態與變體、分批、進度、取消，以及重建期間的寫入。</summary>
 public sealed class SearchRebuildTests
 {
     private const int Seed = 20261203;
@@ -166,6 +166,58 @@ public sealed class SearchRebuildTests
 
         Assert.Empty(fixture.Find("蝴蝶蘭"));
         Assert.Equal([stored.Id.Value], fixture.Find("季度會議"));
+        Assert.Equal([IndexState.Current(stored.Id.Value, bodyIndexed: false)], fixture.IndexStates());
+    }
+
+    [Fact]
+    public async Task Rebuild_rewrites_the_index_status_of_every_message_and_clears_the_variants()
+    {
+        using var fixture = new SearchFixture();
+        await PopulateAsync(fixture);
+        IndexState[] incremental = fixture.IndexStates();
+        Assert.Contains(incremental, s => s.BodyIndexed == 1);
+        Assert.Contains(incremental, s => s.BodyIndexed == 0);
+        await fixture.WriteAsync(t =>
+        {
+            SearchFixture.Execute(
+                t,
+                "UPDATE search_document SET index_version = @version, variants_version = 'engine-1' WHERE message_id IN (SELECT message_id FROM search_document ORDER BY message_id LIMIT 100)",
+                new { version = SearchIndex.CurrentVersion + 1 });
+            SearchFixture.Execute(t, "DELETE FROM search_document WHERE message_id IN (SELECT message_id FROM search_document ORDER BY message_id DESC LIMIT 100)");
+            SearchFixture.Execute(t, "INSERT INTO search_variant_unigram (rowid, subject, body, attachments) SELECT id, ' 軟  體 ', '', '' FROM message LIMIT 10");
+            SearchFixture.Execute(t, "INSERT INTO search_variant_trigram (rowid, subject, body, attachments) SELECT id, 'variant', '', '' FROM message LIMIT 10");
+        });
+
+        await fixture.Index.RebuildAsync(fixture.Storage, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(incremental, fixture.IndexStates());
+        Assert.Empty(fixture.Rowids("search_variant_unigram"));
+        Assert.Empty(fixture.Rowids("search_variant_trigram"));
+    }
+
+    [Fact]
+    public async Task A_cancelled_rebuild_leaves_the_rest_to_the_backfill()
+    {
+        using var fixture = new SearchFixture();
+        await PopulateAsync(fixture);
+        Dictionary<string, long[]> incremental = Answers(fixture);
+        IndexState[] states = fixture.IndexStates();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var progress = new SynchronousProgress(p =>
+        {
+            if (p.Processed == 200)
+            {
+                cancellation.Cancel();
+            }
+        });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => fixture.Index.RebuildAsync(fixture.Storage, progress, cancellation.Token));
+        Assert.Equal(fixture.MessageIds().TakeLast(200), fixture.IndexStates().Select(s => s.Message));
+
+        int rewritten = await fixture.Index.BackfillAsync(fixture.Storage, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(MessageCount - 200, rewritten);
+        Assert.Equal(states, fixture.IndexStates());
+        AssertSameAnswers(incremental, Answers(fixture), "rebuilt and backfilled");
     }
 
     [Fact]
