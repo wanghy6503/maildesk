@@ -137,13 +137,13 @@ Assert.Equal(0, session.Close());
 
 | 情境 | 內容與預期 | 預定 Phase | 測試或證據 | 狀態 |
 |------|------------|------------|------------|------|
-| O01 | 關閉與兩種轉換模式之間切換：主旨、內文、摘要、通知一致；已取得的原件雜湊不變 | 8 | | 尚未開始 |
-| O02 | 中文網址、內嵌圖片參照、HTML 與樣式、程式碼：只改允許的文字，資源與附件不變 | 8 | | 尚未開始 |
-| O03 | 詞彙跨越行內標籤：記錄限制；純文字閱讀可整段轉換，不破壞格式 | 8 | | 尚未開始 |
-| O04 | 中文安裝路徑、缺少字典、架構不符：正常載入，或可診斷地退回原文 | 8 | | 尚未開始 |
-| O05 | 字典或保護詞升級：快取失效、索引可重建，不反覆轉換已轉換的文字 | 8 | | 尚未開始 |
-| O06 | 簡體詞、台灣詞、一到二字的中文搜尋：找回應命中的郵件，短詞或未索引範圍不假報沒有結果 | 8 | 一到二字的搜尋做法已在 Phase 1 量測並定案，見 [SQLite 與中文全文搜尋驗證](notes/sqlite-fts-verification.md) | 尚未開始 |
-| O07 | Big5、GB18030、錯誤的字元集宣告、編碼標頭：正確解碼後再轉換；保留原始位元組，錯誤可診斷 | 4、8 | | 尚未開始 |
+| O01 | 關閉與兩種轉換模式之間切換：主旨、內文、摘要、通知一致；已取得的原件雜湊不變 | 8 | Infrastructure 的 `Storage/Lists/ThreadListDisplayConversionTests`（清單的主旨與摘要轉換、資料庫不變）、`Rendering/DerivedContentTests.Converting_in_every_mode_never_changes_*`（`message`、`message_part` 的每一欄與原件的 SHA-256 不變）、`Conversion/DisplayConversionServiceTests`（優先序與關閉時不載入引擎）；Presentation 的 `Reading/ReadingDisplayConversionTests`（三種模式依序切換，含獨立視窗的標題）；`Compose/DraftOriginalTextTests`（回覆與轉寄使用原文）。新郵件的系統通知尚未實作（加入時沿用同一政策） | 已驗證（通知待功能加入） |
+| O02 | 中文網址、內嵌圖片參照、HTML 與樣式、程式碼：只改允許的文字，資源與附件不變 | 8 | Infrastructure 的 `Rendering/DisplayConversionRenderingTests.Urls_resources_styles_code_attributes_japanese_and_protected_terms_are_not_changed`（以隨附的 OpenCC：網址、`href`、`cid`、樣式、程式碼、`translate="no"`、日文與韓文、保護詞與屬性不變，只轉換 `alt`、`title`）；Core 的 `Conversion/ChineseTextProtectionTests`（網址、位址、路徑、假名、保護詞） | 已驗證 |
+| O03 | 詞彙跨越行內標籤：記錄限制；純文字閱讀可整段轉換，不破壞格式 | 8 | Infrastructure 的 `Rendering/DisplayConversionRenderingTests`（`软<b>件</b>` 只轉字形、純文字閱讀得到完整的詞彙、複製用的內文文字）；限制寫在規格 12.6 第 2 點 | 已驗證 |
+| O04 | 中文安裝路徑、缺少字典、架構不符：正常載入，或可診斷地退回原文 | 8 | Infrastructure 的 `Conversion/OpenCcReliabilityTests`（中文與空白的安裝路徑、缺少或竄改的字典、設定檔、DLL 與清單時無法使用、退回原文、不載入 DLL、重試；日誌不含引擎訊息）、`Conversion/OpenCcConversionTests`（黃金樣本 2,572 句 100% 一致）、`Conversion/OpenCcManifestTests`。x64 以外的架構不在驗收範圍（ARM64 以 x64 模擬） | 已驗證 |
+| O05 | 字典或保護詞升級：快取失效、索引可重建，不反覆轉換已轉換的文字 | 8 | Infrastructure 的 `Conversion/ConversionCacheUpgradeTests`（字典、引擎、保護詞升級後衍生內容與短文字快取不使用舊內容、重新轉換的輸入是原文）、`Rendering/DerivedContentTests`（鍵的每一項不同就重新轉換、轉換兩次與一次相同）、`Storage/Search/SearchVariantWriteTests`（版本改變只重寫變體、主要索引列不變、補上與增量寫入一致、交易失敗時沒有寫入） | 已驗證 |
+| O06 | 簡體詞、台灣詞、一到二字的中文搜尋：找回應命中的郵件，短詞或未索引範圍不假報沒有結果 | 8 | Infrastructure 的 `Storage/Search/SearchNormalizationQueryTests`（簡體原文以台灣詞彙找到、繁體原文以簡體找到、保護詞、欄位詞項；含真實 OpenCC 的案例）、`Storage/Search/LocalSearchTextTests`（一到二字與三字以上、混合詞的精確度）、`Storage/Search/SearchCoverageTests`（內文未索引與補上中的涵蓋範圍）；Presentation 的 `Search/SearchStatusTests`（沒有結果依涵蓋範圍分原因） | 已驗證 |
+| O07 | Big5、GB18030、錯誤的字元集宣告、編碼標頭：正確解碼後再轉換；保留原始位元組，錯誤可診斷 | 4、8 | 解碼：Infrastructure 的 `Mime/MimeSnapshotTests`、`Mime/BodyTextDecoderTests`（Phase 4）；解碼之後再轉換：`Rendering/DisplayConversionRenderingTests.The_body_is_decoded_by_its_charset_first_and_only_then_converted`（GB18030、Big5 與宣告錯誤的 UTF-8） | 已驗證 |
 
 ### AI
 

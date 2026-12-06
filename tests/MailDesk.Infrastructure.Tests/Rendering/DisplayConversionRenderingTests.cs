@@ -1,6 +1,8 @@
+using System.Text;
 using MailDesk.Core.Conversion;
 using MailDesk.Core.Reading;
 using MailDesk.Infrastructure.Conversion;
+using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Rendering;
 using MailDesk.Infrastructure.Tests.Conversion;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -167,6 +169,27 @@ public sealed class DisplayConversionRenderingTests(OpenCcConverterFixture fixtu
         Assert.Equal("軟件更新\n\n第二段\n\n附件說明：滑鼠", formatted.Displayed);
         Assert.Equal("軟體更新\n\n第二段\n\n附件說明：滑鼠", plain.Displayed);
         Assert.Equal(original.Original, original.Displayed);
+    }
+
+    [Theory]
+    [InlineData("gb18030", "gb18030", "<p>软件更新与鼠标</p>", "<p>軟體更新與滑鼠</p>")]
+    [InlineData("big5", "big5", "<p>軟件更新與鼠標</p>", "<p>軟體更新與滑鼠</p>")]
+    [InlineData("utf-8", "big5", "<p>软件更新与鼠标</p>", "<p>軟體更新與滑鼠</p>")]
+    public async Task The_body_is_decoded_by_its_charset_first_and_only_then_converted(string actual, string declared, string html, string expected)
+    {
+        // 轉換的輸入是解碼後的文字：舊式中文編碼照宣告解碼，宣告錯誤而內容是有效 UTF-8 時以 UTF-8 解碼，之後才轉換
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        byte[] bytes = Encoding.GetEncoding(actual).GetBytes(html);
+        DecodedText decoded = new BodyTextDecoder(NullLogger<BodyTextDecoder>.Instance).Decode(bytes, declared, Message, "1");
+        var request = new MessageRenderRequest(Message, [new BodyText("1", BodyTextFormat.Html, decoded.Text)], [], Context())
+        {
+            Conversion = ChineseConversionMode.TaiwanPhrases,
+        };
+
+        RenderedMessage rendered = await RenderAsync(request);
+
+        Assert.Equal(html, decoded.Text);
+        Assert.Equal(expected, rendered.FrameContent);
     }
 
     private static string[] Images(string content) =>
