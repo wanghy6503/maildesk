@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WarningReplyTo" xml:space="preserve">
+    <value>回覆地址（{0}）與寄件者的網域不同</value>
+  </data>
+  <data name="WarningReplyToMany" xml:space="preserve">
+    <value>{1} 個回覆地址（{0} 等）與寄件者的網域不同</value>
+  </data>
+  <data name="WarningDeceptiveLinks" xml:space="preserve">
+    <value>含有文字與實際網址不符的連結</value>
+  </data>
+  <data name="UnsubscribeTitle" xml:space="preserve">
+    <value>要向 {0} 送出退訂要求嗎？</value>
+  </data>
+  <data name="UnsubscribeMessage" xml:space="preserve">
+    <value>MailDesk 會直接向 {0} 送出一鍵退訂的要求，不會開啟網頁，也不會寄出郵件。寄件者可能要幾天才會停止寄送。</value>
+  </data>
+  <data name="UnsubscribePunycode" xml:space="preserve">
+    <value>實際的網域名稱：{0}</value>
+  </data>
+  <data name="UnsubscribeConfirm" xml:space="preserve">
+    <value>退訂</value>
+  </data>
+  <data name="UnsubscribeSending" xml:space="preserve">
+    <value>正在向 {0} 送出退訂要求…</value>
+  </data>
+  <data name="UnsubscribeSucceeded" xml:space="preserve">
+    <value>已向 {0} 送出退訂要求</value>
+  </data>
+  <data name="UnsubscribeRefused" xml:space="preserve">
+    <value>退訂失敗：{0} 回應了錯誤（{1}）</value>
+  </data>
+  <data name="UnsubscribeRedirected" xml:space="preserve">
+    <value>退訂失敗：{0} 要求轉到其他網址，為了安全沒有跟隨</value>
+  </data>
+  <data name="UnsubscribeTimedOut" xml:space="preserve">
+    <value>退訂失敗：{0} 在 10 秒內沒有回應</value>
+  </data>
+  <data name="UnsubscribeUnreachable" xml:space="preserve">
+    <value>退訂失敗：無法連線到 {0}</value>
+  </data>
+  <data name="UnsubscribeComposed" xml:space="preserve">
+    <value>已開成一封退訂的郵件，按下寄送後才會退訂</value>
+  </data>
+  <data name="ReplyToDiffers" xml:space="preserve">
+    <value>回覆地址與寄件者不同</value>
+  </data>
+  <data name="ReplyToDiffersDetail" xml:space="preserve">
+    <value>這封回覆會寄到 {0}，原始郵件的寄件者是 {1}</value>
+  </data>
+</root>

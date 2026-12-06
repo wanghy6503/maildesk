@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WarningReplyTo" xml:space="preserve">
+    <value>The reply-to address ({0}) is in a different domain from the sender</value>
+  </data>
+  <data name="WarningReplyToMany" xml:space="preserve">
+    <value>{1} reply-to addresses ({0} and others) are in a different domain from the sender</value>
+  </data>
+  <data name="WarningDeceptiveLinks" xml:space="preserve">
+    <value>Contains links whose text shows a different address</value>
+  </data>
+  <data name="UnsubscribeTitle" xml:space="preserve">
+    <value>Send an unsubscribe request to {0}?</value>
+  </data>
+  <data name="UnsubscribeMessage" xml:space="preserve">
+    <value>MailDesk sends a one-click unsubscribe request directly to {0}. No web page opens and no email is sent. The sender may take a few days to stop sending.</value>
+  </data>
+  <data name="UnsubscribePunycode" xml:space="preserve">
+    <value>Actual domain name: {0}</value>
+  </data>
+  <data name="UnsubscribeConfirm" xml:space="preserve">
+    <value>Unsubscribe</value>
+  </data>
+  <data name="UnsubscribeSending" xml:space="preserve">
+    <value>Sending the unsubscribe request to {0}…</value>
+  </data>
+  <data name="UnsubscribeSucceeded" xml:space="preserve">
+    <value>The unsubscribe request was sent to {0}</value>
+  </data>
+  <data name="UnsubscribeRefused" xml:space="preserve">
+    <value>Unsubscribing failed: {0} responded with an error ({1})</value>
+  </data>
+  <data name="UnsubscribeRedirected" xml:space="preserve">
+    <value>Unsubscribing failed: {0} asked to go to another address, which was not followed for your safety</value>
+  </data>
+  <data name="UnsubscribeTimedOut" xml:space="preserve">
+    <value>Unsubscribing failed: {0} did not respond within 10 seconds</value>
+  </data>
+  <data name="UnsubscribeUnreachable" xml:space="preserve">
+    <value>Unsubscribing failed: could not connect to {0}</value>
+  </data>
+  <data name="UnsubscribeComposed" xml:space="preserve">
+    <value>An unsubscribe email is ready; you are unsubscribed only after you send it</value>
+  </data>
+  <data name="ReplyToDiffers" xml:space="preserve">
+    <value>The reply-to address differs from the sender</value>
+  </data>
+  <data name="ReplyToDiffersDetail" xml:space="preserve">
+    <value>This reply goes to {0}; the original message was sent by {1}</value>
+  </data>
+</root>
