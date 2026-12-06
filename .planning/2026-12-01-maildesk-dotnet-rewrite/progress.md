@@ -70,6 +70,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - P09-05 回報（約 64 分鐘）並整合：外殼註冊與 `ComposeViewModel` 的 using 衝突；0015 佔位；規格 10.5 與資料表；`e03a729`。
 - P09-07 回報（約 100 分鐘）並整合：閱讀頁協定（C# 與 TypeScript）與 P09-08 的警示、退訂欄位衝突，兩邊都保留；0015 取正式版；接上 `AddInvites`、獨立閱讀視窗的邀請服務、`Reading.OpenThread`；第三方聲明；規格 8.4、10.7；`148afe0`。
 - 合併的完整檢查開始（Build、Format、Test、Web、Integration、E2E、Perf）。
+- 完整檢查執行期間：提醒與會議邀請的變更紀錄與功能矩陣（`da9f63e`）、M16 對照到稍後處理、提醒與規則重啟的測試（`711aed6`）、Phase 9 的 Handoff 草稿（完整檢查的列待結果）。
 
 ### Errors
 
