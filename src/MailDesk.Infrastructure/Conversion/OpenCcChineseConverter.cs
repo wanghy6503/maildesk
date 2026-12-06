@@ -125,9 +125,10 @@ public sealed partial class OpenCcChineseConverter : IChineseConverter, IDisposa
         engines?.S2twp.Dispose();
     }
 
+    /// <summary>等待第一次載入；已經無法使用時（包括重試進行中）立刻傳回，不等待也不重試。</summary>
     private Engines? WaitForLoad()
     {
-        if (_disposed)
+        if (_disposed || Status.State == ChineseConverterState.Unavailable)
         {
             return null;
         }
@@ -154,7 +155,17 @@ public sealed partial class OpenCcChineseConverter : IChineseConverter, IDisposa
             var completion = new TaskCompletionSource<ChineseConverterStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
             var thread = new Thread(() =>
             {
-                ChineseConverterStatus status = Load();
+                ChineseConverterStatus status;
+                try
+                {
+                    status = Load();
+                }
+                catch (Exception exception) when (exception is not OutOfMemoryException)
+                {
+                    // 非預期的失敗也要結束載入工作，否則等待載入的轉換會永遠停住
+                    status = Fail(ChineseConverterFailure.CreateFailed, manifest: null);
+                }
+
                 try
                 {
                     StatusChanged?.Invoke(this, EventArgs.Empty);

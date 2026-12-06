@@ -17,6 +17,24 @@ internal sealed class OpenCcInstallation : IDisposable
     /// <summary>所有複本的上層目錄，含中文與空白。</summary>
     public static readonly string Root = Path.Combine(Path.GetTempPath(), "MailDesk 測試 OpenCC", "使用者 王小明");
 
+    /// <summary>
+    /// 每個程序第一次建立複本前，刪除先前的測試程序留下、一小時以上沒有改變的複本
+    /// （程序載入的那一份 DLL 在程序結束前無法刪除，所以每次執行都會留下一份）。
+    /// </summary>
+    private static readonly Lazy<bool> StaleCleanup = new(() =>
+    {
+        if (System.IO.Directory.Exists(Root))
+        {
+            foreach (string stale in System.IO.Directory.EnumerateDirectories(Root)
+                .Where(path => System.IO.Directory.GetLastWriteTimeUtc(path) < DateTime.UtcNow.AddHours(-1)))
+            {
+                TryDelete(stale);
+            }
+        }
+
+        return true;
+    });
+
     private readonly string _parent;
 
     private OpenCcInstallation(string parent, string directory)
@@ -32,6 +50,7 @@ internal sealed class OpenCcInstallation : IDisposable
 
     public static OpenCcInstallation Create()
     {
+        _ = StaleCleanup.Value;
         string parent = Path.Combine(Root, "安裝 " + Guid.NewGuid().ToString("N"));
         string directory = Path.Combine(parent, OpenCcChineseConverter.DirectoryName);
         foreach (string source in System.IO.Directory.EnumerateFiles(BuildOutputDirectory, "*", SearchOption.AllDirectories))
@@ -67,11 +86,13 @@ internal sealed class OpenCcInstallation : IDisposable
     /// <summary>這個複本中的 DLL 已經載入目前的程序。</summary>
     public bool LibraryIsLoaded() => OpenCcTesting.LoadedLibraries().Any(path => path.StartsWith(Directory, StringComparison.OrdinalIgnoreCase));
 
-    public void Dispose()
+    public void Dispose() => TryDelete(_parent);
+
+    private static void TryDelete(string directory)
     {
         try
         {
-            System.IO.Directory.Delete(_parent, recursive: true);
+            System.IO.Directory.Delete(directory, recursive: true);
         }
         catch (IOException)
         {
