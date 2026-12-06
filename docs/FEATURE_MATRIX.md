@@ -36,8 +36,8 @@
 | F13 | 郵件範本 | 保留 | 主旨與內容、變數填值；與 AI 提示詞範本分開 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
 | F14 | 撤銷寄送 | 重設計 | 送出前倒數，由本機排程執行；提交開始後不宣稱可召回 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)；倒數秒數目前只能在設定檔修改，設定介面在 Phase 11 |
 | F15 | 延後寄送 | 重設計 | 本機持久化排程；錯過時間時等待使用者處理 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
-| F16 | 稍後處理與未回覆提醒 | 重設計 | 本機狀態，不依賴雲端也不寄信給自己；新回覆可提前喚回 | 9 | 稍後處理完成；未回覆提醒進行中 |
-| F17 | 來信規則 | 重設計 | 存在資料庫；只套用於新到郵件；模擬執行；失敗時停用並說明 | 9 | 完成（Phase 9 交接撰寫中；端對端以預設動作驗證） |
+| F16 | 稍後處理與未回覆提醒 | 重設計 | 本機狀態，不依賴雲端也不寄信給自己；新回覆可提前喚回 | 9 | 完成（Phase 9） |
+| F17 | 來信規則 | 重設計 | 存在資料庫；只套用於新到郵件；模擬執行；失敗時停用並說明 | 9 | 完成（Phase 9；端對端以預設動作驗證） |
 | F18 | 搜尋、篩選、儲存搜尋 | 重設計 | 在工作區內搜尋；中文可查；顯示涵蓋範圍；離開時回到原位置 | 8 | 完成：[Phase 8 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-08-search-opencc.md)（J03 的鍵盤路徑待使用者在場時跑） |
 | F19 | 附件預覽與列印 | 保留 | 與閱讀使用同一安全政策；不啟用巨集 | 11 | 未開始 |
 | F20 | 原始郵件、EML 匯入與匯出 | 重設計 | 完整原始內容才可匯出原件；匯入到本機封存，不自動上傳 | 11 | 未開始 |
@@ -54,7 +54,7 @@
 | F31 | 命令面板與快捷鍵速查 | 新增 | 所有命令可搜尋並執行；顯示目前綁定 | 2 | 完成：[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md) |
 | F32 | 帳號新增精靈 | 重設計 | 依供應者顯示實際需要的資訊；登入、收信、寄信分別驗證；不寄測試信 | 5 | 完成：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
 | F33 | 遠端內容阻擋與追蹤像素移除 | 重設計 | 預設阻擋；可對單封或寄件者放行；對所有寄件者移除追蹤像素 | 5 | 完成：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
-| F34 | 會議邀請卡片與回覆 | 保留（最小集合） | 解析邀請、顯示卡片、回覆主辦人、記住答案、提示較新版本 | 9 | 未開始 |
+| F34 | 會議邀請卡片與回覆 | 保留（最小集合） | 解析邀請、顯示卡片、回覆主辦人、記住答案、提示較新版本 | 9 | 完成（Phase 9；回覆以行程內 SMTP 驗證） |
 | F35 | 退訂 | 保留 | 一鍵退訂優先，其次郵件，其次網頁 | 9 | 完成（Phase 9） |
 | F36 | 可疑郵件提示 | 重設計 | 回覆地址網域不符、連結文字與網址不符 | 9 | 提前於 Phase 5 完成（規格 5.11 第 4 點）：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
 | F37 | 信內尋找 | 保留 | 在目前討論串內尋找文字 | 8 | 未開始 |
