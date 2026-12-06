@@ -106,8 +106,9 @@ public sealed partial class MessageRenderer : IMessageRenderer, IMessageTextSour
     /// 內文部分的內容雜湊（衍生內容的鍵的一部分）：是否截斷，以及每個部分的部分編號、格式與文字，各自以長度為前綴，
     /// 以 UTF-8 計算 SHA-256，在任何程序與版本都相同。
     /// </summary>
-    internal static string BodyHash(MessageRenderRequest request)
+    public static string BodyHash(MessageRenderRequest request)
     {
+        ArgumentNullException.ThrowIfNull(request);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Append(hash, request.Untruncated ? "u1" : "u0");
         foreach (BodyText body in request.Bodies)
