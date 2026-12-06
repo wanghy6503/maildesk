@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>AI 撰寫助手</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>關閉 AI 撰寫助手</value>
+  </data>
+  <data name="Mode.Label" xml:space="preserve">
+    <value>動作</value>
+  </data>
+  <data name="Mode.Draft" xml:space="preserve">
+    <value>依指示起草</value>
+  </data>
+  <data name="Mode.Rewrite" xml:space="preserve">
+    <value>改寫</value>
+  </data>
+  <data name="Mode.Subject" xml:space="preserve">
+    <value>主旨建議</value>
+  </data>
+  <data name="Instruction.Label" xml:space="preserve">
+    <value>指示</value>
+  </data>
+  <data name="Instruction.Placeholder" xml:space="preserve">
+    <value>例如：婉拒這次邀請，並提議下週再約</value>
+  </data>
+  <data name="Style.Label" xml:space="preserve">
+    <value>改寫方式</value>
+  </data>
+  <data name="Style.Polish" xml:space="preserve">
+    <value>潤飾</value>
+  </data>
+  <data name="Style.Shorten" xml:space="preserve">
+    <value>精簡</value>
+  </data>
+  <data name="Style.Expand" xml:space="preserve">
+    <value>擴寫</value>
+  </data>
+  <data name="Style.Formal" xml:space="preserve">
+    <value>語氣：正式</value>
+  </data>
+  <data name="Style.Friendly" xml:space="preserve">
+    <value>語氣：友善</value>
+  </data>
+  <data name="Style.Direct" xml:space="preserve">
+    <value>語氣：直接</value>
+  </data>
+  <data name="Style.Translate" xml:space="preserve">
+    <value>翻譯</value>
+  </data>
+  <data name="Style.FixGrammar" xml:space="preserve">
+    <value>修正文法</value>
+  </data>
+  <data name="TranslateTo.Label" xml:space="preserve">
+    <value>翻譯成</value>
+  </data>
+  <data name="Scope.Hint" xml:space="preserve">
+    <value>有選取文字時作用在選取的文字；沒有選取時作用在整份內文（簽名與引文除外）。</value>
+  </data>
+  <data name="Subject.Hint" xml:space="preserve">
+    <value>依內文建議一行主旨；只在主旨沒有改變時才會取代。</value>
+  </data>
+  <data name="Sharing.Draft" xml:space="preserve">
+    <value>會送出你的指示與要取代的文字；回覆與轉寄另附原始郵件。不會送出收件者或寄件者。</value>
+  </data>
+  <data name="Sharing.Rewrite" xml:space="preserve">
+    <value>只會送出要改寫的文字。</value>
+  </data>
+  <data name="Sharing.Subject" xml:space="preserve">
+    <value>會送出內文（不含簽名與引文）與目前的主旨；回覆與轉寄另附原始郵件。</value>
+  </data>
+  <data name="Generate" xml:space="preserve">
+    <value>產生建議</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="Preparing" xml:space="preserve">
+    <value>準備中…</value>
+  </data>
+  <data name="Generating" xml:space="preserve">
+    <value>產生建議中…</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>已停止。</value>
+  </data>
+  <data name="Problem.Composing" xml:space="preserve">
+    <value>輸入法正在組字。組字結束之後再試一次。</value>
+  </data>
+  <data name="Problem.EditorNotReady" xml:space="preserve">
+    <value>編輯器還沒有準備好，請稍後再試。</value>
+  </data>
+  <data name="Problem.Locked" xml:space="preserve">
+    <value>寄送中不能修改內文。</value>
+  </data>
+  <data name="Problem.NothingToRewrite" xml:space="preserve">
+    <value>沒有可以改寫的文字。請先輸入或選取文字。</value>
+  </data>
+  <data name="Problem.NothingForSubject" xml:space="preserve">
+    <value>內文是空的，沒有可以建議主旨的內容。</value>
+  </data>
+  <data name="Problem.TooLong" xml:space="preserve">
+    <value>文字太長，這個模型無法處理。請選取較短的部分再試。</value>
+  </data>
+  <data name="Problem.InstructionRequired" xml:space="preserve">
+    <value>請先輸入指示。</value>
+  </data>
+  <data name="Problem.NoSuggestion" xml:space="preserve">
+    <value>沒有產生可用的建議，請再試一次。</value>
+  </data>
+  <data name="Problem.Truncated" xml:space="preserve">
+    <value>回應被截斷，沒有可用的建議。請選取較短的文字再試。</value>
+  </data>
+  <data name="Problem.Unexpected" xml:space="preserve">
+    <value>產生建議時發生非預期的錯誤。</value>
+  </data>
+  <data name="Problem.AdoptFailed" xml:space="preserve">
+    <value>無法套用建議，請再試一次。</value>
+  </data>
+  <data name="Suggestion.Label" xml:space="preserve">
+    <value>建議</value>
+  </data>
+  <data name="Suggestion.Selection" xml:space="preserve">
+    <value>建議取代選取的文字：</value>
+  </data>
+  <data name="Suggestion.Body" xml:space="preserve">
+    <value>建議取代整份內文（簽名與引文除外）：</value>
+  </data>
+  <data name="Suggestion.Subject" xml:space="preserve">
+    <value>建議的主旨：</value>
+  </data>
+  <data name="Suggestion.SourceOmitted" xml:space="preserve">
+    <value>沒有附上原始郵件（內文還沒有下載或太長），建議可能不完整。</value>
+  </data>
+  <data name="Suggestion.Legend" xml:space="preserve">
+    <value>刪除線（並以［－］標示）是會刪除的文字，底線（並以［＋］標示）是會加入的文字。</value>
+  </data>
+  <data name="Suggestion.Formatting" xml:space="preserve">
+    <value>採用之後，這段文字的格式（粗體、清單、連結等）會變成一般文字。</value>
+  </data>
+  <data name="Diff.Deleted.Open" xml:space="preserve">
+    <value>［－</value>
+  </data>
+  <data name="Diff.Inserted.Open" xml:space="preserve">
+    <value>［＋</value>
+  </data>
+  <data name="Diff.Close" xml:space="preserve">
+    <value>］</value>
+  </data>
+  <data name="Diff.Summary" xml:space="preserve">
+    <value>{0} 處刪除、{1} 處加入</value>
+  </data>
+  <data name="Adopt" xml:space="preserve">
+    <value>採用</value>
+  </data>
+  <data name="Regenerate" xml:space="preserve">
+    <value>重新產生</value>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>放棄</value>
+  </data>
+  <data name="InsertAtCursor" xml:space="preserve">
+    <value>插入到游標位置</value>
+  </data>
+  <data name="Stale.Draft" xml:space="preserve">
+    <value>草稿在產生建議之後改變了，所以沒有取代任何內容。可以把建議插入到游標位置，或重新產生。</value>
+  </data>
+  <data name="Stale.Subject" xml:space="preserve">
+    <value>主旨在產生建議之後改變了，所以沒有取代。可以重新產生。</value>
+  </data>
+  <data name="ComposingNotice" xml:space="preserve">
+    <value>輸入法正在組字，組字結束之後才能採用。</value>
+  </data>
+  <data name="Adopted" xml:space="preserve">
+    <value>已採用建議。可以在編輯器中復原。</value>
+  </data>
+  <data name="Adopted.Subject" xml:space="preserve">
+    <value>已更新主旨。</value>
+  </data>
+  <data name="Inserted" xml:space="preserve">
+    <value>已插入到游標位置。可以在編輯器中復原。</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>{0}・輸入 {1}、輸出 {2} 個 token・費用 {3}</value>
+  </data>
+  <data name="Footer.UsageUnknown" xml:space="preserve">
+    <value>{0}・用量未知</value>
+  </data>
+  <data name="Preview.Show" xml:space="preserve">
+    <value>檢視將送出的內容</value>
+  </data>
+  <data name="Preview.Hide" xml:space="preserve">
+    <value>隱藏將送出的內容</value>
+  </data>
+  <data name="Preview.Endpoint" xml:space="preserve">
+    <value>端點：{0}（{1}）</value>
+  </data>
+  <data name="Preview.Model" xml:space="preserve">
+    <value>模型：{0}（{1}）</value>
+  </data>
+  <data name="Preview.Size" xml:space="preserve">
+    <value>大小：估計約 {0} 個 token</value>
+  </data>
+  <data name="Preview.Text" xml:space="preserve">
+    <value>完整的文字</value>
+  </data>
+  <data name="Preview.Preparing" xml:space="preserve">
+    <value>正在準備將送出的內容…</value>
+  </data>
+  <data name="Menu.Button" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="Menu.Name" xml:space="preserve">
+    <value>AI 撰寫助手</value>
+  </data>
+  <data name="Menu.Draft" xml:space="preserve">
+    <value>依指示起草…</value>
+  </data>
+  <data name="Menu.Rewrite" xml:space="preserve">
+    <value>改寫</value>
+  </data>
+  <data name="Menu.Translate" xml:space="preserve">
+    <value>翻譯成</value>
+  </data>
+  <data name="Menu.Subject" xml:space="preserve">
+    <value>建議主旨</value>
+  </data>
+  <data name="Menu.Panel" xml:space="preserve">
+    <value>開啟 AI 撰寫助手</value>
+  </data>
+</root>
