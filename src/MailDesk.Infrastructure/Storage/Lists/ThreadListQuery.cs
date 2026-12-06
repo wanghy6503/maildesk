@@ -1,3 +1,4 @@
+using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using Microsoft.Extensions.Logging;
 
@@ -86,12 +87,22 @@ internal partial class ThreadListQuery : IThreadListQuery
     public long Generation { get; }
 
     /// <summary>
+    /// 台灣繁體顯示；在 <see cref="Start"/> 之前設定。有它而且功能開啟時，讀到的主旨與摘要在交給呼叫端之前（背景中）依帳號的有效模式轉換，
+    /// 影響清單的設定改變時重新查詢已載入的範圍。功能關閉時不呼叫轉換，清單只有原文。
+    /// </summary>
+    internal IDisplayConversion? DisplayConversion { get; set; }
+
+    /// <summary>
     /// 開始訂閱變更集；建立之後、交給呼叫端之前呼叫一次。在建構子之外訂閱，變更集的處理常式才不會在衍生類別建構完成之前被呼叫。
     /// </summary>
     internal virtual void Start()
     {
         _timer = _time.CreateTimer(static state => ((ThreadListQuery)state!).OnDebounceElapsed(), this, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _subscription = _changes.Subscribe(OnChangeSet);
+        if (DisplayConversion is { } conversion)
+        {
+            conversion.Changed += OnDisplayConversionChanged;
+        }
     }
 
     public ValueTask<ThreadListPage> LoadMoreAsync(int count, CancellationToken cancellationToken)
@@ -130,6 +141,11 @@ internal partial class ThreadListQuery : IThreadListQuery
 
         _subscription?.Dispose();
         _timer?.Dispose();
+        if (DisplayConversion is { } conversion)
+        {
+            conversion.Changed -= OnDisplayConversionChanged;
+        }
+
         OnDisposed();
     }
 
@@ -210,7 +226,7 @@ internal partial class ThreadListQuery : IThreadListQuery
             }
 
             ThreadSortKey after = _boundary ?? ThreadSortKey.Top;
-            ThreadListRead read = await ReadPageAsync(after, count, first: !_loaded, cancellationToken).ConfigureAwait(false);
+            ThreadListRead read = ConvertForDisplay(await ReadPageAsync(after, count, first: !_loaded, cancellationToken).ConfigureAwait(false));
             lock (_gate)
             {
                 if (_disposed)
@@ -286,7 +302,7 @@ internal partial class ThreadListQuery : IThreadListQuery
                 return;
             }
 
-            ThreadListRead read = await ReadRangeAsync(_boundary, _lastCount).ConfigureAwait(false);
+            ThreadListRead read = ConvertForDisplay(await ReadRangeAsync(_boundary, _lastCount).ConfigureAwait(false));
 
             ThreadListChange? change;
             lock (_gate)
@@ -365,6 +381,48 @@ internal partial class ThreadListQuery : IThreadListQuery
         (_pending.TryGetValue(thread, out ChangeOrigin origin) || merged.TryGetValue(thread, out origin)) && origin == ChangeOrigin.LocalAction
             ? RemovalReason.LocalAction
             : RemovalReason.OtherSource;
+
+    /// <summary>
+    /// 依帳號的有效模式轉換主旨與摘要（套用保護詞，結果由轉換服務快取）。在讀取之後、交出結果之前於背景執行，
+    /// 介面執行緒只收到轉換好的文字；資料庫中的主旨與摘要不變。功能關閉時原樣傳回，不呼叫轉換。
+    /// </summary>
+    private ThreadListRead ConvertForDisplay(ThreadListRead read)
+    {
+        if (DisplayConversion is not { } conversion || read.Items.Count == 0)
+        {
+            return read;
+        }
+
+        DisplayConversionSnapshot snapshot = conversion.Current;
+        if (!snapshot.IsEnabled)
+        {
+            return read;
+        }
+
+        var items = new List<ThreadSummary>(read.Items.Count);
+        foreach (ThreadSummary item in read.Items)
+        {
+            ChineseConversionMode mode = snapshot.ModeFor(item.Account);
+            items.Add(mode == ChineseConversionMode.Off
+                ? item
+                : item with
+                {
+                    Subject = conversion.ConvertText(item.Subject, mode),
+                    Snippet = item.Snippet is { } snippet ? conversion.ConvertText(snippet, mode) : null,
+                });
+        }
+
+        return read with { Items = items };
+    }
+
+    /// <summary>影響清單的顯示設定改變（模式、保護詞、帳號覆寫、引擎的恢復）時，與變更集一樣去抖動後重新查詢已載入的範圍。</summary>
+    private void OnDisplayConversionChanged(object? sender, DisplayConversionChangedEventArgs e)
+    {
+        if (e.AffectsLists)
+        {
+            ScheduleRequery();
+        }
+    }
 
     /// <summary>除了寄件者與收件者以外都是值；兩份清單逐項比較。</summary>
     private static bool SameContent(ThreadSummary x, ThreadSummary y) =>

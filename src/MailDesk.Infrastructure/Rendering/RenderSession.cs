@@ -35,6 +35,12 @@ internal sealed class RenderSession
 
     public MessageRenderRequest Request { get; }
 
+    /// <summary>這封郵件的轉換；不轉換或引擎無法使用時為 <see langword="null"/>，管線的轉換步驟因此不做任何事。</summary>
+    public TextConversionSession? Conversion { get; init; }
+
+    /// <summary>把轉換後的文字寫進框架；使用者選擇顯示原文時為 <see langword="false"/>（仍然判斷會不會改變）。</summary>
+    public bool ApplyConversion { get; init; }
+
     /// <summary>遠端圖片可以取得：使用者已放行，而且郵件沒有任何副本在垃圾郵件中。</summary>
     public bool RemoteAllowed => Request.Context.RemoteContentAllowed && !Request.Context.HasJunkPlacement;
 

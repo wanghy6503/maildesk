@@ -8,7 +8,8 @@ namespace MailDesk.Infrastructure.Rendering;
 
 /// <summary>
 /// 衍生內容的記憶體快取（最近使用的 <see cref="Capacity"/> 封），不寫入磁碟。鍵涵蓋所有影響結果的輸入：
-/// 管線版本、郵件、內文部分的內容雜湊、內嵌部分的狀態（下載完成後結果不同）、顯示設定、遠端內容的放行狀態、是否截斷與介面語言。
+/// 管線版本、郵件、內文部分的內容雜湊、內嵌部分的狀態（下載完成後結果不同）、顯示設定、遠端內容的放行狀態、是否截斷、介面語言，
+/// 以及台灣繁體顯示的模式、版本與單封的切換。
 /// 可以由多個執行緒同時使用。
 /// </summary>
 internal sealed class RenderCache
@@ -20,7 +21,11 @@ internal sealed class RenderCache
     private readonly LinkedList<(string Key, RenderedMessage Value)> _recent = new();
 
     /// <summary>產生請求的快取鍵。</summary>
-    public static string KeyFor(MessageRenderRequest request, int pipelineVersion, CultureInfo culture)
+    /// <param name="request">請求。</param>
+    /// <param name="pipelineVersion">管線的版本。</param>
+    /// <param name="culture">介面語言。</param>
+    /// <param name="conversion">台灣繁體顯示的部分：模式、引擎與字典的版本、保護詞版本、是否顯示原文與是否以純文字閱讀。</param>
+    public static string KeyFor(MessageRenderRequest request, int pipelineVersion, CultureInfo culture, string conversion)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         MessageRenderContext context = request.Context;
@@ -28,6 +33,7 @@ internal sealed class RenderCache
         Append(hash, string.Create(
             CultureInfo.InvariantCulture,
             $"v{pipelineVersion}|m{request.Message.Value}|u{request.Untruncated}|c{context.ColorScheme}|o{context.ShowOriginalColors}|r{remoteAllowed}|l{culture.Name}"));
+        Append(hash, conversion);
         foreach (BodyText body in request.Bodies)
         {
             Append(hash, body.Section);

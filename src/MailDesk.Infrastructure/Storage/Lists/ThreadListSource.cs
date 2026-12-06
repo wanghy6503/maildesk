@@ -1,4 +1,5 @@
 using System.Globalization;
+using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,7 @@ public sealed class ThreadListSource : IThreadListSource
     private readonly ILogger<ThreadListSource> _logger;
     private readonly ISearchTextNormalizer _searchTextNormalizer;
     private readonly ISearchIndexStatus? _searchIndexStatus;
+    private readonly IDisplayConversion? _displayConversion;
     private long _generation;
 
     /// <param name="reader">唯讀的資料庫讀取。</param>
@@ -27,13 +29,18 @@ public sealed class ThreadListSource : IThreadListSource
     /// <param name="logger">日誌；只記錄重新查詢的失敗，不記錄任何郵件內容與查詢文字。</param>
     /// <param name="searchTextNormalizer">搜尋的簡繁通用；沒有時搜尋只比對原文。</param>
     /// <param name="searchIndexStatus">全文索引補上的進度：搜尋的涵蓋範圍顯示它，補上期間依它的通知重新查詢；沒有時不顯示進度。</param>
+    /// <param name="displayConversion">
+    /// 台灣繁體顯示：清單（包含搜尋結果）的主旨與摘要在背景查詢中依帳號的有效模式轉換，設定改變時重新查詢；
+    /// 沒有時或模式是不轉換時清單只有原文。
+    /// </param>
     public ThreadListSource(
         IStorageReader reader,
         IChangeSetFeed changes,
         TimeProvider timeProvider,
         ILogger<ThreadListSource> logger,
         ISearchTextNormalizer? searchTextNormalizer = null,
-        ISearchIndexStatus? searchIndexStatus = null)
+        ISearchIndexStatus? searchIndexStatus = null,
+        IDisplayConversion? displayConversion = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(changes);
@@ -45,6 +52,7 @@ public sealed class ThreadListSource : IThreadListSource
         _logger = logger;
         _searchTextNormalizer = searchTextNormalizer ?? NoSearchTextNormalizer.Instance;
         _searchIndexStatus = searchIndexStatus;
+        _displayConversion = displayConversion;
     }
 
     /// <summary>搜尋第一頁的時間預算；超過時取消並回報沒有完成。不大於零時第一頁一律沒有完成（測試用）。</summary>
@@ -70,6 +78,7 @@ public sealed class ThreadListSource : IThreadListSource
                 SearchTimeBudget,
                 CultureInfo.CurrentUICulture)
             : new ThreadListQuery(_reader, _changes, _timeProvider, _logger, view, generation);
+        query.DisplayConversion = _displayConversion;
         query.Start();
         return query;
     }

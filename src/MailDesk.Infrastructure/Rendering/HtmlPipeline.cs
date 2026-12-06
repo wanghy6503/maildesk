@@ -25,37 +25,21 @@ internal static class HtmlPipeline
         bool mayFoldQuote,
         CancellationToken cancellationToken)
     {
-        // 1. 大小檢查與截斷
-        string html = body.Text;
-        if (!session.Request.Untruncated)
-        {
-            html = ContentLimits.TruncateHtml(html, out bool truncated);
-            outcome.Truncated |= truncated;
-        }
-
-        // 2. 解析，套用元素數與深度的上限（先截斷元素，之後的走訪處理的內容較少）
-        using IHtmlDocument document = await ParseAsync(html, cancellationToken).ConfigureAwait(false);
-        if (!session.Request.Untruncated && ContentLimits.LimitElements(document))
-        {
-            outcome.Truncated = true;
-        }
-
-        if (ContentLimits.LimitDepth(document))
+        // 1 ～ 3. 大小檢查與截斷、解析與上限、消毒
+        using PreparedHtml prepared = await PrepareAsync(body, session.Request.Untruncated, session.Conversion is not null, cancellationToken).ConfigureAwait(false);
+        outcome.Truncated |= prepared.Truncated;
+        if (prepared.NestingTooDeep)
         {
             outcome.Problem(RenderProblemKind.NestingTooDeep);
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-
-        // 3. 消毒
-        bool declaresDarkByMeta = MailSanitizer.Sanitize(document);
-        IElement root = document.Body!;
+        IElement root = prepared.Root;
 
         // 4. 資源改寫與追蹤像素
         await ResourceRewriter.RewriteAsync(root, session, outcome, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // 5. 引文
+        // 5. 引文（以原文偵測：郵件程式寫進郵件的固定文字是協定資料，轉換後就不再相同）
         outcome.HasQuote = QuoteDetector.Mark(root, mayFoldQuote);
 
         // 6. 自動連結，之後計算文字與網址不符的連結（自動連結的文字就是網址，不會不符）
@@ -63,12 +47,60 @@ internal static class HtmlPipeline
         outcome.DeceptiveLinks = DeceptiveLinks.Count(root);
 
         // 7. 色彩處理的判斷
-        outcome.Colors = ColorClassifier.ClassifyHtml(root, declaresDarkByMeta, session.Request.Context);
+        outcome.Colors = ColorClassifier.ClassifyHtml(root, prepared.DeclaresDark, session.Request.Context);
 
-        // 8. 顯示轉換只處理文字節點；目前沒有任何轉換（簡繁轉換之後在這裡接上）
+        // 8. 顯示轉換：只處理允許的文字節點與文字屬性；不轉換時這一步不做任何事、也不載入引擎
+        if (session.Conversion is { } conversion)
+        {
+            DomTextConversion.Apply(root, conversion, session.ApplyConversion, prepared.NoTranslate);
+        }
 
         // 9. 序列化：只取 body 的內容；政策、量測與基本樣式的宣告由受信任頁面加在前面
         return root.ChildNodes.ToHtml(MailHtml.Formatter);
+    }
+
+    /// <summary>
+    /// 截斷、解析、套用元素數與深度的上限並消毒；純文字閱讀與複製內文文字也經過同樣的步驟。
+    /// </summary>
+    /// <param name="body">內文部分。</param>
+    /// <param name="untruncated">不套用大小的截斷。</param>
+    /// <param name="collectNoTranslate">在消毒之前記下 <c>translate="no"</c> 的範圍（只有要轉換時才需要）。</param>
+    /// <param name="cancellationToken">取消。</param>
+    /// <exception cref="ContentTooComplexException">解析超過時間上限。</exception>
+    public static async Task<PreparedHtml> PrepareAsync(BodyText body, bool untruncated, bool collectNoTranslate, CancellationToken cancellationToken)
+    {
+        // 1. 大小檢查與截斷
+        string html = body.Text;
+        bool truncated = false;
+        if (!untruncated)
+        {
+            html = ContentLimits.TruncateHtml(html, out truncated);
+        }
+
+        // 2. 解析，套用元素數與深度的上限（先截斷元素，之後的走訪處理的內容較少）
+        IHtmlDocument document = await ParseAsync(html, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!untruncated && ContentLimits.LimitElements(document))
+            {
+                truncated = true;
+            }
+
+            bool tooDeep = ContentLimits.LimitDepth(document);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // 消毒器不保留 translate 屬性，所以在消毒之前記下它的範圍
+            HashSet<INode>? noTranslate = collectNoTranslate ? DomTextConversion.CollectNoTranslate(document) : null;
+
+            // 3. 消毒
+            bool declaresDark = MailSanitizer.Sanitize(document);
+            return new PreparedHtml(document, document.Body!, declaresDark, truncated, tooDeep, noTranslate);
+        }
+        catch
+        {
+            document.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -89,4 +121,16 @@ internal static class HtmlPipeline
             throw new ContentTooComplexException();
         }
     }
+}
+
+/// <summary>消毒後的 HTML 內文部分。釋放時釋放文件。</summary>
+/// <param name="Document">文件。</param>
+/// <param name="Root">消毒後的內容所在的 <c>body</c>。</param>
+/// <param name="DeclaresDark">郵件以 <c>meta</c> 宣告支援深色的配色方案。</param>
+/// <param name="Truncated">內容超過大小或元素數的上限而被截斷。</param>
+/// <param name="NestingTooDeep">巢狀過深的子樹已以它的文字取代。</param>
+/// <param name="NoTranslate">消毒之前帶有 <c>translate="no"</c> 的元素與其中的節點；沒有要求或沒有這樣的元素時為 <see langword="null"/>。</param>
+internal sealed record PreparedHtml(IHtmlDocument Document, IElement Root, bool DeclaresDark, bool Truncated, bool NestingTooDeep, HashSet<INode>? NoTranslate) : IDisposable
+{
+    public void Dispose() => Document.Dispose();
 }

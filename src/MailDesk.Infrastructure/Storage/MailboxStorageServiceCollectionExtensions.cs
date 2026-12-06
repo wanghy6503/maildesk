@@ -1,3 +1,4 @@
+using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Infrastructure.Mime;
@@ -53,12 +54,13 @@ public static class MailboxStorageServiceCollectionExtensions
         services.AddSingleton<IContentReferenceSource>(_ => new MessagePartContentSource());
         services.AddSingleton<IContentReferenceSource>(_ => new RawMessageContentSource());
 
-        // 清單的世代編號以實例計算，所以只有一個
+        // 清單的世代編號以實例計算，所以只有一個；容器中有台灣繁體顯示時，主旨與摘要在背景查詢中轉換
         services.AddSingleton<IThreadListSource>(provider => new ThreadListSource(
             provider.GetRequiredService<IStorageReader>(),
             provider.GetRequiredService<IChangeSetFeed>(),
             provider.GetRequiredService<TimeProvider>(),
-            provider.GetRequiredService<ILogger<ThreadListSource>>()));
+            provider.GetRequiredService<ILogger<ThreadListSource>>(),
+            displayConversion: provider.GetService<IDisplayConversion>()));
         services.AddSingleton<IMailboxDirectory>(provider => new StorageMailboxDirectory(
             provider.GetRequiredService<IStorageReader>(),
             provider.GetRequiredService<IChangeSetFeed>(),
