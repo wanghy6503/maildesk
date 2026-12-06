@@ -1,4 +1,5 @@
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Search;
 using MailDesk.Infrastructure.Storage.Mail;
 
 namespace MailDesk.Infrastructure.Tests.Storage.Search;
@@ -137,6 +138,32 @@ public sealed class LocalSearchTextTests : IAsyncLifetime
 
         Assert.Equal([seventeen, seven], await _fixture.ThreadsAsync("附件7.pdf"));
         Assert.Equal([seventeen, seven], await _fixture.ThreadsAsync("filename:\"附件7.pdf\""));
+    }
+
+    /// <summary>任意的查詢文字（含 FTS5 的語法字元、跳脫字元與各種字元集）都不會讓搜尋失敗：結果是完成或查詢無效。</summary>
+    [Fact]
+    public async Task Any_query_text_completes_or_is_reported_invalid()
+    {
+        string[] fragments =
+        [
+            "a", "報", "會議", " ", "\"", "\\", "*", "^", "NEAR(", ")", "(", "-", "OR", "AND", "NOT", ":", "{", "}", "+", "'", "%",
+            "from:", "cc:", "subject:", "in:", "is:", "after:", "larger:", "account:", "x@example.com", "。", "，", "ｆｕｌｌ",
+            "́", "😀", "한국", "カナ", "\t", "PO-1", "Q3", "e-mail", "//", "1.5", "　",
+        ];
+        var random = new Random(206);
+        for (int i = 0; i < 300; i++)
+        {
+            string query = string.Concat(Enumerable.Range(0, random.Next(1, 8)).Select(_ => fragments[random.Next(fragments.Length)]));
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                continue;
+            }
+
+            SearchOutcome outcome = await _fixture.SearchAsync(query);
+            Assert.True(
+                outcome.Status.State is SearchResultState.Completed or SearchResultState.Invalid,
+                $"case {i}: «{query}» was {outcome.Status.State}");
+        }
     }
 
     /// <summary>文件編號（從 1 開始）轉為討論串識別碼，依結果的順序（越後面的文件越新）。</summary>
