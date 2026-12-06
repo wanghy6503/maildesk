@@ -273,17 +273,17 @@
                     BorderThickness="1"
                     CornerRadius="{DynamicResource Md.Radius.Control}">
               <!-- 欄位名稱、標記與文字輸入都是這個清單的項目，由元件放入 -->
-              <ItemsControl x:Name="PART_Items"
+              <mail:RecipientItemsHost x:Name="PART_Items"
                             VerticalAlignment="Center"
                             interaction:InteractionState.Preview="None"
                             Focusable="False"
                             ItemTemplate="{TemplateBinding ItemTemplate}">
-                <ItemsControl.ItemsPanel>
+                <mail:RecipientItemsHost.ItemsPanel>
                   <ItemsPanelTemplate>
                     <mail:RecipientWrapPanel HangingIndent="True" />
                   </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-              </ItemsControl>
+                </mail:RecipientItemsHost.ItemsPanel>
+              </mail:RecipientItemsHost>
             </Border>
             <Popup x:Name="Popup"
                    MinWidth="{Binding ActualWidth, ElementName=Frame}"

@@ -110,6 +110,33 @@ public sealed class RecipientInputTests
     }
 
     [Fact]
+    public void The_text_input_is_an_editable_text_box_in_the_automation_tree_so_assistive_tools_can_type_an_address()
+    {
+        (AutomationControlType type, string text, int chips) = WpfThread.Invoke(_ =>
+        {
+            var items = new ObservableCollection<Sample> { new("Wang Ming", "ming@example.com") };
+            RecipientInput field = MailTestHost.Layout(new RecipientInput { Label = "To", ItemsSource = items }, 600);
+            List<AutomationPeer> peers = [];
+            Collect(UIElementAutomationPeer.CreatePeerForElement(field), peers);
+            AutomationPeer edit = peers.Single(peer => peer.GetAutomationId() == "RecipientInput");
+            ((IValueProvider)edit.GetPattern(PatternInterface.Value)).SetValue("amy@example.com");
+            return (edit.GetAutomationControlType(), field.Text, peers.Count(peer => peer.GetClassName() == nameof(RecipientChip)));
+        });
+
+        Assert.Equal(AutomationControlType.Edit, type);
+        Assert.Equal("amy@example.com", text);
+        Assert.Equal(1, chips);
+    }
+
+    private static void Collect(AutomationPeer peer, List<AutomationPeer> peers)
+    {
+        foreach (AutomationPeer child in peer.GetChildren() ?? [])
+        {
+            peers.Add(child);
+            Collect(child, peers);
+        }
+    }
+    [Fact]
     public void Chips_come_from_the_items_and_the_text_input_follows_them()
     {
         (string[] shown, bool selected, RecipientProblem problem, bool inputIsLast, object? item) = WpfThread.Invoke(_ =>
