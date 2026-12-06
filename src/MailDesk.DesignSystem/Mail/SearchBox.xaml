@@ -137,6 +137,7 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <ui:SymbolIcon Margin="0,0,8,0"
                                VerticalAlignment="Center"
@@ -217,6 +218,17 @@
                         AutomationProperties.AutomationId="SearchClear"
                         AutomationProperties.Name="{x:Static mail:MailStrings.SearchClear}"
                         Content="Dismiss16"
+                        Focusable="False"
+                        Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                        Style="{DynamicResource Md.Mail.RowIconButton}"
+                        Visibility="Collapsed" />
+                <!-- 以描述搜尋：名稱與不可用的原因由元件依 DescribeLabel 與 DescribeUnavailableReason 設定，工具提示來自樣式 -->
+                <Button x:Name="PART_Describe"
+                        Grid.Column="6"
+                        VerticalAlignment="Center"
+                        interaction:InteractionState.Preview="None"
+                        AutomationProperties.AutomationId="SearchDescribe"
+                        Content="Sparkle16"
                         Focusable="False"
                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                         Style="{DynamicResource Md.Mail.RowIconButton}"

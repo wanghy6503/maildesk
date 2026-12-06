@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using MailDesk.DesignSystem.Interaction;
 
 namespace MailDesk.DesignSystem.Mail;
 
@@ -17,10 +19,13 @@ namespace MailDesk.DesignSystem.Mail;
 /// <para>範圍與條件 chip 的內容由呼叫端以 <see cref="SearchChipItem"/> 提供；以關閉按鈕或退格鍵（文字游標在最前面時移除最後一個條件）
 /// 移除時只發出通知，由呼叫端更新內容。範圍 chip 在搜尋欄有焦點、有文字或有條件時才顯示。</para>
 /// <para>建議清單開啟時，上下鍵在建議之間移動（焦點留在文字輸入），Enter 採用選取的建議；沒有選取時 Enter 送出查詢。</para>
+/// <para>設定 <see cref="DescribeLabel"/> 時在右側顯示「以描述搜尋」的按鈕，按下時只發出 <see cref="DescribeRequestedEvent"/>；
+/// <see cref="DescribeUnavailableReason"/> 不是空的時按鈕的外觀是不可用的，工具提示說明原因；按下時仍然發出通知，由呼叫端說明。</para>
 /// </remarks>
 [TemplatePart(Name = InputPart, Type = typeof(TextBox))]
 [TemplatePart(Name = ClearPart, Type = typeof(ButtonBase))]
 [TemplatePart(Name = SuggestionsPart, Type = typeof(ListBox))]
+[TemplatePart(Name = DescribePart, Type = typeof(ButtonBase))]
 public sealed class MailSearchBox : Control
 {
     public static readonly DependencyProperty TextProperty = DependencyProperty.Register(
@@ -52,6 +57,14 @@ public sealed class MailSearchBox : Control
 
     public static readonly DependencyProperty IsBusyProperty = DependencyProperty.Register(
         nameof(IsBusy), typeof(bool), typeof(MailSearchBox), new PropertyMetadata(false));
+
+    /// <summary>「以描述搜尋」按鈕的名稱與工具提示；為 <see langword="null"/> 時不顯示按鈕。</summary>
+    public static readonly DependencyProperty DescribeLabelProperty = DependencyProperty.Register(
+        nameof(DescribeLabel), typeof(string), typeof(MailSearchBox), new PropertyMetadata(null, OnDescribeChanged));
+
+    /// <summary>「以描述搜尋」不可用的原因；不是空的時按鈕的外觀是不可用的，工具提示與輔助說明是這個原因。</summary>
+    public static readonly DependencyProperty DescribeUnavailableReasonProperty = DependencyProperty.Register(
+        nameof(DescribeUnavailableReason), typeof(string), typeof(MailSearchBox), new PropertyMetadata(null, OnDescribeChanged));
 
     private static readonly DependencyPropertyKey HasTextKey = DependencyProperty.RegisterReadOnly(
         nameof(HasText), typeof(bool), typeof(MailSearchBox), new PropertyMetadata(false));
@@ -95,13 +108,19 @@ public sealed class MailSearchBox : Control
     public static readonly RoutedEvent SuggestionChosenEvent = EventManager.RegisterRoutedEvent(
         nameof(SuggestionChosen), RoutingStrategy.Bubble, typeof(EventHandler<ItemEventArgs>), typeof(MailSearchBox));
 
+    /// <summary>按下「以描述搜尋」。</summary>
+    public static readonly RoutedEvent DescribeRequestedEvent = EventManager.RegisterRoutedEvent(
+        nameof(DescribeRequested), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(MailSearchBox));
+
     private const string InputPart = "PART_Input";
     private const string ClearPart = "PART_Clear";
     private const string SuggestionsPart = "PART_Suggestions";
+    private const string DescribePart = "PART_Describe";
 
     private TextBox? _input;
     private ButtonBase? _clear;
     private ListBox? _suggestions;
+    private ButtonBase? _describe;
     private bool _composing;
     private bool _synchronizing;
 
@@ -125,6 +144,8 @@ public sealed class MailSearchBox : Control
 
     public event EventHandler<ItemEventArgs> SuggestionChosen { add => AddHandler(SuggestionChosenEvent, value); remove => RemoveHandler(SuggestionChosenEvent, value); }
 
+    public event RoutedEventHandler DescribeRequested { add => AddHandler(DescribeRequestedEvent, value); remove => RemoveHandler(DescribeRequestedEvent, value); }
+
     public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
 
     public string? PlaceholderText { get => (string?)GetValue(PlaceholderTextProperty); set => SetValue(PlaceholderTextProperty, value); }
@@ -138,6 +159,10 @@ public sealed class MailSearchBox : Control
     public bool IsSuggestionListOpen { get => (bool)GetValue(IsSuggestionListOpenProperty); set => SetValue(IsSuggestionListOpenProperty, value); }
 
     public bool IsBusy { get => (bool)GetValue(IsBusyProperty); set => SetValue(IsBusyProperty, value); }
+
+    public string? DescribeLabel { get => (string?)GetValue(DescribeLabelProperty); set => SetValue(DescribeLabelProperty, value); }
+
+    public string? DescribeUnavailableReason { get => (string?)GetValue(DescribeUnavailableReasonProperty); set => SetValue(DescribeUnavailableReasonProperty, value); }
 
     /// <summary>目前有沒有查詢文字；呼叫端以它決定 Esc 是清除文字還是離開搜尋欄。</summary>
     public bool HasText => (bool)GetValue(HasTextProperty);
@@ -188,10 +213,16 @@ public sealed class MailSearchBox : Control
             _suggestions.MouseLeftButtonUp -= OnSuggestionsMouseUp;
         }
 
+        if (_describe is not null)
+        {
+            _describe.Click -= OnDescribeClick;
+        }
+
         base.OnApplyTemplate();
         _input = GetTemplateChild(InputPart) as TextBox;
         _clear = GetTemplateChild(ClearPart) as ButtonBase;
         _suggestions = GetTemplateChild(SuggestionsPart) as ListBox;
+        _describe = GetTemplateChild(DescribePart) as ButtonBase;
 
         if (_input is not null)
         {
@@ -218,7 +249,13 @@ public sealed class MailSearchBox : Control
             _suggestions.MouseLeftButtonUp += OnSuggestionsMouseUp;
         }
 
+        if (_describe is not null)
+        {
+            _describe.Click += OnDescribeClick;
+        }
+
         UpdateShowsScopes();
+        UpdateDescribe();
     }
 
     protected override void OnIsKeyboardFocusWithinChanged(DependencyPropertyChangedEventArgs e)
@@ -267,6 +304,8 @@ public sealed class MailSearchBox : Control
     }
 
     private static void OnConditionsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((MailSearchBox)d).UpdateShowsScopes();
+
+    private static void OnDescribeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((MailSearchBox)d).UpdateDescribe();
 
     private static void OnSuggestionsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -417,6 +456,29 @@ public sealed class MailSearchBox : Control
     }
 
     private void OnClearClick(object sender, RoutedEventArgs e) => Clear();
+
+    /// <summary>
+    /// 「以描述搜尋」按鈕：沒有名稱時隱藏。不可用時以 <see cref="Availability.ReasonProperty"/> 標示（外觀不可用、工具提示與輔助說明是原因），
+    /// 但仍然可以按下：由呼叫端的命令系統回應並說明原因。
+    /// </summary>
+    private void UpdateDescribe()
+    {
+        if (_describe is null)
+        {
+            return;
+        }
+
+        string? label = DescribeLabel;
+        _describe.Visibility = label is null ? Visibility.Collapsed : Visibility.Visible;
+        AutomationProperties.SetName(_describe, label ?? string.Empty);
+        Availability.SetReason(_describe, DescribeUnavailableReason);
+    }
+
+    private void OnDescribeClick(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        RaiseEvent(new RoutedEventArgs(DescribeRequestedEvent, this));
+    }
 
     private void OnChipRemoveClick(object sender, RoutedEventArgs e)
     {
