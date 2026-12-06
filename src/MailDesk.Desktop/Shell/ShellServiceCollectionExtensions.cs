@@ -16,6 +16,7 @@ using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
 using MailDesk.Desktop.Reading;
+using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Sending;
 using MailDesk.Desktop.Snooze;
@@ -30,6 +31,7 @@ using MailDesk.Infrastructure.Mime.Composing;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
+using MailDesk.Infrastructure.Reminders;
 using MailDesk.Infrastructure.RemoteSearch;
 using MailDesk.Infrastructure.Rendering;
 using MailDesk.Infrastructure.Rules;
@@ -98,6 +100,9 @@ internal static partial class ShellServiceCollectionExtensions
 
             // 稍後處理：只存在這台電腦的本機狀態；喚回是本機排程（處理常式在這裡登錄），別人的新郵件提早喚回（交易參與者排在郵件儲存之後）
             services.AddSnooze();
+
+            // 未回覆提醒：只存在這台電腦的本機狀態；期限是本機排程（處理常式在這裡登錄），別人的回覆自動取消（交易參與者排在郵件儲存之後）
+            services.AddReminders();
 
             // 本機搜尋：搜尋的檢視以查詢語言與全文索引供應結果、涵蓋範圍與狀態（取代一般清單的讀取來源）
             services.AddLocalSearch();
@@ -219,6 +224,9 @@ internal static partial class ShellServiceCollectionExtensions
 
         // 稍後處理的介面：命令的執行者與可用性、時間選擇器、快速動作與閱讀區的通知（以範例資料啟動時命令不可用）
         services.AddSnoozeInterface();
+
+        // 未回覆提醒的介面：命令的執行者與可用性、選擇器、需要處理與閱讀區的通知（以範例資料啟動時命令不可用）
+        services.AddRemindersInterface();
 
         // 活動明細與需要處理：等待送出與失敗的變更、狀態列、閱讀區的行內通知
         services.AddActivityDetails();

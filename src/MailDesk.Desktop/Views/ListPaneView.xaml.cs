@@ -529,7 +529,10 @@ internal sealed partial class ListPaneView : UserControl
         };
         AutomationProperties.SetAutomationId(menu, "MailDesk.ListPane.RowMenu");
         foreach (Control item in CommandMenuItems.Create(
-            context.MailOperations.ThreadListMenu(context.Snooze.AnyKnownSnoozed(context.Workspace.SelectedThreads)).Expand(context.Commands, context.Shortcuts.Keymap),
+            context.MailOperations.ThreadListMenu(
+                context.Snooze.AnyKnownSnoozed(context.Workspace.SelectedThreads),
+                context.Reminders.AnyActive(context.Workspace.SelectedThreads),
+                context.Reminders.AnyNeedsAttention(context.Workspace.SelectedThreads)).Expand(context.Commands, context.Shortcuts.Keymap),
             context.ShowUnavailableReason))
         {
             menu.Items.Add(item);

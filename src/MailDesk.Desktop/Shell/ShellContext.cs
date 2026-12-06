@@ -12,6 +12,7 @@ using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
+using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Presentation.CommandPalette;
@@ -99,6 +100,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         SearchShell search,
         ChineseDisplayShell chineseDisplay,
         SnoozeShell snooze,
+        ReminderShell reminders,
         ILoggerFactory loggerFactory,
         ILogger<ShellContext> logger,
         IDraftService? drafts = null,
@@ -121,6 +123,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         Search = search;
         ChineseDisplay = chineseDisplay;
         Snooze = snooze;
+        Reminders = reminders;
         _readerWindows = readerWindows;
         Sync = sync;
         _accountCommands = accountCommands;
@@ -222,6 +225,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>稍後處理的介面：命令的執行者與可用性、時間選擇器與閱讀區的通知。</summary>
     public SnoozeShell Snooze { get; }
 
+    /// <summary>未回覆提醒的介面：命令的執行者與可用性、選擇器、需要處理與閱讀區的通知。</summary>
+    public ReminderShell Reminders { get; }
+
     /// <summary>待寄匣；以範例資料啟動、沒有寄送的服務時為 <see langword="null"/>。</summary>
     public OutboxViewModel? Outbox { get; }
 
@@ -296,6 +302,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _folderLoad.Watch(ChineseDisplay.StartAsync(Closing));
         Snooze.Start(Commands.Registry, MailOperations.Bindings);
         Snooze.Changed += (_, _) => RaiseCommandAvailabilityChanged();
+        Reminders.Start(Commands.Registry);
+        Reminders.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         Workspace.Focus.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(FocusRegions.LastContentRegion))

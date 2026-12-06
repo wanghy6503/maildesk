@@ -370,6 +370,7 @@ internal sealed partial class ComposeView : UserControl
             menu.Items.Add(Item(ComposeStrings.Get("SendAndArchive"), () => shell.Send(compose, ComposeSendAction.SendAndArchive), isChecked: false, "MailDesk.Compose.SendAndArchive"));
         }
 
+        menu.Items.Add(ReminderMenu(compose));
         menu.IsOpen = true;
     }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Reminders;
+using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Localization;
 
 namespace MailDesk.Presentation.Reminders;
@@ -83,6 +84,9 @@ public sealed class ComposeReminderOption : ObservableObject
 
     /// <summary>不提醒。</summary>
     public void Clear() => Request = null;
+
+    /// <summary>自訂時間的選擇器：以 <paramref name="presenter"/> 顯示，選定之後以 <see cref="Set"/> 記住結果。</summary>
+    public ReminderPickerViewModel CreatePicker(IOverlayPresenter presenter) => new(presenter, _time);
 
     private string Format(DateTimeOffset time) =>
         TimeZoneInfo.ConvertTime(time, _time.LocalTimeZone).DateTime.ToString("g", CultureInfo.CurrentCulture);
