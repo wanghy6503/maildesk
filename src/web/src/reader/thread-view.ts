@@ -52,6 +52,7 @@ const noticeSeverity: Readonly<Record<NoticeKind, 'info' | 'warning'>> = {
   truncated: 'info',
   bodyUnavailable: 'warning',
   dataProblem: 'info',
+  converted: 'info',
 };
 
 const colorModeClass: Readonly<Record<ColorMode, string>> = {

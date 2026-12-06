@@ -1,3 +1,4 @@
+using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
 using MailDesk.Infrastructure.Storage.Lists;
@@ -32,7 +33,8 @@ public static class LocalSearchServiceCollectionExtensions
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<ThreadListSource>>(),
             provider.GetRequiredService<ISearchTextNormalizer>(),
-            provider.GetService<ISearchIndexStatus>())));
+            provider.GetService<ISearchIndexStatus>(),
+            provider.GetService<IDisplayConversion>())));
         return services;
     }
 }

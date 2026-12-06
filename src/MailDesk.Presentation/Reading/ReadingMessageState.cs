@@ -77,6 +77,12 @@ internal sealed class ReadingMessageState(ThreadMessage message)
     /// <summary>使用者選擇顯示完整內容（不截斷）。</summary>
     public bool Untruncated { get; set; }
 
+    /// <summary>使用者選擇以純文字閱讀這封郵件（每段整體轉換）；只在這個閱讀區、這次顯示中有效。</summary>
+    public bool PlainTextReading { get; set; }
+
+    /// <summary>卡片顯示的摘要（依這封郵件的有效模式轉換過）；還沒有取得時為 <see langword="null"/>，以原文顯示。</summary>
+    public string? DisplaySnippet { get; set; }
+
     /// <summary>草稿是衝突副本時的標示文字；其他郵件為 <see langword="null"/>。</summary>
     public string? Conflict { get; set; }
 

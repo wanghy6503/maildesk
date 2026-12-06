@@ -18,7 +18,13 @@ internal static class PlainTextPipeline
     private const string PlainStyle = "white-space: pre-wrap; overflow-wrap: anywhere";
 
     /// <summary>處理一個純文字內文部分，傳回它在框架文件中的內容。</summary>
-    public static string Render(BodyText body, bool untruncated, bool mayFoldQuote, PartOutcome outcome)
+    /// <param name="body">內文部分。</param>
+    /// <param name="untruncated">不套用大小的截斷。</param>
+    /// <param name="mayFoldQuote">這是最後一個有內容的部分，它的末端引文才是整封郵件的末端引文。</param>
+    /// <param name="outcome">這個部分的結果。</param>
+    /// <param name="conversion">這封郵件的轉換；不轉換時為 <see langword="null"/>。引文與連結以原文判斷之後才轉換文字節點。</param>
+    /// <param name="applyConversion">把轉換後的文字寫進結果；否則只判斷會不會改變。</param>
+    public static string Render(BodyText body, bool untruncated, bool mayFoldQuote, PartOutcome outcome, TextConversionSession? conversion = null, bool applyConversion = false)
     {
         string text = body.Text;
         if (!untruncated)
@@ -47,6 +53,11 @@ internal static class PlainTextPipeline
             AppendLines(quote, lines.AsSpan(quoteStart..), endWithNewline: false);
             container.AppendChild(quote);
             outcome.HasQuote = true;
+        }
+
+        if (conversion is not null)
+        {
+            DomTextConversion.Apply(container, conversion, applyConversion, noTranslate: null);
         }
 
         return container.ToHtml(MailHtml.Formatter);

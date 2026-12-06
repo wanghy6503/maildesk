@@ -76,6 +76,9 @@ internal static class ShellServiceCollectionExtensions
             // 本機搜尋：搜尋的檢視以查詢語言與全文索引供應結果、涵蓋範圍與狀態（取代一般清單的讀取來源）
             services.AddLocalSearch();
 
+            // 閱讀內文轉換結果的衍生內容快取（內容檔案區，依鍵失效，每小時回收）
+            services.AddDerivedContentCache();
+
             // 帳號與同步。機密以目前的 Windows 使用者加密保存。同步的監督者、內容的預抓與機密的清理都是主機服務：
             // 主機在郵件資料庫移轉之後才啟動，關閉視窗後隨主機停止（預抓先於同步停止）
             services.AddSingleton<ISecretStore>(provider => new DpapiSecretStore(
@@ -169,6 +172,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 台灣繁體顯示的轉換引擎（OpenCC）：註冊不載入，第一次以轉換的模式使用時才在背景載入；全部不轉換時從不載入
         services.AddChineseConversion();
+
+        // 台灣繁體顯示的設定與優先序（全域、帳號覆寫、單封切換），清單、閱讀區與搜尋共用
+        services.AddDisplayConversion();
 
         // 郵件操作的介面：命令的可用性、執行者、選擇器、快速動作、拖放與自動標已讀
         services.AddMailOperationsInterface();

@@ -255,6 +255,11 @@ describe('page message fixtures', () => {
     );
   });
 
+  it('accepts a notice action on the conversion notice', () => {
+    const result = readPageMessage({ type: 'noticeAction', session, revision: 1, messageId: '1004', kind: 'converted', action: 'copy-original' }, session, 0);
+    expect(result.ok ? undefined : result.reason).toBeUndefined();
+  });
+
   it.each(pageFixtures)('%s passes the host-side rules', (_, message) => {
     const result = readPageMessage(message, session, 0);
     expect(result.ok ? undefined : result.reason).toBeUndefined();

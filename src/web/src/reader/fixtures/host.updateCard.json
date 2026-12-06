@@ -3,7 +3,19 @@
   "session": "0123456789abcdef",
   "revision": 3,
   "messageId": "1004",
-  "notices": [],
+  "notices": [
+    {
+      "kind": "converted",
+      "text": "已轉換為台灣繁體",
+      "details": [],
+      "actions": [
+        { "id": "show-original", "label": "顯示原文" },
+        { "id": "read-plain", "label": "以純文字閱讀" },
+        { "id": "copy-original", "label": "複製原文" },
+        { "id": "copy-displayed", "label": "複製顯示的文字" }
+      ]
+    }
+  ],
   "attachments": [
     { "id": "2", "name": "報價單.xlsx", "size": "48 KB", "state": "downloading", "progress": 35, "icon": "spreadsheet" }
   ],

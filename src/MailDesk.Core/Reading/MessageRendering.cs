@@ -1,3 +1,4 @@
+using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 
 namespace MailDesk.Core.Reading;
@@ -57,7 +58,25 @@ public sealed record MessageRenderRequest(
     IReadOnlyList<BodyText> Bodies,
     IReadOnlyList<InlinePartInfo> InlineParts,
     MessageRenderContext Context,
-    bool Untruncated = false);
+    bool Untruncated = false)
+{
+    /// <summary>
+    /// 帳號與全域設定決定的台灣繁體顯示模式（不含單封的切換）。預設是不轉換：結果與沒有這項功能時完全相同，也不載入轉換引擎。
+    /// </summary>
+    public ChineseConversionMode Conversion { get; init; }
+
+    /// <summary>
+    /// 使用者選擇這封郵件顯示原文（單封的暫時切換）。<see cref="Conversion"/> 不是不轉換時仍然判斷轉換會不會改變文字
+    /// （<see cref="RenderedMessage.ConversionAvailable"/>），但顯示原文。
+    /// </summary>
+    public bool ShowOriginal { get; init; }
+
+    /// <summary>
+    /// 以純文字閱讀：所有內文部分轉成純文字（HTML 依區塊分段），以空行分段，每段整體轉換（<see cref="Conversion"/> 不是不轉換、
+    /// 而且沒有選擇顯示原文時）。不顯示圖片、不摺疊引文。
+    /// </summary>
+    public bool PlainTextReading { get; init; }
+}
 
 /// <summary>框架的色彩處理方式。</summary>
 public enum ColorTreatment
@@ -144,6 +163,30 @@ public sealed record RenderedMessage(MessageId Message)
 
     /// <summary>資料問題。</summary>
     public IReadOnlyList<RenderProblem> Problems { get; init; } = [];
+
+    /// <summary>
+    /// 以請求的模式轉換時，內文中至少有一段文字會被改變（不論這次是否顯示轉換後的文字）。
+    /// 不轉換、引擎無法使用或沒有任何文字需要改變時為 <see langword="false"/>；卡片據此顯示「已轉換為台灣繁體」與切換。
+    /// </summary>
+    public bool ConversionAvailable { get; init; }
+
+    /// <summary>框架顯示的是轉換後的文字（<see cref="ConversionAvailable"/> 而且沒有選擇顯示原文）。</summary>
+    public bool ConversionApplied { get; init; }
+}
+
+/// <summary>一封郵件的內文文字（複製用）。</summary>
+/// <param name="Original">原文：各內文部分的文字（HTML 依區塊分段），以空行相接。</param>
+/// <param name="Displayed">畫面上顯示的文字：沒有轉換時與 <paramref name="Original"/> 相同。</param>
+public sealed record MessageText(string Original, string Displayed);
+
+/// <summary>取得一封郵件的內文文字，與內容管線使用同一套消毒、保護與轉換的規則。</summary>
+public interface IMessageTextSource
+{
+    /// <summary>
+    /// 依 <paramref name="request"/> 的模式、單封的切換與是否以純文字閱讀，取得原文與畫面上顯示的文字。
+    /// 不擲出例外到呼叫端（取消除外）：內文部分無法處理時那個部分的文字是空的。
+    /// </summary>
+    Task<MessageText> GetTextAsync(MessageRenderRequest request, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
