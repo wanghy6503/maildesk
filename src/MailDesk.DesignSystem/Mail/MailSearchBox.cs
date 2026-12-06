@@ -248,11 +248,13 @@ public sealed class MailSearchBox : Control
         box.SetValue(HasTextKey, text.Length > 0);
         box.UpdateShowsScopes();
 
-        // 呼叫端直接設定的文字寫回輸入框；這不是使用者的查詢變更，所以不發出通知
+        // 呼叫端直接設定的文字寫回輸入框；這不是使用者的查詢變更，所以不發出通知。
+        // 文字游標放在結尾，採用欄位名稱的補全之後可以直接接著輸入值
         if (!box._synchronizing && box._input is not null && box._input.Text != text)
         {
             box._synchronizing = true;
             box._input.Text = text;
+            box._input.CaretIndex = text.Length;
             box._synchronizing = false;
         }
     }

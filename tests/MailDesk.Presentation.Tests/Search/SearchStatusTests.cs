@@ -283,6 +283,22 @@ public sealed class SearchStatusTests
         Assert.Empty(search.Status.EmptyActions);
     }
 
+    [Fact]
+    public async Task Without_local_search_the_box_and_the_list_still_work_with_no_status_to_show()
+    {
+        using SearchHarness search = await new SearchHarness(withStores: false).StartAsync();
+        search.Source.WithoutSearchStatus = true;
+        search.Source.Data = view => view.IsSearch ? Mail.Threads(2) : [];
+
+        await search.SubmitAsync("季報 is:unread");
+
+        Assert.Null(search.List.SearchStatus);
+        Assert.Equal(2, search.List.Rows.Count);
+        Assert.Empty(search.Status.Lines);
+        Assert.Equal(["未讀"], search.Bar.ConditionChips.Select(c => c.Label));
+        Assert.Empty(search.Failures);
+    }
+
     private static SearchListStatus Completed(ScriptedSearchQuery query, SearchCoverage coverage) =>
         new(query.Generation, SearchResultState.Completed, SearchQueryParser.Parse(query.View.SearchText), coverage);
 }

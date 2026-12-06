@@ -62,6 +62,9 @@ internal sealed class ScriptedSearchSource : IThreadListSource
     /// <summary>開啟的搜尋查詢可以單獨取消遠端搜尋。</summary>
     public bool CancellableServerSearch { get; set; }
 
+    /// <summary>搜尋的檢視也開啟一般的查詢，像沒有本機搜尋的範例資料那樣沒有任何搜尋狀態。</summary>
+    public bool WithoutSearchStatus { get; set; }
+
     public List<IThreadListQuery> Opened { get; } = [];
 
     public ScriptedSearchQuery? LastSearch => Opened.OfType<ScriptedSearchQuery>().LastOrDefault();
@@ -69,9 +72,9 @@ internal sealed class ScriptedSearchSource : IThreadListSource
     public IThreadListQuery Open(MailboxView view)
     {
         long generation = ++_generation;
-        IThreadListQuery query = view.IsSearch
-            ? CancellableServerSearch ? new CancellableSearchQuery(this, view, generation) : new ScriptedSearchQuery(this, view, generation)
-            : new PlainQuery(this, view, generation);
+        IThreadListQuery query = !view.IsSearch || WithoutSearchStatus ? new PlainQuery(this, view, generation)
+            : CancellableServerSearch ? new CancellableSearchQuery(this, view, generation)
+            : new ScriptedSearchQuery(this, view, generation);
         Opened.Add(query);
         return query;
     }

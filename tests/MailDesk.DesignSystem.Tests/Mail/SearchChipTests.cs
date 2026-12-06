@@ -185,6 +185,20 @@ public sealed class SearchChipTests
     }
 
     [Fact]
+    public void Text_set_by_the_caller_leaves_the_caret_at_the_end_so_typing_continues_after_it()
+    {
+        int caret = WpfThread.Invoke(_ =>
+        {
+            var box = new MailSearchBox();
+            MailTestHost.Layout(box);
+            box.Text = "季報 from:";
+            return MailTestHost.Part<TextBox>(box, "PART_Input").CaretIndex;
+        });
+
+        Assert.Equal("季報 from:".Length, caret);
+    }
+
+    [Fact]
     public void The_box_reports_while_an_input_method_is_composing()
     {
         (bool during, bool after) = WpfThread.Invoke(_ =>
