@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Label" xml:space="preserve">
+    <value>會議邀請</value>
+  </data>
+  <data name="MethodRequest" xml:space="preserve">
+    <value>會議邀請</value>
+  </data>
+  <data name="MethodUpdate" xml:space="preserve">
+    <value>邀請已更新</value>
+  </data>
+  <data name="MethodCancel" xml:space="preserve">
+    <value>會議已取消</value>
+  </data>
+  <data name="MethodReply" xml:space="preserve">
+    <value>邀請的回覆</value>
+  </data>
+  <data name="MethodOther" xml:space="preserve">
+    <value>行事曆活動</value>
+  </data>
+  <data name="NoTitle" xml:space="preserve">
+    <value>（沒有標題）</value>
+  </data>
+  <data name="RowTime" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="RowOriginalTime" xml:space="preserve">
+    <value>原時區</value>
+  </data>
+  <data name="RowRecurrence" xml:space="preserve">
+    <value>重複</value>
+  </data>
+  <data name="RowLocation" xml:space="preserve">
+    <value>地點</value>
+  </data>
+  <data name="RowOrganizer" xml:space="preserve">
+    <value>主辦人</value>
+  </data>
+  <data name="RowAttendees" xml:space="preserve">
+    <value>與會者</value>
+  </data>
+  <data name="TimeRange" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="OriginalTime" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="NameWithAddress" xml:space="preserve">
+    <value>{0} &lt;{1}&gt;</value>
+  </data>
+  <data name="Separator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="AttendeesSummary" xml:space="preserve">
+    <value>{0}（共 {1} 位）</value>
+  </data>
+  <data name="RepeatDaily" xml:space="preserve">
+    <value>每天</value>
+  </data>
+  <data name="RepeatEveryDays" xml:space="preserve">
+    <value>每 {0} 天</value>
+  </data>
+  <data name="RepeatWeekly" xml:space="preserve">
+    <value>每週</value>
+  </data>
+  <data name="RepeatWeeklyOn" xml:space="preserve">
+    <value>每週的{0}</value>
+  </data>
+  <data name="RepeatEveryWeeks" xml:space="preserve">
+    <value>每 {0} 週</value>
+  </data>
+  <data name="RepeatEveryWeeksOn" xml:space="preserve">
+    <value>每 {0} 週的{1}</value>
+  </data>
+  <data name="RepeatMonthly" xml:space="preserve">
+    <value>每月</value>
+  </data>
+  <data name="RepeatEveryMonths" xml:space="preserve">
+    <value>每 {0} 個月</value>
+  </data>
+  <data name="RepeatMonthlyOnDays" xml:space="preserve">
+    <value>每月 {0} 日</value>
+  </data>
+  <data name="RepeatMonthlyOnLastDay" xml:space="preserve">
+    <value>每月的最後一天</value>
+  </data>
+  <data name="RepeatMonthlyOnWeekday" xml:space="preserve">
+    <value>每月{0}{1}</value>
+  </data>
+  <data name="Ordinal1" xml:space="preserve">
+    <value>第一個</value>
+  </data>
+  <data name="Ordinal2" xml:space="preserve">
+    <value>第二個</value>
+  </data>
+  <data name="Ordinal3" xml:space="preserve">
+    <value>第三個</value>
+  </data>
+  <data name="Ordinal4" xml:space="preserve">
+    <value>第四個</value>
+  </data>
+  <data name="Ordinal5" xml:space="preserve">
+    <value>第五個</value>
+  </data>
+  <data name="OrdinalLast" xml:space="preserve">
+    <value>最後一個</value>
+  </data>
+  <data name="RepeatYearly" xml:space="preserve">
+    <value>每年</value>
+  </data>
+  <data name="RepeatEveryYears" xml:space="preserve">
+    <value>每 {0} 年</value>
+  </data>
+  <data name="RepeatOther" xml:space="preserve">
+    <value>重複</value>
+  </data>
+  <data name="RepeatCount" xml:space="preserve">
+    <value>{0}，共 {1} 次</value>
+  </data>
+  <data name="RepeatUntil" xml:space="preserve">
+    <value>{0}，到 {1} 為止</value>
+  </data>
+  <data name="NoteCancelled" xml:space="preserve">
+    <value>這個活動已取消</value>
+  </data>
+  <data name="NoteSingleOccurrence" xml:space="preserve">
+    <value>這個邀請只針對系列中的一次</value>
+  </data>
+  <data name="NoteReplyAccepted" xml:space="preserve">
+    <value>{0} 已接受</value>
+  </data>
+  <data name="NoteReplyTentative" xml:space="preserve">
+    <value>{0} 暫定參加</value>
+  </data>
+  <data name="NoteReplyDeclined" xml:space="preserve">
+    <value>{0} 已拒絕</value>
+  </data>
+  <data name="NoteReplyDelegated" xml:space="preserve">
+    <value>{0} 已委派給別人</value>
+  </data>
+  <data name="NoteReplyNone" xml:space="preserve">
+    <value>{0} 尚未答覆</value>
+  </data>
+  <data name="NoteNoOrganizer" xml:space="preserve">
+    <value>這個邀請沒有主辦人的電子郵件位址，無法回覆</value>
+  </data>
+  <data name="NoteOrganizerIsMe" xml:space="preserve">
+    <value>你是這個活動的主辦人</value>
+  </data>
+  <data name="NoteNoIdentity" xml:space="preserve">
+    <value>這個帳號目前無法寄送郵件，無法回覆</value>
+  </data>
+  <data name="NoteNotAttendee" xml:space="preserve">
+    <value>你的位址不在與會者名單中；回覆會以 {0} 寄出</value>
+  </data>
+  <data name="NoteReplyQueued" xml:space="preserve">
+    <value>給 {0} 的回覆已交給待寄匣寄出；你的答案只記錄在這台電腦</value>
+  </data>
+  <data name="NoteReplyFailed" xml:space="preserve">
+    <value>無法寄出回覆，請稍後再試</value>
+  </data>
+  <data name="NoteReplyIdentityUnavailable" xml:space="preserve">
+    <value>寄件身分已無法使用，回覆沒有寄出</value>
+  </data>
+  <data name="NoteReplyNoInvite" xml:space="preserve">
+    <value>讀不到這個邀請（可能需要連線），回覆沒有寄出</value>
+  </data>
+  <data name="NoteExportFailed" xml:space="preserve">
+    <value>無法匯出行事曆檔</value>
+  </data>
+  <data name="AnswersLabel" xml:space="preserve">
+    <value>回覆邀請</value>
+  </data>
+  <data name="AnswerAccept" xml:space="preserve">
+    <value>接受</value>
+  </data>
+  <data name="AnswerTentative" xml:space="preserve">
+    <value>暫定</value>
+  </data>
+  <data name="AnswerDecline" xml:space="preserve">
+    <value>拒絕</value>
+  </data>
+  <data name="NewerVersion" xml:space="preserve">
+    <value>有較新的版本</value>
+  </data>
+  <data name="NewerCancellation" xml:space="preserve">
+    <value>這個邀請之後已取消</value>
+  </data>
+  <data name="NewerGo" xml:space="preserve">
+    <value>前往</value>
+  </data>
+  <data name="ExportLabel" xml:space="preserve">
+    <value>匯出為行事曆檔</value>
+  </data>
+  <data name="ExportDefaultName" xml:space="preserve">
+    <value>會議邀請.ics</value>
+  </data>
+  <data name="SubjectAccepted" xml:space="preserve">
+    <value>已接受：{0}</value>
+  </data>
+  <data name="SubjectTentative" xml:space="preserve">
+    <value>暫定：{0}</value>
+  </data>
+  <data name="SubjectDeclined" xml:space="preserve">
+    <value>已拒絕：{0}</value>
+  </data>
+  <data name="BodyAccepted" xml:space="preserve">
+    <value>{0} 已接受這個邀請：{1}</value>
+  </data>
+  <data name="BodyTentative" xml:space="preserve">
+    <value>{0} 暫定參加這個邀請：{1}</value>
+  </data>
+  <data name="BodyDeclined" xml:space="preserve">
+    <value>{0} 已拒絕這個邀請：{1}</value>
+  </data>
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>寄出回覆</value>
+  </data>
+  <data name="ConfirmMessage" xml:space="preserve">
+    <value>將以 {0} 寄出「{1}」的回覆給 {2}。</value>
+  </data>
+  <data name="ConfirmNotAttendee" xml:space="preserve">
+    <value>{0}你的位址不在與會者名單中。</value>
+  </data>
+  <data name="ConfirmSend" xml:space="preserve">
+    <value>寄出</value>
+  </data>
+</root>

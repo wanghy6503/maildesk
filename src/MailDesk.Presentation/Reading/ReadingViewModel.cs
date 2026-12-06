@@ -53,7 +53,7 @@ public sealed class ReadingCardEventArgs(MessageId message) : EventArgs
 /// </para>
 /// <para>所有成員都必須在介面執行緒上呼叫；觀察器的通知會先回到介面執行緒。</para>
 /// </remarks>
-public sealed class ReadingViewModel : ObservableObject, IDisposable
+public sealed partial class ReadingViewModel : ObservableObject, IDisposable
 {
     /// <summary>資料變動之後重新讀取的延遲：同一輪同步的多次寫入合併成一次重新讀取。</summary>
     public static readonly TimeSpan RefreshDelay = TimeSpan.FromMilliseconds(400);
@@ -117,6 +117,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     /// <c>displayConversion</c> 指定時，主旨（閱讀窗格與獨立閱讀視窗的標題）、卡片的摘要與內文依有效模式轉換為台灣繁體（在背景轉換），
     /// 卡片顯示「已轉換為台灣繁體」的標示與切換，設定改變時重新取得；沒有指定或模式是不轉換時與沒有這項功能時相同。
     /// <c>textSource</c> 與 <c>clipboard</c> 都指定時，標示另外提供複製原文與複製顯示的文字。
+    /// <c>invites</c> 指定時，有會議邀請的郵件在卡片中、內文的上方顯示邀請卡片（回覆、匯出、較新版本的提示）；沒有指定時（以範例資料啟動）不顯示。
     /// </remarks>
     public ReadingViewModel(
         WorkspaceContext workspace,
@@ -135,7 +136,8 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         ThreadId? thread = null,
         IDisplayConversion? displayConversion = null,
         IMessageTextSource? textSource = null,
-        ITextClipboard? clipboard = null)
+        ITextClipboard? clipboard = null,
+        Core.Invites.IMessageInvites? invites = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(list);
@@ -165,6 +167,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         _display = displayConversion;
         _textSource = textSource;
         _clipboard = clipboard;
+        _invites = invites;
         _cards = new ReadingCardBuilder(_text, timeProvider) { CanCopyText = textSource is not null && clipboard is not null };
         _fixedThread = thread;
         _fixedView = workspace.CurrentView;
@@ -908,6 +911,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
             StartWatching(thread);
             await RequestBodiesAsync(cancellationToken);
             await LoadExpandedBodiesAsync(cancellationToken);
+            await LoadInvitesAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

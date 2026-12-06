@@ -28,6 +28,7 @@ public sealed class ReadingPaneHost : IDisposable
 {
     private readonly ReadingViewModel _reading;
     private readonly ReaderPage _page;
+    private readonly LinkConfirmation _links;
     private readonly Func<string, string> _text;
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _closing = new();
@@ -60,6 +61,7 @@ public sealed class ReadingPaneHost : IDisposable
         _reading = reading;
         _text = text;
         _logger = logger;
+        _links = links;
         _page = host.Attach(region, ReaderProtocol.Schema, links);
         _page.Ready += OnReady;
         _page.MessageReceived += OnMessageReceived;
@@ -68,6 +70,7 @@ public sealed class ReadingPaneHost : IDisposable
         _reading.CardChanged += OnCardChanged;
         _reading.CardRemoved += OnCardRemoved;
         _reading.Cleared += OnCleared;
+        _reading.ScrollToCardRequested += OnScrollToCardRequested;
 
         // 純文字與沒有指定顏色的郵件依閱讀區的配色顯示；沒有提供主題時維持淺色
         _theme = region.Theme;
@@ -130,6 +133,7 @@ public sealed class ReadingPaneHost : IDisposable
         _reading.CardChanged -= OnCardChanged;
         _reading.CardRemoved -= OnCardRemoved;
         _reading.Cleared -= OnCleared;
+        _reading.ScrollToCardRequested -= OnScrollToCardRequested;
         if (_find is not null)
         {
             _find.Requested -= OnFindRequested;
@@ -224,6 +228,9 @@ public sealed class ReadingPaneHost : IDisposable
 
     private void OnCleared(object? sender, EventArgs e) => Post(ReaderHostMessages.Clear, null);
 
+    private void OnScrollToCardRequested(object? sender, ReadingCardEventArgs e) =>
+        Post(ReaderHostMessages.ScrollToCard, ReaderProtocol.ForMessage(Identifier(e.Message)));
+
     private ReadingCard? Card(MessageId message) =>
         _reading.Items.OfType<ReadingCardItem>().FirstOrDefault(item => item.Card.Message == message)?.Card;
 
@@ -311,6 +318,17 @@ public sealed class ReadingPaneHost : IDisposable
                 break;
             case ReaderPageMessages.FindResult:
                 _find?.ApplyResult(action.FindResult!);
+                break;
+            case ReaderPageMessages.InviteAction when action.InviteAction == ReadingInviteAction.OpenLocation:
+                // 網址取自閱讀區自己的資料（頁面只告知按了哪一張卡片的地點），一律經連結的確認
+                if (_reading.InviteLink(action.Message) is { } link)
+                {
+                    await _links.HandleAsync(new LinkRequest(link, IsUserInitiated: true, LinkText: null, FromJunkMail: _reading.ShowsJunkMail));
+                }
+
+                break;
+            case ReaderPageMessages.InviteAction:
+                await _reading.InviteActionAsync(action.Message, action.InviteAction, token);
                 break;
             default:
                 // detailsToggled 只是告知：詳細標頭的開合只在頁面內

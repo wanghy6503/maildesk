@@ -27,6 +27,7 @@
         { "label": "所在位置", "value": "收件匣" }
       ],
       "notices": [],
+      "invite": null,
       "attachments": [],
       "actions": [
         { "id": "reply", "unavailableReason": null },
@@ -77,6 +78,7 @@
           ]
         }
       ],
+      "invite": null,
       "attachments": [
         { "id": "2", "name": "會議紀錄-2026-12-02.pdf", "size": "1.2 MB", "state": "notDownloaded", "progress": null, "icon": "pdf" },
         { "id": "3", "name": "現場照片.jpg", "size": "820 KB", "state": "downloading", "progress": 42.5, "icon": "image" },
@@ -117,6 +119,7 @@
       "notices": [
         { "kind": "bodyUnavailable", "text": "需要連線才能下載這封郵件", "details": [], "actions": [{ "id": "retry", "label": "重試" }] }
       ],
+      "invite": null,
       "attachments": [
         { "id": "2", "name": "報價單.xlsx", "size": "48 KB", "state": "notDownloaded", "progress": null, "icon": "spreadsheet" }
       ],
@@ -145,6 +148,31 @@
       "recipients": "寄給 我",
       "details": [],
       "notices": [],
+      "invite": {
+        "method": "update",
+        "methodText": "邀請已更新",
+        "title": "產品週會",
+        "cancelled": false,
+        "label": "會議邀請",
+        "rows": [
+          { "kind": "time", "label": "時間", "value": "2026年12月10日 週四 上午 9:00 – 上午 10:00", "link": false },
+          { "kind": "originalTime", "label": "原時區", "value": "2026年12月9日 週三 下午 8:00 – 下午 9:00（America/New_York）", "link": false },
+          { "kind": "recurrence", "label": "重複", "value": "每週的星期四，共 10 次", "link": false },
+          { "kind": "location", "label": "地點", "value": "https://meet.example.com/weekly", "link": true },
+          { "kind": "organizer", "label": "主辦人", "value": "王主辦 <organizer@example.org>", "link": false },
+          { "kind": "attendees", "label": "與會者", "value": "林雨晴、Bob（共 2 位）", "link": false }
+        ],
+        "notes": ["你的位址不在與會者名單中；回覆會以 me@example.com 寄出"],
+        "answersLabel": "回覆邀請",
+        "answers": [
+          { "id": "accept", "label": "接受", "selected": true },
+          { "id": "tentative", "label": "暫定", "selected": false },
+          { "id": "decline", "label": "拒絕", "selected": false }
+        ],
+        "busy": false,
+        "newer": { "text": "有較新的版本", "actionLabel": "前往" },
+        "exportLabel": "匯出為行事曆檔"
+      },
       "attachments": [],
       "actions": [],
       "body": { "kind": "message", "text": "這封郵件沒有文字內容" }
@@ -170,6 +198,7 @@
         { "label": "密件副本", "value": "archive@example.com" }
       ],
       "notices": [],
+      "invite": null,
       "attachments": [],
       "actions": [
         { "id": "reply", "unavailableReason": null },
@@ -203,6 +232,7 @@
       "recipients": "寄給 王小明",
       "details": [],
       "notices": [],
+      "invite": null,
       "attachments": [],
       "actions": [
         { "id": "continueDraft", "unavailableReason": null },

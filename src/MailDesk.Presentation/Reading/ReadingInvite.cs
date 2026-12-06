@@ -1,0 +1,124 @@
+using MailDesk.Core.Invites;
+
+namespace MailDesk.Presentation.Reading;
+
+/// <summary>邀請卡片的種類：決定標示的樣式。</summary>
+public enum ReadingInviteMethod
+{
+    /// <summary>邀請（第一個版本）。</summary>
+    Request,
+
+    /// <summary>更新的邀請（主辦人修改過，<c>SEQUENCE</c> 大於 0）。</summary>
+    Update,
+
+    /// <summary>取消。</summary>
+    Cancel,
+
+    /// <summary>與會者的回覆。</summary>
+    Reply,
+
+    /// <summary>其他（只顯示事件）。</summary>
+    Other,
+}
+
+/// <summary>邀請卡片上一列資料的種類。</summary>
+public enum ReadingInviteRowKind
+{
+    /// <summary>時間（本機時區）。</summary>
+    Time,
+
+    /// <summary>原時區的時間（與本機不同時才有）。</summary>
+    OriginalTime,
+
+    /// <summary>重複的摘要。</summary>
+    Recurrence,
+
+    /// <summary>地點；是網址時可以按下（經連結的確認開啟）。</summary>
+    Location,
+
+    /// <summary>主辦人。</summary>
+    Organizer,
+
+    /// <summary>與會者（前幾位與總數）。</summary>
+    Attendees,
+}
+
+/// <summary>邀請卡片上的一個動作。</summary>
+public enum ReadingInviteAction
+{
+    /// <summary>以「接受」回覆。</summary>
+    Accept,
+
+    /// <summary>以「暫定」回覆。</summary>
+    Tentative,
+
+    /// <summary>以「拒絕」回覆。</summary>
+    Decline,
+
+    /// <summary>匯出為行事曆檔並以系統的預設程式開啟。</summary>
+    Export,
+
+    /// <summary>開啟地點的網址（經連結的確認）。</summary>
+    OpenLocation,
+
+    /// <summary>前往較新的版本。</summary>
+    ShowNewer,
+}
+
+/// <summary>邀請卡片上的一列資料。</summary>
+/// <param name="Kind">種類。</param>
+/// <param name="Label">已在地化的標籤。</param>
+/// <param name="Value">已在地化的值。</param>
+/// <param name="IsLink">值是可以按下的網址（只有地點會是）。</param>
+public sealed record ReadingInviteRow(ReadingInviteRowKind Kind, string Label, string Value, bool IsLink = false);
+
+/// <summary>回覆的一個按鈕。</summary>
+/// <param name="Answer">答案。</param>
+/// <param name="Label">已在地化的文字。</param>
+/// <param name="Selected">這是目前的答案（按鈕保持按下的狀態）。</param>
+public sealed record ReadingInviteAnswer(InviteAnswer Answer, string Label, bool Selected);
+
+/// <summary>較新版本的提示。</summary>
+/// <param name="Text">已在地化的提示文字。</param>
+/// <param name="ActionLabel">「前往」的文字；無法前往時為 <see langword="null"/>。</param>
+public sealed record ReadingInviteNewer(string Text, string? ActionLabel);
+
+/// <summary>郵件卡片中、內文上方的邀請卡片。所有文字都已在地化，頁面以文字節點呈現。</summary>
+public sealed record ReadingInvite
+{
+    /// <summary>種類。</summary>
+    public required ReadingInviteMethod Method { get; init; }
+
+    /// <summary>種類的文字（例如「會議邀請」「會議已取消」）。</summary>
+    public required string MethodText { get; init; }
+
+    /// <summary>標題；事件沒有標題時是「（沒有標題）」。</summary>
+    public required string Title { get; init; }
+
+    /// <summary>事件已取消：標題以刪除線呈現，不提供回覆。</summary>
+    public required bool Cancelled { get; init; }
+
+    /// <summary>卡片區塊的名稱（輔助技術使用）。</summary>
+    public required string Label { get; init; }
+
+    /// <summary>資料列，依呈現的順序。</summary>
+    public IReadOnlyList<ReadingInviteRow> Rows { get; init; } = [];
+
+    /// <summary>說明文字（已取消、回覆的內容、為什麼不能回覆、以哪個位址回覆、上一次回覆的結果）。</summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
+
+    /// <summary>回覆按鈕群組的名稱。</summary>
+    public required string AnswersLabel { get; init; }
+
+    /// <summary>回覆的按鈕；不能回覆時是空的。</summary>
+    public IReadOnlyList<ReadingInviteAnswer> Answers { get; init; } = [];
+
+    /// <summary>回覆正在送出：按鈕暫時不能再按。</summary>
+    public bool Busy { get; init; }
+
+    /// <summary>較新版本的提示；沒有時為 <see langword="null"/>。</summary>
+    public ReadingInviteNewer? Newer { get; init; }
+
+    /// <summary>「匯出為行事曆檔」的文字。</summary>
+    public required string ExportLabel { get; init; }
+}

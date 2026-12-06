@@ -658,6 +658,83 @@ describe('ThreadView per-message actions and focus', () => {
   });
 });
 
+describe('ThreadView invites', () => {
+  function inviteOf(card: FakeElement): FakeElement | undefined {
+    return card.children.find((child) => child.classList.contains('invite'));
+  }
+
+  it('shows the invite between the notices and the body with its rows, notes, newer hint and current answer', () => {
+    const { list, view } = setup();
+    showFixture(view);
+    const card = cardElement(list, '1005');
+    const invite = inviteOf(card);
+    expect(invite).toBeDefined();
+    expect(card.children.indexOf(invite as FakeElement)).toBe(card.children.findIndex((child) => child.classList.contains('notices')) + 1);
+    expect(invite?.getAttribute('role')).toBe('region');
+    expect(invite?.getAttribute('aria-label')).toBe('會議邀請');
+    expect(invite?.classList.contains('invite-update')).toBe(true);
+    const text = invite?.textContent ?? '';
+    for (const expected of ['邀請已更新', '產品週會', '時間', '2026年12月10日 週四 上午 9:00 – 上午 10:00', '原時區', '每週的星期四，共 10 次', '王主辦 <organizer@example.org>', '林雨晴、Bob（共 2 位）', '你的位址不在與會者名單中；回覆會以 me@example.com 寄出', '有較新的版本']) {
+      expect(text).toContain(expected);
+    }
+    expect(byFocusKey(card, 'invite:accept').getAttribute('aria-pressed')).toBe('true');
+    expect(byFocusKey(card, 'invite:decline').getAttribute('aria-pressed')).toBe('false');
+    expect(byFocusKey(card, 'invite:openLocation').textContent).toBe('https://meet.example.com/weekly');
+    expect(byFocusKey(card, 'invite:export').textContent).toBe('匯出為行事曆檔');
+    expect(inviteOf(cardElement(list, '1003'))?.children).toEqual([]);
+  });
+
+  it('renders the invite text as text nodes and never turns the location into a page link', () => {
+    const { list, view } = setup();
+    showFixture(view, (message) => {
+      const invite = ((message.items as Record<string, unknown>[])[4] as Record<string, unknown>).invite as Record<string, unknown>;
+      Object.assign(invite, { title: markup, methodText: markup, notes: [markup], newer: { text: markup, actionLabel: markup } });
+      (invite.rows as Record<string, unknown>[])[3] = { kind: 'location', label: markup, value: 'javascript:alert(1)', link: true };
+    });
+    const card = cardElement(list, '1005');
+    const everything = card.descendants();
+    expect(everything.filter((element) => ['IMG', 'A', 'SCRIPT'].includes(element.tagName))).toEqual([]);
+    expect(everything.some((element) => element.hasAttribute('href') || element.hasAttribute('onerror'))).toBe(false);
+    expect(card.textContent).toContain(markup);
+  });
+
+  it('reports the answers, export, location and newer actions to the host with only the action name', () => {
+    const { list, view, posted } = setup();
+    showFixture(view);
+    const card = cardElement(list, '1005');
+    for (const key of ['accept', 'tentative', 'decline', 'export', 'openLocation', 'showNewer']) {
+      byFocusKey(card, `invite:${key}`).click();
+    }
+    expect(posted).toEqual(['accept', 'tentative', 'decline', 'export', 'openLocation', 'showNewer'].map((action) => ({ type: 'inviteAction', messageId: '1005', action })));
+  });
+
+  it('keeps the answers reachable but does not send them while a reply is being sent', () => {
+    const { list, view, posted } = setup();
+    showFixture(view, (message) => {
+      (((message.items as Record<string, unknown>[])[4] as Record<string, unknown>).invite as Record<string, unknown>).busy = true;
+    });
+    const card = cardElement(list, '1005');
+    expect(byFocusKey(card, 'invite:accept').getAttribute('aria-disabled')).toBe('true');
+    byFocusKey(card, 'invite:accept').click();
+    byFocusKey(card, 'invite:export').click();
+    expect(posted).toEqual([{ type: 'inviteAction', messageId: '1005', action: 'export' }]);
+  });
+
+  it('removes the invite when the card collapses, and has no answers or go button when the host offers none', () => {
+    const { list, view } = setup();
+    showFixture(view, (message) => {
+      const invite = ((message.items as Record<string, unknown>[])[4] as Record<string, unknown>).invite as Record<string, unknown>;
+      Object.assign(invite, { answers: [], newer: { text: '這個邀請之後已取消', actionLabel: null }, cancelled: true });
+    });
+    const card = cardElement(list, '1005');
+    expect(card.descendants().some((element) => element.dataset.focusKey === 'invite:accept')).toBe(false);
+    expect(card.descendants().some((element) => element.dataset.focusKey === 'invite:showNewer')).toBe(false);
+    expect(card.descendants().some((element) => element.classList.contains('invite-cancelled'))).toBe(true);
+    view.update('1005', { expanded: false });
+    expect(inviteOf(card)?.children).toEqual([]);
+  });
+});
+
 describe('reader page sources', () => {
   const sources = import.meta.glob<string>(['./*.ts', './find/*.ts', '!./*.test.ts', '!./find/*.test.ts'], { eager: true, query: '?raw', import: 'default' });
 

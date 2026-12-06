@@ -42,6 +42,9 @@ public sealed record ReaderPageAction(string Type)
 
     /// <summary>信內尋找的結果（<c>findResult</c>）。</summary>
     public ReadingFindResult? FindResult { get; init; }
+
+    /// <summary>邀請卡片的動作（<c>inviteAction</c>），作用在 <see cref="Message"/>。</summary>
+    public ReadingInviteAction InviteAction { get; init; }
 }
 
 /// <summary>讀取閱讀頁送來的訊息：外框已由橋接驗證，這裡驗證每個欄位的值。</summary>
@@ -156,6 +159,17 @@ public static class ReaderPageActions
                 if (ReadFindResult(fields) is { } result)
                 {
                     action = new ReaderPageAction(message.Type) { FindResult = result };
+                }
+
+                break;
+
+            case ReaderPageMessages.InviteAction:
+                if (Message(fields, out MessageId invited)
+                    && fields["action"] is JsonValue inviteValue
+                    && inviteValue.TryGetValue(out string? inviteName)
+                    && ReaderProtocol.TryReadInviteAction(inviteName, out ReadingInviteAction inviteAction))
+                {
+                    action = new ReaderPageAction(message.Type) { Message = invited, InviteAction = inviteAction };
                 }
 
                 break;
