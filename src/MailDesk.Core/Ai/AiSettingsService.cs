@@ -47,6 +47,7 @@ public sealed record AiModelProfileDraft(
 /// <item>新的金鑰一律以新的機密參照保存（不覆寫舊的機密），所以換金鑰一定讓同意失效；舊的機密在設定保存之後刪除。</item>
 /// <item>模型設定檔任何實際的修改都讓版本加一；內容相同的修改不改變版本。</item>
 /// <item>刪除供應者時一併刪除它的模型設定檔、指向它們的預設與動作設定，以及它的金鑰。</item>
+/// <item>刪除模型設定檔時，指向它的自訂動作改回未指定模型，版本加一。自訂動作任何實際的修改都讓它的版本加一。</item>
 /// </list>
 /// <para>
 /// 修改的方法在設定保存之後才更新 <see cref="Current"/> 並引發 <see cref="Changed"/>；保存失敗時擲出
@@ -124,6 +125,20 @@ public interface IAiSettingsService
 
     /// <summary>設定逐功能的開關。</summary>
     void SetFeatures(AiFeatureSettings features);
+
+    /// <summary>新增自訂動作（版本 1），加在清單的最後。內容以 <see cref="AiCustomActionRules.Build"/> 的規則正規化與檢查。</summary>
+    /// <exception cref="ArgumentException">內容不合法（<see cref="AiCustomActionRules.Validate"/>），或指定的模型設定檔不存在。</exception>
+    AiCustomAction AddCustomAction(AiCustomActionDraft draft);
+
+    /// <summary>修改自訂動作；內容實際改變時版本加一，相同時不做任何事（也不引發 <see cref="Changed"/>）。</summary>
+    /// <exception cref="ArgumentException">內容不合法，或指定的模型設定檔不存在。</exception>
+    AiCustomAction UpdateCustomAction(AiCustomActionId id, AiCustomActionDraft draft);
+
+    /// <summary>刪除自訂動作。</summary>
+    void RemoveCustomAction(AiCustomActionId id);
+
+    /// <summary>把自訂動作移到清單的第 <paramref name="index"/> 個位置（從 0 開始，超出範圍時限制在清單之內）；位置相同時不做任何事。</summary>
+    void MoveCustomAction(AiCustomActionId id, int index);
 }
 
 /// <summary>建議的模型的用途。</summary>

@@ -221,7 +221,7 @@ public sealed record AiFeatureSettings
 }
 
 /// <summary>
-/// 設定檔的 <see cref="SectionName"/> 區段：供應者、模型設定檔、預設模型與「大量與背景」模型、每種動作的模型與推理強度、預算與逐功能的開關。
+/// 設定檔的 <see cref="SectionName"/> 區段：供應者、模型設定檔、預設模型與「大量與背景」模型、每種動作的模型與推理強度、預算、逐功能的開關與自訂動作。
 /// 不可變；以 <see cref="IAiSettingsService"/> 讀取與修改。
 /// </summary>
 public sealed record AiSettings
@@ -248,6 +248,9 @@ public sealed record AiSettings
 
     public AiFeatureSettings Features { get; init; } = AiFeatureSettings.Default;
 
+    /// <summary>使用者的自訂動作，依顯示的順序（助手的動作清單也依這個順序）。</summary>
+    public IReadOnlyList<AiCustomAction> CustomActions { get; init; } = [];
+
     /// <summary>預設模型存在而且它的供應者存在、端點可以使用：AI 已設定。</summary>
     [JsonIgnore]
     public bool IsConfigured => DefaultModel is { } model && FindModel(model) is { } profile && FindProvider(profile.Provider)?.Endpoint is not null;
@@ -255,6 +258,11 @@ public sealed record AiSettings
     public AiProviderSettings? FindProvider(AiProviderId id) => Providers.FirstOrDefault(p => p.Id == id);
 
     public AiModelProfile? FindModel(AiModelProfileId id) => Models.FirstOrDefault(m => m.Id == id);
+
+    public AiCustomAction? FindCustomAction(AiCustomActionId id) => CustomActions.FirstOrDefault(a => a.Id == id);
+
+    /// <summary>適用於 <paramref name="scope"/>（一種範圍）的自訂動作，依顯示的順序；撰寫助手以 <see cref="AiCustomActionScopes.Draft"/> 取得它的清單。</summary>
+    public IReadOnlyList<AiCustomAction> CustomActionsFor(AiCustomActionScopes scope) => [.. CustomActions.Where(a => a.AppliesTo(scope))];
 
     /// <summary>動作的推理強度：設定的值，沒有設定時是 <see cref="AiActions.DefaultEffort"/>。</summary>
     public AiEffort EffortFor(AiAction action) =>

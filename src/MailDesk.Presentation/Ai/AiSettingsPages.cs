@@ -48,6 +48,9 @@ public static class AiSettingsPageIds
     /// <summary>功能與預算。</summary>
     public const string Features = "features";
 
+    /// <summary>自訂動作：排在「功能與預算」（每個動作的模型）之後、「資料外傳」之前。</summary>
+    public const string CustomActions = "customActions";
+
     /// <summary>資料外傳。</summary>
     public const string DataSharing = "dataSharing";
 
@@ -65,6 +68,7 @@ public static class AiSettingsPageIds
     {
         Providers => 100,
         Features => 200,
+        CustomActions => 250,
         DataSharing => 300,
         MailboxAccess => 400,
         Mcp => 500,

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>自訂動作</value>
+  </data>
+  <data name="Page.Intro" xml:space="preserve">
+    <value>自訂動作是由你撰寫指示的 AI 動作，會出現在閱讀助手與撰寫助手中它適用的範圍。自訂動作沒有任何工具：不能寄信、整理郵件、修改草稿或改變存取權限，結果只是文字或建議回覆。</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>自訂動作清單</value>
+  </data>
+  <data name="List.Empty" xml:space="preserve">
+    <value>還沒有自訂動作。按「新增」建立一個。</value>
+  </data>
+  <data name="List.Add" xml:space="preserve">
+    <value>新增</value>
+  </data>
+  <data name="List.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="List.MoveUp" xml:space="preserve">
+    <value>上移</value>
+  </data>
+  <data name="List.MoveDown" xml:space="preserve">
+    <value>下移</value>
+  </data>
+  <data name="Row.Detail" xml:space="preserve">
+    <value>{0}　·　{1}</value>
+  </data>
+  <data name="Row.AutomationName" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="NoSelection" xml:space="preserve">
+    <value>選擇一個自訂動作來編輯，或按「新增」。</value>
+  </data>
+  <data name="Editor.NewHeading" xml:space="preserve">
+    <value>新的自訂動作</value>
+  </data>
+  <data name="Editor.Version" xml:space="preserve">
+    <value>版本 {0}</value>
+  </data>
+  <data name="Editor.Name" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="Editor.Name.Help" xml:space="preserve">
+    <value>顯示在助手的動作清單中。</value>
+  </data>
+  <data name="Editor.NameRequired" xml:space="preserve">
+    <value>請輸入名稱。</value>
+  </data>
+  <data name="Editor.NameTooLong" xml:space="preserve">
+    <value>名稱最多 {0} 個字元。</value>
+  </data>
+  <data name="Editor.Instructions" xml:space="preserve">
+    <value>指示</value>
+  </data>
+  <data name="Editor.Instructions.Help" xml:space="preserve">
+    <value>以你自己的話說明要 AI 做什麼，例如「列出郵件中提到的所有日期與地點」。每次執行時，指示會放在固定的規則之後、郵件或草稿的資料之前送出，並標示為你的指示。</value>
+  </data>
+  <data name="Editor.InstructionsRequired" xml:space="preserve">
+    <value>請輸入指示。</value>
+  </data>
+  <data name="Editor.InstructionsTooLong" xml:space="preserve">
+    <value>指示最多 {0} 個字元。</value>
+  </data>
+  <data name="Editor.InstructionsCount" xml:space="preserve">
+    <value>{0} / {1} 個字元</value>
+  </data>
+  <data name="Editor.Scopes" xml:space="preserve">
+    <value>適用範圍</value>
+  </data>
+  <data name="Editor.ScopeRequired" xml:space="preserve">
+    <value>至少選擇一種適用範圍。</value>
+  </data>
+  <data name="Scope.Message" xml:space="preserve">
+    <value>單封郵件</value>
+  </data>
+  <data name="Scope.Thread" xml:space="preserve">
+    <value>整串</value>
+  </data>
+  <data name="Scope.Selection" xml:space="preserve">
+    <value>選取的文字</value>
+  </data>
+  <data name="Scope.Draft" xml:space="preserve">
+    <value>草稿</value>
+  </data>
+  <data name="Editor.Output" xml:space="preserve">
+    <value>輸出類型</value>
+  </data>
+  <data name="Output.Text" xml:space="preserve">
+    <value>文字</value>
+  </data>
+  <data name="Output.ReplySuggestions" xml:space="preserve">
+    <value>建議回覆</value>
+  </data>
+  <data name="Editor.Model" xml:space="preserve">
+    <value>模型</value>
+  </data>
+  <data name="Model.Default" xml:space="preserve">
+    <value>自訂動作的預設（{0}）</value>
+  </data>
+  <data name="Model.DefaultUnset" xml:space="preserve">
+    <value>自訂動作的預設</value>
+  </data>
+  <data name="Editor.Rejected" xml:space="preserve">
+    <value>無法儲存：內容不合法，或選的模型已被刪除。</value>
+  </data>
+  <data name="Preview.Button" xml:space="preserve">
+    <value>預覽將送出的內容</value>
+  </data>
+  <data name="Preview.Scope" xml:space="preserve">
+    <value>預覽的範圍</value>
+  </data>
+  <data name="Preview.Title" xml:space="preserve">
+    <value>將送出的內容（範本）</value>
+  </data>
+  <data name="Preview.Note" xml:space="preserve">
+    <value>郵件或草稿的資料在執行時才放入。實際送出的完整內容可以在助手中按「檢視將送出的內容」查看。</value>
+  </data>
+  <data name="Preview.Unavailable" xml:space="preserve">
+    <value>尚未設定 AI，無法預覽。</value>
+  </data>
+  <data name="Preview.Close" xml:space="preserve">
+    <value>關閉預覽</value>
+  </data>
+  <data name="Placeholder.Message" xml:space="preserve">
+    <value>（執行時，這裡是郵件的標頭與內文）</value>
+  </data>
+  <data name="Placeholder.Thread" xml:space="preserve">
+    <value>（執行時，這裡是整串的每一封郵件，各以代號標示）</value>
+  </data>
+  <data name="Placeholder.Selection" xml:space="preserve">
+    <value>（執行時，這裡是你選取的文字）</value>
+  </data>
+  <data name="Placeholder.Draft" xml:space="preserve">
+    <value>（執行時，這裡是草稿的文字）</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>要刪除「{0}」嗎？</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>閱讀助手與撰寫助手不會再列出這個自訂動作。</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Unsaved.Message" xml:space="preserve">
+    <value>自訂動作有尚未儲存的變更。</value>
+  </data>
+  <data name="Result.Empty" xml:space="preserve">
+    <value>沒有產生任何結果。</value>
+  </data>
+</root>

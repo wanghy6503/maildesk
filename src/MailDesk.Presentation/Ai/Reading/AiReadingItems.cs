@@ -17,7 +17,14 @@ public sealed record AiReadingInvocation(
     AiReadingScope Scope,
     AiReadingOptions Options,
     string? Question,
-    IReadOnlyList<AiThreadExchange> History);
+    IReadOnlyList<AiThreadExchange> History)
+{
+    /// <summary>
+    /// 自訂動作（<see cref="Action"/> 是 <see cref="Core.Ai.AiAction.CustomAction"/> 時）：執行時的內容，重試與重新執行沿用它；
+    /// 內建的動作為 <see langword="null"/>。
+    /// </summary>
+    public Core.Ai.AiCustomAction? Custom { get; init; }
+}
 
 /// <summary>呈現元件對一個來源引用的解析（介面層把它轉成呈現元件的標籤）。</summary>
 /// <param name="Label">標籤的文字（來源代號）。</param>

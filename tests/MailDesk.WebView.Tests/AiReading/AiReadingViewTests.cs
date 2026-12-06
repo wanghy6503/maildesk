@@ -382,6 +382,14 @@ public sealed class AiReadingViewTests
         public void SetBudget(AiBudgetSettings budget) => throw new NotSupportedException();
 
         public void SetFeatures(AiFeatureSettings features) => throw new NotSupportedException();
+
+        public AiCustomAction AddCustomAction(AiCustomActionDraft draft) => throw new NotSupportedException();
+
+        public AiCustomAction UpdateCustomAction(AiCustomActionId id, AiCustomActionDraft draft) => throw new NotSupportedException();
+
+        public void RemoveCustomAction(AiCustomActionId id) => throw new NotSupportedException();
+
+        public void MoveCustomAction(AiCustomActionId id, int index) => throw new NotSupportedException();
     }
 
     private sealed class StubThreads : IThreadReader

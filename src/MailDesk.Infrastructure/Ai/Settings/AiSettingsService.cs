@@ -289,6 +289,62 @@ public sealed partial class AiSettingsService : IAiSettingsService
         Mutate(settings => settings with { Features = normalized });
     }
 
+    public AiCustomAction AddCustomAction(AiCustomActionDraft draft)
+    {
+        AiCustomAction? added = null;
+        Mutate(settings =>
+        {
+            added = AiCustomActionRules.Build(settings, draft, AiCustomActionId.New(), version: 1);
+            return settings with { CustomActions = [.. settings.CustomActions, added] };
+        });
+        CustomActionChanged(_logger, added!.Id.Value, added.Version, "added");
+        return added;
+    }
+
+    public AiCustomAction UpdateCustomAction(AiCustomActionId id, AiCustomActionDraft draft)
+    {
+        AiCustomAction? result = null;
+        bool changed = false;
+        Mutate(settings =>
+        {
+            AiCustomAction current = RequireCustomAction(settings, id);
+            result = AiCustomActionRules.Update(settings, current, draft);
+            if (ReferenceEquals(result, current))
+            {
+                return settings;
+            }
+
+            changed = true;
+            return settings with { CustomActions = [.. settings.CustomActions.Select(a => a.Id == id ? result : a)] };
+        });
+        if (changed)
+        {
+            CustomActionChanged(_logger, id.Value, result!.Version, "updated");
+        }
+
+        return result!;
+    }
+
+    public void RemoveCustomAction(AiCustomActionId id)
+    {
+        Mutate(settings =>
+        {
+            _ = RequireCustomAction(settings, id);
+            return settings with { CustomActions = [.. settings.CustomActions.Where(a => a.Id != id)] };
+        });
+        CustomActionChanged(_logger, id.Value, 0, "removed");
+    }
+
+    public void MoveCustomAction(AiCustomActionId id, int index)
+    {
+        Mutate(settings =>
+        {
+            _ = RequireCustomAction(settings, id);
+            IReadOnlyList<AiCustomAction> moved = AiCustomActionRules.Move(settings.CustomActions, id, index);
+            return moved.SequenceEqual(settings.CustomActions) ? settings : settings with { CustomActions = moved };
+        });
+    }
+
     private void Mutate(Func<AiSettings, AiSettings> change)
     {
         AiSettings next;
@@ -311,6 +367,9 @@ public sealed partial class AiSettingsService : IAiSettingsService
     private static AiProviderSettings RequireProvider(AiSettings settings, AiProviderId id) =>
         settings.FindProvider(id) ?? throw new KeyNotFoundException("The AI provider does not exist.");
 
+    private static AiCustomAction RequireCustomAction(AiSettings settings, AiCustomActionId id) =>
+        settings.FindCustomAction(id) ?? throw new KeyNotFoundException("The custom action does not exist.");
+
     private static AiModelProfileId? RequireModelOrNull(AiSettings settings, AiModelProfileId? model)
     {
         if (model is { } id && settings.FindModel(id) is null)
@@ -330,6 +389,7 @@ public sealed partial class AiSettingsService : IAiSettingsService
         DefaultModel = settings.DefaultModel is { } model && removed.Contains(model) ? null : settings.DefaultModel,
         BulkModel = settings.BulkModel is { } bulk && removed.Contains(bulk) ? null : settings.BulkModel,
         Actions = [.. settings.Actions.Select(a => a.Model is { } chosen && removed.Contains(chosen) ? a with { Model = null } : a)],
+        CustomActions = AiCustomActionRules.WithoutModels(settings.CustomActions, removed),
     };
 
     private static string RequireName(string name)
@@ -409,6 +469,9 @@ public sealed partial class AiSettingsService : IAiSettingsService
 
     [LoggerMessage(Level = LogLevel.Information, Message = "AI model profile {Profile} {Change} (version {Version})")]
     private static partial void ModelChanged(ILogger logger, string profile, int version, string change);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "AI custom action {CustomAction} {Change} (version {Version})")]
+    private static partial void CustomActionChanged(ILogger logger, string customAction, int version, string change);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "An AI key {SecretPrefix} that is no longer referenced could not be deleted ({ErrorKind}); the secret cleanup removes it later")]
     private static partial void SecretDeleteFailed(ILogger logger, string secretPrefix, string errorKind);

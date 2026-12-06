@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>Custom actions</value>
+  </data>
+  <data name="Page.Intro" xml:space="preserve">
+    <value>Custom actions are AI actions with instructions you write yourself. They appear in the reading assistant and the writing assistant for the scopes they apply to. Custom actions have no tools: they cannot send or organize mail, change drafts or change access, and their result is only text or suggested replies.</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>Custom action list</value>
+  </data>
+  <data name="List.Empty" xml:space="preserve">
+    <value>There are no custom actions yet. Select Add to create one.</value>
+  </data>
+  <data name="List.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="List.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="List.MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="List.MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Row.Detail" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Row.AutomationName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="NoSelection" xml:space="preserve">
+    <value>Select a custom action to edit it, or select Add.</value>
+  </data>
+  <data name="Editor.NewHeading" xml:space="preserve">
+    <value>New custom action</value>
+  </data>
+  <data name="Editor.Version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="Editor.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Editor.Name.Help" xml:space="preserve">
+    <value>Shown in the action lists of the assistants.</value>
+  </data>
+  <data name="Editor.NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="Editor.NameTooLong" xml:space="preserve">
+    <value>The name can have at most {0} characters.</value>
+  </data>
+  <data name="Editor.Instructions" xml:space="preserve">
+    <value>Instructions</value>
+  </data>
+  <data name="Editor.Instructions.Help" xml:space="preserve">
+    <value>Describe in your own words what the AI should do, for example "List every date and place mentioned in the email". Each time the action runs, the instructions are sent after the fixed rules and before the email or draft data, marked as your instructions.</value>
+  </data>
+  <data name="Editor.InstructionsRequired" xml:space="preserve">
+    <value>Enter the instructions.</value>
+  </data>
+  <data name="Editor.InstructionsTooLong" xml:space="preserve">
+    <value>The instructions can have at most {0} characters.</value>
+  </data>
+  <data name="Editor.InstructionsCount" xml:space="preserve">
+    <value>{0} / {1} characters</value>
+  </data>
+  <data name="Editor.Scopes" xml:space="preserve">
+    <value>Applies to</value>
+  </data>
+  <data name="Editor.ScopeRequired" xml:space="preserve">
+    <value>Choose at least one scope.</value>
+  </data>
+  <data name="Scope.Message" xml:space="preserve">
+    <value>A single email</value>
+  </data>
+  <data name="Scope.Thread" xml:space="preserve">
+    <value>The whole thread</value>
+  </data>
+  <data name="Scope.Selection" xml:space="preserve">
+    <value>Selected text</value>
+  </data>
+  <data name="Scope.Draft" xml:space="preserve">
+    <value>Drafts</value>
+  </data>
+  <data name="Editor.Output" xml:space="preserve">
+    <value>Output</value>
+  </data>
+  <data name="Output.Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Output.ReplySuggestions" xml:space="preserve">
+    <value>Suggested replies</value>
+  </data>
+  <data name="Editor.Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Model.Default" xml:space="preserve">
+    <value>Default for custom actions ({0})</value>
+  </data>
+  <data name="Model.DefaultUnset" xml:space="preserve">
+    <value>Default for custom actions</value>
+  </data>
+  <data name="Editor.Rejected" xml:space="preserve">
+    <value>The custom action could not be saved: its content is not valid, or the chosen model was deleted.</value>
+  </data>
+  <data name="Preview.Button" xml:space="preserve">
+    <value>Preview what will be sent</value>
+  </data>
+  <data name="Preview.Scope" xml:space="preserve">
+    <value>Preview for</value>
+  </data>
+  <data name="Preview.Title" xml:space="preserve">
+    <value>What will be sent (template)</value>
+  </data>
+  <data name="Preview.Note" xml:space="preserve">
+    <value>The email or draft data is filled in when the action runs. To see everything that is actually sent, select "Preview what will be sent" in the assistant.</value>
+  </data>
+  <data name="Preview.Unavailable" xml:space="preserve">
+    <value>AI is not set up, so there is nothing to preview.</value>
+  </data>
+  <data name="Preview.Close" xml:space="preserve">
+    <value>Close preview</value>
+  </data>
+  <data name="Placeholder.Message" xml:space="preserve">
+    <value>(When the action runs, the headers and text of the email go here.)</value>
+  </data>
+  <data name="Placeholder.Thread" xml:space="preserve">
+    <value>(When the action runs, every email of the thread goes here, each marked with its code.)</value>
+  </data>
+  <data name="Placeholder.Selection" xml:space="preserve">
+    <value>(When the action runs, the text you selected goes here.)</value>
+  </data>
+  <data name="Placeholder.Draft" xml:space="preserve">
+    <value>(When the action runs, the text of your draft goes here.)</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>Delete "{0}"?</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>The reading and writing assistants will no longer list this custom action.</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Unsaved.Message" xml:space="preserve">
+    <value>The custom action has unsaved changes.</value>
+  </data>
+  <data name="Result.Empty" xml:space="preserve">
+    <value>No result was produced.</value>
+  </data>
+</root>

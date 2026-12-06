@@ -1,4 +1,5 @@
 using MailDesk.Core.Ai;
+using MailDesk.Core.Ai.Custom;
 using MailDesk.Core.Ai.Reading;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Compose.Identities;
@@ -62,7 +63,8 @@ internal static class AiReadingInterfaceServiceCollectionExtensions
     /// 容器中必須另有（不是範例資料時）：<see cref="IAiReadingAssistant"/>（基礎設施的 <c>AddAiReadingActions</c>）、<see cref="IAiSettingsService"/>、
     /// <see cref="IAiAvailability"/>（<c>AddAiInterface</c>）、<see cref="IThreadReader"/>、<see cref="IIdentityDirectory"/>、<see cref="ITextClipboard"/>、
     /// 主視窗的 <see cref="ReadingViewModel"/>、<see cref="SnoozeShell"/>、<see cref="ToastService"/>、<see cref="ISettingsStore"/>、
-    /// <see cref="TimeProvider"/>、介面執行緒的同步內容與日誌；草稿服務與撰寫的入口有註冊時提供「放進回覆草稿」。
+    /// <see cref="TimeProvider"/>、介面執行緒的同步內容與日誌；草稿服務與撰寫的入口有註冊時提供「放進回覆草稿」，
+    /// <see cref="IAiCustomActionService"/>（基礎設施的 <c>AddAiCustomActions</c>）有註冊時動作清單列出適用的自訂動作。
     /// </remarks>
     public static IServiceCollection AddAiReadingInterface(this IServiceCollection services, StartupOptions options)
     {
@@ -99,6 +101,7 @@ internal static class AiReadingInterfaceServiceCollectionExtensions
                 provider.GetRequiredService<SynchronizationContext>())
             {
                 Handoff = handoff,
+                CustomActions = provider.GetService<IAiCustomActionService>(),
                 ReportFailure = exception => AiReadingShell.WorkFailed(logger, exception),
             };
             return new AiReadingShell(readingServices, provider.GetRequiredService<ReadingViewModel>(), logger);

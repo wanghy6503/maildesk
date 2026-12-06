@@ -1,0 +1,308 @@
+<!--
+  「自訂動作」分頁。上方是說明（自訂動作沒有任何工具）與分頁層級的結果；左側是自訂動作的清單（新增、刪除、上移、下移，
+  順序就是助手的動作清單中的順序）；右側是選取的或新增中的自訂動作的編輯器（名稱、指示、適用範圍、輸出類型、模型、
+  儲存與捨棄，以及「預覽將送出的內容」）。資料內容是 AiCustomActionsPageViewModel。
+-->
+<UserControl x:Class="MailDesk.Desktop.Ai.Custom.AiCustomActionsPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:custom="clr-namespace:MailDesk.Presentation.Ai.Custom;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:management="clr-namespace:MailDesk.Desktop.Compose.Management"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=custom:AiCustomActionsPageViewModel}"
+             x:Name="Root"
+             AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="0,12,0,4" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="ResultText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="TwoLineRow" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+    </Style>
+  </UserControl.Resources>
+
+  <Grid Margin="16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="300" MinWidth="240" />
+      <ColumnDefinition Width="16" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <!-- 自訂動作是什麼，以及它沒有任何工具 -->
+    <TextBlock Grid.ColumnSpan="3"
+               AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions.Intro"
+               Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+               Style="{DynamicResource Md.Text.Body}"
+               Text="{Binding Intro}"
+               TextWrapping="Wrap" />
+
+    <!-- 分頁層級的結果與失敗 -->
+    <TextBlock Grid.Row="1"
+               Grid.ColumnSpan="3"
+               AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions.Message"
+               AutomationProperties.LiveSetting="Assertive"
+               Style="{StaticResource ResultText}"
+               Text="{Binding Message}" />
+
+    <!-- 左側：清單、新增、刪除與排序 -->
+    <DockPanel Grid.Row="2" Margin="0,12,0,0">
+      <WrapPanel DockPanel.Dock="Top">
+        <controls:Button Margin="0,0,8,8"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions.Add"
+                         Command="{Binding NewCommand}"
+                         Content="{Binding AddLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </WrapPanel>
+
+      <WrapPanel Margin="0,8,0,0" DockPanel.Dock="Bottom">
+        <controls:Button Margin="0,0,8,8"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions.MoveUp"
+                         Command="{Binding MoveUpCommand}"
+                         Content="{Binding MoveUpLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <controls:Button Margin="0,0,8,8"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions.MoveDown"
+                         Command="{Binding MoveDownCommand}"
+                         Content="{Binding MoveDownLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <controls:Button Margin="0,0,8,8"
+                         AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions.Delete"
+                         Command="{Binding DeleteCommand}"
+                         Content="{Binding DeleteLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </WrapPanel>
+
+      <Grid>
+        <ListBox AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions.List"
+                 AutomationProperties.Name="{Binding ListName}"
+                 ItemContainerStyle="{StaticResource TwoLineRow}"
+                 ItemsSource="{Binding Actions}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 SelectedItem="{Binding SelectedAction, Mode=TwoWay}">
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type custom:AiCustomActionRowViewModel}">
+              <StackPanel Margin="4,6">
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.BodyStrong}"
+                           Text="{Binding Name}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding Detail}"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Detail}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Margin="12"
+                   AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions.Empty"
+                   IsHitTestVisible="False"
+                   Style="{StaticResource NoteText}"
+                   Text="{Binding EmptyText}" />
+      </Grid>
+    </DockPanel>
+
+    <!-- 右側：編輯器 -->
+    <Border Grid.Row="2"
+            Grid.Column="2"
+            Margin="0,12,0,0"
+            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+            BorderThickness="1,0,0,0">
+      <Grid>
+        <TextBlock Margin="16"
+                   AutomationProperties.AutomationId="MailDesk.AiSettings.CustomActions.NoSelection"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Style="{DynamicResource Md.Text.Body}"
+                   Text="{Binding NoSelectionText}"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding IsEditing, Converter={x:Static management:InverseBooleanConverter.Hidden}}" />
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding IsEditing, Converter={StaticResource VisibleWhenTrue}}">
+          <StackPanel Margin="16,0,16,16"
+                      AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction"
+                      DataContext="{Binding Editor}">
+            <TextBlock AutomationProperties.HeadingLevel="Level1"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.Subtitle}"
+                       Text="{Binding Heading}"
+                       TextWrapping="Wrap" />
+            <TextBlock Style="{StaticResource NoteText}" Text="{Binding VersionText}" />
+
+            <TextBlock x:Name="NameLabel" Style="{StaticResource FieldLabel}" Text="{Binding NameLabel}" />
+            <ui:TextBox AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Name"
+                        AutomationProperties.HelpText="{Binding NameHelp}"
+                        AutomationProperties.LabeledBy="{Binding ElementName=NameLabel}"
+                        Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.NameError" Style="{StaticResource ErrorText}" Text="{Binding NameError}" />
+            <TextBlock Style="{StaticResource NoteText}" Text="{Binding NameHelp}" />
+
+            <TextBlock x:Name="InstructionsLabel" Style="{StaticResource FieldLabel}" Text="{Binding InstructionsLabel}" />
+            <ui:TextBox MinHeight="120"
+                        AcceptsReturn="True"
+                        AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Instructions"
+                        AutomationProperties.HelpText="{Binding InstructionsHelp}"
+                        AutomationProperties.LabeledBy="{Binding ElementName=InstructionsLabel}"
+                        ClearButtonEnabled="False"
+                        Text="{Binding Instructions, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        TextWrapping="Wrap"
+                        VerticalContentAlignment="Top"
+                        VerticalScrollBarVisibility="Auto" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.InstructionsError" Style="{StaticResource ErrorText}" Text="{Binding InstructionsError}" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.InstructionsCount" Style="{StaticResource NoteText}" Text="{Binding InstructionsCountText}" />
+            <TextBlock Style="{StaticResource NoteText}" Text="{Binding InstructionsHelp}" />
+
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding ScopesLabel}" />
+            <WrapPanel AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Scopes" AutomationProperties.Name="{Binding ScopesLabel}">
+              <CheckBox Margin="0,0,16,4"
+                        AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Scope.Message"
+                        Content="{Binding MessageLabel}"
+                        IsChecked="{Binding AppliesToMessage, Mode=TwoWay}" />
+              <CheckBox Margin="0,0,16,4"
+                        AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Scope.Thread"
+                        Content="{Binding ThreadLabel}"
+                        IsChecked="{Binding AppliesToThread, Mode=TwoWay}" />
+              <CheckBox Margin="0,0,16,4"
+                        AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Scope.Selection"
+                        Content="{Binding SelectionLabel}"
+                        IsChecked="{Binding AppliesToSelection, Mode=TwoWay}" />
+              <CheckBox Margin="0,0,16,4"
+                        AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Scope.Draft"
+                        Content="{Binding DraftLabel}"
+                        IsChecked="{Binding AppliesToDraft, Mode=TwoWay}" />
+            </WrapPanel>
+            <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.ScopeError" Style="{StaticResource ErrorText}" Text="{Binding ScopeError}" />
+
+            <TextBlock x:Name="OutputLabel" Style="{StaticResource FieldLabel}" Text="{Binding OutputLabel}" />
+            <ComboBox MinWidth="240"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Output"
+                      AutomationProperties.LabeledBy="{Binding ElementName=OutputLabel}"
+                      DisplayMemberPath="Text"
+                      ItemsSource="{Binding Outputs}"
+                      SelectedItem="{Binding Output, Mode=TwoWay}" />
+
+            <TextBlock x:Name="ModelLabel" Style="{StaticResource FieldLabel}" Text="{Binding ModelLabel}" />
+            <ComboBox MinWidth="240"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Model"
+                      AutomationProperties.LabeledBy="{Binding ElementName=ModelLabel}"
+                      DisplayMemberPath="Text"
+                      ItemsSource="{Binding Models}"
+                      SelectedItem="{Binding Model, Mode=TwoWay}" />
+
+            <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.SaveError" Style="{StaticResource ErrorText}" Text="{Binding SaveError}" />
+            <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+              <controls:Button AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Save"
+                               Command="{Binding DataContext.SaveCommand, ElementName=Root}"
+                               Content="{Binding DataContext.SaveLabel, ElementName=Root}"
+                               Style="{DynamicResource Md.Button.Primary}" />
+              <controls:Button Margin="8,0,0,0"
+                               AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Revert"
+                               Command="{Binding DataContext.RevertCommand, ElementName=Root}"
+                               Content="{Binding DataContext.RevertLabel, ElementName=Root}"
+                               Style="{DynamicResource Md.Button.Standard}" />
+            </StackPanel>
+
+            <!-- 預覽將送出的內容：以目前的欄位與一種範圍建構範本，資料以說明文字代替；不執行任何 AI -->
+            <Border Margin="0,20,0,0"
+                    Padding="0,12,0,0"
+                    BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                    BorderThickness="0,1,0,0">
+              <StackPanel>
+                <TextBlock x:Name="PreviewScopeLabel" Style="{StaticResource FieldLabel}" Text="{Binding PreviewScopeLabel}" />
+                <WrapPanel>
+                  <ComboBox MinWidth="200"
+                            Margin="0,0,8,8"
+                            AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.PreviewScope"
+                            AutomationProperties.LabeledBy="{Binding ElementName=PreviewScopeLabel}"
+                            DisplayMemberPath="Text"
+                            ItemsSource="{Binding PreviewScopes}"
+                            SelectedItem="{Binding PreviewScope, Mode=TwoWay}" />
+                  <controls:Button Margin="0,0,8,8"
+                                   AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.Preview"
+                                   Command="{Binding PreviewCommand}"
+                                   Content="{Binding PreviewLabel}"
+                                   Style="{DynamicResource Md.Button.Standard}" />
+                </WrapPanel>
+                <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.PreviewMessage" Style="{StaticResource ResultText}" Text="{Binding PreviewMessage}" />
+                <Border Margin="0,8,0,0"
+                        Padding="8"
+                        AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.PreviewContent"
+                        BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource Md.Radius.Small}"
+                        Visibility="{Binding HasPreview, Converter={StaticResource VisibleWhenTrue}}">
+                  <StackPanel>
+                    <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                               Style="{DynamicResource Md.Text.BodyStrong}"
+                               Text="{Binding PreviewTitle}" />
+                    <TextBlock Style="{StaticResource NoteText}" Text="{Binding PreviewDetails}" />
+                    <TextBlock Style="{StaticResource NoteText}" Text="{Binding PreviewNote}" />
+                    <TextBox Margin="0,8,0,0"
+                             MaxHeight="320"
+                             AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.PreviewText"
+                             AutomationProperties.Name="{Binding PreviewTitle}"
+                             FontFamily="{DynamicResource Md.Font.Family.Mono}"
+                             HorizontalScrollBarVisibility="Disabled"
+                             IsReadOnly="True"
+                             Text="{Binding PreviewText, Mode=OneWay}"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" />
+                    <controls:Button Margin="0,8,0,0"
+                                     HorizontalAlignment="Left"
+                                     AutomationProperties.AutomationId="MailDesk.AiSettings.CustomAction.ClosePreview"
+                                     Command="{Binding ClosePreviewCommand}"
+                                     Content="{Binding ClosePreviewLabel}"
+                                     Style="{DynamicResource Md.Button.Standard}" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
