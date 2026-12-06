@@ -207,6 +207,9 @@
   <data name="reading.originalColors" xml:space="preserve">
     <value>以原色顯示</value>
   </data>
+  <data name="reading.find" xml:space="preserve">
+    <value>在討論串中尋找</value>
+  </data>
   <data name="edit.undo" xml:space="preserve">
     <value>復原</value>
   </data>

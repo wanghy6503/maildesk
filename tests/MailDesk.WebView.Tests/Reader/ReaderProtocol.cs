@@ -20,6 +20,7 @@ public static partial class ReaderProtocol
         "detailsToggled",
         "cardFocused",
         "cardAction",
+        "findResult",
     };
 
     /// <summary>產品受信任頁面的內容安全政策（與閱讀頁 index.html 中的宣告相同）。</summary>
@@ -123,6 +124,13 @@ public static partial class ReaderProtocol
                 BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "action")
                 && IsIdentifier(message, "messageId")
                 && IsOneOf(message, "action", CardActions),
+            "findResult" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "generation", "total", "current", "limitReached")
+                && message.TryGetProperty("generation", out JsonElement generation) && generation.TryGetInt64(out long generationValue) && generationValue >= 0
+                && message.TryGetProperty("total", out JsonElement total) && total.TryGetInt32(out int totalValue) && totalValue is >= 0 and <= 999
+                && message.TryGetProperty("current", out JsonElement current)
+                && (current.ValueKind == JsonValueKind.Null || (current.TryGetInt32(out int currentValue) && currentValue >= 1 && currentValue <= totalValue))
+                && IsBoolean(message, "limitReached"),
             _ => false,
         };
         return valid ? null : "invalid-payload";

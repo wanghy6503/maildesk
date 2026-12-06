@@ -39,6 +39,9 @@ public sealed record ReaderPageAction(string Type)
 
     /// <summary>卡片的動作（<c>cardAction</c>），作用在 <see cref="Message"/>。</summary>
     public ReadingCardAction CardAction { get; init; }
+
+    /// <summary>信內尋找的結果（<c>findResult</c>）。</summary>
+    public ReadingFindResult? FindResult { get; init; }
 }
 
 /// <summary>讀取閱讀頁送來的訊息：外框已由橋接驗證，這裡驗證每個欄位的值。</summary>
@@ -149,12 +152,45 @@ public static class ReaderPageActions
 
                 break;
 
+            case ReaderPageMessages.FindResult:
+                if (ReadFindResult(fields) is { } result)
+                {
+                    action = new ReaderPageAction(message.Type) { FindResult = result };
+                }
+
+                break;
+
             default:
                 // rejected 由呼叫端記錄；其他型別不會通過橋接的登記
                 break;
         }
 
         return action is not null;
+    }
+
+    /// <summary>查詢世代不是負數；總數在 0 到上限之間；目前的位置是 null 或 1 到總數之間。</summary>
+    private static ReadingFindResult? ReadFindResult(JsonObject fields)
+    {
+        if (fields["generation"] is not JsonValue generationValue || !generationValue.TryGetValue(out long generation) || generation < 0
+            || fields["total"] is not JsonValue totalValue || !totalValue.TryGetValue(out int total) || total < 0 || total > ReaderLimits.FindMatches
+            || !Flag(fields, "limitReached", out bool limitReached)
+            || !fields.ContainsKey("current"))
+        {
+            return null;
+        }
+
+        int? current = null;
+        if (fields["current"] is { } currentNode)
+        {
+            if (currentNode is not JsonValue currentValue || !currentValue.TryGetValue(out int position) || position < 1 || position > total)
+            {
+                return null;
+            }
+
+            current = position;
+        }
+
+        return new ReadingFindResult(generation, total, current, limitReached);
     }
 
     private static bool Message(JsonObject fields, out MessageId message)

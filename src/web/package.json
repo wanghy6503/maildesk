@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "vite build --mode reader && vite build --mode editor",
+    "build": "vite build --mode reader && vite build --mode reader-agent && vite build --mode editor",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
     "test": "vitest run",

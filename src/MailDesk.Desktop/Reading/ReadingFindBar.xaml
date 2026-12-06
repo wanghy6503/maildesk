@@ -1,0 +1,83 @@
+<UserControl x:Class="MailDesk.Desktop.Reading.ReadingFindBar"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:reading="clr-namespace:MailDesk.Presentation.Reading;assembly=MailDesk.Presentation"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=reading:ReadingFindViewModel}"
+             AutomationProperties.AutomationId="MailDesk.ReadingFind"
+             AutomationProperties.Name="{loc:Text {x:Type reading:ReadingFindStrings}, Bar}"
+             Visibility="Collapsed">
+  <!-- 尋找列：閱讀區頂端，與討論串標頭同樣的留白；內容最寬 944，與閱讀頁的卡片一起置中 -->
+  <Border Padding="24,8"
+          BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+          BorderThickness="0,0,0,1">
+    <Grid MaxWidth="944">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="360" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Enter、Shift+Enter 與組字由程式碼處理；組字期間的按鍵屬於輸入法 -->
+      <ui:TextBox x:Name="Input"
+                  AutomationProperties.AutomationId="MailDesk.ReadingFind.Input"
+                  AutomationProperties.Name="{loc:Text {x:Type reading:ReadingFindStrings}, Input}"
+                  ClearButtonEnabled="False"
+                  PlaceholderText="{loc:Text {x:Type reading:ReadingFindStrings}, Placeholder}"
+                  Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}">
+        <ui:TextBox.Icon>
+          <ui:SymbolIcon Symbol="Search24" />
+        </ui:TextBox.Icon>
+      </ui:TextBox>
+
+      <!-- 「第 x 個，共 y 個」；數字的改變另外以朗讀者宣告 -->
+      <TextBlock x:Name="Result"
+                 Grid.Column="1"
+                 Margin="12,0"
+                 VerticalAlignment="Center"
+                 AutomationProperties.AutomationId="MailDesk.ReadingFind.Result"
+                 AutomationProperties.HelpText="{loc:Text {x:Type reading:ReadingFindStrings}, Results}"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.Body}"
+                 Text="{Binding ResultText}"
+                 TextTrimming="CharacterEllipsis" />
+
+      <controls:Button x:Name="PreviousButton"
+                       Grid.Column="2"
+                       AutomationProperties.AutomationId="MailDesk.ReadingFind.Previous"
+                       AutomationProperties.Name="{loc:Text {x:Type reading:ReadingFindStrings}, Previous}"
+                       Style="{DynamicResource Md.Button.Icon}"
+                       ToolTip="{loc:Text {x:Type reading:ReadingFindStrings}, PreviousTip}"
+                       Click="OnPreviousClick">
+        <ui:SymbolIcon Symbol="ChevronUp24" />
+      </controls:Button>
+      <controls:Button x:Name="NextButton"
+                       Grid.Column="3"
+                       AutomationProperties.AutomationId="MailDesk.ReadingFind.Next"
+                       AutomationProperties.Name="{loc:Text {x:Type reading:ReadingFindStrings}, Next}"
+                       Style="{DynamicResource Md.Button.Icon}"
+                       ToolTip="{loc:Text {x:Type reading:ReadingFindStrings}, NextTip}"
+                       Click="OnNextClick">
+        <ui:SymbolIcon Symbol="ChevronDown24" />
+      </controls:Button>
+      <!-- 以指標操作的使用者也要關得掉，不是只有 Esc -->
+      <controls:Button Grid.Column="4"
+                       Margin="4,0,0,0"
+                       AutomationProperties.AutomationId="MailDesk.ReadingFind.Close"
+                       AutomationProperties.Name="{loc:Text {x:Type reading:ReadingFindStrings}, Close}"
+                       Style="{DynamicResource Md.Button.Icon}"
+                       ToolTip="{loc:Text {x:Type reading:ReadingFindStrings}, CloseTip}"
+                       Click="OnCloseClick">
+        <ui:SymbolIcon Symbol="Dismiss24" />
+      </controls:Button>
+    </Grid>
+  </Border>
+</UserControl>

@@ -34,7 +34,7 @@ public sealed class ReaderMessageRejectedEventArgs(ReaderMessageRejection reject
 /// </para>
 /// <para>
 /// 頁面的訊息只接受來自受信任頁面來源、外框正確、型別與欄位已登記、修訂沒有過期的（見 <see cref="ReaderBridge"/>）；
-/// 欄位的值由呼叫端驗證。郵件框架不能執行指令碼，也沒有橋接。
+/// 欄位的值由呼叫端驗證。郵件框架不能執行指令碼，也沒有橋接；信內尋找的代理由主機放進框架文件的隔離環境，只與受信任頁面通訊（由 <see cref="ReaderFrameAgents"/> 注入）。
 /// </para>
 /// <para>
 /// 連結（使用者在郵件中按下連結、右鍵選單的「開啟連結」）經過連結確認；右鍵選單以原生選單呈現，複製的動作寫入剪貼簿。
@@ -46,6 +46,7 @@ public sealed class ReaderPage
     private readonly WebRegion _region;
     private readonly ReaderBridgeSchema _schema;
     private readonly ReaderAssets _assets;
+    private readonly string? _findAgent;
     private readonly LinkConfirmation _links;
     private readonly IReaderContextMenu _contextMenu;
     private readonly ITextClipboard _clipboard;
@@ -53,12 +54,14 @@ public sealed class ReaderPage
     private CoreWebView2? _core;
     private ReaderBridge? _bridge;
     private ReaderBrowserPolicy? _policy;
+    private ReaderFrameAgents? _frameAgents;
 
     internal ReaderPage(
         WebRegion region,
         WebRegionEnvironmentOptions environment,
         ReaderBridgeSchema schema,
         ReaderAssets assets,
+        string? findAgent,
         LinkConfirmation links,
         IReaderContextMenu contextMenu,
         ITextClipboard clipboard,
@@ -67,6 +70,7 @@ public sealed class ReaderPage
         _region = region;
         _schema = schema;
         _assets = assets;
+        _findAgent = findAgent;
         _links = links;
         _contextMenu = contextMenu;
         _clipboard = clipboard;
@@ -132,6 +136,15 @@ public sealed class ReaderPage
     }
 
     /// <summary>
+    /// 開始信內尋找：把尋找代理放進目前與之後載入的郵件框架文件。送出 <c>find</c> 之前呼叫；已開始時不做任何事。
+    /// 代理不存在（資產中沒有）或瀏覽器還沒建立時不做任何事，頁面在等候期間之後回報沒有命中。
+    /// </summary>
+    public void ActivateFind() => _frameAgents?.Activate();
+
+    /// <summary>結束信內尋找：不再注入代理，並離開已附加的框架（附加會讓開信變慢）。送出 <c>clearFind</c> 之後呼叫。</summary>
+    public void DeactivateFind() => _frameAgents?.Deactivate();
+
+    /// <summary>
     /// 以新的工作階段重新載入閱讀頁。渲染程序當掉之後呼叫：頁面的內容已經消失，
     /// 重新載入之後 <see cref="Ready"/> 會再引發一次，呼叫端在那時重送完整的狀態。
     /// </summary>
@@ -166,6 +179,17 @@ public sealed class ReaderPage
         policy.ContextMenuRequested += (_, request) => Later(() => _ = ShowContextMenuAsync(request));
         core.WebMessageReceived += OnWebMessageReceived;
 
+        // 信內尋找的代理由主機放進郵件框架文件（框架不能執行指令碼，頁面也讀不到框架的內容）；只在尋找期間啟用
+        _frameAgents = null;
+        if (_findAgent is { } agent)
+        {
+            _frameAgents = new ReaderFrameAgents(core, agent, _logger);
+        }
+        else
+        {
+            ReaderFindLog.AgentMissing(_logger);
+        }
+
         _core = core;
         _policy = policy;
         Load();
@@ -180,6 +204,13 @@ public sealed class ReaderPage
         }
 
         _bridge = new ReaderBridge(_schema, ReaderBridge.NewSession());
+        if (_frameAgents is not null)
+        {
+            // 新的頁面沒有進行中的尋找
+            _frameAgents.Deactivate();
+            _frameAgents.Session = _bridge.Session;
+        }
+
         IsReady = false;
         policy.Navigate($"{ReaderBrowser.Origin}{ReaderBrowser.PagePath}?session={_bridge.Session}");
     }
@@ -190,6 +221,7 @@ public sealed class ReaderPage
         _core = null;
         _bridge = null;
         _policy = null;
+        _frameAgents = null;
     }
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)

@@ -4,7 +4,7 @@ using MailDesk.Presentation.Commands;
 namespace MailDesk.Presentation.Reading;
 
 /// <summary>
-/// 討論串標頭的命令：全部展開、全部摺疊、以原色顯示，以及在新視窗中開啟。
+/// 討論串標頭的命令：全部展開、全部摺疊、以原色顯示、在新視窗中開啟，以及在討論串中尋找。
 /// </summary>
 /// <remarks>
 /// 在新視窗中開啟的執行交給獨立閱讀視窗：設定 <see cref="OpenInNewWindow"/> 之前，這個命令不做任何事。
@@ -34,6 +34,13 @@ public sealed class ReadingCommandBindings
         registry.Bind(CommandIds.ReadingExpandAll, _ => Run(_reading.ExpandAllAsync(CancellationToken.None)));
         registry.Bind(CommandIds.ReadingCollapseAll, _ => _reading.CollapseAll());
         registry.Bind(CommandIds.ReadingOriginalColors, _ => _reading.ToggleOriginalColors());
+        registry.Bind(CommandIds.ReadingFind, _ =>
+        {
+            if (_reading.FindInThread is { } find)
+            {
+                Run(find.OpenAsync());
+            }
+        });
         registry.Bind(CommandIds.ReadingOpenInNewWindow, target =>
         {
             if (OpenInNewWindow is { } open && target?.Items is [ThreadId thread, ..])

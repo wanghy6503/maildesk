@@ -1,7 +1,7 @@
 # P08-08 台灣繁體顯示的管線整合
 
 - **Effort**：high　**依賴**：P08-07（轉換引擎，已整合）、P08-06（信內尋找，已整合；閱讀頁的協定已有它的訊息）
-- **先讀**：`briefs/phase-08/common.md`；規格第 12 章全部（主要依據 12.1 ～ 12.8、12.11）、5.6 ～ 5.8（內容管線、消毒、資源）、3.8（清單的彙總）；ADR-0017 第 10 ～ 12 點。現有程式：`src/MailDesk.Core/Conversion/`（`IChineseConverter`、`ChineseTextProtection`、`ProtectedTermSet`、`TextLinkDetector`）、`src/MailDesk.Infrastructure/Conversion/`、閱讀的內容管線（`src/MailDesk.Infrastructure/Rendering/` 與 `Reading/`，消毒器以 AngleSharp 解析）、清單的讀取（`src/MailDesk.Infrastructure/Storage/Lists/`）、閱讀區（`src/MailDesk.Presentation/Reading/`、`src/MailDesk.Desktop/Reading/`、`src/web/src/reader/`）、設定檔的讀寫（`ISettingsStore` 與既有的設定區段）。
+- **先讀**：`briefs/phase-08/common.md`；規格第 12 章全部（主要依據 12.1 ～ 12.8、12.11）、5.6 ～ 5.8（內容管線、消毒、資源）、3.8（清單的彙總）；ADR-0017 第 11 ～ 13 點。現有程式：`src/MailDesk.Core/Conversion/`（`IChineseConverter`、`ChineseTextProtection`、`ProtectedTermSet`、`TextLinkDetector`）、`src/MailDesk.Infrastructure/Conversion/`、閱讀的內容管線（`src/MailDesk.Infrastructure/Rendering/` 與 `Reading/`，消毒器以 AngleSharp 解析）、清單的讀取（`src/MailDesk.Infrastructure/Storage/Lists/`）、閱讀區（`src/MailDesk.Presentation/Reading/`、`src/MailDesk.Desktop/Reading/`、`src/web/src/reader/`）、設定檔的讀寫（`ISettingsStore` 與既有的設定區段）。
 
 ## 範圍
 

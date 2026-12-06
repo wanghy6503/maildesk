@@ -71,6 +71,7 @@ public sealed class WorkspaceCommandsTests
         ("reading.expandAll", "全部展開", Win, CommandTargetKind.None),
         ("reading.collapseAll", "全部摺疊", Win, CommandTargetKind.None),
         ("reading.originalColors", "以原色顯示", Win, CommandTargetKind.None),
+        ("reading.find", "在討論串中尋找", Read, CommandTargetKind.SingleConversation),
         ("edit.undo", "復原", Win, CommandTargetKind.None),
         ("mail.compose", "新增郵件", Win, CommandTargetKind.None),
         ("mail.sync", "立即同步", Win, CommandTargetKind.None),

@@ -207,6 +207,9 @@
   <data name="reading.originalColors" xml:space="preserve">
     <value>Show original colours</value>
   </data>
+  <data name="reading.find" xml:space="preserve">
+    <value>Find in conversation</value>
+  </data>
   <data name="edit.undo" xml:space="preserve">
     <value>Undo</value>
   </data>

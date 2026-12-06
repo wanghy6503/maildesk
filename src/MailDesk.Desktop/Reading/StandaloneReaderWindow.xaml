@@ -4,6 +4,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
                  xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+                 xmlns:reading="clr-namespace:MailDesk.Desktop.Reading"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:web="clr-namespace:MailDesk.DesignSystem.Web;assembly=MailDesk.DesignSystem"
                  AutomationProperties.AutomationId="MailDesk.ReaderWindow"
@@ -56,6 +57,9 @@
                       Orientation="Horizontal" />
         </Grid>
       </Border>
+
+      <!-- 信內尋找：與閱讀窗格相同，開啟時在討論串標頭之下 -->
+      <reading:ReadingFindBar x:Name="FindBar" DockPanel.Dock="Top" />
 
       <!-- 顯示中的討論串有失敗的變更：說明動作與原因，提供重試與放棄。與其他說明一樣放在網頁區之外 -->
       <mail:InlineNotice x:Name="ActivityNotice"

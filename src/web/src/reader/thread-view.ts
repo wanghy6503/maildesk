@@ -24,6 +24,14 @@ export interface ViewEnvironment {
   readTokens(): FrameTokens;
   /** 觀察框架元素本身的大小；不讀取框架的內容。 */
   readonly frameObserver: { observe(target: Element): void; unobserve(target: Element): void };
+  /** 框架開始載入新的文件或被移除時得到通知（信內尋找依此更新各郵件的命中）；不需要時省略。 */
+  readonly frameListener?: FrameListener;
+}
+
+/** 框架的生命週期：每次指定框架文件與移除框架時通知。 */
+export interface FrameListener {
+  frameAssigned(frame: HTMLIFrameElement): void;
+  frameRemoved(frame: HTMLIFrameElement): void;
 }
 
 /** 每個工作最多建立的框架數：一次建立很多框架會讓受信任頁面暫時無法回應。 */
@@ -312,12 +320,14 @@ class CardView implements ItemView {
     this.frame.dataset.frameState = 'loading';
     this.loadGeneration += 1;
     this.owner.frameLoading(this);
+    this.owner.env.frameListener?.frameAssigned(this.frame);
     // 郵件 HTML 只成為框架自己的文件內容，從不插入受信任頁面的文件
     this.frame.srcdoc = frameDocument({ ...inputs, embedderOrigin: this.owner.env.embedderOrigin });
   }
 
   removeFrame(): void {
     if (this.frame !== null) {
+      this.owner.env.frameListener?.frameRemoved(this.frame);
       this.owner.untrackFrame(this.frame);
       this.frame.remove();
       this.frame = null;
@@ -879,6 +889,17 @@ export class ThreadView {
     this.updateRoving();
     this.restoreFocus(focusIndex);
     return true;
+  }
+
+  /** 目前有框架的郵件，依畫面上的順序。 */
+  messageFrames(): { messageId: string; frame: HTMLIFrameElement }[] {
+    const frames: { messageId: string; frame: HTMLIFrameElement }[] = [];
+    for (const view of this.order) {
+      if (view instanceof CardView && view.frame !== null) {
+        frames.push({ messageId: view.card.messageId, frame: view.frame });
+      }
+    }
+    return frames;
   }
 
   scrollTo(messageId: string): boolean {

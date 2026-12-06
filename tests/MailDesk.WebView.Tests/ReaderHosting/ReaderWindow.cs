@@ -39,7 +39,7 @@ internal sealed class ReaderWindow
     private readonly ConcurrentDictionary<int, DateTime> _processes = new();
     private readonly List<(CoreWebView2Environment Environment, Task Exited)> _environments = [];
 
-    private ReaderWindow(string root, string assets, RemoteServer remote, CultureInfo language, bool standalone)
+    private ReaderWindow(string root, string assets, RemoteServer remote, CultureInfo language, bool standalone, ReaderBridgeSchema? schema)
     {
         Root = root;
         Remote = remote;
@@ -68,7 +68,7 @@ internal sealed class ReaderWindow
         Links = new LinkConfirmation(new ConfirmationService(Confirmations), Opener, Clipboard, new TrustedLinkDomains(Settings));
 
         Region = new WebRegionControl();
-        Page = Host.Attach(Region, TestTrustedPage.Schema, Links);
+        Page = Host.Attach(Region, schema ?? TestTrustedPage.Schema, Links);
         Region.EnvironmentOptions = WithTestArguments(Region.EnvironmentOptions!);
         Region.CoreWebView2Initialized += (_, _) => Observe(Region.CoreWebView2!);
         Page.MessageReceived += (_, e) => Messages.Enqueue(e.Message);
@@ -138,13 +138,14 @@ internal sealed class ReaderWindow
     /// <param name="standalone">
     /// 以獨立閱讀視窗的配置執行：主視窗的閱讀頁先以同一個主機接上並就緒，受測的頁面在另一個視窗、以自己的確認對話框接上。
     /// </param>
-    public static Task RunAsync(Func<ReaderWindow, Task> test, Func<string, string>? assets = null, CultureInfo? language = null, bool standalone = false) =>
+    /// <param name="schema">受測頁面的訊息種類；預設是測試用受信任頁面的，以建置好的閱讀頁測試時傳入產品的協定。</param>
+    public static Task RunAsync(Func<ReaderWindow, Task> test, Func<string, string>? assets = null, CultureInfo? language = null, bool standalone = false, ReaderBridgeSchema? schema = null) =>
         RegionApp.InvokeAsync(async _ =>
         {
             string root = Path.Combine(Path.GetTempPath(), "MailDesk.WebView.Tests", $"reader-host-{Environment.ProcessId}-{Guid.NewGuid():N}");
             Directory.CreateDirectory(root);
             await using var remote = new RemoteServer();
-            var window = new ReaderWindow(root, (assets ?? TestTrustedPage.Write)(root), remote, language ?? CultureInfo.GetCultureInfo("zh-TW"), standalone);
+            var window = new ReaderWindow(root, (assets ?? TestTrustedPage.Write)(root), remote, language ?? CultureInfo.GetCultureInfo("zh-TW"), standalone, schema);
             IReadOnlyList<string> problems;
             try
             {
