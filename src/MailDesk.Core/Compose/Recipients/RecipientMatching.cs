@@ -18,8 +18,9 @@ public static class RecipientMatching
     }
 
     /// <summary>
-    /// 合併多個來源的建議：同一個位址（不分大小寫）只留一筆，名稱取有名稱的那一筆（都有名稱時取分數較高者），
-    /// 分數與最近往來時間各取最大值；再依分數由大到小、最近往來時間由新到舊、位址排列，取前 <paramref name="limit"/> 筆。
+    /// 合併多個來源的建議：同一個位址（不分大小寫）只留一筆，名稱優先取手動聯絡人的名稱，其次取有名稱的那一筆
+    /// （都有名稱時取分數較高者），分數與最近往來時間各取最大值，任何一筆是手動聯絡人時合併的結果也是；
+    /// 再依分數由大到小、手動聯絡人優先、最近往來時間由新到舊、位址排列，取前 <paramref name="limit"/> 筆。
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="limit"/> 不大於 0。</exception>
     public static IReadOnlyList<RecipientSuggestion> Merge(IEnumerable<RecipientSuggestion> candidates, int limit)
@@ -36,6 +37,7 @@ public static class RecipientMatching
 
         return [.. merged.Values
             .OrderByDescending(suggestion => suggestion.Score)
+            .ThenByDescending(suggestion => suggestion.IsContact)
             .ThenByDescending(suggestion => suggestion.LastSeenAt)
             .ThenBy(suggestion => suggestion.Address, StringComparer.OrdinalIgnoreCase)
             .Take(limit)];
@@ -45,11 +47,13 @@ public static class RecipientMatching
     {
         RecipientSuggestion higher = second.Score > first.Score ? second : first;
         RecipientSuggestion lower = ReferenceEquals(higher, first) ? second : first;
-        string? name = HasName(higher) ? higher.DisplayName : HasName(lower) ? lower.DisplayName : null;
+        RecipientSuggestion? contact = first.IsContact && HasName(first) ? first : second.IsContact && HasName(second) ? second : null;
+        string? name = contact?.DisplayName ?? (HasName(higher) ? higher.DisplayName : HasName(lower) ? lower.DisplayName : null);
         return higher with
         {
             DisplayName = name,
             LastSeenAt = first.LastSeenAt > second.LastSeenAt ? first.LastSeenAt : second.LastSeenAt,
+            IsContact = first.IsContact || second.IsContact,
         };
     }
 
