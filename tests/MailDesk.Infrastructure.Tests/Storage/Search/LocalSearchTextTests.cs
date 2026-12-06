@@ -124,6 +124,21 @@ public sealed class LocalSearchTextTests : IAsyncLifetime
         Assert.Equal(Expect(1, 3, 4, 6), await _fixture.ThreadsAsync("會議 OR 。"));
     }
 
+    /// <summary>
+    /// 中日韓字元與英數相連的詞切成段落分別路由後取交集：英數段落是子字串，與中文字也不必相鄰，
+    /// 所以「附件7.pdf」也找到「附件17.pdf」。這是路由規則的取捨（英數子字串優先於相鄰），固定在這裡。
+    /// </summary>
+    [Fact]
+    public async Task Mixed_words_are_split_into_segments_so_the_latin_part_is_a_substring_anywhere()
+    {
+        (AccountId account, FolderId inbox) = await _fixture.AccountAsync("other@example.com", "Other");
+        long seven = (await _fixture.DeliverAsync(account, inbox, new SearchMessage("附件") { Attachments = ["附件7.pdf"], Minute = 100 })).Thread.Value;
+        long seventeen = (await _fixture.DeliverAsync(account, inbox, new SearchMessage("附件") { Attachments = ["附件17.pdf"], Minute = 101 })).Thread.Value;
+
+        Assert.Equal([seventeen, seven], await _fixture.ThreadsAsync("附件7.pdf"));
+        Assert.Equal([seventeen, seven], await _fixture.ThreadsAsync("filename:\"附件7.pdf\""));
+    }
+
     /// <summary>文件編號（從 1 開始）轉為討論串識別碼，依結果的順序（越後面的文件越新）。</summary>
     private long[] Expect(params int[] documents) => [.. documents.OrderDescending().Select(d => _threads[d - 1])];
 }
