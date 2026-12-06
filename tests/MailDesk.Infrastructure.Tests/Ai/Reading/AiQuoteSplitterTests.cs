@@ -1,4 +1,9 @@
+using MailDesk.Core.Mailbox;
+using MailDesk.Core.Reading;
 using MailDesk.Infrastructure.Ai.Inputs;
+using MailDesk.Infrastructure.Rendering;
+using MailDesk.Infrastructure.Tests.Rendering;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MailDesk.Infrastructure.Tests.Ai.Reading;
 
@@ -32,6 +37,29 @@ public sealed class AiQuoteSplitterTests
 
         Assert.Equal("I agree with the plan.", body);
         Assert.EndsWith("我們週五開會好嗎？", quote, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(
+        "<div dir=\"ltr\">Thanks, see you then.</div><br><div class=\"gmail_quote\"><div class=\"gmail_attr\">On Mon, Dec 14, 2026 at 9:00 AM Alice &lt;alice@example.com&gt; wrote:<br></div>"
+        + "<blockquote class=\"gmail_quote\">Shall we meet on Friday?</blockquote></div>",
+        "On Mon, Dec 14, 2026")]
+    [InlineData(
+        "<p>Approved.</p><div id=\"divRplyFwdMsg\"><hr><b>From:</b> Alice &lt;alice@example.com&gt;<br><b>Sent:</b> Monday, December 14, 2026 9:00 AM<br>"
+        + "<b>To:</b> Bob<br><b>Subject:</b> Budget</div><p>Please approve the budget.</p>",
+        "From: Alice")]
+    public async Task Html_replies_converted_by_the_text_service_are_split_at_their_quote(string html, string quoteStart)
+    {
+        var renderer = new MessageRenderer(new FakePartContent(), new FakeRemoteImageFetcher(), NullLogger<MessageRenderer>.Instance);
+        var context = new MessageRenderContext(new AccountId(1), "alice@example.com", false, false, false, ReaderColorScheme.Light);
+        var request = new MessageRenderRequest(new MessageId(1), [new BodyText("1", BodyTextFormat.Html, html)], [], context) { PlainTextReading = true };
+
+        MessageText text = await renderer.GetTextAsync(request, TestContext.Current.CancellationToken);
+        (string body, string? quote) = AiQuoteSplitter.Split(text.Original);
+
+        Assert.DoesNotContain("Friday", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Please approve", body, StringComparison.Ordinal);
+        Assert.StartsWith(quoteStart, quote, StringComparison.Ordinal);
     }
 
     [Fact]
