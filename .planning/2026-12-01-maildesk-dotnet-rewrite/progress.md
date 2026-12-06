@@ -47,6 +47,8 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - Phase 9 的共同規則與全部任務說明（`8a5442c`、`37708a9`）。
 - 十萬封的搜尋量測：暖中位數 290 ～ 986 ms、p95 最高 2.3 秒，沒有符合的查詢也要約 290 ms（量測時有 3 個 Subagent 負載），不符合 p95 500 ms 的目標；新增 P08-13 本機搜尋的效能（`69853b9`、`f4e8f3e`）。findings 的未結項目重新整理，Phase 7 前的項目搬到 archive。
 - 13:xx ～ 13:06 整合 Phase 8 第三批：P08-08（約 66 分鐘；偏離——轉換放在引文偵測之後、衍生內容存段落對照、卡片以行內通知呈現——接受並寫入規格第 12 章；Infrastructure 的 CrashConsistency 偶發一次，單獨重跑通過；Format、Web、端對端 9 通過，`3827bc3`）、P08-05（0010 佔位檔與 schema 測試的衝突取 P08-05；Presentation 2,138、DesignSystem 1,113、Storage 1,068、端對端 33 通過，`ed331a1`）、P08-04（LocalSearch 註冊的衝突合併；Search／Sync／Protocols／Lists 997、Integration 48、端對端 7 通過，`a9e81f4`）。`13:06` 啟動 P08-09（基準 `3827bc3`）、P08-13 與 P09-02（基準 `a9e81f4`）。
+- Ical.Net 5.2.4（MIT）與 NodaTime 3.3.7（Apache-2.0）釘選（`21cc447`）。
+- ~13:42 P08-09 回報（約 42 分鐘）並整合：接上 `AddSearchTextNormalization`；s2tw 模式下信內尋找的已知限制與變體版本的格式寫入規格；Core 1,493、Infrastructure 3,541（第一輪 1 個負載偶發、第二輪全過）、Presentation 2,139、架構 35、WebView 尋找 7、端對端 7 通過，`985af86`。啟動 P08-10（基準 `985af86`）。
 
 ### Errors
 
