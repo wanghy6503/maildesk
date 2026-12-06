@@ -57,6 +57,10 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - P08-13 回報（約 103 分鐘）：十萬封暖 p95 最高 57 ms（目標 500 ms），涵蓋範圍改為結果之後送達；分支 `worktree-agent-ad3894a0388540d69`（`1d0720f`），未整合；回報存在 `handoffs/pause-2026-12-06.md`。
 - P09-06 回報（約 58 分鐘）：本機聯絡人與 vCard；分支 `worktree-agent-a2286a5e1930e8927`（`39f0106`），未整合；`0013` 是佔位檔；Presentation 有 1 個既有的競態測試（下載進度）在它的樹上穩定失敗，整合時要修；回報存在暫停交接檔。
 - 使用者指示「5 小時用量限制要到了，把未完成 subagent 的執行狀態儲存後暫停」：P09-04 停止（worktree 乾淨，已提交 `3d8ae2b`、`8fa9ea7`、`4e986a5`，剩驗收與回報），接手方式寫在暫停交接檔。暫停。
+- 使用者「繼續」（新的 session，上一個 session 的 Subagent 無法喚醒）：派新的 Subagent 接手 P09-04 的同一個 worktree（補上命令列的「稍後處理」並驗收，`239fd12`）；派 P09-08（基準 `c4d27ca`）。
+- 整合 P08-13（`962d712`；規格 9.1、9.7 補涵蓋範圍的送達時機；Infrastructure 587、Core 220、Presentation 147、架構 35、端對端 5）。
+- 整合 P09-06（`db987ff`；`ShellServiceCollectionExtensions` 的 using 衝突；聯絡人近期往來改用新的 `LocalSearch` 介面（不需要涵蓋範圍，給它一個不訂閱變更的快取）；修正下載進度測試的競態（等 Progress 的回呼）；兩個當機一致性測試負載偶發、單獨重跑通過；端對端 12）。派 P09-03、P09-07（基準 `db987ff`）。
+- 整合 P09-04（`52f7ac2`；`ShellContext` 兩邊都保留、0013 取正式版、schema 測試的資料表清單合併；Core 1,647、Presentation 2,245、DesignSystem 1,119、Infrastructure 1,291、架構 35、端對端 32 含截圖與 J01、J02）。P08-11 依 P08-13 的量測完成；Phase 8 與 9 的完整檢查合併為一次（決定記在計畫）。
 
 ### Errors
 
@@ -66,7 +70,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | 暫停中（用量限制）：Phase 8 的 P08-01 ～ 10 完成、P08-13 完成未整合；Phase 9 的 P09-01、02 完成、P09-06 完成未整合、P09-04 未完成已停止；見 `handoffs/pause-2026-12-06.md` |
+| Where am I? | Phase 8：只剩 P08-12（與 Phase 9 合併完整檢查）；Phase 9：P09-01、02、04、06 完成，P09-03、07、08 執行中，P09-05 待派 |
 | Where am I going? | Phase 7 ～ 9（授權範圍，Phase 9 完成後停止） |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
