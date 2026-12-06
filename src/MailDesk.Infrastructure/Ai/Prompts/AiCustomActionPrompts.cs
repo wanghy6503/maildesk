@@ -121,7 +121,7 @@ public static class AiCustomActionPrompts
     public static string UserInstructions(string instructions)
     {
         ArgumentNullException.ThrowIfNull(instructions);
-        string text = AiDataFence.Sanitize(instructions.ReplaceLineEndings("\n").Trim());
+        string text = AiDataFence.Sanitize(instructions.ReplaceLineEndings("\n")).Trim();
         return "Instructions from the user for this action:\n<instructions>\n" + text + "\n</instructions>";
     }
 
