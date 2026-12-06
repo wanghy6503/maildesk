@@ -16,6 +16,12 @@ export interface FrameTokens {
   readonly fontFamily: string;
   /** 字級倍率；框架以縮放套用。 */
   readonly zoom: number;
+  /** 信內尋找標示全部命中的底色與文字色。 */
+  readonly findMatch: string;
+  readonly findMatchText: string;
+  /** 信內尋找標示目前命中的底色與文字色。 */
+  readonly findCurrent: string;
+  readonly findCurrentText: string;
 }
 
 export const defaultFrameTokens: FrameTokens = {
@@ -25,6 +31,10 @@ export const defaultFrameTokens: FrameTokens = {
   surface: '#FFFFFF',
   fontFamily: 'sans-serif',
   zoom: 1,
+  findMatch: '#A86400',
+  findMatchText: '#FFFFFF',
+  findCurrent: '#2257D6',
+  findCurrentText: '#FFFFFF',
 };
 
 export interface FrameDocumentOptions {
@@ -62,6 +72,10 @@ export function sanitizeTokens(tokens: FrameTokens): FrameTokens {
     surface: safeColor(tokens.surface, defaultFrameTokens.surface),
     fontFamily: safeFontFamily(tokens.fontFamily, defaultFrameTokens.fontFamily),
     zoom: Number.isFinite(tokens.zoom) && tokens.zoom >= 0.5 && tokens.zoom <= 3 ? Math.round(tokens.zoom * 1000) / 1000 : 1,
+    findMatch: safeColor(tokens.findMatch, defaultFrameTokens.findMatch),
+    findMatchText: safeColor(tokens.findMatchText, defaultFrameTokens.findMatchText),
+    findCurrent: safeColor(tokens.findCurrent, defaultFrameTokens.findCurrent),
+    findCurrentText: safeColor(tokens.findCurrentText, defaultFrameTokens.findCurrentText),
   };
 }
 
@@ -101,6 +115,13 @@ export function baseStyle(colorMode: ColorMode, hideQuote: boolean, tokens: Fram
   if (hideQuote) {
     rules.push('html body .md-quote{display:none!important}');
   }
+  // 信內尋找的標示：命中以 CSS 自訂醒目提示標出，不改變文件。同時指定文字色，不論郵件的顏色與紙面都清楚可見；
+  // 系統的對比主題（強制色彩）下改用系統的標示色與選取色
+  rules.push(
+    `::highlight(maildesk-find){background-color:${safe.findMatch};color:${safe.findMatchText}}`,
+    `::highlight(maildesk-find-current){background-color:${safe.findCurrent};color:${safe.findCurrentText}}`,
+    '@media (forced-colors:active){::highlight(maildesk-find){background-color:Mark;color:MarkText}::highlight(maildesk-find-current){background-color:Highlight;color:HighlightText}}',
+  );
   return rules.join('');
 }
 

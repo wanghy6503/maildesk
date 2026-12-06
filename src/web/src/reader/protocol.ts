@@ -3,6 +3,8 @@
 // 所有欄位都必須列在這裡、型別與長度都符合，任何一處不符就整則拒絕；頁面不替主機猜測或修正資料。
 
 import { hasOnlyKeys, isObject, isSessionId, readEnvelope, type JsonObject, type ReadResult, type RejectReason } from '../shared/envelope';
+import { findValueLimits, isFindValues } from './find/agent-protocol';
+import { matchLimit } from './find/text-index';
 import { stringKeys, type StringTable } from './string-keys';
 
 /** 欄位的上限。主機產生的資料超過時代表主機端有錯，整則拒絕，而不是截斷後顯示。 */
@@ -26,6 +28,11 @@ export const limits = {
   frameContent: 50_000_000,
   frameCsp: 2000,
   language: 35,
+  /** 信內尋找的查詢值：最多幾個、每個最多幾個字元。 */
+  findValues: findValueLimits.count,
+  findValue: findValueLimits.length,
+  /** 信內尋找最多標示的命中數。 */
+  findMatches: matchLimit,
 } as const;
 
 export const noticeKinds = ['suspicious', 'remoteContent', 'truncated', 'bodyUnavailable', 'dataProblem'] as const;
@@ -179,6 +186,15 @@ export type HostMessage = HostEnvelope &
     | { readonly type: 'scrollToCard'; readonly messageId: string }
     | { readonly type: 'focusCard'; readonly messageId: string }
     | { readonly type: 'clear' }
+    /**
+     * 在討論串已載入的內文中尋找：values 是查詢的值（原文，之後可能另加正規化的值），各自比對後合併；
+     * generation 是主機的查詢世代，結果原樣帶回。showCurrent 為 false 時只標示命中、不設目前的命中。
+     */
+    | { readonly type: 'find'; readonly generation: number; readonly values: readonly string[]; readonly showCurrent: boolean }
+    | { readonly type: 'findNext' }
+    | { readonly type: 'findPrevious' }
+    /** 結束尋找並移除所有標示。 */
+    | { readonly type: 'clearFind' }
   );
 
 export type PageMessage =
@@ -200,9 +216,26 @@ export type PageMessage =
   | { readonly type: 'detailsToggled'; readonly messageId: string; readonly open: boolean }
   /** 鍵盤焦點移到某一張卡片之內（點擊也會移動焦點）；移到卡片以外的頁面元素時 messageId 為 null。 */
   | { readonly type: 'cardFocused'; readonly messageId: string | null }
-  | { readonly type: 'cardAction'; readonly messageId: string; readonly action: CardActionId };
+  | { readonly type: 'cardAction'; readonly messageId: string; readonly action: CardActionId }
+  /**
+   * 信內尋找的結果：總數（最多 findMatches）、目前是第幾個（從 1 起算，沒有目前的命中時為 null）、命中是否超過上限。
+   * generation 是這個結果所屬的查詢世代；結果隨內文載入與使用者移動目前的命中而更新，每次都送出完整的值。
+   */
+  | { readonly type: 'findResult'; readonly generation: number; readonly total: number; readonly current: number | null; readonly limitReached: boolean };
 
-const hostTypes: ReadonlySet<string> = new Set(['init', 'showThread', 'updateCard', 'removeCard', 'scrollToCard', 'focusCard', 'clear']);
+const hostTypes: ReadonlySet<string> = new Set([
+  'init',
+  'showThread',
+  'updateCard',
+  'removeCard',
+  'scrollToCard',
+  'focusCard',
+  'clear',
+  'find',
+  'findNext',
+  'findPrevious',
+  'clearFind',
+]);
 const pageTypes: ReadonlySet<string> = new Set([
   'ready',
   'rejected',
@@ -215,6 +248,7 @@ const pageTypes: ReadonlySet<string> = new Set([
   'detailsToggled',
   'cardFocused',
   'cardAction',
+  'findResult',
 ]);
 const rejectReasons: readonly RejectReason[] = ['malformed', 'unknown-type', 'wrong-session', 'stale-revision', 'invalid-payload', 'composing'];
 
@@ -252,6 +286,10 @@ function bool(value: unknown): boolean {
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fail();
+}
+
+function generation(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : fail();
 }
 
 function list<T>(value: unknown, max: number, read: (item: unknown) => T): T[] {
@@ -450,6 +488,22 @@ function readPayload(message: JsonObject & { type: string }, envelope: HostEnvel
     case 'clear':
       object(message, base);
       return { type: 'clear', ...envelope };
+    case 'find': {
+      const find = object(message, [...base, 'generation', 'values', 'showCurrent']);
+      const values = required(find, 'values');
+      return {
+        type: 'find',
+        ...envelope,
+        generation: generation(required(find, 'generation')),
+        values: isFindValues(values) ? [...values] : fail(),
+        showCurrent: bool(required(find, 'showCurrent')),
+      };
+    }
+    case 'findNext':
+    case 'findPrevious':
+    case 'clearFind':
+      object(message, base);
+      return { type: message.type, ...envelope };
     default:
       return fail();
   }
@@ -540,6 +594,20 @@ function readPagePayload(message: JsonObject & { type: string }): void {
       const action = object(message, [...base, 'messageId', 'action']);
       identifier(required(action, 'messageId'));
       oneOf(required(action, 'action'), cardActionIds);
+      return;
+    }
+    case 'findResult': {
+      const result = object(message, [...base, 'generation', 'total', 'current', 'limitReached']);
+      generation(required(result, 'generation'));
+      const total = required(result, 'total');
+      if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0 || total > limits.findMatches) {
+        fail();
+      }
+      const current = required(result, 'current');
+      if (current !== null && (typeof current !== 'number' || !Number.isSafeInteger(current) || current < 1 || current > total)) {
+        fail();
+      }
+      bool(required(result, 'limitReached'));
       return;
     }
     default:

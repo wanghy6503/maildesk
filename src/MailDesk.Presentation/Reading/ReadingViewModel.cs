@@ -282,6 +282,12 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     public Action<ThreadId, MessageId>? OpenFullContent { get; set; }
 
     /// <summary>
+    /// 這個閱讀區的信內尋找；由承載閱讀區的介面（閱讀窗格、獨立閱讀視窗）建立並設定，尋找命令與搜尋結果的標示經由它進行。
+    /// 沒有設定時尋找命令不做任何事。
+    /// </summary>
+    public ReadingFindViewModel? FindInThread { get; set; }
+
+    /// <summary>
     /// 一般郵件卡片上的回覆、全部回覆、轉寄與「更多」的執行者；設定後重新計算每張卡片的動作。
     /// 沒有設定時（獨立閱讀視窗）一般郵件的卡片不顯示這些按鈕。
     /// </summary>

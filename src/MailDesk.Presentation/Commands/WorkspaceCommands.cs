@@ -90,6 +90,7 @@ public static class WorkspaceCommands
             Define(CommandIds.ReadingExpandAll, reading, CommandScope.Window, "ArrowExpand24"),
             Define(CommandIds.ReadingCollapseAll, reading, CommandScope.Window, "ArrowMinimize24"),
             Define(CommandIds.ReadingOriginalColors, reading, CommandScope.Window, "Color24"),
+            Define(CommandIds.ReadingFind, reading, CommandScope.Reading, "Search24", CommandTargetKind.SingleConversation),
 
             Define(CommandIds.Undo, edit, CommandScope.Window, "ArrowUndo24"),
 

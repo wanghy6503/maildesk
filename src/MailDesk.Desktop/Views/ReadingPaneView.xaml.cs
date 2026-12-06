@@ -39,6 +39,7 @@ internal sealed partial class ReadingPaneView : UserControl
 
     private readonly Dictionary<Button, string> _actions = [];
     private ReadingPaneHost? _host;
+    private ReadingFindViewModel? _find;
     private ReadingNoticeBinder? _activityNotice;
     private Button? _back;
 
@@ -47,7 +48,14 @@ internal sealed partial class ReadingPaneView : UserControl
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         Unloaded += OnUnloaded;
+        FindBar.FocusReturned += (_, _) => Page.FocusContent();
     }
+
+    /// <summary>尋找列開啟中而且鍵盤焦點在其中：這時的 Esc 關閉尋找列（焦點所在控制項的暫時狀態）。</summary>
+    public bool HasFocusedFind => FindBar.HasFocusedFind;
+
+    /// <summary>關閉尋找列並移除標示。</summary>
+    public void CancelFind() => FindBar.Cancel();
 
     private ShellContext? Context => DataContext as ShellContext;
 
@@ -95,7 +103,15 @@ internal sealed partial class ReadingPaneView : UserControl
         }
 
         Page.Theme = context.Theme;
-        _host ??= context.CreateReadingPane(Page);
+        if (_host is null)
+        {
+            _host = context.CreateReadingPane(Page);
+
+            // 信內尋找：尋找列是結果的朗讀來源；閱讀區經由它執行尋找命令與搜尋結果的標示
+            _find = _host.AttachFind(FindBar);
+            FindBar.Attach(_find);
+            context.Reading.FindInThread = _find;
+        }
 
         _back = CommandButton.Create(context, CommandIds.Back);
         Leading.Child = _back;
@@ -122,6 +138,18 @@ internal sealed partial class ReadingPaneView : UserControl
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        if (_find is not null)
+        {
+            if (Context?.Reading is { } reading && ReferenceEquals(reading.FindInThread, _find))
+            {
+                reading.FindInThread = null;
+            }
+
+            // 尋找本身隨閱讀頁的主機一起處置
+            FindBar.Detach();
+            _find = null;
+        }
+
         _host?.Dispose();
         _host = null;
         _activityNotice?.Detach();

@@ -34,7 +34,7 @@ public sealed class ReaderMessageRejectedEventArgs(ReaderMessageRejection reject
 /// </para>
 /// <para>
 /// 頁面的訊息只接受來自受信任頁面來源、外框正確、型別與欄位已登記、修訂沒有過期的（見 <see cref="ReaderBridge"/>）；
-/// 欄位的值由呼叫端驗證。郵件框架不能執行指令碼，也沒有橋接。
+/// 欄位的值由呼叫端驗證。郵件框架不能執行指令碼，也沒有橋接；信內尋找的代理由主機放進框架文件的隔離環境，只與受信任頁面通訊（由 <see cref="ReaderFrameAgents"/> 注入）。
 /// </para>
 /// <para>
 /// 連結（使用者在郵件中按下連結、右鍵選單的「開啟連結」）經過連結確認；右鍵選單以原生選單呈現，複製的動作寫入剪貼簿。
@@ -46,6 +46,7 @@ public sealed class ReaderPage
     private readonly WebRegion _region;
     private readonly ReaderBridgeSchema _schema;
     private readonly ReaderAssets _assets;
+    private readonly string? _findAgent;
     private readonly LinkConfirmation _links;
     private readonly IReaderContextMenu _contextMenu;
     private readonly ITextClipboard _clipboard;
@@ -53,12 +54,14 @@ public sealed class ReaderPage
     private CoreWebView2? _core;
     private ReaderBridge? _bridge;
     private ReaderBrowserPolicy? _policy;
+    private ReaderFrameAgents? _frameAgents;
 
     internal ReaderPage(
         WebRegion region,
         WebRegionEnvironmentOptions environment,
         ReaderBridgeSchema schema,
         ReaderAssets assets,
+        string? findAgent,
         LinkConfirmation links,
         IReaderContextMenu contextMenu,
         ITextClipboard clipboard,
@@ -67,6 +70,7 @@ public sealed class ReaderPage
         _region = region;
         _schema = schema;
         _assets = assets;
+        _findAgent = findAgent;
         _links = links;
         _contextMenu = contextMenu;
         _clipboard = clipboard;
@@ -166,6 +170,18 @@ public sealed class ReaderPage
         policy.ContextMenuRequested += (_, request) => Later(() => _ = ShowContextMenuAsync(request));
         core.WebMessageReceived += OnWebMessageReceived;
 
+        // 信內尋找的代理由主機放進每一份郵件框架文件（框架不能執行指令碼，頁面也讀不到框架的內容）
+        _frameAgents = null;
+        if (_findAgent is { } agent)
+        {
+            _frameAgents = new ReaderFrameAgents(core, agent, _logger);
+            _ = _frameAgents.StartAsync();
+        }
+        else
+        {
+            ReaderFindLog.AgentMissing(_logger);
+        }
+
         _core = core;
         _policy = policy;
         Load();
@@ -180,6 +196,11 @@ public sealed class ReaderPage
         }
 
         _bridge = new ReaderBridge(_schema, ReaderBridge.NewSession());
+        if (_frameAgents is not null)
+        {
+            _frameAgents.Session = _bridge.Session;
+        }
+
         IsReady = false;
         policy.Navigate($"{ReaderBrowser.Origin}{ReaderBrowser.PagePath}?session={_bridge.Session}");
     }
@@ -190,6 +211,7 @@ public sealed class ReaderPage
         _core = null;
         _bridge = null;
         _policy = null;
+        _frameAgents = null;
     }
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)

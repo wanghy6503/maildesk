@@ -27,7 +27,7 @@ public sealed class ReadingProtocolContractTests
     {
         string[] all = [.. Directory.GetFiles(Fixtures, "*.json").Select(Path.GetFileName).OfType<string>()];
 
-        Assert.Equal(20, all.Length);
+        Assert.Equal(25, all.Length);
         Assert.Equal([.. all.Order(StringComparer.Ordinal)], [.. Names("host.*.json").Concat(Names("page.*.json")).Order(StringComparer.Ordinal)]);
     }
 
@@ -50,6 +50,10 @@ public sealed class ReadingProtocolContractTests
         Assert.Equal(
             [
                 ReaderHostMessages.Clear,
+                ReaderHostMessages.ClearFind,
+                ReaderHostMessages.Find,
+                ReaderHostMessages.FindNext,
+                ReaderHostMessages.FindPrevious,
                 ReaderHostMessages.FocusCard,
                 ReaderHostMessages.Init,
                 ReaderHostMessages.RemoveCard,
@@ -149,6 +153,51 @@ public sealed class ReadingProtocolContractTests
             (string type, JsonObject fields) = Read(name);
             return new ReaderMessage(type, 2, fields);
         }
+    }
+
+    /// <summary>尋找結果的範例讀出查詢世代、總數、目前的位置與是否超過上限；頁面不會送出的值被拒絕。</summary>
+    [Fact]
+    public void The_host_reads_the_find_result_example_and_rejects_values_the_page_never_sends()
+    {
+        (string type, JsonObject fields) = Read("page.findResult.json");
+        Assert.True(ReaderPageActions.TryRead(new ReaderMessage(type, 8, fields), out ReaderPageAction? action));
+        Assert.Equal(new ReadingFindResult(3, 12, 2, LimitReached: false), action!.FindResult);
+
+        void Rejects(string field, JsonNode? value)
+        {
+            JsonObject edited = fields.DeepClone().AsObject();
+            edited[field] = value;
+            Assert.False(ReaderPageActions.TryRead(new ReaderMessage(type, 8, edited), out _), field);
+        }
+
+        Rejects("total", 1000);
+        Rejects("total", -1);
+        Rejects("current", 13);
+        Rejects("current", 0);
+        Rejects("generation", -1);
+        Rejects("limitReached", "no");
+
+        JsonObject none = fields.DeepClone().AsObject();
+        none["current"] = null;
+        Assert.True(ReaderPageActions.TryRead(new ReaderMessage(type, 8, none), out ReaderPageAction? withoutCurrent));
+        Assert.Null(withoutCurrent!.FindResult!.Current);
+    }
+
+    /// <summary>主機端組出的尋找訊息通過驗證；頁面會拒絕的查詢值主機端同樣拒絕。</summary>
+    [Fact]
+    public void The_host_builds_find_messages_the_page_accepts_and_rejects_the_values_the_page_would_reject()
+    {
+        HostProtocol.Validate(ReaderHostMessages.Find, HostProtocol.Find(7, ["報告", new string('x', ReaderLimits.FindValue)], showCurrent: false));
+        HostProtocol.Validate(ReaderHostMessages.FindNext, null);
+        HostProtocol.Validate(ReaderHostMessages.FindPrevious, null);
+        HostProtocol.Validate(ReaderHostMessages.ClearFind, null);
+
+        Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.Find, HostProtocol.Find(1, [], showCurrent: true)));
+        Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.Find, HostProtocol.Find(1, [" "], showCurrent: true)));
+        Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.Find, HostProtocol.Find(1, [new string('x', ReaderLimits.FindValue + 1)], showCurrent: true)));
+        Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.Find, HostProtocol.Find(1, ["a", "b", "c", "d", "e"], showCurrent: true)));
+        Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.Find, HostProtocol.Find(-1, ["a"], showCurrent: true)));
+        Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.FindNext, new JsonObject { ["index"] = 1 }));
     }
 
     /// <summary>主機端對卡片動作與衝突標示的驗證和頁面相同。</summary>

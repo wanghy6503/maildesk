@@ -1,10 +1,12 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Input;
 using System.Windows.Threading;
 using MailDesk.Core.Mailbox;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.ActivityDetails;
+using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Startup;
 using MailDesk.Presentation.ActivityDetails;
@@ -31,6 +33,8 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
     private IDisposable? _autoMarkRead;
     private ReadingActivityNotice? _activityNotice;
     private ReadingNoticeBinder? _activityBinder;
+    private ReadingFindViewModel? _find;
+    private ShortcutService? _shortcuts;
     private ILogger? _logger;
     private WindowPlacement? _placement;
     private string _appName = string.Empty;
@@ -60,6 +64,7 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
     /// <paramref name="createLinks"/> 以同一個確認服務建立連結確認，兩者的對話框都顯示在這個視窗上；
     /// <paramref name="createAutoMarkRead"/> 為閱讀區接上自動標已讀（沒有操作日誌時傳回 <see langword="null"/>），視窗關閉時處置；
     /// <paramref name="createActivityNotice"/> 為閱讀區建立失敗變更的行內通知與待同步圖示，視窗關閉時處置。
+    /// 尋找命令的快捷鍵（<paramref name="shortcuts"/> 目前的綁定）在這個視窗中開啟它自己的尋找列。
     /// </summary>
     public void Attach(
         ThreadId thread,
@@ -70,6 +75,7 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         ReaderHost readerHost,
         ThemeService theme,
         CommandRegistry commands,
+        ShortcutService shortcuts,
         string appName,
         ILoggerFactory loggerFactory)
     {
@@ -87,6 +93,15 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         Page.Theme = theme;
         var host = new ReadingPaneHost(_reading, readerHost, Page, createLinks(confirmations), ReadingStrings.Get, loggerFactory.CreateLogger<ReadingPaneHost>());
         _release = host.Dispose;
+
+        // 信內尋找：這個視窗自己的尋找列，尋找命令的快捷鍵與 Esc 在這個視窗中處理（主視窗的命令系統作用在主視窗的閱讀窗格）
+        _shortcuts = shortcuts;
+        _find = host.AttachFind(FindBar);
+        FindBar.Attach(_find);
+        FindBar.FocusReturned += (_, _) => Page.FocusContent();
+        _reading.FindInThread = _find;
+        PreviewKeyDown += OnPreviewKeyDown;
+        Page.AcceleratorKeyPressed += OnPageAcceleratorKeyPressed;
 
         AddAction(commands, CommandIds.ReadingExpandAll, () => Watch(_reading.ExpandAllAsync(CancellationToken.None)));
         AddAction(commands, CommandIds.ReadingCollapseAll, () => _reading.CollapseAll());
@@ -137,6 +152,8 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
             reading.PropertyChanged -= OnReadingChanged;
         }
 
+        FindBar.Detach();
+        _find = null;
         _release?.Invoke();
         _release = null;
         _autoMarkRead?.Dispose();
@@ -149,6 +166,48 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
 
         // 關閉之後系統才把作用中的視窗交給下一個視窗；等這一輪的啟用處理完，焦點的搬動才不會被它蓋掉
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => _closedAndSettled?.Invoke(this, EventArgs.Empty));
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.ImeProcessed || KeyChordConverter.ToChord(KeyChordConverter.ActualKey(e), e.KeyboardDevice.Modifiers) is not { } chord)
+        {
+            return;
+        }
+
+        e.Handled = HandleFindKey(chord);
+    }
+
+    /// <summary>焦點在網頁內容中時，瀏覽器把加速鍵轉送過來。</summary>
+    private void OnPageAcceleratorKeyPressed(object? sender, MailDesk.DesignSystem.Web.WebAcceleratorKeyEventArgs e)
+    {
+        if (KeyChordConverter.ToChord(e.Key, e.Modifiers) is { } chord && HandleFindKey(chord))
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>尋找命令的快捷鍵開啟（或回到）尋找列；尋找列有焦點時 Esc 關閉它。其他按鍵不處理。</summary>
+    private bool HandleFindKey(KeyChord chord)
+    {
+        if (_find is not { } find || _shortcuts is not { } shortcuts)
+        {
+            return false;
+        }
+
+        if (chord == new KeyChord(KeyModifiers.None, CommandKey.Escape) && FindBar.HasFocusedFind)
+        {
+            FindBar.Cancel();
+            return true;
+        }
+
+        if (shortcuts.Keymap.ShortcutsFor(CommandIds.ReadingFind).Any(shortcut => !shortcut.IsSequence && shortcut.First == chord))
+        {
+            Watch(find.OpenAsync());
+            return true;
+        }
+
+        return false;
     }
 
     private void AddAction(CommandRegistry commands, string commandId, Action run)

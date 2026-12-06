@@ -56,6 +56,8 @@ public sealed class ShortcutTemplateTests
     [InlineData(ShortcutTemplate.Outlook, CommandIds.CommandPalette, "Ctrl+Shift+P")]
     [InlineData(ShortcutTemplate.Outlook, CommandIds.ShowShortcuts, "Ctrl+/")]
     [InlineData(ShortcutTemplate.Outlook, CommandIds.ReadingNextConversation, "Ctrl+.")]
+    [InlineData(ShortcutTemplate.Outlook, CommandIds.ReadingFind, "Ctrl+F")]
+    [InlineData(ShortcutTemplate.Gmail, CommandIds.ReadingFind, "Ctrl+F")]
     [InlineData(ShortcutTemplate.Outlook, CommandIds.Sync, "F5")]
     [InlineData(ShortcutTemplate.Gmail, CommandIds.Delete, "Delete, Shift+3")]
     [InlineData(ShortcutTemplate.Gmail, CommandIds.GoToInbox, "Ctrl+Shift+I, G I")]

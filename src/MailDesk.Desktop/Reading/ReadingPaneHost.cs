@@ -5,6 +5,7 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.DesignSystem.Web;
+using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
 using Microsoft.Extensions.Logging;
@@ -31,6 +32,7 @@ public sealed class ReadingPaneHost : IDisposable
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _closing = new();
     private readonly ThemeService? _theme;
+    private ReadingFindViewModel? _find;
     private bool _disposed;
 
     /// <param name="reading">閱讀區的 ViewModel。</param>
@@ -79,6 +81,26 @@ public sealed class ReadingPaneHost : IDisposable
     /// <summary>承載閱讀頁的那一頁；測試與獨立閱讀視窗可能需要它。</summary>
     public ReaderPage Page => _page;
 
+    /// <summary>
+    /// 建立並接上這個閱讀區的信內尋找：它的動作成為頁面的 <c>find</c>、<c>findNext</c>、<c>findPrevious</c>、<c>clearFind</c>，
+    /// 頁面的 <c>findResult</c> 交給它，頁面重新載入時通知它。只能呼叫一次；處置這個主機時一併處置它。
+    /// 呼叫端另外把它設為閱讀區的 <see cref="ReadingViewModel.FindInThread"/>，尋找命令與搜尋結果的標示才會經由它進行。
+    /// </summary>
+    /// <param name="announcer">結果的數字以它向朗讀者宣告（通常是尋找列本身）。</param>
+    /// <exception cref="InvalidOperationException">已經建立過。</exception>
+    public ReadingFindViewModel AttachFind(IAnnouncer announcer)
+    {
+        ArgumentNullException.ThrowIfNull(announcer);
+        if (_find is not null)
+        {
+            throw new InvalidOperationException("Find in conversation is already attached.");
+        }
+
+        _find = new ReadingFindViewModel(_reading, announcer);
+        _find.Requested += OnFindRequested;
+        return _find;
+    }
+
     /// <summary>重送 <c>init</c> 與目前的討論串；頁面就緒時與重新載入之後都要呼叫。</summary>
     public void SendFullState()
     {
@@ -107,6 +129,12 @@ public sealed class ReadingPaneHost : IDisposable
         _reading.CardChanged -= OnCardChanged;
         _reading.CardRemoved -= OnCardRemoved;
         _reading.Cleared -= OnCleared;
+        if (_find is not null)
+        {
+            _find.Requested -= OnFindRequested;
+            _find.Dispose();
+        }
+
         if (_theme is not null)
         {
             _theme.Changed -= OnThemeChanged;
@@ -141,7 +169,32 @@ public sealed class ReadingPaneHost : IDisposable
         _page.Region.Dispatcher.BeginInvoke(DispatcherPriority.Normal, () => _page.Reload());
     }
 
-    private void OnReady(object? sender, EventArgs e) => SendFullState();
+    private void OnReady(object? sender, EventArgs e)
+    {
+        SendFullState();
+
+        // 重新載入的頁面沒有任何標示：尋找列關閉，搜尋結果的標示重新套用
+        _find?.PageReloaded();
+    }
+
+    private void OnFindRequested(object? sender, ReadingFindRequest request)
+    {
+        switch (request.Kind)
+        {
+            case ReadingFindRequestKind.Find:
+                Post(ReaderHostMessages.Find, ReaderProtocol.Find(request.Generation, request.Values, request.ShowCurrent));
+                break;
+            case ReadingFindRequestKind.Next:
+                Post(ReaderHostMessages.FindNext, null);
+                break;
+            case ReadingFindRequestKind.Previous:
+                Post(ReaderHostMessages.FindPrevious, null);
+                break;
+            default:
+                Post(ReaderHostMessages.ClearFind, null);
+                break;
+        }
+    }
 
     private void OnThemeChanged(object? sender, EventArgs e) => ApplyColorScheme();
 
@@ -252,6 +305,9 @@ public sealed class ReadingPaneHost : IDisposable
                 break;
             case ReaderPageMessages.CardAction:
                 await _reading.CardActionAsync(action.Message, action.CardAction, token);
+                break;
+            case ReaderPageMessages.FindResult:
+                _find?.ApplyResult(action.FindResult!);
                 break;
             default:
                 // detailsToggled 只是告知：詳細標頭的開合只在頁面內

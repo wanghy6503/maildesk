@@ -146,7 +146,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         : SearchBoxState.FocusedEmpty;
 
     /// <inheritdoc/>
-    public bool FocusedControlHasTransientState => false;
+    public bool FocusedControlHasTransientState => ReadingPane.HasFocusedFind;
 
     /// <inheritdoc/>
     public int SelectionCount => Context.Workspace.SelectionCount;
@@ -188,9 +188,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     public void ReturnFocusToContentRegion() => Context.Workspace.Focus.MoveToLastContentRegion();
 
     /// <inheritdoc/>
-    public void CancelTransientState()
-    {
-    }
+    public void CancelTransientState() => ReadingPane.CancelFind();
 
     /// <inheritdoc/>
     public void CollapseSelection() => Context.Workspace.CollapseSelection();

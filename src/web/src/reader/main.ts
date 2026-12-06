@@ -1,5 +1,6 @@
 import { getHostChannel, readSessionFromLocation } from '../shared/host';
 import type { RejectReason } from '../shared/envelope';
+import { FindCoordinator } from './find/coordinator';
 import type { FrameTokens } from './frame';
 import { readHostMessage, type HostMessage, type PageMessage } from './protocol';
 import { ThreadView } from './thread-view';
@@ -39,6 +40,10 @@ function readTokens(): FrameTokens {
     surface: read('--md-surface-content'),
     fontFamily: read('--md-font-family-ui'),
     zoom: Number.isFinite(bodySize) ? bodySize / bodyFontSizeAtScaleOne : 1,
+    findMatch: read('--md-mail-star'),
+    findMatchText: read('--md-text-on-accent'),
+    findCurrent: read('--md-accent-fill'),
+    findCurrentText: read('--md-text-on-accent'),
   };
 }
 
@@ -49,7 +54,34 @@ const resizeObserver = new ResizeObserver((entries) => {
   }
 });
 
-const view = new ThreadView({
+/** 命中與可視範圍上下緣至少保留的距離；目前的命中太靠邊時捲到中央。 */
+const revealMargin = 48;
+
+const find: FindCoordinator = new FindCoordinator(
+  {
+    frames: () => view.messageFrames(),
+    postToFrame: (frame, message) => {
+      // 框架的來源是不透明的，只能以 '*' 送出；訊息只有查詢與位置，沒有任何秘密
+      frame.contentWindow?.postMessage(message, '*');
+    },
+    post,
+    reveal: (frame, rect) => {
+      const frameTop = frame.getBoundingClientRect().top;
+      const top = frameTop + rect.top;
+      const bottom = frameTop + rect.bottom;
+      const viewport = window.innerHeight;
+      if (top < revealMargin || bottom > viewport - revealMargin) {
+        window.scrollBy({ top: (top + bottom - viewport) / 2, behavior: 'instant' });
+      }
+    },
+    schedule: (task, delay) => {
+      window.setTimeout(task, delay);
+    },
+  },
+  session,
+);
+
+const view: ThreadView = new ThreadView({
   document,
   hiddenBar,
   list,
@@ -60,6 +92,7 @@ const view = new ThreadView({
   },
   readTokens,
   frameObserver: resizeObserver,
+  frameListener: find,
 });
 
 // 主機在頁面載入時與外觀改變時，把目前的 token 值寫在根元素上並標示主題；框架讀不到這些值，因此重建受影響的框架
@@ -90,6 +123,18 @@ function apply(message: HostMessage): boolean {
     case 'clear':
       view.clear();
       return true;
+    case 'find':
+      find.find(message.generation, message.values, message.showCurrent);
+      return true;
+    case 'findNext':
+      find.next();
+      return true;
+    case 'findPrevious':
+      find.previous();
+      return true;
+    case 'clearFind':
+      find.clear();
+      return true;
   }
 }
 
@@ -106,9 +151,12 @@ channel.addEventListener('message', (event) => {
   revision = result.value.revision;
 });
 
-// 郵件框架不能執行指令碼，因此任何來自框架的 postMessage 都代表防護失效：一律不處理，只回報給主機
-window.addEventListener('message', () => {
-  reject('malformed', undefined, 'frame');
+// 郵件框架不能執行指令碼，框架送來的訊息只可能來自主機放進框架隔離環境的尋找代理（帶著這個工作階段的權杖）；
+// 其他任何框架訊息都代表防護失效：不處理，只回報給主機
+window.addEventListener('message', (event) => {
+  if (!find.receive(event.source, event.data)) {
+    reject('malformed', undefined, 'frame');
+  }
 });
 
 post({ type: 'ready' });

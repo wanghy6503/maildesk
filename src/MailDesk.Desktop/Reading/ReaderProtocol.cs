@@ -39,6 +39,15 @@ public static class ReaderLimits
     public const int FrameCsp = 2000;
 
     public const int Language = 35;
+
+    /// <summary>信內尋找一次查詢最多的值數（原文，加上之後的正規化值）。</summary>
+    public const int FindValues = 4;
+
+    /// <summary>信內尋找每個查詢值的字元數上限。</summary>
+    public const int FindValue = 256;
+
+    /// <summary>信內尋找最多標示的命中數；超過時頁面回報已達上限。</summary>
+    public const int FindMatches = 999;
 }
 
 /// <summary>主機送給閱讀頁的訊息型別。</summary>
@@ -51,6 +60,18 @@ public static class ReaderHostMessages
     public const string ScrollToCard = "scrollToCard";
     public const string FocusCard = "focusCard";
     public const string Clear = "clear";
+
+    /// <summary>在討論串已載入的內文中尋找（查詢的值、查詢世代、是否顯示目前的命中）。</summary>
+    public const string Find = "find";
+
+    /// <summary>移到下一個命中（最後一個之後回到第一個）。</summary>
+    public const string FindNext = "findNext";
+
+    /// <summary>移到上一個命中（第一個之前回到最後一個）。</summary>
+    public const string FindPrevious = "findPrevious";
+
+    /// <summary>結束尋找並移除所有標示。</summary>
+    public const string ClearFind = "clearFind";
 }
 
 /// <summary>閱讀頁送給主機的訊息型別。</summary>
@@ -71,6 +92,9 @@ public static class ReaderPageMessages
 
     /// <summary>按下卡片上的動作（回覆、全部回覆、轉寄、更多、繼續編輯、捨棄）。</summary>
     public const string CardAction = "cardAction";
+
+    /// <summary>信內尋找的結果：查詢世代、總數、目前是第幾個、是否超過上限。</summary>
+    public const string FindResult = "findResult";
 }
 
 /// <summary>協定不符時擲出；主機端的錯誤，不應該送出去。</summary>
@@ -86,6 +110,9 @@ public sealed class ReaderProtocolException(string message) : InvalidOperationEx
 /// </remarks>
 public static class ReaderProtocol
 {
+    /// <summary>頁面的數字是 JavaScript 的數字，超過這個值的整數不再精確。</summary>
+    private const long MaxSafeInteger = 9_007_199_254_740_991;
+
     /// <summary>介面字串表的鍵，與閱讀頁的 <c>string-keys</c> 一致（不多不少）。</summary>
     public static readonly IReadOnlyList<string> StringKeys =
     [
@@ -141,6 +168,7 @@ public static class ReaderProtocol
         [ReaderPageMessages.DetailsToggled] = ["messageId", "open"],
         [ReaderPageMessages.CardFocused] = ["messageId"],
         [ReaderPageMessages.CardAction] = ["messageId", "action"],
+        [ReaderPageMessages.FindResult] = ["generation", "total", "current", "limitReached"],
     };
 
     /// <summary>卡片動作在頁面上的名稱對應的動作；名稱不認得時傳回 <see langword="false"/>。</summary>
@@ -219,6 +247,18 @@ public static class ReaderProtocol
     /// <summary>只帶一個郵件識別碼的訊息（<c>removeCard</c>、<c>scrollToCard</c>、<c>focusCard</c>）。</summary>
     public static JsonObject ForMessage(string messageId) => new() { ["messageId"] = messageId };
 
+    /// <summary><c>find</c> 的欄位：查詢世代（頁面的結果原樣帶回）、查詢的值，以及是否設定並捲到目前的命中。</summary>
+    public static JsonObject Find(long generation, IReadOnlyList<string> values, bool showCurrent)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        return new JsonObject
+        {
+            ["generation"] = generation,
+            ["values"] = new JsonArray([.. values.Select(value => (JsonNode)JsonValue.Create(value))]),
+            ["showCurrent"] = showCurrent,
+        };
+    }
+
     /// <summary>
     /// 驗證一則主機訊息的欄位符合頁面的規則；不符時擲出 <see cref="ReaderProtocolException"/>。
     /// </summary>
@@ -243,11 +283,17 @@ public static class ReaderProtocol
                 Identifier(Require(fields, type), "messageId");
                 break;
             case ReaderHostMessages.Clear:
+            case ReaderHostMessages.FindNext:
+            case ReaderHostMessages.FindPrevious:
+            case ReaderHostMessages.ClearFind:
                 if (fields is { Count: > 0 })
                 {
-                    throw new ReaderProtocolException("'clear' takes no fields.");
+                    throw new ReaderProtocolException($"'{type}' takes no fields.");
                 }
 
+                break;
+            case ReaderHostMessages.Find:
+                ValidateFind(Require(fields, type));
                 break;
             default:
                 throw new ReaderProtocolException($"'{type}' is not a host message.");
@@ -606,6 +652,31 @@ public static class ReaderProtocol
             default:
                 throw new ReaderProtocolException("The body kind must be loading, message or frame.");
         }
+    }
+
+    private static void ValidateFind(JsonObject fields)
+    {
+        Keys(fields, ReaderHostMessages.Find, ["generation", "values", "showCurrent"]);
+        if (fields["generation"] is not JsonValue generation || !generation.TryGetValue(out long value) || value < 0 || value > MaxSafeInteger)
+        {
+            throw new ReaderProtocolException("'generation' must be a non-negative integer.");
+        }
+
+        JsonArray values = Array(fields, "values", ReaderLimits.FindValues);
+        if (values.Count == 0)
+        {
+            throw new ReaderProtocolException("'values' must have at least one entry.");
+        }
+
+        foreach (JsonNode? entry in values)
+        {
+            if (entry is not JsonValue node || !node.TryGetValue(out string? text) || text.Length > ReaderLimits.FindValue || text.Trim().Length == 0)
+            {
+                throw new ReaderProtocolException($"Every find value must be text of 1 to {ReaderLimits.FindValue} characters that is not blank.");
+            }
+        }
+
+        Bool(fields, "showCurrent");
     }
 
     private static void Keys(JsonObject value, string what, IReadOnlyList<string> allowed)

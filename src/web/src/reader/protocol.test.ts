@@ -65,7 +65,7 @@ describe('host message fixtures', () => {
 
   it('cover every host message type', () => {
     expect(hostFixtures.map(([, message]) => message.type).sort()).toEqual(
-      ['clear', 'focusCard', 'init', 'removeCard', 'scrollToCard', 'showThread', 'updateCard'].sort(),
+      ['clear', 'clearFind', 'find', 'findNext', 'findPrevious', 'focusCard', 'init', 'removeCard', 'scrollToCard', 'showThread', 'updateCard'].sort(),
     );
   });
 
@@ -214,6 +214,23 @@ describe('readHostMessage', () => {
     const result = readHostMessage(withValue('host.showThread', 'items.0.sender', markup), session, 1);
     expect(result.ok && result.value.type === 'showThread' ? result.value.items[0] : undefined).toMatchObject({ sender: markup });
   });
+
+  it.each<[string, string, unknown]>([
+    ['no values', 'values', []],
+    ['more values than the limit', 'values', ['a', 'b', 'c', 'd', 'e']],
+    ['a value over the length limit', 'values', [tooLong(limits.findValue)]],
+    ['a blank value', 'values', ['  ']],
+    ['a value that is not text', 'values', [42]],
+    ['a negative generation', 'generation', -1],
+    ['a fractional generation', 'generation', 2.5],
+  ])('rejects a find with %s', (_, path, value) => {
+    expect(hostReason(withValue('host.find', path, value))).toBe('invalid-payload');
+  });
+
+  it('reads the find values exactly as sent, including markup and surrounding spaces', () => {
+    const result = readHostMessage(withValue('host.find', 'values', [' <b>報告</b> ', 'x'.repeat(limits.findValue)]), session, 7);
+    expect(result.ok && result.value.type === 'find' ? result.value.values : undefined).toEqual([' <b>報告</b> ', 'x'.repeat(limits.findValue)]);
+  });
 });
 
 describe('page message fixtures', () => {
@@ -227,6 +244,7 @@ describe('page message fixtures', () => {
         'cardFocused',
         'detailsToggled',
         'expandGroup',
+        'findResult',
         'noticeAction',
         'ready',
         'rejected',
@@ -267,6 +285,11 @@ describe('page message fixtures', () => {
     ['an unknown attachment action', { type: 'attachmentAction', session, revision: 1, messageId: '1', attachmentId: '2', action: 'run' }, 'invalid-payload'],
     ['an unknown card action', { type: 'cardAction', session, revision: 1, messageId: '1', action: 'openWindow' }, 'invalid-payload'],
     ['a focused card with markup in its id', { type: 'cardFocused', session, revision: 1, messageId: '"><b>' }, 'invalid-payload'],
+    ['a find result over the match limit', { type: 'findResult', session, revision: 1, generation: 1, total: 1000, current: null, limitReached: true }, 'invalid-payload'],
+    ['a find result whose current match is past the total', { type: 'findResult', session, revision: 1, generation: 1, total: 3, current: 4, limitReached: false }, 'invalid-payload'],
+    ['a find result whose current match counts from zero', { type: 'findResult', session, revision: 1, generation: 1, total: 3, current: 0, limitReached: false }, 'invalid-payload'],
+    ['a find result with a fractional total', { type: 'findResult', session, revision: 1, generation: 1, total: 1.5, current: null, limitReached: false }, 'invalid-payload'],
+    ['a find result with a negative generation', { type: 'findResult', session, revision: 1, generation: -1, total: 0, current: null, limitReached: false }, 'invalid-payload'],
     ['a negative revision', { type: 'ready', session, revision: -1 }, 'malformed'],
     ['a string', 'ready', 'malformed'],
   ])('rejects %s', (_, value, reason) => {

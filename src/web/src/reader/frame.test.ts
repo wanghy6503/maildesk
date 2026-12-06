@@ -81,4 +81,23 @@ describe('baseStyle', () => {
     expect(style).toContain('color:rgb(16 24 40 / 0.4)');
     expect(style).toContain('font-family:"Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", sans-serif');
   });
+
+  it('colors the find highlights with the theme values in every color mode and with system colors under forced colors', () => {
+    const themed = { ...tokens, findMatch: '#FFC857', findMatchText: '#0D1626', findCurrent: '#8BB5FF', findCurrentText: '#0D1626' };
+    for (const mode of ['theme', 'mailAdapts', 'originalOnPaper'] as const) {
+      const style = baseStyle(mode, false, themed);
+      expect(style).toContain('::highlight(maildesk-find){background-color:#FFC857;color:#0D1626}');
+      expect(style).toContain('::highlight(maildesk-find-current){background-color:#8BB5FF;color:#0D1626}');
+      expect(style).toContain(
+        '@media (forced-colors:active){::highlight(maildesk-find){background-color:Mark;color:MarkText}::highlight(maildesk-find-current){background-color:Highlight;color:HighlightText}}',
+      );
+    }
+  });
+
+  it('never writes a find highlight color that could add rules', () => {
+    const style = baseStyle('theme', false, { ...tokens, findMatch: 'red}body{display:none', findCurrentText: '</style>' });
+    expect(style).not.toMatch(/<|display:none/);
+    expect(style).toContain(`::highlight(maildesk-find){background-color:${defaultFrameTokens.findMatch};`);
+    expect(style).toContain(`color:${defaultFrameTokens.findCurrentText}}`);
+  });
 });

@@ -77,6 +77,9 @@ public static class CommandIds
     public const string ReadingCollapseAll = "reading.collapseAll";
     public const string ReadingOriginalColors = "reading.originalColors";
 
+    /// <summary>在閱讀區顯示的討論串中尋找文字（開啟尋找列）。</summary>
+    public const string ReadingFind = "reading.find";
+
     /// <summary>復原最近一個可以復原的批次。</summary>
     public const string Undo = "edit.undo";
 

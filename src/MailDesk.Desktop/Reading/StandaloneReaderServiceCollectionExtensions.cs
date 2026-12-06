@@ -72,6 +72,7 @@ internal static class StandaloneReaderServiceCollectionExtensions
                 services.GetRequiredService<ReaderHost>(),
                 services.GetRequiredService<ThemeService>(),
                 services.GetRequiredService<CommandRegistry>(),
+                services.GetRequiredService<ShortcutService>(),
                 ShellStrings.Table["AppName"],
                 services.GetRequiredService<ILoggerFactory>());
             if (fullContent is { } message)

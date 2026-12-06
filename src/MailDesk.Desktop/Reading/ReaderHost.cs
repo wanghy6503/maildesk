@@ -19,6 +19,7 @@ public sealed record ReaderHostOptions(string UserDataFolder, string AssetFolder
 public sealed class ReaderHost
 {
     private readonly ReaderAssets _assets;
+    private readonly Lazy<string?> _findAgent;
     private readonly IReaderContextMenu _contextMenu;
     private readonly ITextClipboard _clipboard;
     private readonly ILogger<ReaderHost> _logger;
@@ -31,6 +32,7 @@ public sealed class ReaderHost
         ArgumentNullException.ThrowIfNull(logger);
         EnvironmentOptions = ReaderBrowser.EnvironmentOptions(options.UserDataFolder, options.BlackHolePort, options.Language);
         _assets = new ReaderAssets(options.AssetFolder);
+        _findAgent = new Lazy<string?>(() => ReaderFrameAgents.ReadSource(options.AssetFolder));
         _contextMenu = contextMenu;
         _clipboard = clipboard;
         _logger = logger;
@@ -61,6 +63,6 @@ public sealed class ReaderHost
             throw new InvalidOperationException("Attach the reader before the web region is loaded, and only once.");
         }
 
-        return new ReaderPage(region, EnvironmentOptions, schema, _assets, links, _contextMenu, _clipboard, _logger);
+        return new ReaderPage(region, EnvironmentOptions, schema, _assets, _findAgent.Value, links, _contextMenu, _clipboard, _logger);
     }
 }

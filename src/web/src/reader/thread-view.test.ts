@@ -5,7 +5,7 @@ import { readHostMessage, readPageMessage, type HostMessage, type PageMessage, t
 import { stringKeys } from './string-keys';
 import { FakeDocument, FakeElement, FakeEvent } from './testing/fake-dom';
 import { fixture } from './testing/fixtures';
-import { ThreadView } from './thread-view';
+import { ThreadView, type FrameListener } from './thread-view';
 
 const session = '0123456789abcdef';
 const origin = 'https://reader.maildesk.example';
@@ -21,7 +21,7 @@ function read<T extends HostMessage['type']>(type: T, value: Record<string, unkn
   return result.value as Extract<HostMessage, { type: T }>;
 }
 
-function setup() {
+function setup(frameListener?: FrameListener) {
   const document = new FakeDocument();
   const hiddenBar = document.createElement('div');
   const list = document.createElement('ul');
@@ -49,6 +49,7 @@ function setup() {
       observe: (target) => observed.add(target),
       unobserve: (target) => observed.delete(target),
     },
+    ...(frameListener === undefined ? {} : { frameListener }),
   });
   view.setStrings(read('init', fixture('host.init')).strings);
   return {
@@ -252,6 +253,24 @@ describe('ThreadView frames', () => {
     expect(frameOf(list, '1003')).toBe(frame);
     expect(frame?.srcdocAssignments).toHaveLength(2);
     expect(frame?.srcdoc).toContain('<p>新的內容</p>');
+  });
+
+  it('lists the frames in display order and tells the listener when each frame gets a document or is removed', () => {
+    const events: string[] = [];
+    const idOf = (frame: HTMLIFrameElement): string => frame.dataset.messageId ?? '';
+    const { view, runTasks } = setup({
+      frameAssigned: (frame) => events.push(`assigned ${idOf(frame)}`),
+      frameRemoved: (frame) => events.push(`removed ${idOf(frame)}`),
+    });
+    showFixture(view);
+    runTasks();
+    expect(view.messageFrames().map((item) => item.messageId)).toEqual(['1003', '1006']);
+    expect(view.messageFrames().every((item) => idOf(item.frame) === item.messageId)).toBe(true);
+    expect(events).toEqual(['assigned 1003', 'assigned 1006']);
+    view.update('1003', { expanded: false });
+    runTasks();
+    expect(view.messageFrames().map((item) => item.messageId)).toEqual(['1006']);
+    expect(events.at(-1)).toBe('removed 1003');
   });
 
   it('removes the frame when a card collapses and builds it again when the card expands', () => {
@@ -622,7 +641,7 @@ describe('ThreadView per-message actions and focus', () => {
 });
 
 describe('reader page sources', () => {
-  const sources = import.meta.glob<string>(['./*.ts', '!./*.test.ts'], { eager: true, query: '?raw', import: 'default' });
+  const sources = import.meta.glob<string>(['./*.ts', './find/*.ts', '!./*.test.ts', '!./find/*.test.ts'], { eager: true, query: '?raw', import: 'default' });
 
   it('never parse host text as HTML', () => {
     expect(Object.keys(sources).length).toBeGreaterThan(3);
