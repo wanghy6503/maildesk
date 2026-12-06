@@ -151,22 +151,16 @@ public sealed class ThreadListViewTests : IDisposable
     }
 
     [Fact]
-    public async Task A_view_with_search_text_has_no_results_and_never_changes()
+    public async Task Only_a_view_with_search_text_opens_a_search_query()
     {
         (AccountId a, FolderId inbox) = await AccountAsync("a@example.com");
-        await _fixture.DeliverAsync(a, inbox, "match", 1);
-        var view = new MailboxView(MailboxViewKind.UnifiedInbox) { SearchText = "match" };
 
-        (IThreadListQuery query, List<ThreadListChange> changes, ListMirror mirror) = await _fixture.OpenAsync(view);
-        using (query)
-        {
-            await _fixture.DeliverAsync(a, inbox, "match-again", 2);
-            _fixture.Settle();
+        using IThreadListQuery search = _fixture.Source.Open(new MailboxView(MailboxViewKind.UnifiedInbox) { SearchText = "match" });
+        using IThreadListQuery folder = _fixture.Source.Open(new MailboxView(MailboxViewKind.Folder, a, inbox));
 
-            Assert.Empty(mirror.Items);
-            Assert.False(mirror.HasMore);
-            Assert.Empty(changes);
-        }
+        Assert.IsAssignableFrom<MailDesk.Core.Search.ISearchThreadListQuery>(search);
+        Assert.IsNotAssignableFrom<MailDesk.Core.Search.ISearchThreadListQuery>(folder);
+        Assert.True(folder.Generation > search.Generation);
     }
 
     [Fact]

@@ -16,7 +16,8 @@ public interface ISearchTextNormalizer
 
     /// <summary>
     /// 以目前的版本正規化 <paramref name="text"/>。功能關閉、引擎無法使用，或正規化的結果與原文完全相同時傳回
-    /// <see langword="null"/>；失敗一律視為無法使用，不擲出例外。
+    /// <see langword="null"/>；失敗一律視為無法使用，不擲出例外。<see cref="VariantsVersion"/> 不是 <see langword="null"/>
+    /// 而這裡傳回 <see langword="null"/> 時，查詢把原文值當作正規化值比對變體索引。
     /// </summary>
     string? Normalize(string text);
 

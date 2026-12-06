@@ -4,8 +4,8 @@ using Microsoft.Data.Sqlite;
 namespace MailDesk.Infrastructure.Storage.Search;
 
 /// <summary>
-/// 最小的全文查詢：把查詢文字依內容路由到兩個索引，回傳符合的郵件識別碼。
-/// 搜尋語法、排除不存在的郵件、結果的排序與摘要不在這裡處理。
+/// 最小的全文查詢：把查詢文字依內容路由到兩個索引，回傳符合的郵件識別碼。用來直接檢查索引的內容（診斷與測試）；
+/// 搜尋語法、排除不存在的郵件、範圍、結果的排序與摘要都不在這裡處理，產品的搜尋使用搜尋結果的檢視。
 /// </summary>
 public static class SearchQuery
 {
@@ -25,9 +25,9 @@ public static class SearchQuery
 
     /// <summary>
     /// 以空白把查詢文字分成多個詞，各自路由後取交集，依郵件識別碼由大到小（近似收信時間由新到舊）回傳最多
-    /// <paramref name="limit"/> 個。含中日韓字元、或正規化後不超過兩個字元的詞，以 unigram 片語查詢（相鄰字元依序出現，
-    /// 英數是整詞比對）；其他詞以非中日韓 trigram 片語查詢（英數子字串）。
-    /// 路由到 unigram 而沒有任何字母或數字的詞（例如一兩個標點，unigram 的分詞把它們當成分隔）不參與查詢；
+    /// <paramref name="limit"/> 個。路由的規則與搜尋相同：中日韓字元以 unigram 片語查詢（相鄰字元依序出現），
+    /// 三個字元以上的英數以非中日韓 trigram 片語查詢（子字串），一或兩個字元的英數以 unigram 的詞首查詢，
+    /// 中日韓字元與英數相連的詞切成段落分別路由。沒有字母或數字的一兩個字元（例如標點）不參與查詢；
     /// 沒有任何詞參與時回傳空的清單。
     /// </summary>
     /// <param name="connection">讀取或寫入連線。</param>
@@ -40,25 +40,9 @@ public static class SearchQuery
         ArgumentNullException.ThrowIfNull(text);
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
 
-        var unigram = new List<string>();
-        var trigram = new List<string>();
-        foreach (string term in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-        {
-            string latin = SearchText.LatinText(term);
-            if (SearchText.ContainsCjk(term) || latin.Length <= 2)
-            {
-                string segmented = SearchText.Segment(term);
-                if (segmented.Any(char.IsLetterOrDigit))
-                {
-                    unigram.Add(SearchText.Phrase(segmented));
-                }
-            }
-            else
-            {
-                trigram.Add(SearchText.Phrase(latin));
-            }
-        }
-
+        RoutedText routed = SearchRouting.Route(text, isPhrase: false);
+        IReadOnlyList<string> unigram = routed.Unigram;
+        IReadOnlyList<string> trigram = routed.Trigram;
         string sql = (unigram.Count > 0, trigram.Count > 0) switch
         {
             (true, true) => BothSql,

@@ -26,7 +26,14 @@ internal readonly record struct ThreadSortKey(long LastMessageAt, long Thread)
 }
 
 /// <summary>一次讀取的結果：解析出的集合、依清單順序排列的討論串，以及讀到的範圍之後是否還有討論串。</summary>
-internal sealed record ThreadListRead(IReadOnlySet<long> Collections, List<ThreadSummary> Items, bool HasMore);
+internal sealed record ThreadListRead(IReadOnlySet<long> Collections, List<ThreadSummary> Items, bool HasMore)
+{
+    /// <summary>
+    /// 讀取沒有完成（搜尋的第一頁超過時間預算）：沒有任何項目，也不算已經載入，之後的載入仍從清單的開頭開始。
+    /// 一般的檢視永遠為否。
+    /// </summary>
+    public bool Incomplete { get; init; }
+}
 
 /// <summary>
 /// 討論串清單的查詢：把檢視描述解析為集合、以鍵集分頁讀取成員關係，再一次讀出這些討論串的顯示欄位。
@@ -39,8 +46,8 @@ internal sealed record ThreadListRead(IReadOnlySet<long> Collections, List<Threa
 /// </remarks>
 internal static class ThreadListReader
 {
-    // 篩選套用在成員關係列上；以參數開關，查詢只有一種文字，查詢計畫也只有一種
-    private const string FilterSql =
+    // 篩選套用在成員關係列上；以參數開關，查詢只有一種文字，查詢計畫也只有一種。搜尋的範圍沿用同一個條件
+    internal const string FilterSql =
         " AND (@unread = 0 OR unread_count > 0) AND (@starred = 0 OR is_starred = 1) AND (@attachments = 0 OR has_attachments = 1)";
 
     /// <summary>一個集合中排在界線之後的成員關係，依清單順序，最多 <c>@limit</c> 列。</summary>
@@ -133,14 +140,13 @@ internal static class ThreadListReader
         return new ThreadListRead(collections, Summaries(connection, transaction, rows), hasMore);
     }
 
-    /// <summary>把檢視描述解析為集合。有搜尋文字的檢視在全文搜尋完成之前沒有結果，所以沒有集合。</summary>
-    private static HashSet<long> Resolve(SqliteConnection connection, SqliteTransaction transaction, MailboxView view)
-    {
-        if (view.IsSearch)
-        {
-            return [];
-        }
+    /// <summary>把檢視描述解析為集合。有搜尋文字的檢視由搜尋提供結果，這裡的讀取沒有集合。</summary>
+    private static HashSet<long> Resolve(SqliteConnection connection, SqliteTransaction transaction, MailboxView view) =>
+        view.IsSearch ? [] : ResolveCollections(connection, transaction, view);
 
+    /// <summary>檢視描述的位置（種類、帳號範圍、資料夾或標籤）解析出的集合，不論有沒有搜尋文字；搜尋以它為範圍。</summary>
+    internal static HashSet<long> ResolveCollections(SqliteConnection connection, SqliteTransaction transaction, MailboxView view)
+    {
         using SqliteCommand command = connection.CreateCommand();
         command.Transaction = transaction;
         command.Parameters.AddWithValue("@account", view.Account is { } account ? account.Value : DBNull.Value);
@@ -216,7 +222,11 @@ internal static class ThreadListReader
     /// 依成員關係的順序組成清單項目：最後時間與未讀來自成員關係，其餘來自討論串，
     /// 待同步與需要處理由討論串中郵件的未結束與失敗操作計算（寄送的部分之後加入）。
     /// </summary>
-    private static List<ThreadSummary> Summaries(SqliteConnection connection, SqliteTransaction transaction, List<Membership> rows)
+    /// <param name="connection">讀取連線。</param>
+    /// <param name="transaction">讀取交易。</param>
+    /// <param name="rows">依清單順序的成員關係。</param>
+    /// <param name="snippets">取代討論串摘要的摘要（搜尋結果使用最新一封符合的郵件的摘要）；沒有時使用討論串的摘要。</param>
+    internal static List<ThreadSummary> Summaries(SqliteConnection connection, SqliteTransaction transaction, List<Membership> rows, IReadOnlyDictionary<long, string?>? snippets = null)
     {
         if (rows.Count == 0)
         {
@@ -274,7 +284,7 @@ internal static class ThreadListReader
                 thread.Senders,
                 thread.Recipients,
                 thread.Subject,
-                thread.Snippet,
+                snippets is null ? thread.Snippet : snippets.GetValueOrDefault(row.Key.Thread),
                 DateTimeOffset.FromUnixTimeMilliseconds(row.Key.LastMessageAt),
                 thread.MessageCount,
                 IsUnread: row.UnreadCount > 0,
@@ -322,7 +332,8 @@ internal static class ThreadListReader
         return addresses;
     }
 
-    private readonly record struct Membership(ThreadSortKey Key, long UnreadCount);
+    /// <summary>清單中的一列：排序鍵與檢視範圍內的未讀數。</summary>
+    internal readonly record struct Membership(ThreadSortKey Key, long UnreadCount);
 
     private sealed record ThreadRow(
         AccountId Account,
