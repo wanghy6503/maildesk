@@ -15,6 +15,7 @@ using MailDesk.Presentation.Compose.Management;
 using MailDesk.Presentation.Compose.Recipients;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
+using MailDesk.Presentation.Reminders;
 
 namespace MailDesk.Presentation.Compose;
 
@@ -131,6 +132,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         Recipients = new RecipientFieldsViewModel(services.Suggestions, services.ReportFailure);
         Recipients.Changed += OnRecipientsChanged;
         ShowSubjectCommand = new RelayCommand(ShowSubject);
+        Reminder = new ComposeReminderOption(services.Time);
     }
 
     /// <summary>撰寫檢視要求把鍵盤焦點移到某個欄位（初始焦點、<c>compose.focusTo</c>、展開主旨）。</summary>
@@ -182,6 +184,9 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     public RecipientFieldsViewModel Recipients { get; }
 
     public ComposeToolbarViewModel Toolbar { get; } = new();
+
+    /// <summary>寄送選項中的「若沒有回覆就提醒我」；寄送時隨凍結記錄。</summary>
+    public ComposeReminderOption Reminder { get; }
 
     /// <summary>寄件者選擇器的項目：新信列出所有帳號的身分，回覆、轉寄與再次寄送只列出草稿帳號的身分。</summary>
     public IReadOnlyList<ComposeIdentityOption> IdentityOptions

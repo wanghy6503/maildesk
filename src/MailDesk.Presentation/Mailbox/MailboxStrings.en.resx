@@ -186,4 +186,10 @@
   <data name="EmptyNoThreadsDescription_Snoozed" xml:space="preserve">
     <value>Snoozed conversations wait here until they wake up. Snoozing is kept on this computer only and is not synced to other devices.</value>
   </data>
+  <data name="EmptyNoThreadsTitle_Reminders" xml:space="preserve">
+    <value>No reminders</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Reminders" xml:space="preserve">
+    <value>Choose "Remind me if nobody replies" when sending, or set a reminder on a conversation whose last message is yours. Reminders that are due without a reply appear at the top here. Reminders are kept on this computer only and are not synced to other devices.</value>
+  </data>
 </root>

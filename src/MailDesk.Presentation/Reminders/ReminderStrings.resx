@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav.Reminders" xml:space="preserve">
+    <value>提醒</value>
+  </data>
+  <data name="Nav.Help" xml:space="preserve">
+    <value>提醒只存在這台電腦，不會同步到其他裝置。</value>
+  </data>
+  <data name="Picker.Title" xml:space="preserve">
+    <value>若沒有回覆就提醒我</value>
+  </data>
+  <data name="Picker.Choice.OneDay" xml:space="preserve">
+    <value>1 天後</value>
+  </data>
+  <data name="Picker.Choice.TwoDays" xml:space="preserve">
+    <value>2 天後</value>
+  </data>
+  <data name="Picker.Choice.ThreeDays" xml:space="preserve">
+    <value>3 天後</value>
+  </data>
+  <data name="Picker.Choice.OneWeek" xml:space="preserve">
+    <value>1 週後</value>
+  </data>
+  <data name="Picker.Custom" xml:space="preserve">
+    <value>自訂日期與時間</value>
+  </data>
+  <data name="Picker.Date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="Picker.Time" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="Picker.TimeHint" xml:space="preserve">
+    <value>24 小時制的「時:分」，例如 14:30</value>
+  </data>
+  <data name="Picker.Confirm" xml:space="preserve">
+    <value>設定提醒</value>
+  </data>
+  <data name="Picker.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Picker.MissingDate" xml:space="preserve">
+    <value>請選擇日期。</value>
+  </data>
+  <data name="Picker.InvalidTime" xml:space="preserve">
+    <value>時間要寫成「時:分」，例如 14:30。</value>
+  </data>
+  <data name="Picker.NotInFuture" xml:space="preserve">
+    <value>提醒的時間必須晚於現在。</value>
+  </data>
+  <data name="Picker.LocalOnly" xml:space="preserve">
+    <value>提醒只存在這台電腦，不會同步到其他裝置；收到別人的回覆時自動取消。</value>
+  </data>
+  <data name="Toast.Set" xml:space="preserve">
+    <value>若到 {0} 還沒有回覆，會提醒你</value>
+  </data>
+  <data name="Toast.NotFromMe" xml:space="preserve">
+    <value>最後一封郵件不是你寄出的，沒有設定提醒</value>
+  </data>
+  <data name="Toast.NotFound" xml:space="preserve">
+    <value>討論串已不存在，沒有設定提醒</value>
+  </data>
+  <data name="Toast.Cancelled" xml:space="preserve">
+    <value>已取消 {0} 個討論串的提醒</value>
+  </data>
+  <data name="Toast.Seen" xml:space="preserve">
+    <value>已看過 {0} 個提醒</value>
+  </data>
+  <data name="Toast.NoChange" xml:space="preserve">
+    <value>沒有需要變更的提醒</value>
+  </data>
+  <data name="Unavailable.NoReminder" xml:space="preserve">
+    <value>選取的討論串沒有提醒</value>
+  </data>
+  <data name="Unavailable.NotFired" xml:space="preserve">
+    <value>選取的討論串沒有到期而未看過的提醒</value>
+  </data>
+  <data name="Notice.Pending" xml:space="preserve">
+    <value>若到 {0} 還沒有收到回覆，會提醒你。</value>
+  </data>
+  <data name="Notice.Fired" xml:space="preserve">
+    <value>到 {0} 還沒有收到回覆。</value>
+  </data>
+  <data name="Notice.Seen" xml:space="preserve">
+    <value>已看過</value>
+  </data>
+  <data name="Notice.Cancel" xml:space="preserve">
+    <value>取消提醒</value>
+  </data>
+  <data name="Compose.Menu" xml:space="preserve">
+    <value>若沒有回覆就提醒我</value>
+  </data>
+  <data name="Compose.MenuWithChoice" xml:space="preserve">
+    <value>若沒有回覆就提醒我：{0}</value>
+  </data>
+  <data name="Compose.None" xml:space="preserve">
+    <value>不提醒</value>
+  </data>
+  <data name="Compose.Custom" xml:space="preserve">
+    <value>自訂日期與時間…</value>
+  </data>
+</root>

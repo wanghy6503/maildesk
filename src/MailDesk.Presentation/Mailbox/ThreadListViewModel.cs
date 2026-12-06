@@ -603,6 +603,11 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
             return "_Snoozed";
         }
 
+        if (view.Kind == MailboxViewKind.Reminders)
+        {
+            return "_Reminders";
+        }
+
         return role switch
         {
             FolderRole.Inbox => "_Inbox",

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
+using MailDesk.Presentation.Reminders;
 using MailDesk.Presentation.Snooze;
 using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Workspace;
@@ -59,6 +60,7 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
             new CrossAccountItemViewModel(MailboxViewKind.Sent, MailboxStrings.Table["NavSent"]),
             new CrossAccountItemViewModel(MailboxViewKind.AllMail, MailboxStrings.Table["NavAllMail"]),
             new CrossAccountItemViewModel(MailboxViewKind.Snoozed, SnoozeStrings.Table["Nav.Snoozed"]),
+            new CrossAccountItemViewModel(MailboxViewKind.Reminders, ReminderStrings.Table["Nav.Reminders"]),
         ];
         _directory.Changed += OnDirectoryChanged;
         _workspace.ViewChanged += OnViewChanged;

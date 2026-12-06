@@ -1,5 +1,6 @@
 using MailDesk.Core.Compose;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Reminders;
 using MailDesk.Core.Sending;
 using MailDesk.Core.Sending.Freezing;
 using MailDesk.Presentation.Compose;
@@ -86,6 +87,18 @@ public sealed class SendCoordinatorTests : IDisposable
             string.Join(Environment.NewLine, "主旨是空的。", "內容提到附件，但郵件沒有附加任何檔案。", "還有 2 個範本欄位沒有填寫。"),
             dialog.Message);
         Assert.Empty(_harness.Freezer.Freezes);
+    }
+
+    [Fact]
+    public async Task The_reminder_chosen_in_the_compose_view_is_frozen_with_the_submission()
+    {
+        (ComposeViewModel compose, _) = await _harness.OpenAsync();
+        _harness.Freezer.Preparations.Add(SendingTest.Ready());
+        compose.Reminder.Choose(ReminderChoice.ThreeDays);
+
+        Assert.True(await _harness.Coordinator.SendAsync(compose, ComposeSendAction.Send, Token));
+
+        Assert.Equal(TimeSpan.FromDays(3), Assert.Single(_harness.Freezer.Freezes).Reminder?.Delay);
     }
 
     [Fact]

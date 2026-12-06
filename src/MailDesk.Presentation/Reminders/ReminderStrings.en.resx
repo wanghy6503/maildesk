@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav.Reminders" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="Nav.Help" xml:space="preserve">
+    <value>Reminders are kept on this computer only and are not synced to other devices.</value>
+  </data>
+  <data name="Picker.Title" xml:space="preserve">
+    <value>Remind me if nobody replies</value>
+  </data>
+  <data name="Picker.Choice.OneDay" xml:space="preserve">
+    <value>In 1 day</value>
+  </data>
+  <data name="Picker.Choice.TwoDays" xml:space="preserve">
+    <value>In 2 days</value>
+  </data>
+  <data name="Picker.Choice.ThreeDays" xml:space="preserve">
+    <value>In 3 days</value>
+  </data>
+  <data name="Picker.Choice.OneWeek" xml:space="preserve">
+    <value>In 1 week</value>
+  </data>
+  <data name="Picker.Custom" xml:space="preserve">
+    <value>Custom date and time</value>
+  </data>
+  <data name="Picker.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Picker.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Picker.TimeHint" xml:space="preserve">
+    <value>24-hour "hh:mm", for example 14:30</value>
+  </data>
+  <data name="Picker.Confirm" xml:space="preserve">
+    <value>Set reminder</value>
+  </data>
+  <data name="Picker.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Picker.MissingDate" xml:space="preserve">
+    <value>Choose a date.</value>
+  </data>
+  <data name="Picker.InvalidTime" xml:space="preserve">
+    <value>Enter the time as "hh:mm", for example 14:30.</value>
+  </data>
+  <data name="Picker.NotInFuture" xml:space="preserve">
+    <value>The reminder time must be in the future.</value>
+  </data>
+  <data name="Picker.LocalOnly" xml:space="preserve">
+    <value>Reminders are kept on this computer only and are not synced to other devices. A reply from someone else cancels the reminder.</value>
+  </data>
+  <data name="Toast.Set" xml:space="preserve">
+    <value>If nobody replies by {0}, you'll be reminded</value>
+  </data>
+  <data name="Toast.NotFromMe" xml:space="preserve">
+    <value>The last message isn't from you, so no reminder was set</value>
+  </data>
+  <data name="Toast.NotFound" xml:space="preserve">
+    <value>The conversation no longer exists, so no reminder was set</value>
+  </data>
+  <data name="Toast.Cancelled" xml:space="preserve">
+    <value>Cancelled the reminder of {0} conversation(s)</value>
+  </data>
+  <data name="Toast.Seen" xml:space="preserve">
+    <value>Marked {0} reminder(s) as seen</value>
+  </data>
+  <data name="Toast.NoChange" xml:space="preserve">
+    <value>There are no reminders to change</value>
+  </data>
+  <data name="Unavailable.NoReminder" xml:space="preserve">
+    <value>The selected conversations have no reminder</value>
+  </data>
+  <data name="Unavailable.NotFired" xml:space="preserve">
+    <value>The selected conversations have no unseen reminder that is due</value>
+  </data>
+  <data name="Notice.Pending" xml:space="preserve">
+    <value>If nobody replies by {0}, you'll be reminded.</value>
+  </data>
+  <data name="Notice.Fired" xml:space="preserve">
+    <value>Nobody replied by {0}.</value>
+  </data>
+  <data name="Notice.Seen" xml:space="preserve">
+    <value>Mark as seen</value>
+  </data>
+  <data name="Notice.Cancel" xml:space="preserve">
+    <value>Cancel reminder</value>
+  </data>
+  <data name="Compose.Menu" xml:space="preserve">
+    <value>Remind me if nobody replies</value>
+  </data>
+  <data name="Compose.MenuWithChoice" xml:space="preserve">
+    <value>Remind me if nobody replies: {0}</value>
+  </data>
+  <data name="Compose.None" xml:space="preserve">
+    <value>Don't remind me</value>
+  </data>
+  <data name="Compose.Custom" xml:space="preserve">
+    <value>Custom date and time…</value>
+  </data>
+</root>
