@@ -65,14 +65,14 @@ public sealed class OperationJourneyTests(AccountWizardDovecot dovecot) : IClass
                 account, "INBOX", state => ServerMailbox.IsSeen(state, Id("j01", 2)), TimeSpan.FromSeconds(3), _cancellationToken);
             Assert.False(remarked, "The conversation was marked read again while it stayed on screen: " + ServerMailbox.Describe(stillUnread));
 
-            // 3. 封存：選取前進到原位置之後的討論串；通知帶「復原」
+            // 3. 封存：通知帶「復原」
             InvokeCommand(session, "mail.archive");
-            AssertToast(session, "已封存 1 個討論串", withUndo: true);
-            Assert.True(Wait.UntilTrue(() => RowNamed(shell, second) is null, ServerTimeout), "The archived conversation stayed in the list.");
-            AssertSelectedAndShown(shell, first);
+            AutomationElement undo = AssertToast(session, "已封存 1 個討論串", withUndo: true)!;
 
-            // 4. 短暫通知的「復原」：伺服器上回到收件匣（搬移已送出時以反向搬移，還沒送出時取消）
-            session.FindElement("Toast.Action").Patterns.Invoke.Pattern.Invoke();
+            // 4. 短暫通知的「復原」：伺服器上回到收件匣（搬移已送出時以反向搬移，還沒送出時取消）。
+            // 通知 5 秒後消失，期間每一次 UI Automation 查詢都要零點幾秒，所以確認通知之後立即按下；
+            // 封存後列離開清單、選取前進到原位置之後的討論串，在步驟 5 檢查，這裡只確認復原後選取仍停在那裡
+            undo.Patterns.Invoke.Pattern.Invoke();
             AssertToast(session, "已復原 1 個討論串的封存", withUndo: false);
             Assert.True(Wait.UntilTrue(() => RowNamed(shell, second) is not null, ServerTimeout), "The undone conversation did not come back to the list.");
             AssertSelectedAndShown(shell, first);
@@ -83,6 +83,7 @@ public sealed class OperationJourneyTests(AccountWizardDovecot dovecot) : IClass
             OpenRow(shell, fourth);
             InvokeCommand(session, "mail.archive");
             AssertToast(session, "已封存 1 個討論串", withUndo: true);
+            Assert.True(Wait.UntilTrue(() => RowNamed(shell, fourth) is null, ServerTimeout), "The archived conversation stayed in the list.");
             AssertSelectedAndShown(shell, third);
             await WaitForServerAsync(account, "Archive", state => ServerMailbox.Contains(state, Id("j01", 4)), "archive: in the archive");
             await WaitForServerAsync(account, "INBOX", state => !ServerMailbox.Contains(state, Id("j01", 4)), "archive: out of the inbox");
@@ -282,7 +283,8 @@ public sealed class OperationJourneyTests(AccountWizardDovecot dovecot) : IClass
 
     internal static string? ToastText(AppSession session) => session.TryFindElement(ShellIds.Toast, TimeSpan.FromMilliseconds(300))?.Name;
 
-    internal static void AssertToast(AppSession session, string message, bool withUndo)
+    /// <summary>等通知出現並檢查它有沒有「復原」；回傳找到的「復原」按鈕（沒有時為 <see langword="null"/>），讓呼叫端不必再查詢一次。</summary>
+    internal static AutomationElement? AssertToast(AppSession session, string message, bool withUndo)
     {
         // 記下等待期間出現過的每則通知與通知列，失敗時才知道實際顯示了什麼
         var seen = new List<string>();
@@ -298,10 +300,16 @@ public sealed class OperationJourneyTests(AccountWizardDovecot dovecot) : IClass
                 return text == message;
             },
             ServerTimeout);
-        Assert.True(shown, $"The notice '{message}' did not appear; notices seen: [{string.Join(" | ", seen)}]; notification bar: [{NotificationText(session)}].");
+        // 通知列的文字只在失敗時讀取：讀取它是一次完整的 UI Automation 查詢，成功時白白吃掉通知顯示時間的一部分
+        if (!shown)
+        {
+            Assert.Fail($"The notice '{message}' did not appear; notices seen: [{string.Join(" | ", seen)}]; notification bar: [{NotificationText(session)}].");
+        }
+
         AutomationElement? action = session.TryFindElement("Toast.Action", TimeSpan.FromMilliseconds(500));
         bool hasUndo = action is not null && !action.Properties.IsOffscreen.ValueOrDefault && action.Name == Undo;
         Assert.True(withUndo == hasUndo, $"The notice '{message}' {(withUndo ? "had no" : "had an")} undo button.");
+        return action;
     }
 
     private static string NotificationText(AppSession session) =>
