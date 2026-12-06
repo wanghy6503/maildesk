@@ -4,7 +4,7 @@
 
 import { frameDocument, type FrameTokens } from './frame';
 import { createIcon, type IconName } from './icons';
-import type { Attachment, Card, CardAction, CardActionId, CardChanges, CardWarning, ColorMode, HostMessage, Notice, NoticeKind, PageMessage, ThreadItem } from './protocol';
+import type { Attachment, Card, CardAction, CardActionId, CardChanges, CardWarning, ColorMode, HostMessage, Invite, InviteActionId, Notice, NoticeKind, PageMessage, ThreadItem } from './protocol';
 import { stringKeys, type StringKey, type StringTable } from './string-keys';
 
 type ShowThread = Extract<HostMessage, { type: 'showThread' }>;
@@ -135,7 +135,7 @@ function newElementId(prefix: string): string {
   return `${prefix}-${String(nextElementId)}`;
 }
 
-type Section = 'header' | 'actions' | 'extras' | 'notices' | 'body' | 'attachments';
+type Section = 'header' | 'actions' | 'extras' | 'notices' | 'invite' | 'body' | 'attachments';
 
 interface ItemView {
   readonly key: string;
@@ -208,6 +208,7 @@ class CardView implements ItemView {
   private readonly actions: HTMLDivElement;
   private readonly extras: HTMLDivElement;
   private readonly notices: HTMLDivElement;
+  private readonly invite: HTMLDivElement;
   private readonly body: HTMLDivElement;
   private readonly attachments: HTMLDivElement;
   private slot: HTMLDivElement | null = null;
@@ -215,7 +216,7 @@ class CardView implements ItemView {
   private detailsOpen = false;
   /** 使用者在頁面中切換引文後的選擇；沒有切換過時依主機的預設值。 */
   private quoteHiddenByUser: boolean | null = null;
-  private readonly rendered: Record<Section, string> = { header: '', actions: '', extras: '', notices: '', body: '', attachments: '' };
+  private readonly rendered: Record<Section, string> = { header: '', actions: '', extras: '', notices: '', invite: '', body: '', attachments: '' };
 
   constructor(owner: ThreadView, card: Card) {
     this.owner = owner;
@@ -235,10 +236,11 @@ class CardView implements ItemView {
     this.actions = this.create('div', 'card-actions');
     this.extras = this.create('div', 'card-extras');
     this.notices = this.create('div', 'notices');
+    this.invite = this.create('div', 'invite');
     this.body = this.create('div', 'card-body');
     this.attachments = this.create('div', 'attachments');
     this.header.append(this.rovingButton, this.actions, this.extras);
-    this.element.append(this.header, this.notices, this.body, this.attachments);
+    this.element.append(this.header, this.notices, this.invite, this.body, this.attachments);
     this.render(true);
   }
 
@@ -412,6 +414,11 @@ class CardView implements ItemView {
       ['notices', JSON.stringify([card.expanded, card.notices]), () => {
         this.rebuild(this.notices, () => {
           this.renderNotices();
+        });
+      }],
+      ['invite', JSON.stringify([card.expanded, card.draft, card.invite]), () => {
+        this.rebuild(this.invite, () => {
+          this.renderInvite();
         });
       }],
       ['body', JSON.stringify(this.bodyShape()), () => {
@@ -652,6 +659,87 @@ class CardView implements ItemView {
       box.append(actions);
     }
     return box;
+  }
+
+  /**
+   * 郵件中的會議邀請，在內文上方：種類、標題、資料列、說明、較新版本的提示、回覆與匯出。
+   * 按鈕只送出動作的名稱；地點的網址與回覆的內容都由主機依它自己的資料決定。
+   */
+  private renderInvite(): void {
+    const { card } = this;
+    const invite = card.invite;
+    if (!card.expanded || card.draft || invite === null) {
+      this.invite.replaceChildren();
+      this.invite.className = 'invite';
+      this.invite.removeAttribute('role');
+      this.invite.removeAttribute('aria-label');
+      return;
+    }
+    this.invite.className = `invite invite-${invite.method}`;
+    this.invite.setAttribute('role', 'region');
+    this.invite.setAttribute('aria-label', invite.label);
+    const head = this.create('p', 'invite-method');
+    head.append(this.icon('calendar'), this.create('span', undefined, invite.methodText));
+    const parts: HTMLElement[] = [head, this.create('p', invite.cancelled ? 'invite-title invite-cancelled' : 'invite-title', invite.title)];
+    if (invite.rows.length > 0) {
+      parts.push(this.renderInviteRows(invite));
+    }
+    parts.push(...invite.notes.map((note) => this.create('p', 'invite-note', note)));
+    if (invite.newer !== null) {
+      const newer = this.create('p', 'invite-newer');
+      newer.append(this.create('span', undefined, invite.newer.text));
+      if (invite.newer.actionLabel !== null) {
+        newer.append(this.inviteButton('link-button', invite.newer.actionLabel, 'showNewer'));
+      }
+      parts.push(newer);
+    }
+    const actions = this.create('div', 'invite-actions');
+    if (invite.answers.length > 0) {
+      const answers = this.create('div', 'invite-answers');
+      answers.setAttribute('role', 'group');
+      answers.setAttribute('aria-label', invite.answersLabel);
+      for (const answer of invite.answers) {
+        const button = this.inviteButton(answer.selected ? 'button invite-answer selected' : 'button invite-answer', answer.label, answer.id);
+        button.setAttribute('aria-pressed', String(answer.selected));
+        if (invite.busy) {
+          button.setAttribute('aria-disabled', 'true');
+        }
+        answers.append(button);
+      }
+      actions.append(answers);
+    }
+    actions.append(this.inviteButton('button invite-export', invite.exportLabel, 'export'));
+    parts.push(actions);
+    this.invite.replaceChildren(...parts);
+  }
+
+  private renderInviteRows(invite: Invite): HTMLElement {
+    const rows = this.create('dl', 'invite-rows');
+    for (const row of invite.rows) {
+      const value = this.create('dd');
+      if (row.link) {
+        value.append(this.inviteButton('link-button', row.value, 'openLocation'));
+      } else {
+        value.textContent = row.value;
+      }
+      rows.append(this.create('dt', undefined, row.label), value);
+    }
+    return rows;
+  }
+
+  /** 邀請卡片上的按鈕；回覆送出中時回覆按鈕不再送出（頁面不重複送出，主機也會忽略）。 */
+  private inviteButton(className: string, label: string, action: InviteActionId): HTMLButtonElement {
+    const button = this.create('button', className, label);
+    button.type = 'button';
+    button.dataset.focusKey = `invite:${action}`;
+    button.addEventListener('click', () => {
+      const busy = this.card.invite?.busy ?? false;
+      if (busy && (action === 'accept' || action === 'tentative' || action === 'decline')) {
+        return;
+      }
+      this.owner.post({ type: 'inviteAction', messageId: this.card.messageId, action });
+    });
+    return button;
   }
 
   private renderBody(): void {

@@ -92,6 +92,18 @@ internal sealed class ReadingMessageState(ThreadMessage message)
     /// <summary>附件的狀態，以 MIME 部分編號為鍵。</summary>
     public Dictionary<string, AttachmentState> Attachments { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>郵件中的會議邀請；沒有邀請、尚未讀取或無法解析時為 <see langword="null"/>。</summary>
+    public Core.Invites.MessageInvite? Invite { get; set; }
+
+    /// <summary>邀請卡片；沒有邀請時為 <see langword="null"/>。邀請或它的進行狀態改變時重新產生。</summary>
+    public ReadingInvite? InviteCard { get; set; }
+
+    /// <summary>邀請的回覆正在送出：這段期間不接受同一張卡片的其他邀請動作。</summary>
+    public bool InviteBusy { get; set; }
+
+    /// <summary>上一次回覆或匯出的結果說明（已在地化）；沒有時為 <see langword="null"/>。</summary>
+    public string? InviteNote { get; set; }
+
     public AttachmentState AttachmentFor(string section)
     {
         if (!Attachments.TryGetValue(section, out AttachmentState? state))

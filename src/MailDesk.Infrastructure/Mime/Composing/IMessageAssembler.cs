@@ -62,6 +62,8 @@ public sealed class MessageAssemblyException : Exception
 /// <remarks>
 /// 結構：<c>multipart/mixed</c>（有附件時）包住 <c>multipart/alternative</c>（<c>text/plain</c> 與 <c>text/html</c>，
 /// 有被參照的內嵌圖片時 <c>text/html</c> 換成包住它與圖片的 <c>multipart/related</c>）；純文字格式只有 <c>text/plain</c>。
+/// 附件中帶 <c>method</c> 參數的 <c>text/calendar</c>（會議邀請的 iTIP 回覆）不是附件，而是 <c>multipart/alternative</c> 的最後一個版本
+/// （純文字格式因此也成為 <c>text/plain</c> 與它的 <c>multipart/alternative</c>）。
 /// 沒有的層省略。標頭依序是 From、Reply-To、To、Cc、Bcc（只有草稿副本）、Subject、Date、Message-ID、In-Reply-To、References、
 /// X-MailDesk-Draft-Revision（只有草稿副本）、MIME-Version；沒有 User-Agent、X-Mailer 或任何揭露電腦名稱的標頭。
 /// 文字部分是 UTF-8 的 quoted-printable，附件與內嵌圖片是 base64，非 ASCII 的標頭是 RFC 2047 的 UTF-8。

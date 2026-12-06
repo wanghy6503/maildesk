@@ -33,6 +33,7 @@ public static class ReaderCards
             ["details"] = new JsonArray(),
             ["warnings"] = new JsonArray(),
             ["notices"] = notices ?? [],
+            ["invite"] = null,
             ["attachments"] = attachments ?? [],
             ["actions"] = new JsonArray(),
             ["body"] = new JsonObject

@@ -51,6 +51,15 @@ public static class ReaderLimits
 
     /// <summary>信內尋找最多標示的命中數；超過時頁面回報已達上限。</summary>
     public const int FindMatches = 999;
+
+    /// <summary>邀請卡片的資料列。</summary>
+    public const int InviteRows = 8;
+
+    /// <summary>邀請卡片的說明文字。</summary>
+    public const int InviteNotes = 6;
+
+    /// <summary>邀請卡片的回覆按鈕。</summary>
+    public const int InviteAnswers = 3;
 }
 
 /// <summary>主機送給閱讀頁的訊息型別。</summary>
@@ -98,6 +107,9 @@ public static class ReaderPageMessages
 
     /// <summary>信內尋找的結果：查詢世代、總數、目前是第幾個、是否超過上限。</summary>
     public const string FindResult = "findResult";
+
+    /// <summary>按下邀請卡片上的動作（接受、暫定、拒絕、匯出、開啟地點、前往較新的版本）。</summary>
+    public const string InviteAction = "inviteAction";
 }
 
 /// <summary>協定不符時擲出；主機端的錯誤，不應該送出去。</summary>
@@ -138,8 +150,20 @@ public static class ReaderProtocol
     private static readonly string[] CardFields =
     [
         "expanded", "collapsible", "draft", "conflict", "sender", "senderAddress", "avatar", "snippet", "hasAttachments",
-        "time", "fullTime", "recipients", "details", "warnings", "notices", "attachments", "actions", "body",
+        "time", "fullTime", "recipients", "details", "warnings", "notices", "invite", "attachments", "actions", "body",
     ];
+
+    /// <summary>邀請卡片的種類在頁面上的名稱，依 <see cref="ReadingInviteMethod"/> 的順序。</summary>
+    private static readonly string[] InviteMethods = ["request", "update", "cancel", "reply", "other"];
+
+    /// <summary>邀請卡片資料列的種類在頁面上的名稱，依 <see cref="ReadingInviteRowKind"/> 的順序。</summary>
+    private static readonly string[] InviteRowKinds = ["time", "originalTime", "recurrence", "location", "organizer", "attendees"];
+
+    /// <summary>回覆按鈕的識別，依 <see cref="Core.Invites.InviteAnswer"/> 的順序。</summary>
+    private static readonly string[] InviteAnswerIds = ["accept", "tentative", "decline"];
+
+    /// <summary>邀請卡片的動作在頁面上的名稱，依 <see cref="ReadingInviteAction"/> 的順序。</summary>
+    private static readonly string[] InviteActionNames = ["accept", "tentative", "decline", "export", "openLocation", "showNewer"];
 
     /// <summary>卡片動作在頁面上的名稱，依 <see cref="ReadingCardAction"/> 的順序。</summary>
     private static readonly string[] CardActionNames = ["reply", "replyAll", "forward", "more", "continueDraft", "discardDraft", "unsubscribe"];
@@ -175,7 +199,16 @@ public static class ReaderProtocol
         [ReaderPageMessages.CardFocused] = ["messageId"],
         [ReaderPageMessages.CardAction] = ["messageId", "action"],
         [ReaderPageMessages.FindResult] = ["generation", "total", "current", "limitReached"],
+        [ReaderPageMessages.InviteAction] = ["messageId", "action"],
     };
+
+    /// <summary>邀請卡片的動作在頁面上的名稱對應的動作；名稱不認得時傳回 <see langword="false"/>。</summary>
+    public static bool TryReadInviteAction(string? name, out ReadingInviteAction action)
+    {
+        int index = name is null ? -1 : System.Array.IndexOf(InviteActionNames, name);
+        action = index >= 0 ? (ReadingInviteAction)index : default;
+        return index >= 0;
+    }
 
     /// <summary>卡片動作在頁面上的名稱對應的動作；名稱不認得時傳回 <see langword="false"/>。</summary>
     public static bool TryReadCardAction(string? name, out ReadingCardAction action)
@@ -340,6 +373,7 @@ public static class ReaderProtocol
                 ["text"] = warning.Text,
             })]),
             ["notices"] = new JsonArray([.. card.Notices.Select(Notice)]),
+            ["invite"] = Invite(card.Invite),
             ["attachments"] = new JsonArray([.. card.Attachments.Select(Attachment)]),
             ["actions"] = new JsonArray([.. card.Actions.Select(action => (JsonNode)new JsonObject
             {
@@ -360,6 +394,33 @@ public static class ReaderProtocol
             ["id"] = action.Id,
             ["label"] = action.Label,
         })]),
+    };
+
+    private static JsonObject? Invite(ReadingInvite? invite) => invite is null ? null : new JsonObject
+    {
+        ["method"] = InviteMethods[(int)invite.Method],
+        ["methodText"] = invite.MethodText,
+        ["title"] = invite.Title,
+        ["cancelled"] = invite.Cancelled,
+        ["label"] = invite.Label,
+        ["rows"] = new JsonArray([.. invite.Rows.Select(row => (JsonNode)new JsonObject
+        {
+            ["kind"] = InviteRowKinds[(int)row.Kind],
+            ["label"] = row.Label,
+            ["value"] = row.Value,
+            ["link"] = row.IsLink,
+        })]),
+        ["notes"] = new JsonArray([.. invite.Notes.Select(note => (JsonNode)JsonValue.Create(note))]),
+        ["answersLabel"] = invite.AnswersLabel,
+        ["answers"] = new JsonArray([.. invite.Answers.Select(answer => (JsonNode)new JsonObject
+        {
+            ["id"] = InviteAnswerIds[(int)answer.Answer],
+            ["label"] = answer.Label,
+            ["selected"] = answer.Selected,
+        })]),
+        ["busy"] = invite.Busy,
+        ["newer"] = invite.Newer is { } newer ? new JsonObject { ["text"] = newer.Text, ["actionLabel"] = newer.ActionLabel } : null,
+        ["exportLabel"] = invite.ExportLabel,
     };
 
     private static JsonNode Attachment(ReadingAttachment attachment) => new JsonObject
@@ -520,6 +581,9 @@ public static class ReaderProtocol
                 case "actions":
                     ValidateCardActions(Array(card, field, ReaderLimits.CardActions));
                     break;
+                case "invite":
+                    ValidateInvite(card[field]);
+                    break;
                 default:
                     ValidateBody(card["body"]);
                     break;
@@ -638,6 +702,76 @@ public static class ReaderProtocol
                 NonEmpty(action, "unavailableReason", ReaderLimits.Text);
             }
         }
+    }
+
+    /// <summary>邀請卡片是物件或 null；資料列的種類與回覆按鈕的識別各自不重複。</summary>
+    private static void ValidateInvite(JsonNode? node)
+    {
+        if (node is null)
+        {
+            return;
+        }
+
+        JsonObject invite = node as JsonObject ?? throw new ReaderProtocolException("The invite must be an object or null.");
+        Keys(invite, "invite", ["method", "methodText", "title", "cancelled", "label", "rows", "notes", "answersLabel", "answers", "busy", "newer", "exportLabel"]);
+        OneOf(invite, "method", InviteMethods);
+        NonEmpty(invite, "methodText", ReaderLimits.ShortText);
+        NonEmpty(invite, "title", ReaderLimits.Text);
+        Bool(invite, "cancelled");
+        NonEmpty(invite, "label", ReaderLimits.ShortText);
+        var kinds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (JsonNode? item in Array(invite, "rows", ReaderLimits.InviteRows))
+        {
+            JsonObject row = item as JsonObject ?? throw new ReaderProtocolException("Every invite row must be an object.");
+            Keys(row, "invite row", ["kind", "label", "value", "link"]);
+            Unique(kinds, OneOf(row, "kind", InviteRowKinds));
+            NonEmpty(row, "label", ReaderLimits.ShortText);
+            NonEmpty(row, "value", ReaderLimits.Text);
+            Bool(row, "link");
+        }
+
+        foreach (JsonNode? note in Array(invite, "notes", ReaderLimits.InviteNotes))
+        {
+            if (note is not JsonValue value || !value.TryGetValue(out string? text) || text.Length > ReaderLimits.Text || text.Trim().Length == 0)
+            {
+                throw new ReaderProtocolException($"Every invite note must be text of 1 to {ReaderLimits.Text} characters that is not blank.");
+            }
+        }
+
+        NonEmpty(invite, "answersLabel", ReaderLimits.ShortText);
+        var answers = new HashSet<string>(StringComparer.Ordinal);
+        foreach (JsonNode? item in Array(invite, "answers", ReaderLimits.InviteAnswers))
+        {
+            JsonObject answer = item as JsonObject ?? throw new ReaderProtocolException("Every invite answer must be an object.");
+            Keys(answer, "invite answer", ["id", "label", "selected"]);
+            Unique(answers, OneOf(answer, "id", InviteAnswerIds));
+            NonEmpty(answer, "label", ReaderLimits.ShortText);
+            Bool(answer, "selected");
+        }
+
+        Bool(invite, "busy");
+        if (!invite.ContainsKey("newer"))
+        {
+            throw new ReaderProtocolException("An invite must have 'newer'.");
+        }
+
+        if (invite["newer"] is { } newerNode)
+        {
+            JsonObject newer = newerNode as JsonObject ?? throw new ReaderProtocolException("'newer' must be an object or null.");
+            Keys(newer, "newer", ["text", "actionLabel"]);
+            NonEmpty(newer, "text", ReaderLimits.Text);
+            if (!newer.ContainsKey("actionLabel"))
+            {
+                throw new ReaderProtocolException("'newer' must have 'actionLabel'.");
+            }
+
+            if (newer["actionLabel"] is not null)
+            {
+                NonEmpty(newer, "actionLabel", ReaderLimits.ShortText);
+            }
+        }
+
+        NonEmpty(invite, "exportLabel", ReaderLimits.ShortText);
     }
 
     private static void ValidateBody(JsonNode? body)

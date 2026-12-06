@@ -152,6 +152,7 @@ public sealed class MessageAssembler : IMessageAssembler
     {
         MimeEntity text = Text("plain", message.Text);
         MimeEntity content = text;
+        AssemblyAttachment? calendar = message.Attachments.FirstOrDefault(IsCalendarAlternative);
         if (message.Format == DraftFormat.Html)
         {
             IReadOnlySet<string> referenced = DraftDerivation.ReferencedContentIds(message.Html);
@@ -189,7 +190,25 @@ public sealed class MessageAssembler : IMessageAssembler
             content = alternative;
         }
 
-        List<MimeEntity> attachments = [.. message.Attachments.Where(attachment => ContentIdOf(attachment) is null).Select(attachment => Part(attachment, null, opened))];
+        if (calendar is not null)
+        {
+            // iTIP 的行事曆部分是內文的另一個版本（放在最後，是寄件者最偏好的版本），不是附件
+            MultipartAlternative alternative = content as MultipartAlternative ?? new MultipartAlternative { Boundary = Boundary() };
+            if (!ReferenceEquals(alternative, content))
+            {
+                alternative.Add(content);
+            }
+
+            alternative.Add(CalendarText(calendar));
+            content = alternative;
+        }
+
+        List<MimeEntity> attachments =
+        [
+            .. message.Attachments
+                .Where(attachment => ContentIdOf(attachment) is null && !ReferenceEquals(attachment, calendar))
+                .Select(attachment => Part(attachment, null, opened)),
+        ];
         if (attachments.Count == 0)
         {
             return content;
@@ -218,6 +237,32 @@ public sealed class MessageAssembler : IMessageAssembler
 
         var part = new TextPart(subtype) { ContentTransferEncoding = ContentEncoding.QuotedPrintable };
         part.SetText(Encoding.UTF8, normalized);
+        return part;
+    }
+
+    /// <summary>
+    /// 一個 <c>text/calendar</c> 而且帶 <c>method</c> 參數的附件（會議邀請的回覆）：它是 iTIP 的訊息，
+    /// 放進 <c>multipart/alternative</c> 成為內文的最後一個版本。使用者加入的 <c>.ics</c> 檔沒有 <c>method</c> 參數，照常是附件。
+    /// </summary>
+    private static bool IsCalendarAlternative(AssemblyAttachment attachment) =>
+        ContentIdOf(attachment) is null
+        && ContentType.TryParse(attachment.ContentType, out ContentType? type)
+        && type.IsMimeType("text", "calendar")
+        && !string.IsNullOrWhiteSpace(type.Parameters["method"]);
+
+    /// <summary>行事曆的文字部分：UTF-8 的 quoted-printable，與其他文字部分相同；<c>method</c> 參數以大寫寫出。</summary>
+    private TextPart CalendarText(AssemblyAttachment attachment)
+    {
+        string method = (ContentType.Parse(attachment.ContentType).Parameters["method"] ?? string.Empty).Trim().ToUpperInvariant();
+        string value;
+        using (Stream stream = Open(attachment.Content))
+        using (var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+        {
+            value = reader.ReadToEnd();
+        }
+
+        TextPart part = Text("calendar", value);
+        part.ContentType.Parameters.Add("method", method);
         return part;
     }
 

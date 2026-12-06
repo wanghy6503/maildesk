@@ -10,6 +10,7 @@
     <PackageReference Include="AngleSharp" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="HtmlSanitizer" />
+    <PackageReference Include="Ical.Net" />
     <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Serilog" />

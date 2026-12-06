@@ -27,6 +27,7 @@ using MailDesk.Infrastructure.Contacts;
 using MailDesk.Infrastructure.Conversion;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
+using MailDesk.Infrastructure.Invites;
 using MailDesk.Infrastructure.Mime.Composing;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
@@ -139,6 +140,9 @@ internal static class ShellServiceCollectionExtensions
             services.AddSending();
             services.AddDraftSync();
             services.AddSendFreezing();
+
+            // 會議邀請：解析郵件中的行事曆部分、iTIP 回覆經凍結與寄送的管線送出、答案只記在這台電腦
+            services.AddInvites();
             services.AddScheduling();
             services.AddSmtpSending();
             services.AddSentCopy();

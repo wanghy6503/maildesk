@@ -72,6 +72,7 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
             Details = full ? Details(message) : [],
             Warnings = message.IsDraft ? [] : Warnings(state),
             Notices = full ? Notices(state) : [],
+            Invite = full ? state.InviteCard : null,
             Attachments = full ? Attachments(state) : [],
             Body = full ? Body(state) : ReadingBody.None,
             Conflict = state.Conflict,

@@ -200,6 +200,9 @@ public sealed record ReadingCard(MessageId Message)
 
     public IReadOnlyList<ReadingNotice> Notices { get; init; } = [];
 
+    /// <summary>郵件中的會議邀請，顯示在內文的上方；沒有邀請或卡片摺疊時為 <see langword="null"/>。</summary>
+    public ReadingInvite? Invite { get; init; }
+
     public IReadOnlyList<ReadingAttachment> Attachments { get; init; } = [];
 
     /// <summary>卡片的動作，依呈現的順序；頁面只在展開時顯示。</summary>

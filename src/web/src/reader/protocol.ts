@@ -35,6 +35,10 @@ export const limits = {
   findValue: findValueLimits.length,
   /** 信內尋找最多標示的命中數。 */
   findMatches: matchLimit,
+  /** 邀請卡片的資料列、說明文字與回覆按鈕。 */
+  inviteRows: 8,
+  inviteNotes: 6,
+  inviteAnswers: 3,
 } as const;
 
 export const noticeKinds = ['suspicious', 'remoteContent', 'truncated', 'bodyUnavailable', 'dataProblem', 'converted'] as const;
@@ -73,6 +77,55 @@ export type CardActionId = (typeof cardActionIds)[number];
 export type CardWarningKind = (typeof cardWarningKinds)[number];
 export type ColorMode = (typeof colorModes)[number];
 export type AvatarColor = (typeof avatarColors)[number];
+
+/** 邀請卡片的種類：決定標示的樣式。 */
+export const inviteMethods = ['request', 'update', 'cancel', 'reply', 'other'] as const;
+/** 邀請卡片資料列的種類；地點是網址時可以按下（主機經連結的確認開啟）。 */
+export const inviteRowKinds = ['time', 'originalTime', 'recurrence', 'location', 'organizer', 'attendees'] as const;
+export const inviteAnswerIds = ['accept', 'tentative', 'decline'] as const;
+/** 邀請卡片上的動作：三種回覆、匯出行事曆檔、開啟地點的連結、前往較新的版本。 */
+export const inviteActionIds = ['accept', 'tentative', 'decline', 'export', 'openLocation', 'showNewer'] as const;
+
+export type InviteMethod = (typeof inviteMethods)[number];
+export type InviteRowKind = (typeof inviteRowKinds)[number];
+export type InviteAnswerId = (typeof inviteAnswerIds)[number];
+export type InviteActionId = (typeof inviteActionIds)[number];
+
+export interface InviteRow {
+  readonly kind: InviteRowKind;
+  readonly label: string;
+  readonly value: string;
+  /** 值是可以按下的網址（只有地點會是）；按下時頁面只送出動作，網址由主機自己的資料決定。 */
+  readonly link: boolean;
+}
+
+export interface InviteAnswer {
+  readonly id: InviteAnswerId;
+  readonly label: string;
+  /** 這是目前的答案：按鈕保持按下的狀態。 */
+  readonly selected: boolean;
+}
+
+/** 郵件中的會議邀請，呈現在郵件卡片的內文上方。所有文字由主機產生並已在地化。 */
+export interface Invite {
+  readonly method: InviteMethod;
+  readonly methodText: string;
+  readonly title: string;
+  /** 已取消：標題以刪除線呈現。 */
+  readonly cancelled: boolean;
+  /** 卡片區塊的名稱（輔助技術使用）。 */
+  readonly label: string;
+  readonly rows: readonly InviteRow[];
+  readonly notes: readonly string[];
+  readonly answersLabel: string;
+  /** 回覆的按鈕；不能回覆時是空的。 */
+  readonly answers: readonly InviteAnswer[];
+  /** 回覆正在送出：按鈕暫時不能按。 */
+  readonly busy: boolean;
+  /** 較新版本的提示；actionLabel 為 null 時沒有「前往」。 */
+  readonly newer: { readonly text: string; readonly actionLabel: string | null } | null;
+  readonly exportLabel: string;
+}
 
 export interface DetailRow {
   readonly label: string;
@@ -165,6 +218,8 @@ export interface Card {
   /** 標頭的警示，每種最多一則；沒有時是空的。 */
   readonly warnings: readonly CardWarning[];
   readonly notices: readonly Notice[];
+  /** 郵件中的會議邀請；沒有時為 null。 */
+  readonly invite: Invite | null;
   readonly attachments: readonly Attachment[];
   /** 卡片的動作，依呈現的順序；只在展開時顯示。 */
   readonly actions: readonly CardAction[];
@@ -234,7 +289,8 @@ export type PageMessage =
    * 信內尋找的結果：總數（最多 findMatches）、目前是第幾個（從 1 起算，沒有目前的命中時為 null）、命中是否超過上限。
    * generation 是這個結果所屬的查詢世代；結果隨內文載入與使用者移動目前的命中而更新，每次都送出完整的值。
    */
-  | { readonly type: 'findResult'; readonly generation: number; readonly total: number; readonly current: number | null; readonly limitReached: boolean };
+  | { readonly type: 'findResult'; readonly generation: number; readonly total: number; readonly current: number | null; readonly limitReached: boolean }
+  | { readonly type: 'inviteAction'; readonly messageId: string; readonly action: InviteActionId };
 
 const hostTypes: ReadonlySet<string> = new Set([
   'init',
@@ -262,6 +318,7 @@ const pageTypes: ReadonlySet<string> = new Set([
   'cardFocused',
   'cardAction',
   'findResult',
+  'inviteAction',
 ]);
 const rejectReasons: readonly RejectReason[] = ['malformed', 'unknown-type', 'wrong-session', 'stale-revision', 'invalid-payload', 'composing'];
 
@@ -367,6 +424,54 @@ function readCardWarning(value: unknown): CardWarning {
   return { kind: oneOf(required(warning, 'kind'), cardWarningKinds), text: nonEmptyText(required(warning, 'text'), limits.text) };
 }
 
+function readInvite(value: unknown): Invite | null {
+  if (value === null) {
+    return null;
+  }
+  const invite = object(value, ['method', 'methodText', 'title', 'cancelled', 'label', 'rows', 'notes', 'answersLabel', 'answers', 'busy', 'newer', 'exportLabel']);
+  const rows = list(required(invite, 'rows'), limits.inviteRows, (item) => {
+    const row = object(item, ['kind', 'label', 'value', 'link']);
+    return {
+      kind: oneOf(required(row, 'kind'), inviteRowKinds),
+      label: nonEmptyText(required(row, 'label'), limits.shortText),
+      value: nonEmptyText(required(row, 'value'), limits.text),
+      link: bool(required(row, 'link')),
+    };
+  });
+  const answers = list(required(invite, 'answers'), limits.inviteAnswers, (item) => {
+    const answer = object(item, ['id', 'label', 'selected']);
+    return {
+      id: oneOf(required(answer, 'id'), inviteAnswerIds),
+      label: nonEmptyText(required(answer, 'label'), limits.shortText),
+      selected: bool(required(answer, 'selected')),
+    };
+  });
+  const newer = required(invite, 'newer');
+  let readNewer: Invite['newer'] = null;
+  if (newer !== null) {
+    const hint = object(newer, ['text', 'actionLabel']);
+    const actionLabel = required(hint, 'actionLabel');
+    readNewer = {
+      text: nonEmptyText(required(hint, 'text'), limits.text),
+      actionLabel: actionLabel === null ? null : nonEmptyText(actionLabel, limits.shortText),
+    };
+  }
+  return {
+    method: oneOf(required(invite, 'method'), inviteMethods),
+    methodText: nonEmptyText(required(invite, 'methodText'), limits.shortText),
+    title: nonEmptyText(required(invite, 'title'), limits.text),
+    cancelled: bool(required(invite, 'cancelled')),
+    label: nonEmptyText(required(invite, 'label'), limits.shortText),
+    rows: unique(rows, (row) => row.kind),
+    notes: list(required(invite, 'notes'), limits.inviteNotes, (item) => nonEmptyText(item, limits.text)),
+    answersLabel: nonEmptyText(required(invite, 'answersLabel'), limits.shortText),
+    answers: unique(answers, (answer) => answer.id),
+    busy: bool(required(invite, 'busy')),
+    newer: readNewer,
+    exportLabel: nonEmptyText(required(invite, 'exportLabel'), limits.shortText),
+  };
+}
+
 function readBody(value: unknown): Body | null {
   if (value === null) {
     return null;
@@ -420,6 +525,7 @@ const cardFieldReaders: { readonly [K in keyof CardChanges]-?: (value: unknown) 
   details: (value) => list(value, limits.detailRows, readDetailRow),
   warnings: (value) => unique(list(value, limits.cardWarnings, readCardWarning), (warning) => warning.kind),
   notices: (value) => unique(list(value, limits.notices, readNotice), (notice) => notice.kind),
+  invite: readInvite,
   attachments: (value) => unique(list(value, limits.attachments, readAttachment), (attachment) => attachment.id),
   actions: (value) => unique(list(value, limits.cardActions, readCardAction), (action) => action.id),
   body: readBody,
@@ -627,6 +733,12 @@ function readPagePayload(message: JsonObject & { type: string }): void {
         fail();
       }
       bool(required(result, 'limitReached'));
+      return;
+    }
+    case 'inviteAction': {
+      const action = object(message, [...base, 'messageId', 'action']);
+      identifier(required(action, 'messageId'));
+      oneOf(required(action, 'action'), inviteActionIds);
       return;
     }
     default:

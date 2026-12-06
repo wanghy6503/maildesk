@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Label" xml:space="preserve">
+    <value>Meeting invitation</value>
+  </data>
+  <data name="MethodRequest" xml:space="preserve">
+    <value>Invitation</value>
+  </data>
+  <data name="MethodUpdate" xml:space="preserve">
+    <value>Updated invitation</value>
+  </data>
+  <data name="MethodCancel" xml:space="preserve">
+    <value>Cancellation</value>
+  </data>
+  <data name="MethodReply" xml:space="preserve">
+    <value>Response</value>
+  </data>
+  <data name="MethodOther" xml:space="preserve">
+    <value>Calendar event</value>
+  </data>
+  <data name="NoTitle" xml:space="preserve">
+    <value>(No title)</value>
+  </data>
+  <data name="RowTime" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="RowOriginalTime" xml:space="preserve">
+    <value>Original time</value>
+  </data>
+  <data name="RowRecurrence" xml:space="preserve">
+    <value>Repeats</value>
+  </data>
+  <data name="RowLocation" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="RowOrganizer" xml:space="preserve">
+    <value>Organizer</value>
+  </data>
+  <data name="RowAttendees" xml:space="preserve">
+    <value>Attendees</value>
+  </data>
+  <data name="TimeRange" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="OriginalTime" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="NameWithAddress" xml:space="preserve">
+    <value>{0} &lt;{1}&gt;</value>
+  </data>
+  <data name="Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="AttendeesSummary" xml:space="preserve">
+    <value>{0} ({1} in total)</value>
+  </data>
+  <data name="RepeatDaily" xml:space="preserve">
+    <value>Daily</value>
+  </data>
+  <data name="RepeatEveryDays" xml:space="preserve">
+    <value>Every {0} days</value>
+  </data>
+  <data name="RepeatWeekly" xml:space="preserve">
+    <value>Weekly</value>
+  </data>
+  <data name="RepeatWeeklyOn" xml:space="preserve">
+    <value>Weekly on {0}</value>
+  </data>
+  <data name="RepeatEveryWeeks" xml:space="preserve">
+    <value>Every {0} weeks</value>
+  </data>
+  <data name="RepeatEveryWeeksOn" xml:space="preserve">
+    <value>Every {0} weeks on {1}</value>
+  </data>
+  <data name="RepeatMonthly" xml:space="preserve">
+    <value>Monthly</value>
+  </data>
+  <data name="RepeatEveryMonths" xml:space="preserve">
+    <value>Every {0} months</value>
+  </data>
+  <data name="RepeatMonthlyOnDays" xml:space="preserve">
+    <value>Monthly on day {0}</value>
+  </data>
+  <data name="RepeatMonthlyOnLastDay" xml:space="preserve">
+    <value>Monthly on the last day</value>
+  </data>
+  <data name="RepeatMonthlyOnWeekday" xml:space="preserve">
+    <value>Monthly on the {0} {1}</value>
+  </data>
+  <data name="Ordinal1" xml:space="preserve">
+    <value>first</value>
+  </data>
+  <data name="Ordinal2" xml:space="preserve">
+    <value>second</value>
+  </data>
+  <data name="Ordinal3" xml:space="preserve">
+    <value>third</value>
+  </data>
+  <data name="Ordinal4" xml:space="preserve">
+    <value>fourth</value>
+  </data>
+  <data name="Ordinal5" xml:space="preserve">
+    <value>fifth</value>
+  </data>
+  <data name="OrdinalLast" xml:space="preserve">
+    <value>last</value>
+  </data>
+  <data name="RepeatYearly" xml:space="preserve">
+    <value>Yearly</value>
+  </data>
+  <data name="RepeatEveryYears" xml:space="preserve">
+    <value>Every {0} years</value>
+  </data>
+  <data name="RepeatOther" xml:space="preserve">
+    <value>Repeats</value>
+  </data>
+  <data name="RepeatCount" xml:space="preserve">
+    <value>{0}, {1} times</value>
+  </data>
+  <data name="RepeatUntil" xml:space="preserve">
+    <value>{0}, until {1}</value>
+  </data>
+  <data name="NoteCancelled" xml:space="preserve">
+    <value>This event has been cancelled</value>
+  </data>
+  <data name="NoteSingleOccurrence" xml:space="preserve">
+    <value>This invitation is for one occurrence of a series</value>
+  </data>
+  <data name="NoteReplyAccepted" xml:space="preserve">
+    <value>{0} accepted</value>
+  </data>
+  <data name="NoteReplyTentative" xml:space="preserve">
+    <value>{0} replied maybe</value>
+  </data>
+  <data name="NoteReplyDeclined" xml:space="preserve">
+    <value>{0} declined</value>
+  </data>
+  <data name="NoteReplyDelegated" xml:space="preserve">
+    <value>{0} delegated the invitation</value>
+  </data>
+  <data name="NoteReplyNone" xml:space="preserve">
+    <value>{0} has not responded</value>
+  </data>
+  <data name="NoteNoOrganizer" xml:space="preserve">
+    <value>This invitation has no organizer address, so it cannot be answered</value>
+  </data>
+  <data name="NoteOrganizerIsMe" xml:space="preserve">
+    <value>You are the organizer of this event</value>
+  </data>
+  <data name="NoteNoIdentity" xml:space="preserve">
+    <value>This account cannot send mail right now, so the invitation cannot be answered</value>
+  </data>
+  <data name="NoteNotAttendee" xml:space="preserve">
+    <value>None of your addresses is on the attendee list; the reply will be sent from {0}</value>
+  </data>
+  <data name="NoteReplyQueued" xml:space="preserve">
+    <value>The reply to {0} is in the outbox; your answer is kept only on this computer</value>
+  </data>
+  <data name="NoteReplyFailed" xml:space="preserve">
+    <value>The reply could not be sent. Try again later.</value>
+  </data>
+  <data name="NoteReplyIdentityUnavailable" xml:space="preserve">
+    <value>The sending identity is no longer available, so the reply was not sent</value>
+  </data>
+  <data name="NoteReplyNoInvite" xml:space="preserve">
+    <value>The invitation could not be read (a connection may be needed), so the reply was not sent</value>
+  </data>
+  <data name="NoteExportFailed" xml:space="preserve">
+    <value>The calendar file could not be exported</value>
+  </data>
+  <data name="AnswersLabel" xml:space="preserve">
+    <value>Respond</value>
+  </data>
+  <data name="AnswerAccept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="AnswerTentative" xml:space="preserve">
+    <value>Maybe</value>
+  </data>
+  <data name="AnswerDecline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="NewerVersion" xml:space="preserve">
+    <value>A newer version of this invitation is available</value>
+  </data>
+  <data name="NewerCancellation" xml:space="preserve">
+    <value>This invitation was cancelled later</value>
+  </data>
+  <data name="NewerGo" xml:space="preserve">
+    <value>Go to it</value>
+  </data>
+  <data name="ExportLabel" xml:space="preserve">
+    <value>Export as calendar file</value>
+  </data>
+  <data name="ExportDefaultName" xml:space="preserve">
+    <value>invitation.ics</value>
+  </data>
+  <data name="SubjectAccepted" xml:space="preserve">
+    <value>Accepted: {0}</value>
+  </data>
+  <data name="SubjectTentative" xml:space="preserve">
+    <value>Tentative: {0}</value>
+  </data>
+  <data name="SubjectDeclined" xml:space="preserve">
+    <value>Declined: {0}</value>
+  </data>
+  <data name="BodyAccepted" xml:space="preserve">
+    <value>{0} has accepted this invitation: {1}</value>
+  </data>
+  <data name="BodyTentative" xml:space="preserve">
+    <value>{0} has tentatively accepted this invitation: {1}</value>
+  </data>
+  <data name="BodyDeclined" xml:space="preserve">
+    <value>{0} has declined this invitation: {1}</value>
+  </data>
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>Send reply</value>
+  </data>
+  <data name="ConfirmMessage" xml:space="preserve">
+    <value>A “{1}” reply will be sent from {0} to {2}.</value>
+  </data>
+  <data name="ConfirmNotAttendee" xml:space="preserve">
+    <value>{0} None of your addresses is on the attendee list.</value>
+  </data>
+  <data name="ConfirmSend" xml:space="preserve">
+    <value>Send</value>
+  </data>
+</root>

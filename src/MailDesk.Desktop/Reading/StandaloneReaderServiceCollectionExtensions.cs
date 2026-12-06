@@ -1,6 +1,7 @@
 using System.Windows;
 using MailDesk.Core.Content;
 using MailDesk.Core.Conversion;
+using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Core.Search;
@@ -69,7 +70,8 @@ internal static class StandaloneReaderServiceCollectionExtensions
                     thread,
                     services.GetService<IDisplayConversion>(),
                     services.GetService<IMessageTextSource>(),
-                    services.GetService<ITextClipboard>()),
+                    services.GetService<ITextClipboard>(),
+                    invites: services.GetService<IMessageInvites>()),
                 confirmations => new LinkConfirmation(
                     confirmations,
                     services.GetRequiredService<IExternalLinkOpener>(),

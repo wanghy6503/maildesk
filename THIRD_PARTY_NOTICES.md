@@ -13,9 +13,11 @@ MailDesk 以 GPL-3.0-or-later 授權。本檔列出專案使用的第三方元�
 | CommunityToolkit.Mvvm | 8.4.2 | <https://github.com/CommunityToolkit/dotnet> | MIT |
 | Dapper | 2.1.100 | <https://github.com/DapperLib/Dapper> | Apache-2.0 |
 | HtmlSanitizer | 11.0.74 | <https://github.com/mganss/HtmlSanitizer> | MIT |
+| Ical.Net | 5.2.4 | <https://github.com/ical-org/ical.net> | MIT |
 | MailKit | 5.0.0 | <https://github.com/jstedfast/MailKit> | MIT |
 | Microsoft.Data.Sqlite | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | Microsoft.Extensions.Hosting | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| NodaTime（由 Ical.Net 帶入） | 3.3.7 | <https://github.com/nodatime/nodatime> | Apache-2.0 |
 | MimeKit.Core（由 MailKit 帶入） | 5.0.0 | <https://github.com/jstedfast/MimeKit> | MIT |
 | Serilog | 4.4.1 | <https://github.com/serilog/serilog> | Apache-2.0 |
 | Serilog.Extensions.Hosting | 11.0.0 | <https://github.com/serilog/serilog-extensions-hosting> | Apache-2.0 |

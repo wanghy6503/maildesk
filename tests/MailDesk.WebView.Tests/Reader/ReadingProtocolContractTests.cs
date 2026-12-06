@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Desktop.Reading;
 using MailDesk.Presentation.Reading;
@@ -27,7 +28,7 @@ public sealed class ReadingProtocolContractTests
     {
         string[] all = [.. Directory.GetFiles(Fixtures, "*.json").Select(Path.GetFileName).OfType<string>()];
 
-        Assert.Equal(25, all.Length);
+        Assert.Equal(26, all.Length);
         Assert.Equal([.. all.Order(StringComparer.Ordinal)], [.. Names("host.*.json").Concat(Names("page.*.json")).Order(StringComparer.Ordinal)]);
     }
 
@@ -156,6 +157,65 @@ public sealed class ReadingProtocolContractTests
             (string type, JsonObject fields) = Read(name);
             return new ReaderMessage(type, 2, fields);
         }
+    }
+
+    /// <summary>邀請動作的範例讀出郵件與動作；不認得的動作被拒絕。</summary>
+    [Fact]
+    public void The_host_reads_the_invite_action_example_and_rejects_unknown_actions()
+    {
+        (string type, JsonObject fields) = Read("page.inviteAction.json");
+        Assert.True(ReaderPageActions.TryRead(new ReaderMessage(type, 2, fields), out ReaderPageAction? action));
+        Assert.Equal((new MessageId(1005), ReadingInviteAction.Accept), (action!.Message, action.InviteAction));
+
+        foreach (string name in new[] { "tentative", "decline", "export", "openLocation", "showNewer" })
+        {
+            JsonObject edited = fields.DeepClone().AsObject();
+            edited["action"] = name;
+            Assert.True(ReaderPageActions.TryRead(new ReaderMessage(type, 2, edited), out ReaderPageAction? other), name);
+            Assert.Equal(name, HostName(other!.InviteAction));
+        }
+
+        JsonObject unknown = fields.DeepClone().AsObject();
+        unknown["action"] = "counter";
+        Assert.False(ReaderPageActions.TryRead(new ReaderMessage(type, 2, unknown), out _));
+
+        static string HostName(ReadingInviteAction value) => value switch
+        {
+            ReadingInviteAction.Tentative => "tentative",
+            ReadingInviteAction.Decline => "decline",
+            ReadingInviteAction.Export => "export",
+            ReadingInviteAction.OpenLocation => "openLocation",
+            ReadingInviteAction.ShowNewer => "showNewer",
+            _ => "accept",
+        };
+    }
+
+    /// <summary>主機端對邀請卡片的驗證和頁面相同。</summary>
+    [Fact]
+    public void The_host_validator_rejects_invites_the_page_would_reject()
+    {
+        (_, JsonObject show) = Read("host.showThread.json");
+
+        void Rejects(Action<JsonObject> change)
+        {
+            JsonObject edited = show.DeepClone().AsObject();
+            change(edited["items"]!.AsArray()[4]!["invite"]!.AsObject());
+            Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.ShowThread, edited));
+        }
+
+        Rejects(invite => invite["method"] = "counter");
+        Rejects(invite => invite["script"] = "x");
+        Rejects(invite => invite["title"] = " ");
+        Rejects(invite => invite["rows"]!.AsArray()[1]!["kind"] = "time");
+        Rejects(invite => invite["rows"]!.AsArray()[3]!.AsObject().Remove("link"));
+        Rejects(invite => invite["notes"] = new JsonArray(" "));
+        Rejects(invite => invite["answers"]!.AsArray()[1]!["id"] = "accept");
+        Rejects(invite => invite["newer"] = new JsonObject { ["text"] = "x" });
+        Rejects(invite => invite.Remove("exportLabel"));
+
+        JsonObject withoutInvite = show.DeepClone().AsObject();
+        withoutInvite["items"]!.AsArray()[0]!.AsObject().Remove("invite");
+        Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.ShowThread, withoutInvite));
     }
 
     /// <summary>尋找結果的範例讀出查詢世代、總數、目前的位置與是否超過上限；頁面不會送出的值被拒絕。</summary>
@@ -339,6 +399,7 @@ public sealed class ReadingProtocolContractTests
         Details = [.. card["details"]!.AsArray().Select(row => new ReadingDetailRow((string)row!["label"]!, (string)row["value"]!))],
         Warnings = [.. card["warnings"]!.AsArray().Select(warning => new ReadingCardWarning(Enum.Parse<ReadingCardWarningKind>((string)warning!["kind"]!, ignoreCase: true), (string)warning["text"]!))],
         Notices = [.. card["notices"]!.AsArray().Select(ReadNotice)],
+        Invite = ReadInvite(card["invite"]),
         Attachments = [.. card["attachments"]!.AsArray().Select(ReadAttachment)],
         Actions = [.. card["actions"]!.AsArray().Select(ReadAction)],
         Body = ReadBody(card["body"]),
@@ -359,6 +420,44 @@ public sealed class ReadingProtocolContractTests
             (string)notice["text"]!,
             [.. notice["details"]!.AsArray().Select(detail => (string)detail!)],
             [.. notice["actions"]!.AsArray().Select(action => new ReadingNoticeAction((string)action!["id"]!, (string)action["label"]!))]);
+    }
+
+    private static ReadingInvite? ReadInvite(JsonNode? node)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        JsonObject invite = node.AsObject();
+        JsonNode? newer = invite["newer"];
+        return new ReadingInvite
+        {
+            Method = Enum.Parse<ReadingInviteMethod>((string)invite["method"]!, ignoreCase: true),
+            MethodText = (string)invite["methodText"]!,
+            Title = (string)invite["title"]!,
+            Cancelled = (bool)invite["cancelled"]!,
+            Label = (string)invite["label"]!,
+            Rows = [.. invite["rows"]!.AsArray().Select(row => new ReadingInviteRow(
+                Enum.Parse<ReadingInviteRowKind>((string)row!["kind"]!, ignoreCase: true),
+                (string)row["label"]!,
+                (string)row["value"]!,
+                (bool)row["link"]!))],
+            Notes = [.. invite["notes"]!.AsArray().Select(note => (string)note!)],
+            AnswersLabel = (string)invite["answersLabel"]!,
+            Answers = [.. invite["answers"]!.AsArray().Select(answer => new ReadingInviteAnswer(
+                (string)answer!["id"]! switch
+                {
+                    "accept" => InviteAnswer.Accepted,
+                    "tentative" => InviteAnswer.Tentative,
+                    _ => InviteAnswer.Declined,
+                },
+                (string)answer["label"]!,
+                (bool)answer["selected"]!))],
+            Busy = (bool)invite["busy"]!,
+            Newer = newer is null ? null : new ReadingInviteNewer((string)newer["text"]!, (string?)newer["actionLabel"]),
+            ExportLabel = (string)invite["exportLabel"]!,
+        };
     }
 
     private static ReadingAttachment ReadAttachment(JsonNode? node)

@@ -469,6 +469,111 @@ button {
   gap: var(--md-space-8);
 }
 
+/* ---- 會議邀請 ---- */
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-space-8);
+  margin: var(--md-space-12) var(--md-space-16) 0;
+  padding: var(--md-space-12);
+  border: var(--md-stroke-hairline) solid var(--md-border-default);
+  border-inline-start: var(--md-space-4) solid var(--md-accent-fill);
+  border-radius: var(--md-radius-surface);
+}
+
+.invite:empty {
+  display: none;
+}
+
+.invite-cancel {
+  border-inline-start-color: var(--md-status-warning-text);
+}
+
+.invite-method {
+  display: flex;
+  align-items: center;
+  gap: var(--md-space-8);
+  margin: 0;
+  color: var(--md-text-secondary);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+.invite-title {
+  margin: 0;
+  font-weight: var(--md-font-body-strong-weight);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.invite-cancelled {
+  text-decoration: line-through;
+}
+
+.invite-rows {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--md-space-4) var(--md-space-12);
+  margin: 0;
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+  user-select: text;
+}
+
+.invite-rows dt {
+  color: var(--md-text-secondary);
+}
+
+.invite-rows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.invite-note,
+.invite-newer {
+  margin: 0;
+  color: var(--md-text-secondary);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+.invite-newer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-space-8);
+  color: var(--md-status-warning-text);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--md-accent-text);
+  text-align: start;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.invite-actions,
+.invite-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-space-8);
+}
+
+.invite-answer.selected {
+  border-color: var(--md-accent-fill);
+  background-color: var(--md-accent-subtle);
+  color: var(--md-accent-text);
+}
+
+.invite-answer[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .button {
   min-height: var(--md-density-control-height);
   padding: 0 var(--md-space-12);

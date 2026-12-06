@@ -294,6 +294,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         Sync.CommandRequested += (_, commandId) => Execute(commandId);
         _readingCommands.Bind(Commands.Registry);
         _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);
+        Reading.OpenThread = thread => _readerWindows.Open(thread);
         Reading.OpenFullContent = (thread, message) => _readerWindows.Open(thread, message);
         AttachReadingCards();
         _folderLoad.Watch(MailOperations.StartAsync(Commands.Registry, Closing));

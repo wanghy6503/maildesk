@@ -188,6 +188,24 @@ describe('readHostMessage', () => {
     ['a warning with an extra field', 'host.showThread', 'items.2.warnings.0.link', 'https://example.com'],
     ['too many warnings', 'host.showThread', 'items.2.warnings', Array.from({ length: limits.cardWarnings + 1 }, () => ({ kind: 'replyTo', text: 'x' }))],
     ['a card update with an unknown warning kind', 'host.updateCard', 'warnings.0.kind', 'phishing'],
+    ['a card without its invite field', 'host.showThread', 'items.0.invite', undefined],
+    ['an invite of an unknown method', 'host.showThread', 'items.4.invite.method', 'counter'],
+    ['an invite with an extra field', 'host.showThread', 'items.4.invite.script', 'x'],
+    ['an empty invite title', 'host.showThread', 'items.4.invite.title', ' '],
+    ['an invite title over the limit', 'host.showThread', 'items.4.invite.title', tooLong(limits.text)],
+    ['an invite row of an unknown kind', 'host.showThread', 'items.4.invite.rows.0.kind', 'description'],
+    ['two invite rows of the same kind', 'host.showThread', 'items.4.invite.rows.1.kind', 'time'],
+    ['an invite row without its link flag', 'host.showThread', 'items.4.invite.rows.3.link', undefined],
+    ['an invite row with a link address', 'host.showThread', 'items.4.invite.rows.3.href', 'https://example.com'],
+    ['too many invite rows', 'host.showThread', 'items.4.invite.rows', Array.from({ length: limits.inviteRows + 1 }, () => ({ kind: 'time', label: 'a', value: 'b', link: false }))],
+    ['a blank invite note', 'host.showThread', 'items.4.invite.notes', [' ']],
+    ['too many invite notes', 'host.showThread', 'items.4.invite.notes', Array.from({ length: limits.inviteNotes + 1 }, () => 'x')],
+    ['an unknown invite answer', 'host.showThread', 'items.4.invite.answers.0.id', 'counter'],
+    ['two invite answers with the same id', 'host.showThread', 'items.4.invite.answers.1.id', 'accept'],
+    ['an invite answer that is not a flag', 'host.showThread', 'items.4.invite.answers.0.selected', 'yes'],
+    ['a newer hint without its action label field', 'host.showThread', 'items.4.invite.newer', { text: '有較新的版本' }],
+    ['a newer hint with an empty text', 'host.showThread', 'items.4.invite.newer', { text: '', actionLabel: null }],
+    ['an invite without its export label', 'host.showThread', 'items.4.invite.exportLabel', undefined],
   ])('rejects %s', (_, name, path, value) => {
     const message = value === undefined ? without(name, path) : withValue(name, path, value);
     expect(hostReason(message)).toBe('invalid-payload');
@@ -206,6 +224,15 @@ describe('readHostMessage', () => {
   it('rejects frame content over the limit', () => {
     const message = withValue('host.showThread', 'items.2.body.frameContent', 'x'.repeat(limits.frameContent + 1));
     expect(hostReason(message)).toBe('invalid-payload');
+  });
+
+  it('accepts a card without an invite and an invite without answers or a newer version', () => {
+    expect(hostReason(withValue('host.showThread', 'items.4.invite', null))).toBeUndefined();
+    const plain = withValue('host.showThread', 'items.4.invite.answers', []);
+    const [invite, key] = locate(plain, 'items.4.invite.newer');
+    invite[key] = null;
+    expect(hostReason(plain)).toBeUndefined();
+    expect(hostReason(withValue('host.showThread', 'items.4.invite.newer', { text: '有較新的版本', actionLabel: null }))).toBeUndefined();
   });
 
   it('rejects a card update without any change', () => {
@@ -253,6 +280,7 @@ describe('page message fixtures', () => {
         'detailsToggled',
         'expandGroup',
         'findResult',
+        'inviteAction',
         'noticeAction',
         'ready',
         'rejected',
@@ -297,6 +325,8 @@ describe('page message fixtures', () => {
     ['an unknown reject source', { type: 'rejected', session, revision: 1, reason: 'malformed', rejectedType: null, source: 'other' }, 'invalid-payload'],
     ['an unknown attachment action', { type: 'attachmentAction', session, revision: 1, messageId: '1', attachmentId: '2', action: 'run' }, 'invalid-payload'],
     ['an unknown card action', { type: 'cardAction', session, revision: 1, messageId: '1', action: 'openWindow' }, 'invalid-payload'],
+    ['an unknown invite action', { type: 'inviteAction', session, revision: 1, messageId: '1', action: 'counter' }, 'invalid-payload'],
+    ['an invite action that carries an address', { type: 'inviteAction', session, revision: 1, messageId: '1', action: 'openLocation', url: 'https://example.com' }, 'invalid-payload'],
     ['a focused card with markup in its id', { type: 'cardFocused', session, revision: 1, messageId: '"><b>' }, 'invalid-payload'],
     ['a find result over the match limit', { type: 'findResult', session, revision: 1, generation: 1, total: 1000, current: null, limitReached: true }, 'invalid-payload'],
     ['a find result whose current match is past the total', { type: 'findResult', session, revision: 1, generation: 1, total: 3, current: 4, limitReached: false }, 'invalid-payload'],
