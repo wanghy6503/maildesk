@@ -250,7 +250,15 @@ public sealed partial class SmartTriageWorker : BackgroundService
         AiOutputLanguage language = _language();
         AiTaskDefinition definition = Definition(input.Account, message, endpoint, language);
         IAiTask task = await _gateway.StartTaskAsync(definition, cancellationToken).ConfigureAwait(false);
-        AiTaskSnapshot snapshot = await task.Completion.ConfigureAwait(false);
+        AiTaskSnapshot snapshot;
+
+        // 應用程式結束時取消進行中的任務而不等它結束；郵件留在等待中，下次啟動時再處理
+        using (cancellationToken.Register(task.Cancel))
+        {
+            snapshot = await task.Completion.ConfigureAwait(false);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
         await FinishAsync(pending, task.Id, snapshot, message).ConfigureAwait(false);
         return true;
     }

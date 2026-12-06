@@ -48,6 +48,11 @@ public sealed class SmartTriageWorkerTests : IDisposable
         Assert.Equal("smart_triage", _triage.Scalar<string>("SELECT action FROM ai_result"));
         Assert.Equal(message.Message.Value, _triage.Scalar<long>("SELECT message_id FROM ai_result_source"));
 
+        // 不搬動、標記或刪除任何郵件：沒有任何操作，郵件仍是未讀、仍在收件匣
+        Assert.Equal(0L, _triage.Scalar<long>("SELECT count(*) FROM operation"));
+        Assert.Equal(1L, _triage.Scalar<long>("SELECT is_unread FROM message WHERE id = @id", new { id = message.Message.Value }));
+        Assert.Equal(mailbox.Inbox.Value, _triage.Scalar<long>("SELECT folder_id FROM placement WHERE message_id = @id", new { id = message.Message.Value }));
+
         IReadOnlyDictionary<ThreadId, SmartTriageResult> rows = await _triage.Triage.FindLatestAsync([message.Thread], Token);
         SmartTriageResult result = rows[message.Thread];
         Assert.Equal(SmartTriageOrigin.Model, result.Origin);
@@ -290,6 +295,47 @@ public sealed class SmartTriageWorkerTests : IDisposable
         Assert.Equal("pending", _triage.Row(pending)?.State);
     }
 
+    [Fact]
+    public async Task The_background_service_processes_new_mail_once_its_body_is_written()
+    {
+        _triage.AddLocalModel();
+        TriageMailbox mailbox = await _triage.MailboxAsync();
+        _triage.Enable(mailbox);
+        _triage.Adapter.Default = SmartTriageFixture.Triaged("Gist");
+        var changed = new TaskCompletionSource<SmartTriageResultsChangedEventArgs>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _triage.Triage.ResultsChanged += (_, e) => changed.TrySetResult(e);
+        await _triage.Worker.StartAsync(Token);
+        try
+        {
+            TriageMessage message = await _triage.DeliverAsync(mailbox, "Hello", "Hello there.");
+
+            SmartTriageResultsChangedEventArgs e = await changed.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+            Assert.Equal([message.Thread], e.Threads);
+            Assert.Equal("done", _triage.Row(message)?.State);
+        }
+        finally
+        {
+            await _triage.Worker.StopAsync(Token);
+        }
+    }
+
+    [Fact]
+    public async Task Stopping_cancels_the_call_in_progress_and_leaves_the_message_for_the_next_start()
+    {
+        _triage.AddLocalModel();
+        TriageMailbox mailbox = await _triage.MailboxAsync();
+        _triage.Enable(mailbox);
+        var started = new TaskCompletionSource();
+        _triage.Adapter.Default = FakeAiAdapter.Gated(new TaskCompletionSource(), started);
+        TriageMessage message = await _triage.DeliverAsync(mailbox, "Hello", "Hello there.");
+        await _triage.Worker.StartAsync(Token);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        await _triage.Worker.StopAsync(Token).WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.Equal("pending", _triage.Row(message)?.State);
+        Assert.Equal("cancelled", _triage.Scalar<string>("SELECT state FROM ai_task"));
+    }
     /// <summary>回覆同一個討論串的郵件（以 In-Reply-To 歸入）。</summary>
     private IncomingMessage Reply(TriageMessage message)
     {

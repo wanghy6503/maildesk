@@ -43,6 +43,9 @@ internal sealed partial class ReadingPaneView : UserControl
         CommandIds.Delete,
         CommandIds.ToggleStar,
         CommandIds.AiAssistantToggle,
+
+        // 每日簡報與閱讀助手相鄰：只在使用者按下時以今天的重點彙整一次
+        CommandIds.AiBriefingOpen,
     ];
 
     private readonly Dictionary<Button, string> _actions = [];

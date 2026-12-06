@@ -168,9 +168,13 @@ internal sealed partial class SmartTriageFixture : IDisposable
         return new TriageMessage(stored.Id, thread);
     }
 
-    /// <summary>內文下載完成：寫入每個內文部分的內容（資料庫），假的內容來源同時有內文。</summary>
+    /// <summary>
+    /// 內文下載完成：寫入每個內文部分的內容（資料庫）。假的內容來源在提交之前就有內文，與產品的讀取一致：
+    /// 背景的處理在提交之後被喚醒時一定讀得到。
+    /// </summary>
     public async Task DownloadAsync(MessageId message, string body, bool html = false)
     {
+        Content.SetBody(message, new BodyText("1", html ? BodyTextFormat.Html : BodyTextFormat.PlainText, body));
         StoredContent stored = await _content.WriteAsync(Encoding.UTF8.GetBytes(body), Token);
         List<string> sections = Query<string>("SELECT section FROM message_part WHERE message_id = @id AND role = 'body'", new { id = message.Value });
         Assert.NotEmpty(sections);
@@ -183,7 +187,6 @@ internal sealed partial class SmartTriageFixture : IDisposable
 
             return true;
         });
-        Content.SetBody(message, new BodyText("1", html ? BodyTextFormat.Html : BodyTextFormat.PlainText, body));
     }
 
     /// <summary>處理所有現在可以處理的郵件。</summary>
