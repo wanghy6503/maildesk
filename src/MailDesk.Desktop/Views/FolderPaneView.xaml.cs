@@ -11,6 +11,7 @@ using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose.Management;
+using MailDesk.Presentation.Conversion;
 using MailDesk.Presentation.Folders;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Search;
@@ -194,7 +195,30 @@ internal sealed partial class FolderPaneView : UserControl
             menu.Items.Add(manage);
         }
 
+        // 帳號：台灣繁體顯示的帳號覆寫（以範例資料啟動時沒有郵件資料庫，無法保存，不提供）
+        if (node is AccountNodeViewModel displayed && context.ChineseDisplay.Settings.CanOverrideAccounts)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(AccountDisplayMenu(context, displayed.Id));
+        }
+
         menu.IsOpen = true;
+    }
+
+    /// <summary>帳號覆寫的子選單：沿用全域設定與三個模式，勾選這個帳號目前的設定；選擇後立即保存。</summary>
+    private static MenuItem AccountDisplayMenu(ShellContext context, AccountId account)
+    {
+        var menu = new MenuItem { Header = ChineseDisplayStrings.Get("Account.Menu"), Icon = CommandMenuItems.CreateIcon("Translate24") };
+        AutomationProperties.SetAutomationId(menu, "MailDesk.FolderPane.ChineseDisplay");
+        foreach (AccountConversionChoice choice in context.ChineseDisplay.Settings.AccountChoices(account))
+        {
+            var item = new MenuItem { Header = choice.Name, IsCheckable = true, IsChecked = choice.IsCurrent };
+            AutomationProperties.SetAutomationId(item, "MailDesk.FolderPane.ChineseDisplay." + (choice.Mode?.ToString() ?? "Inherit"));
+            item.Click += (_, _) => context.ChineseDisplay.SetAccountMode(account, choice.Mode, context.Closing);
+            menu.Items.Add(item);
+        }
+
+        return menu;
     }
 
     /// <summary>已儲存的搜尋的右鍵選單：重新命名、上移、下移與刪除。由鍵盤開啟時放在項目的下方。</summary>

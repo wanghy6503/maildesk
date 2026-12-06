@@ -27,4 +27,7 @@
   <data name="LabelWithShortcut" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
+  <data name="RemoveItem" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
 </root>

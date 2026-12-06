@@ -61,7 +61,7 @@ public sealed class ChineseDisplaySettingsViewModel : ObservableObject, IDisposa
         CanOverrideAccounts = canOverrideAccounts;
         _snapshot = display.Current;
         _engine = converter.Status;
-        ModeOptions =[.. Modes.Select(mode => new ConversionModeOption(mode, ChineseDisplayStrings.ModeName(mode), ChineseDisplayStrings.ModeDescription(mode)))];
+        ModeOptions = [.. Modes.Select(mode => new ConversionModeOption(mode, ChineseDisplayStrings.ModeName(mode), ChineseDisplayStrings.ModeDescription(mode)))];
         AddTermCommand = new RelayCommand(() => AddTerm(), () => NewTerm.Trim().Length > 0);
         RemoveTermCommand = new RelayCommand<string>(term =>
         {

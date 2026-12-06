@@ -9,6 +9,7 @@ using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
+using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
@@ -187,6 +188,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 台灣繁體顯示的設定與優先序（全域、帳號覆寫、單封切換），清單、閱讀區與搜尋共用
         services.AddDisplayConversion();
+
+        // 台灣繁體顯示的介面：設定中的閱讀與中文顯示、帳號覆寫、第一次的詢問與引擎無法使用時狀態列的說明
+        services.AddChineseDisplayInterface(options);
 
         // 郵件操作的介面：命令的可用性、執行者、選擇器、快速動作、拖放與自動標已讀
         services.AddMailOperationsInterface();
