@@ -32,6 +32,7 @@
 | [0015](0015-mail-operations-journal.md) | 郵件操作：操作日誌、投影與復原 | 已採納 |
 | [0016](0016-compose-drafts-and-sending.md) | 撰寫、草稿與寄送 | 已採納 |
 | [0017](0017-search-and-taiwan-traditional-display.md) | 搜尋與台灣繁體顯示 | 已採納 |
+| [0018](0018-rules-snooze-reminders-contacts.md) | 規則、稍後處理、提醒與聯絡人 | 已採納 |
 
 ## 撰寫格式
 
