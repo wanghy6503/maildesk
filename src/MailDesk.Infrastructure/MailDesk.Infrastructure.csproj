@@ -25,6 +25,8 @@
   <ItemGroup>
     <!-- 資源名稱固定，不隨資料夾位置改變；StorageSchema 以這個前置字串找出所有移轉 -->
     <EmbeddedResource Include="Storage\Migrations\*.sql" LogicalName="MailDesk.Storage.Migrations.%(Filename)%(Extension)" />
+    <!-- AI 供應者的範本與已知模型的能力表：可以更新的資料檔，不寫在程式邏輯中 -->
+    <EmbeddedResource Include="Ai\Settings\AiModelCatalog.json" LogicalName="MailDesk.Ai.ModelCatalog.json" />
   </ItemGroup>
 
   <ItemGroup>
