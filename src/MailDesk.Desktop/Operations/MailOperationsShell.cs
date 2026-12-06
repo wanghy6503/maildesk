@@ -125,14 +125,18 @@ internal sealed class MailOperationsShell : IDisposable
     public IDisposable? CreateAutoMarkRead(ReadingViewModel reading) =>
         Operations is null ? null : new AutoMarkRead(reading, Operations, _settings, _time, _ui, workspace: null, ReportFailure);
 
-    /// <summary>清單右鍵選單的內容：依目前的選取決定已讀與星號的項目，垃圾郵件的檢視放「不是垃圾郵件」。</summary>
-    public CommandMenu ThreadListMenu()
+    /// <summary>
+    /// 清單右鍵選單的內容：依目前的選取決定已讀與星號的項目，垃圾郵件的檢視放「不是垃圾郵件」；
+    /// <paramref name="snoozed"/>（選取中有稍後處理中的討論串）時另外放「取消稍後處理」。
+    /// </summary>
+    public CommandMenu ThreadListMenu(bool snoozed = false)
     {
         IReadOnlyList<ThreadId> threads = _workspace.SelectedThreads;
         return MailMenus.ThreadList(
             Bindings?.ReadKind(threads) ?? MailActionKind.MarkRead,
             Bindings?.StarKind(threads) ?? MailActionKind.Star,
-            Availability.CurrentPlacement() == MailViewPlacement.Junk);
+            Availability.CurrentPlacement() == MailViewPlacement.Junk,
+            snoozed);
     }
 
     public void Dispose()

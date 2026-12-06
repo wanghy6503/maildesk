@@ -43,6 +43,9 @@ public sealed class MailCommandBindings : IDisposable
     /// <summary>開啟標籤選擇器；還沒接上時 <c>mail.label</c> 不做任何事。</summary>
     public Action<IReadOnlyList<ThreadId>>? OpenLabelPicker { get; set; }
 
+    /// <summary>開啟稍後處理的時間選擇器；還沒接上時快速動作的稍後處理不做任何事（命令由稍後處理自己綁定）。</summary>
+    public Action<IReadOnlyList<ThreadId>>? OpenSnoozePicker { get; set; }
+
     /// <summary>討論串中最後一封顯示的郵件；還沒接上時逐封的命令只在有郵件取得焦點時有作用。</summary>
     public Func<ThreadId, MessageId?>? ResolveLastMessage { get; set; }
 

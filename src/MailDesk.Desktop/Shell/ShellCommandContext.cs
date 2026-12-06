@@ -1,6 +1,7 @@
 using MailDesk.Core.Mailbox;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Search;
+using MailDesk.Desktop.Snooze;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Folders;
 using MailDesk.Presentation.Mailbox;
@@ -14,7 +15,7 @@ namespace MailDesk.Desktop.Shell;
 /// 命令的工作脈絡：帳號狀態由啟動選項與已載入的帳號決定，作用對象來自工作脈絡（資料夾的作用對象來自
 /// <see cref="FolderCommandTargets"/>），郵件操作與復原的其他原因來自 <see cref="MailCommandAvailability"/>，
 /// 資料夾與標籤管理的來自 <see cref="FolderCommandStatus"/>，撰寫的來自 <see cref="ComposeShell.Commands"/>，
-/// 「儲存這個搜尋」的來自 <see cref="SearchShell.SavedSearches"/>。
+/// 「儲存這個搜尋」的來自 <see cref="SearchShell.SavedSearches"/>，稍後處理的來自 <see cref="SnoozeShell"/>。
 /// </summary>
 internal sealed class ShellCommandContext(
     StartupOptions options,
@@ -24,7 +25,8 @@ internal sealed class ShellCommandContext(
     FolderCommandTargets folderTargets,
     FolderCommandStatus folderStatus,
     ComposeShell compose,
-    SearchShell search) : ICommandContext
+    SearchShell search,
+    SnoozeShell snooze) : ICommandContext
 {
     public MailAccountState AccountState => options.SampleData
         ? MailAccountState.SampleData
@@ -43,7 +45,8 @@ internal sealed class ShellCommandContext(
         mail.FindUnavailableReason(commandId, target)
         ?? folderStatus.FindUnavailableReason(commandId, target)
         ?? compose.Commands.FindUnavailableReason(commandId, target)
-        ?? search.SavedSearches.FindUnavailableReason(commandId);
+        ?? search.SavedSearches.FindUnavailableReason(commandId)
+        ?? snooze.FindUnavailableReason(commandId, target);
 
     private static CommandTarget? Target<T>(CommandTargetKind kind, IReadOnlyList<T> items)
         where T : notnull =>

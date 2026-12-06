@@ -61,7 +61,7 @@
           <ItemsControl x:Name="CrossAccountItems" ItemsSource="{Binding Folders.CrossAccountItems}">
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type mailbox:CrossAccountItemViewModel}">
-                <mail:NavItem Count="{Binding UnreadCount}"
+                <mail:NavItem Count="{Binding BadgeCount}"
                               Icon="{Binding Kind, Converter={x:Static shell:MailIconConverter.Instance}}"
                               IsCurrent="{Binding IsCurrent}"
                               Label="{Binding Name}" />

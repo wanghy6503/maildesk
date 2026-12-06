@@ -71,6 +71,12 @@ public sealed class MailRow : Control
     /// <summary>討論串含有草稿的衝突副本；列上標示「衝突的版本」。</summary>
     public static readonly DependencyProperty HasConflictDraftProperty = Register(nameof(HasConflictDraft), false);
 
+    /// <summary>討論串稍後處理中；列上顯示時鐘圖示，說明取自 <see cref="SnoozedText"/>。</summary>
+    public static readonly DependencyProperty IsSnoozedProperty = Register(nameof(IsSnoozed), false);
+
+    /// <summary>稍後處理中的說明（含喚回時間）；圖示的工具提示、輔助名稱與列的輔助名稱都用它。</summary>
+    public static readonly DependencyProperty SnoozedTextProperty = Register<string?>(nameof(SnoozedText), null);
+
     /// <summary>帳號名稱；只在檢視包含多個帳號時提供，空白時不顯示帳號標記也不讀出帳號。</summary>
     public static readonly DependencyProperty AccountNameProperty = Register<string?>(nameof(AccountName), null, OnAccountNameChanged);
 
@@ -224,6 +230,10 @@ public sealed class MailRow : Control
 
     public bool HasConflictDraft { get => (bool)GetValue(HasConflictDraftProperty); set => SetValue(HasConflictDraftProperty, value); }
 
+    public bool IsSnoozed { get => (bool)GetValue(IsSnoozedProperty); set => SetValue(IsSnoozedProperty, value); }
+
+    public string? SnoozedText { get => (string?)GetValue(SnoozedTextProperty); set => SetValue(SnoozedTextProperty, value); }
+
     public string? AccountName { get => (string?)GetValue(AccountNameProperty); set => SetValue(AccountNameProperty, value); }
 
     public int AccountIdentity { get => (int)GetValue(AccountIdentityProperty); set => SetValue(AccountIdentityProperty, value); }
@@ -275,7 +285,7 @@ public sealed class MailRow : Control
 
     /// <summary>
     /// 依規格的順序組成輔助名稱：未讀、寄件者摘要、主旨、時間、討論串數量、含草稿、有附件、已加星號、
-    /// 待同步、需要處理、帳號；只包含成立的項目。
+    /// 待同步、需要處理、稍後處理中、帳號；只包含成立的項目。
     /// </summary>
     public string ComposeAccessibleName() => MailStrings.Join(
     [
@@ -290,6 +300,7 @@ public sealed class MailRow : Control
         IsStarred ? MailStrings.Starred : null,
         IsPendingSync ? (string.IsNullOrWhiteSpace(PendingSyncText) ? MailStrings.PendingSync : PendingSyncText) : null,
         NeedsAttention ? MailStrings.NeedsAttention : null,
+        IsSnoozed ? SnoozedText : null,
         HasAccount ? MailStrings.Format("AccountLabel", AccountName) : null,
     ]);
 

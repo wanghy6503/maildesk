@@ -93,6 +93,12 @@ public sealed class QuickActionsViewModel
             return;
         }
 
+        if (action == QuickAction.Snooze)
+        {
+            _bindings.OpenSnoozePicker?.Invoke([thread]);
+            return;
+        }
+
         _bindings.Run(new MailAction(KindOf(thread, action)), [thread]);
     }
 
@@ -105,6 +111,7 @@ public sealed class QuickActionsViewModel
         QuickAction.ToggleRead => _bindings.ReadKind(thread) == MailActionKind.MarkRead ? CommandIds.MarkRead : CommandIds.MarkUnread,
         QuickAction.ToggleStar => CommandIds.ToggleStar,
         QuickAction.RemoveFromView => CommandIds.RemoveFromView,
+        QuickAction.Snooze => CommandIds.Snooze,
         _ => CommandIds.Move,
     };
 

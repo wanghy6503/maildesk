@@ -4,12 +4,14 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using MailDesk.Core.Settings;
+using MailDesk.Core.Snooze;
 using MailDesk.DesignSystem.Controls;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Settings;
+using MailDesk.Presentation.Snooze;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Desktop.Views;
@@ -53,6 +55,10 @@ internal sealed partial class SettingsFlyoutView : UserControl
         AutoMarkReadChoice.SelectionChanged += (_, _) => Apply(AutoMarkReadChoice, [.. AutoMarkRead.Choices], SetAutoMarkRead);
         SingleKeySwitch.Checked += (_, _) => SetSingleKey(true);
         SingleKeySwitch.Unchecked += (_, _) => SetSingleKey(false);
+        WakeOnReplyCard.Header = SnoozeCommands.WakeOnReplyLabel;
+        WakeOnReplyCard.Description = SnoozeCommands.LocalOnlyText;
+        WakeOnReplySwitch.Checked += (_, _) => SetWakeOnReply(true);
+        WakeOnReplySwitch.Unchecked += (_, _) => SetWakeOnReply(false);
 
         DataContextChanged += OnDataContextChanged;
     }
@@ -80,6 +86,11 @@ internal sealed partial class SettingsFlyoutView : UserControl
         AutoMarkRead? autoMarkRead = context.MailOperations.AutoMarkRead;
         AutoMarkReadCard.Visibility = autoMarkRead is null ? Visibility.Collapsed : Visibility.Visible;
         AutoMarkReadChoice.SelectedIndex = autoMarkRead is null ? -1 : AutoMarkRead.Choices.ToList().IndexOf(autoMarkRead.Setting);
+
+        // 以範例資料啟動時沒有稍後處理，不顯示它的設定
+        ISnoozeService? snooze = context.Snooze.Service;
+        WakeOnReplyCard.Visibility = snooze is null ? Visibility.Collapsed : Visibility.Visible;
+        WakeOnReplySwitch.IsChecked = snooze?.WakesOnReply ?? false;
 
         QuickActionsViewModel? quickActions = context.MailOperations.QuickActions;
         QuickActionsCard.Visibility = quickActions is null ? Visibility.Collapsed : Visibility.Visible;
@@ -190,6 +201,14 @@ internal sealed partial class SettingsFlyoutView : UserControl
         if (!_updating)
         {
             Context?.Shortcuts.SetSingleKeyShortcuts(enabled);
+        }
+    }
+
+    private void SetWakeOnReply(bool enabled)
+    {
+        if (!_updating)
+        {
+            Context?.Snooze.Service?.SetWakesOnReply(enabled);
         }
     }
 }

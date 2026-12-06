@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Snooze;
 
 namespace MailDesk.Presentation.Mailbox;
 
@@ -83,6 +84,12 @@ public sealed class ThreadRowViewModel : ObservableObject
 
     public bool NeedsAttention => Summary.NeedsAttention;
 
+    /// <summary>討論串稍後處理中（例如出現在搜尋結果或所有郵件中）；清單列以圖示標示。</summary>
+    public bool IsSnoozed => Summary.SnoozedUntil is not null;
+
+    /// <summary>稍後處理中的說明與喚回時間，供圖示的工具提示與輔助技術使用；不在稍後處理中時是空字串。</summary>
+    public string SnoozedText { get; private set; } = string.Empty;
+
     public string? AccountName { get; private set; }
 
     /// <summary>帳號的識別色索引，1 到 8；找不到帳號時為 0。</summary>
@@ -124,6 +131,9 @@ public sealed class ThreadRowViewModel : ObservableObject
         DateGroup = DateGroup.For(summary.LastActivity, context.Now, context.Zone, context.FirstDayOfWeek);
         IsPendingSync = context.PendingSyncVisible;
         PendingSyncText = context.PendingSyncText;
+        SnoozedText = summary.SnoozedUntil is { } until
+            ? SnoozeStrings.Table.Format("Row.Snoozed", ThreadRowText.FullTime(until, context.Zone))
+            : string.Empty;
         AutomationName = BuildAutomationName();
 
         // 整列一起換內容：以空白的屬性名稱通知所有欄位，不逐一通知
@@ -187,6 +197,11 @@ public sealed class ThreadRowViewModel : ObservableObject
         if (NeedsAttention)
         {
             parts.Add(MailboxStrings.Table["AutomationNeedsAttention"]);
+        }
+
+        if (IsSnoozed)
+        {
+            parts.Add(SnoozedText);
         }
 
         if (ShowsAccount && AccountName is not null)

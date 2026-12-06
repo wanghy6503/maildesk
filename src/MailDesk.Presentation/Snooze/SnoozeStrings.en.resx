@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav.Snoozed" xml:space="preserve">
+    <value>Snoozed</value>
+  </data>
+  <data name="Nav.Help" xml:space="preserve">
+    <value>Snoozing is kept on this computer only and is not synced to other devices.</value>
+  </data>
+  <data name="Picker.Title" xml:space="preserve">
+    <value>Snooze until</value>
+  </data>
+  <data name="Picker.Choice.LaterToday" xml:space="preserve">
+    <value>Later today</value>
+  </data>
+  <data name="Picker.Choice.Tonight" xml:space="preserve">
+    <value>Tonight</value>
+  </data>
+  <data name="Picker.Choice.Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="Picker.Choice.ThisWeekend" xml:space="preserve">
+    <value>This weekend</value>
+  </data>
+  <data name="Picker.Choice.NextWeek" xml:space="preserve">
+    <value>Next week</value>
+  </data>
+  <data name="Picker.Choice.NextMonth" xml:space="preserve">
+    <value>Next month</value>
+  </data>
+  <data name="Picker.Custom" xml:space="preserve">
+    <value>Pick a date and time</value>
+  </data>
+  <data name="Picker.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Picker.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Picker.TimeHint" xml:space="preserve">
+    <value>24-hour clock as hours:minutes, for example 14:30</value>
+  </data>
+  <data name="Picker.Confirm" xml:space="preserve">
+    <value>Snooze</value>
+  </data>
+  <data name="Picker.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Picker.MissingDate" xml:space="preserve">
+    <value>Choose a date.</value>
+  </data>
+  <data name="Picker.InvalidTime" xml:space="preserve">
+    <value>Enter the time as hours:minutes, for example 14:30.</value>
+  </data>
+  <data name="Picker.NotInFuture" xml:space="preserve">
+    <value>The time must be in the future.</value>
+  </data>
+  <data name="Picker.LocalOnly" xml:space="preserve">
+    <value>Snoozing is kept on this computer only and is not synced to other devices; nothing is moved on the server.</value>
+  </data>
+  <data name="Toast.Snoozed" xml:space="preserve">
+    <value>Snoozed {0} conversation(s) until {1}</value>
+  </data>
+  <data name="Toast.Unsnoozed" xml:space="preserve">
+    <value>Unsnoozed {0} conversation(s)</value>
+  </data>
+  <data name="Toast.NoChange" xml:space="preserve">
+    <value>Nothing to change</value>
+  </data>
+  <data name="Toast.Undone" xml:space="preserve">
+    <value>Snooze change undone</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Unavailable.NotSnoozed" xml:space="preserve">
+    <value>None of the selected conversations is snoozed</value>
+  </data>
+  <data name="Notice.Snoozed" xml:space="preserve">
+    <value>Snoozed until {0}</value>
+  </data>
+  <data name="Notice.Late" xml:space="preserve">
+    <value>Woke up late: it was due {0} while MailDesk was not running on this computer</value>
+  </data>
+  <data name="Notice.Reply" xml:space="preserve">
+    <value>Woke up early because someone replied</value>
+  </data>
+  <data name="Notice.Unsnooze" xml:space="preserve">
+    <value>Unsnooze</value>
+  </data>
+  <data name="Row.Snoozed" xml:space="preserve">
+    <value>Snoozed until {0}</value>
+  </data>
+  <data name="Settings.WakeOnReply" xml:space="preserve">
+    <value>Wake snoozed conversations early when someone replies</value>
+  </data>
+</root>

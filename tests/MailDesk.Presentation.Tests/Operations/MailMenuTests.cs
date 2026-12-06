@@ -16,7 +16,7 @@ public sealed class MailMenuTests
     private static readonly StringTable Commands = Ops.CommandText;
 
     [Fact]
-    public void The_list_menu_has_open_reply_and_forward_the_mail_actions_read_state_star_and_remove_from_view()
+    public void The_list_menu_has_open_reply_and_forward_the_mail_actions_read_state_star_snooze_and_remove_from_view()
     {
         CommandMenu menu = MailMenus.ThreadList(MailActionKind.MarkRead, MailActionKind.Star, junkView: false);
 
@@ -26,8 +26,18 @@ public sealed class MailMenuTests
             CommandIds.Reply, CommandIds.ReplyAll, CommandIds.Forward, CommandMenu.Separator,
             CommandIds.Archive, CommandIds.Delete, CommandIds.MarkJunk, CommandIds.Move, CommandIds.Label, CommandMenu.Separator,
             CommandIds.MarkRead, CommandIds.ToggleStar, CommandMenu.Separator,
+            CommandIds.Snooze, CommandMenu.Separator,
             CommandIds.RemoveFromView,
         ], menu.Entries);
+    }
+
+    [Fact]
+    public void When_the_selection_has_a_snoozed_conversation_the_menu_also_offers_unsnooze()
+    {
+        CommandMenu menu = MailMenus.ThreadList(MailActionKind.MarkRead, MailActionKind.Star, junkView: false, snoozed: true);
+
+        int snooze = menu.Entries.ToList().IndexOf(CommandIds.Snooze);
+        Assert.Equal(CommandIds.Unsnooze, menu.Entries[snooze + 1]);
     }
 
     [Fact]

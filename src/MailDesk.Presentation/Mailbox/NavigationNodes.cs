@@ -31,6 +31,12 @@ public abstract class NavigationItemViewModel : ObservableObject
 
     public int TotalCount => _counts.Total;
 
+    /// <summary>
+    /// 項目旁顯示的數量：一般是未讀的討論串數；「稍後處理」是它的討論串數（稍後處理中的郵件不一定未讀，數量說明有幾個在等待喚回）。
+    /// 為零時不顯示。
+    /// </summary>
+    public int BadgeCount => View.Kind == MailboxViewKind.Snoozed ? _counts.Total : _counts.Unread;
+
     /// <summary>目前所在的項目：目前檢視的位置就是這個項目（不論篩選與搜尋）。</summary>
     public bool IsCurrent
     {
@@ -50,11 +56,12 @@ public abstract class NavigationItemViewModel : ObservableObject
             _counts = counts;
             OnPropertyChanged(nameof(UnreadCount));
             OnPropertyChanged(nameof(TotalCount));
+            OnPropertyChanged(nameof(BadgeCount));
         }
     }
 }
 
-/// <summary>跨帳號的檢視：統一收件匣、星號、草稿、寄件備份、所有郵件。</summary>
+/// <summary>跨帳號的檢視：統一收件匣、星號、草稿、寄件備份、所有郵件、稍後處理。</summary>
 public sealed class CrossAccountItemViewModel : NavigationItemViewModel
 {
     internal CrossAccountItemViewModel(MailboxViewKind kind, string name)

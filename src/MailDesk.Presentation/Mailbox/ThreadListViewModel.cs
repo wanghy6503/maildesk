@@ -598,6 +598,11 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
             return "_Starred";
         }
 
+        if (view.Kind == MailboxViewKind.Snoozed)
+        {
+            return "_Snoozed";
+        }
+
         return role switch
         {
             FolderRole.Inbox => "_Inbox",

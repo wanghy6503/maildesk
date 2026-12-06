@@ -91,6 +91,8 @@
                         HasConflictDraft="{Binding Summary.HasConflictDraft}"
                         HighlightTerms="{Binding DataContext.Search.Bar.HighlightTerms, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         IsLead="{Binding IsLead}"
+                        IsSnoozed="{Binding IsSnoozed}"
+                        SnoozedText="{Binding SnoozedText}"
                         IsPendingSync="{Binding IsPendingSync}"
                         PendingSyncText="{Binding PendingSyncText}"
                         IsRegionFocused="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBox}}"

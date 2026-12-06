@@ -12,6 +12,7 @@ using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Search;
+using MailDesk.Desktop.Snooze;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
@@ -94,6 +95,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         FolderManagementShell folderManagement,
         ComposeShell compose,
         SearchShell search,
+        SnoozeShell snooze,
         ILoggerFactory loggerFactory,
         ILogger<ShellContext> logger,
         IDraftService? drafts = null,
@@ -112,6 +114,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         FolderManagement = folderManagement;
         Compose = compose;
         Search = search;
+        Snooze = snooze;
         _readerWindows = readerWindows;
         Sync = sync;
         _accountCommands = accountCommands;
@@ -207,6 +210,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>搜尋介面：搜尋欄、說明列、已儲存的搜尋、閱讀區的標示與「儲存這個搜尋」。</summary>
     public SearchShell Search { get; }
 
+    /// <summary>稍後處理的介面：命令的執行者與可用性、時間選擇器與閱讀區的通知。</summary>
+    public SnoozeShell Snooze { get; }
+
     /// <summary>待寄匣；以範例資料啟動、沒有寄送的服務時為 <see langword="null"/>。</summary>
     public OutboxViewModel? Outbox { get; }
 
@@ -273,6 +279,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         Compose.Start(Commands, Shortcuts, _resolver);
         Compose.Commands.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         _folderLoad.Watch(Search.StartAsync(Commands.Registry, Closing));
+        Snooze.Start(Commands.Registry, MailOperations.Bindings);
+        Snooze.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         Workspace.Focus.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(FocusRegions.LastContentRegion))

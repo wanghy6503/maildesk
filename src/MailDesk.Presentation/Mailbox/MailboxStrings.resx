@@ -185,4 +185,10 @@
   <data name="EmptyNoThreadsDescription_Starred" xml:space="preserve">
     <value>加上星號的郵件會集中在這裡。</value>
   </data>
+  <data name="EmptyNoThreadsTitle_Snoozed" xml:space="preserve">
+    <value>沒有稍後處理的郵件</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Snoozed" xml:space="preserve">
+    <value>稍後處理的討論串在喚回之前會放在這裡。稍後處理只存在這台電腦，不會同步到其他裝置。</value>
+  </data>
 </root>

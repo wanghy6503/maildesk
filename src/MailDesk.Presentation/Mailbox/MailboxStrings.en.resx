@@ -180,4 +180,10 @@
   <data name="EmptyNoThreadsDescription_Starred" xml:space="preserve">
     <value>Messages you star are collected here.</value>
   </data>
+  <data name="EmptyNoThreadsTitle_Snoozed" xml:space="preserve">
+    <value>Nothing snoozed</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Snoozed" xml:space="preserve">
+    <value>Snoozed conversations wait here until they wake up. Snoozing is kept on this computer only and is not synced to other devices.</value>
+  </data>
 </root>

@@ -423,4 +423,10 @@
   <data name="format.clear" xml:space="preserve">
     <value>Clear formatting</value>
   </data>
+  <data name="mail.snooze" xml:space="preserve">
+    <value>Snooze</value>
+  </data>
+  <data name="mail.unsnooze" xml:space="preserve">
+    <value>Unsnooze</value>
+  </data>
 </root>

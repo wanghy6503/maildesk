@@ -111,6 +111,8 @@ public static class WorkspaceCommands
             DefineMail(CommandIds.MarkNotJunk, CommandTargetKind.SelectedConversations, "ShieldCheckmark24"),
             DefineMail(CommandIds.Label, CommandTargetKind.SelectedConversations, "Tag24"),
             DefineMail(CommandIds.DeletePermanently, CommandTargetKind.SelectedConversations, "DeleteDismiss24"),
+            DefineMail(CommandIds.Snooze, CommandTargetKind.SelectedConversations, "Clock24"),
+            DefineMail(CommandIds.Unsnooze, CommandTargetKind.SelectedConversations, "ClockDismiss24"),
 
             DefineMail(CommandIds.MessageMarkUnread, CommandTargetKind.SingleMessage, "MailUnread24", CommandScope.Reading),
             DefineMail(CommandIds.MessageToggleStar, CommandTargetKind.SingleMessage, "Star24", CommandScope.Reading),
