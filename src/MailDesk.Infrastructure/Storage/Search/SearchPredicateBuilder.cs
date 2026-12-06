@@ -93,6 +93,12 @@ internal sealed record PendingMemberships(string Messages, string Memberships)
 /// </summary>
 internal sealed class SearchPredicateBuilder
 {
+    /// <summary>識別碼範圍的下限（含）的參數名稱，只在 <see cref="Windowed"/> 時使用。</summary>
+    public const string WindowLow = "@window_low";
+
+    /// <summary>識別碼範圍的上限（含）的參數名稱，只在 <see cref="Windowed"/> 時使用。</summary>
+    public const string WindowHigh = "@window_high";
+
     private const string MainUnigram = "search_unigram";
     private const string MainTrigram = "search_trigram";
     private const string VariantUnigram = "search_variant_unigram";
@@ -125,6 +131,12 @@ internal sealed class SearchPredicateBuilder
 
     /// <summary>條件用到的參數，依名稱。</summary>
     public Dictionary<string, object> Parameters { get; } = [];
+
+    /// <summary>
+    /// 為真時每個全文索引的子查詢只取 rowid（郵件識別碼）在 <see cref="WindowLow"/> 與 <see cref="WindowHigh"/> 之間的命中，
+    /// 兩個參數由呼叫端繫結。呼叫端以一段一段的識別碼範圍重複執行同一個條件時，FTS5 只讀那一段的命中，不必每次取出全部。
+    /// </summary>
+    public bool Windowed { get; init; }
 
     /// <summary>
     /// 節點的條件。沒有任何可以搜尋的內容的文字詞項（例如只有標點）被略過：它從所在的 AND、OR 與否定中去掉，
@@ -297,7 +309,8 @@ internal sealed class SearchPredicateBuilder
     {
         string filter = columns is null ? string.Empty : "{" + string.Join(' ', columns) + "} : ";
         string expression = string.Join(' ', phrases.Select(phrase => filter + phrase));
-        return SearchPredicate.Of($"m.id IN (SELECT rowid FROM {table} WHERE {table} MATCH {Parameter(expression)})");
+        string window = Windowed ? $" AND rowid BETWEEN {WindowLow} AND {WindowHigh}" : string.Empty;
+        return SearchPredicate.Of($"m.id IN (SELECT rowid FROM {table} WHERE {table} MATCH {Parameter(expression)}{window})");
     }
 
     /// <summary>

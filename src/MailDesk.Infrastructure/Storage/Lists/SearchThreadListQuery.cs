@@ -19,7 +19,12 @@ namespace MailDesk.Infrastructure.Storage.Lists;
 /// <para>
 /// 帳號範圍內的任何郵件、討論串或帳號變更，以及集合的結構變更，都可能改變結果（郵件的位置、旗標、索引列與位置的解析），
 /// 所以都觸發重新查詢；背景補上索引與簡繁通用的版本改變不發布變更集，另依它們的通知重新查詢。
-/// 第一頁完成時與每次重新查詢時重新計算涵蓋範圍，載入更多不計算。
+/// </para>
+/// <para>
+/// 第一頁完成時與每次重新查詢時重新計算涵蓋範圍，載入更多不計算。涵蓋範圍的計數要讀範圍內所有的郵件，所以不讓結果等它：
+/// 計數在快取中（同一個範圍與結構化條件、之後沒有變更）時隨結果一起發布；否則結果先送達（第一頁的涵蓋範圍是空的，
+/// 重新查詢保留上一次的），另一個讀取算好之後再以狀態通知。同時只有一個計算在進行，期間又有要求時，
+/// 它結束之後再以最新的資料算一次（延遲合併）；較舊的資料算出的結果不會蓋過較新的。
 /// </para>
 /// <para>
 /// 有遠端搜尋時，第一頁第一次完成（查詢有效、沒有超過時間預算）之後開始一次遠端搜尋；每個帳號的進度放在狀態的
@@ -27,13 +32,15 @@ namespace MailDesk.Infrastructure.Storage.Lists;
 /// 查詢釋放時取消遠端搜尋，之後送達的遠端進度丟棄。
 /// </para>
 /// </remarks>
-internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadListQuery
+internal sealed partial class SearchThreadListQuery : ThreadListQuery, ISearchThreadListQuery
 {
     private static readonly IReadOnlySet<long> NoCollections = new HashSet<long>();
 
     private readonly IStorageReader _reader;
     private readonly TimeProvider _time;
+    private readonly ILogger _logger;
     private readonly LocalSearch _search;
+    private readonly SearchCoverageCache _coverage;
     private readonly ISearchTextNormalizer _normalizer;
     private readonly ISearchIndexStatus? _indexStatus;
     private readonly TimeSpan _budget;
@@ -51,6 +58,12 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
     private IReadOnlyList<RemoteSearchStatus> _remoteStatuses = [];
     private bool _remoteStarted;
     private IRemoteSearch? _remote;
+    private long _coverageVersion = -1;
+
+    // 以 _coverageGate 保護：同時只有一個涵蓋範圍的計算，期間的要求合併為它之後的再一次
+    private readonly Lock _coverageGate = new();
+    private bool _coverageRunning;
+    private bool _coverageAgain;
 
     public SearchThreadListQuery(
         IStorageReader reader,
@@ -61,6 +74,7 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
         long generation,
         ISearchTextNormalizer normalizer,
         ISearchIndexStatus? indexStatus,
+        SearchCoverageCache coverage,
         TimeSpan budget,
         CultureInfo culture,
         IRemoteSearchService? remoteSearch = null)
@@ -68,12 +82,14 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
     {
         _reader = reader;
         _time = timeProvider;
+        _logger = logger;
         _normalizer = normalizer;
         _indexStatus = indexStatus;
+        _coverage = coverage;
         _budget = budget;
         _culture = culture;
         _remoteSearch = remoteSearch;
-        _search = new LocalSearch(normalizer, indexStatus, timeProvider, culture);
+        _search = new LocalSearch(normalizer, indexStatus, coverage, timeProvider, culture);
         _status = new SearchListStatus(generation, SearchResultState.Searching, null, null);
     }
 
@@ -123,11 +139,14 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
         }
 
         bool budget = first && _budgetEnabled;
+        long? coverageVersion = first ? _coverage.Version : null;
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposal.Token);
         LocalSearchRead read;
         try
         {
-            read = await _reader.ReadAsync((connection, transaction) => ReadFirstOrNext(connection, transaction, after, count, first, budget, linked.Token), linked.Token).ConfigureAwait(false);
+            read = await _reader.ReadAsync(
+                (connection, transaction) => ReadFirstOrNext(connection, transaction, after, count, budget, coverageVersion, linked.Token),
+                linked.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (_disposal.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
@@ -141,7 +160,15 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
             return new ThreadListRead(NoCollections, [], false) { Incomplete = true };
         }
 
-        Publish(new SearchListStatus(Generation, read.State, read.Parse, first ? read.Coverage : Status.Coverage));
+        if (coverageVersion is { } version)
+        {
+            await PublishRunAsync(read, version, keepCoverage: false).ConfigureAwait(false);
+        }
+        else
+        {
+            Publish(new SearchListStatus(Generation, read.State, read.Parse, Status.Coverage));
+        }
+
         if (first && read.State == SearchResultState.Completed && read.Parse?.Query is { } query)
         {
             StartRemoteSearch(query);
@@ -153,13 +180,14 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
     private protected override async Task<ThreadListRead> ReadRangeAsync(ThreadSortKey? boundary, int count)
     {
         CancellationToken disposal = _disposal.Token;
+        long version = _coverage.Version;
         LocalSearchRead read;
         try
         {
             read = await _reader.ReadAsync(
                 (connection, transaction) => boundary is { } key
-                    ? _search.ReadRange(connection, transaction, View, key, withCoverage: true, disposal)
-                    : _search.ReadPage(connection, transaction, View, ThreadSortKey.Top, count, withCoverage: true, disposal),
+                    ? _search.ReadRange(connection, transaction, View, key, version, disposal)
+                    : _search.ReadPage(connection, transaction, View, ThreadSortKey.Top, count, version, disposal),
                 disposal).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (disposal.IsCancellationRequested)
@@ -168,9 +196,133 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
             return new ThreadListRead(NoCollections, [], false);
         }
 
-        Publish(new SearchListStatus(Generation, read.State, read.Parse, read.Coverage));
+        await PublishRunAsync(read, version, keepCoverage: true).ConfigureAwait(false);
         return new ThreadListRead(NoCollections, read.Items, read.HasMore);
     }
+
+    /// <summary>
+    /// 發布第一頁或重新查詢的狀態。涵蓋範圍不在快取中時開始計算：計算立即完成（例如讀取是同步的）就隨這次的狀態發布，
+    /// 否則這次的狀態先以 <paramref name="keepCoverage"/> 決定的涵蓋範圍發布（保留目前的，或空的），算好之後另外通知。
+    /// </summary>
+    private async Task PublishRunAsync(LocalSearchRead read, long version, bool keepCoverage)
+    {
+        Task<CoverageResult?>? computing = read.CoverageMissing ? BeginCoverage() : null;
+        bool computed = computing is { IsCompletedSuccessfully: true };
+        CoverageResult? result = read.Coverage is { } cached ? new CoverageResult(cached, version)
+            : computed ? await computing!.ConfigureAwait(false)
+            : null;
+        Publish(current =>
+        {
+            if (result is { } fresh && fresh.Version >= _coverageVersion)
+            {
+                _coverageVersion = fresh.Version;
+                return new SearchListStatus(Generation, read.State, read.Parse, fresh.Coverage);
+            }
+
+            return new SearchListStatus(Generation, read.State, read.Parse, keepCoverage ? current.Coverage : null);
+        });
+
+        // 在這次的狀態發布之後才接上，算好的涵蓋範圍一定在它之後送達
+        if (computing is not null)
+        {
+            _ = FinishCoverageAsync(computing, published: computed);
+        }
+    }
+
+    /// <summary>開始計算涵蓋範圍；已經有計算在進行時記下要再算一次，傳回 <see langword="null"/>。</summary>
+    private Task<CoverageResult?>? BeginCoverage()
+    {
+        lock (_coverageGate)
+        {
+            if (_coverageRunning)
+            {
+                _coverageAgain = true;
+                return null;
+            }
+
+            _coverageRunning = true;
+        }
+
+        return ComputeCoverageAsync();
+    }
+
+    /// <summary>
+    /// 等待計算完成並發布（呼叫端還沒有發布它時）；期間有新的要求時以最新的資料再算一次並發布，直到沒有新的要求。
+    /// </summary>
+    private async Task FinishCoverageAsync(Task<CoverageResult?> computing, bool published)
+    {
+        CoverageResult? result = await computing.ConfigureAwait(false);
+        while (true)
+        {
+            if (!published && result is not null)
+            {
+                PublishCoverage(result);
+            }
+
+            lock (_coverageGate)
+            {
+                if (!_coverageAgain || _disposal.IsCancellationRequested)
+                {
+                    _coverageRunning = false;
+                    return;
+                }
+
+                _coverageAgain = false;
+            }
+
+            result = await ComputeCoverageAsync().ConfigureAwait(false);
+            published = false;
+        }
+    }
+
+    /// <summary>以另一個讀取計算涵蓋範圍；查詢無效、已經釋放或失敗時傳回 <see langword="null"/>（失敗記在日誌）。</summary>
+#pragma warning disable CA1031 // 背景的計算沒有人等待：失敗只讓涵蓋範圍維持原狀，不能讓例外遺失在工作中
+    private async Task<CoverageResult?> ComputeCoverageAsync()
+    {
+        CancellationToken disposal = _disposal.Token;
+        long version = _coverage.Version;
+        try
+        {
+            SearchCoverage? coverage = await _reader.ReadAsync(
+                (connection, transaction) => _search.ReadCoverage(connection, transaction, View, version, disposal),
+                disposal).ConfigureAwait(false);
+            return coverage is null ? null : new CoverageResult(coverage, version);
+        }
+        catch (OperationCanceledException) when (disposal.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (Exception exception)
+        {
+            CoverageFailed(_logger, exception);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 把另外算好的涵蓋範圍放進目前的狀態：只在狀態是完成時，而且不蓋過以較新的資料算出的涵蓋範圍。
+    /// </summary>
+    private void PublishCoverage(CoverageResult result)
+    {
+        try
+        {
+            Publish(current =>
+            {
+                if (current.State != SearchResultState.Completed || result.Version < _coverageVersion)
+                {
+                    return current;
+                }
+
+                _coverageVersion = result.Version;
+                return current with { Coverage = result.Coverage };
+            });
+        }
+        catch (Exception exception)
+        {
+            CoverageFailed(_logger, exception);
+        }
+    }
+#pragma warning restore CA1031
 
     /// <summary>
     /// 帳號範圍內的郵件、討論串或帳號變更，以及集合的結構變更（位置的解析可能改變）。呼叫端持有基底類別的鎖，只能讀取不變的資料。
@@ -250,13 +402,13 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
         Microsoft.Data.Sqlite.SqliteTransaction transaction,
         ThreadSortKey after,
         int count,
-        bool first,
         bool budget,
+        long? coverageVersion,
         CancellationToken cancellationToken)
     {
         if (!budget)
         {
-            return _search.ReadPage(connection, transaction, View, after, count, withCoverage: first, cancellationToken);
+            return _search.ReadPage(connection, transaction, View, after, count, coverageVersion, cancellationToken);
         }
 
         using var timer = new CancellationTokenSource(_budget > TimeSpan.Zero ? _budget : Timeout.InfiniteTimeSpan, _time);
@@ -268,7 +420,7 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
         using var both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         try
         {
-            return _search.ReadPage(connection, transaction, View, after, count, withCoverage: true, both.Token);
+            return _search.ReadPage(connection, transaction, View, after, count, coverageVersion, both.Token);
         }
         catch (OperationCanceledException) when (timer.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
@@ -308,4 +460,10 @@ internal sealed class SearchThreadListQuery : ThreadListQuery, ISearchThreadList
             RaiseUnlessDisposed(() => StatusChanged?.Invoke(this, status));
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Computing the coverage of a search failed; the coverage stays as it was until the next re-query")]
+    private static partial void CoverageFailed(ILogger logger, Exception exception);
+
+    /// <summary>算好的涵蓋範圍與開始讀取之前的快取版本（版本較大的資料較新）。</summary>
+    private sealed record CoverageResult(SearchCoverage Coverage, long Version);
 }

@@ -92,7 +92,9 @@ public sealed record RemoteSearchStatus(AccountId Account, RemoteSearchState Sta
 /// <param name="State">狀態。</param>
 /// <param name="Parse">最近一次執行時的解析結果（修正與無效的詞項）；還沒有執行時為 <see langword="null"/>。</param>
 /// <param name="Coverage">
-/// 最近一次執行時計算的涵蓋範圍；開啟之後第一頁完成時與每次重新查詢時計算，載入更多不重新計算。
+/// 最近一次計算的涵蓋範圍；開啟之後第一頁完成時與每次重新查詢時計算，載入更多不重新計算。
+/// 計算要讀範圍內所有的郵件，結果不等它：狀態已經完成而它還沒算好時，第一頁之後是 <see langword="null"/>、
+/// 重新查詢之後是上一次的涵蓋範圍，算好之後以 <see cref="ISearchThreadListQuery.StatusChanged"/> 通知。
 /// 還沒有執行、查詢無效或沒有完成時為 <see langword="null"/>。
 /// </param>
 public sealed record SearchListStatus(long Generation, SearchResultState State, SearchParseResult? Parse, SearchCoverage? Coverage)
@@ -108,11 +110,13 @@ public sealed record SearchListStatus(long Generation, SearchResultState State, 
 /// <remarks>
 /// <para>
 /// 第一次 <see cref="IThreadListQuery.LoadMoreAsync"/> 執行搜尋；查詢無效或超過時間預算時傳回空的一頁、沒有更多，
-/// 狀態說明原因。載入的結果送達之前 <see cref="Status"/> 已經是這次執行的狀態，所以等待載入之後讀取它就是對應的狀態。
+/// 狀態說明原因。載入的結果送達之前 <see cref="Status"/> 已經是這次執行的狀態（完成、無效或沒有完成，以及解析結果），
+/// 所以等待載入之後讀取它就是對應的狀態；涵蓋範圍可能在那之後才算好（見 <see cref="SearchListStatus.Coverage"/>）。
 /// </para>
 /// <para>
 /// 之後的重新查詢（郵件新增、旗標或成員關係改變、索引補上的進度、簡繁通用的版本改變）可能改變狀態與涵蓋範圍，
-/// 以 <see cref="StatusChanged"/> 通知，與 <see cref="IThreadListQuery.Changed"/> 依發生的順序送達。
+/// 以 <see cref="StatusChanged"/> 通知，與 <see cref="IThreadListQuery.Changed"/> 依發生的順序送達；
+/// 另外算好的涵蓋範圍也以它通知，送達的時間與清單的變動無關。
 /// </para>
 /// </remarks>
 public interface ISearchThreadListQuery : IThreadListQuery
