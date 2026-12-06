@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**暫停中（2026-12-06 使用者指示「subagent 執行完後，儲存狀態，暫停」）：不派新的 Subagent；執行中的 P08-13、P09-04、P09-06 結束後把回報存進 `handoffs/pause-2026-12-06.md`，然後停止，等使用者指示再繼續（下一步是整合這三個分支）。** Phase 8 與 Phase 9 並行（授權範圍 Phase 7 ～ 9，Phase 9 完成後停止）。 Phase 7 完成（Handoff `handoffs/phase-07-compose-send.md`）。Phase 8：P08-01 ～ 10 完成（`1a5cb48`），P08-13（搜尋效能）執行中；之後 P08-11、P08-12。Phase 9：P09-01、P09-02 完成（`1dcc1a0`），P09-04（稍後處理）、P09-06（聯絡人）執行中；空出位置依序派 P09-08、P09-03、P09-05、P09-07，最後 P09-09。Ical.Net 5.2.4 已釘選（`21cc447`）。整合時動到閱讀區或外殼一律先跑啟動煙霧與 `MailDatabaseTests`；完整檢查執行期間不在主工作目錄建置。
+**暫停中（2026-12-06，使用者指示；5 小時用量限制，等用量重設後再繼續）：狀態都在 `handoffs/pause-2026-12-06.md`。P08-13、P09-06 完成但未整合；P09-04 未完成、已停止（分支三段已提交，剩驗收與回報）。繼續時：先讓 P09-04 完成（同一對話以 SendMessage 喚醒，否則派新的 Subagent 接手同一個 worktree、不重設），再依序整合 P08-13、P09-06、P09-04，之後照下列順序繼續。** Phase 8 與 Phase 9 並行（授權範圍 Phase 7 ～ 9，Phase 9 完成後停止）。 Phase 7 完成（Handoff `handoffs/phase-07-compose-send.md`）。Phase 8：P08-01 ～ 10 完成（`1a5cb48`），P08-13（搜尋效能）執行中；之後 P08-11、P08-12。Phase 9：P09-01、P09-02 完成（`1dcc1a0`），P09-04（稍後處理）、P09-06（聯絡人）執行中；空出位置依序派 P09-08、P09-03、P09-05、P09-07，最後 P09-09。Ical.Net 5.2.4 已釘選（`21cc447`）。整合時動到閱讀區或外殼一律先跑啟動煙霧與 `MailDatabaseTests`；完整檢查執行期間不在主工作目錄建置。
 Gmail 驗證用的設定檔（含登入權杖與真實郵件）保留在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。
 
 ## Current Phase

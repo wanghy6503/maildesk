@@ -56,6 +56,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 使用者指示「subagent 執行完後，儲存狀態，暫停」：不再派新的 Subagent，等 P08-13、P09-04、P09-06 結束後保存回報並停止。
 - P08-13 回報（約 103 分鐘）：十萬封暖 p95 最高 57 ms（目標 500 ms），涵蓋範圍改為結果之後送達；分支 `worktree-agent-ad3894a0388540d69`（`1d0720f`），未整合；回報存在 `handoffs/pause-2026-12-06.md`。
 - P09-06 回報（約 58 分鐘）：本機聯絡人與 vCard；分支 `worktree-agent-a2286a5e1930e8927`（`39f0106`），未整合；`0013` 是佔位檔；Presentation 有 1 個既有的競態測試（下載進度）在它的樹上穩定失敗，整合時要修；回報存在暫停交接檔。
+- 使用者指示「5 小時用量限制要到了，把未完成 subagent 的執行狀態儲存後暫停」：P09-04 停止（worktree 乾淨，已提交 `3d8ae2b`、`8fa9ea7`、`4e986a5`，剩驗收與回報），接手方式寫在暫停交接檔。暫停。
 
 ### Errors
 
@@ -65,7 +66,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 8：P08-01 ～ 10 完成，P08-13 執行中；Phase 9：P09-01、02 完成，P09-04、06 執行中 |
+| Where am I? | 暫停中（用量限制）：Phase 8 的 P08-01 ～ 10 完成、P08-13 完成未整合；Phase 9 的 P09-01、02 完成、P09-06 完成未整合、P09-04 未完成已停止；見 `handoffs/pause-2026-12-06.md` |
 | Where am I going? | Phase 7 ～ 9（授權範圍，Phase 9 完成後停止） |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
