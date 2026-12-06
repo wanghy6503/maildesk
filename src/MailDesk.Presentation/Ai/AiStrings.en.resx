@@ -1,0 +1,909 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>AI settings</value>
+  </data>
+  <data name="Pages.Name" xml:space="preserve">
+    <value>AI settings pages</value>
+  </data>
+  <data name="NotConfigured" xml:space="preserve">
+    <value>AI is not set up</value>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>Set up AI</value>
+  </data>
+  <data name="Settings.Unavailable" xml:space="preserve">
+    <value>AI settings are not available when MailDesk runs with sample data.</value>
+  </data>
+  <data name="Settings.Header" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="Settings.Description" xml:space="preserve">
+    <value>Providers and models, features and budget, and data sharing. Everything else works without AI.</value>
+  </data>
+  <data name="Settings.Open" xml:space="preserve">
+    <value>Open AI settings</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>This item no longer exists. The list has been refreshed.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>This action could not be completed. Try again.</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Command.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Command.Revert" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="Unsaved.Title" xml:space="preserve">
+    <value>Save your changes?</value>
+  </data>
+  <data name="Unsaved.Message" xml:space="preserve">
+    <value>A provider or model profile has unsaved changes.</value>
+  </data>
+  <data name="Unsaved.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Unsaved.Discard" xml:space="preserve">
+    <value>Don&apos;t save</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>Discard your changes?</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>Unsaved changes will be lost.</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="Page.Providers" xml:space="preserve">
+    <value>Providers and models</value>
+  </data>
+  <data name="Page.Features" xml:space="preserve">
+    <value>Features and budget</value>
+  </data>
+  <data name="Page.DataSharing" xml:space="preserve">
+    <value>Data sharing</value>
+  </data>
+  <data name="Action.Summarize" xml:space="preserve">
+    <value>Summarize</value>
+  </data>
+  <data name="Action.Translate" xml:space="preserve">
+    <value>Translate</value>
+  </data>
+  <data name="Action.ExtractTodos" xml:space="preserve">
+    <value>Extract to-dos</value>
+  </data>
+  <data name="Action.SuggestReplies" xml:space="preserve">
+    <value>Suggest replies</value>
+  </data>
+  <data name="Action.AskThread" xml:space="preserve">
+    <value>Ask about the conversation</value>
+  </data>
+  <data name="Action.Draft" xml:space="preserve">
+    <value>Draft from instructions</value>
+  </data>
+  <data name="Action.Rewrite" xml:space="preserve">
+    <value>Rewrite</value>
+  </data>
+  <data name="Action.SuggestSubject" xml:space="preserve">
+    <value>Suggest a subject</value>
+  </data>
+  <data name="Action.AskMailbox" xml:space="preserve">
+    <value>Ask the mailbox</value>
+  </data>
+  <data name="Action.NaturalLanguageSearch" xml:space="preserve">
+    <value>Search by description</value>
+  </data>
+  <data name="Action.SmartTriage" xml:space="preserve">
+    <value>Smart triage</value>
+  </data>
+  <data name="Action.DailyBriefing" xml:space="preserve">
+    <value>Daily briefing</value>
+  </data>
+  <data name="Action.CustomAction" xml:space="preserve">
+    <value>Custom actions</value>
+  </data>
+  <data name="Effort.Low" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="Effort.Medium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Effort.High" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="Effort.ExtraHigh" xml:space="preserve">
+    <value>Extra high</value>
+  </data>
+  <data name="Effort.Max" xml:space="preserve">
+    <value>Max</value>
+  </data>
+  <data name="Kind.Anthropic" xml:space="preserve">
+    <value>Anthropic</value>
+  </data>
+  <data name="Kind.OpenAiCompatible" xml:space="preserve">
+    <value>OpenAI compatible</value>
+  </data>
+  <data name="Location.Local" xml:space="preserve">
+    <value>Local</value>
+  </data>
+  <data name="Location.Remote" xml:space="preserve">
+    <value>Remote</value>
+  </data>
+  <data name="KeyState.None" xml:space="preserve">
+    <value>No key</value>
+  </data>
+  <data name="KeyState.Bound" xml:space="preserve">
+    <value>Key set</value>
+  </data>
+  <data name="KeyState.NeedsConfirmation" xml:space="preserve">
+    <value>Key needs to be re-entered or confirmed</value>
+  </data>
+  <data name="AddressError.Empty" xml:space="preserve">
+    <value>Enter the endpoint base address.</value>
+  </data>
+  <data name="AddressError.NotAbsolute" xml:space="preserve">
+    <value>Enter a complete address, for example https://api.example.com/v1.</value>
+  </data>
+  <data name="AddressError.UnsupportedScheme" xml:space="preserve">
+    <value>The address must start with https:// (a local endpoint may use http://).</value>
+  </data>
+  <data name="AddressError.InsecureRemote" xml:space="preserve">
+    <value>A remote endpoint must use https: with http, mail content and the key would leave this computer unencrypted. Only a local endpoint (127.0.0.1, ::1, localhost) may use http.</value>
+  </data>
+  <data name="AddressError.UserInfo" xml:space="preserve">
+    <value>The address must not contain a user name or password (user:password@). Enter the key in the key field.</value>
+  </data>
+  <data name="AddressError.Query" xml:space="preserve">
+    <value>The address must not contain a query string (?).</value>
+  </data>
+  <data name="AddressError.Fragment" xml:space="preserve">
+    <value>The address must not contain a fragment (#).</value>
+  </data>
+  <data name="AddressError.InvalidCharacters" xml:space="preserve">
+    <value>The address must not contain spaces, control characters or backslashes.</value>
+  </data>
+  <data name="Capability.Streaming" xml:space="preserve">
+    <value>Streaming</value>
+  </data>
+  <data name="Capability.StructuredOutput" xml:space="preserve">
+    <value>Structured output</value>
+  </data>
+  <data name="Capability.ToolUse" xml:space="preserve">
+    <value>Tool use</value>
+  </data>
+  <data name="Capability.UsageReporting" xml:space="preserve">
+    <value>Usage reporting</value>
+  </data>
+  <data name="Capability.None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Content.MessageText" xml:space="preserve">
+    <value>message headers (sender, recipients, date, subject, attachment names) and text</value>
+  </data>
+  <data name="Content.Selection" xml:space="preserve">
+    <value>the text you selected in a message</value>
+  </data>
+  <data name="Content.Draft" xml:space="preserve">
+    <value>your draft</value>
+  </data>
+  <data name="Content.UserText" xml:space="preserve">
+    <value>the instructions, question or description you type</value>
+  </data>
+  <data name="Content.MailboxData" xml:space="preserve">
+    <value>mail data returned by the mailbox tools</value>
+  </data>
+  <data name="Content.Highlights" xml:space="preserve">
+    <value>highlights already generated</value>
+  </data>
+  <data name="Content.None" xml:space="preserve">
+    <value>no mail content</value>
+  </data>
+  <data name="Cost" xml:space="preserve">
+    <value>US${0}</value>
+  </data>
+  <data name="CostUnknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="CostAtLeast" xml:space="preserve">
+    <value>at least {0} ({1} calls with unknown cost)</value>
+  </data>
+  <data name="Latency.Milliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="Latency.Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Failure.NotConfigured" xml:space="preserve">
+    <value>AI is not set up, or this model&apos;s provider was deleted or its endpoint changed.</value>
+  </data>
+  <data name="Failure.KeyUnavailable" xml:space="preserve">
+    <value>The key could not be read. Enter the key again in AI settings.</value>
+  </data>
+  <data name="Failure.KeyNotConfirmed" xml:space="preserve">
+    <value>The endpoint&apos;s origin changed after the key was saved, so the key was not sent. Enter the key again or confirm keeping it in AI settings.</value>
+  </data>
+  <data name="Failure.ConsentRequired" xml:space="preserve">
+    <value>Sending to this provider was not allowed, so nothing was sent.</value>
+  </data>
+  <data name="Failure.BudgetExceeded" xml:space="preserve">
+    <value>Not enough budget: the estimated usage would exceed the daily or monthly limit.</value>
+  </data>
+  <data name="Failure.Authentication" xml:space="preserve">
+    <value>Authentication failed: the key is invalid or has expired.</value>
+  </data>
+  <data name="Failure.PermissionDenied" xml:space="preserve">
+    <value>Permission denied: this key cannot use this model or feature.</value>
+  </data>
+  <data name="Failure.InvalidRequest" xml:space="preserve">
+    <value>The endpoint rejected the request.</value>
+  </data>
+  <data name="Failure.InvalidRequest.Typed" xml:space="preserve">
+    <value>The endpoint rejected the request ({0}).</value>
+  </data>
+  <data name="Failure.ModelNotFound" xml:space="preserve">
+    <value>The model was not found. Check the model identifier; the endpoint path may also be wrong, for example missing /v1.</value>
+  </data>
+  <data name="Failure.ContextTooLong" xml:space="preserve">
+    <value>The content exceeds the model&apos;s limit.</value>
+  </data>
+  <data name="Failure.RateLimited" xml:space="preserve">
+    <value>The rate limit was reached.</value>
+  </data>
+  <data name="Failure.Overloaded" xml:space="preserve">
+    <value>The service is overloaded.</value>
+  </data>
+  <data name="Failure.ServerError" xml:space="preserve">
+    <value>Server error.</value>
+  </data>
+  <data name="Failure.ServerError.Status" xml:space="preserve">
+    <value>Server error (HTTP {0}).</value>
+  </data>
+  <data name="Failure.Network" xml:space="preserve">
+    <value>Could not connect to the endpoint. Check the address and the network connection.</value>
+  </data>
+  <data name="Failure.Timeout" xml:space="preserve">
+    <value>The response timed out.</value>
+  </data>
+  <data name="Failure.Redirected" xml:space="preserve">
+    <value>The endpoint redirected the request; to protect the key, it was not followed. Check the base address.</value>
+  </data>
+  <data name="Failure.Redirected.Target" xml:space="preserve">
+    <value>The endpoint redirected the request to {0}; to protect the key, it was not followed. Check the base address.</value>
+  </data>
+  <data name="Failure.InvalidResponse" xml:space="preserve">
+    <value>The endpoint&apos;s response was not in the expected format.</value>
+  </data>
+  <data name="Failure.Refusal" xml:space="preserve">
+    <value>The model refused the request.</value>
+  </data>
+  <data name="Failure.Refusal.Category" xml:space="preserve">
+    <value>The model refused the request ({0}).</value>
+  </data>
+  <data name="Failure.CapabilityMissing" xml:space="preserve">
+    <value>This model profile does not declare the required capabilities: {0}.</value>
+  </data>
+  <data name="Failure.RetryAt" xml:space="preserve">
+    <value>{0} You can try again after {1}.</value>
+  </data>
+  <data name="Template.claude.Name" xml:space="preserve">
+    <value>Claude</value>
+  </data>
+  <data name="Template.claude.Description" xml:space="preserve">
+    <value>Anthropic&apos;s Claude service. Needs a key; mail content is sent to Anthropic.</value>
+  </data>
+  <data name="Template.openai-compatible.Name" xml:space="preserve">
+    <value>OpenAI compatible</value>
+  </data>
+  <data name="Template.openai-compatible.Description" xml:space="preserve">
+    <value>Any service or company gateway with an OpenAI-compatible endpoint. Enter the base address (usually ending in /v1) and the key.</value>
+  </data>
+  <data name="Template.ollama.Name" xml:space="preserve">
+    <value>Ollama</value>
+  </data>
+  <data name="Template.ollama.Description" xml:space="preserve">
+    <value>Ollama running on this computer. No key is needed and mail content stays on this computer.</value>
+  </data>
+  <data name="Purpose.Quality" xml:space="preserve">
+    <value>quality</value>
+  </data>
+  <data name="Purpose.Bulk" xml:space="preserve">
+    <value>bulk and low latency</value>
+  </data>
+  <data name="Providers.Heading" xml:space="preserve">
+    <value>Providers</value>
+  </data>
+  <data name="Providers.ListName" xml:space="preserve">
+    <value>Providers</value>
+  </data>
+  <data name="Providers.Add" xml:space="preserve">
+    <value>Add provider</value>
+  </data>
+  <data name="Providers.Delete" xml:space="preserve">
+    <value>Delete provider</value>
+  </data>
+  <data name="Providers.Empty" xml:space="preserve">
+    <value>There are no providers yet. Add one from a template: Claude, OpenAI compatible or Ollama.</value>
+  </data>
+  <data name="Providers.NoSelection" xml:space="preserve">
+    <value>Select a provider, or add one from a template.</value>
+  </data>
+  <data name="Providers.Delete.Title" xml:space="preserve">
+    <value>Delete the provider &quot;{0}&quot;?</value>
+  </data>
+  <data name="Providers.Delete.Message" xml:space="preserve">
+    <value>Its key and model profiles are deleted too; actions that used these models use the default model instead.</value>
+  </data>
+  <data name="Providers.Delete.Primary" xml:space="preserve">
+    <value>Delete provider</value>
+  </data>
+  <data name="Provider.NewHeading" xml:space="preserve">
+    <value>New provider: {0}</value>
+  </data>
+  <data name="Provider.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Provider.NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="Provider.Address" xml:space="preserve">
+    <value>Endpoint base address</value>
+  </data>
+  <data name="Provider.AddressPreview" xml:space="preserve">
+    <value>Saved as {0} ({1}).</value>
+  </data>
+  <data name="Provider.OriginChange" xml:space="preserve">
+    <value>The endpoint origin changes from {0} to {1}. After saving, the existing consent no longer applies and the existing key is no longer sent; enter the key again or confirm keeping it.</value>
+  </data>
+  <data name="Provider.ConfirmEachSend" xml:space="preserve">
+    <value>Confirm before each send</value>
+  </data>
+  <data name="Provider.ConfirmEachSend.Description" xml:space="preserve">
+    <value>Ask once before every task or conversation instead of only the first time. Local endpoints do not need consent.</value>
+  </data>
+  <data name="Provider.Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="Provider.Key.Required" xml:space="preserve">
+    <value>This service needs a key. The key is kept in Windows secure storage, never written to the settings file, and not shown again.</value>
+  </data>
+  <data name="Provider.Key.Optional" xml:space="preserve">
+    <value>A local endpoint may not need a key. If one is entered, it is kept in Windows secure storage and never written to the settings file.</value>
+  </data>
+  <data name="Provider.Key.Set" xml:space="preserve">
+    <value>Set key</value>
+  </data>
+  <data name="Provider.Key.Replace" xml:space="preserve">
+    <value>Replace key</value>
+  </data>
+  <data name="Provider.Key.Save" xml:space="preserve">
+    <value>Save key</value>
+  </data>
+  <data name="Provider.Key.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Provider.Key.Remove" xml:space="preserve">
+    <value>Remove key</value>
+  </data>
+  <data name="Provider.Key.Confirm" xml:space="preserve">
+    <value>Keep the key</value>
+  </data>
+  <data name="Provider.KeyNeedsConfirmation" xml:space="preserve">
+    <value>The endpoint origin changed after the key was saved, so the key is not sent. Enter a new key, or confirm keeping the existing key for {0}.</value>
+  </data>
+  <data name="Provider.Key.Saved" xml:space="preserve">
+    <value>The key was saved. You will be asked for consent again the next time this provider is used.</value>
+  </data>
+  <data name="Provider.Key.Removed" xml:space="preserve">
+    <value>The key was removed.</value>
+  </data>
+  <data name="Provider.Key.Confirmed" xml:space="preserve">
+    <value>The key is kept for the new endpoint. You will be asked for consent again the next time this provider is used.</value>
+  </data>
+  <data name="Provider.Key.Failed" xml:space="preserve">
+    <value>The key change could not be saved; the settings are unchanged.</value>
+  </data>
+  <data name="Provider.Key.Remove.Title" xml:space="preserve">
+    <value>Remove the key?</value>
+  </data>
+  <data name="Provider.Key.Remove.Message" xml:space="preserve">
+    <value>The key is deleted from secure storage; you will need to enter it again to use this provider.</value>
+  </data>
+  <data name="Provider.Key.Remove.Primary" xml:space="preserve">
+    <value>Remove key</value>
+  </data>
+  <data name="Provider.Row.Name" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Provider.Row.Endpoint" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Provider.Row.InvalidAddress" xml:space="preserve">
+    <value>Address not accepted</value>
+  </data>
+  <data name="Provider.Row.Detail" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="Models.Heading" xml:space="preserve">
+    <value>Models</value>
+  </data>
+  <data name="Models.ListName" xml:space="preserve">
+    <value>Model profiles</value>
+  </data>
+  <data name="Models.List" xml:space="preserve">
+    <value>Get model list</value>
+  </data>
+  <data name="Models.NewModelId" xml:space="preserve">
+    <value>Model identifier (pick from the list or type it)</value>
+  </data>
+  <data name="Models.Add" xml:space="preserve">
+    <value>Add model</value>
+  </data>
+  <data name="Models.Suggested.Heading" xml:space="preserve">
+    <value>Suggested models</value>
+  </data>
+  <data name="Models.Suggested" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Models.Delete" xml:space="preserve">
+    <value>Delete model</value>
+  </data>
+  <data name="Models.MakeDefault" xml:space="preserve">
+    <value>Make default</value>
+  </data>
+  <data name="Models.MadeDefault" xml:space="preserve">
+    <value>&quot;{0}&quot; is the default model; AI is ready to use.</value>
+  </data>
+  <data name="Models.Listing" xml:space="preserve">
+    <value>Getting the model list…</value>
+  </data>
+  <data name="Models.ListNotSupported" xml:space="preserve">
+    <value>This endpoint cannot list its models; type the model identifier.</value>
+  </data>
+  <data name="Models.ListEmpty" xml:space="preserve">
+    <value>The endpoint reported no models; type the model identifier.</value>
+  </data>
+  <data name="Models.Listed" xml:space="preserve">
+    <value>{0} models found. Pick one or type an identifier.</value>
+  </data>
+  <data name="Models.ListFailed" xml:space="preserve">
+    <value>The model list could not be retrieved: {0} You can still type the model identifier.</value>
+  </data>
+  <data name="Models.Delete.Title" xml:space="preserve">
+    <value>Delete the model &quot;{0}&quot;?</value>
+  </data>
+  <data name="Models.Delete.Message" xml:space="preserve">
+    <value>Defaults and actions that use it go back to unassigned.</value>
+  </data>
+  <data name="Models.Delete.Primary" xml:space="preserve">
+    <value>Delete model</value>
+  </data>
+  <data name="Model.Row.Name" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Model.Row.Detail" xml:space="preserve">
+    <value>{0} · output limit {1} · version {2}</value>
+  </data>
+  <data name="Model.Row.Default" xml:space="preserve">
+    <value>{0} · default model</value>
+  </data>
+  <data name="Model.NewHeading" xml:space="preserve">
+    <value>New model</value>
+  </data>
+  <data name="Model.Version" xml:space="preserve">
+    <value>Version {0} (every change increments it, so earlier cached results are not reused)</value>
+  </data>
+  <data name="Model.Known" xml:space="preserve">
+    <value>Known model: {0}; its output limit is {1} tokens. Defaults come from the capability table.</value>
+  </data>
+  <data name="Model.Unknown" xml:space="preserve">
+    <value>Unknown model: conservative defaults are used; adjust them to match the endpoint.</value>
+  </data>
+  <data name="Model.ModelId" xml:space="preserve">
+    <value>Model identifier</value>
+  </data>
+  <data name="Model.ModelIdRequired" xml:space="preserve">
+    <value>Enter the model identifier.</value>
+  </data>
+  <data name="Model.DisplayName" xml:space="preserve">
+    <value>Display name (the model identifier when empty)</value>
+  </data>
+  <data name="Model.ContextWindow" xml:space="preserve">
+    <value>Context window (tokens)</value>
+  </data>
+  <data name="Model.MaxOutputTokens" xml:space="preserve">
+    <value>Output limit per call (tokens)</value>
+  </data>
+  <data name="Model.MaxOutputTokens.Help" xml:space="preserve">
+    <value>The most tokens the model produces per call. The budget check before sending counts the estimated input plus this limit, so a larger limit makes the estimate larger and budget shortfalls more likely.</value>
+  </data>
+  <data name="Model.CountInvalid" xml:space="preserve">
+    <value>Enter a whole number greater than 0.</value>
+  </data>
+  <data name="Model.OutputExceedsContext" xml:space="preserve">
+    <value>The output limit cannot exceed the context window.</value>
+  </data>
+  <data name="Model.OutputEstimate" xml:space="preserve">
+    <value>Each call is budgeted for {0} output tokens before it is sent.</value>
+  </data>
+  <data name="Model.OutputEstimate.Cost" xml:space="preserve">
+    <value>{0} At this model&apos;s price, the output part is at most about {1}.</value>
+  </data>
+  <data name="Model.HighOutput" xml:space="preserve">
+    <value>This limit is far more than summaries, translations and ordinary replies need: budget estimates are inflated and tasks near the limit are easily refused for budget. Consider lowering it to {0}.</value>
+  </data>
+  <data name="Model.UseSuggestedOutput" xml:space="preserve">
+    <value>Use {0}</value>
+  </data>
+  <data name="Model.Capabilities" xml:space="preserve">
+    <value>Capabilities (only declared capabilities are used)</value>
+  </data>
+  <data name="Model.TokenLimitField" xml:space="preserve">
+    <value>Output limit field</value>
+  </data>
+  <data name="TokenLimitField.MaxTokens" xml:space="preserve">
+    <value>max_tokens</value>
+  </data>
+  <data name="TokenLimitField.MaxCompletionTokens" xml:space="preserve">
+    <value>max_completion_tokens</value>
+  </data>
+  <data name="TokenLimitField.None" xml:space="preserve">
+    <value>Don&apos;t send (server decides)</value>
+  </data>
+  <data name="Model.SupportsEffort" xml:space="preserve">
+    <value>Send reasoning effort</value>
+  </data>
+  <data name="Model.RefusalFallback" xml:space="preserve">
+    <value>Use the model Anthropic suggests when a request is refused</value>
+  </data>
+  <data name="Model.Prices" xml:space="preserve">
+    <value>Prices (US$ per million tokens; optional)</value>
+  </data>
+  <data name="Model.Prices.Help" xml:space="preserve">
+    <value>Without prices, costs are shown as unknown and the budget counts tokens only.</value>
+  </data>
+  <data name="Model.InputPrice" xml:space="preserve">
+    <value>Input</value>
+  </data>
+  <data name="Model.OutputPrice" xml:space="preserve">
+    <value>Output</value>
+  </data>
+  <data name="Model.PriceInvalid" xml:space="preserve">
+    <value>A price must be a number of 0 or more, or empty.</value>
+  </data>
+  <data name="Model.PriceBoth" xml:space="preserve">
+    <value>Enter both the input and output prices, or neither.</value>
+  </data>
+  <data name="Model.Rejected" xml:space="preserve">
+    <value>This model profile could not be saved: it is not valid, or its provider no longer exists.</value>
+  </data>
+  <data name="Model.Test" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="Model.Test.Note" xml:space="preserve">
+    <value>The connection test sends only a fixed sentence with no mail content and needs no consent; its usage is recorded and counts towards the budget.</value>
+  </data>
+  <data name="Model.Test.Running" xml:space="preserve">
+    <value>Testing the connection…</value>
+  </data>
+  <data name="Model.Test.Succeeded" xml:space="preserve">
+    <value>Connected. Latency {0}; responding model: {1}; {2}</value>
+  </data>
+  <data name="Model.Test.NotMeasured" xml:space="preserve">
+    <value>not measured</value>
+  </data>
+  <data name="Model.Test.NotReported" xml:space="preserve">
+    <value>not reported</value>
+  </data>
+  <data name="Model.Test.UsageReported" xml:space="preserve">
+    <value>usage is reported.</value>
+  </data>
+  <data name="Model.Test.UsageNotReported" xml:space="preserve">
+    <value>usage is not reported (costs for this model will be unknown).</value>
+  </data>
+  <data name="Model.Test.Failed" xml:space="preserve">
+    <value>The connection test failed: {0}</value>
+  </data>
+  <data name="Model.Test.Error" xml:space="preserve">
+    <value>The connection test could not be completed.</value>
+  </data>
+  <data name="Features.Models.Heading" xml:space="preserve">
+    <value>Models</value>
+  </data>
+  <data name="Features.DefaultModel" xml:space="preserve">
+    <value>Default model</value>
+  </data>
+  <data name="Features.DefaultModel.Unset" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Features.DefaultModel.None" xml:space="preserve">
+    <value>Without a default model, AI is treated as not set up. Choose a model profile as the default.</value>
+  </data>
+  <data name="Features.DefaultModel.NoModels" xml:space="preserve">
+    <value>There are no model profiles yet. Add a provider and a model under Providers and models first.</value>
+  </data>
+  <data name="Features.BulkModel" xml:space="preserve">
+    <value>Bulk and background model</value>
+  </data>
+  <data name="Features.BulkModel.Description" xml:space="preserve">
+    <value>The model for background work such as smart triage; a local or low-cost model is recommended.</value>
+  </data>
+  <data name="Features.UseDefault" xml:space="preserve">
+    <value>Use the default model</value>
+  </data>
+  <data name="Features.ModelOption" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Features.Actions.Heading" xml:space="preserve">
+    <value>Model and reasoning effort per action</value>
+  </data>
+  <data name="Features.Actions.Description" xml:space="preserve">
+    <value>Actions without a model use the default model. Reasoning effort is sent only to models that accept it.</value>
+  </data>
+  <data name="Features.Actions.Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Features.Actions.Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Features.Actions.Effort" xml:space="preserve">
+    <value>Reasoning effort</value>
+  </data>
+  <data name="Features.Actions.NoEffort" xml:space="preserve">
+    <value>This model does not use reasoning effort.</value>
+  </data>
+  <data name="Features.Action.ModelName" xml:space="preserve">
+    <value>Model for {0}</value>
+  </data>
+  <data name="Features.Action.EffortName" xml:space="preserve">
+    <value>Reasoning effort for {0}</value>
+  </data>
+  <data name="Features.Budget.Heading" xml:space="preserve">
+    <value>Budget</value>
+  </data>
+  <data name="Features.Budget.Description" xml:space="preserve">
+    <value>Limits apply to all AI usage; leave a field empty for no limit. Before sending, the estimated input plus the output limit is checked against what remains, and nothing is sent if it does not fit. Models without prices count tokens only.</value>
+  </data>
+  <data name="Features.Budget.DailyCost" xml:space="preserve">
+    <value>Daily cost limit (US$)</value>
+  </data>
+  <data name="Features.Budget.MonthlyCost" xml:space="preserve">
+    <value>Monthly cost limit (US$)</value>
+  </data>
+  <data name="Features.Budget.DailyTokens" xml:space="preserve">
+    <value>Daily token limit</value>
+  </data>
+  <data name="Features.Budget.MonthlyTokens" xml:space="preserve">
+    <value>Monthly token limit</value>
+  </data>
+  <data name="Features.Budget.CostInvalid" xml:space="preserve">
+    <value>Enter an amount of 0 or more, or leave it empty.</value>
+  </data>
+  <data name="Features.Budget.TokensInvalid" xml:space="preserve">
+    <value>Enter a whole number of 0 or more, or leave it empty.</value>
+  </data>
+  <data name="Features.Budget.Save" xml:space="preserve">
+    <value>Save budget</value>
+  </data>
+  <data name="Features.Budget.Saved" xml:space="preserve">
+    <value>The budget was saved.</value>
+  </data>
+  <data name="Features.Budget.Failed" xml:space="preserve">
+    <value>The budget could not be saved; the settings are unchanged.</value>
+  </data>
+  <data name="Features.Budget.Unsaved" xml:space="preserve">
+    <value>The budget has unsaved changes.</value>
+  </data>
+  <data name="Features.Usage.Heading" xml:space="preserve">
+    <value>Current usage</value>
+  </data>
+  <data name="Features.Usage.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Features.Usage.Today" xml:space="preserve">
+    <value>Today: {0}. {1}</value>
+  </data>
+  <data name="Features.Usage.Month" xml:space="preserve">
+    <value>This month: {0}. {1}</value>
+  </data>
+  <data name="Features.Usage.Period" xml:space="preserve">
+    <value>{0} calls, {1} tokens, cost {2}</value>
+  </data>
+  <data name="Features.Usage.NoLimit" xml:space="preserve">
+    <value>No limit.</value>
+  </data>
+  <data name="Features.Usage.Limit" xml:space="preserve">
+    <value>Limit: {0}.</value>
+  </data>
+  <data name="Features.Usage.TokenLimit" xml:space="preserve">
+    <value>{0} tokens</value>
+  </data>
+  <data name="Features.Usage.BothLimits" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Features.Usage.UnknownCost" xml:space="preserve">
+    <value>Some calls have unknown cost (the model has no prices or did not report usage), so the cost shown is incomplete; those calls still count towards the token budget.</value>
+  </data>
+  <data name="Features.Usage.Failed" xml:space="preserve">
+    <value>Current usage could not be read.</value>
+  </data>
+  <data name="Features.Switches.Heading" xml:space="preserve">
+    <value>Features</value>
+  </data>
+  <data name="Features.ReadingCard" xml:space="preserve">
+    <value>Summary card in the reading pane</value>
+  </data>
+  <data name="Features.ReadingCard.Description" xml:space="preserve">
+    <value>When a conversation already has a cached summary, show its first two points at the top of the reading pane. No AI runs automatically.</value>
+  </data>
+  <data name="Features.TranslationPrompt" xml:space="preserve">
+    <value>Translation suggestion</value>
+  </data>
+  <data name="Features.TranslationPrompt.Description" xml:space="preserve">
+    <value>Offer to translate when a message is in a different language from the interface (detected on this computer, nothing is sent).</value>
+  </data>
+  <data name="Features.Languages" xml:space="preserve">
+    <value>Languages not to offer translation for</value>
+  </data>
+  <data name="Features.Languages.Empty" xml:space="preserve">
+    <value>None. Choosing &quot;Don&apos;t ask again&quot; on a translation suggestion adds the language here.</value>
+  </data>
+  <data name="Features.Languages.Item" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Features.Languages.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Features.Languages.RemoveName" xml:space="preserve">
+    <value>Remove &quot;{0}&quot;</value>
+  </data>
+  <data name="Features.Cache.Heading" xml:space="preserve">
+    <value>AI cache</value>
+  </data>
+  <data name="Features.Cache.Description" xml:space="preserve">
+    <value>Generated results (such as summaries and translations) are kept on this computer and reused for the same content. Clearing the cache does not affect settings, usage or the audit log.</value>
+  </data>
+  <data name="Features.Cache.Clear" xml:space="preserve">
+    <value>Clear AI cache</value>
+  </data>
+  <data name="Features.Cache.Confirm.Title" xml:space="preserve">
+    <value>Clear the whole AI cache?</value>
+  </data>
+  <data name="Features.Cache.Confirm.Message" xml:space="preserve">
+    <value>Generated summaries, translations and other results are deleted and have to be run again (sending the content again and counting towards usage). Settings and the audit log are not affected.</value>
+  </data>
+  <data name="Features.Cache.Confirm.Primary" xml:space="preserve">
+    <value>Clear AI cache</value>
+  </data>
+  <data name="Features.Cache.Cleared" xml:space="preserve">
+    <value>{0} AI results were cleared.</value>
+  </data>
+  <data name="Features.Cache.Failed" xml:space="preserve">
+    <value>The AI cache could not be cleared.</value>
+  </data>
+  <data name="Data.Description" xml:space="preserve">
+    <value>Each feature sends content only when you use it (smart triage is a background feature that is off by default). Local endpoints keep data on this computer; a remote provider asks for your consent before its first use.</value>
+  </data>
+  <data name="Data.Flows.Heading" xml:space="preserve">
+    <value>What each feature sends</value>
+  </data>
+  <data name="Data.Flows.Name" xml:space="preserve">
+    <value>Data sharing overview</value>
+  </data>
+  <data name="Data.Flows.Feature" xml:space="preserve">
+    <value>Feature</value>
+  </data>
+  <data name="Data.Flows.Trigger" xml:space="preserve">
+    <value>Trigger</value>
+  </data>
+  <data name="Data.Flows.Content" xml:space="preserve">
+    <value>Content sent</value>
+  </data>
+  <data name="Data.Flows.Endpoint" xml:space="preserve">
+    <value>Endpoint</value>
+  </data>
+  <data name="Data.Flows.Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Data.Flow.Name" xml:space="preserve">
+    <value>{0}: {1}; sends {2}; endpoint {3}; {4}</value>
+  </data>
+  <data name="Data.Trigger.Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Data.Trigger.Background" xml:space="preserve">
+    <value>Background (off by default)</value>
+  </data>
+  <data name="Data.Endpoint" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Data.Endpoint.NotConfigured" xml:space="preserve">
+    <value>Not set up</value>
+  </data>
+  <data name="Data.Location.None" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Data.Consents.Heading" xml:space="preserve">
+    <value>Providers you allowed</value>
+  </data>
+  <data name="Data.Consents.Description" xml:space="preserve">
+    <value>Consent is tied to the endpoint origin and the key; if either changes, it no longer applies and you are asked again. After you revoke it, you are asked again too.</value>
+  </data>
+  <data name="Data.Consents.Name" xml:space="preserve">
+    <value>Providers you allowed</value>
+  </data>
+  <data name="Data.Consents.Empty" xml:space="preserve">
+    <value>You have not allowed any remote provider yet. You are asked the first time AI runs with a remote provider.</value>
+  </data>
+  <data name="Data.Consent.Granted" xml:space="preserve">
+    <value>Allowed on {0}</value>
+  </data>
+  <data name="Data.Consent.Valid" xml:space="preserve">
+    <value>In effect</value>
+  </data>
+  <data name="Data.Consent.Lapsed" xml:space="preserve">
+    <value>No longer applies: the endpoint origin or key changed after you allowed it</value>
+  </data>
+  <data name="Data.Consent.EachSend" xml:space="preserve">
+    <value>Confirm before each send</value>
+  </data>
+  <data name="Data.Consent.Revoke" xml:space="preserve">
+    <value>Revoke consent</value>
+  </data>
+  <data name="Data.Consent.RevokeName" xml:space="preserve">
+    <value>Revoke consent for &quot;{0}&quot;</value>
+  </data>
+  <data name="Data.Consent.Name" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+  </data>
+  <data name="Data.Consent.Revoked" xml:space="preserve">
+    <value>Consent for &quot;{0}&quot; was revoked; you will be asked again the next time AI runs with it.</value>
+  </data>
+  <data name="Consent.Title" xml:space="preserve">
+    <value>Send content to &quot;{0}&quot;?</value>
+  </data>
+  <data name="Consent.Endpoint" xml:space="preserve">
+    <value>Endpoint: {0}</value>
+  </data>
+  <data name="Consent.Model" xml:space="preserve">
+    <value>Model: {0}</value>
+  </data>
+  <data name="Consent.Model.Named" xml:space="preserve">
+    <value>Model: {0} ({1})</value>
+  </data>
+  <data name="Consent.Content" xml:space="preserve">
+    <value>This sends: {0}</value>
+  </data>
+  <data name="Consent.Warning" xml:space="preserve">
+    <value>Mail content is sent to this service. How the service uses and keeps the data depends on its data policy.</value>
+  </data>
+  <data name="Consent.Remember" xml:space="preserve">
+    <value>If you allow it, this is remembered; you are asked again if the endpoint or key changes, and you can revoke it under Data sharing in AI settings.</value>
+  </data>
+  <data name="Consent.EachSend" xml:space="preserve">
+    <value>This provider is set to confirm before each send, so you will be asked again next time.</value>
+  </data>
+  <data name="Consent.Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="Consent.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+</root>

@@ -15,6 +15,7 @@ using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Snooze;
+using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
@@ -69,6 +70,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     // 規則的管理介面；以範例資料啟動時沒有
     private readonly IRulesLauncher? _rulesLauncher;
 
+    // AI 管理視窗；以範例資料啟動時沒有
+    private readonly IAiSettingsLauncher? _aiSettings;
+
     public ShellContext(
         StartupOptions options,
         ISettingsStore settings,
@@ -112,9 +116,13 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         ISearchTextNormalizer? searchTextNormalizer = null,
         RuleDisabledNotice? ruleDisabledNotice = null,
         ContactsViewModel? contacts = null,
-        IRulesLauncher? rulesLauncher = null)
+        IRulesLauncher? rulesLauncher = null,
+        IAiAvailability? ai = null,
+        IAiSettingsLauncher? aiSettings = null)
     {
         _rulesLauncher = rulesLauncher;
+        _aiSettings = aiSettings;
+        Ai = ai;
         Outbox = outbox;
         Contacts = contacts;
         _ruleDisabledNotice = ruleDisabledNotice;
@@ -239,6 +247,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>聯絡人；以範例資料啟動、沒有郵件資料庫時為 <see langword="null"/>。</summary>
     public ContactsViewModel? Contacts { get; }
 
+    /// <summary>AI 的可用性（「尚未設定 AI」與「設定 AI」）；容器沒有登錄時為 <see langword="null"/>。</summary>
+    public IAiAvailability? Ai { get; }
+
     /// <summary>
     /// 信內尋找由尋找列的文字產生查詢的值：原文，簡繁通用開啟時再加上正規化值；沒有簡繁通用（例如以範例資料啟動）時為
     /// <see langword="null"/>，只尋找原文。
@@ -291,6 +302,12 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _accountCommands.Bind(Commands.Registry);
         ContactsCommands.Bind(Commands.Registry, Contacts, ShowUnavailableReason);
         RulesCommands.Bind(Commands.Registry, _rulesLauncher, () => Workspace.CurrentView.Account, ShowUnavailableReason);
+        AiCommands.Bind(Commands.Registry, _aiSettings, ShowUnavailableReason);
+        if (Ai is not null)
+        {
+            // 使用者在 AI 設定中設定或移除預設模型：需要 AI 的命令的可用性跟著改變
+            Ai.Changed += (_, _) => RaiseCommandAvailabilityChanged();
+        }
         Sync.CommandRequested += (_, commandId) => Execute(commandId);
         _readingCommands.Bind(Commands.Registry);
         _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);
@@ -424,7 +441,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         }
     }
 
-    public void ShowUnavailableReason(string reason) => Toasts.Show(new Toast(reason));
+    /// <summary>以短暫通知說明命令不可用的原因；原因是「尚未設定 AI」時附上「設定 AI」。</summary>
+    public void ShowUnavailableReason(string reason) => Toasts.Show(new Toast(reason, Ai?.SetUpActionFor(reason)));
 
     private void RaiseCommandAvailabilityChanged() => CommandAvailabilityChanged?.Invoke(this, EventArgs.Empty);
 

@@ -26,6 +26,9 @@ public static class CommandIds
     /// <summary>開啟規則的管理介面（每個帳號的規則清單、編輯、模擬執行與重跑）。</summary>
     public const string ManageRules = "rules.manage";
 
+    /// <summary>開啟 AI 管理視窗（供應者與模型、功能與預算、資料外傳）。</summary>
+    public const string AiSettings = "ai.settings.open";
+
     public const string ThemeSystem = "view.theme.system";
     public const string ThemeLight = "view.theme.light";
     public const string ThemeDark = "view.theme.dark";

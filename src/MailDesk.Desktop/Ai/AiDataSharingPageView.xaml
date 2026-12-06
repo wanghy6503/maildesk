@@ -1,0 +1,160 @@
+<!--
+  「資料外傳」分頁：每個功能會把什麼送到哪個端點（功能、觸發方式、送出的內容、端點主機、本機或遠端），
+  以及已同意的遠端供應者與「撤回同意」。資料內容是 AiDataSharingPageViewModel。
+-->
+<UserControl x:Class="MailDesk.Desktop.Ai.AiDataSharingPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ai="clr-namespace:MailDesk.Presentation.Ai;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=ai:AiDataSharingPageViewModel}"
+             x:Name="Root"
+             AutomationProperties.AutomationId="MailDesk.AiSettings.DataSharing">
+  <UserControl.Resources>
+    <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,24,0,4" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="ColumnHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="4,8,8,4" />
+    </Style>
+
+    <Style x:Key="Cell" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="ResultText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="Row" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="16">
+      <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.AiSettings.DataSharing.Description" Message="{Binding Description}" Severity="Info" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.DataSharing.Message" Style="{StaticResource ResultText}" Text="{Binding Message}" />
+
+      <!-- 每個功能送出的內容 -->
+      <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding FlowsHeading}" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="160" />
+          <ColumnDefinition Width="120" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="220" />
+          <ColumnDefinition Width="72" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource ColumnHeading}" Text="{Binding FeatureColumn}" />
+        <TextBlock Grid.Column="1" Style="{StaticResource ColumnHeading}" Text="{Binding TriggerColumn}" />
+        <TextBlock Grid.Column="2" Style="{StaticResource ColumnHeading}" Text="{Binding ContentColumn}" />
+        <TextBlock Grid.Column="3" Style="{StaticResource ColumnHeading}" Text="{Binding EndpointColumn}" />
+        <TextBlock Grid.Column="4" Style="{StaticResource ColumnHeading}" Text="{Binding LocationColumn}" />
+      </Grid>
+      <ListBox AutomationProperties.AutomationId="MailDesk.AiSettings.DataSharing.Flows"
+               AutomationProperties.Name="{Binding FlowsName}"
+               ItemContainerStyle="{StaticResource Row}"
+               ItemsSource="{Binding Flows}"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               ScrollViewer.VerticalScrollBarVisibility="Disabled">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="{x:Type ai:AiDataFlowRow}">
+            <Grid Margin="0,4">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="160" />
+                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="72" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Style="{StaticResource Cell}" Text="{Binding Feature}" />
+              <TextBlock Grid.Column="1" Style="{StaticResource Cell}" Text="{Binding Trigger}" />
+              <TextBlock Grid.Column="2" Style="{StaticResource Cell}" Text="{Binding Content}" />
+              <TextBlock Grid.Column="3" Style="{StaticResource Cell}" Text="{Binding Endpoint}" />
+              <TextBlock Grid.Column="4" Style="{StaticResource Cell}" Text="{Binding Location}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <!-- 已同意的供應者與撤回 -->
+      <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding ConsentsHeading}" />
+      <TextBlock Margin="0,0,0,8" Style="{StaticResource NoteText}" Text="{Binding ConsentsDescription}" />
+      <ListBox AutomationProperties.AutomationId="MailDesk.AiSettings.DataSharing.Consents"
+               AutomationProperties.Name="{Binding ConsentsName}"
+               ItemContainerStyle="{StaticResource Row}"
+               ItemsSource="{Binding Consents}"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               ScrollViewer.VerticalScrollBarVisibility="Disabled"
+               Visibility="{Binding Consents.Count, Converter={x:Static shell:HasItemsVisibilityConverter.Instance}}">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="{x:Type ai:AiConsentRowViewModel}">
+            <DockPanel Margin="0,6">
+              <controls:Button Margin="12,0,0,0"
+                               VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="MailDesk.AiSettings.DataSharing.Revoke"
+                               AutomationProperties.Name="{Binding RevokeName}"
+                               Command="{Binding RevokeCommand}"
+                               Content="{Binding DataContext.RevokeLabel, ElementName=Root}"
+                               DockPanel.Dock="Right"
+                               Style="{DynamicResource Md.Button.Standard}" />
+              <StackPanel>
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.BodyStrong}"
+                           Text="{Binding Name}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding Host}" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding GrantedText}" />
+                <TextBlock x:Name="Status"
+                           Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding StatusText}"
+                           TextWrapping="Wrap" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding EachSendText}"
+                           Visibility="{Binding EachSendText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              </StackPanel>
+            </DockPanel>
+            <DataTemplate.Triggers>
+              <!-- 失效的同意以警示色加上「已失效」的文字標示，不只靠顏色 -->
+              <DataTrigger Binding="{Binding IsValid}" Value="False">
+                <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Warning.Text}" />
+              </DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.AiSettings.DataSharing.ConsentsEmpty" Style="{StaticResource NoteText}" Text="{Binding ConsentsEmptyText}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -63,6 +63,9 @@
   <data name="rules.manage" xml:space="preserve">
     <value>管理規則</value>
   </data>
+  <data name="ai.settings.open" xml:space="preserve">
+    <value>AI 設定</value>
+  </data>
   <data name="view.theme.system" xml:space="preserve">
     <value>外觀：跟隨系統</value>
   </data>
