@@ -106,6 +106,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - ~05:0x P10-13 回報（約 63 分鐘）並整合（`3eab994`，無衝突）：註冊轉換服務。Presentation 2,539、DesignSystem 搜尋 44、Infrastructure AI 935、架構 57、MailDatabaseTests 2 通過。規格 11.13 補充（自動修正也算錯誤、`in:` 不驗證資料夾、說明列）；閘道的文件註解修正。派 P10-08（基準 `3eab994`）。
 - ~05:4x P10-07 回報（約 83 分鐘）並整合（`298791f`）：閱讀助手的面板、受限 Markdown 元件（自寫的最小解析器，不加套件）、精簡卡片、翻譯提示、放進回覆草稿、稍後處理開啟既有的選擇器；主視窗、外殼與命令綁定測試與詢問信箱衝突，兩邊保留。Presentation 2,583、DesignSystem 1,155、WebView 13、架構 57、MailDatabaseTests 2 通過。派 P10-14（基準 `298791f`）。
 - 詢問信箱的回答改以閱讀助手的受限 Markdown 元件呈現，`t:`／`m:` 引用成為標籤（`bf07474`；Presentation 詢問信箱 35、架構 57）；畫面的實際呈現留給 P10-16 的端對端旅程。
+- ~06:4x P10-15 回報（約 82 分鐘）並整合（`6563e4e`）：MCP 伺服器、`--mcp-stdio`、三個 AI 管理視窗分頁；外殼註冊衝突兩邊保留；第三方聲明。影響：Infrastructure 參考 ASP.NET Core 共用框架（接受，記入 ADR-0019 的影響，發行版自足式部署）。Infrastructure MCP 64、AI 935、Presentation 2,620、架構 58、WebView 6、E2E（含官方 SDK 用戶端經標準輸入輸出模式啟動真正的執行檔）19 通過。規格 11.15 補充。派 P10-09（基準 `6563e4e`）。
 
 ### Errors
 
