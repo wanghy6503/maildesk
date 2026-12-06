@@ -64,7 +64,6 @@
                             AutomationProperties.AutomationId="MailDesk.Search"
                             AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, SearchName}"
                             PlaceholderText="{loc:Text {x:Type shell:ShellStrings}, SearchPlaceholder}"
-                            ScopeText="{Binding LocationName}"
                             WindowChrome.IsHitTestVisibleInChrome="True" />
 
         <feedback:AttentionBadge x:Name="Attention"

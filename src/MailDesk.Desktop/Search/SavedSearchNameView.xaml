@@ -1,0 +1,53 @@
+<UserControl x:Class="MailDesk.Desktop.Search.SavedSearchNameView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:search="clr-namespace:MailDesk.Presentation.Search;assembly=MailDesk.Presentation"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=search:SavedSearchNameViewModel}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Top"
+             Margin="{DynamicResource Md.Inset.48}"
+             MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
+             MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}"
+             AutomationProperties.AutomationId="MailDesk.SavedSearchName"
+             AutomationProperties.Name="{Binding Title}">
+  <Border Padding="{DynamicResource Md.Inset.16}" Style="{DynamicResource Md.FloatingSurface}">
+    <StackPanel>
+      <TextBlock Style="{DynamicResource Md.Text.Subtitle}" Text="{Binding Title}" />
+      <TextBlock Margin="0,4,0,0"
+                 AutomationProperties.AutomationId="MailDesk.SavedSearchName.Description"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding Description}"
+                 TextWrapping="Wrap" />
+
+      <!-- 空白的名稱就地說明；Enter 送出，Esc 由覆蓋介面取消 -->
+      <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Body}" Text="{Binding NameLabel}" />
+      <ui:TextBox x:Name="NameBox"
+                  AutomationProperties.AutomationId="MailDesk.SavedSearchName.Name"
+                  AutomationProperties.Name="{Binding NameLabel}"
+                  controls:FieldInfo.Error="{Binding NameError}"
+                  Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                  PreviewKeyDown="OnNameKeyDown" />
+
+      <StackPanel Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+        <controls:Button AutomationProperties.AutomationId="MailDesk.SavedSearchName.Submit"
+                         Command="{Binding SubmitCommand}"
+                         Content="{Binding SubmitText}"
+                         IsEnabled="{Binding CanSubmit}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.SavedSearchName.Cancel"
+                         Command="{Binding CloseCommand}"
+                         Content="{Binding CancelText}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

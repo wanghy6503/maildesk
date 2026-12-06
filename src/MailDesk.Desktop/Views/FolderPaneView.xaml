@@ -6,6 +6,7 @@
              xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
              xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
              xmlns:mailbox="clr-namespace:MailDesk.Presentation.Mailbox;assembly=MailDesk.Presentation"
+             xmlns:search="clr-namespace:MailDesk.Presentation.Search;assembly=MailDesk.Presentation"
              xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              AutomationProperties.AutomationId="MailDesk.FolderPane"
              AllowDrop="True"
@@ -67,6 +68,30 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+
+          <!-- 已儲存的搜尋：只存在這台電腦，有項目時才顯示；開啟時在儲存的範圍搜尋，右鍵選單可以重新命名、調整順序與刪除 -->
+          <StackPanel x:Name="SavedSearches"
+                      Margin="0,8,0,0"
+                      Visibility="{Binding Search.SavedSearches.HasItems, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+            <TextBlock Margin="12,4"
+                       AutomationProperties.AutomationId="MailDesk.FolderPane.SavedSearchesTitle"
+                       AutomationProperties.HelpText="{Binding Search.SavedSearches.SectionHelp}"
+                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                       Style="{DynamicResource Md.Text.Caption}"
+                       Text="{Binding Search.SavedSearches.SectionTitle}"
+                       ToolTip="{Binding Search.SavedSearches.SectionHelp}" />
+            <ItemsControl AutomationProperties.AutomationId="MailDesk.FolderPane.SavedSearches" ItemsSource="{Binding Search.SavedSearches.Items}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type search:SavedSearchItemViewModel}">
+                  <mail:NavItem AutomationProperties.HelpText="{Binding Detail}"
+                                Icon="BookmarkSearch24"
+                                IsCurrent="{Binding IsCurrent}"
+                                Label="{Binding Name}"
+                                ToolTip="{Binding Detail}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
 
           <!-- 下方是各帳號的資料夾樹 -->
           <ItemsControl x:Name="AccountItems" ItemsSource="{Binding Folders.Accounts}">

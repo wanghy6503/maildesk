@@ -33,6 +33,36 @@
                          AutomationProperties.AutomationId="list.filter.attachments"
                          Content="{loc:Text {x:Type shell:ShellStrings}, FilterAttachments}" />
       </mail:FilterBar>
+
+      <!-- 搜尋結果的說明列：搜尋中、涵蓋範圍、遠端搜尋的狀態、修正與無效的條件，各行可以有一個動作 -->
+      <ItemsControl x:Name="SearchStatus"
+                    Margin="0,8,0,0"
+                    AutomationProperties.AutomationId="MailDesk.ListPane.SearchStatus"
+                    AutomationProperties.LiveSetting="Polite"
+                    Focusable="False"
+                    ItemsSource="{Binding Search.Status.Lines}"
+                    Visibility="{Binding Search.Status.IsVisible, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <DockPanel Margin="0,2,0,0" LastChildFill="True">
+              <Button DockPanel.Dock="Right"
+                      Margin="8,0,0,0"
+                      Padding="8,2"
+                      VerticalAlignment="Center"
+                      AutomationProperties.AutomationId="{Binding Action.Id}"
+                      Content="{Binding Action.Label}"
+                      Style="{DynamicResource Md.Button.Subtle}"
+                      Visibility="{Binding Action, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}"
+                      Click="OnSearchActionClick" />
+              <TextBlock VerticalAlignment="Center"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.BodySmall}"
+                         Text="{Binding Text}"
+                         TextWrapping="Wrap" />
+            </DockPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </StackPanel>
 
     <ListBox x:Name="Rows"
@@ -59,6 +89,7 @@
                         HasAttachment="{Binding HasAttachments}"
                         HasDraft="{Binding HasDraft}"
                         HasConflictDraft="{Binding Summary.HasConflictDraft}"
+                        HighlightTerms="{Binding DataContext.Search.Bar.HighlightTerms, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         IsLead="{Binding IsLead}"
                         IsPendingSync="{Binding IsPendingSync}"
                         PendingSyncText="{Binding PendingSyncText}"

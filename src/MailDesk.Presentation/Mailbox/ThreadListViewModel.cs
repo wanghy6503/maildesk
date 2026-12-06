@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
 using MailDesk.Presentation.ActivityDetails;
+using MailDesk.Presentation.Search;
 using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Workspace;
 
@@ -165,7 +166,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         ThreadListEmptyKind.InitialSync => MailboxStrings.Table["EmptyInitialSyncDescription"],
         ThreadListEmptyKind.Offline => MailboxStrings.Table["EmptyOfflineDescription"],
         ThreadListEmptyKind.NoThreads => MailboxStrings.Table["EmptyNoThreadsDescription" + ViewSuffix()],
-        ThreadListEmptyKind.NoSearchResults => MailboxStrings.Table["EmptyNoSearchResultsDescription"],
+        ThreadListEmptyKind.NoSearchResults => SearchStatusViewModel.NoResultsDescription(SearchStatus) ?? MailboxStrings.Table["EmptyNoSearchResultsDescription"],
         ThreadListEmptyKind.NoFilterResults => MailboxStrings.Table["EmptyNoFilterResultsDescription"],
         ThreadListEmptyKind.InvalidSearch => SearchListStrings.Table["EmptyInvalidSearchDescription"],
         ThreadListEmptyKind.IncompleteSearch => SearchListStrings.Table["EmptyIncompleteSearchDescription"],
@@ -184,6 +185,31 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
 
     /// <summary>目前檢視的第一次載入；供呼叫端等待或觀察失敗。</summary>
     public Task CurrentLoad { get; private set; } = Task.CompletedTask;
+
+    /// <summary>目前搜尋的遠端搜尋可以單獨取消（查詢實作 <see cref="IServerSearchCancellation"/>）。</summary>
+    public bool CanCancelServerSearch => _query is IServerSearchCancellation;
+
+    /// <summary>
+    /// 「繼續搜尋」：目前的搜尋因為超過時間預算而沒有完成時，不設預算地重新執行第一頁；其他時候不做任何事。
+    /// </summary>
+    public void ContinueSearch()
+    {
+        if (_query is not ISearchThreadListQuery search || SearchStatus?.State != SearchResultState.Incomplete || IsLoading)
+        {
+            return;
+        }
+
+        search.DisableTimeBudget();
+        IsLoading = true;
+        UpdateEmptyState();
+        CurrentLoad = LoadFirstPageAsync(search, PageSizeFor(search.View), _loadCancellation.Token);
+    }
+
+    /// <summary>「再找 200 封」：在伺服器上為這個帳號再找下一段；不是搜尋或沒有更多時不做任何事。</summary>
+    public void SearchServerForMore(AccountId account) => (_query as ISearchThreadListQuery)?.SearchServerForMore(account);
+
+    /// <summary>取消目前搜尋尚未完成的遠端搜尋；查詢不支援時不做任何事。</summary>
+    public void CancelServerSearch() => (_query as IServerSearchCancellation)?.CancelServerSearch();
 
     /// <summary>讀取帳號並載入目前的檢視；之後檢視改變時自動重新載入。</summary>
     public Task ActivateAsync(CancellationToken cancellationToken)
@@ -537,9 +563,11 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
             : IsLoading || !_accountsLoaded ? null
             : view.IsSearch && SearchStatus?.State == SearchResultState.Invalid ? ThreadListEmptyKind.InvalidSearch
             : view.IsSearch && SearchStatus?.State == SearchResultState.Incomplete ? ThreadListEmptyKind.IncompleteSearch
+
+            // 搜尋沒有結果時由說明區分涵蓋範圍（內文未下載、回補未完成、需要連線），不以初次同步或離線的空狀態取代
+            : view.IsSearch ? ThreadListEmptyKind.NoSearchResults
             : _status.IsInitialSync(view.Account) ? ThreadListEmptyKind.InitialSync
             : _status.IsOffline(view.Account) ? ThreadListEmptyKind.Offline
-            : view.IsSearch ? ThreadListEmptyKind.NoSearchResults
             : view.Filter != ThreadFilter.All ? ThreadListEmptyKind.NoFilterResults
             : ThreadListEmptyKind.NoThreads;
 

@@ -99,6 +99,9 @@
   <data name="workspace.focusSearch" xml:space="preserve">
     <value>Search</value>
   </data>
+  <data name="search.save" xml:space="preserve">
+    <value>Save this search</value>
+  </data>
   <data name="workspace.focusNextRegion" xml:space="preserve">
     <value>Next region</value>
   </data>

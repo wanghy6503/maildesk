@@ -180,9 +180,26 @@ public sealed class WorkspaceContext : ObservableObject
             return;
         }
 
+        Search(CurrentView with { SearchText = text });
+    }
+
+    /// <summary>
+    /// 以指定的範圍與搜尋文字搜尋：移除範圍的 chip、也搜尋垃圾桶與垃圾郵件、開啟已儲存的搜尋。
+    /// 從一般的檢視進入時在返回堆疊加入一筆紀錄（返回時回到目前的檢視）；已經在搜尋結果中時只更換搜尋，
+    /// 返回時仍然回到最初進入搜尋之前的檢視。顯示中的待寄匣回到清單。
+    /// </summary>
+    /// <param name="view">搜尋結果的檢視描述。</param>
+    /// <exception cref="ArgumentException"><paramref name="view"/> 不是搜尋結果（搜尋文字是空的）。</exception>
+    public void Search(MailboxView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        if (!view.IsSearch)
+        {
+            throw new ArgumentException("The view must be a search result.", nameof(view));
+        }
+
         IsOutboxShown = false;
-        MailboxView target = CurrentView with { SearchText = text };
-        if (target == CurrentView)
+        if (view == CurrentView)
         {
             return;
         }
@@ -192,7 +209,7 @@ public sealed class WorkspaceContext : ObservableObject
             _backStack.Add(new BackEntry(BackEntryKind.SearchResults, CurrentView, Focus.TargetFor(Focus.LastContentRegion)));
         }
 
-        SwitchTo(target);
+        SwitchTo(view);
     }
 
     /// <summary>

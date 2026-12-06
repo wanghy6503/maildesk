@@ -12,31 +12,34 @@ namespace MailDesk.Gallery.Pages.Mail;
 [GalleryPage("mail-search", "郵件元件", "搜尋欄", Order = 306)]
 public sealed class SearchPage : UserControl
 {
-    private static readonly string[] TwoConditions = ["寄件者：王小明", "有附件"];
-    private static readonly string[] OneCondition = ["寄件者：Christopher Hale"];
+    private static readonly SearchChipItem[] Inbox = [new() { Label = "收件匣" }, new() { Label = "青嶼科技" }];
+    private static readonly SearchChipItem[] AllMail = [new() { Label = "所有郵件", IsRemovable = false }];
+    private static readonly SearchChipItem[] TwoConditions = [new() { Label = "寄件者：王小明" }, new() { Label = "有附件" }];
+    private static readonly SearchChipItem[] OneCondition = [new() { Label = "寄件者：Christopher Hale" }];
+    private static readonly SearchChipItem[] InvalidCondition = [new() { Label = "2026-13-40 起", Problem = "日期要寫成 YYYY-MM-DD" }];
 
     public SearchPage()
     {
         var root = new StackPanel();
         root.Children.Add(Header(
             "搜尋欄",
-            "搜尋圖示、可點擊的範圍標記、條件標記（退格鍵或關閉按鈕移除）、文字輸入、進行中的指示與清除按鈕。"
+            "搜尋圖示、範圍 chip（有焦點、文字或條件時才顯示，可以移除）、條件 chip（退格鍵或關閉按鈕移除）、文字輸入、進行中的指示與清除按鈕。"
             + "輸入法組字期間不送出查詢；Esc 由呼叫端處理。"));
 
         root.Children.Add(Row("空白，有預留位置文字", Box(new MailSearchBox { PlaceholderText = "搜尋郵件、寄件者或主旨" })));
-        root.Children.Add(Row("範圍標記", Box(new MailSearchBox { ScopeText = "收件匣", PlaceholderText = "搜尋收件匣" })));
-        root.Children.Add(Row("範圍、條件與文字", Box(new MailSearchBox
+        root.Children.Add(Row("範圍 chip 與文字", Box(new MailSearchBox { Scopes = Inbox, Text = "季報" })));
+        root.Children.Add(Row("不能再擴大的範圍、條件與文字", Box(new MailSearchBox
         {
-            ScopeText = "所有郵件",
+            Scopes = AllMail,
             Conditions = TwoConditions,
             Text = "季報",
         })));
-        root.Children.Add(Row("搜尋中", Box(new MailSearchBox { ScopeText = "收件匣", Text = "quarterly report", IsBusy = true })));
-        root.Children.Add(Row("取得焦點", Box(Preview(new MailSearchBox { ScopeText = "收件匣", Text = "報告" }, InteractionPreview.Focus))));
-        root.Children.Add(Row("範圍標記滑過", Box(new MailSearchBox { ScopeText = "收件匣", PlaceholderText = "搜尋收件匣" }, hoverScope: true)));
+        root.Children.Add(Row("無效的條件", Box(new MailSearchBox { Scopes = Inbox, Conditions = InvalidCondition })));
+        root.Children.Add(Row("搜尋中", Box(new MailSearchBox { Scopes = Inbox, Text = "quarterly report", IsBusy = true })));
+        root.Children.Add(Row("取得焦點", Box(Preview(new MailSearchBox { Scopes = Inbox, Text = "報告" }, InteractionPreview.Focus))));
         root.Children.Add(Row("過長的文字", Box(new MailSearchBox
         {
-            ScopeText = "工作",
+            Scopes = Inbox,
             Conditions = OneCondition,
             Text = "關於第四季跨部門預算重新分配與後續行動項目的所有討論",
         })));
@@ -54,21 +57,10 @@ public sealed class SearchPage : UserControl
         Content = root;
     }
 
-    private static MailSearchBox Box(MailSearchBox box, bool hoverScope = false)
+    private static MailSearchBox Box(MailSearchBox box)
     {
         box.Width = 480;
         AutomationProperties.SetAutomationId(box, "GallerySearch");
-        if (hoverScope)
-        {
-            box.Loaded += (_, _) =>
-            {
-                if (box.Template.FindName("PART_Scope", box) is DependencyObject scope)
-                {
-                    InteractionState.SetPreview(scope, InteractionPreview.Hover | InteractionPreview.Focus);
-                }
-            };
-        }
-
         return box;
     }
 }

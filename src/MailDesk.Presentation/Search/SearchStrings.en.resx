@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Scope.AllAccounts" xml:space="preserve">
+    <value>{0} in all accounts</value>
+  </data>
+  <data name="Scope.AllMail" xml:space="preserve">
+    <value>All mail</value>
+  </data>
+  <data name="Scope.MissingFolder" xml:space="preserve">
+    <value>A folder that no longer exists</value>
+  </data>
+  <data name="Scope.MissingAccount" xml:space="preserve">
+    <value>An account that no longer exists</value>
+  </data>
+  <data name="Scope.TrashAndSpam" xml:space="preserve">
+    <value>Including trash and spam</value>
+  </data>
+  <data name="Scope.Join" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Filter.Unread" xml:space="preserve">
+    <value>Unread</value>
+  </data>
+  <data name="Filter.Starred" xml:space="preserve">
+    <value>Starred</value>
+  </data>
+  <data name="Filter.HasAttachments" xml:space="preserve">
+    <value>Has attachments</value>
+  </data>
+  <data name="Chip.Remove" xml:space="preserve">
+    <value>Remove "{0}"</value>
+  </data>
+  <data name="Chip.Problem" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Token.Field" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Token.Negated" xml:space="preserve">
+    <value>Not: {0}</value>
+  </data>
+  <data name="Token.After" xml:space="preserve">
+    <value>Since {0}</value>
+  </data>
+  <data name="Token.Before" xml:space="preserve">
+    <value>Before {0}</value>
+  </data>
+  <data name="Token.NewerThan" xml:space="preserve">
+    <value>Newer than {0}</value>
+  </data>
+  <data name="Token.OlderThan" xml:space="preserve">
+    <value>Older than {0}</value>
+  </data>
+  <data name="Token.Larger" xml:space="preserve">
+    <value>Larger than {0}</value>
+  </data>
+  <data name="Token.Smaller" xml:space="preserve">
+    <value>Smaller than {0}</value>
+  </data>
+  <data name="Token.Is.unread" xml:space="preserve">
+    <value>Unread</value>
+  </data>
+  <data name="Token.Is.read" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="Token.Is.starred" xml:space="preserve">
+    <value>Starred</value>
+  </data>
+  <data name="Token.Is.unstarred" xml:space="preserve">
+    <value>Not starred</value>
+  </data>
+  <data name="Token.Is.draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Token.Has.attachment" xml:space="preserve">
+    <value>Has attachments</value>
+  </data>
+  <data name="Field.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Field.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Field.Cc" xml:space="preserve">
+    <value>Cc</value>
+  </data>
+  <data name="Field.Subject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="Field.Body" xml:space="preserve">
+    <value>Body</value>
+  </data>
+  <data name="Field.FileName" xml:space="preserve">
+    <value>Attachment name</value>
+  </data>
+  <data name="Field.Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Field.Is" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Field.Has" xml:space="preserve">
+    <value>Contains</value>
+  </data>
+  <data name="Field.After" xml:space="preserve">
+    <value>On or after a date</value>
+  </data>
+  <data name="Field.Before" xml:space="preserve">
+    <value>Before a date</value>
+  </data>
+  <data name="Field.NewerThan" xml:space="preserve">
+    <value>Within a recent period</value>
+  </data>
+  <data name="Field.OlderThan" xml:space="preserve">
+    <value>Older than a period</value>
+  </data>
+  <data name="Field.Larger" xml:space="preserve">
+    <value>Larger than</value>
+  </data>
+  <data name="Field.Smaller" xml:space="preserve">
+    <value>Smaller than</value>
+  </data>
+  <data name="Field.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Suggest.ClearRecent" xml:space="preserve">
+    <value>Clear recent searches</value>
+  </data>
+  <data name="Suggest.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Suggest.Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Suggest.DaysAgo" xml:space="preserve">
+    <value>{0} days ago</value>
+  </data>
+  <data name="Suggest.YearAgo" xml:space="preserve">
+    <value>A year ago</value>
+  </data>
+  <data name="Status.Searching" xml:space="preserve">
+    <value>Searching the mail on this computer…</value>
+  </data>
+  <data name="Status.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Status.Coverage" xml:space="preserve">
+    <value>Searched the headers of {0} messages on this computer; {1} of them have downloaded content.</value>
+  </data>
+  <data name="Status.Backfill" xml:space="preserve">
+    <value>Older mail isn't synced yet: {0}</value>
+  </data>
+  <data name="Status.Indexing" xml:space="preserve">
+    <value>The index is being updated, so some messages may not be found yet ({0}% done).</value>
+  </data>
+  <data name="Status.ExcludesTrash" xml:space="preserve">
+    <value>Messages only in trash or spam aren't included.</value>
+  </data>
+  <data name="Status.IncludeTrash" xml:space="preserve">
+    <value>Also search trash and spam</value>
+  </data>
+  <data name="Status.Continue" xml:space="preserve">
+    <value>Keep searching</value>
+  </data>
+  <data name="Status.Invalid" xml:space="preserve">
+    <value>"{0}": {1}</value>
+  </data>
+  <data name="Status.Corrected" xml:space="preserve">
+    <value>The search was corrected: {0}</value>
+  </data>
+  <data name="Reason.InvalidDate" xml:space="preserve">
+    <value>Write the date as YYYY-MM-DD, YYYY/MM/DD, today or yesterday</value>
+  </data>
+  <data name="Reason.InvalidRelativeTime" xml:space="preserve">
+    <value>Write a number followed by d, w, m or y</value>
+  </data>
+  <data name="Reason.InvalidSize" xml:space="preserve">
+    <value>Write a number, optionally followed by k or m</value>
+  </data>
+  <data name="Reason.UnknownLocation" xml:space="preserve">
+    <value>No folder, label or view has this name</value>
+  </data>
+  <data name="Reason.UnsupportedValue" xml:space="preserve">
+    <value>This value isn't supported</value>
+  </data>
+  <data name="Correction.UnclosedQuote" xml:space="preserve">
+    <value>a closing quote was missing, so the phrase runs to the end</value>
+  </data>
+  <data name="Correction.UnclosedParenthesis" xml:space="preserve">
+    <value>a closing parenthesis was added at the end</value>
+  </data>
+  <data name="Correction.UnmatchedClosingParenthesis" xml:space="preserve">
+    <value>an extra closing parenthesis was ignored</value>
+  </data>
+  <data name="Correction.UnknownField" xml:space="preserve">
+    <value>"{0}" isn't a field, so it's searched as text</value>
+  </data>
+  <data name="Correction.MissingValue" xml:space="preserve">
+    <value>"{0}" has no value and was ignored</value>
+  </data>
+  <data name="Correction.EmptyPhrase" xml:space="preserve">
+    <value>empty quotes were ignored</value>
+  </data>
+  <data name="Correction.EmptyGroup" xml:space="preserve">
+    <value>empty parentheses were ignored</value>
+  </data>
+  <data name="Correction.DanglingOperator" xml:space="preserve">
+    <value>"{0}" without a condition was ignored</value>
+  </data>
+  <data name="Remote.Searching" xml:space="preserve">
+    <value>Searching the server: {0}</value>
+  </data>
+  <data name="Remote.Fetched" xml:space="preserve">
+    <value>{0}: {1} messages brought in from the server</value>
+  </data>
+  <data name="Remote.HasMore" xml:space="preserve">
+    <value>{0}: more matching messages are on the server</value>
+  </data>
+  <data name="Remote.More" xml:space="preserve">
+    <value>Find 200 more</value>
+  </data>
+  <data name="Remote.LocalOnly" xml:space="preserve">
+    <value>This search only has conditions this computer can check, so the server isn't searched.</value>
+  </data>
+  <data name="Remote.NeedsConnection" xml:space="preserve">
+    <value>{0}: connect to search the server</value>
+  </data>
+  <data name="Remote.NotSyncing" xml:space="preserve">
+    <value>{0}: the account isn't syncing, so the server isn't searched</value>
+  </data>
+  <data name="Remote.NotSupported" xml:space="preserve">
+    <value>{0}: the server doesn't support this search</value>
+  </data>
+  <data name="Remote.Failed" xml:space="preserve">
+    <value>{0}: searching the server failed; the results on this computer aren't affected</value>
+  </data>
+  <data name="Remote.Semantics" xml:space="preserve">
+    <value>The server only matches the text that was sent; this computer checks every result again.</value>
+  </data>
+  <data name="List.Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Empty.BodiesMissing" xml:space="preserve">
+    <value>Nothing matches in the downloaded content; the content of {0} messages isn't downloaded yet.</value>
+  </data>
+  <data name="Empty.RemoteRunning" xml:space="preserve">
+    <value>The server is being searched.</value>
+  </data>
+  <data name="Empty.NeedsConnection" xml:space="preserve">
+    <value>Connect to search the server.</value>
+  </data>
+  <data name="Empty.Join" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="Empty.Backfill" xml:space="preserve">
+    <value>Older mail isn't synced yet; it may match once it is.</value>
+  </data>
+  <data name="Empty.Indexing" xml:space="preserve">
+    <value>The index is being updated, so some messages may not be found yet.</value>
+  </data>
+  <data name="Empty.ClearConditions" xml:space="preserve">
+    <value>Clear conditions</value>
+  </data>
+  <data name="Saved.Section" xml:space="preserve">
+    <value>Saved searches</value>
+  </data>
+  <data name="Saved.SectionHelp" xml:space="preserve">
+    <value>Saved searches are kept on this computer only and search the mail on this computer.</value>
+  </data>
+  <data name="Saved.Done" xml:space="preserve">
+    <value>Saved the search "{0}".</value>
+  </data>
+  <data name="Saved.Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Saved.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Saved.MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Saved.MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Saved.Deleted" xml:space="preserve">
+    <value>Deleted the saved search "{0}".</value>
+  </data>
+  <data name="Saved.Missing.Title" xml:space="preserve">
+    <value>This search's location no longer exists</value>
+  </data>
+  <data name="Saved.Missing.Message" xml:space="preserve">
+    <value>An account or folder in the location of "{0}" was removed. You can search all mail instead, or delete this saved search.</value>
+  </data>
+  <data name="Saved.Missing.AllMail" xml:space="preserve">
+    <value>Search all mail</value>
+  </data>
+  <data name="Saved.Missing.Delete" xml:space="preserve">
+    <value>Delete this search</value>
+  </data>
+  <data name="Save.Unavailable.NotSearch" xml:space="preserve">
+    <value>Search first to save the search</value>
+  </data>
+  <data name="Save.Unavailable.NoStore" xml:space="preserve">
+    <value>Searches can't be saved with sample data</value>
+  </data>
+  <data name="Rename.Title" xml:space="preserve">
+    <value>Rename saved search</value>
+  </data>
+  <data name="Rename.Description" xml:space="preserve">
+    <value>Search: {0}</value>
+  </data>
+  <data name="Rename.Label" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Rename.Submit" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Rename.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Rename.Empty" xml:space="preserve">
+    <value>Enter a name</value>
+  </data>
+</root>

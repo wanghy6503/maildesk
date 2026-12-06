@@ -13,6 +13,7 @@ using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
 using MailDesk.Desktop.Reading;
+using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Sending;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Compose;
@@ -35,6 +36,7 @@ using MailDesk.Infrastructure.Sending.Transport;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Identities;
 using MailDesk.Infrastructure.Storage.Recipients;
+using MailDesk.Infrastructure.Storage.SavedSearches;
 using MailDesk.Infrastructure.Storage.Search;
 using MailDesk.Infrastructure.Storage.Signatures;
 using MailDesk.Infrastructure.Storage.Templates;
@@ -78,6 +80,9 @@ internal static class ShellServiceCollectionExtensions
 
             // 閱讀內文轉換結果的衍生內容快取（內容檔案區，依鍵失效，每小時回收）
             services.AddDerivedContentCache();
+
+            // 已儲存的搜尋與最近的搜尋：只存在這台電腦的郵件資料庫
+            services.AddSavedSearches();
 
             // 帳號與同步。機密以目前的 Windows 使用者加密保存。同步的監督者、內容的預抓與機密的清理都是主機服務：
             // 主機在郵件資料庫移轉之後才啟動，關閉視窗後隨主機停止（預抓先於同步停止）
@@ -194,6 +199,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 待寄匣：資料夾窗格的固定項目、三組清單、詳細區的合法動作與需要處理（以範例資料啟動時沒有待寄匣）
         services.AddOutboxInterface();
+
+        // 搜尋介面：搜尋欄、說明列、已儲存的搜尋與閱讀區的標示（以範例資料啟動時沒有最近的搜尋與已儲存的搜尋）
+        services.AddSearchInterface();
         services.AddSingleton<ShellContext>();
         return services;
     }
