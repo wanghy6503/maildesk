@@ -98,6 +98,9 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - P10-02 回報（約 94 分鐘）並整合（`d615c04`）：0017 取代佔位檔、結構測試的資料表清單合併；修正 OpenAI 假伺服器在兩次接受之間停止的競態（AI 測試三輪中出現一次）；桌面程式註冊閘道與 OpenAI 相容配接器。Build、Format、Infrastructure AI 482、Storage 1,106、Core AI 195、架構 54、MailDatabaseTests 3 通過；AppLaunchTests 的截圖斷言因螢幕關閉（WPF 不繪製）無法驗證。
 - P10-03 回報（約 48 分鐘）並整合（`ac070b6`）：Anthropic 13.17.0（Apache-2.0，帶入 Microsoft.Extensions.AI.Abstractions 10.5.1，MIT），第三方聲明更新；桌面程式註冊。抓到並修正：沒有金鑰時 SDK 會讀環境變數的 Bearer 權杖。Build、Format、AI 628、架構 54、MailDatabaseTests 2 通過。規格依閘道的回報補充（`d7d7602`）。派 P10-05、P10-06（基準 `d7d7602`）。
 - ~02:2x P10-11 回報（約 68 分鐘）並整合（`126b3e8`）：提案的儲存（0019）、介面層唯一的執行者、卡片與清單視窗、記住、外部代理的通知；它修改了 `ShellContext`（綁定新命令，偵錯建置會檢查每個命令都有執行者）與撰寫的開啟選項（`FocusSend`、`SaveWhenLoaded`）。結構測試的清單合併；桌面程式註冊 `AddAiProposals`、`AddMailboxAccess`、`AddAiProposalsInterface`；格式檢查一次失敗（using 的順序），以 dotnet format 修正。Build、Format、AI 640、結構與移轉 21、Presentation 2,423、Core 1,936、架構 56、MailDatabaseTests 2 通過。派 P10-12（基準 `126b3e8`；授權編輯先放在助手的工作區、可用性先在自己的範圍判斷、回答先以純文字）。
+- ~02:5x P10-06 回報（約 63 分鐘）：AI 管理視窗（供應者與模型、功能與預算、資料外傳）、同意對話框、共用的可用性規則 `IAiAvailability` 與 `AddAiCommandRequirement`、新增分頁的 `AddAiSettingsPage<TPage,TView>`；它修改了 `ShellContext`、`ShellCommandContext`、外殼的註冊。整合時與 P10-11 在八個檔案衝突（命令、資源、外殼、測試），兩邊都保留。
+- ~03:0x P10-05 回報（約 68 分鐘）：閱讀助手的服務（準備、預覽、執行、解析）、共用的提示詞框架與後處理、語言偵測；偏離規格 7 處（翻譯不送引文、建議回覆只送最近的郵件、擷取待辦由程式合併、提問的無效引用保留並列出、只有整串監看新郵件等），整合時一併寫入規格。
+- ~03:3x 整合 P10-06（`1e2d62f`；Presentation 2,486、架構 56、WebView AI 設定 2、MailDatabaseTests 2）與 P10-05（`645543e`；註冊閱讀助手的服務；已知模型的預設輸出上限 64,000 → 16,000；Infrastructure AI 869、Core AI 242、Presentation AI 114、架構 56）；規格補充（`8528f3a`）；決定閱讀助手的「稍後處理到期限」改為開啟既有的時間選擇器，不經 AI 提案（提案的執行會以助手的信箱授權再檢查）。派 P10-07、P10-13（基準 `8528f3a`）。
 
 ### Errors
 
