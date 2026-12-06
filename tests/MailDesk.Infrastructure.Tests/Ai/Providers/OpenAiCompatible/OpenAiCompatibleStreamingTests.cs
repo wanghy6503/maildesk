@@ -37,6 +37,45 @@ public sealed class OpenAiCompatibleStreamingTests : IAsyncDisposable
         OpenAiAdapterHarness.AssertCompleted(events[3], AiFinishReason.EndTurn, new AiTextContent("會議改到週三 😀"));
     }
 
+    [Fact]
+    public async Task An_ollama_shaped_stream_ignores_reasoning_and_extra_fields_and_reports_the_trailing_usage()
+    {
+        // 本機伺服器常見的形狀：額外的欄位、思考內容放在 reasoning、每個區塊重送角色、用量在最後一個沒有選項的區塊
+        const string Prefix = """{"id":"chatcmpl-42","object":"chat.completion.chunk","created":1733000000,"model":"qwen3:8b","system_fingerprint":"fp_ollama","choices":""";
+        _harness.Server.Enqueue(Path, FakeAiResponse.EventStream(
+            Prefix + """[{"index":0,"delta":{"role":"assistant","content":"","reasoning":"The user wants a summary."},"finish_reason":null}]}""",
+            Prefix + """[{"index":0,"delta":{"role":"assistant","content":"摘要："},"finish_reason":null}]}""",
+            Prefix + """[{"index":0,"delta":{"role":"assistant","content":"週三開會"},"finish_reason":null}]}""",
+            Prefix + """[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":"stop"}]}""",
+            Prefix + """[],"usage":{"prompt_tokens":42,"completion_tokens":7,"total_tokens":49}}""",
+            OpenAiPayloads.Done));
+
+        List<AiStreamEvent> events = await OpenAiAdapterHarness.CollectAsync(_harness.Stream(Streaming | AiModelCapabilities.UsageReporting));
+
+        Assert.Equal([new AiTextDelta("摘要："), new AiTextDelta("週三開會"), new AiUsageReported(new AiUsage(42, 7))], events[..^1]);
+        AiResponseCompleted completed = Assert.IsType<AiResponseCompleted>(events[^1]);
+        Assert.Equal(AiFinishReason.EndTurn, completed.Reason);
+        Assert.Equal("qwen3:8b", completed.ResponseModel);
+        Assert.Equal([new AiTextContent("摘要：週三開會")], completed.AssistantMessage.Content);
+    }
+
+    [Fact]
+    public async Task An_ollama_shaped_tool_call_that_arrives_whole_in_one_chunk_is_reported()
+    {
+        const string Prefix = """{"id":"chatcmpl-43","object":"chat.completion.chunk","created":1733000000,"model":"qwen3:8b","system_fingerprint":"fp_ollama","choices":""";
+        _harness.Server.Enqueue(Path, FakeAiResponse.EventStream(
+            Prefix + """[{"index":0,"delta":{"role":"assistant","content":"","tool_calls":[{"id":"call_x1","index":0,"type":"function","function":{"name":"search_mail","arguments":"{\"query\":\"is:unread\"}"}}]},"finish_reason":null}]}""",
+            Prefix + """[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":"tool_calls"}]}""",
+            OpenAiPayloads.Done));
+
+        List<AiStreamEvent> events = await OpenAiAdapterHarness.CollectAsync(_harness.Stream(Streaming | AiModelCapabilities.ToolUse));
+
+        Assert.Equal(new AiToolCallRequested("call_x1", "search_mail", "{\"query\":\"is:unread\"}"), events[0]);
+        AiResponseCompleted completed = Assert.IsType<AiResponseCompleted>(events[1]);
+        Assert.Equal(AiFinishReason.ToolUse, completed.Reason);
+        Assert.Equal([new AiToolCallContent("call_x1", "search_mail", "{\"query\":\"is:unread\"}")], completed.AssistantMessage.Content);
+    }
+
     [Theory]
     [InlineData("stop", AiFinishReason.EndTurn)]
     [InlineData("length", AiFinishReason.MaxTokens)]
