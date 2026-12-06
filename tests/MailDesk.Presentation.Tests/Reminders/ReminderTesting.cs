@@ -4,7 +4,6 @@ using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Reminders;
-using MailDesk.Presentation.Tests.Commands;
 using MailDesk.Presentation.Tests.Mailbox;
 using MailDesk.Presentation.Tests.Operations;
 

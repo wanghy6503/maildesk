@@ -1,5 +1,4 @@
 using MailDesk.Core.Mailbox;
-using MailDesk.Core.Reminders;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
