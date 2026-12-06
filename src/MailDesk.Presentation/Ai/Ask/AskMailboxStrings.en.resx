@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Ask mailbox</value>
+  </data>
+  <data name="RailName" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Ask about the accounts you opened to the assistant. It can only read; organizing, drafts and sending only create proposals, and nothing happens until you confirm.</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>The assistant needs the mail database; it is not available with sample data.</value>
+  </data>
+  <data name="Question.Name" xml:space="preserve">
+    <value>Question</value>
+  </data>
+  <data name="Question.Placeholder" xml:space="preserve">
+    <value>For example: who sent mail about the budget last week?</value>
+  </data>
+  <data name="Ask" xml:space="preserve">
+    <value>Ask</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="NewConversation" xml:space="preserve">
+    <value>New conversation</value>
+  </data>
+  <data name="EditAccess" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="SetUpAccess" xml:space="preserve">
+    <value>Set up access</value>
+  </data>
+  <data name="SetUpAi" xml:space="preserve">
+    <value>Set up AI</value>
+  </data>
+  <data name="Conversation.Name" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="Conversation.Empty" xml:space="preserve">
+    <value>No questions yet. Answers are kept only in memory and are cleared when MailDesk closes.</value>
+  </data>
+  <data name="Readiness.NotConfigured" xml:space="preserve">
+    <value>AI is not set up yet. Set up a provider and a model to use the assistant.</value>
+  </data>
+  <data name="Readiness.NoToolUse" xml:space="preserve">
+    <value>This model does not support tool calls. In the AI settings, choose a model that declares tool calls for Ask mailbox.</value>
+  </data>
+  <data name="Readiness.NoAccess" xml:space="preserve">
+    <value>The assistant cannot access any account yet. Set up its access before asking.</value>
+  </data>
+  <data name="Turn.You" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Turn.Assistant" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="Turn.AutomationName" xml:space="preserve">
+    <value>Question: {0}. {1}</value>
+  </data>
+  <data name="State.Queued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="State.Running" xml:space="preserve">
+    <value>Running (round {0})</value>
+  </data>
+  <data name="State.Completed" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="State.Incomplete" xml:space="preserve">
+    <value>Incomplete: {0}</value>
+  </data>
+  <data name="State.Failed" xml:space="preserve">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="State.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Gap.ToolRoundLimit" xml:space="preserve">
+    <value>reached the limit of {0} tool rounds per question</value>
+  </data>
+  <data name="Gap.TokenLimit" xml:space="preserve">
+    <value>reached the limit of {0} input tokens per question; for a long conversation, start a new one</value>
+  </data>
+  <data name="Gap.OutputTruncated" xml:space="preserve">
+    <value>the answer was cut off at the output limit</value>
+  </data>
+  <data name="Gap.UnknownFinish" xml:space="preserve">
+    <value>the answer ended for an unknown reason</value>
+  </data>
+  <data name="Gap.Interrupted" xml:space="preserve">
+    <value>the answer was interrupted</value>
+  </data>
+  <data name="Gap.InterruptedBecause" xml:space="preserve">
+    <value>the answer was interrupted ({0})</value>
+  </data>
+  <data name="Failure.NotConfigured" xml:space="preserve">
+    <value>AI is not set up</value>
+  </data>
+  <data name="Failure.KeyUnavailable" xml:space="preserve">
+    <value>the key cannot be read</value>
+  </data>
+  <data name="Failure.KeyNotConfirmed" xml:space="preserve">
+    <value>the key has not been confirmed for the changed endpoint</value>
+  </data>
+  <data name="Failure.ConsentRequired" xml:space="preserve">
+    <value>the data policy has not been accepted</value>
+  </data>
+  <data name="Failure.BudgetExceeded" xml:space="preserve">
+    <value>the budget is used up</value>
+  </data>
+  <data name="Failure.Authentication" xml:space="preserve">
+    <value>authentication failed</value>
+  </data>
+  <data name="Failure.PermissionDenied" xml:space="preserve">
+    <value>permission denied</value>
+  </data>
+  <data name="Failure.InvalidRequest" xml:space="preserve">
+    <value>the endpoint rejected the request</value>
+  </data>
+  <data name="Failure.ModelNotFound" xml:space="preserve">
+    <value>the model was not found</value>
+  </data>
+  <data name="Failure.ContextTooLong" xml:space="preserve">
+    <value>the content exceeds the model&apos;s limit; you can start a new conversation</value>
+  </data>
+  <data name="Failure.RateLimited" xml:space="preserve">
+    <value>rate limited; try again later</value>
+  </data>
+  <data name="Failure.Overloaded" xml:space="preserve">
+    <value>the service is overloaded; try again later</value>
+  </data>
+  <data name="Failure.ServerError" xml:space="preserve">
+    <value>server error</value>
+  </data>
+  <data name="Failure.Network" xml:space="preserve">
+    <value>network error</value>
+  </data>
+  <data name="Failure.Timeout" xml:space="preserve">
+    <value>timed out</value>
+  </data>
+  <data name="Failure.Redirected" xml:space="preserve">
+    <value>the endpoint redirected and the redirect was not followed</value>
+  </data>
+  <data name="Failure.InvalidResponse" xml:space="preserve">
+    <value>the response was not in the expected format</value>
+  </data>
+  <data name="Failure.Refusal" xml:space="preserve">
+    <value>the model declined to answer</value>
+  </data>
+  <data name="Failure.CapabilityMissing" xml:space="preserve">
+    <value>this model does not support tool calls</value>
+  </data>
+  <data name="Failure.Unexpected" xml:space="preserve">
+    <value>an unexpected error occurred</value>
+  </data>
+  <data name="Trace.Heading" xml:space="preserve">
+    <value>Tool calls ({0})</value>
+  </data>
+  <data name="Trace.Step" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Tool.list_accounts" xml:space="preserve">
+    <value>List accounts</value>
+  </data>
+  <data name="Tool.list_folders" xml:space="preserve">
+    <value>List folders</value>
+  </data>
+  <data name="Tool.search_mail" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Tool.count_mail" xml:space="preserve">
+    <value>Count</value>
+  </data>
+  <data name="Tool.get_thread" xml:space="preserve">
+    <value>Read thread</value>
+  </data>
+  <data name="Tool.get_message" xml:space="preserve">
+    <value>Read message</value>
+  </data>
+  <data name="Tool.list_attachments" xml:space="preserve">
+    <value>List attachments</value>
+  </data>
+  <data name="Tool.get_attachment_text" xml:space="preserve">
+    <value>Read attachment text</value>
+  </data>
+  <data name="Tool.get_identities" xml:space="preserve">
+    <value>Sending identities</value>
+  </data>
+  <data name="Tool.search_contacts" xml:space="preserve">
+    <value>Search contacts</value>
+  </data>
+  <data name="Tool.get_proposal_status" xml:space="preserve">
+    <value>Check proposal</value>
+  </data>
+  <data name="Tool.archive_threads" xml:space="preserve">
+    <value>Propose archiving</value>
+  </data>
+  <data name="Tool.move_threads" xml:space="preserve">
+    <value>Propose moving</value>
+  </data>
+  <data name="Tool.label_threads" xml:space="preserve">
+    <value>Propose labels</value>
+  </data>
+  <data name="Tool.mark_threads" xml:space="preserve">
+    <value>Propose marking</value>
+  </data>
+  <data name="Tool.snooze_threads" xml:space="preserve">
+    <value>Propose snoozing</value>
+  </data>
+  <data name="Tool.create_draft" xml:space="preserve">
+    <value>Propose a draft</value>
+  </data>
+  <data name="Tool.create_reply_draft" xml:space="preserve">
+    <value>Propose a reply draft</value>
+  </data>
+  <data name="Tool.request_send" xml:space="preserve">
+    <value>Propose sending</value>
+  </data>
+  <data name="Tool.Unknown" xml:space="preserve">
+    <value>Unknown tool</value>
+  </data>
+  <data name="Count.list_accounts" xml:space="preserve">
+    <value>{0} accounts</value>
+  </data>
+  <data name="Count.list_folders" xml:space="preserve">
+    <value>{0} folders and labels</value>
+  </data>
+  <data name="Count.search_mail" xml:space="preserve">
+    <value>{0} threads</value>
+  </data>
+  <data name="Count.count_mail" xml:space="preserve">
+    <value>{0} threads</value>
+  </data>
+  <data name="Count.get_thread" xml:space="preserve">
+    <value>{0} messages</value>
+  </data>
+  <data name="Count.get_message" xml:space="preserve">
+    <value>{0} messages</value>
+  </data>
+  <data name="Count.list_attachments" xml:space="preserve">
+    <value>{0} attachments</value>
+  </data>
+  <data name="Count.get_attachment_text" xml:space="preserve">
+    <value>{0} attachments</value>
+  </data>
+  <data name="Count.get_identities" xml:space="preserve">
+    <value>{0} identities</value>
+  </data>
+  <data name="Count.search_contacts" xml:space="preserve">
+    <value>{0} contacts</value>
+  </data>
+  <data name="Count.get_proposal_status" xml:space="preserve">
+    <value>{0} proposals</value>
+  </data>
+  <data name="Outcome.Proposal" xml:space="preserve">
+    <value>proposal created, waiting for you to confirm</value>
+  </data>
+  <data name="Outcome.Denied" xml:space="preserve">
+    <value>not found or not permitted</value>
+  </data>
+  <data name="Outcome.Invalid" xml:space="preserve">
+    <value>invalid arguments</value>
+  </data>
+  <data name="Outcome.Error" xml:space="preserve">
+    <value>failed</value>
+  </data>
+  <data name="Citation.Open" xml:space="preserve">
+    <value>Open {0}</value>
+  </data>
+  <data name="Citation.Invalid" xml:space="preserve">
+    <value>{0} (invalid citation)</value>
+  </data>
+  <data name="Citation.InvalidHelp" xml:space="preserve">
+    <value>Identifiers marked invalid were not returned by a tool in this conversation; the model may have made them up, so they cannot be opened.</value>
+  </data>
+  <data name="Citation.NotFound" xml:space="preserve">
+    <value>This thread could not be found; it may have been deleted or moved somewhere that cannot be shown.</value>
+  </data>
+  <data name="Proposals.Heading" xml:space="preserve">
+    <value>Actions for you to confirm</value>
+  </data>
+  <data name="Footer.Model" xml:space="preserve">
+    <value>Model: {0}</value>
+  </data>
+  <data name="Footer.NoModel" xml:space="preserve">
+    <value>Model: not set up</value>
+  </data>
+  <data name="Footer.Tokens" xml:space="preserve">
+    <value>{0} input and {1} output tokens</value>
+  </data>
+  <data name="Footer.TokensUnknown" xml:space="preserve">
+    <value>tokens unknown</value>
+  </data>
+  <data name="Footer.Cost" xml:space="preserve">
+    <value>Cost US${0}</value>
+  </data>
+  <data name="Footer.CostUnknown" xml:space="preserve">
+    <value>Cost unknown</value>
+  </data>
+  <data name="Preview.Open" xml:space="preserve">
+    <value>View what will be sent</value>
+  </data>
+  <data name="Preview.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Preview.Title" xml:space="preserve">
+    <value>What will be sent</value>
+  </data>
+  <data name="Preview.Note" xml:space="preserve">
+    <value>This is everything the first round of the next question sends; each later round adds the tool results.</value>
+  </data>
+  <data name="Preview.NotConfigured" xml:space="preserve">
+    <value>AI is not set up; nothing will be sent.</value>
+  </data>
+  <data name="Preview.Endpoint" xml:space="preserve">
+    <value>Endpoint: {0}{1}</value>
+  </data>
+  <data name="Preview.Model" xml:space="preserve">
+    <value>Model: {0} ({1})</value>
+  </data>
+  <data name="Preview.Size" xml:space="preserve">
+    <value>About {0} input tokens (estimated)</value>
+  </data>
+  <data name="Preview.Instructions" xml:space="preserve">
+    <value>Fixed instructions</value>
+  </data>
+  <data name="Preview.Messages" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="Preview.Tools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="Preview.User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Preview.AssistantRole" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="Preview.ToolCall" xml:space="preserve">
+    <value>Tool call {0} ({1}): {2}</value>
+  </data>
+  <data name="Preview.ToolResult" xml:space="preserve">
+    <value>Tool result ({0}):</value>
+  </data>
+  <data name="Preview.ToolError" xml:space="preserve">
+    <value>Tool error ({0}):</value>
+  </data>
+  <data name="Preview.Opaque" xml:space="preserve">
+    <value>(provider content, sent back unchanged)</value>
+  </data>
+  <data name="Preview.Name" xml:space="preserve">
+    <value>What will be sent</value>
+  </data>
+</root>

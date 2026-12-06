@@ -65,6 +65,9 @@ public static class CommandIds
     /// <summary>以聯絡人取代清單與閱讀區（工作區的聯絡人模式）。</summary>
     public const string GoToContacts = "nav.goToContacts";
 
+    /// <summary>以「詢問信箱」助手取代清單與閱讀區（工作區的助手模式）。</summary>
+    public const string AiAskOpen = "ai.ask.open";
+
     public const string ListSelectNext = "list.selectNext";
     public const string ListSelectPrevious = "list.selectPrevious";
     public const string ListExtendNext = "list.extendNext";

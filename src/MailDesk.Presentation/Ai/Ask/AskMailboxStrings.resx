@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>詢問信箱</value>
+  </data>
+  <data name="RailName" xml:space="preserve">
+    <value>助手</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>以問題查詢你開放給助手的帳號。助手只能讀取；整理、草稿與寄送都只會建立提案，你確認之後才會進行。</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>助手需要郵件資料庫；以範例資料執行時無法使用。</value>
+  </data>
+  <data name="Question.Name" xml:space="preserve">
+    <value>問題</value>
+  </data>
+  <data name="Question.Placeholder" xml:space="preserve">
+    <value>例如：上週誰寄了跟預算有關的郵件？</value>
+  </data>
+  <data name="Ask" xml:space="preserve">
+    <value>提問</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="NewConversation" xml:space="preserve">
+    <value>新的對話</value>
+  </data>
+  <data name="EditAccess" xml:space="preserve">
+    <value>存取範圍</value>
+  </data>
+  <data name="SetUpAccess" xml:space="preserve">
+    <value>設定存取範圍</value>
+  </data>
+  <data name="SetUpAi" xml:space="preserve">
+    <value>設定 AI</value>
+  </data>
+  <data name="Conversation.Name" xml:space="preserve">
+    <value>對話</value>
+  </data>
+  <data name="Conversation.Empty" xml:space="preserve">
+    <value>還沒有任何問題。回答只保存在這次執行的記憶體中，關閉 MailDesk 時清除。</value>
+  </data>
+  <data name="Readiness.NotConfigured" xml:space="preserve">
+    <value>尚未設定 AI。設定供應者與模型之後才能使用助手。</value>
+  </data>
+  <data name="Readiness.NoToolUse" xml:space="preserve">
+    <value>這個模型不支援工具呼叫。請在 AI 設定中為「詢問信箱」選擇宣告工具呼叫的模型。</value>
+  </data>
+  <data name="Readiness.NoAccess" xml:space="preserve">
+    <value>助手還不能存取任何帳號。設定存取範圍之後才能提問。</value>
+  </data>
+  <data name="Turn.You" xml:space="preserve">
+    <value>你</value>
+  </data>
+  <data name="Turn.Assistant" xml:space="preserve">
+    <value>助手</value>
+  </data>
+  <data name="Turn.AutomationName" xml:space="preserve">
+    <value>問題：{0}。{1}</value>
+  </data>
+  <data name="State.Queued" xml:space="preserve">
+    <value>排隊中</value>
+  </data>
+  <data name="State.Running" xml:space="preserve">
+    <value>執行中（第 {0} 輪）</value>
+  </data>
+  <data name="State.Completed" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="State.Incomplete" xml:space="preserve">
+    <value>未完整：{0}</value>
+  </data>
+  <data name="State.Failed" xml:space="preserve">
+    <value>失敗：{0}</value>
+  </data>
+  <data name="State.Cancelled" xml:space="preserve">
+    <value>已取消</value>
+  </data>
+  <data name="Gap.ToolRoundLimit" xml:space="preserve">
+    <value>已達每個問題 {0} 輪工具呼叫的上限</value>
+  </data>
+  <data name="Gap.TokenLimit" xml:space="preserve">
+    <value>已達每個問題 {0} 個輸入 token 的上限；對話很長時可以開始新的對話</value>
+  </data>
+  <data name="Gap.OutputTruncated" xml:space="preserve">
+    <value>回答超過輸出上限而被截斷</value>
+  </data>
+  <data name="Gap.UnknownFinish" xml:space="preserve">
+    <value>回答以無法辨識的原因結束</value>
+  </data>
+  <data name="Gap.Interrupted" xml:space="preserve">
+    <value>回答中斷</value>
+  </data>
+  <data name="Gap.InterruptedBecause" xml:space="preserve">
+    <value>回答中斷（{0}）</value>
+  </data>
+  <data name="Failure.NotConfigured" xml:space="preserve">
+    <value>尚未設定 AI</value>
+  </data>
+  <data name="Failure.KeyUnavailable" xml:space="preserve">
+    <value>無法讀取金鑰</value>
+  </data>
+  <data name="Failure.KeyNotConfirmed" xml:space="preserve">
+    <value>端點改變之後尚未確認沿用金鑰</value>
+  </data>
+  <data name="Failure.ConsentRequired" xml:space="preserve">
+    <value>資料政策尚未同意</value>
+  </data>
+  <data name="Failure.BudgetExceeded" xml:space="preserve">
+    <value>預算不足</value>
+  </data>
+  <data name="Failure.Authentication" xml:space="preserve">
+    <value>驗證失敗</value>
+  </data>
+  <data name="Failure.PermissionDenied" xml:space="preserve">
+    <value>權限不足</value>
+  </data>
+  <data name="Failure.InvalidRequest" xml:space="preserve">
+    <value>端點拒絕了請求</value>
+  </data>
+  <data name="Failure.ModelNotFound" xml:space="preserve">
+    <value>找不到模型</value>
+  </data>
+  <data name="Failure.ContextTooLong" xml:space="preserve">
+    <value>內容超過模型的上限；可以開始新的對話</value>
+  </data>
+  <data name="Failure.RateLimited" xml:space="preserve">
+    <value>速率限制，請稍後再試</value>
+  </data>
+  <data name="Failure.Overloaded" xml:space="preserve">
+    <value>服務過載，請稍後再試</value>
+  </data>
+  <data name="Failure.ServerError" xml:space="preserve">
+    <value>伺服器錯誤</value>
+  </data>
+  <data name="Failure.Network" xml:space="preserve">
+    <value>網路錯誤</value>
+  </data>
+  <data name="Failure.Timeout" xml:space="preserve">
+    <value>逾時</value>
+  </data>
+  <data name="Failure.Redirected" xml:space="preserve">
+    <value>端點轉址，沒有跟隨</value>
+  </data>
+  <data name="Failure.InvalidResponse" xml:space="preserve">
+    <value>回應格式錯誤</value>
+  </data>
+  <data name="Failure.Refusal" xml:space="preserve">
+    <value>模型拒絕回答</value>
+  </data>
+  <data name="Failure.CapabilityMissing" xml:space="preserve">
+    <value>這個模型不支援工具呼叫</value>
+  </data>
+  <data name="Failure.Unexpected" xml:space="preserve">
+    <value>發生非預期的錯誤</value>
+  </data>
+  <data name="Trace.Heading" xml:space="preserve">
+    <value>工具呼叫（{0}）</value>
+  </data>
+  <data name="Trace.Step" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Tool.list_accounts" xml:space="preserve">
+    <value>列出帳號</value>
+  </data>
+  <data name="Tool.list_folders" xml:space="preserve">
+    <value>列出資料夾</value>
+  </data>
+  <data name="Tool.search_mail" xml:space="preserve">
+    <value>搜尋</value>
+  </data>
+  <data name="Tool.count_mail" xml:space="preserve">
+    <value>計數</value>
+  </data>
+  <data name="Tool.get_thread" xml:space="preserve">
+    <value>讀取討論串</value>
+  </data>
+  <data name="Tool.get_message" xml:space="preserve">
+    <value>讀取郵件</value>
+  </data>
+  <data name="Tool.list_attachments" xml:space="preserve">
+    <value>列出附件</value>
+  </data>
+  <data name="Tool.get_attachment_text" xml:space="preserve">
+    <value>讀取附件文字</value>
+  </data>
+  <data name="Tool.get_identities" xml:space="preserve">
+    <value>寄件身分</value>
+  </data>
+  <data name="Tool.search_contacts" xml:space="preserve">
+    <value>搜尋聯絡人</value>
+  </data>
+  <data name="Tool.get_proposal_status" xml:space="preserve">
+    <value>查詢提案</value>
+  </data>
+  <data name="Tool.archive_threads" xml:space="preserve">
+    <value>提出封存</value>
+  </data>
+  <data name="Tool.move_threads" xml:space="preserve">
+    <value>提出搬移</value>
+  </data>
+  <data name="Tool.label_threads" xml:space="preserve">
+    <value>提出標籤</value>
+  </data>
+  <data name="Tool.mark_threads" xml:space="preserve">
+    <value>提出標記</value>
+  </data>
+  <data name="Tool.snooze_threads" xml:space="preserve">
+    <value>提出稍後處理</value>
+  </data>
+  <data name="Tool.create_draft" xml:space="preserve">
+    <value>提出草稿</value>
+  </data>
+  <data name="Tool.create_reply_draft" xml:space="preserve">
+    <value>提出回覆草稿</value>
+  </data>
+  <data name="Tool.request_send" xml:space="preserve">
+    <value>提出寄送要求</value>
+  </data>
+  <data name="Tool.Unknown" xml:space="preserve">
+    <value>未知的工具</value>
+  </data>
+  <data name="Count.list_accounts" xml:space="preserve">
+    <value>{0} 個帳號</value>
+  </data>
+  <data name="Count.list_folders" xml:space="preserve">
+    <value>{0} 個資料夾與標籤</value>
+  </data>
+  <data name="Count.search_mail" xml:space="preserve">
+    <value>{0} 個討論串</value>
+  </data>
+  <data name="Count.count_mail" xml:space="preserve">
+    <value>{0} 個討論串</value>
+  </data>
+  <data name="Count.get_thread" xml:space="preserve">
+    <value>{0} 封郵件</value>
+  </data>
+  <data name="Count.get_message" xml:space="preserve">
+    <value>{0} 封郵件</value>
+  </data>
+  <data name="Count.list_attachments" xml:space="preserve">
+    <value>{0} 個附件</value>
+  </data>
+  <data name="Count.get_attachment_text" xml:space="preserve">
+    <value>{0} 個附件</value>
+  </data>
+  <data name="Count.get_identities" xml:space="preserve">
+    <value>{0} 個身分</value>
+  </data>
+  <data name="Count.search_contacts" xml:space="preserve">
+    <value>{0} 位聯絡人</value>
+  </data>
+  <data name="Count.get_proposal_status" xml:space="preserve">
+    <value>{0} 個提案</value>
+  </data>
+  <data name="Outcome.Proposal" xml:space="preserve">
+    <value>已建立提案，等你確認</value>
+  </data>
+  <data name="Outcome.Denied" xml:space="preserve">
+    <value>找不到或未授權</value>
+  </data>
+  <data name="Outcome.Invalid" xml:space="preserve">
+    <value>參數無效</value>
+  </data>
+  <data name="Outcome.Error" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="Citation.Open" xml:space="preserve">
+    <value>開啟 {0}</value>
+  </data>
+  <data name="Citation.Invalid" xml:space="preserve">
+    <value>{0}（無效的引用）</value>
+  </data>
+  <data name="Citation.InvalidHelp" xml:space="preserve">
+    <value>標示為無效的識別碼不是這次對話中工具回傳的，可能是模型自己寫的，無法開啟。</value>
+  </data>
+  <data name="Citation.NotFound" xml:space="preserve">
+    <value>找不到這個討論串，它可能已被刪除或搬到無法顯示的地方。</value>
+  </data>
+  <data name="Proposals.Heading" xml:space="preserve">
+    <value>待你確認的動作</value>
+  </data>
+  <data name="Footer.Model" xml:space="preserve">
+    <value>模型：{0}</value>
+  </data>
+  <data name="Footer.NoModel" xml:space="preserve">
+    <value>模型：尚未設定</value>
+  </data>
+  <data name="Footer.Tokens" xml:space="preserve">
+    <value>輸入 {0} token、輸出 {1} token</value>
+  </data>
+  <data name="Footer.TokensUnknown" xml:space="preserve">
+    <value>token 未知</value>
+  </data>
+  <data name="Footer.Cost" xml:space="preserve">
+    <value>費用 US${0}</value>
+  </data>
+  <data name="Footer.CostUnknown" xml:space="preserve">
+    <value>費用未知</value>
+  </data>
+  <data name="Preview.Open" xml:space="preserve">
+    <value>檢視將送出的內容</value>
+  </data>
+  <data name="Preview.Close" xml:space="preserve">
+    <value>關閉檢視</value>
+  </data>
+  <data name="Preview.Title" xml:space="preserve">
+    <value>將送出的內容</value>
+  </data>
+  <data name="Preview.Note" xml:space="preserve">
+    <value>這是下一個問題第一輪會送出的完整內容；之後每一輪另外附上工具的結果。</value>
+  </data>
+  <data name="Preview.NotConfigured" xml:space="preserve">
+    <value>AI 尚未設定，不會送出任何內容。</value>
+  </data>
+  <data name="Preview.Endpoint" xml:space="preserve">
+    <value>端點：{0}{1}</value>
+  </data>
+  <data name="Preview.Model" xml:space="preserve">
+    <value>模型：{0}（{1}）</value>
+  </data>
+  <data name="Preview.Size" xml:space="preserve">
+    <value>估計約 {0} 個輸入 token</value>
+  </data>
+  <data name="Preview.Instructions" xml:space="preserve">
+    <value>固定指令</value>
+  </data>
+  <data name="Preview.Messages" xml:space="preserve">
+    <value>對話</value>
+  </data>
+  <data name="Preview.Tools" xml:space="preserve">
+    <value>工具</value>
+  </data>
+  <data name="Preview.User" xml:space="preserve">
+    <value>使用者</value>
+  </data>
+  <data name="Preview.AssistantRole" xml:space="preserve">
+    <value>助手</value>
+  </data>
+  <data name="Preview.ToolCall" xml:space="preserve">
+    <value>工具呼叫 {0}（{1}）：{2}</value>
+  </data>
+  <data name="Preview.ToolResult" xml:space="preserve">
+    <value>工具結果（{0}）：</value>
+  </data>
+  <data name="Preview.ToolError" xml:space="preserve">
+    <value>工具錯誤（{0}）：</value>
+  </data>
+  <data name="Preview.Opaque" xml:space="preserve">
+    <value>（供應者的內容，原樣送回）</value>
+  </data>
+  <data name="Preview.Name" xml:space="preserve">
+    <value>將送出的內容</value>
+  </data>
+</root>

@@ -17,6 +17,7 @@ using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Presentation.Ai;
+using MailDesk.Presentation.Ai.Ask;
 using MailDesk.Presentation.Ai.Proposals;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
@@ -124,8 +125,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         IRulesLauncher? rulesLauncher = null,
         AiProposalsShell? aiProposals = null,
         IAiAvailability? ai = null,
-        IAiSettingsLauncher? aiSettings = null)
+        IAiSettingsLauncher? aiSettings = null,
+        AskMailboxViewModel? askMailbox = null)
     {
+        AskMailbox = askMailbox;
         _rulesLauncher = rulesLauncher;
         _aiProposals = aiProposals;
         _aiSettings = aiSettings;
@@ -257,6 +260,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>AI 的可用性（「尚未設定 AI」與「設定 AI」）；容器沒有登錄時為 <see langword="null"/>。</summary>
     public IAiAvailability? Ai { get; }
 
+    /// <summary>「詢問信箱」助手；以範例資料啟動、沒有 AI 閘道與信箱工具時為 <see langword="null"/>。</summary>
+    public AskMailboxViewModel? AskMailbox { get; }
+
     /// <summary>
     /// 信內尋找由尋找列的文字產生查詢的值：原文，簡繁通用開啟時再加上正規化值；沒有簡繁通用（例如以範例資料啟動）時為
     /// <see langword="null"/>，只尋找原文。
@@ -274,13 +280,16 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
     public ShortcutResolver Resolver => _resolver;
 
-    /// <summary>目前檢視的名稱：導覽中所在的項目，搜尋結果則是搜尋文字；顯示待寄匣或聯絡人時是它們的名稱。</summary>
+    /// <summary>目前檢視的名稱：導覽中所在的項目，搜尋結果則是搜尋文字；顯示待寄匣、聯絡人或助手時是它們的名稱。</summary>
     public string ViewTitle => !Workspace.IsListReplaced && Workspace.CurrentView.IsSearch
         ? ShellStrings.Table.Format("SearchResultsTitle", Workspace.CurrentView.SearchText)
         : LocationName;
 
     /// <summary>搜尋的範圍：目前所在的位置，與是否已經在搜尋結果中無關。</summary>
-    public string LocationName => (Workspace.IsOutboxShown ? Outbox?.Title : Workspace.IsContactsShown ? Contacts?.Title : CurrentItemName())
+    public string LocationName => (Workspace.IsOutboxShown ? Outbox?.Title
+        : Workspace.IsContactsShown ? Contacts?.Title
+        : Workspace.IsAssistantShown ? AskMailbox?.Title
+        : CurrentItemName())
         ?? ShellStrings.Table["WorkspaceMail"];
 
     public string SearchText => Workspace.CurrentView.SearchText;
@@ -317,6 +326,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
             // 使用者在 AI 設定中設定或移除預設模型：需要 AI 的命令的可用性跟著改變
             Ai.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         }
+        AskMailboxCommands.Bind(Commands.Registry, AskMailbox, ShowUnavailableReason);
+        AskMailbox?.Activate();
         Sync.CommandRequested += (_, commandId) => Execute(commandId);
         _readingCommands.Bind(Commands.Registry);
         _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);
@@ -381,10 +392,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         List.Rows.CollectionChanged += (_, _) => UpdateStatusCounts();
         UpdateStatusCounts();
 
-        // 待寄匣或聯絡人取代清單與閱讀區：位置的名稱與討論串命令的作用對象跟著改變
+        // 待寄匣、聯絡人或助手取代清單與閱讀區：位置的名稱與討論串命令的作用對象跟著改變
         Workspace.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown))
+            if (e.PropertyName is nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or nameof(WorkspaceContext.IsAssistantShown))
             {
                 OnPropertyChanged(nameof(ViewTitle));
                 OnPropertyChanged(nameof(LocationName));

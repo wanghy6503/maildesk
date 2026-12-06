@@ -54,6 +54,16 @@ public sealed class NoSideEffectBypassTests
         Assert.Contains(guarded, name => name.StartsWith("MailDesk.Infrastructure.Ai.Access.MailboxTools+", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void The_rule_applies_to_the_ask_mailbox_agent_loop()
+    {
+        IReadOnlyList<string> guarded = SideEffectReferenceScanner.TypesInScope(Infrastructure.Location, SideEffectRules.IsGuarded);
+
+        Assert.Contains("MailDesk.Infrastructure.Ai.Agent.AskMailboxAgent", guarded);
+        Assert.Contains("MailDesk.Infrastructure.Ai.Agent.AskMailboxConversation", guarded);
+        Assert.Contains(guarded, name => name.StartsWith("MailDesk.Infrastructure.Ai.Agent.AskMailboxConversation+", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("MailDesk.Infrastructure.Ai", true)]
     [InlineData("MailDesk.Infrastructure.Ai.Access", true)]

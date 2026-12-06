@@ -147,6 +147,9 @@
   <data name="nav.goToContacts" xml:space="preserve">
     <value>前往聯絡人</value>
   </data>
+  <data name="ai.ask.open" xml:space="preserve">
+    <value>詢問信箱</value>
+  </data>
   <data name="list.selectNext" xml:space="preserve">
     <value>下一個討論串</value>
   </data>
