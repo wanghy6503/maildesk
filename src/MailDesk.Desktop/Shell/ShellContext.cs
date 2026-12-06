@@ -8,6 +8,7 @@ using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Compose;
+using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Reading;
@@ -94,6 +95,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         FolderManagementShell folderManagement,
         ComposeShell compose,
         SearchShell search,
+        ChineseDisplayShell chineseDisplay,
         ILoggerFactory loggerFactory,
         ILogger<ShellContext> logger,
         IDraftService? drafts = null,
@@ -112,6 +114,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         FolderManagement = folderManagement;
         Compose = compose;
         Search = search;
+        ChineseDisplay = chineseDisplay;
         _readerWindows = readerWindows;
         Sync = sync;
         _accountCommands = accountCommands;
@@ -207,6 +210,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>搜尋介面：搜尋欄、說明列、已儲存的搜尋、閱讀區的標示與「儲存這個搜尋」。</summary>
     public SearchShell Search { get; }
 
+    /// <summary>台灣繁體顯示的介面：設定中的「閱讀與中文顯示」、帳號覆寫、第一次的詢問與引擎無法使用的說明。</summary>
+    public ChineseDisplayShell ChineseDisplay { get; }
+
     /// <summary>待寄匣；以範例資料啟動、沒有寄送的服務時為 <see langword="null"/>。</summary>
     public OutboxViewModel? Outbox { get; }
 
@@ -273,6 +279,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         Compose.Start(Commands, Shortcuts, _resolver);
         Compose.Commands.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         _folderLoad.Watch(Search.StartAsync(Commands.Registry, Closing));
+        _folderLoad.Watch(ChineseDisplay.StartAsync(Closing));
         Workspace.Focus.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(FocusRegions.LastContentRegion))

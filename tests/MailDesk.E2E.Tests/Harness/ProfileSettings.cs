@@ -15,6 +15,7 @@ internal sealed class ProfileSettings
     public const string ShortcutsSection = "shortcuts";
     public const string LanguageSection = "language";
     public const string ReadingSection = "reading";
+    public const string DisplayConversionSection = "displayConversion";
 
     /// <summary>閱讀窗格位置在設定檔中的數值；沒有字串轉換器的列舉以序數保存。</summary>
     public const int ReadingPaneRight = 0;
@@ -28,9 +29,13 @@ internal sealed class ProfileSettings
     /// <summary>
     /// 介面固定使用台灣繁體中文。端對端測試比對的是介面文字，不應該隨執行機器的系統語言而變；
     /// 截圖也因此總是呈現產品的主要語言。
+    /// 台灣繁體顯示的第一次詢問視為已回答（維持不轉換）：有帳號的設定檔啟動時，通知列與版面不因這則詢問而改變；
+    /// 詢問本身由呈現模型的測試驗證。
     /// </summary>
     public static ProfileSettings InChinese() =>
-        new ProfileSettings().With(LanguageSection, new { language = "TraditionalChinese" });
+        new ProfileSettings()
+            .With(LanguageSection, new { language = "TraditionalChinese" })
+            .With(DisplayConversionSection, new { firstChoiceAsked = true });
 
     public ProfileSettings With(string section, object value)
     {

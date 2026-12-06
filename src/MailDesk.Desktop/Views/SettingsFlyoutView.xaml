@@ -3,6 +3,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:conversion="clr-namespace:MailDesk.Desktop.Conversion"
              xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
              xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -108,6 +109,9 @@
                          AutomationProperties.AutomationId="MailDesk.Settings.SingleKeyShortcuts"
                          AutomationProperties.LabeledBy="{Binding ElementName=SingleKeyCard}" />
       </controls:SettingsCard>
+
+      <!-- 閱讀與中文顯示：台灣繁體顯示的全域模式、保護詞與轉換引擎（帳號覆寫在帳號節點的選單） -->
+      <conversion:ChineseDisplaySettingsView DataContext="{Binding ChineseDisplay.Settings}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

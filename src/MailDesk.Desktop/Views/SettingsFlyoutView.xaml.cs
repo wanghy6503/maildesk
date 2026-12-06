@@ -14,7 +14,10 @@ using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Desktop.Views;
 
-/// <summary>設定飛出視窗：外觀、閱讀窗格的位置、自動標已讀、快速動作與快捷鍵範本。每一項變更立即套用並保存。</summary>
+/// <summary>
+/// 設定飛出視窗：外觀、閱讀窗格的位置、自動標已讀、快速動作、快捷鍵範本，以及閱讀與中文顯示（自己繫結它的呈現模型）。
+/// 每一項變更立即套用並保存。
+/// </summary>
 internal sealed partial class SettingsFlyoutView : UserControl
 {
     private static readonly ThemePreference[] Themes = [ThemePreference.System, ThemePreference.Light, ThemePreference.Dark];

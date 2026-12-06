@@ -178,6 +178,39 @@
     </Setter>
   </Style>
 
+  <!--
+    可以移除項目的文字清單（例如保護詞）：每列是項目的文字與移除按鈕。移除按鈕給滑鼠使用，不是 Tab 鍵的停駐點；
+    鍵盤以 Delete 鍵移除選取的項目。按鈕的輔助名稱與工具提示是「移除」加上項目的文字。
+  -->
+  <Style BasedOn="{StaticResource {x:Type ListBox}}" TargetType="md:TermList">
+    <Setter Property="SelectionMode" Value="Single" />
+    <Setter Property="ItemTemplate">
+      <Setter.Value>
+        <DataTemplate>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" Text="{Binding Mode=OneTime}" TextTrimming="CharacterEllipsis" />
+            <Button Grid.Column="1"
+                    Margin="8,0,0,0"
+                    AutomationProperties.AutomationId="RemoveItem"
+                    AutomationProperties.Name="{Binding Mode=OneTime, StringFormat={x:Static md:ControlStrings.RemoveItem}}"
+                    Command="{Binding RemoveCommand, RelativeSource={RelativeSource AncestorType=md:TermList}}"
+                    CommandParameter="{Binding Mode=OneTime}"
+                    Focusable="False"
+                    IsTabStop="False"
+                    Style="{DynamicResource Md.Button.Icon}"
+                    ToolTip="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}">
+              <ui:SymbolIcon FontSize="{DynamicResource Md.Icon.Small}" Symbol="Dismiss16" />
+            </Button>
+          </Grid>
+        </DataTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- 樹狀項目的展開箭頭：不取得焦點，展開與收合以鍵盤的左右方向鍵操作樹狀項目本身 -->
   <Style x:Key="Md.TreeView.Expander" TargetType="ToggleButton">
     <Setter Property="OverridesDefaultStyle" Value="True" />

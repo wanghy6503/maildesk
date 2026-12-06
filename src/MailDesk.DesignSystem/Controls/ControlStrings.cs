@@ -26,6 +26,9 @@ public static class ControlStrings
     /// <summary>名稱與快捷鍵合成一段文字的格式：<c>{0}</c> 是名稱，<c>{1}</c> 是快捷鍵。</summary>
     public static string LabelWithShortcut => Get(nameof(LabelWithShortcut));
 
+    /// <summary>清單項目旁移除按鈕的輔助名稱格式：<c>{0}</c> 是項目的文字。</summary>
+    public static string RemoveItem => Get(nameof(RemoveItem));
+
     private static string Get(string key) =>
         Resources.GetString(key, CultureInfo.CurrentUICulture)
         ?? throw new MissingManifestResourceException($"The resource '{key}' is not defined in '{Resources.BaseName}'.");
