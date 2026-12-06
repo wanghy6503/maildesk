@@ -2,7 +2,7 @@
 
 - 分支：`feat/maildesk-rewrite`（未推送、未開 PR）
 - 開始：2026-12-06 11:59（設計與 Phase 8 並行）
-- 完成：任務都已整合（`148afe0`）；與 Phase 8 合併的完整檢查見驗收
+- 完成：2026-12-06 18:59（耗時約 7 小時，設計與 Phase 8 並行；含約 2 小時的用量限制暫停）
 
 ## 結論
 
@@ -35,7 +35,7 @@ MailDesk 現在有日常整理的工具，而且全部只存在這台電腦、�
 
 | 條件 | 證據 | 結果 |
 |------|------|------|
-| `check.ps1 -Check Build,Format,Test,Integration,E2E` 通過 | 與 Phase 8 合併的完整檢查（`-Check Build,Format,Test,Web,Integration,E2E,Perf`） | **執行中** |
+| `check.ps1 -Check Build,Format,Test,Integration,E2E` 通過 | 與 Phase 8 合併的完整檢查（`-Check Build,Format,Test,Web,Integration,E2E,Perf`，12-06 17:0x ～ 18:58，同時沒有 Subagent 在建置）：架構 35、Core 1,733、DesignSystem 1,136、Infrastructure 3,797（2 個負載偶發：`RemoteSearchCompositionTests` 清理時資料庫被鎖、`ContentPrefetcherTests` 的等待逾時；兩個類別單獨重跑 15 個全過）、Presentation 2,368、Web 434（vitest 與 WebView）、Integration 498、E2E 97（需要前景的明確執行略過）、Perf 通過 | 通過 |
 | M16 完整驗證；規則、稍後處理、提醒在應用程式重啟後狀態正確 | `docs/TESTING.md` 的 M16 列：稍後處理與提醒的錯過、睡眠恢復、新回覆（自己的不算、回補與垃圾桶不算）、重啟後狀態不變且每個等待中的項目恰好一個排程；規則重啟或重送不重複執行 | 通過（系統恢復事件本身以注入的時間來源模擬） |
 | 功能矩陣中對應的項目完成 | F16、F17、F25、F34、F35 標為完成 | 通過 |
 
@@ -104,5 +104,4 @@ MailDesk 現在有日常整理的工具，而且全部只存在這台電腦、�
 
 ## 後續工作
 
-1. 合併的完整檢查通過後勾選 P09-09 與 Phase 9 的驗收，Phase 9 標為完成。
-2. 授權範圍到 Phase 9 為止：停止並向使用者提出彙整的問題（真實帳號寫入的同意與測試收件者、需要螢幕與前景的實測）。
+1. 授權範圍到 Phase 9 為止：停止並向使用者提出彙整的問題（真實帳號寫入的同意與測試收件者、需要螢幕與前景的實測）。

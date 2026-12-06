@@ -2,7 +2,7 @@
 
 - 分支：`feat/maildesk-rewrite`（未推送、未開 PR）
 - 開始：2026-12-06 07:00（與 Phase 7 收尾重疊）
-- 完成：任務都已整合（`962d712`）；完整檢查與 Phase 9 合併在 Phase 9 整合後跑一次（見驗收）
+- 完成：2026-12-06 18:59（耗時約 12 小時，與 Phase 7 收尾、Phase 9 並行；含約 2 小時的用量限制暫停）
 
 ## 結論
 
@@ -28,13 +28,13 @@ MailDesk 現在可以在工作區內搜尋：標題列的搜尋欄有範圍 chip
 | P08-10 設定與保護詞 | 設定飛出視窗的「閱讀與中文顯示」、帳號覆寫的選單、第一次的詢問、引擎無法使用時狀態列的說明、保護詞清單控制項 | Subagent | `1a5cb48` |
 | P08-11 效能與轉換驗收 | O07 的轉換部分（依字元集解碼之後才轉換）、O01 ～ O07 對應到測試、J03 端對端、新畫面的截圖審查；效能量測採用 P08-13 的前後對照 | Main | `7986116`、`24cf4b3` |
 | P08-13 本機搜尋的效能（新增） | 依識別碼分段讀取、湊滿一頁即停；涵蓋範圍不阻擋第一頁並共用計數快取 | Subagent | `962d712` |
-| P08-12 Phase 驗收與交接 | 本文件；完整檢查與 Phase 9 合併 | Main | — |
+| P08-12 Phase 驗收與交接 | 本文件；與 Phase 9 合併的完整檢查；變更紀錄與功能矩陣 | Main | `058fad5`、`2e35a63` |
 
 ## 驗收
 
 | 條件 | 證據 | 結果 |
 |------|------|------|
-| `check.ps1 -Check Build,Format,Test,Integration,E2E,Perf` 通過 | 與 Phase 9 合併在 Phase 9 的任務都整合之後跑一次（決定記在計畫）。每次整合都跑了受影響的測試與端對端煙霧（AppLaunch、MailDatabase、J03 等） | **待合併的完整檢查** |
+| `check.ps1 -Check Build,Format,Test,Integration,E2E,Perf` 通過 | 與 Phase 9 合併的完整檢查（`-Check Build,Format,Test,Web,Integration,E2E,Perf`，12-06 17:0x ～ 18:58，同時沒有 Subagent 在建置）：架構 35、Core 1,733、DesignSystem 1,136、Infrastructure 3,797（2 個負載偶發：`RemoteSearchCompositionTests` 清理時資料庫被鎖、`ContentPrefetcherTests` 的等待逾時；兩個類別單獨重跑 15 個全過）、Presentation 2,368、Web 434（vitest 與 WebView）、Integration 498、E2E 97（需要前景的明確執行略過）、Perf 通過 | 通過 |
 | J03 可完整操作；搜尋結果說明本機涵蓋範圍 | `SearchJourneyTests`：已儲存的搜尋進入、結果只有符合的討論串、說明列寫出「已搜尋這台電腦上 N 封郵件的標頭……」、閱讀區顯示結果、回到統一收件匣時選取與閱讀區還原（一般執行通過）；鍵盤路徑（Ctrl+E、Enter、Esc 逐層退出）標為明確執行 | 通過；鍵盤路徑**待使用者在場時跑** |
 | 中文一到二字與三字以上、簡體詞與台灣詞都能找回應命中的郵件（O06） | Infrastructure 的本機查詢與變體索引測試（P08-02、P08-03、P08-09）；`LocalSearchOracleTests` | 通過 |
 | O01 ～ O07 已驗證並對應到測試；關閉轉換時與未安裝此功能相同 | `docs/TESTING.md` 的 O01 ～ O07 列；關閉時不載入引擎、搜尋只比對原文的測試 | 通過 |
@@ -105,5 +105,4 @@ Phase 1 的量測顯示 unigram 片語查詢在十萬封時最慢 64 ms 且回�
 
 ## 後續工作
 
-1. 合併的完整檢查通過後勾選 P08-12 與 Phase 8 的驗收，Phase 8 標為完成。
-2. 簡體與台灣用語的通知、搜尋摘要在 Phase 10 之後的新顯示位置要沿用同一個政策。
+1. 簡體與台灣用語的通知、搜尋摘要在 Phase 10 之後的新顯示位置要沿用同一個政策。
