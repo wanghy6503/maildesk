@@ -1,3 +1,4 @@
+using Dapper;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Operations;
@@ -345,6 +346,30 @@ public sealed class FolderManagementTests : IDisposable
         Assert.Equal([a.Thread, b.Thread], outcome.Changed.OrderBy(thread => thread.Value));
         Assert.Single(_fixture.Query<long>("SELECT id FROM operation_batch"));
         Assert.True(_fixture.Flags(archived.Id).Unread);
+    }
+
+    /// <summary>與清單一致：收件匣不含稍後處理中的討論串，「稍後處理」只含它們。</summary>
+    [Fact]
+    public async Task Marking_the_inbox_read_leaves_snoozed_conversations_and_marking_the_snoozed_view_read_takes_only_them()
+    {
+        AccountId account = await _fixture.AddAccountAsync();
+        FolderId inbox = await _fixture.CollectionAsync(account, "INBOX", CollectionRole.Inbox);
+        StoredMessage snoozed = await _fixture.DeliverAsync(account, inbox, TestMail.Message("<a@example.com>"), uid: 3);
+        StoredMessage visible = await _fixture.DeliverAsync(account, inbox, TestMail.Message("<b@example.com>", subject: "Other"), uid: 4);
+        await _fixture.WriteAsync(t => t.Connection.Execute(
+            "INSERT INTO snooze (thread_id, account_id, state, wake_at, snoozed_at) VALUES (@thread, @account, 'snoozed', 1, 0)",
+            new { thread = snoozed.Thread.Value, account = account.Value },
+            t.Transaction));
+
+        OperationOutcome inboxOutcome = await _folders.MarkAllReadAsync(FolderTarget.ForCollection(account, inbox), Token);
+
+        Assert.Equal([visible.Thread], inboxOutcome.Changed);
+        Assert.True(_fixture.Flags(snoozed.Id).Unread);
+
+        OperationOutcome snoozedOutcome = await _folders.MarkAllReadAsync(FolderTarget.ForCrossAccountView(MailboxViewKind.Snoozed), Token);
+
+        Assert.Equal([snoozed.Thread], snoozedOutcome.Changed);
+        Assert.False(_fixture.Flags(snoozed.Id).Unread);
     }
 
     [Fact]
