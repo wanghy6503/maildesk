@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="LocalOnly" xml:space="preserve">
+    <value>Contacts are stored only on this computer. They are not synced with Google, Microsoft or any other address book.</value>
+  </data>
+  <data name="Search.Name" xml:space="preserve">
+    <value>Search contacts</value>
+  </data>
+  <data name="Search.Placeholder" xml:space="preserve">
+    <value>Search names or addresses</value>
+  </data>
+  <data name="ShowHidden" xml:space="preserve">
+    <value>Show hidden addresses</value>
+  </data>
+  <data name="List.Name" xml:space="preserve">
+    <value>Contact list</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>No contacts yet. Addresses you exchange mail with appear here automatically, and you can add or import contacts.</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>No contacts match.</value>
+  </data>
+  <data name="NoSelection" xml:space="preserve">
+    <value>Select a contact to see the details.</value>
+  </data>
+  <data name="MultipleSelection" xml:space="preserve">
+    <value>{0} contacts selected.</value>
+  </data>
+  <data name="Action.New" xml:space="preserve">
+    <value>New contact</value>
+  </data>
+  <data name="Action.Import" xml:space="preserve">
+    <value>Import vCard…</value>
+  </data>
+  <data name="Action.ExportAll" xml:space="preserve">
+    <value>Export all…</value>
+  </data>
+  <data name="Action.ExportSelected" xml:space="preserve">
+    <value>Export selected…</value>
+  </data>
+  <data name="Action.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Action.Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Action.Unhide" xml:space="preserve">
+    <value>Unhide</value>
+  </data>
+  <data name="Action.ShowAllMail" xml:space="preserve">
+    <value>Search mail with this contact</value>
+  </data>
+  <data name="Row.Hidden" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="Row.Harvested" xml:space="preserve">
+    <value>From mail</value>
+  </data>
+  <data name="Detail.Name" xml:space="preserve">
+    <value>Contact details</value>
+  </data>
+  <data name="Detail.Manual" xml:space="preserve">
+    <value>Contact you created</value>
+  </data>
+  <data name="Detail.Harvested" xml:space="preserve">
+    <value>Collected from your mail, read-only</value>
+  </data>
+  <data name="Detail.HiddenNotice" xml:space="preserve">
+    <value>This address is hidden. It does not appear in the contact list or in recipient suggestions.</value>
+  </data>
+  <data name="Detail.Addresses" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Detail.Phones" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Detail.Company" xml:space="preserve">
+    <value>Company</value>
+  </data>
+  <data name="Detail.JobTitle" xml:space="preserve">
+    <value>Job title</value>
+  </data>
+  <data name="Detail.Note" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Detail.Interactions" xml:space="preserve">
+    <value>Mail exchanged</value>
+  </data>
+  <data name="Detail.NoInteractions" xml:space="preserve">
+    <value>No mail with this address has been recorded on this computer yet.</value>
+  </data>
+  <data name="Detail.Interaction" xml:space="preserve">
+    <value>{0}: {1} sent, {2} received, last on {3}</value>
+  </data>
+  <data name="Detail.InteractionWithAddress" xml:space="preserve">
+    <value>{0} ({4}): {1} sent, {2} received, last on {3}</value>
+  </data>
+  <data name="Detail.Threads" xml:space="preserve">
+    <value>Recent conversations</value>
+  </data>
+  <data name="Detail.NoThreads" xml:space="preserve">
+    <value>No conversations found.</value>
+  </data>
+  <data name="Detail.NoSubject" xml:space="preserve">
+    <value>(No subject)</value>
+  </data>
+  <data name="Detail.ThreadName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Editor.NewTitle" xml:space="preserve">
+    <value>New contact</value>
+  </data>
+  <data name="Editor.EditTitle" xml:space="preserve">
+    <value>Edit contact</value>
+  </data>
+  <data name="Editor.DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="Editor.Addresses" xml:space="preserve">
+    <value>Email addresses (one per line; the first is the primary one)</value>
+  </data>
+  <data name="Editor.Phones" xml:space="preserve">
+    <value>Phone numbers (one per line)</value>
+  </data>
+  <data name="Editor.Company" xml:space="preserve">
+    <value>Company</value>
+  </data>
+  <data name="Editor.JobTitle" xml:space="preserve">
+    <value>Job title</value>
+  </data>
+  <data name="Editor.Note" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Editor.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Editor.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Problem.NoAddress" xml:space="preserve">
+    <value>Add at least one email address.</value>
+  </data>
+  <data name="Problem.InvalidAddress" xml:space="preserve">
+    <value>"{0}" is not a valid email address.</value>
+  </data>
+  <data name="Problem.DuplicateAddress" xml:space="preserve">
+    <value>"{0}" is listed more than once.</value>
+  </data>
+  <data name="Problem.AddressInUse" xml:space="preserve">
+    <value>"{0}" already belongs to another contact.</value>
+  </data>
+  <data name="Unsaved.Title" xml:space="preserve">
+    <value>Save changes to this contact?</value>
+  </data>
+  <data name="Unsaved.Message" xml:space="preserve">
+    <value>Your changes to this contact have not been saved.</value>
+  </data>
+  <data name="Unsaved.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Unsaved.Discard" xml:space="preserve">
+    <value>Don't save</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>Discard changes?</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>Your changes to this contact will be lost.</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>Delete this contact?</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>"{0}" will be deleted from the contacts on this computer. This cannot be undone. If you have exchanged mail with its addresses, they will still appear as collected from your mail.</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>Delete contact</value>
+  </data>
+  <data name="Done.Saved" xml:space="preserve">
+    <value>Saved "{0}".</value>
+  </data>
+  <data name="Done.Deleted" xml:space="preserve">
+    <value>Deleted "{0}".</value>
+  </data>
+  <data name="Done.Hidden" xml:space="preserve">
+    <value>Hid {0}.</value>
+  </data>
+  <data name="Done.Unhidden" xml:space="preserve">
+    <value>{0} is no longer hidden.</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>This contact no longer exists.</value>
+  </data>
+  <data name="Import.Done" xml:space="preserve">
+    <value>Read {0} cards: {1} added, {2} updated, {3} already present and unchanged.</value>
+  </data>
+  <data name="Import.Skipped" xml:space="preserve">
+    <value>Skipped {0} cards without an email address.</value>
+  </data>
+  <data name="Import.Empty" xml:space="preserve">
+    <value>The file contains no vCard contacts.</value>
+  </data>
+  <data name="Import.ReadFailed" xml:space="preserve">
+    <value>Couldn't read "{0}".</value>
+  </data>
+  <data name="Export.FileName" xml:space="preserve">
+    <value>contacts.vcf</value>
+  </data>
+  <data name="Export.Done" xml:space="preserve">
+    <value>Exported {0} contacts to "{1}".</value>
+  </data>
+  <data name="Export.Nothing" xml:space="preserve">
+    <value>There are no contacts to export.</value>
+  </data>
+  <data name="Export.WriteFailed" xml:space="preserve">
+    <value>Couldn't write "{0}".</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>The action couldn't be completed.</value>
+  </data>
+  <data name="Dialog.ImportTitle" xml:space="preserve">
+    <value>Import vCard</value>
+  </data>
+  <data name="Dialog.ExportTitle" xml:space="preserve">
+    <value>Export vCard</value>
+  </data>
+  <data name="Dialog.Filter" xml:space="preserve">
+    <value>vCard files (*.vcf;*.vcard)|*.vcf;*.vcard|All files (*.*)|*.*</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>Contacts aren't available with sample data.</value>
+  </data>
+</root>

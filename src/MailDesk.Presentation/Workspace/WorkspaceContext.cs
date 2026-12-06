@@ -25,6 +25,7 @@ public sealed class WorkspaceContext : ObservableObject
     private bool _isSingleColumnLayout;
     private bool _isReadingViewOverList;
     private bool _isOutboxShown;
+    private bool _isContactsShown;
     private ReadingTarget _readingTarget = ReadingTarget.Empty;
 
     public WorkspaceContext(MailboxView initialView)
@@ -121,8 +122,33 @@ public sealed class WorkspaceContext : ObservableObject
     public bool IsOutboxShown
     {
         get => _isOutboxShown;
-        private set => SetProperty(ref _isOutboxShown, value);
+        private set
+        {
+            if (SetProperty(ref _isOutboxShown, value))
+            {
+                OnPropertyChanged(nameof(IsListReplaced));
+            }
+        }
     }
+
+    /// <summary>
+    /// 聯絡人取代清單與閱讀區顯示在工作區中，與待寄匣相同：目前的檢視與它的選取都保留，前往任何檢視或搜尋時回到清單；
+    /// 顯示聯絡人時討論串的作用對象都是空的。待寄匣與聯絡人不會同時顯示。
+    /// </summary>
+    public bool IsContactsShown
+    {
+        get => _isContactsShown;
+        private set
+        {
+            if (SetProperty(ref _isContactsShown, value))
+            {
+                OnPropertyChanged(nameof(IsListReplaced));
+            }
+        }
+    }
+
+    /// <summary>待寄匣或聯絡人正取代清單與閱讀區：清單的選取與返回的紀錄都不在畫面上，郵件命令沒有作用對象。</summary>
+    public bool IsListReplaced => IsOutboxShown || IsContactsShown;
 
     /// <summary>閱讀區要顯示的內容；是選取的函式，另加其他來源移除時的保留狀態。</summary>
     public ReadingTarget ReadingTarget
@@ -147,17 +173,18 @@ public sealed class WorkspaceContext : ObservableObject
     /// 否則為唯一選取之討論串的最後一封郵件。
     /// </summary>
     public MessageTarget? TargetMessage =>
-        !IsOutboxShown && Focus.LastContentRegion == FocusRegion.Reading && _focusedMessage is { } message && ReadingTarget.Thread is { } shown
+        !IsListReplaced && Focus.LastContentRegion == FocusRegion.Reading && _focusedMessage is { } message && ReadingTarget.Thread is { } shown
             ? new MessageTarget(shown, message)
             : TargetThread is { } thread ? new MessageTarget(thread, null) : null;
 
-    private bool IsListOrReadingContent => !IsOutboxShown && Focus.LastContentRegion is FocusRegion.List or FocusRegion.Reading;
+    private bool IsListOrReadingContent => !IsListReplaced && Focus.LastContentRegion is FocusRegion.List or FocusRegion.Reading;
 
-    /// <summary>切換到另一個檢視；目前檢視的狀態保存在記憶體，回到該檢視時還原。顯示中的待寄匣回到清單。</summary>
+    /// <summary>切換到另一個檢視；目前檢視的狀態保存在記憶體，回到該檢視時還原。顯示中的待寄匣或聯絡人回到清單。</summary>
     public void NavigateTo(MailboxView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         IsOutboxShown = false;
+        IsContactsShown = false;
         if (view != CurrentView)
         {
             SwitchTo(view);
@@ -186,7 +213,7 @@ public sealed class WorkspaceContext : ObservableObject
     /// <summary>
     /// 以指定的範圍與搜尋文字搜尋：移除範圍的 chip、也搜尋垃圾桶與垃圾郵件、開啟已儲存的搜尋。
     /// 從一般的檢視進入時在返回堆疊加入一筆紀錄（返回時回到目前的檢視）；已經在搜尋結果中時只更換搜尋，
-    /// 返回時仍然回到最初進入搜尋之前的檢視。顯示中的待寄匣回到清單。
+    /// 返回時仍然回到最初進入搜尋之前的檢視。顯示中的待寄匣或聯絡人回到清單。
     /// </summary>
     /// <param name="view">搜尋結果的檢視描述。</param>
     /// <exception cref="ArgumentException"><paramref name="view"/> 不是搜尋結果（搜尋文字是空的）。</exception>
@@ -199,6 +226,7 @@ public sealed class WorkspaceContext : ObservableObject
         }
 
         IsOutboxShown = false;
+        IsContactsShown = false;
         if (view == CurrentView)
         {
             return;
@@ -347,10 +375,10 @@ public sealed class WorkspaceContext : ObservableObject
     /// 返回：回到最近一次記錄的轉換之前。閱讀檢視回到清單並把焦點移回清單；
     /// 搜尋結果回到搜尋之前的檢視，還原當時的選取、前導項目、捲動位置與焦點。
     /// </summary>
-    /// <returns>有可以返回的紀錄；顯示待寄匣時一律為否（返回的紀錄屬於清單，不在畫面上）。</returns>
+    /// <returns>有可以返回的紀錄；顯示待寄匣或聯絡人時一律為否（返回的紀錄屬於清單，不在畫面上）。</returns>
     public bool GoBack()
     {
-        if (_backStack.Count == 0 || IsOutboxShown)
+        if (_backStack.Count == 0 || IsListReplaced)
         {
             return false;
         }
@@ -376,10 +404,10 @@ public sealed class WorkspaceContext : ObservableObject
     /// 取消或返回中屬於工作脈絡的部分：選取超過一個時收合；否則返回。
     /// 輸入法、彈出層、覆蓋介面與控制項的暫時狀態由外殼在呼叫之前處理。
     /// </summary>
-    /// <returns>有處理這次按鍵；顯示待寄匣時一律為否（選取與返回的紀錄屬於清單，不在畫面上）。</returns>
+    /// <returns>有處理這次按鍵；顯示待寄匣或聯絡人時一律為否（選取與返回的紀錄屬於清單，不在畫面上）。</returns>
     public bool Escape()
     {
-        if (IsOutboxShown)
+        if (IsListReplaced)
         {
             return false;
         }
@@ -403,14 +431,34 @@ public sealed class WorkspaceContext : ObservableObject
             return;
         }
 
+        CloseReadingViewOverList();
+        IsContactsShown = false;
+        IsOutboxShown = true;
+    }
+
+    /// <summary>
+    /// 以聯絡人取代清單與閱讀區（顯示中的待寄匣隨之關閉）。在清單位置開啟的閱讀檢視先關閉（與它的返回紀錄一起），回到清單時是清單本身。
+    /// </summary>
+    public void ShowContacts()
+    {
+        if (IsContactsShown)
+        {
+            return;
+        }
+
+        CloseReadingViewOverList();
+        IsOutboxShown = false;
+        IsContactsShown = true;
+    }
+
+    private void CloseReadingViewOverList()
+    {
         if (IsReadingViewOverList)
         {
             _backStack.RemoveAll(entry => entry.Kind == BackEntryKind.ReadingView);
             IsReadingViewOverList = false;
             OnBackStackChanged();
         }
-
-        IsOutboxShown = true;
     }
 
     private void LeaveSearch()

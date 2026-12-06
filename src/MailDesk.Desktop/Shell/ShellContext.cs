@@ -15,6 +15,7 @@ using MailDesk.Desktop.Search;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
+using MailDesk.Presentation.Contacts;
 using MailDesk.Presentation.Drafts;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
@@ -100,9 +101,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         IComposeLauncher? composeLauncher = null,
         OutboxViewModel? outbox = null,
         ISearchTextNormalizer? searchTextNormalizer = null,
-        RuleDisabledNotice? ruleDisabledNotice = null)
+        RuleDisabledNotice? ruleDisabledNotice = null,
+        ContactsViewModel? contacts = null)
     {
         Outbox = outbox;
+        Contacts = contacts;
         _ruleDisabledNotice = ruleDisabledNotice;
         FindQueryValues = searchTextNormalizer is null ? null : text => searchTextNormalizer.QueryValues(text);
         _drafts = drafts;
@@ -210,6 +213,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>待寄匣；以範例資料啟動、沒有寄送的服務時為 <see langword="null"/>。</summary>
     public OutboxViewModel? Outbox { get; }
 
+    /// <summary>聯絡人；以範例資料啟動、沒有郵件資料庫時為 <see langword="null"/>。</summary>
+    public ContactsViewModel? Contacts { get; }
+
     /// <summary>
     /// 信內尋找由尋找列的文字產生查詢的值：原文，簡繁通用開啟時再加上正規化值；沒有簡繁通用（例如以範例資料啟動）時為
     /// <see langword="null"/>，只尋找原文。
@@ -227,13 +233,14 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
     public ShortcutResolver Resolver => _resolver;
 
-    /// <summary>目前檢視的名稱：導覽中所在的項目，搜尋結果則是搜尋文字；顯示待寄匣時是待寄匣。</summary>
-    public string ViewTitle => !Workspace.IsOutboxShown && Workspace.CurrentView.IsSearch
+    /// <summary>目前檢視的名稱：導覽中所在的項目，搜尋結果則是搜尋文字；顯示待寄匣或聯絡人時是它們的名稱。</summary>
+    public string ViewTitle => !Workspace.IsListReplaced && Workspace.CurrentView.IsSearch
         ? ShellStrings.Table.Format("SearchResultsTitle", Workspace.CurrentView.SearchText)
         : LocationName;
 
     /// <summary>搜尋的範圍：目前所在的位置，與是否已經在搜尋結果中無關。</summary>
-    public string LocationName => (Workspace.IsOutboxShown ? Outbox?.Title : CurrentItemName()) ?? ShellStrings.Table["WorkspaceMail"];
+    public string LocationName => (Workspace.IsOutboxShown ? Outbox?.Title : Workspace.IsContactsShown ? Contacts?.Title : CurrentItemName())
+        ?? ShellStrings.Table["WorkspaceMail"];
 
     public string SearchText => Workspace.CurrentView.SearchText;
 
@@ -259,6 +266,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         ShortcutHelp.BindCommand();
         _accountWizard.Bind(Commands.Registry);
         _accountCommands.Bind(Commands.Registry);
+        ContactsCommands.Bind(Commands.Registry, Contacts, ShowUnavailableReason);
         Sync.CommandRequested += (_, commandId) => Execute(commandId);
         _readingCommands.Bind(Commands.Registry);
         _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);
@@ -317,10 +325,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         List.Rows.CollectionChanged += (_, _) => UpdateStatusCounts();
         UpdateStatusCounts();
 
-        // 待寄匣取代清單與閱讀區：位置的名稱與討論串命令的作用對象跟著改變
+        // 待寄匣或聯絡人取代清單與閱讀區：位置的名稱與討論串命令的作用對象跟著改變
         Workspace.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(WorkspaceContext.IsOutboxShown))
+            if (e.PropertyName is nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown))
             {
                 OnPropertyChanged(nameof(ViewTitle));
                 OnPropertyChanged(nameof(LocationName));
@@ -335,6 +343,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         if (Outbox is not null)
         {
             _folderLoad.Watch(Outbox.ActivateAsync(Closing));
+        }
+
+        if (Contacts is not null)
+        {
+            _folderLoad.Watch(Contacts.ActivateAsync(Closing));
         }
 
         _listLoad.Watch(List.ActivateAsync(Closing));

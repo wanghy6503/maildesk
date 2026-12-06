@@ -54,6 +54,9 @@ public static class CommandIds
     public const string GoToDrafts = "nav.goToDrafts";
     public const string GoToSent = "nav.goToSent";
 
+    /// <summary>以聯絡人取代清單與閱讀區（工作區的聯絡人模式）。</summary>
+    public const string GoToContacts = "nav.goToContacts";
+
     public const string ListSelectNext = "list.selectNext";
     public const string ListSelectPrevious = "list.selectPrevious";
     public const string ListExtendNext = "list.extendNext";

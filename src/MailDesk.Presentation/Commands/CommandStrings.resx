@@ -135,6 +135,9 @@
   <data name="nav.goToSent" xml:space="preserve">
     <value>前往寄件備份</value>
   </data>
+  <data name="nav.goToContacts" xml:space="preserve">
+    <value>前往聯絡人</value>
+  </data>
   <data name="list.selectNext" xml:space="preserve">
     <value>下一個討論串</value>
   </data>
