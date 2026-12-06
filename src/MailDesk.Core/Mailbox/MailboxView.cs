@@ -16,6 +16,12 @@ public enum MailboxViewKind
     /// 不是集合：搜尋以它為範圍時改為所有郵件。
     /// </summary>
     Snoozed,
+
+    /// <summary>
+    /// 有等待中或已觸發的未回覆提醒的討論串（跨帳號或單一帳號），依期限由早到晚排列；已觸發的期限都已過去，因此排在最上方。
+    /// 清單列的時間是期限。不是集合：搜尋以它為範圍時改為所有郵件。
+    /// </summary>
+    Reminders,
 }
 
 /// <summary>清單的篩選條件。</summary>

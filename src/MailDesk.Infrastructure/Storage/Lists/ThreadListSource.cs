@@ -92,9 +92,12 @@ public sealed class ThreadListSource : IThreadListSource
                 SearchTimeBudget,
                 CultureInfo.CurrentUICulture,
                 RemoteSearch)
-            : view.Kind == MailboxViewKind.Snoozed
-                ? new SnoozedThreadListQuery(_reader, _changes, _timeProvider, _logger, view, generation)
-                : new ThreadListQuery(_reader, _changes, _timeProvider, _logger, view, generation);
+            : view.Kind switch
+            {
+                MailboxViewKind.Snoozed => new SnoozedThreadListQuery(_reader, _changes, _timeProvider, _logger, view, generation),
+                MailboxViewKind.Reminders => new ReminderThreadListQuery(_reader, _changes, _timeProvider, _logger, view, generation),
+                _ => new ThreadListQuery(_reader, _changes, _timeProvider, _logger, view, generation),
+            };
         query.DisplayConversion = _displayConversion;
         query.Start();
         return query;

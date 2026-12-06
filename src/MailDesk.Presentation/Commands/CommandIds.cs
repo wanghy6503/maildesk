@@ -123,6 +123,15 @@ public static class CommandIds
     /// <summary>稍後處理中的討論串回到收件匣；只改本機狀態，可以復原。</summary>
     public const string Unsnooze = "mail.unsnooze";
 
+    /// <summary>開啟「若沒有回覆就提醒我」的選擇器；最後一封是自己寄出的討論串才會設定。只改本機狀態。</summary>
+    public const string SetReminder = "mail.setReminder";
+
+    /// <summary>刪除等待中或已觸發的提醒；與「已看過」是不同的動作。只改本機狀態。</summary>
+    public const string CancelReminder = "mail.cancelReminder";
+
+    /// <summary>清除已觸發的提醒的需要處理與收件匣中的排序，提醒本身保留。只改本機狀態。</summary>
+    public const string MarkReminderSeen = "mail.markReminderSeen";
+
     public const string MessageMarkUnread = "message.markUnread";
     public const string MessageToggleStar = "message.toggleStar";
     public const string MessageDelete = "message.delete";

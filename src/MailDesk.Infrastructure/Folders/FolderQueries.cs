@@ -124,7 +124,7 @@ internal static class FolderQueries
 
     /// <summary>
     /// 檢視中還有未讀郵件的討論串，依清單順序。與清單一致：收件匣不含稍後處理中的討論串，
-    /// 「稍後處理」是所有郵件檢視集合中稍後處理中的討論串。
+    /// 「稍後處理」是所有郵件檢視集合中稍後處理中的討論串，「提醒」是其中有等待中或已觸發的提醒的討論串。
     /// </summary>
     public static IReadOnlyList<ThreadId> ReadUnreadThreads(SqliteConnection connection, SqliteTransaction transaction, MailboxView view)
     {
@@ -139,8 +139,9 @@ internal static class FolderQueries
             threads.AddRange(connection.Query<(long, long)>(
                 "SELECT thread_id, last_message_at FROM thread_folder WHERE folder_id = @Folder AND unread_count > 0"
                 + " AND (@Snoozed = 0 OR thread_id IN (SELECT thread_id FROM snooze WHERE state = 'snoozed'))"
-                + " AND (@Inbox = 0 OR thread_id NOT IN (SELECT thread_id FROM snooze WHERE state = 'snoozed'))",
-                new { Folder = folder, Snoozed = view.Kind == MailboxViewKind.Snoozed, Inbox = inboxes.Contains(folder) },
+                + " AND (@Inbox = 0 OR thread_id NOT IN (SELECT thread_id FROM snooze WHERE state = 'snoozed'))"
+                + " AND (@Reminders = 0 OR thread_id IN (SELECT thread_id FROM reminder WHERE state IN ('pending', 'fired')))",
+                new { Folder = folder, Snoozed = view.Kind == MailboxViewKind.Snoozed, Inbox = inboxes.Contains(folder), Reminders = view.Kind == MailboxViewKind.Reminders },
                 transaction));
         }
 
@@ -274,8 +275,8 @@ internal static class FolderQueries
             MailboxViewKind.Starred => MailSql.StarredViewRole,
             MailboxViewKind.AllMail => MailSql.AllMailViewRole,
 
-            // 稍後處理不是集合：它的討論串都在所有郵件檢視集合中，由呼叫端再以稍後處理的狀態篩選
-            MailboxViewKind.Snoozed => MailSql.AllMailViewRole,
+            // 稍後處理與提醒不是集合：它們的討論串都在所有郵件檢視集合中，由呼叫端再以稍後處理或提醒的狀態篩選
+            MailboxViewKind.Snoozed or MailboxViewKind.Reminders => MailSql.AllMailViewRole,
             _ => throw new ArgumentOutOfRangeException(nameof(view), view.Kind, null),
         };
         return

@@ -9,7 +9,8 @@ namespace MailDesk.Infrastructure.Storage.Reading;
 /// <param name="Accounts">帳號。</param>
 /// <param name="Collections">集合；收件匣的計數已不含稍後處理中的討論串。</param>
 /// <param name="Snoozed">「稍後處理」的計數：各帳號所有郵件檢視集合中稍後處理中的討論串。</param>
-internal sealed record DirectoryRows(List<AccountRow> Accounts, List<CollectionRow> Collections, FolderCounts Snoozed = default);
+/// <param name="Reminders">「提醒」的計數：各帳號所有郵件檢視集合中有等待中或已觸發的提醒的討論串。</param>
+internal sealed record DirectoryRows(List<AccountRow> Accounts, List<CollectionRow> Collections, FolderCounts Snoozed = default, FolderCounts Reminders = default);
 
 internal sealed record AccountRow(long Id, string Name, string Address, int IdentityColor);
 
@@ -38,6 +39,12 @@ internal static class MailboxDirectoryReader
         "SELECT count(*), coalesce(sum(tf.unread_count > 0), 0) FROM snooze s"
         + " JOIN thread_folder tf ON tf.thread_id = s.thread_id JOIN folder f ON f.id = tf.folder_id"
         + " WHERE s.state = 'snoozed' AND f.role = '" + MailSql.AllMailViewRole + "'";
+
+    // 「提醒」的計數：與它的清單相同，只算在帳號的所有郵件檢視集合中（可見）的有效提醒
+    private const string RemindersSql =
+        "SELECT count(*), coalesce(sum(tf.unread_count > 0), 0) FROM reminder r"
+        + " JOIN thread_folder tf ON tf.thread_id = r.thread_id JOIN folder f ON f.id = tf.folder_id"
+        + " WHERE r.state IN ('pending', 'fired') AND f.role = '" + MailSql.AllMailViewRole + "'";
 
     /// <summary>Gmail 把系統信箱放在這個容器之下；容器本身不能選取，不會被建立成集合。</summary>
     private static readonly string[] SystemContainers = ["[Gmail]", "[Google Mail]"];
@@ -104,6 +111,16 @@ internal static class MailboxDirectoryReader
             snoozed = new FolderCounts(reader.GetInt32(1), reader.GetInt32(0));
         }
 
+        FolderCounts reminders;
+        using (SqliteCommand command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = RemindersSql;
+            using SqliteDataReader reader = command.ExecuteReader();
+            reader.Read();
+            reminders = new FolderCounts(reader.GetInt32(1), reader.GetInt32(0));
+        }
+
         for (int i = 0; i < collections.Count; i++)
         {
             if (hidden.TryGetValue(collections[i].Id, out (int Threads, int Unread) less))
@@ -117,7 +134,7 @@ internal static class MailboxDirectoryReader
             }
         }
 
-        return new DirectoryRows(accounts, collections, snoozed);
+        return new DirectoryRows(accounts, collections, snoozed, reminders);
     }
 
     /// <summary>組成快照；一般項目的名稱依 <paramref name="culture"/> 的規則排列。</summary>
@@ -135,6 +152,7 @@ internal static class MailboxDirectoryReader
 
         Dictionary<MailboxViewKind, FolderCounts> crossAccount = CrossAccountCounts(rows.Collections);
         crossAccount[MailboxViewKind.Snoozed] = rows.Snoozed;
+        crossAccount[MailboxViewKind.Reminders] = rows.Reminders;
         return new MailboxDirectory(accounts, crossAccount);
     }
 

@@ -50,11 +50,12 @@ internal static class ThreadListReader
     internal const string FilterSql =
         " AND (@unread = 0 OR unread_count > 0) AND (@starred = 0 OR is_starred = 1) AND (@attachments = 0 OR has_attachments = 1)";
 
-    // 收件匣的集合（@inbox = 1）排除稍後處理中的討論串，以及已喚回、使用者還沒開啟而以喚回時間排序的討論串
-    // （後者由 WokenBeyondSql 與 WokenWithinSql 以排序時間另外讀取）；其他集合不受稍後處理影響。同樣以參數開關
+    // 收件匣的集合（@inbox = 1）排除稍後處理中的討論串，以及已喚回或提醒已觸發、使用者還沒開啟而以排序時間排序的討論串
+    // （後者由 WokenBeyondSql 與 WokenWithinSql 以排序時間另外讀取）；其他集合不受稍後處理與提醒影響。同樣以參數開關
     internal const string SnoozeSql =
-        " AND (@inbox = 0 OR NOT EXISTS (SELECT 1 FROM snooze s WHERE s.thread_id = thread_folder.thread_id"
-        + " AND (s.state = 'snoozed' OR s.sort_at IS NOT NULL)))";
+        " AND (@inbox = 0 OR (NOT EXISTS (SELECT 1 FROM snooze s WHERE s.thread_id = thread_folder.thread_id"
+        + " AND (s.state = 'snoozed' OR s.sort_at IS NOT NULL))"
+        + " AND NOT EXISTS (SELECT 1 FROM reminder r WHERE r.thread_id = thread_folder.thread_id AND r.sort_at IS NOT NULL)))";
 
     /// <summary>一個集合中排在界線之後的成員關係，依清單順序，最多 <c>@limit</c> 列。</summary>
     internal const string BeyondSql =
@@ -68,20 +69,23 @@ internal static class ThreadListReader
         + " WHERE folder_id = @folder AND (last_message_at, thread_id) >= (@last, @thread)" + FilterSql + SnoozeSql
         + " ORDER BY last_message_at DESC, thread_id DESC";
 
-    // 收件匣中已喚回、使用者還沒開啟的討論串：排序鍵是喚回的時刻與集合內最後時間中較晚的一個，所以排在喚回時刻的位置。
-    // 這種討論串很少，不需要沿著索引讀取；篩選一樣套用在成員關係列上
+    // 收件匣中已喚回或提醒已觸發、使用者還沒開啟的討論串：排序鍵是喚回或觸發的時刻（兩者都有時取較晚的）與集合內最後時間中
+    // 較晚的一個，所以排在那個時刻的位置；稍後處理中的討論串仍然隱藏。這種討論串很少，不需要沿著索引讀取；篩選一樣套用在成員關係列上
     private const string WokenSql =
-        "SELECT tf.thread_id, max(tf.last_message_at, s.sort_at), tf.unread_count FROM snooze s"
-        + " JOIN thread_folder tf ON tf.thread_id = s.thread_id AND tf.folder_id = @folder"
-        + " WHERE s.state = 'woken' AND s.sort_at IS NOT NULL" + FilterSql;
+        "SELECT tf.thread_id, max(tf.last_message_at, o.sort_at), tf.unread_count FROM ("
+        + "SELECT thread_id, max(sort_at) AS sort_at FROM ("
+        + "SELECT thread_id, sort_at FROM snooze WHERE state = 'woken' AND sort_at IS NOT NULL"
+        + " UNION ALL SELECT thread_id, sort_at FROM reminder WHERE sort_at IS NOT NULL) GROUP BY thread_id) o"
+        + " JOIN thread_folder tf ON tf.thread_id = o.thread_id AND tf.folder_id = @folder"
+        + " WHERE NOT EXISTS (SELECT 1 FROM snooze s WHERE s.thread_id = o.thread_id AND s.state = 'snoozed')" + FilterSql;
 
-    /// <summary>一個收件匣集合中已喚回而以排序時間排列、排在界線之後的討論串，依清單順序，最多 <c>@limit</c> 列。</summary>
+    /// <summary>一個收件匣集合中已喚回或提醒已觸發而以排序時間排列、排在界線之後的討論串，依清單順序，最多 <c>@limit</c> 列。</summary>
     private const string WokenBeyondSql =
-        WokenSql + " AND (max(tf.last_message_at, s.sort_at), tf.thread_id) < (@last, @thread) ORDER BY 2 DESC, 1 DESC LIMIT @limit";
+        WokenSql + " AND (max(tf.last_message_at, o.sort_at), tf.thread_id) < (@last, @thread) ORDER BY 2 DESC, 1 DESC LIMIT @limit";
 
-    /// <summary>一個收件匣集合中已喚回而以排序時間排列、排在界線之前或正在界線上的討論串，依清單順序。</summary>
+    /// <summary>一個收件匣集合中已喚回或提醒已觸發而以排序時間排列、排在界線之前或正在界線上的討論串，依清單順序。</summary>
     private const string WokenWithinSql =
-        WokenSql + " AND (max(tf.last_message_at, s.sort_at), tf.thread_id) >= (@last, @thread) ORDER BY 2 DESC, 1 DESC";
+        WokenSql + " AND (max(tf.last_message_at, o.sort_at), tf.thread_id) >= (@last, @thread) ORDER BY 2 DESC, 1 DESC";
 
     // 稍後處理中的討論串的喚回時間；清單列（例如搜尋結果）以它標示
     private const string SnoozedUntilSql =
@@ -212,8 +216,8 @@ internal static class ThreadListReader
                 MailboxViewKind.Starred => MailSql.StarredViewRole,
                 MailboxViewKind.AllMail => MailSql.AllMailViewRole,
 
-                // 稍後處理不是集合：它的清單由另外的查詢從所有郵件檢視集合中讀取，搜尋以它為範圍時就是所有郵件
-                MailboxViewKind.Snoozed => MailSql.AllMailViewRole,
+                // 稍後處理與提醒不是集合：它們的清單由另外的查詢從所有郵件檢視集合中讀取，搜尋以它們為範圍時就是所有郵件
+                MailboxViewKind.Snoozed or MailboxViewKind.Reminders => MailSql.AllMailViewRole,
                 _ => throw new ArgumentOutOfRangeException(nameof(view), view.Kind, null),
             });
         }

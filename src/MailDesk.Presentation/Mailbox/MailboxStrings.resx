@@ -191,4 +191,10 @@
   <data name="EmptyNoThreadsDescription_Snoozed" xml:space="preserve">
     <value>稍後處理的討論串在喚回之前會放在這裡。稍後處理只存在這台電腦，不會同步到其他裝置。</value>
   </data>
+  <data name="EmptyNoThreadsTitle_Reminders" xml:space="preserve">
+    <value>沒有提醒</value>
+  </data>
+  <data name="EmptyNoThreadsDescription_Reminders" xml:space="preserve">
+    <value>寄信時選擇「若沒有回覆就提醒我」，或對最後一封是你寄出的討論串設定提醒；到期還沒有回覆的會排在這裡的最上方。提醒只存在這台電腦，不會同步到其他裝置。</value>
+  </data>
 </root>

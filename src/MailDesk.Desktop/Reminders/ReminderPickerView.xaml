@@ -1,0 +1,119 @@
+<UserControl x:Class="MailDesk.Desktop.Reminders.ReminderPickerView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:reminders="clr-namespace:MailDesk.Presentation.Reminders;assembly=MailDesk.Presentation"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=reminders:ReminderPickerViewModel}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Top"
+             Margin="{DynamicResource Md.Inset.48}"
+             MinWidth="{DynamicResource Md.Layout.DialogWidth.Min}"
+             MaxWidth="{DynamicResource Md.Layout.DialogWidth.Max}"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}"
+             AutomationProperties.AutomationId="MailDesk.ReminderPicker"
+             AutomationProperties.Name="{Binding Title}">
+  <Border Padding="{DynamicResource Md.Inset.16}" Style="{DynamicResource Md.FloatingSurface}">
+    <StackPanel>
+      <Grid Margin="0,0,0,8">
+        <TextBlock VerticalAlignment="Center" Style="{DynamicResource Md.Text.Subtitle}" Text="{Binding Title}" />
+        <!-- 以指標操作的使用者也要關得掉，不是只有 Esc -->
+        <controls:Button HorizontalAlignment="Right"
+                         AutomationProperties.AutomationId="MailDesk.ReminderPicker.Close"
+                         AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, Close}"
+                         Command="{Binding CloseCommand}"
+                         Style="{DynamicResource Md.Button.Icon}"
+                         ToolTip="{loc:Text {x:Type shell:ShellStrings}, Close}">
+          <ui:SymbolIcon Symbol="Dismiss24" />
+        </controls:Button>
+      </Grid>
+
+      <!-- 預設選項：名稱與從現在算起的提醒時間；選了就關閉 -->
+      <ItemsControl x:Name="Options"
+                    AutomationProperties.AutomationId="MailDesk.ReminderPicker.Options"
+                    Focusable="False"
+                    ItemsSource="{Binding Options}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type reminders:ReminderOption}">
+            <controls:Button Margin="0,0,0,4"
+                             HorizontalAlignment="Stretch"
+                             HorizontalContentAlignment="Stretch"
+                             AutomationProperties.AutomationId="{Binding Choice, StringFormat=MailDesk.ReminderPicker.{0}}"
+                             AutomationProperties.Name="{Binding AccessibleName}"
+                             Click="OnOptionClick"
+                             Style="{DynamicResource Md.Button.Standard}">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right"
+                           Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.BodySmall}"
+                           Text="{Binding TimeText}" />
+                <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding Label}" />
+              </DockPanel>
+            </controls:Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- 自訂的日期與時間：必須晚於現在，問題就地顯示 -->
+      <TextBlock Margin="0,12,0,8" Style="{DynamicResource Md.Text.Subtitle}" Text="{Binding CustomLabel}" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="12" />
+          <ColumnDefinition Width="120" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Margin="0,0,0,4" Style="{DynamicResource Md.Text.Body}" Text="{Binding DateLabel}" />
+          <DatePicker x:Name="CustomDate"
+                      AutomationProperties.AutomationId="MailDesk.ReminderPicker.Date"
+                      AutomationProperties.Name="{Binding DateLabel}"
+                      SelectedDate="{Binding CustomDate, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Margin="0,0,0,4" Style="{DynamicResource Md.Text.Body}" Text="{Binding TimeLabel}" />
+          <ui:TextBox x:Name="CustomTime"
+                      AutomationProperties.AutomationId="MailDesk.ReminderPicker.Time"
+                      AutomationProperties.Name="{Binding TimeLabel}"
+                      AutomationProperties.HelpText="{Binding TimeHint}"
+                      PlaceholderText="{Binding TimeHint}"
+                      Text="{Binding CustomTime, UpdateSourceTrigger=PropertyChanged}"
+                      PreviewKeyDown="OnTimeKeyDown" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Margin="0,8,0,0"
+                 AutomationProperties.AutomationId="MailDesk.ReminderPicker.Error"
+                 AutomationProperties.LiveSetting="Assertive"
+                 Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding CustomError}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding CustomError, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <!-- 提醒只存在這台電腦：不暗示會同步到其他裝置 -->
+      <TextBlock Margin="0,12,0,0"
+                 AutomationProperties.AutomationId="MailDesk.ReminderPicker.LocalOnly"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.BodySmall}"
+                 Text="{Binding LocalOnlyText}"
+                 TextWrapping="Wrap" />
+
+      <StackPanel Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+        <controls:Button AutomationProperties.AutomationId="MailDesk.ReminderPicker.Confirm"
+                         Click="OnConfirmClick"
+                         Content="{Binding ConfirmText}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.ReminderPicker.Cancel"
+                         Command="{Binding CloseCommand}"
+                         Content="{Binding CancelText}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -102,6 +102,7 @@ internal sealed class MailIconConverter : IValueConverter
             MailboxViewKind.Drafts => "Drafts24",
             MailboxViewKind.Sent => "Send24",
             MailboxViewKind.Snoozed => "Clock24",
+            MailboxViewKind.Reminders => "AlertOn24",
             _ => "MailMultiple24",
         },
         FolderRole role => role switch

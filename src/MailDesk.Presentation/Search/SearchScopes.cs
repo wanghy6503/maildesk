@@ -10,13 +10,13 @@ namespace MailDesk.Presentation.Search;
 public static class SearchScopes
 {
     /// <summary>
-    /// 檢視去掉搜尋文字後的範圍；篩選與是否包含垃圾桶與垃圾郵件保留。「稍後處理」不是集合，
-    /// 從它開始的搜尋以同一個帳號範圍的所有郵件為範圍（結果中稍後處理中的討論串仍有標示）。
+    /// 檢視去掉搜尋文字後的範圍；篩選與是否包含垃圾桶與垃圾郵件保留。「稍後處理」與「提醒」不是集合，
+    /// 從它們開始的搜尋以同一個帳號範圍的所有郵件為範圍（結果中稍後處理中的討論串仍有標示）。
     /// </summary>
     public static MailboxView Of(MailboxView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        return view.Kind == MailboxViewKind.Snoozed
+        return view.Kind is MailboxViewKind.Snoozed or MailboxViewKind.Reminders
             ? Rescope(view with { SearchText = string.Empty }, new MailboxView(MailboxViewKind.AllMail, view.Account))
             : view with { SearchText = string.Empty };
     }

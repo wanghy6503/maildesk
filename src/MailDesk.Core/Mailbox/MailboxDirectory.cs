@@ -65,8 +65,8 @@ public sealed record AccountFolders(Account Account, IReadOnlyList<MailFolder> F
 /// <summary>導覽所需的全部資料：帳號、各帳號的資料夾樹與跨帳號檢視的計數。</summary>
 /// <param name="Accounts">帳號，依顯示順序排列；沒有任何帳號時是空的。</param>
 /// <param name="CrossAccountCounts">
-/// 跨帳號檢視（統一收件匣、星號、草稿、寄件備份、所有郵件、稍後處理）的計數；沒有列出的種類視為零。
-/// 統一收件匣（與各帳號的收件匣）不含稍後處理中的討論串；稍後處理的全部數量是它的討論串數。
+/// 跨帳號檢視（統一收件匣、星號、草稿、寄件備份、所有郵件、稍後處理、提醒）的計數；沒有列出的種類視為零。
+/// 統一收件匣（與各帳號的收件匣）不含稍後處理中的討論串；稍後處理與提醒的全部數量是它們的討論串數。
 /// </param>
 public sealed record MailboxDirectory(
     IReadOnlyList<AccountFolders> Accounts,

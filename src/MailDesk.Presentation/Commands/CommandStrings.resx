@@ -435,4 +435,13 @@
   <data name="mail.unsnooze" xml:space="preserve">
     <value>取消稍後處理</value>
   </data>
+  <data name="mail.setReminder" xml:space="preserve">
+    <value>設定提醒</value>
+  </data>
+  <data name="mail.cancelReminder" xml:space="preserve">
+    <value>取消提醒</value>
+  </data>
+  <data name="mail.markReminderSeen" xml:space="preserve">
+    <value>已看過</value>
+  </data>
 </root>

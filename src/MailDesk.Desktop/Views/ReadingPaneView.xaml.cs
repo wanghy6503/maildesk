@@ -7,6 +7,7 @@ using System.Windows.Input;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Reading;
+using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Presentation.Commands;
@@ -43,6 +44,7 @@ internal sealed partial class ReadingPaneView : UserControl
     private ReadingFindViewModel? _find;
     private ReadingNoticeBinder? _activityNotice;
     private SnoozeNoticeBinder? _snoozeNotice;
+    private ReminderNoticeBinder? _reminderNotice;
     private Button? _back;
 
     public ReadingPaneView()
@@ -135,6 +137,8 @@ internal sealed partial class ReadingPaneView : UserControl
         _activityNotice = new ReadingNoticeBinder(context.Activity.ReadingNotice, ActivityNotice, PendingSync);
         _snoozeNotice?.Detach();
         _snoozeNotice = context.Snooze.Notice is { } snoozeNotice ? new SnoozeNoticeBinder(snoozeNotice, SnoozeNotice) : null;
+        _reminderNotice?.Detach();
+        _reminderNotice = context.Reminders.Notice is { } reminderNotice ? new ReminderNoticeBinder(reminderNotice, ReminderNotice) : null;
 
         context.Reading.PropertyChanged += OnReadingChanged;
         UpdateState();
@@ -160,6 +164,8 @@ internal sealed partial class ReadingPaneView : UserControl
         _activityNotice = null;
         _snoozeNotice?.Detach();
         _snoozeNotice = null;
+        _reminderNotice?.Detach();
+        _reminderNotice = null;
     }
 
     private void OnReadingChanged(object? sender, PropertyChangedEventArgs e)

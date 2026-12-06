@@ -142,6 +142,7 @@ public sealed class SendCoordinator : IComposeSendHandler, IDisposable
                         Action = action == ComposeSendAction.SendAndArchive ? SendAction.SendAndArchive : SendAction.Send,
                         Countdown = TimeSpan.FromSeconds(countdown),
                         SendAt = sendAt,
+                        Reminder = compose.Reminder.Request,
                     },
                     cancellationToken).ConfigureAwait(true);
             }

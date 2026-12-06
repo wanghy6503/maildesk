@@ -15,6 +15,7 @@ using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Operations;
+using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.ShortcutHelp;
@@ -25,6 +26,7 @@ using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Folders;
 using MailDesk.Presentation.Operations;
+using MailDesk.Presentation.Reminders;
 using MailDesk.Presentation.Search;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
@@ -330,6 +332,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             FolderRoleViewModel => new FolderRoleView(),
             SavedSearchNameViewModel => new SavedSearchNameView(),
             SnoozePickerViewModel => new SnoozePickerView(),
+            ReminderPickerViewModel => new ReminderPickerView(),
             _ => throw new NotSupportedException($"No view is registered for {overlay.GetType().Name}."),
         };
 

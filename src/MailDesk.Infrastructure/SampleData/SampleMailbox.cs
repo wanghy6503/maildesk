@@ -319,8 +319,8 @@ public sealed class SampleMailbox : IMailboxDirectory, IThreadListSource, IThrea
             MailboxViewKind.Drafts => thread.Summary.HasDraft,
             MailboxViewKind.Sent => HasRole(FolderRole.Sent),
 
-            // 範例資料沒有稍後處理
-            MailboxViewKind.Snoozed => false,
+            // 範例資料沒有稍後處理與提醒
+            MailboxViewKind.Snoozed or MailboxViewKind.Reminders => false,
             _ => !discarded,
         };
     }

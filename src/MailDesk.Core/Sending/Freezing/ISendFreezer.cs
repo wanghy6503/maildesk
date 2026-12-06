@@ -1,4 +1,5 @@
 using MailDesk.Core.Compose;
+using MailDesk.Core.Reminders;
 
 namespace MailDesk.Core.Sending.Freezing;
 
@@ -28,6 +29,12 @@ public sealed record SendFreezeRequest(DraftId Draft, long ExpectedRevision)
 
     /// <summary>延後寄送的時間，必須晚於凍結的時刻；不是延後寄送時為 <see langword="null"/>。</summary>
     public DateTimeOffset? SendAt { get; init; }
+
+    /// <summary>
+    /// 「若沒有回覆就提醒我」：與寄送在同一個交易中記錄，寄送被伺服器接受之後才生效；返回草稿或捨棄時不建立提醒。
+    /// 不設定提醒時為 <see langword="null"/>。
+    /// </summary>
+    public ReminderRequest? Reminder { get; init; }
 }
 
 /// <summary>凍結的結果。</summary>

@@ -115,6 +115,9 @@ public static class WorkspaceCommands
             DefineMail(CommandIds.DeletePermanently, CommandTargetKind.SelectedConversations, "DeleteDismiss24"),
             DefineMail(CommandIds.Snooze, CommandTargetKind.SelectedConversations, "Clock24"),
             DefineMail(CommandIds.Unsnooze, CommandTargetKind.SelectedConversations, "ClockDismiss24"),
+            DefineMail(CommandIds.SetReminder, CommandTargetKind.SingleConversation, "AlertOn24"),
+            DefineMail(CommandIds.CancelReminder, CommandTargetKind.SelectedConversations, "AlertOff24"),
+            DefineMail(CommandIds.MarkReminderSeen, CommandTargetKind.SelectedConversations, "CheckmarkCircle24"),
 
             DefineMail(CommandIds.MessageMarkUnread, CommandTargetKind.SingleMessage, "MailUnread24", CommandScope.Reading),
             DefineMail(CommandIds.MessageToggleStar, CommandTargetKind.SingleMessage, "Star24", CommandScope.Reading),

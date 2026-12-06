@@ -127,16 +127,19 @@ internal sealed class MailOperationsShell : IDisposable
 
     /// <summary>
     /// 清單右鍵選單的內容：依目前的選取決定已讀與星號的項目，垃圾郵件的檢視放「不是垃圾郵件」；
-    /// <paramref name="snoozed"/>（選取中有稍後處理中的討論串）時另外放「取消稍後處理」。
+    /// <paramref name="snoozed"/>（選取中有稍後處理中的討論串）時另外放「取消稍後處理」，<paramref name="reminder"/>（有提醒）時放「取消提醒」，
+    /// <paramref name="reminderDue"/>（有已觸發而未看過的提醒）時放「已看過」。
     /// </summary>
-    public CommandMenu ThreadListMenu(bool snoozed = false)
+    public CommandMenu ThreadListMenu(bool snoozed = false, bool reminder = false, bool reminderDue = false)
     {
         IReadOnlyList<ThreadId> threads = _workspace.SelectedThreads;
         return MailMenus.ThreadList(
             Bindings?.ReadKind(threads) ?? MailActionKind.MarkRead,
             Bindings?.StarKind(threads) ?? MailActionKind.Star,
             Availability.CurrentPlacement() == MailViewPlacement.Junk,
-            snoozed);
+            snoozed,
+            reminder,
+            reminderDue);
     }
 
     public void Dispose()

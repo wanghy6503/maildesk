@@ -84,6 +84,13 @@
                          AutomationProperties.AutomationId="MailDesk.ReadingPane.SnoozeNotice"
                          Visibility="Collapsed" />
 
+      <!-- 顯示中的討論串有提醒：說明期限或到期還沒有回覆，提供「已看過」與「取消提醒」 -->
+      <mail:InlineNotice x:Name="ReminderNotice"
+                         DockPanel.Dock="Top"
+                         Margin="{StaticResource Md.Inset.16}"
+                         AutomationProperties.AutomationId="MailDesk.ReadingPane.ReminderNotice"
+                         Visibility="Collapsed" />
+
       <mail:InlineNotice x:Name="Retained"
                          DockPanel.Dock="Top"
                          Margin="{StaticResource Md.Inset.16}"
