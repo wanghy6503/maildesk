@@ -20,6 +20,12 @@ public enum ReadingNoticeKind
 
     /// <summary>部分內容無法顯示（資料問題）。</summary>
     DataProblem,
+
+    /// <summary>
+    /// 內文的文字被轉換為台灣繁體（或可以轉換而正顯示原文）：標示與切換（顯示原文／顯示台灣繁體）、以純文字閱讀、
+    /// 複製原文與複製顯示的文字。沒有任何文字會被改變時沒有這則通知。
+    /// </summary>
+    Converted,
 }
 
 /// <summary>行內通知的一個動作。</summary>

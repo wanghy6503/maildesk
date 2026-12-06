@@ -3,12 +3,14 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Compose;
 using MailDesk.Core.Content;
+using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Presentation.Drafts;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Presentation.Reading;
@@ -79,6 +81,9 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     private readonly HashSet<MessageId> _fullContent = [];
     private readonly ThreadId? _fixedThread;
     private readonly MailboxView _fixedView;
+    private readonly IDisplayConversion? _display;
+    private readonly IMessageTextSource? _textSource;
+    private readonly ITextClipboard? _clipboard;
 
     private CancellationTokenSource _loadCancellation = new();
     private IDisposable? _watch;
@@ -94,6 +99,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     private bool _viewingDiscarded;
     private bool _showOriginalColors;
     private ReaderColorScheme _colorScheme = ReaderColorScheme.Light;
+    private string _rawSubject = string.Empty;
     private int _batchCount;
     private int _batchAccountCount;
     private bool _batchIsSelectAll;
@@ -104,9 +110,14 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     private MessageId? _focusedMessage;
 
     /// <summary>
-    /// 建立閱讀區。最後的 <c>thread</c> 指定時一直顯示那個討論串，不跟隨工作脈絡的選取（獨立閱讀視窗），
+    /// 建立閱讀區。<c>thread</c> 指定時一直顯示那個討論串，不跟隨工作脈絡的選取（獨立閱讀視窗），
     /// 垃圾郵件與垃圾桶的隱藏規則以建立當時的檢視為準；<see langword="null"/> 時是閱讀窗格。
     /// </summary>
+    /// <remarks>
+    /// <c>displayConversion</c> 指定時，主旨（閱讀窗格與獨立閱讀視窗的標題）、卡片的摘要與內文依有效模式轉換為台灣繁體（在背景轉換），
+    /// 卡片顯示「已轉換為台灣繁體」的標示與切換，設定改變時重新取得；沒有指定或模式是不轉換時與沒有這項功能時相同。
+    /// <c>textSource</c> 與 <c>clipboard</c> 都指定時，標示另外提供複製原文與複製顯示的文字。
+    /// </remarks>
     public ReadingViewModel(
         WorkspaceContext workspace,
         ThreadListViewModel list,
@@ -121,7 +132,10 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         TimeProvider timeProvider,
         SynchronizationContext synchronizationContext,
         IMessageContentService? content = null,
-        ThreadId? thread = null)
+        ThreadId? thread = null,
+        IDisplayConversion? displayConversion = null,
+        IMessageTextSource? textSource = null,
+        ITextClipboard? clipboard = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(list);
@@ -148,7 +162,10 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         _content = content;
         _timeProvider = timeProvider;
         _ui = synchronizationContext;
-        _cards = new ReadingCardBuilder(_text, timeProvider);
+        _display = displayConversion;
+        _textSource = textSource;
+        _clipboard = clipboard;
+        _cards = new ReadingCardBuilder(_text, timeProvider) { CanCopyText = textSource is not null && clipboard is not null };
         _fixedThread = thread;
         _fixedView = workspace.CurrentView;
         if (thread is null)
@@ -158,6 +175,11 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         }
 
         _list.PropertyChanged += OnListPropertyChanged;
+        if (_display is not null)
+        {
+            _display.Changed += OnDisplayConversionChanged;
+        }
+
         Refresh();
     }
 
@@ -486,6 +508,17 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
                 state.RequestedDownload = false;
                 await EnsureBodyAsync(state, cancellationToken);
                 break;
+            case ReadingActions.ShowOriginal or ReadingActions.ShowConverted when kind == ReadingNoticeKind.Converted:
+                // 單封的暫時切換保存在轉換服務（這次執行有效）；它的變更通知讓這張卡片與同一封郵件的其他閱讀區重新產生
+                _display?.SetShowOriginal(state.Id, action == ReadingActions.ShowOriginal);
+                break;
+            case ReadingActions.ReadAsPlainText or ReadingActions.ReadFormatted when kind == ReadingNoticeKind.Converted:
+                state.PlainTextReading = action == ReadingActions.ReadAsPlainText;
+                await RenderAsync(state, cancellationToken);
+                break;
+            case ReadingActions.CopyOriginal or ReadingActions.CopyDisplayed when kind == ReadingNoticeKind.Converted:
+                await CopyTextAsync(state, original: action == ReadingActions.CopyOriginal, cancellationToken);
+                break;
             default:
                 break;
         }
@@ -633,6 +666,11 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
         _workspace.SelectionChanged -= OnSelectionChanged;
         _list.PropertyChanged -= OnListPropertyChanged;
+        if (_display is not null)
+        {
+            _display.Changed -= OnDisplayConversionChanged;
+        }
+
         StopWatching();
         _loadCancellation.Cancel();
         _loadCancellation.Dispose();
@@ -821,6 +859,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         ShowsJunkMail = false;
         ShowOriginalColors = false;
         _showHidden = false;
+        _rawSubject = string.Empty;
         Subject = null;
         HasSubject = false;
         IsLoading = false;
@@ -850,13 +889,21 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
             }
 
             _account = content.Account;
+            _rawSubject = content.Subject;
+            string subject = await DisplayTextAsync(content.Subject, AccountMode(), cancellationToken);
+            if (_thread != thread)
+            {
+                return;
+            }
+
             HasSubject = content.Subject.Length > 0;
-            Subject = HasSubject ? content.Subject : _text["NoSubject"];
+            Subject = HasSubject ? subject : _text["NoSubject"];
             _cards.SelfAddress = await SelfAddressAsync(content.Account, cancellationToken);
             _viewingDiscarded = await ViewingDiscardedAsync(cancellationToken);
 
             MergeMessages(content.Messages, reload);
             await LoadConflictsAsync(cancellationToken);
+            await ConvertSnippetsAsync([.. _messages], cancellationToken);
             Rebuild();
             StartWatching(thread);
             await RequestBodiesAsync(cancellationToken);
@@ -1239,6 +1286,24 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
             bodies = result.Bodies;
         }
 
+        state.Rendered = await _renderer.RenderAsync(Request(state, bodies), cancellationToken);
+        state.Phase = BodyPhase.Ready;
+        state.LoadingSince = null;
+        RaiseCardChanged(state);
+    }
+
+    /// <summary>
+    /// 內容管線的請求：帳號的有效模式（不含單封的切換，管線據此判斷轉換會不會改變文字）、是否顯示原文與是否以純文字閱讀。
+    /// 帳號的模式是不轉換時純文字閱讀也一併結束：沒有轉換就沒有標示，使用者無法切換回來。
+    /// </summary>
+    private MessageRenderRequest Request(ReadingMessageState state, IReadOnlyList<BodyText> bodies)
+    {
+        ChineseConversionMode mode = AccountMode();
+        if (mode == ChineseConversionMode.Off)
+        {
+            state.PlainTextReading = false;
+        }
+
         var context = new MessageRenderContext(
             _account,
             state.Message.From.Address.ToLowerInvariant(),
@@ -1246,12 +1311,137 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
             state.RemoteAllowedOnce || _remoteContent.Allows(state.Message.From.Address),
             ShowOriginalColors,
             _colorScheme);
-        state.Rendered = await _renderer.RenderAsync(
-            new MessageRenderRequest(state.Id, bodies, state.InlineParts, context, state.Untruncated),
-            cancellationToken);
-        state.Phase = BodyPhase.Ready;
-        state.LoadingSince = null;
-        RaiseCardChanged(state);
+        return new MessageRenderRequest(state.Id, bodies, state.InlineParts, context, state.Untruncated)
+        {
+            Conversion = mode,
+            ShowOriginal = _display?.IsShowingOriginal(state.Id) ?? false,
+            PlainTextReading = state.PlainTextReading,
+        };
+    }
+
+    /// <summary>顯示中的討論串所屬帳號的有效模式；沒有轉換服務時是不轉換。</summary>
+    private ChineseConversionMode AccountMode() => _display?.ModeFor(_account) ?? ChineseConversionMode.Off;
+
+    /// <summary>在背景轉換一段要顯示的文字；不轉換時直接傳回原文，不經過背景執行緒也不載入引擎。</summary>
+    private async Task<string> DisplayTextAsync(string text, ChineseConversionMode mode, CancellationToken cancellationToken)
+    {
+        if (_display is not { } display || mode == ChineseConversionMode.Off || text.Length == 0)
+        {
+            return text;
+        }
+
+        return await Task.Run(() => display.ConvertText(text, mode), cancellationToken);
+    }
+
+    /// <summary>依每封郵件的有效模式（含單封的切換）在背景轉換卡片的摘要。</summary>
+    private async Task ConvertSnippetsAsync(IReadOnlyList<ReadingMessageState> states, CancellationToken cancellationToken)
+    {
+        if (_display is not { } display)
+        {
+            return;
+        }
+
+        (ReadingMessageState State, string Snippet, ChineseConversionMode Mode)[] items =
+            [.. states.Select(state => (state, state.Message.Snippet, display.ModeFor(_account, state.Id)))];
+        if (items.All(item => item.Mode == ChineseConversionMode.Off))
+        {
+            foreach ((ReadingMessageState state, _, _) in items)
+            {
+                state.DisplaySnippet = null;
+            }
+
+            return;
+        }
+
+        string[] converted = await Task.Run(() => items.Select(item => display.ConvertText(item.Snippet, item.Mode)).ToArray(), cancellationToken);
+        for (int index = 0; index < items.Length; index++)
+        {
+            items[index].State.DisplaySnippet = converted[index];
+        }
+    }
+
+    /// <summary>把整封郵件的內文文字（原文或畫面上顯示的文字）放進剪貼簿；內文讀不到時不做任何事。</summary>
+    private async Task CopyTextAsync(ReadingMessageState state, bool original, CancellationToken cancellationToken)
+    {
+        if (_textSource is null || _clipboard is null)
+        {
+            return;
+        }
+
+        BodyReadResult result = await _bodies.ReadBodiesAsync(state.Id, cancellationToken);
+        if (result.State != BodyReadState.Available)
+        {
+            return;
+        }
+
+        MessageText text = await _textSource.GetTextAsync(Request(state, result.Bodies), cancellationToken);
+        _clipboard.TrySetText(original ? text.Original : text.Displayed);
+    }
+
+    /// <summary>台灣繁體顯示的設定改變（可能在任何執行緒上通知）：影響閱讀區時回到介面執行緒重新取得。</summary>
+    private void OnDisplayConversionChanged(object? sender, DisplayConversionChangedEventArgs e)
+    {
+        if (e.AffectsReading)
+        {
+            _ui.Post(_ => ApplyDisplayChange(e), null);
+        }
+    }
+
+    /// <summary>
+    /// 只有單封的切換改變時，只重新產生切換了的郵件；其他設定改變時重新轉換主旨、所有卡片的摘要並重新產生所有已顯示的內文。
+    /// </summary>
+    private void ApplyDisplayChange(DisplayConversionChangedEventArgs e)
+    {
+        if (_disposed || _thread is null || _messages.Count == 0)
+        {
+            return;
+        }
+
+        bool onlyToggles = e.Changes == DisplayConversionChanges.ShowingOriginal;
+        HashSet<MessageId> toggled = [.. e.Previous.ShowingOriginal];
+        toggled.SymmetricExceptWith(e.Current.ShowingOriginal);
+        List<ReadingMessageState> targets = [.. Displayed().Where(state => !onlyToggles || toggled.Contains(state.Id))];
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        CurrentLoad = RefreshDisplayAsync(targets, refreshSubject: !onlyToggles, _loadCancellation.Token);
+    }
+
+    private async Task RefreshDisplayAsync(List<ReadingMessageState> targets, bool refreshSubject, CancellationToken cancellationToken)
+    {
+        try
+        {
+            ThreadId? thread = _thread;
+            if (refreshSubject && HasSubject)
+            {
+                string subject = await DisplayTextAsync(_rawSubject, AccountMode(), cancellationToken);
+                if (_thread != thread)
+                {
+                    return;
+                }
+
+                Subject = subject;
+            }
+
+            await ConvertSnippetsAsync(targets, cancellationToken);
+            foreach (ReadingMessageState state in targets)
+            {
+                if (state.Phase == BodyPhase.Ready && !state.HasNoText)
+                {
+                    await RenderAsync(state, cancellationToken);
+                }
+                else
+                {
+                    RaiseCardChanged(state);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // 討論串已經換掉
+        }
     }
 
     /// <summary>配色或「以原色顯示」改變時，重新產生每一封已展開的郵件的框架。</summary>

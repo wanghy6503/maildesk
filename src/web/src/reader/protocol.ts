@@ -35,7 +35,7 @@ export const limits = {
   findMatches: matchLimit,
 } as const;
 
-export const noticeKinds = ['suspicious', 'remoteContent', 'truncated', 'bodyUnavailable', 'dataProblem'] as const;
+export const noticeKinds = ['suspicious', 'remoteContent', 'truncated', 'bodyUnavailable', 'dataProblem', 'converted'] as const;
 export const attachmentStates = ['notDownloaded', 'downloading', 'downloaded', 'failed'] as const;
 export const attachmentIcons = [
   'file',

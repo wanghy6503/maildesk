@@ -15,6 +15,12 @@ internal static class ReadingActions
     public const string ShowRemoteAlways = "remote-always";
     public const string ShowFullContent = "show-full";
     public const string Retry = "retry";
+    public const string ShowOriginal = "show-original";
+    public const string ShowConverted = "show-converted";
+    public const string ReadAsPlainText = "read-plain";
+    public const string ReadFormatted = "read-formatted";
+    public const string CopyOriginal = "copy-original";
+    public const string CopyDisplayed = "copy-displayed";
 }
 
 /// <summary>
@@ -28,8 +34,13 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
 
     private static readonly string[] SizeKeys = ["SizeBytes", "SizeKilobytes", "SizeMegabytes", "SizeGigabytes"];
 
+    private readonly StringTable _conversionText = ReadingConversionStrings.Table;
+
     /// <summary>帳號自己的位址（小寫）；收件者摘要與詳細標頭中顯示為「我」。</summary>
     public string SelfAddress { get; set; } = string.Empty;
+
+    /// <summary>台灣繁體顯示的標示提供複製原文與複製顯示的文字（有內文文字的來源與剪貼簿時）。</summary>
+    public bool CanCopyText { get; set; }
 
     public ReadingCard Build(ReadingMessageState state, bool collapsible, bool lastDisplayed)
     {
@@ -48,7 +59,7 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
             SenderAddress = sender == message.From.Address ? string.Empty : message.From.Address,
             AvatarText = Avatar.InitialsFor(message.From.DisplayName, message.From.Address),
             AvatarColor = Avatar.IdentityFor(message.From.Address),
-            Snippet = FirstLine(message.Snippet),
+            Snippet = FirstLine(state.DisplaySnippet ?? message.Snippet),
             HasAttachments = message.Attachments.Count > 0,
             Time = ThreadRowText.Time(message.Date, now, time.LocalTimeZone),
             FullTime = ThreadRowText.FullTime(message.Date, time.LocalTimeZone),
@@ -184,7 +195,45 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
             notices.Add(problems);
         }
 
+        if (Converted(state) is { } converted)
+        {
+            notices.Add(converted);
+        }
+
         return notices;
+    }
+
+    /// <summary>
+    /// 內文的文字被轉換（或可以轉換而正顯示原文）時的標示與切換：顯示原文或顯示台灣繁體、以純文字閱讀或以原本的格式閱讀，
+    /// 以及複製原文與複製顯示的文字。轉換不會改變任何文字時（包括關閉、引擎無法使用）沒有這則通知。
+    /// </summary>
+    private ReadingNotice? Converted(ReadingMessageState state)
+    {
+        if (state.Rendered is not { ConversionAvailable: true } rendered)
+        {
+            return null;
+        }
+
+        List<ReadingNoticeAction> actions =
+        [
+            rendered.ConversionApplied
+                ? new ReadingNoticeAction(ReadingActions.ShowOriginal, _conversionText["ShowOriginal"])
+                : new ReadingNoticeAction(ReadingActions.ShowConverted, _conversionText["ShowConverted"]),
+            state.PlainTextReading
+                ? new ReadingNoticeAction(ReadingActions.ReadFormatted, _conversionText["ReadFormatted"])
+                : new ReadingNoticeAction(ReadingActions.ReadAsPlainText, _conversionText["ReadAsPlainText"]),
+        ];
+        if (CanCopyText)
+        {
+            actions.Add(new ReadingNoticeAction(ReadingActions.CopyOriginal, _conversionText["CopyOriginal"]));
+            actions.Add(new ReadingNoticeAction(ReadingActions.CopyDisplayed, _conversionText["CopyDisplayed"]));
+        }
+
+        return new ReadingNotice(
+            ReadingNoticeKind.Converted,
+            _conversionText[rendered.ConversionApplied ? "Converted" : "ShowingOriginal"],
+            [],
+            actions);
     }
 
     private ReadingNotice? Suspicious(ReadingMessageState state)

@@ -141,7 +141,7 @@ public static class ReaderProtocol
     /// <summary>卡片動作在頁面上的名稱，依 <see cref="ReadingCardAction"/> 的順序。</summary>
     private static readonly string[] CardActionNames = ["reply", "replyAll", "forward", "more", "continueDraft", "discardDraft"];
 
-    private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem"];
+    private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem", "converted"];
 
     private static readonly string[] AttachmentStates = ["notDownloaded", "downloading", "downloaded", "failed"];
 

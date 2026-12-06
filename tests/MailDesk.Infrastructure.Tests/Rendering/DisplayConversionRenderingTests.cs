@@ -1,5 +1,4 @@
 using MailDesk.Core.Conversion;
-using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Infrastructure.Conversion;
 using MailDesk.Infrastructure.Rendering;

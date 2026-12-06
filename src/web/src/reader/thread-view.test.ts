@@ -383,6 +383,24 @@ describe('ThreadView interaction', () => {
     ]);
   });
 
+  it('shows the conversion notice as information and reports its actions to the host', () => {
+    const { list, view, posted } = setup();
+    showFixture(view);
+    const update = read('updateCard', fixture('host.updateCard'));
+    view.update(update.messageId, update.changes);
+    const card = cardElement(list, '1004');
+    const notice = card.descendants().find((child) => child.dataset.kind === 'converted');
+    expect(notice?.classList.contains('notice-info')).toBe(true);
+    byFocusKey(card, 'notice:converted:show-original').click();
+    byFocusKey(card, 'notice:converted:read-plain').click();
+    byFocusKey(card, 'notice:converted:copy-displayed').click();
+    expect(posted).toEqual([
+      { type: 'noticeAction', messageId: '1004', kind: 'converted', action: 'show-original' },
+      { type: 'noticeAction', messageId: '1004', kind: 'converted', action: 'read-plain' },
+      { type: 'noticeAction', messageId: '1004', kind: 'converted', action: 'copy-displayed' },
+    ]);
+  });
+
   it('shows the detailed header in the page and keeps it open when the same thread is shown again', () => {
     const { list, view } = setup();
     showFixture(view);

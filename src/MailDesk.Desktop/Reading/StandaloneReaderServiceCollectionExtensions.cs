@@ -1,5 +1,6 @@
 using System.Windows;
 using MailDesk.Core.Content;
+using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.DesignSystem.Theming;
@@ -61,7 +62,10 @@ internal static class StandaloneReaderServiceCollectionExtensions
                     services.GetRequiredService<TimeProvider>(),
                     services.GetRequiredService<SynchronizationContext>(),
                     services.GetService<IMessageContentService>(),
-                    thread),
+                    thread,
+                    services.GetService<IDisplayConversion>(),
+                    services.GetService<IMessageTextSource>(),
+                    services.GetService<ITextClipboard>()),
                 confirmations => new LinkConfirmation(
                     confirmations,
                     services.GetRequiredService<IExternalLinkOpener>(),

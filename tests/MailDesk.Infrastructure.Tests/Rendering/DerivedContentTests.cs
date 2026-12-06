@@ -170,6 +170,31 @@ public sealed class DerivedContentTests : IDisposable
     }
 
     [Fact]
+    public async Task Converting_in_every_mode_never_changes_the_message_its_parts_or_the_original_content_file()
+    {
+        MessageId message = await MessageAsync();
+        StoredContent original = await _content.WriteAsync(System.Text.Encoding.UTF8.GetBytes(Html), Token);
+        await _mail.WriteAsync(t => t.Connection.Execute(
+            "INSERT INTO message_part (message_id, section, content_type, role, size, content_hash, fetched_at) VALUES (@id, '1', 'text/html', 'body', @size, @hash, 0)",
+            new { id = message.Value, size = original.Length, hash = original.Hash.Value },
+            t.Transaction));
+        string before = Snapshot(message);
+        string originalPath = Path.Combine(_contentDirectory, original.Hash.Value[..2], original.Hash.Value);
+
+        foreach (ChineseConversionMode mode in Enum.GetValues<ChineseConversionMode>())
+        {
+            MessageRenderRequest request = Request(message, Html, mode: mode);
+            await RenderAndSettleAsync(request);
+            await RenderAndSettleAsync(request with { PlainTextReading = true });
+            await CreateRenderer().GetTextAsync(request, Token);
+        }
+
+        Assert.Equal(before, Snapshot(message));
+        Assert.Equal(original.Hash.Value, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(originalPath))));
+        Assert.Equal(2, Rows());
+    }
+
+    [Fact]
     public async Task A_missing_or_damaged_content_file_is_treated_as_no_derived_content()
     {
         MessageId message = await MessageAsync();
@@ -255,6 +280,14 @@ public sealed class DerivedContentTests : IDisposable
     }
 
     private long Rows() => _mail.Scalar<long>("SELECT count(*) FROM derived_content");
+
+    /// <summary>郵件與它的 MIME 部分的每一欄（含主旨與摘要），以文字表示。</summary>
+    private string Snapshot(MessageId message)
+    {
+        IEnumerable<string> Dump(string sql) => _mail.Connection.Query(sql, new { id = message.Value })
+            .Select(row => string.Join("|", ((IDictionary<string, object?>)row).Select(column => $"{column.Key}={column.Value}")));
+        return string.Join("\n", Dump("SELECT * FROM message WHERE id = @id").Concat(Dump("SELECT * FROM message_part WHERE message_id = @id ORDER BY section")));
+    }
 
     private async Task<MessageId> MessageAsync(string messageId = "<m@test>")
     {

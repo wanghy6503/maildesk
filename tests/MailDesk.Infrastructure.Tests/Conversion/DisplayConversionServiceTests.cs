@@ -1,7 +1,6 @@
 using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Infrastructure.Conversion;
-using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Tests.Storage.Mail;
 using Microsoft.Extensions.Logging.Abstractions;
 

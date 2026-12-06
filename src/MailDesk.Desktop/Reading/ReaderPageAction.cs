@@ -47,7 +47,7 @@ public sealed record ReaderPageAction(string Type)
 /// <summary>讀取閱讀頁送來的訊息：外框已由橋接驗證，這裡驗證每個欄位的值。</summary>
 public static class ReaderPageActions
 {
-    private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem"];
+    private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem", "converted"];
 
     private static readonly string[] AttachmentActions = ["open", "save", "cancel"];
 
