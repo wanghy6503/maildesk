@@ -59,6 +59,7 @@
           "AngleSharp": "[1.11.0, )",
           "Dapper": "[2.1.100, )",
           "HtmlSanitizer": "[11.0.74, )",
+          "Ical.Net": "[5.2.4, )",
           "MailDesk.Core": "[0.1.0, )",
           "MailKit": "[5.0.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
@@ -104,6 +105,15 @@
           "AngleSharp.Css": "1.6.0"
         }
       },
+      "Ical.Net": {
+        "type": "CentralTransitive",
+        "requested": "[5.2.4, )",
+        "resolved": "5.2.4",
+        "contentHash": "KpXaIEqe4TntybCRoa0TSwkXJu7kgnFsLRj3lKSaYLYRQuos1ujyzaS0Opk7g5QZKM1Igi/2h84+FBhbmGgNeg==",
+        "dependencies": {
+          "NodaTime": "3.2.2"
+        }
+      },
       "MailKit": {
         "type": "CentralTransitive",
         "requested": "[5.0.0, )",
@@ -123,6 +133,12 @@
           "SQLitePCLRaw.bundle_e_sqlite3": "3.0.5",
           "SQLitePCLRaw.core": "3.0.5"
         }
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, )",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       },
       "Serilog": {
         "type": "CentralTransitive",
