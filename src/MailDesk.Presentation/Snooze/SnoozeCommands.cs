@@ -11,7 +11,7 @@ namespace MailDesk.Presentation.Snooze;
 
 /// <summary>
 /// 稍後處理的命令：<c>mail.snooze</c> 開啟時間選擇器，<c>mail.unsnooze</c> 取消稍後處理；兩者只改本機狀態，
-/// 完成之後以短暫通知說明並提供「復原」。命令列、右鍵選單、快速動作、批次面板、命令面板與閱讀區的通知都經過這裡。
+/// 完成之後以短暫通知說明並提供「復原」。命令列、右鍵選單、快速動作、命令面板與閱讀區的通知都經過這裡。
 /// </summary>
 /// <remarks>
 /// <para>

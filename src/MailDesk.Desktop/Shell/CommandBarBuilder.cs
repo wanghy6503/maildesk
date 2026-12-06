@@ -27,6 +27,7 @@ internal sealed class CommandBarBuilder
         CommandIds.MarkUnread,
         CommandIds.ToggleStar,
         CommandIds.Move,
+        CommandIds.Snooze,
     ];
 
     private static readonly CommandMenu ViewOptions = new(
