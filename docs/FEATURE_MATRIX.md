@@ -36,8 +36,8 @@
 | F13 | 郵件範本 | 保留 | 主旨與內容、變數填值；與 AI 提示詞範本分開 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
 | F14 | 撤銷寄送 | 重設計 | 送出前倒數，由本機排程執行；提交開始後不宣稱可召回 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)；倒數秒數目前只能在設定檔修改，設定介面在 Phase 11 |
 | F15 | 延後寄送 | 重設計 | 本機持久化排程；錯過時間時等待使用者處理 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
-| F16 | 稍後處理與未回覆提醒 | 重設計 | 本機狀態，不依賴雲端也不寄信給自己；新回覆可提前喚回 | 9 | 未開始 |
-| F17 | 來信規則 | 重設計 | 存在資料庫；只套用於新到郵件；模擬執行；失敗時停用並說明 | 9 | 未開始 |
+| F16 | 稍後處理與未回覆提醒 | 重設計 | 本機狀態，不依賴雲端也不寄信給自己；新回覆可提前喚回 | 9 | 稍後處理完成；未回覆提醒進行中 |
+| F17 | 來信規則 | 重設計 | 存在資料庫；只套用於新到郵件；模擬執行；失敗時停用並說明 | 9 | 完成（Phase 9 交接撰寫中；端對端以預設動作驗證） |
 | F18 | 搜尋、篩選、儲存搜尋 | 重設計 | 在工作區內搜尋；中文可查；顯示涵蓋範圍；離開時回到原位置 | 8 | 完成：[Phase 8 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-08-search-opencc.md)（J03 的鍵盤路徑待使用者在場時跑） |
 | F19 | 附件預覽與列印 | 保留 | 與閱讀使用同一安全政策；不啟用巨集 | 11 | 未開始 |
 | F20 | 原始郵件、EML 匯入與匯出 | 重設計 | 完整原始內容才可匯出原件；匯入到本機封存，不自動上傳 | 11 | 未開始 |
@@ -45,7 +45,7 @@
 | F22 | 快捷鍵與鍵盤導覽 | 重設計 | 單一命令系統；Gmail 與 Outlook 風格範本；可重新綁定；焦點不被背景工作搶走 | 2、11 | 單一命令系統與鍵盤導覽完成（[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md)）；風格範本與重新綁定在 Phase 15 |
 | F23 | 獨立閱讀與撰寫視窗 | 保留 | 視窗狀態可恢復；多視窗仍只有一個同步與寄送協調者 | 5、7、11 | 獨立閱讀視窗（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）與獨立撰寫視窗（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；視窗狀態恢復在 Phase 11 |
 | F24 | Windows 整合 | 保留 | 系統匣、通知、`mailto:`、開機啟動、未讀徽章、檔案拖放 | 11 | 未開始 |
-| F25 | 收件者自動完成與本機聯絡人 | 保留 | 依往來頻率排名；本機編輯；基本 vCard 匯入匯出 | 7、9 | 收件者自動完成完成（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）；本機聯絡人的編輯與 vCard 在 Phase 9 |
+| F25 | 收件者自動完成與本機聯絡人 | 保留 | 依往來頻率排名；本機編輯；基本 vCard 匯入匯出 | 7、9 | 收件者自動完成完成（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）；本機聯絡人的編輯與 vCard 完成（Phase 9） |
 | F26 | 簡體轉台灣繁體顯示（OpenCC） | 新增 | 全域、帳號、單封三層設定；原件不變；簡繁皆可搜尋 | 8 | 完成：[Phase 8 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-08-search-opencc.md) |
 | F27 | 自選模型的 AI 助手 | 新增／AI 取代 | 多供應者與模型；摘要、翻譯、待辦擷取、回覆草稿、潤稿、自訂動作 | 10 | 未開始 |
 | F28 | 同步與寄件診斷 | 新增 | 需要處理的項目集中呈現，可針對單項處理 | 6、7、11 | 郵件操作的部分（活動明細、需要處理、行內通知，[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)）與寄件的部分（待寄匣、寄送與寄件副本的需要處理，[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；診斷待 Phase 11 |
@@ -55,7 +55,7 @@
 | F32 | 帳號新增精靈 | 重設計 | 依供應者顯示實際需要的資訊；登入、收信、寄信分別驗證；不寄測試信 | 5 | 完成：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
 | F33 | 遠端內容阻擋與追蹤像素移除 | 重設計 | 預設阻擋；可對單封或寄件者放行；對所有寄件者移除追蹤像素 | 5 | 完成：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
 | F34 | 會議邀請卡片與回覆 | 保留（最小集合） | 解析邀請、顯示卡片、回覆主辦人、記住答案、提示較新版本 | 9 | 未開始 |
-| F35 | 退訂 | 保留 | 一鍵退訂優先，其次郵件，其次網頁 | 9 | 未開始 |
+| F35 | 退訂 | 保留 | 一鍵退訂優先，其次郵件，其次網頁 | 9 | 完成（Phase 9） |
 | F36 | 可疑郵件提示 | 重設計 | 回覆地址網域不符、連結文字與網址不符 | 9 | 提前於 Phase 5 完成（規格 5.11 第 4 點）：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
 | F37 | 信內尋找 | 保留 | 在目前討論串內尋找文字 | 8 | 未開始 |
 | F38 | 「詢問信箱」助手 | 新增 | 本機代理迴圈與唯讀工具；寫入只以提案呈現並需確認 | 10 | 未開始 |
