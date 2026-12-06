@@ -24,4 +24,7 @@
   <data name="MenuCopyText" xml:space="preserve">
     <value>複製</value>
   </data>
+  <data name="MenuAssistant" xml:space="preserve">
+    <value>AI 助手</value>
+  </data>
 </root>

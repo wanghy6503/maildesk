@@ -1,0 +1,548 @@
+<!--
+  閱讀助手的側邊面板：閱讀區右側、網頁區之外。資料內容是 AiReadingAssistantViewModel。
+  依序是標題與關閉、尚未設定 AI 的說明、翻譯的提示、範圍、動作、目標語言或問題、模型、執行與「檢視將送出的內容」、
+  將送出的內容、結果（狀態與原因、串流中的文字、項目、來源清單、頁尾與動作）。
+  模型的文字都是不可信的資料：項目以 TextBlock 顯示，回答以受限 Markdown 的呈現元件顯示（連結不能點擊、圖片不載入）。
+-->
+<UserControl x:Class="MailDesk.Desktop.Ai.Reading.AiReadingPanel"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:aireading="clr-namespace:MailDesk.Presentation.Ai.Reading;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:input="clr-namespace:MailDesk.Desktop.Input"
+             xmlns:local="clr-namespace:MailDesk.Desktop.Ai.Reading"
+             xmlns:markdown="clr-namespace:MailDesk.DesignSystem.Markdown;assembly=MailDesk.DesignSystem"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=aireading:AiReadingAssistantViewModel}"
+             input:KeyboardScope.Scope="Assistant"
+             AutomationProperties.AutomationId="MailDesk.AiAssistant"
+             AutomationProperties.Name="{Binding Title}"
+             Background="{DynamicResource Md.Brush.Surface.Content}">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="Margin" Value="0,12,0,4" />
+    </Style>
+
+    <Style x:Key="SectionLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,12,0,4" />
+    </Style>
+
+    <Style x:Key="Body" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="Secondary" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="Warning" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Warning.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 來源代號的標籤：緊湊的隱約按鈕，按下時在閱讀區選到那封郵件 -->
+    <Style x:Key="SourceTag" TargetType="controls:Button" BasedOn="{StaticResource Md.Button.Subtle}">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="Margin" Value="0,0,4,0" />
+      <Setter Property="FontSize" Value="{DynamicResource Md.Font.Caption.Size}" />
+      <Setter Property="Background" Value="{DynamicResource Md.Brush.Accent.Subtle}" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Accent.Text}" />
+    </Style>
+
+    <DataTemplate x:Key="SourceTags" DataType="{x:Type aireading:AiSourceTagViewModel}">
+      <controls:Button AutomationProperties.HelpText="{Binding Description}"
+                       AutomationProperties.Name="{Binding Code}"
+                       Command="{Binding RevealCommand}"
+                       Content="{Binding Code}"
+                       Style="{StaticResource SourceTag}"
+                       ToolTip="{Binding Description}" />
+    </DataTemplate>
+
+    <ItemsPanelTemplate x:Key="Wrap">
+      <WrapPanel Orientation="Horizontal" />
+    </ItemsPanelTemplate>
+
+    <!-- 摘要的重點與要求：文字（受限的 Markdown）、來源標籤與後處理的標示 -->
+    <DataTemplate x:Key="SourcedItem" DataType="{x:Type aireading:AiSourcedItemViewModel}">
+      <StackPanel Margin="0,0,0,8">
+        <markdown:MarkdownView Markdown="{Binding Text}" />
+        <ItemsControl Margin="0,2,0,0"
+                      Focusable="False"
+                      ItemTemplate="{StaticResource SourceTags}"
+                      ItemsPanel="{StaticResource Wrap}"
+                      ItemsSource="{Binding Sources}" />
+        <TextBlock Style="{StaticResource Warning}"
+                   Text="{Binding MarksText}"
+                   Visibility="{Binding HasMarks, Converter={StaticResource VisibleWhenTrue}}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type aireading:AiReadingResultViewModel}">
+      <StackPanel AutomationProperties.AutomationId="MailDesk.AiAssistant.Result">
+        <!-- 標題、狀態與取消 -->
+        <Grid Margin="0,16,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock AutomationProperties.HeadingLevel="Level2"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.BodyStrong}"
+                       Text="{Binding Title}"
+                       TextWrapping="Wrap" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.AiAssistant.Status"
+                       AutomationProperties.LiveSetting="Polite"
+                       Style="{StaticResource Secondary}"
+                       Text="{Binding StatusText}" />
+          </StackPanel>
+          <controls:Button Grid.Column="1"
+                           AutomationProperties.AutomationId="MailDesk.AiAssistant.Cancel"
+                           Command="{Binding CancelCommand}"
+                           Content="{Binding DataContext.CancelText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           Style="{DynamicResource Md.Button.Standard}"
+                           Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+        </Grid>
+
+        <TextBlock Margin="0,4,0,0"
+                   AutomationProperties.AutomationId="MailDesk.AiAssistant.Previous"
+                   Style="{StaticResource Secondary}"
+                   Text="{Binding PreviousText}"
+                   Visibility="{Binding PreviousText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+        <!-- 未完整的缺口、失敗與取消的原因 -->
+        <ItemsControl Margin="0,4,0,0"
+                      AutomationProperties.AutomationId="MailDesk.AiAssistant.Reasons"
+                      Focusable="False"
+                      ItemsSource="{Binding Reasons}"
+                      Visibility="{Binding HasReasons, Converter={StaticResource VisibleWhenTrue}}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Style="{StaticResource Warning}" Text="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- 之後有新郵件 -->
+        <StackPanel Margin="0,4,0,0" Visibility="{Binding HasNewerMessages, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Style="{StaticResource Warning}" Text="{Binding NewerMessagesText}" />
+          <controls:Button Margin="0,4,0,0"
+                           AutomationProperties.AutomationId="MailDesk.AiAssistant.Rerun"
+                           Command="{Binding RerunCommand}"
+                           Content="{Binding RerunText}"
+                           Style="{DynamicResource Md.Button.Standard}" />
+        </StackPanel>
+
+        <!-- 執行中：文字的動作顯示串流的文字，結構化的動作顯示已收到的字元數 -->
+        <TextBlock Margin="0,8,0,0"
+                   Style="{StaticResource Secondary}"
+                   Text="{Binding ProgressText}"
+                   Visibility="{Binding ProgressText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        <TextBlock Margin="0,8,0,0"
+                   AutomationProperties.AutomationId="MailDesk.AiAssistant.Streaming"
+                   Style="{StaticResource Body}"
+                   Text="{Binding StreamingText}"
+                   Visibility="{Binding StreamingText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+        <!-- 摘要 -->
+        <StackPanel Visibility="{Binding IsSummary, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Style="{StaticResource SectionLabel}"
+                     Text="{Binding DataContext.PointsLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                     Visibility="{Binding Points, Converter={x:Static local:NonEmptyVisibilityConverter.Instance}}" />
+          <ItemsControl Focusable="False" ItemTemplate="{StaticResource SourcedItem}" ItemsSource="{Binding Points}" />
+          <TextBlock Style="{StaticResource SectionLabel}"
+                     Text="{Binding DataContext.AsksLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                     Visibility="{Binding HasAsks, Converter={StaticResource VisibleWhenTrue}}" />
+          <ItemsControl Focusable="False" ItemTemplate="{StaticResource SourcedItem}" ItemsSource="{Binding Asks}" />
+          <TextBlock Margin="0,8,0,0"
+                     Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                     Style="{DynamicResource Md.Text.BodyStrong}"
+                     Text="{Binding NeedsActionText}"
+                     Visibility="{Binding NeedsActionText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+          <TextBlock Style="{StaticResource Secondary}"
+                     Text="{Binding NeedsActionReason}"
+                     Visibility="{Binding NeedsActionReason, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        </StackPanel>
+
+        <!-- 翻譯：每封郵件逐段，原文在上、翻譯在下 -->
+        <ItemsControl Focusable="False" ItemsSource="{Binding Translations}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type aireading:AiTranslationViewModel}">
+              <StackPanel Margin="0,12,0,0">
+                <TextBlock Style="{StaticResource Secondary}" Text="{Binding Header}" />
+                <TextBlock Style="{StaticResource Warning}"
+                           Text="{Binding Note}"
+                           Visibility="{Binding Note, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                <ItemsControl Focusable="False" ItemsSource="{Binding Pairs}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type aireading:AiTranslationPairViewModel}">
+                      <Border Margin="0,8,0,0"
+                              Padding="8"
+                              Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                              CornerRadius="{DynamicResource Md.Radius.Small}">
+                        <StackPanel>
+                          <TextBlock Style="{StaticResource Secondary}" Text="{Binding Original}" />
+                          <TextBlock Margin="0,6,0,0" Style="{StaticResource Body}" Text="{Binding Translated}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- 待辦：期限、負責人、引用的原文、來源與標示；稍後處理只開啟時間選擇器 -->
+        <ItemsControl Focusable="False" ItemsSource="{Binding Todos}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type aireading:AiTodoItemViewModel}">
+              <Border Margin="0,8,0,0"
+                      Padding="8"
+                      BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                      BorderThickness="1"
+                      CornerRadius="{DynamicResource Md.Radius.Small}">
+                <StackPanel>
+                  <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                             Style="{DynamicResource Md.Text.BodyStrong}"
+                             Text="{Binding Task}"
+                             TextWrapping="Wrap" />
+                  <TextBlock Style="{StaticResource Secondary}"
+                             Text="{Binding OwnerText}"
+                             Visibility="{Binding OwnerText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                  <TextBlock Style="{StaticResource Secondary}" Text="{Binding DueText}" />
+                  <TextBlock FontStyle="Italic"
+                             Style="{StaticResource Secondary}"
+                             Text="{Binding QuoteText}"
+                             Visibility="{Binding QuoteText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                  <ItemsControl Margin="0,2,0,0"
+                                Focusable="False"
+                                ItemTemplate="{StaticResource SourceTags}"
+                                ItemsPanel="{StaticResource Wrap}"
+                                ItemsSource="{Binding Sources}" />
+                  <TextBlock Style="{StaticResource Warning}"
+                             Text="{Binding MarksText}"
+                             Visibility="{Binding HasMarks, Converter={StaticResource VisibleWhenTrue}}" />
+                  <controls:Button Margin="0,6,0,0"
+                                   AutomationProperties.AutomationId="MailDesk.AiAssistant.Todo.Snooze"
+                                   Command="{Binding SnoozeCommand}"
+                                   Content="{Binding SnoozeText}"
+                                   Style="{DynamicResource Md.Button.Standard}"
+                                   Visibility="{Binding CanSnooze, Converter={StaticResource VisibleWhenTrue}}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- 建議回覆：放進回覆草稿等同使用者貼上 -->
+        <ItemsControl Focusable="False" ItemsSource="{Binding Replies}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type aireading:AiReplySuggestionViewModel}">
+              <Border Margin="0,8,0,0"
+                      Padding="8"
+                      BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                      BorderThickness="1"
+                      CornerRadius="{DynamicResource Md.Radius.Small}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Secondary}" Text="{Binding ToneText}" />
+                  <TextBlock Margin="0,4,0,0" Style="{StaticResource Body}" Text="{Binding Body}" />
+                  <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
+                    <controls:Button AutomationProperties.AutomationId="MailDesk.AiAssistant.Reply.Insert"
+                                     Command="{Binding InsertCommand}"
+                                     Content="{Binding DataContext.InsertReplyText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                     Style="{DynamicResource Md.Button.Standard}"
+                                     Visibility="{Binding CanInsert, Converter={StaticResource VisibleWhenTrue}}" />
+                    <controls:Button Margin="8,0,0,0"
+                                     AutomationProperties.AutomationId="MailDesk.AiAssistant.Reply.Copy"
+                                     Command="{Binding CopyCommand}"
+                                     Content="{Binding DataContext.CopyText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                     Style="{DynamicResource Md.Button.Standard}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- 提問的回答：受限的 Markdown，來源引用是可以按下的標籤 -->
+        <StackPanel Visibility="{Binding IsAnswer, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Margin="0,8,0,0"
+                     Style="{StaticResource Secondary}"
+                     Text="{Binding QuestionText}"
+                     Visibility="{Binding QuestionText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+          <markdown:MarkdownView Margin="0,8,0,0"
+                                 AutomationProperties.AutomationId="MailDesk.AiAssistant.Answer"
+                                 CitationCommand="{Binding CitationCommand}"
+                                 CitationPattern="{x:Static aireading:AiReadingCitations.Pattern}"
+                                 CitationResolver="{Binding Converter={x:Static local:CitationResolverConverter.Instance}}"
+                                 Markdown="{Binding AnswerText}" />
+          <TextBlock Style="{StaticResource Warning}"
+                     Text="{Binding InvalidCitationsText}"
+                     Visibility="{Binding InvalidCitationsText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        </StackPanel>
+
+        <TextBlock Margin="0,8,0,0"
+                   Style="{StaticResource Secondary}"
+                   Text="{Binding EmptyText}"
+                   Visibility="{Binding EmptyText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+        <!-- 來源清單：代號、寄件者與時間，按下時選到那封郵件 -->
+        <StackPanel Visibility="{Binding HasSources, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Style="{StaticResource FieldLabel}"
+                     Text="{Binding DataContext.SourcesLabel, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+          <ItemsControl AutomationProperties.AutomationId="MailDesk.AiAssistant.Sources"
+                        AutomationProperties.Name="{Binding DataContext.SourcesLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        Focusable="False"
+                        ItemsSource="{Binding Sources}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type aireading:AiSourceItemViewModel}">
+                <controls:Button HorizontalAlignment="Stretch"
+                                 HorizontalContentAlignment="Left"
+                                 AutomationProperties.Name="{Binding RevealName}"
+                                 Command="{Binding RevealCommand}"
+                                 Style="{DynamicResource Md.Button.Subtle}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="0,0,8,0"
+                               Foreground="{DynamicResource Md.Brush.Accent.Text}"
+                               Style="{DynamicResource Md.Text.BodySmall}"
+                               Text="{Binding Code}" />
+                    <TextBlock Grid.Column="1"
+                               Style="{DynamicResource Md.Text.BodySmall}"
+                               Text="{Binding Sender}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2"
+                               Margin="8,0,0,0"
+                               Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                               Style="{DynamicResource Md.Text.Caption}"
+                               Text="{Binding TimeText}" />
+                  </Grid>
+                </controls:Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- 頁尾與結果的動作 -->
+        <TextBlock Margin="0,12,0,0"
+                   AutomationProperties.AutomationId="MailDesk.AiAssistant.Footer"
+                   Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                   Style="{DynamicResource Md.Text.Caption}"
+                   Text="{Binding FooterText}"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding FooterText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        <StackPanel Margin="0,8,0,0"
+                    Orientation="Horizontal"
+                    Visibility="{Binding IsFinished, Converter={StaticResource VisibleWhenTrue}}">
+          <controls:Button AutomationProperties.AutomationId="MailDesk.AiAssistant.Copy"
+                           Command="{Binding CopyCommand}"
+                           Content="{Binding DataContext.CopyText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           Style="{DynamicResource Md.Button.Standard}" />
+          <controls:Button Margin="8,0,0,0"
+                           AutomationProperties.AutomationId="MailDesk.AiAssistant.Retry"
+                           Command="{Binding RetryCommand}"
+                           Content="{Binding DataContext.RetryText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           Style="{DynamicResource Md.Button.Standard}" />
+        </StackPanel>
+        <TextBlock AutomationProperties.LiveSetting="Polite"
+                   Style="{StaticResource Secondary}"
+                   Text="{Binding CopyStatus}"
+                   Visibility="{Binding CopyStatus, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <!-- 標題與關閉；關閉之後焦點回到開啟它的位置（由外殼處理） -->
+    <Grid DockPanel.Dock="Top" Margin="16,12,8,4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock VerticalAlignment="Center"
+                 AutomationProperties.HeadingLevel="Level1"
+                 Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                 Style="{DynamicResource Md.Text.Subtitle}"
+                 Text="{Binding Title}" />
+      <controls:Button Grid.Column="1"
+                       AutomationProperties.AutomationId="MailDesk.AiAssistant.Close"
+                       AutomationProperties.Name="{Binding CloseText}"
+                       Command="{Binding CloseCommand}"
+                       Style="{DynamicResource Md.Button.Icon}"
+                       ToolTip="{Binding CloseText}">
+        <ui:SymbolIcon Symbol="Dismiss24" />
+      </controls:Button>
+    </Grid>
+
+    <ScrollViewer x:Name="Body"
+                  Focusable="False"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="16,0,16,16">
+        <!-- AI 尚未設定：說明並提供「設定 AI」 -->
+        <StackPanel Visibility="{Binding IsAvailable, Converter={x:Static local:CollapsedWhenTrueConverter.Instance}}">
+          <TextBlock AutomationProperties.AutomationId="MailDesk.AiAssistant.Unavailable"
+                     Style="{StaticResource Body}"
+                     Text="{Binding UnavailableText}" />
+          <controls:Button Margin="0,8,0,0"
+                           AutomationProperties.AutomationId="MailDesk.AiAssistant.SetUp"
+                           Command="{Binding SetUpCommand}"
+                           Content="{Binding SetUpText}"
+                           Style="{DynamicResource Md.Button.Primary}"
+                           Visibility="{Binding CanSetUp, Converter={StaticResource VisibleWhenTrue}}" />
+        </StackPanel>
+
+        <TextBlock AutomationProperties.AutomationId="MailDesk.AiAssistant.NoSource"
+                   Style="{StaticResource Secondary}"
+                   Text="{Binding NoSourceText}"
+                   Visibility="{Binding HasSource, Converter={x:Static local:CollapsedWhenTrueConverter.Instance}}" />
+
+        <StackPanel IsEnabled="{Binding IsAvailable}" Visibility="{Binding HasSource, Converter={StaticResource VisibleWhenTrue}}">
+          <!-- 翻譯的提示：按下才翻譯 -->
+          <Border Margin="0,4,0,0"
+                  Padding="8"
+                  AutomationProperties.AutomationId="MailDesk.AiAssistant.TranslationPrompt"
+                  Background="{DynamicResource Md.Brush.Surface.Subtle}"
+                  CornerRadius="{DynamicResource Md.Radius.Small}"
+                  DataContext="{Binding TranslationPrompt}"
+                  Visibility="{Binding IsVisible, Converter={StaticResource VisibleWhenTrue}}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Body}" Text="{Binding Text}" />
+              <WrapPanel Margin="0,6,0,0">
+                <controls:Button Margin="0,0,8,0"
+                                 Command="{Binding TranslateCommand}"
+                                 Content="{Binding TranslateText}"
+                                 Style="{DynamicResource Md.Button.Standard}" />
+                <controls:Button Command="{Binding SuppressCommand}"
+                                 Content="{Binding SuppressText}"
+                                 Style="{DynamicResource Md.Button.Subtle}" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding ScopeLabel}" />
+          <ComboBox x:Name="ScopeChoice"
+                    AutomationProperties.AutomationId="MailDesk.AiAssistant.Scope"
+                    AutomationProperties.Name="{Binding ScopeLabel}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding Scopes}"
+                    SelectedItem="{Binding SelectedScope, Mode=TwoWay}" />
+          <TextBlock Margin="0,4,0,0"
+                     Style="{StaticResource Secondary}"
+                     Text="{Binding SelectionText}"
+                     Visibility="{Binding IsSelectionScope, Converter={StaticResource VisibleWhenTrue}}" />
+
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding ActionLabel}" />
+          <ComboBox x:Name="ActionChoice"
+                    AutomationProperties.AutomationId="MailDesk.AiAssistant.Action"
+                    AutomationProperties.Name="{Binding ActionLabel}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding Actions}"
+                    SelectedItem="{Binding SelectedAction, Mode=TwoWay}" />
+
+          <StackPanel Visibility="{Binding IsTranslate, Converter={StaticResource VisibleWhenTrue}}">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding TargetLanguageLabel}" />
+            <ComboBox x:Name="LanguageChoice"
+                      AutomationProperties.AutomationId="MailDesk.AiAssistant.TargetLanguage"
+                      AutomationProperties.Name="{Binding TargetLanguageLabel}"
+                      DisplayMemberPath="Text"
+                      ItemsSource="{Binding TargetLanguages}"
+                      SelectedItem="{Binding SelectedTargetLanguage, Mode=TwoWay}" />
+          </StackPanel>
+
+          <StackPanel Visibility="{Binding IsQuestion, Converter={StaticResource VisibleWhenTrue}}">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding QuestionLabel}" />
+            <ui:TextBox AutomationProperties.AutomationId="MailDesk.AiAssistant.Question"
+                        AutomationProperties.Name="{Binding QuestionLabel}"
+                        ClearButtonEnabled="False"
+                        Text="{Binding Question, UpdateSourceTrigger=PropertyChanged}"
+                        TextWrapping="Wrap">
+              <ui:TextBox.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding RunCommand}" />
+              </ui:TextBox.InputBindings>
+            </ui:TextBox>
+          </StackPanel>
+
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding ModelLabel}" />
+          <ComboBox x:Name="ModelChoice"
+                    AutomationProperties.AutomationId="MailDesk.AiAssistant.Model"
+                    AutomationProperties.Name="{Binding ModelLabel}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding Models}"
+                    SelectedItem="{Binding SelectedModel, Mode=TwoWay}" />
+
+          <WrapPanel Margin="0,12,0,0">
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.AiAssistant.Run"
+                             Command="{Binding RunCommand}"
+                             Content="{Binding RunText}"
+                             Style="{DynamicResource Md.Button.Primary}" />
+            <controls:Button Margin="0,0,0,8"
+                             AutomationProperties.AutomationId="MailDesk.AiAssistant.Preview"
+                             Command="{Binding PreviewCommand}"
+                             Content="{Binding PreviewText}"
+                             Style="{DynamicResource Md.Button.Standard}" />
+          </WrapPanel>
+
+          <TextBlock Style="{StaticResource Warning}"
+                     Text="{Binding PreviewError}"
+                     Visibility="{Binding PreviewError, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+          <!-- 將送出的內容：端點、模型、估計的大小與每一段的完整文字；按下執行時送出的就是這一份 -->
+          <Border Padding="8"
+                  AutomationProperties.AutomationId="MailDesk.AiAssistant.PreviewContent"
+                  BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource Md.Radius.Small}"
+                  DataContext="{Binding Preview}"
+                  Visibility="{Binding Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
+            <StackPanel>
+              <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.BodyStrong}"
+                         Text="{Binding Title}" />
+              <TextBlock Style="{StaticResource Secondary}" Text="{Binding EndpointText}" />
+              <TextBlock Style="{StaticResource Secondary}" Text="{Binding ModelText}" />
+              <TextBlock Style="{StaticResource Secondary}" Text="{Binding SizeText}" />
+              <TextBlock Style="{StaticResource Secondary}"
+                         Text="{Binding CombineText}"
+                         Visibility="{Binding CombineText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              <TextBox Margin="0,8,0,0"
+                       MaxHeight="280"
+                       AutomationProperties.Name="{Binding Title}"
+                       FontFamily="{DynamicResource Md.Font.Family.Mono}"
+                       HorizontalScrollBarVisibility="Disabled"
+                       IsReadOnly="True"
+                       Text="{Binding Text, Mode=OneWay}"
+                       TextWrapping="Wrap"
+                       VerticalScrollBarVisibility="Auto" />
+              <controls:Button Margin="0,8,0,0"
+                               Command="{Binding DataContext.ClosePreviewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               Content="{Binding CloseText}"
+                               Style="{DynamicResource Md.Button.Standard}" />
+            </StackPanel>
+          </Border>
+
+          <ContentControl Content="{Binding Result}" Focusable="False" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

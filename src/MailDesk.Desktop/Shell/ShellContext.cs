@@ -8,6 +8,7 @@ using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Ai.Proposals;
+using MailDesk.Desktop.Ai.Reading;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Folders;
@@ -18,6 +19,7 @@ using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Ai.Proposals;
+using MailDesk.Presentation.Ai.Reading;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
@@ -124,8 +126,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         IRulesLauncher? rulesLauncher = null,
         AiProposalsShell? aiProposals = null,
         IAiAvailability? ai = null,
-        IAiSettingsLauncher? aiSettings = null)
+        IAiSettingsLauncher? aiSettings = null,
+        AiReadingShell? aiReading = null)
     {
+        AiReading = aiReading;
         _rulesLauncher = rulesLauncher;
         _aiProposals = aiProposals;
         _aiSettings = aiSettings;
@@ -257,6 +261,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>AI 的可用性（「尚未設定 AI」與「設定 AI」）；容器沒有登錄時為 <see langword="null"/>。</summary>
     public IAiAvailability? Ai { get; }
 
+    /// <summary>閱讀助手（側邊面板、精簡卡片與翻譯的提示）；以範例資料啟動時為 <see langword="null"/>。</summary>
+    public AiReadingShell? AiReading { get; }
+
     /// <summary>
     /// 信內尋找由尋找列的文字產生查詢的值：原文，簡繁通用開啟時再加上正規化值；沒有簡繁通用（例如以範例資料啟動）時為
     /// <see langword="null"/>，只尋找原文。
@@ -312,6 +319,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         AiProposalCommands.Bind(Commands.Registry, _aiProposals, ShowUnavailableReason);
         _aiProposals?.Start();
         AiCommands.Bind(Commands.Registry, _aiSettings, ShowUnavailableReason);
+        AiReadingAssistantCommands.Bind(Commands.Registry, AiReading is { } reading ? reading.Panel.Toggle : null, ShowUnavailableReason);
         if (Ai is not null)
         {
             // 使用者在 AI 設定中設定或移除預設模型：需要 AI 的命令的可用性跟著改變
@@ -448,6 +456,22 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         {
             ShowUnavailableReason(result.Reason);
         }
+    }
+
+    /// <summary>
+    /// 閱讀頁右鍵選單的「AI 助手」：與命令 <c>ai.assistant.toggle</c> 相同的可用性（尚未設定 AI 時說明原因並附上「設定 AI」）；
+    /// 可用時開啟助手，有選取的文字時以它為範圍。
+    /// </summary>
+    public void OpenAssistantWithSelection(string? selection)
+    {
+        CommandAvailability availability = Commands.GetAvailability(CommandIds.AiAssistantToggle);
+        if (!availability.IsAvailable || AiReading is not { } reading)
+        {
+            ShowUnavailableReason(availability.Reason ?? AiStrings.Get("NotConfigured"));
+            return;
+        }
+
+        reading.Panel.OpenWithSelection(selection);
     }
 
     /// <summary>以短暫通知說明命令不可用的原因；原因是「尚未設定 AI」時附上「設定 AI」。</summary>

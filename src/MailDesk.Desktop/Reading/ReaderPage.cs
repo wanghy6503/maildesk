@@ -109,6 +109,12 @@ public sealed class ReaderPage
     public bool ShowsJunkMail { get; set; }
 
     /// <summary>
+    /// 設定之後，右鍵選單的最後一項是「AI 助手」，選擇時以選取的文字（沒有選取時為 <see langword="null"/>）呼叫它。
+    /// 沒有設定時（例如獨立閱讀視窗）選單沒有這一項。
+    /// </summary>
+    public Action<string?>? AssistantRequested { get; set; }
+
+    /// <summary>
     /// 送出一則訊息給頁面：加上外框（型別、工作階段、遞增的修訂）後送出。
     /// 頁面還沒就緒（或已卸載）時不送出並傳回 <see langword="false"/>；之後的 <see cref="Ready"/> 時再送完整的狀態。
     /// </summary>
@@ -266,19 +272,27 @@ public sealed class ReaderPage
 
     private async Task ShowContextMenuAsync(ReaderContextMenuRequest request)
     {
-        if (request.Items.Count == 0)
+        // 設定了 AI 助手的入口時，選單的最後一項是「AI 助手」（有選取的文字時以它為範圍）
+        IReadOnlyList<ReaderMenuItem> items = AssistantRequested is null
+            ? request.Items
+            : [.. request.Items, ReaderContextMenu.AssistantItem(request.Selection)];
+        if (items.Count == 0)
         {
             return;
         }
 
         // 實測瀏覽器回報的位置已經是裝置無關單位（與頁面的 CSS 像素相同；閱讀區不縮放），不必再依顯示器的像素密度換算
         var position = new Point(request.Location.X, request.Location.Y);
-        if (await _contextMenu.ShowAsync(_region, position, request.Items) is not { } chosen)
+        if (await _contextMenu.ShowAsync(_region, position, items) is not { } chosen)
         {
             return;
         }
 
-        if (chosen.Command == ReaderMenuCommand.OpenLink)
+        if (chosen.Command == ReaderMenuCommand.Assistant)
+        {
+            AssistantRequested?.Invoke(chosen.Value.Length > 0 ? chosen.Value : null);
+        }
+        else if (chosen.Command == ReaderMenuCommand.OpenLink)
         {
             await HandleLinkAsync(chosen.Value, isUserInitiated: true, chosen.LinkText);
         }

@@ -92,6 +92,9 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             (ListPane, FocusRegion.List),
             (OutboxPane, FocusRegion.List),
             (ContactsPane, FocusRegion.List),
+
+            // 助手的面板在閱讀窗格之中，要先於閱讀區比對
+            (ReadingPane.AssistantArea, FocusRegion.Assistant),
             (ReadingPane, FocusRegion.Reading),
             (InlineCompose, FocusRegion.Reading),
             (StatusBar, FocusRegion.StatusBar),
@@ -145,7 +148,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     public Task<ConfirmationResult> ShowAsync(ConfirmationDialog dialog) => DialogConfirmations.ShowAsync(Dialogs, dialog);
 
     /// <inheritdoc/>
-    public bool HasOpenPopup => Search.IsSuggestionListOpen || SettingsFlyout.IsOpen || StatusBar.IsActivityPanelOpen;
+    public bool HasOpenPopup => Search.IsSuggestionListOpen || SettingsFlyout.IsOpen || StatusBar.IsActivityPanelOpen || ReadingPane.HasOpenAssistantDropDown;
 
     /// <inheritdoc/>
     public bool HasModalOverlay => Dialogs.IsOpen || _overlay is not null;
@@ -156,7 +159,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         : SearchBoxState.FocusedEmpty;
 
     /// <inheritdoc/>
-    public bool FocusedControlHasTransientState => ReadingPane.HasFocusedFind;
+    public bool FocusedControlHasTransientState => ReadingPane.HasFocusedFind || ReadingPane.HasFocusedAssistant;
 
     /// <inheritdoc/>
     public int SelectionCount => Context.Workspace.IsListReplaced ? 0 : Context.Workspace.SelectionCount;
@@ -184,6 +187,12 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             return;
         }
 
+        if (ReadingPane.HasOpenAssistantDropDown)
+        {
+            ReadingPane.CloseAssistantDropDowns();
+            return;
+        }
+
         StatusBar.IsActivityPanelOpen = false;
     }
 
@@ -206,7 +215,17 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     public void ReturnFocusToContentRegion() => Context.Workspace.Focus.MoveToLastContentRegion();
 
     /// <inheritdoc/>
-    public void CancelTransientState() => ReadingPane.CancelFind();
+    public void CancelTransientState()
+    {
+        // 焦點在尋找列時關閉尋找列；在助手中時關閉助手（焦點回到開啟它的位置，結果與輸入的問題都保留）
+        if (ReadingPane.HasFocusedFind)
+        {
+            ReadingPane.CancelFind();
+            return;
+        }
+
+        ReadingPane.CloseAssistant();
+    }
 
     /// <inheritdoc/>
     public void CollapseSelection() => Context.Workspace.CollapseSelection();
@@ -693,6 +712,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
                 : Context.Workspace.IsOutboxShown ? OutboxPane.FocusDefault()
                 : ListPane.FocusDefault(),
             FocusRegion.Reading => ReadingPane.FocusDefault(),
+            FocusRegion.Assistant => ReadingPane.FocusAssistant(),
             FocusRegion.StatusBar => StatusBar.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)),
             _ => false,
         };
@@ -784,6 +804,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             context.Workspace.Focus.SetAvailable(FocusRegion.Navigation, true);
             context.Workspace.Focus.SetAvailable(FocusRegion.Reading, !outbox && !contacts && ReadingPane.Visibility == Visibility.Visible);
             context.Workspace.Focus.SetAvailable(FocusRegion.List, outbox || contacts || ListPane.Visibility == Visibility.Visible);
+            context.Workspace.Focus.SetAvailable(FocusRegion.Assistant, ReadingPane.IsAssistantOpen && !outbox && !contacts && ReadingPane.Visibility == Visibility.Visible);
         }
         finally
         {
