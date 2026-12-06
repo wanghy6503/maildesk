@@ -145,6 +145,9 @@ public sealed class ReadingProtocolContractTests
         Assert.True(ReaderPageActions.TryRead(Message("page.cardAction.json"), out ReaderPageAction? action));
         Assert.Equal((new MessageId(1003), ReadingCardAction.ReplyAll), (action!.Message, action.CardAction));
 
+        Assert.True(HostProtocol.TryReadCardAction("unsubscribe", out ReadingCardAction unsubscribe));
+        Assert.Equal(ReadingCardAction.Unsubscribe, unsubscribe);
+
         var unknown = new ReaderMessage(ReaderPageMessages.CardAction, 2, new JsonObject { ["messageId"] = "1003", ["action"] = "openWindow" });
         Assert.False(ReaderPageActions.TryRead(unknown, out _));
 
@@ -219,6 +222,29 @@ public sealed class ReadingProtocolContractTests
         Rejects(card => card["actions"]!.AsArray()[0]!.AsObject().Remove("unavailableReason"));
         Rejects(card => card["conflict"] = string.Empty);
         Rejects(card => card.Remove("actions"));
+    }
+
+    /// <summary>主機端對標頭警示的驗證和頁面相同：種類、重複、空白與過長的文字、多餘的欄位、數量與缺少的欄位。</summary>
+    [Fact]
+    public void The_host_validator_rejects_warnings_the_page_would_reject()
+    {
+        (_, JsonObject show) = Read("host.showThread.json");
+        HostProtocol.Validate(ReaderHostMessages.ShowThread, show);
+
+        void Rejects(Action<JsonObject> change)
+        {
+            JsonObject edited = show.DeepClone().AsObject();
+            change(edited["items"]!.AsArray()[2]!.AsObject());
+            Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.ShowThread, edited));
+        }
+
+        Rejects(card => card["warnings"]!.AsArray()[0]!["kind"] = "phishing");
+        Rejects(card => card["warnings"]!.AsArray()[1]!["kind"] = "replyTo");
+        Rejects(card => card["warnings"]!.AsArray()[0]!["text"] = " ");
+        Rejects(card => card["warnings"]!.AsArray()[0]!["text"] = new string('x', ReaderLimits.Text + 1));
+        Rejects(card => card["warnings"]!.AsArray()[0]!["link"] = "https://example.com");
+        Rejects(card => card["warnings"] = new JsonArray([.. Enumerable.Range(0, ReaderLimits.CardWarnings + 1).Select(_ => (JsonNode)new JsonObject { ["kind"] = "replyTo", ["text"] = "x" })]));
+        Rejects(card => card.Remove("warnings"));
     }
 
     [Fact]
@@ -311,6 +337,7 @@ public sealed class ReadingProtocolContractTests
         FullTime = (string)card["fullTime"]!,
         Recipients = (string)card["recipients"]!,
         Details = [.. card["details"]!.AsArray().Select(row => new ReadingDetailRow((string)row!["label"]!, (string)row["value"]!))],
+        Warnings = [.. card["warnings"]!.AsArray().Select(warning => new ReadingCardWarning(Enum.Parse<ReadingCardWarningKind>((string)warning!["kind"]!, ignoreCase: true), (string)warning["text"]!))],
         Notices = [.. card["notices"]!.AsArray().Select(ReadNotice)],
         Attachments = [.. card["attachments"]!.AsArray().Select(ReadAttachment)],
         Actions = [.. card["actions"]!.AsArray().Select(ReadAction)],

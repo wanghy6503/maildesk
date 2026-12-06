@@ -4,7 +4,7 @@
 
 import { frameDocument, type FrameTokens } from './frame';
 import { createIcon, type IconName } from './icons';
-import type { Attachment, Card, CardAction, CardActionId, CardChanges, ColorMode, HostMessage, Notice, NoticeKind, PageMessage, ThreadItem } from './protocol';
+import type { Attachment, Card, CardAction, CardActionId, CardChanges, CardWarning, ColorMode, HostMessage, Notice, NoticeKind, PageMessage, ThreadItem } from './protocol';
 import { stringKeys, type StringKey, type StringTable } from './string-keys';
 
 type ShowThread = Extract<HostMessage, { type: 'showThread' }>;
@@ -75,9 +75,10 @@ const cardActionLabel: Readonly<Record<CardActionId, StringKey>> = {
   more: 'moreActions',
   continueDraft: 'continueDraft',
   discardDraft: 'discardDraft',
+  unsubscribe: 'unsubscribe',
 };
 
-/** 一般郵件的動作以圖示按鈕呈現；草稿的動作是文字按鈕，不需要圖示。 */
+/** 一般郵件的回覆類動作以圖示按鈕呈現；退訂與草稿的動作是文字按鈕，不需要圖示。 */
 const cardActionIcon: Readonly<Partial<Record<CardActionId, IconName>>> = {
   reply: 'reply',
   replyAll: 'replyAll',
@@ -395,7 +396,7 @@ class CardView implements ItemView {
     this.element.dataset.messageId = card.messageId;
     this.element.classList.toggle('expanded', card.expanded);
     const sections: [Section, string, () => void][] = [
-      ['header', JSON.stringify([card.expanded, card.collapsible, card.draft, card.conflict, card.sender, card.senderAddress, card.avatar, card.snippet, card.hasAttachments, card.time, card.fullTime]), () => {
+      ['header', JSON.stringify([card.expanded, card.collapsible, card.draft, card.conflict, card.sender, card.senderAddress, card.avatar, card.snippet, card.hasAttachments, card.warnings, card.time, card.fullTime]), () => {
         this.renderToggle();
       }],
       ['actions', JSON.stringify([card.expanded, card.draft, card.draft ? [] : card.actions]), () => {
@@ -458,6 +459,9 @@ class CardView implements ItemView {
       if (card.senderAddress !== '') {
         who.append(this.create('span', 'address', card.senderAddress));
       }
+      if (card.warnings.length > 0) {
+        who.append(this.warningList(card.warnings));
+      }
       parts.push(avatar, who);
     } else {
       parts.push(this.create('span', 'sender', card.sender), this.create('span', 'snippet', card.snippet));
@@ -465,6 +469,9 @@ class CardView implements ItemView {
         const indicator = this.create('span', 'attachment-indicator');
         indicator.append(this.icon('paperclip'), this.create('span', 'visually-hidden', strings.hasAttachments));
         parts.push(indicator);
+      }
+      if (card.warnings.length > 0) {
+        parts.push(this.warningIndicator(card.warnings));
       }
     }
     if (card.draft) {
@@ -485,7 +492,28 @@ class CardView implements ItemView {
     }
   }
 
-  /** 一般郵件展開時，標頭右側的回覆、全部回覆、轉寄與「更多」。草稿的動作在草稿卡片的內容中。 */
+  /** 展開時寄件者之下的警示：每則是警示圖示加上文字，輔助技術先讀到「警告」。 */
+  private warningList(warnings: readonly CardWarning[]): HTMLElement {
+    const list = this.create('span', 'card-warnings');
+    for (const warning of warnings) {
+      const item = this.create('span', 'card-warning');
+      item.dataset.kind = warning.kind;
+      item.append(this.icon('warning'), this.create('span', 'visually-hidden', this.owner.strings.noticeWarning), this.create('span', undefined, warning.text));
+      list.append(item);
+    }
+    return list;
+  }
+
+  /** 摺疊時只有一個警示圖示：文字作為提示，並以隱藏的文字提供給輔助技術。 */
+  private warningIndicator(warnings: readonly CardWarning[]): HTMLElement {
+    const texts = warnings.map((warning) => warning.text);
+    const indicator = this.create('span', 'warning-indicator');
+    indicator.title = texts.join('\n');
+    indicator.append(this.icon('warning'), this.create('span', 'visually-hidden', [this.owner.strings.noticeWarning, ...texts].join(' ')));
+    return indicator;
+  }
+
+  /** 一般郵件展開時，標頭右側的退訂、回覆、全部回覆、轉寄與「更多」。草稿的動作在草稿卡片的內容中。 */
   private renderActions(): void {
     const { card } = this;
     if (!card.expanded || card.draft || card.actions.length === 0) {

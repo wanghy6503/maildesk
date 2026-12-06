@@ -125,7 +125,25 @@ public enum ReadingCardAction
 
     /// <summary>草稿卡片的「捨棄」，之後 10 秒內可以復原。</summary>
     DiscardDraft,
+
+    /// <summary>退訂（郵件有可以使用的退訂方式時才出現）：一鍵退訂、以 <c>mailto:</c> 開成新信或開啟退訂的網頁。</summary>
+    Unsubscribe,
 }
+
+/// <summary>卡片標頭的警示種類；同一張卡片中每種最多一則，依這裡的順序排列。</summary>
+public enum ReadingCardWarningKind
+{
+    /// <summary>回覆地址的可註冊網域與寄件者不同。</summary>
+    ReplyTo,
+
+    /// <summary>郵件含有文字看起來是網址、實際卻前往其他主機的連結。</summary>
+    DeceptiveLinks,
+}
+
+/// <summary>卡片標頭的一則警示；摺疊與展開時都顯示。文字已在地化，頁面以文字節點呈現。</summary>
+/// <param name="Kind">種類。</param>
+/// <param name="Text">說明。</param>
+public sealed record ReadingCardWarning(ReadingCardWarningKind Kind, string Text);
 
 /// <summary>卡片上的一個動作與它此刻的可用性。</summary>
 /// <param name="Action">動作。</param>
@@ -176,6 +194,9 @@ public sealed record ReadingCard(MessageId Message)
     public required string Recipients { get; init; }
 
     public IReadOnlyList<ReadingDetailRow> Details { get; init; } = [];
+
+    /// <summary>標頭的警示（回覆地址與寄件者不同、含有文字與網址不符的連結），依種類的順序；沒有時是空的。</summary>
+    public IReadOnlyList<ReadingCardWarning> Warnings { get; init; } = [];
 
     public IReadOnlyList<ReadingNotice> Notices { get; init; } = [];
 

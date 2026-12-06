@@ -29,7 +29,7 @@ public sealed partial class StorageThreadReader : IThreadReader
     // 被取代的伺服器副本也不出現：草稿只以它的本機草稿郵件出現一次，本機草稿郵件帶草稿的識別碼
     private const string MessagesSql =
         "SELECT m.id, m.addresses, m.received_at, m.is_unread, m.is_draft, m.download_state,"
-        + " m.header_message_id, m.in_reply_to, m.snippet, d.id FROM message m"
+        + " m.header_message_id, m.in_reply_to, m.snippet, d.id, m.list_unsubscribe, m.list_unsubscribe_post FROM message m"
         + " LEFT JOIN draft d ON d.message_id = m.id AND d.state = 'editing'"
         + " WHERE m.thread_id = @thread AND m.orphaned_at IS NULL AND m.is_superseded = 0"
         + " ORDER BY m.received_at, m.id";
@@ -194,6 +194,8 @@ public sealed partial class StorageThreadReader : IThreadReader
                     Locations = placed.Names,
                     Collections = placed.Collections,
                     Draft = reader.Int64OrNull(9) is { } draft ? new DraftId(draft) : null,
+                    ListUnsubscribe = reader.StringOrNull(10),
+                    ListUnsubscribePost = reader.StringOrNull(11),
                 });
             }
         }

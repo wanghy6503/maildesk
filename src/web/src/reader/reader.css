@@ -309,6 +309,31 @@ button {
   color: var(--md-text-disabled);
 }
 
+/* 標頭的警示：展開時在寄件者之下各占一行，摺疊時只有一個圖示 */
+.card-warnings {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: var(--md-space-4);
+  margin-top: var(--md-space-4);
+}
+
+.card-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-space-4);
+  color: var(--md-status-warning-text);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+  overflow-wrap: anywhere;
+}
+
+.warning-indicator {
+  display: inline-flex;
+  flex: none;
+  color: var(--md-status-warning-text);
+}
+
 .conflict-tag {
   flex: none;
   padding: 0 var(--md-space-4);

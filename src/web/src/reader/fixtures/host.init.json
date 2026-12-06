@@ -29,7 +29,8 @@
     "forward": "轉寄",
     "moreActions": "其他動作",
     "continueDraft": "繼續編輯",
-    "discardDraft": "捨棄"
+    "discardDraft": "捨棄",
+    "unsubscribe": "退訂"
   },
   "language": "zh-Hant-TW",
   "reducedMotion": false

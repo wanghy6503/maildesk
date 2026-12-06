@@ -20,6 +20,9 @@ public static class ReaderLimits
 
     public const int CardActions = 6;
 
+    /// <summary>卡片標頭的警示；每種最多一則。</summary>
+    public const int CardWarnings = 4;
+
     public const int DetailRows = 16;
 
     /// <summary>名稱、摘要、通知與字串表的文字。</summary>
@@ -90,7 +93,7 @@ public static class ReaderPageMessages
     /// <summary>鍵盤焦點移到某一張卡片之內，或離開所有卡片（郵件識別碼為 null）。</summary>
     public const string CardFocused = "cardFocused";
 
-    /// <summary>按下卡片上的動作（回覆、全部回覆、轉寄、更多、繼續編輯、捨棄）。</summary>
+    /// <summary>按下卡片上的動作（回覆、全部回覆、轉寄、更多、繼續編輯、捨棄、退訂）。</summary>
     public const string CardAction = "cardAction";
 
     /// <summary>信內尋找的結果：查詢世代、總數、目前是第幾個、是否超過上限。</summary>
@@ -119,7 +122,7 @@ public static class ReaderProtocol
         "PageTitle", "CardList", "ShowHidden", "Draft", "HasAttachments", "DetailsLabel", "MessageContent", "Loading",
         "QuotedText", "Attachments", "OpenAttachment", "SaveAttachment", "CancelDownload", "SaveAllAttachments",
         "NotDownloaded", "Downloading", "Downloaded", "DownloadFailed", "NoticeInfo", "NoticeWarning",
-        "MessageActions", "Reply", "ReplyAll", "Forward", "MoreActions", "ContinueDraft", "DiscardDraft",
+        "MessageActions", "Reply", "ReplyAll", "Forward", "MoreActions", "ContinueDraft", "DiscardDraft", "Unsubscribe",
     ];
 
     /// <summary>字串表在頁面上的鍵；順序與 <see cref="StringKeys"/> 相同。</summary>
@@ -128,18 +131,21 @@ public static class ReaderProtocol
         "pageTitle", "cardList", "showHidden", "draft", "hasAttachments", "detailsLabel", "messageContent", "loading",
         "quotedText", "attachments", "openAttachment", "saveAttachment", "cancelDownload", "saveAllAttachments",
         "notDownloaded", "downloading", "downloaded", "downloadFailed", "noticeInfo", "noticeWarning",
-        "messageActions", "reply", "replyAll", "forward", "moreActions", "continueDraft", "discardDraft",
+        "messageActions", "reply", "replyAll", "forward", "moreActions", "continueDraft", "discardDraft", "unsubscribe",
     ];
 
     /// <summary>卡片除了識別碼以外的欄位，依頁面定義的順序。</summary>
     private static readonly string[] CardFields =
     [
         "expanded", "collapsible", "draft", "conflict", "sender", "senderAddress", "avatar", "snippet", "hasAttachments",
-        "time", "fullTime", "recipients", "details", "notices", "attachments", "actions", "body",
+        "time", "fullTime", "recipients", "details", "warnings", "notices", "attachments", "actions", "body",
     ];
 
     /// <summary>卡片動作在頁面上的名稱，依 <see cref="ReadingCardAction"/> 的順序。</summary>
-    private static readonly string[] CardActionNames = ["reply", "replyAll", "forward", "more", "continueDraft", "discardDraft"];
+    private static readonly string[] CardActionNames = ["reply", "replyAll", "forward", "more", "continueDraft", "discardDraft", "unsubscribe"];
+
+    /// <summary>卡片標頭的警示在頁面上的名稱，依 <see cref="ReadingCardWarningKind"/> 的順序。</summary>
+    private static readonly string[] CardWarningKinds = ["replyTo", "deceptiveLinks"];
 
     private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem", "converted"];
 
@@ -328,6 +334,11 @@ public static class ReaderProtocol
                 ["label"] = row.Label,
                 ["value"] = row.Value,
             })]),
+            ["warnings"] = new JsonArray([.. card.Warnings.Select(warning => (JsonNode)new JsonObject
+            {
+                ["kind"] = CardWarningKinds[(int)warning.Kind],
+                ["text"] = warning.Text,
+            })]),
             ["notices"] = new JsonArray([.. card.Notices.Select(Notice)]),
             ["attachments"] = new JsonArray([.. card.Attachments.Select(Attachment)]),
             ["actions"] = new JsonArray([.. card.Actions.Select(action => (JsonNode)new JsonObject
@@ -490,6 +501,9 @@ public static class ReaderProtocol
                 case "details":
                     ValidateDetails(Array(card, field, ReaderLimits.DetailRows));
                     break;
+                case "warnings":
+                    ValidateWarnings(Array(card, field, ReaderLimits.CardWarnings));
+                    break;
                 case "notices":
                     ValidateNotices(Array(card, field, ReaderLimits.Notices));
                     break;
@@ -534,6 +548,18 @@ public static class ReaderProtocol
             Keys(row, "detail", ["label", "value"]);
             Text(row, "label", ReaderLimits.ShortText);
             Text(row, "value", ReaderLimits.DetailValue);
+        }
+    }
+
+    private static void ValidateWarnings(JsonArray warnings)
+    {
+        var kinds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (JsonNode? node in warnings)
+        {
+            JsonObject warning = node as JsonObject ?? throw new ReaderProtocolException("Every warning must be an object.");
+            Keys(warning, "warning", ["kind", "text"]);
+            Unique(kinds, OneOf(warning, "kind", CardWarningKinds));
+            NonEmpty(warning, "text", ReaderLimits.Text);
         }
     }
 

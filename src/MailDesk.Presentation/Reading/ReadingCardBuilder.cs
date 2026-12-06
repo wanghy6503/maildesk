@@ -5,6 +5,7 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Reading.Safety;
 
 namespace MailDesk.Presentation.Reading;
 
@@ -32,9 +33,13 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
     /// <summary>收件者摘要最多列出幾位。</summary>
     private const int NamedRecipients = 3;
 
+    /// <summary>警示中的位址最多的字元數。</summary>
+    private const int MaxWarningAddress = 254;
+
     private static readonly string[] SizeKeys = ["SizeBytes", "SizeKilobytes", "SizeMegabytes", "SizeGigabytes"];
 
     private readonly StringTable _conversionText = ReadingConversionStrings.Table;
+    private readonly StringTable _safetyText = MailSafetyStrings.Table;
 
     /// <summary>帳號自己的位址（小寫）；收件者摘要與詳細標頭中顯示為「我」。</summary>
     public string SelfAddress { get; set; } = string.Empty;
@@ -65,6 +70,7 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
             FullTime = ThreadRowText.FullTime(message.Date, time.LocalTimeZone),
             Recipients = RecipientSummary(message),
             Details = full ? Details(message) : [],
+            Warnings = message.IsDraft ? [] : Warnings(state),
             Notices = full ? Notices(state) : [],
             Attachments = full ? Attachments(state) : [],
             Body = full ? Body(state) : ReadingBody.None,
@@ -162,6 +168,35 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
 
     private string Join(IReadOnlyList<EmailAddress> addresses) =>
         string.Join(text["RecipientSeparator"], addresses.Select(Full));
+
+    /// <summary>
+    /// 標頭的警示：回覆地址的可註冊網域與寄件者不同（只看郵件的標頭，摺疊時也知道），
+    /// 以及內容管線算出郵件含有文字與網址不符的連結（產生過框架之後才知道）。
+    /// </summary>
+    private List<ReadingCardWarning> Warnings(ReadingMessageState state)
+    {
+        var warnings = new List<ReadingCardWarning>(2);
+        IReadOnlyList<EmailAddress> outside = RegistrableDomains.ReplyToOutsideSender(state.Message.From, state.Message.ReplyTo);
+        if (outside.Count > 0)
+        {
+            string first = Clip(outside[0].Address);
+            warnings.Add(new ReadingCardWarning(
+                ReadingCardWarningKind.ReplyTo,
+                outside.Count == 1 ? _safetyText.Format("WarningReplyTo", first) : _safetyText.Format("WarningReplyToMany", first, outside.Count)));
+        }
+
+        if (state.Rendered is { DeceptiveLinkCount: > 0 })
+        {
+            warnings.Add(new ReadingCardWarning(ReadingCardWarningKind.DeceptiveLinks, _safetyText["WarningDeceptiveLinks"]));
+        }
+
+        return warnings;
+    }
+
+    /// <summary>
+    /// 警示中的位址最多這麼長：合法的位址遠短於此，過長的標頭不會讓整張卡片超過閱讀頁的文字上限而被拒絕。
+    /// </summary>
+    private static string Clip(string address) => address.Length <= MaxWarningAddress ? address : address[..MaxWarningAddress] + "…";
 
     private List<ReadingNotice> Notices(ReadingMessageState state)
     {

@@ -29,6 +29,7 @@ export const stringKeys = [
   'moreActions',
   'continueDraft',
   'discardDraft',
+  'unsubscribe',
 ] as const;
 
 export type StringKey = (typeof stringKeys)[number];

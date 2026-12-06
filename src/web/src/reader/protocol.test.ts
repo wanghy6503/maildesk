@@ -180,6 +180,14 @@ describe('readHostMessage', () => {
     ['a card without its conflict field', 'host.showThread', 'items.0.conflict', undefined],
     ['an empty conflict text', 'host.showThread', 'items.6.conflict', ''],
     ['a conflict text over the limit', 'host.showThread', 'items.6.conflict', tooLong(limits.text)],
+    ['a card without its warnings', 'host.showThread', 'items.0.warnings', undefined],
+    ['an unknown warning kind', 'host.showThread', 'items.2.warnings.0.kind', 'phishing'],
+    ['two warnings of the same kind', 'host.showThread', 'items.2.warnings.1.kind', 'replyTo'],
+    ['an empty warning text', 'host.showThread', 'items.2.warnings.0.text', ' '],
+    ['a warning text over the limit', 'host.showThread', 'items.2.warnings.0.text', tooLong(limits.text)],
+    ['a warning with an extra field', 'host.showThread', 'items.2.warnings.0.link', 'https://example.com'],
+    ['too many warnings', 'host.showThread', 'items.2.warnings', Array.from({ length: limits.cardWarnings + 1 }, () => ({ kind: 'replyTo', text: 'x' }))],
+    ['a card update with an unknown warning kind', 'host.updateCard', 'warnings.0.kind', 'phishing'],
   ])('rejects %s', (_, name, path, value) => {
     const message = value === undefined ? without(name, path) : withValue(name, path, value);
     expect(hostReason(message)).toBe('invalid-payload');

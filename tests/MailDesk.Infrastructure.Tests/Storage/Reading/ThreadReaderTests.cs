@@ -197,6 +197,27 @@ public sealed class ThreadReaderTests : IDisposable
         Assert.Contains(_logger.Entries, entry => entry.EventName == "MissingContentReferenceRemoved");
     }
 
+    [Fact]
+    public async Task Each_message_carries_its_unsubscribe_headers_as_stored()
+    {
+        await SetUpAsync();
+        IncomingMessage list = TestMail.Message("<digest@test>", subject: "digest", date: At(10), received: At(10)) with
+        {
+            ListUnsubscribe = "<mailto:leave@example.com>, <https://lists.example.com/u/1>",
+            ListUnsubscribePost = "List-Unsubscribe=One-Click",
+        };
+        StoredMessage stored = await _mail.DeliverAsync(_account, _inbox, list, ++_uid, PlacementFlagSet.None);
+        (StoredMessage plain, _) = await DeliverAsync("reply", minute: 20, PlacementFlagSet.None, replyTo: "digest");
+
+        ThreadContent content = Assert.IsType<ThreadContent>(await _reader.GetThreadAsync(stored.Thread, Token));
+
+        Assert.Equal([stored.Id, plain.Id], content.Messages.Select(m => m.Id));
+        Assert.Equal("<mailto:leave@example.com>, <https://lists.example.com/u/1>", content.Messages[0].ListUnsubscribe);
+        Assert.Equal("List-Unsubscribe=One-Click", content.Messages[0].ListUnsubscribePost);
+        Assert.Null(content.Messages[1].ListUnsubscribe);
+        Assert.Null(content.Messages[1].ListUnsubscribePost);
+    }
+
     private static DateTimeOffset At(int minute) => MailFixture.Start.AddMinutes(minute);
 
     private static MessagePart BodyPart(string section, string contentType, string? charset) =>

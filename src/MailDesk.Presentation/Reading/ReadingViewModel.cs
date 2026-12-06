@@ -11,6 +11,7 @@ using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading.Links;
+using MailDesk.Presentation.Reading.Safety;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Presentation.Reading;
@@ -84,6 +85,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     private readonly IDisplayConversion? _display;
     private readonly IMessageTextSource? _textSource;
     private readonly ITextClipboard? _clipboard;
+    private readonly UnsubscribeActions? _unsubscribe;
 
     private CancellationTokenSource _loadCancellation = new();
     private IDisposable? _watch;
@@ -117,6 +119,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     /// <c>displayConversion</c> 指定時，主旨（閱讀窗格與獨立閱讀視窗的標題）、卡片的摘要與內文依有效模式轉換為台灣繁體（在背景轉換），
     /// 卡片顯示「已轉換為台灣繁體」的標示與切換，設定改變時重新取得；沒有指定或模式是不轉換時與沒有這項功能時相同。
     /// <c>textSource</c> 與 <c>clipboard</c> 都指定時，標示另外提供複製原文與複製顯示的文字。
+    /// <c>unsubscribe</c> 指定時，有退訂方式的郵件卡片提供「退訂」（不需要逐封命令的執行者）；沒有指定時不提供。
     /// </remarks>
     public ReadingViewModel(
         WorkspaceContext workspace,
@@ -135,7 +138,8 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         ThreadId? thread = null,
         IDisplayConversion? displayConversion = null,
         IMessageTextSource? textSource = null,
-        ITextClipboard? clipboard = null)
+        ITextClipboard? clipboard = null,
+        UnsubscribeActions? unsubscribe = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(list);
@@ -165,6 +169,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
         _display = displayConversion;
         _textSource = textSource;
         _clipboard = clipboard;
+        _unsubscribe = unsubscribe;
         _cards = new ReadingCardBuilder(_text, timeProvider) { CanCopyText = textSource is not null && clipboard is not null };
         _fixedThread = thread;
         _fixedView = workspace.CurrentView;
@@ -620,6 +625,7 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     /// <summary>
     /// 執行卡片上的一個動作。一般郵件的回覆、全部回覆、轉寄與「更多」以那張卡片的郵件為作用對象經由命令系統執行；
     /// 草稿卡片的「繼續編輯」開啟本機草稿（伺服器上其他用戶端的草稿先採用），「捨棄」之後 10 秒內可以復原。
+    /// 「退訂」依那封郵件的退訂方式執行（郵件所屬的帳號開成新信）。
     /// 動作不適用於這張卡片（例如對草稿按回覆）或沒有對應的執行者時不做任何事。
     /// </summary>
     public async Task CardActionAsync(MessageId message, ReadingCardAction action, CancellationToken cancellationToken)
@@ -649,6 +655,9 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
                 break;
             case ReadingCardAction.More:
                 _messageCommands?.ShowMenu(thread, message);
+                break;
+            case ReadingCardAction.Unsubscribe when _unsubscribe is { } unsubscribe:
+                await unsubscribe.UnsubscribeAsync(_account, state.Message, cancellationToken);
                 break;
             default:
                 break;
@@ -712,10 +721,10 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 一張卡片的動作：草稿卡片是繼續編輯與捨棄；一般郵件是回覆、全部回覆、轉寄（可用性取自命令系統）與「更多」。
-    /// 沒有對應的執行者時沒有動作。
+    /// 一張卡片的動作：草稿卡片是繼續編輯與捨棄；一般郵件是退訂（有退訂方式時）、回覆、全部回覆、轉寄（可用性取自命令系統）與「更多」。
+    /// 沒有對應的執行者時沒有那些動作。
     /// </summary>
-    private IReadOnlyList<ReadingCardActionState> ActionsFor(ReadingMessageState state)
+    private List<ReadingCardActionState> ActionsFor(ReadingMessageState state)
     {
         if (state.Message.IsDraft)
         {
@@ -724,18 +733,21 @@ public sealed class ReadingViewModel : ObservableObject, IDisposable
                 : [];
         }
 
-        if (_messageCommands is not { } commands || _thread is not { } thread)
+        var actions = new List<ReadingCardActionState>(5);
+        if (_unsubscribe is { } unsubscribe && unsubscribe.MethodFor(state.Message).Kind != UnsubscribeMethodKind.None)
         {
-            return [];
+            actions.Add(new(ReadingCardAction.Unsubscribe, null));
         }
 
-        return
-        [
-            new(ReadingCardAction.Reply, commands.FindUnavailableReason(ReadingMessageCommandIds.Reply, thread, state.Id)),
-            new(ReadingCardAction.ReplyAll, commands.FindUnavailableReason(ReadingMessageCommandIds.ReplyAll, thread, state.Id)),
-            new(ReadingCardAction.Forward, commands.FindUnavailableReason(ReadingMessageCommandIds.Forward, thread, state.Id)),
-            new(ReadingCardAction.More, null),
-        ];
+        if (_messageCommands is { } commands && _thread is { } thread)
+        {
+            actions.Add(new(ReadingCardAction.Reply, commands.FindUnavailableReason(ReadingMessageCommandIds.Reply, thread, state.Id)));
+            actions.Add(new(ReadingCardAction.ReplyAll, commands.FindUnavailableReason(ReadingMessageCommandIds.ReplyAll, thread, state.Id)));
+            actions.Add(new(ReadingCardAction.Forward, commands.FindUnavailableReason(ReadingMessageCommandIds.Forward, thread, state.Id)));
+            actions.Add(new(ReadingCardAction.More, null));
+        }
+
+        return actions;
     }
 
     /// <summary>本機草稿是衝突副本時的標示：「衝突的版本」加上原本的草稿的主旨（原本的草稿已不存在時只有前者）。</summary>

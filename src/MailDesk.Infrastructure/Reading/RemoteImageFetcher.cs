@@ -136,7 +136,11 @@ public sealed partial class RemoteImageFetcher : IRemoteImageFetcher, IDisposabl
         HttpStatusCode.MovedPermanently or HttpStatusCode.Found or HttpStatusCode.SeeOther
         or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect;
 
-    private static SocketsHttpHandler CreateHandler(RemoteImageNetwork network) => new()
+    /// <summary>
+    /// 對郵件作者指定的網址連線用的處理常式：不用 Cookie、不自動轉址、不經過代理伺服器、不送認證、不要求壓縮，
+    /// 連線前檢查名稱解析出的每一個位址（<see cref="RemoteAddressPolicy"/>），有一個不允許就拒絕。一鍵退訂也使用它。
+    /// </summary>
+    internal static SocketsHttpHandler CreateHandler(RemoteImageNetwork network) => new()
     {
         UseCookies = false,
         AllowAutoRedirect = false,

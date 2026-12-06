@@ -119,6 +119,9 @@ internal static partial class ShellServiceCollectionExtensions
 
             // 遠端搜尋：搜尋的檢視在本機第一頁之後請各帳號的同步執行者在伺服器上搜尋，把命中帶回本機
             services.AddRemoteSearch();
+
+            // 一鍵退訂：對郵件宣告的網址送出 POST（不帶 Cookie、不跟隨轉址、只連線到公開位址）
+            services.AddOneClickUnsubscribe();
             services.AddAccountUseCases();
             services.AddFolderManagement();
 
@@ -201,6 +204,9 @@ internal static partial class ShellServiceCollectionExtensions
         // 閱讀區：瀏覽器政策、閱讀頁的訊息通道、連結確認與遠端圖片的代取
         services.AddRemoteImages();
         services.AddReaderHost();
+
+        // 退訂與安全提示：卡片的「退訂」（一鍵退訂、以郵件所屬的帳號寫信或開啟網頁）；範例資料沒有一鍵退訂時退回後兩者
+        services.AddUnsubscribeInterface();
         services.AddComposeEditorHost();
         services.AddMessageRendering();
         services.AddStandaloneReader();

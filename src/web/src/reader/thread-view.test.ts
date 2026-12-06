@@ -643,6 +643,52 @@ describe('ThreadView per-message actions and focus', () => {
     expect(byFocusKey(draft, 'toggle').textContent).toContain('週五前會整理好意見。');
   });
 
+  it('offers unsubscribe as a text button and sends it to the host', () => {
+    const { list, view, posted } = setup();
+    showFixture(view);
+    const strings = read('init', fixture('host.init')).strings;
+
+    const unsubscribe = byFocusKey(cardElement(list, '1005'), 'action:unsubscribe');
+
+    expect(unsubscribe.textContent).toBe(strings.unsubscribe);
+    expect(unsubscribe.title).toBe(strings.unsubscribe);
+    expect(unsubscribe.className).toContain('card-action-text');
+    expect(unsubscribe.hasAttribute('aria-haspopup')).toBe(false);
+    unsubscribe.click();
+    expect(posted.at(-1)).toEqual({ type: 'cardAction', messageId: '1005', action: 'unsubscribe' });
+  });
+
+  it('shows the header warnings as lines when expanded and as one icon carrying their text when collapsed', () => {
+    const { list, view } = setup();
+    showFixture(view);
+    const strings = read('init', fixture('host.init')).strings;
+    const texts = ['回覆地址（team@example.net）與寄件者的網域不同', '含有文字與實際網址不符的連結'];
+
+    const lines = cardElement(list, '1003').descendants().filter((element) => element.className === 'card-warning');
+    expect(lines.map((element) => element.dataset.kind)).toEqual(['replyTo', 'deceptiveLinks']);
+    expect(lines.map((element) => element.textContent)).toEqual(texts.map((text) => strings.noticeWarning + text));
+    expect(cardElement(list, '1001').descendants().some((element) => element.className.includes('warning'))).toBe(false);
+
+    view.update('1003', { expanded: false });
+
+    const toggle = byFocusKey(cardElement(list, '1003'), 'toggle');
+    expect(toggle.descendants().filter((element) => element.className === 'card-warning')).toEqual([]);
+    const indicator = toggle.descendants().find((element) => element.className === 'warning-indicator');
+    expect(indicator?.title).toBe(texts.join('\n'));
+    expect(indicator?.textContent).toBe([strings.noticeWarning, ...texts].join(' '));
+  });
+
+  it('adds a warning in place when an update reports it', () => {
+    const { list, view } = setup();
+    showFixture(view);
+
+    expect(view.update('1004', read('updateCard', fixture('host.updateCard')).changes)).toBe(true);
+
+    const line = cardElement(list, '1004').descendants().find((element) => element.className === 'card-warning');
+    expect(line?.dataset.kind).toBe('deceptiveLinks');
+    expect(line?.textContent).toContain('含有文字與實際網址不符的連結');
+  });
+
   it('updates the actions in place when their availability changes', () => {
     const { list, view } = setup();
     showFixture(view);

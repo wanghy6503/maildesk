@@ -9,12 +9,14 @@ using MailDesk.Core.Compose.Recipients;
 using MailDesk.Core.Compose.Signatures;
 using MailDesk.Core.Compose.Templates;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Reading;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose.Editor;
 using MailDesk.Presentation.Compose.Management;
 using MailDesk.Presentation.Compose.Recipients;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
+using MailDesk.Presentation.Reading.Safety;
 
 namespace MailDesk.Presentation.Compose;
 
@@ -48,6 +50,12 @@ public sealed record ComposeServices(
 
     /// <summary>背景工作的非預期失敗（記錄用）；預設忽略。</summary>
     public Action<Exception>? ReportFailure { get; init; }
+
+    /// <summary>
+    /// 討論串的內容；有時回覆與全部回覆的撰寫檢視讀取來源郵件，回覆地址與寄件者的可註冊網域不同時在收件者旁顯示警示。
+    /// 沒有時不顯示這個警示。
+    /// </summary>
+    public IThreadReader? Threads { get; init; }
 }
 
 /// <summary>撰寫檢視要求把鍵盤焦點移到的位置。</summary>
@@ -87,6 +95,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
 
     private readonly ComposeServices _services;
     private readonly StringTable _text = ComposeStrings.Table;
+    private readonly StringTable _safetyText = MailSafetyStrings.Table;
     private readonly ComposeAutoSave _autoSave;
     private readonly Dictionary<long, (string ContentId, ComposeEditorImage Image)> _images = [];
     private IReadOnlyList<SendingIdentity> _identities = [];
@@ -105,6 +114,8 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     private string? _pendingImport;
     private string _subject = string.Empty;
     private string? _notice;
+    private string? _replyAddressWarning;
+    private string? _replyAddressDetail;
     private DateTimeOffset? _savedAt;
     private long _revision;
     private bool _showSubjectByDefault = true;
@@ -316,6 +327,31 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
 
     public bool HasNotice => _notice is not null;
 
+    /// <summary>
+    /// 回覆與全部回覆的來源郵件的回覆地址，可註冊網域與寄件者不同時是「回覆地址與寄件者不同」（顯示在收件者旁）；
+    /// 其他種類、相同、或讀不到來源郵件時為 <see langword="null"/>。開啟之後在背景判斷，結果出來時才改變。
+    /// </summary>
+    public string? ReplyAddressWarning
+    {
+        get => _replyAddressWarning;
+        private set
+        {
+            if (SetProperty(ref _replyAddressWarning, value))
+            {
+                OnPropertyChanged(nameof(HasReplyAddressWarning));
+            }
+        }
+    }
+
+    /// <summary>警示的說明：回覆會寄到哪些位址、原始郵件的寄件者是誰；沒有警示時為 <see langword="null"/>。</summary>
+    public string? ReplyAddressDetail
+    {
+        get => _replyAddressDetail;
+        private set => SetProperty(ref _replyAddressDetail, value);
+    }
+
+    public bool HasReplyAddressWarning => _replyAddressWarning is not null;
+
     /// <summary>自動儲存已停止（另一個視窗修改了草稿，或草稿已不是編輯中）。</summary>
     public bool IsAutoSaveStopped => _autoSave.IsStopped;
 
@@ -353,6 +389,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         }
         IsLoaded = true;
         Observe(RefreshImageSourcesAsync(state.Attachments));
+        Observe(CheckReplyAddressAsync(state, cancellationToken));
         return true;
     }
 
@@ -988,6 +1025,36 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         }
 
         OnPropertyChanged(string.Empty);
+    }
+
+    /// <summary>
+    /// 回覆與全部回覆：讀取來源郵件所在的討論串，回覆地址中有可註冊網域與寄件者不同的位址時顯示警示。
+    /// 讀不到來源郵件（已被刪除、不在同一個討論串）時不顯示。
+    /// </summary>
+    private async Task CheckReplyAddressAsync(DraftEditState state, CancellationToken cancellationToken)
+    {
+        if (state.Kind is not (DraftKind.Reply or DraftKind.ReplyAll)
+            || state.Source is not { } source
+            || state.Thread is not { } thread
+            || _services.Threads is not { } threads)
+        {
+            return;
+        }
+
+        ThreadContent? content = await threads.GetThreadAsync(thread, cancellationToken).ConfigureAwait(true);
+        if (_closed || content?.Messages.FirstOrDefault(message => message.Id == source) is not { } original)
+        {
+            return;
+        }
+
+        IReadOnlyList<EmailAddress> outside = RegistrableDomains.ReplyToOutsideSender(original.From, original.ReplyTo);
+        if (outside.Count == 0)
+        {
+            return;
+        }
+
+        ReplyAddressDetail = _safetyText.Format("ReplyToDiffersDetail", string.Join(", ", outside.Select(address => address.Address)), original.From.Address);
+        ReplyAddressWarning = _safetyText["ReplyToDiffers"];
     }
 
     private void SetFormat(DraftFormat format)

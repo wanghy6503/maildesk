@@ -140,10 +140,27 @@
                  Visibility="{Binding IsIdentityRequired, Converter={StaticResource VisibleWhenTrue}}" />
     </Grid>
 
-    <recipients:RecipientFieldsView x:Name="RecipientsView"
-                                    Grid.Row="1"
-                                    Margin="16,0"
-                                    DataContext="{Binding Recipients}" />
+    <!-- 收件者；回覆的來源郵件的回覆地址在其他組織時，下方顯示警示（說明在提示與輔助說明中） -->
+    <StackPanel Grid.Row="1" Margin="16,0">
+      <recipients:RecipientFieldsView x:Name="RecipientsView" DataContext="{Binding Recipients}" />
+      <StackPanel Margin="0,0,0,8"
+                  Orientation="Horizontal"
+                  ToolTip="{Binding ReplyAddressDetail}"
+                  Visibility="{Binding HasReplyAddressWarning, Converter={StaticResource VisibleWhenTrue}}">
+        <ui:SymbolIcon Margin="0,0,4,0"
+                       VerticalAlignment="Center"
+                       FontSize="{DynamicResource Md.Icon.Small}"
+                       Foreground="{DynamicResource Md.Brush.Status.Warning.Text}"
+                       Symbol="Warning20" />
+        <TextBlock VerticalAlignment="Center"
+                   AutomationProperties.AutomationId="MailDesk.Compose.ReplyAddressWarning"
+                   AutomationProperties.HelpText="{Binding ReplyAddressDetail}"
+                   AutomationProperties.LiveSetting="Polite"
+                   Foreground="{DynamicResource Md.Brush.Status.Warning.Text}"
+                   Style="{DynamicResource Md.Text.Caption}"
+                   Text="{Binding ReplyAddressWarning}" />
+      </StackPanel>
+    </StackPanel>
 
     <!-- 主旨：回覆與全部回覆預設收起，以「主旨」連結展開 -->
     <Grid Grid.Row="2" Margin="16,0,16,8">

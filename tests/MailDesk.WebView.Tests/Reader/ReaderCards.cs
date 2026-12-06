@@ -31,6 +31,7 @@ public static class ReaderCards
             ["fullTime"] = "2026年12月2日 週三 下午 2:32",
             ["recipients"] = "寄給 我",
             ["details"] = new JsonArray(),
+            ["warnings"] = new JsonArray(),
             ["notices"] = notices ?? [],
             ["attachments"] = attachments ?? [],
             ["actions"] = new JsonArray(),

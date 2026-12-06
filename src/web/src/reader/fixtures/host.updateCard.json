@@ -3,6 +3,7 @@
   "session": "0123456789abcdef",
   "revision": 3,
   "messageId": "1004",
+  "warnings": [{ "kind": "deceptiveLinks", "text": "含有文字與實際網址不符的連結" }],
   "notices": [
     {
       "kind": "converted",
