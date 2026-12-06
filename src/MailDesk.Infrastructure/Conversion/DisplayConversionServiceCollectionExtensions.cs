@@ -33,9 +33,7 @@ public static class DisplayConversionServiceCollectionExtensions
             provider.GetService<IStorageWriter>(),
             provider.GetService<IChangeSetFeed>()));
         services.TryAddSingleton<IDisplayConversion>(provider => provider.GetRequiredService<DisplayConversionService>());
-        services.AddSingleton<IHostedService>(provider => new DisplayConversionStartup(
-            provider.GetRequiredService<DisplayConversionService>(),
-            provider.GetRequiredService<ILogger<DisplayConversionStartup>>()));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, DisplayConversionStartup>());
         return services;
     }
 
@@ -53,12 +51,8 @@ public static class DisplayConversionServiceCollectionExtensions
             provider.GetRequiredService<ContentStore>(),
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<DerivedContentCache>>()));
-        services.AddSingleton<IContentReferenceSource>(_ => new DerivedContentReferenceSource());
-        services.AddSingleton<IHostedService>(provider => new DerivedContentMaintenance(
-            provider.GetRequiredService<DerivedContentCache>(),
-            provider.GetServices<IContentReferenceSource>(),
-            provider.GetRequiredService<TimeProvider>(),
-            provider.GetRequiredService<ILogger<DerivedContentMaintenance>>()));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IContentReferenceSource, DerivedContentReferenceSource>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, DerivedContentMaintenance>());
         return services;
     }
 }
