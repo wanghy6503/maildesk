@@ -9,7 +9,6 @@ using MailDesk.Infrastructure.Ai.Access;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Rendering;
 using MailDesk.Infrastructure.Storage;
-using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Identities;
 using MailDesk.Infrastructure.Storage.Reading;
 using MailDesk.Infrastructure.Tests.Rendering;
