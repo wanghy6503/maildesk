@@ -230,6 +230,7 @@ internal sealed partial class AiCallExecutor
                 && attemptNumber < _options.RetryDelays.Count)
             {
                 TimeSpan delay = attempt.Exception?.RetryAfter ?? _options.RetryDelays[attemptNumber];
+                delay = delay < TimeSpan.Zero ? TimeSpan.Zero : delay;
                 if (delay <= _options.MaxRetryAfter)
                 {
                     RetryScheduled(_logger, target.Task?.Value ?? 0, target.ActionCode, failure.Reason, attemptNumber + 1, (long)delay.TotalMilliseconds);

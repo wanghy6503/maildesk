@@ -204,6 +204,23 @@ public sealed class AiGatewayConsentTests : IDisposable
     }
 
     [Fact]
+    public async Task A_key_changed_while_the_question_is_open_is_not_covered_by_the_answer()
+    {
+        AiModelProfile profile = _fixture.AddRemoteModel(Address);
+        _fixture.Consent.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        IAiTask task = await _fixture.Gateway.StartTaskAsync(AiGatewayFixture.Definition(), Token);
+        await AiGatewayTaskTests.WaitUntilAsync(() => _fixture.Consent.Requests.Count == 1);
+        _fixture.Settings.SetApiKey(profile.Provider, "sk-swapped");
+        _fixture.Consent.Gate.SetResult();
+        AiTaskSnapshot final = await task.Completion.WaitAsync(Token);
+
+        Assert.Equal(AiFailureReason.ConsentRequired, Assert.Single(final.Failures).Reason);
+        Assert.Empty(_fixture.Adapter.Calls);
+        Assert.Null(_fixture.Settings.Current.FindProvider(profile.Provider)!.Consent);
+    }
+
+    [Fact]
     public async Task Cancelling_while_the_question_is_open_cancels_the_task()
     {
         _fixture.AddRemoteModel(Address);

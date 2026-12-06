@@ -63,7 +63,7 @@ internal sealed class AiTaskStore
             t => new AiTaskId(t.Connection.ExecuteScalar<long>(
                 """
                 INSERT INTO ai_task (action, priority, state, frozen, account_id, created_at)
-                VALUES (@action, @priority, 'queued', @frozen, @account, @created)
+                VALUES (@action, @priority, 'queued', @frozen, (SELECT id FROM account WHERE id = @account), @created)
                 RETURNING id
                 """,
                 new
@@ -85,7 +85,8 @@ internal sealed class AiTaskStore
             t => new AiTaskId(t.Connection.ExecuteScalar<long>(
                 """
                 INSERT INTO ai_task (action, priority, state, frozen, account_id, result_id, from_cache, created_at, finished_at)
-                VALUES (@action, @priority, 'completed', @frozen, @account, @result, 1, @created, @created)
+                VALUES (@action, @priority, 'completed', @frozen, (SELECT id FROM account WHERE id = @account),
+                    (SELECT id FROM ai_result WHERE id = @result), 1, @created, @created)
                 RETURNING id
                 """,
                 new
@@ -274,7 +275,7 @@ internal sealed class AiTaskStore
             """
             INSERT INTO ai_result (cache_key, action, account_id, text, provider_id, model_profile_id, model_profile_version,
                 model_display_name, response_model, input_tokens, output_tokens, cost_nanousd, created_at)
-            VALUES (@key, @action, @account, @text, @provider, @profile, @version, @display, @response, @input, @output, @cost, @created)
+            VALUES (@key, @action, (SELECT id FROM account WHERE id = @account), @text, @provider, @profile, @version, @display, @response, @input, @output, @cost, @created)
             ON CONFLICT (cache_key) DO UPDATE SET
                 text = excluded.text, model_display_name = excluded.model_display_name, response_model = excluded.response_model,
                 input_tokens = excluded.input_tokens, output_tokens = excluded.output_tokens, cost_nanousd = excluded.cost_nanousd,

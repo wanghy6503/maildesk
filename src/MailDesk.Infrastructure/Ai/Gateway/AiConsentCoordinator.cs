@@ -78,6 +78,13 @@ internal sealed partial class AiConsentCoordinator : IDisposable
                 return (null, new AiFailure(AiFailureReason.ConsentRequired));
             }
 
+            // 詢問期間端點或金鑰被改變了：使用者同意的不是現在的設定，不記住也不送出
+            AiProviderSettings? now = _settings.Current.FindProvider(provider.Id);
+            if (now?.Endpoint is not { } endpoint || !string.Equals(endpoint.Origin, target.Endpoint.Origin, StringComparison.Ordinal) || now.ApiKey != provider.ApiKey)
+            {
+                return (null, new AiFailure(AiFailureReason.ConsentRequired));
+            }
+
             try
             {
                 _settings.GrantConsent(provider.Id);

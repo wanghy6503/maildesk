@@ -379,6 +379,18 @@ public sealed class AiGatewayTaskTests : IDisposable
     }
 
     [Fact]
+    public async Task A_task_for_an_account_that_no_longer_exists_still_runs_and_is_recorded_without_the_account()
+    {
+        _fixture.AddLocalModel();
+
+        AiTaskSnapshot final = await (await _fixture.Gateway.StartTaskAsync(AiGatewayFixture.Definition() with { Account = new AccountId(42) }, Token))
+            .Completion.WaitAsync(Token);
+
+        Assert.Equal(AiTaskState.Completed, final.State);
+        Assert.Null(_fixture.Scalar<long?>("SELECT account_id FROM ai_task WHERE id = @id", new { id = final.Id.Value }));
+    }
+
+    [Fact]
     public async Task The_frozen_task_row_has_identifiers_and_hashes_but_no_text()
     {
         _fixture.AddLocalModel();
