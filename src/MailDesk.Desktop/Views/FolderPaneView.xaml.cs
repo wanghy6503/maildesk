@@ -13,6 +13,7 @@ using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose.Management;
 using MailDesk.Presentation.Folders;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Search;
 using MailDesk.Presentation.Status;
 
 namespace MailDesk.Desktop.Views;
@@ -148,6 +149,14 @@ internal sealed partial class FolderPaneView : UserControl
     /// </summary>
     private async void OnContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
+        if (Context is { } owner && ItemOf(e.OriginalSource) is { DataContext: SavedSearchItemViewModel saved } savedItem)
+        {
+            e.Handled = true;
+            savedItem.Focus();
+            OpenSavedSearchMenu(owner.Search.SavedSearches, saved, savedItem, fromKeyboard: e.CursorLeft < 0 || e.CursorTop < 0);
+            return;
+        }
+
         if (Context is not { } context || ItemOf(e.OriginalSource) is not { DataContext: { } node } item || FolderCommandTargets.Of(node) is null)
         {
             return;
@@ -188,6 +197,31 @@ internal sealed partial class FolderPaneView : UserControl
         menu.IsOpen = true;
     }
 
+    /// <summary>已儲存的搜尋的右鍵選單：重新命名、上移、下移與刪除。由鍵盤開啟時放在項目的下方。</summary>
+    private static void OpenSavedSearchMenu(SavedSearchesViewModel searches, SavedSearchItemViewModel saved, NavItem item, bool fromKeyboard)
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = item,
+            Placement = fromKeyboard ? PlacementMode.Bottom : PlacementMode.MousePoint,
+        };
+        AutomationProperties.SetAutomationId(menu, "MailDesk.FolderPane.SavedSearchMenu");
+        menu.Items.Add(Entry("MailDesk.FolderPane.SavedSearch.Rename", "Saved.Rename", "Rename24", true, () => searches.Rename(saved)));
+        menu.Items.Add(Entry("MailDesk.FolderPane.SavedSearch.MoveUp", "Saved.MoveUp", "ArrowUp24", searches.CanMoveUp(saved), () => searches.MoveUp(saved)));
+        menu.Items.Add(Entry("MailDesk.FolderPane.SavedSearch.MoveDown", "Saved.MoveDown", "ArrowDown24", searches.CanMoveDown(saved), () => searches.MoveDown(saved)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Entry("MailDesk.FolderPane.SavedSearch.Delete", "Saved.Delete", "Delete24", true, () => searches.Delete(saved)));
+        menu.IsOpen = true;
+
+        static MenuItem Entry(string id, string labelKey, string icon, bool enabled, Action run)
+        {
+            var entry = new MenuItem { Header = SearchStrings.Get(labelKey), Icon = CommandMenuItems.CreateIcon(icon), IsEnabled = enabled };
+            AutomationProperties.SetAutomationId(entry, id);
+            entry.Click += (_, _) => run();
+            return entry;
+        }
+    }
+
     /// <summary>事件來源所在的導覽項目或帳號列；不在任何項目上時為 <see langword="null"/>。</summary>
     private static NavItem? ItemOf(object source)
     {
@@ -225,6 +259,9 @@ internal sealed partial class FolderPaneView : UserControl
         {
             case NavigationItemViewModel navigation:
                 context.Folders.Navigate(navigation);
+                break;
+            case SavedSearchItemViewModel saved:
+                context.Search.SavedSearches.Open(saved);
                 break;
             case AccountNodeViewModel account:
                 account.IsExpanded = !account.IsExpanded;

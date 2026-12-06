@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
 using System.Windows;
-using System.Windows.Documents;
 using System.Windows.Controls;
+using System.Windows.Documents;
 
 namespace MailDesk.DesignSystem.Mail;
 

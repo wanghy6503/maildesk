@@ -15,6 +15,7 @@ using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Search;
 
 namespace MailDesk.Desktop.Views;
 
@@ -69,6 +70,7 @@ internal sealed partial class ListPaneView : UserControl
             old.Workspace.ViewChanged -= OnViewChanged;
             old.List.Rows.CollectionChanged -= OnRowsChanged;
             old.List.PropertyChanged -= OnListChanged;
+            old.Search.Status.PropertyChanged -= OnSearchStatusChanged;
             old.CommandAvailabilityChanged -= OnAvailabilityChanged;
             if (old.MailOperations.QuickActions is { } oldActions)
             {
@@ -89,6 +91,7 @@ internal sealed partial class ListPaneView : UserControl
         context.Workspace.ViewChanged += OnViewChanged;
         context.List.Rows.CollectionChanged += OnRowsChanged;
         context.List.PropertyChanged += OnListChanged;
+        context.Search.Status.PropertyChanged += OnSearchStatusChanged;
         context.CommandAvailabilityChanged += OnAvailabilityChanged;
         if (context.MailOperations.QuickActions is { } actions)
         {
@@ -114,9 +117,53 @@ internal sealed partial class ListPaneView : UserControl
         }
     }
 
-    /// <summary>還沒有任何帳號時，空狀態的主要按鈕是「新增帳號」。</summary>
-    private void UpdateEmptyAction() =>
-        Empty.PrimaryAction = Context?.List.EmptyKind == ThreadListEmptyKind.NoAccounts ? CommandItems.For(Context, CommandIds.AddAccount) : null;
+    /// <summary>
+    /// 還沒有任何帳號時，空狀態的主要按鈕是「新增帳號」；搜尋沒有結果或沒有完成時是搜尋的動作
+    /// （也搜尋垃圾桶與垃圾郵件、清除條件、繼續搜尋）。
+    /// </summary>
+    private void UpdateEmptyAction()
+    {
+        if (Context is not { } context)
+        {
+            return;
+        }
+
+        if (context.List.EmptyKind == ThreadListEmptyKind.NoAccounts)
+        {
+            Empty.PrimaryAction = CommandItems.For(context, CommandIds.AddAccount);
+            Empty.SecondaryAction = null;
+            return;
+        }
+
+        IReadOnlyList<SearchStatusAction> actions = context.Search.Status.EmptyActions;
+        Empty.PrimaryAction = actions.Count > 0 ? ToCommandItem(actions[0]) : null;
+        Empty.SecondaryAction = actions.Count > 1 ? ToCommandItem(actions[1]) : null;
+
+        static CommandItem ToCommandItem(SearchStatusAction action) => new()
+        {
+            Id = action.Id,
+            Label = action.Label,
+            Command = new CommunityToolkit.Mvvm.Input.RelayCommand(action.Execute),
+        };
+    }
+
+    private void OnSearchStatusChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(SearchStatusViewModel.EmptyActions) or null or "")
+        {
+            UpdateEmptyAction();
+        }
+    }
+
+    /// <summary>說明列上的動作（取消、繼續搜尋、再找 200 封、也搜尋垃圾桶與垃圾郵件）。</summary>
+    private void OnSearchActionClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: SearchStatusLine { Action: { } action } })
+        {
+            e.Handled = true;
+            action.Execute();
+        }
+    }
 
     private void OnViewChanged(object? sender, EventArgs e)
     {

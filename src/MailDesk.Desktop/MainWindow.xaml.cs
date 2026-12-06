@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using MailDesk.DesignSystem.Controls;
 using MailDesk.DesignSystem.Feedback;
+using MailDesk.DesignSystem.Mail;
 using MailDesk.DesignSystem.Overlays;
 using MailDesk.Desktop.Accounts;
 using MailDesk.Desktop.ActivityDetails;
@@ -14,6 +15,7 @@ using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.Input;
 using MailDesk.Desktop.Operations;
+using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.ShortcutHelp;
 using MailDesk.Presentation.Accounts;
@@ -22,11 +24,13 @@ using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Folders;
 using MailDesk.Presentation.Operations;
+using MailDesk.Presentation.Search;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Workspace;
 using Wpf.Ui.Controls;
 using Notification = MailDesk.Presentation.Feedback.Notification;
+using SearchChip = MailDesk.Presentation.Search.SearchChip;
 using Toast = MailDesk.Presentation.Feedback.Toast;
 
 namespace MailDesk.Desktop;
@@ -136,7 +140,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     public Task<ConfirmationResult> ShowAsync(ConfirmationDialog dialog) => DialogConfirmations.ShowAsync(Dialogs, dialog);
 
     /// <inheritdoc/>
-    public bool HasOpenPopup => SettingsFlyout.IsOpen || StatusBar.IsActivityPanelOpen;
+    public bool HasOpenPopup => Search.IsSuggestionListOpen || SettingsFlyout.IsOpen || StatusBar.IsActivityPanelOpen;
 
     /// <inheritdoc/>
     public bool HasModalOverlay => Dialogs.IsOpen || _overlay is not null;
@@ -161,6 +165,14 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     /// <inheritdoc/>
     public void CloseTopmostPopup()
     {
+        // 搜尋欄的建議清單在焦點所在的搜尋欄下方，是最上層的彈出層
+        if (Search.IsSuggestionListOpen)
+        {
+            Search.IsSuggestionListOpen = false;
+            Context.Search.Bar.DismissSuggestions();
+            return;
+        }
+
         if (SettingsFlyout.IsOpen)
         {
             SettingsFlyout.IsOpen = false;
@@ -304,6 +316,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             LabelPickerViewModel => new LabelPickerView(),
             FolderNameViewModel => new FolderNameView(),
             FolderRoleViewModel => new FolderRoleView(),
+            SavedSearchNameViewModel => new SavedSearchNameView(),
             _ => throw new NotSupportedException($"No view is registered for {overlay.GetType().Name}."),
         };
 
@@ -485,15 +498,84 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         };
     }
 
+    /// <summary>
+    /// 搜尋欄與它的 ViewModel：使用者的輸入、組字狀態、送出、採用建議與移除 chip 交給 ViewModel；
+    /// ViewModel 的文字、chip 與建議放回搜尋欄。取得焦點時要求建議（空白時是最近的搜尋與運算子提示）。
+    /// </summary>
     private void AttachSearch(ShellContext context)
     {
-        Search.QuerySubmitted += (_, _) => context.Workspace.Search(Search.Text);
-        context.Workspace.ViewChanged += (_, _) =>
+        SearchBarViewModel bar = context.Search.Bar;
+        Search.QueryChanged += (_, _) => bar.Text = Search.Text;
+        Search.QuerySubmitted += (_, _) => bar.Submit();
+        Search.SuggestionChosen += (_, e) =>
         {
-            if (Search.Text != context.Workspace.CurrentView.SearchText)
+            if (e.Item is SearchSuggestion suggestion)
             {
-                Search.Text = context.Workspace.CurrentView.SearchText;
+                bar.Choose(suggestion);
             }
+        };
+        Search.ScopeRemoveRequested += (_, e) => RemoveChip(bar, e.Item);
+        Search.ConditionRemoveRequested += (_, e) => RemoveChip(bar, e.Item);
+        DependencyPropertyDescriptor.FromProperty(MailSearchBox.IsComposingProperty, typeof(MailSearchBox))
+            .AddValueChanged(Search, (_, _) => bar.IsComposing = Search.IsComposing);
+        Search.IsKeyboardFocusWithinChanged += (_, e) =>
+        {
+            if (e.NewValue is true)
+            {
+                bar.RequestSuggestions();
+            }
+            else
+            {
+                bar.DismissSuggestions();
+            }
+        };
+
+        bar.PropertyChanged += (_, e) => ShowSearchBar(bar, e.PropertyName);
+        ShowSearchBar(bar, null);
+
+        static void RemoveChip(SearchBarViewModel bar, object item)
+        {
+            if (item is SearchChipItem { Tag: SearchChip chip })
+            {
+                bar.Remove(chip);
+            }
+        }
+    }
+
+    private void ShowSearchBar(SearchBarViewModel bar, string? property)
+    {
+        bool all = string.IsNullOrEmpty(property);
+        if ((all || property == nameof(SearchBarViewModel.Text)) && Search.Text != bar.Text)
+        {
+            Search.Text = bar.Text;
+        }
+
+        if (all || property == nameof(SearchBarViewModel.ScopeChips))
+        {
+            Search.Scopes = bar.ScopeChips.Select(ToChipItem).ToArray();
+        }
+
+        if (all || property == nameof(SearchBarViewModel.ConditionChips))
+        {
+            Search.Conditions = bar.ConditionChips.Select(ToChipItem).ToArray();
+        }
+
+        if (all || property == nameof(SearchBarViewModel.Suggestions))
+        {
+            Search.Suggestions = bar.Suggestions;
+            if (bar.Suggestions.Count == 0)
+            {
+                Search.IsSuggestionListOpen = false;
+            }
+        }
+
+        static SearchChipItem ToChipItem(SearchChip chip) => new()
+        {
+            Label = chip.Label,
+            IsRemovable = chip.IsRemovable,
+            Problem = chip.Problem,
+            RemoveName = chip.RemoveName,
+            Tag = chip,
         };
     }
 
