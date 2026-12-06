@@ -21,8 +21,12 @@ namespace MailDesk.Infrastructure.Storage.Lists;
 /// 已載入的範圍是空的時（第一次載入沒有任何項目），沒有界線可以保持；重新查詢改為重讀清單開頭的一頁，
 /// 讓空的資料夾收到新信時直接出現。
 /// </para>
+/// <para>
+/// 搜尋結果的檢視由衍生類別提供另一種讀取、相關判斷與額外的重新查詢時機；這個類別本身用於一般的檢視。
+/// 建立之後呼叫 <see cref="Start"/> 才開始訂閱變更集。
+/// </para>
 /// </remarks>
-internal sealed partial class ThreadListQuery : IThreadListQuery
+internal partial class ThreadListQuery : IThreadListQuery
 {
     /// <summary>最後一個相關變更集之後，等待這麼久沒有新的相關變更集才重新查詢。</summary>
     internal static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(50);
@@ -31,11 +35,12 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
     internal static readonly TimeSpan MaxDelay = TimeSpan.FromMilliseconds(200);
 
     private readonly IStorageReader _reader;
+    private readonly IChangeSetFeed _changes;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly bool _resolvesByRole;
-    private readonly ITimer? _timer;
-    private readonly IDisposable? _subscription;
+    private ITimer? _timer;
+    private IDisposable? _subscription;
 
     // 以下只由 _lane 的持有者存取：與已經交給呼叫端的結果一致的已載入範圍
     private readonly SemaphoreSlim _lane = new(1, 1);
@@ -62,6 +67,7 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
     public ThreadListQuery(IStorageReader reader, IChangeSetFeed changes, TimeProvider timeProvider, ILogger logger, MailboxView view, long generation)
     {
         _reader = reader;
+        _changes = changes;
         _time = timeProvider;
         _logger = logger;
         View = view;
@@ -71,13 +77,6 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
         // 資料夾與標籤的集合就是它自己；依角色解析的檢視在第一次讀取之前還不知道集合
         _collections = _resolvesByRole ? new HashSet<long>() : new HashSet<long> { view.Folder!.Value.Value };
         _collectionsVersion = _resolvesByRole ? -1 : 0;
-
-        // 有搜尋文字的檢視沒有結果，也不會因為任何變更而有結果
-        if (!view.IsSearch)
-        {
-            _timer = timeProvider.CreateTimer(static state => ((ThreadListQuery)state!).OnDebounceElapsed(), this, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-            _subscription = changes.Subscribe(OnChangeSet);
-        }
     }
 
     public event EventHandler<ThreadListChange>? Changed;
@@ -85,6 +84,15 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
     public MailboxView View { get; }
 
     public long Generation { get; }
+
+    /// <summary>
+    /// 開始訂閱變更集；建立之後、交給呼叫端之前呼叫一次。在建構子之外訂閱，變更集的處理常式才不會在衍生類別建構完成之前被呼叫。
+    /// </summary>
+    internal virtual void Start()
+    {
+        _timer = _time.CreateTimer(static state => ((ThreadListQuery)state!).OnDebounceElapsed(), this, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _subscription = _changes.Subscribe(OnChangeSet);
+    }
 
     public ValueTask<ThreadListPage> LoadMoreAsync(int count, CancellationToken cancellationToken)
     {
@@ -122,6 +130,56 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
 
         _subscription?.Dispose();
         _timer?.Dispose();
+        OnDisposed();
+    }
+
+    /// <summary>讀取排在 <paramref name="after"/> 之後的最多 <paramref name="count"/> 個討論串；呼叫端持有 <see cref="_lane"/>。</summary>
+    /// <param name="after">界線；第一次載入是 <see cref="ThreadSortKey.Top"/>。</param>
+    /// <param name="count">最多的數量。</param>
+    /// <param name="first">還沒有載入過任何範圍（第一次載入，或上次的第一次載入沒有完成）。</param>
+    /// <param name="cancellationToken">載入的取消。</param>
+    private protected virtual Task<ThreadListRead> ReadPageAsync(ThreadSortKey after, int count, bool first, CancellationToken cancellationToken) =>
+        _reader.ReadAsync((connection, transaction) => ThreadListReader.ReadPage(connection, transaction, View, after, count), cancellationToken);
+
+    /// <summary>
+    /// 重新查詢已載入的範圍：有界線時讀取界線以內的所有討論串，沒有界線（已載入的範圍是空的）時讀取開頭的 <paramref name="count"/> 個。
+    /// 呼叫端持有 <see cref="_lane"/>。
+    /// </summary>
+    private protected virtual Task<ThreadListRead> ReadRangeAsync(ThreadSortKey? boundary, int count) =>
+        _reader.ReadAsync((connection, transaction) => boundary is { } key
+            ? ThreadListReader.ReadRange(connection, transaction, View, key)
+            : ThreadListReader.ReadPage(connection, transaction, View, ThreadSortKey.Top, count));
+
+    /// <summary>釋放之後呼叫一次（已經不會再引發事件）。</summary>
+    private protected virtual void OnDisposed()
+    {
+    }
+
+    /// <summary>
+    /// 排定一次重新查詢，與相關的變更集一樣去抖動；用於變更集以外的重新查詢時機。已釋放時不做任何事；
+    /// 還沒有第一次載入時，排定的重新查詢不讀取資料。
+    /// </summary>
+    private protected void ScheduleRequery()
+    {
+        lock (_gate)
+        {
+            if (!_disposed)
+            {
+                Schedule();
+            }
+        }
+    }
+
+    /// <summary>還沒有釋放時引發事件；與 <see cref="Changed"/> 的引發互斥，釋放返回之後不會再引發。</summary>
+    private protected void RaiseUnlessDisposed(Action raise)
+    {
+        lock (_raiseGate)
+        {
+            if (!_disposed)
+            {
+                raise();
+            }
+        }
     }
 
 #pragma warning disable CA1031 // 讀取的任何失敗都交給呼叫端；這裡不能讓例外遺失在沒有人等待的工作中
@@ -152,9 +210,7 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
             }
 
             ThreadSortKey after = _boundary ?? ThreadSortKey.Top;
-            ThreadListRead read = await _reader.ReadAsync(
-                (connection, transaction) => ThreadListReader.ReadPage(connection, transaction, View, after, count),
-                cancellationToken).ConfigureAwait(false);
+            ThreadListRead read = await ReadPageAsync(after, count, first: !_loaded, cancellationToken).ConfigureAwait(false);
             lock (_gate)
             {
                 if (_disposed)
@@ -164,6 +220,13 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
                 }
 
                 Resolved(read.Collections, version);
+            }
+
+            // 沒有完成的讀取不改變已載入的範圍，之後的載入仍是第一次載入
+            if (read.Incomplete)
+            {
+                completion.TrySetResult(new ThreadListPage(Generation, [], HasMore: false));
+                return;
             }
 
             // 讀到的快照可能比上次重新查詢新：已在範圍內的討論串不重複交出，它們的變動由排定的重新查詢回報
@@ -223,11 +286,7 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
                 return;
             }
 
-            ThreadSortKey? boundary = _boundary;
-            int count = _lastCount;
-            ThreadListRead read = await _reader.ReadAsync((connection, transaction) => boundary is { } key
-                ? ThreadListReader.ReadRange(connection, transaction, View, key)
-                : ThreadListReader.ReadPage(connection, transaction, View, ThreadSortKey.Top, count)).ConfigureAwait(false);
+            ThreadListRead read = await ReadRangeAsync(_boundary, _lastCount).ConfigureAwait(false);
 
             ThreadListChange? change;
             lock (_gate)
@@ -330,23 +389,29 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
                 _pending[thread.Thread] = changes.Origin;
             }
 
-            // 計時器已經到期、重新查詢還在等待前一個工作時，它開始時會一併涵蓋這個變更集
-            if (_requeryStarting)
-            {
-                return;
-            }
-
-            long now = _time.GetTimestamp();
-            if (!_debouncing)
-            {
-                _debouncing = true;
-                _firstPending = now;
-            }
-
-            TimeSpan untilLatest = MaxDelay - _time.GetElapsedTime(_firstPending, now);
-            TimeSpan delay = untilLatest < Quiet ? untilLatest : Quiet;
-            _timer!.Change(delay > TimeSpan.Zero ? delay : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+            Schedule();
         }
+    }
+
+    /// <summary>以去抖動的規則排定計時器。呼叫端持有 <see cref="_gate"/>。</summary>
+    private void Schedule()
+    {
+        // 計時器已經到期、重新查詢還在等待前一個工作時，它開始時會一併涵蓋這次的變動
+        if (_requeryStarting)
+        {
+            return;
+        }
+
+        long now = _time.GetTimestamp();
+        if (!_debouncing)
+        {
+            _debouncing = true;
+            _firstPending = now;
+        }
+
+        TimeSpan untilLatest = MaxDelay - _time.GetElapsedTime(_firstPending, now);
+        TimeSpan delay = untilLatest < Quiet ? untilLatest : Quiet;
+        _timer!.Change(delay > TimeSpan.Zero ? delay : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
     }
 
     /// <summary>
@@ -354,7 +419,7 @@ internal sealed partial class ThreadListQuery : IThreadListQuery
     /// 討論串的變更以前後所屬的集合與查詢的集合是否有交集判斷；但集合可能已經改變、而重新解析的讀取還沒完成時，
     /// 已知的集合不可靠，帳號範圍內的任何討論串變更都視為相關。呼叫端持有 <see cref="_gate"/>。
     /// </summary>
-    private bool IsRelevant(ChangeSet changes)
+    private protected virtual bool IsRelevant(ChangeSet changes)
     {
         if (_resolvesByRole
             && (changes.Accounts.Any(InScope) || changes.Folders.Any(folder => folder.Kind == FolderChangeKind.Structure && InScope(folder.Account))))

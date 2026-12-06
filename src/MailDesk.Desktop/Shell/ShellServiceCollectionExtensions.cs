@@ -73,6 +73,9 @@ internal static class ShellServiceCollectionExtensions
             // 全文索引的背景補上：移轉或索引版本改變之後，依每封郵件的索引狀態逐批重新索引（主機服務），並提供進度給涵蓋範圍
             services.AddSearchIndexBackfill();
 
+            // 本機搜尋：搜尋的檢視以查詢語言與全文索引供應結果、涵蓋範圍與狀態（取代一般清單的讀取來源）
+            services.AddLocalSearch();
+
             // 帳號與同步。機密以目前的 Windows 使用者加密保存。同步的監督者、內容的預抓與機密的清理都是主機服務：
             // 主機在郵件資料庫移轉之後才啟動，關閉視窗後隨主機停止（預抓先於同步停止）
             services.AddSingleton<ISecretStore>(provider => new DpapiSecretStore(
