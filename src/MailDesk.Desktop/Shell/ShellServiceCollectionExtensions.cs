@@ -31,6 +31,7 @@ using MailDesk.Infrastructure.Ai.Proposals;
 using MailDesk.Infrastructure.Ai.Providers.Anthropic;
 using MailDesk.Infrastructure.Ai.Providers.OpenAiCompatible;
 using MailDesk.Infrastructure.Ai.Reading;
+using MailDesk.Infrastructure.Ai.Search;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
 using MailDesk.Infrastructure.Contacts;
@@ -165,6 +166,9 @@ internal static class ShellServiceCollectionExtensions
 
             // 閱讀助手的服務：輸入的建構（原文、圍欄、分段）、提示詞、送出前的檢視與確定性的後處理
             services.AddAiReadingActions();
+
+            // 自然語言搜尋：把描述轉成查詢語言（解析器必須接受），結果放進搜尋列，由使用者按 Enter 才執行
+            services.AddAiSearchConversion();
 
             // 提案：工具與代理只能建立提案（只記錄與通知）；信箱存取政策與工具需要提案的入口。提案的執行只在介面的確認路徑，
             // 提案清單視窗與外部代理的通知由介面註冊
