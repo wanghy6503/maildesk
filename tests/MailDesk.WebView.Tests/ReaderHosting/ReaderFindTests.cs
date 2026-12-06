@@ -227,16 +227,29 @@ public sealed class ReaderFindTests
     private static async Task<string> OuterHtmlAsync(ReaderWindow w, string marker) =>
         (await InFrameAsync(w, marker, "document.documentElement.outerHTML")).GetString() ?? string.Empty;
 
-    /// <summary>目前的命中在受信任頁面可視範圍中的上緣與下緣，以及可視範圍的高度（CSS 像素）。</summary>
+    /// <summary>
+    /// 目前的命中在受信任頁面可視範圍中的上緣與下緣，以及可視範圍的高度（CSS 像素）。框架標示目前的命中之後，
+    /// 頁面收到它的位置才捲動，所以等到命中落在可視範圍內（最多 5 秒）再傳回最後一次量到的值，由呼叫端判斷。
+    /// </summary>
     private static async Task<(double Top, double Bottom, double Viewport)> CurrentMatchInPageAsync(ReaderWindow w, string marker)
     {
         await WaitForAsync(() => HasCurrentAsync(w, marker), "the message has the current match");
-        JsonElement inFrame = await InFrameAsync(w, marker, "(() => { const r = [...CSS.highlights.get('maildesk-find-current')][0].getBoundingClientRect(); return [r.top, r.bottom]; })()");
         string id = marker == "bottom needle" ? "m1" : "m2";
-        JsonElement page = await w.EvaluateJsonAsync(
-            $"(() => {{ const r = document.querySelector('iframe[data-message-id=\"{id}\"]').getBoundingClientRect(); return [r.top, window.innerHeight]; }})()");
-        double frameTop = page[0].GetDouble();
-        return (frameTop + inFrame[0].GetDouble(), frameTop + inFrame[1].GetDouble(), page[1].GetDouble());
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (; ; )
+        {
+            JsonElement inFrame = await InFrameAsync(w, marker, "(() => { const r = [...CSS.highlights.get('maildesk-find-current')][0].getBoundingClientRect(); return [r.top, r.bottom]; })()");
+            JsonElement page = await w.EvaluateJsonAsync(
+                $"(() => {{ const r = document.querySelector('iframe[data-message-id=\"{id}\"]').getBoundingClientRect(); return [r.top, window.innerHeight]; }})()");
+            double frameTop = page[0].GetDouble();
+            (double top, double bottom, double viewport) = (frameTop + inFrame[0].GetDouble(), frameTop + inFrame[1].GetDouble(), page[1].GetDouble());
+            if ((top >= 0 && bottom <= viewport) || watch.ElapsedMilliseconds > 5000)
+            {
+                return (top, bottom, viewport);
+            }
+
+            await Task.Delay(25);
+        }
     }
 
     /// <summary>
