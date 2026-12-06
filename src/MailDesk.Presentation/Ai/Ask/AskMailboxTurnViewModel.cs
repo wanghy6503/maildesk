@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Text;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MailDesk.Core.Ai;
@@ -51,7 +52,7 @@ public sealed class AskMailboxCitationSegment : AskMailboxSegment
 public sealed record AskMailboxStepViewModel(string Text);
 
 /// <summary>對話中的一個問題與它的回答：狀態、串流中的文字、工具呼叫軌跡、引用與就地確認的提案卡片。只能在介面執行緒上使用。</summary>
-public sealed class AskMailboxTurnViewModel : ObservableObject
+public sealed partial class AskMailboxTurnViewModel : ObservableObject
 {
     private readonly AskMailboxLimits _limits;
     private readonly StringTable _text = AskMailboxStrings.Table;
@@ -66,7 +67,23 @@ public sealed class AskMailboxTurnViewModel : ObservableObject
     {
         Question = question;
         _limits = limits;
+        CitationCommand = new AsyncRelayCommand<object?>(parameter => parameter is AskMailboxCitationSegment { IsValid: true } segment ? segment.OpenCommand.ExecuteAsync(null) : Task.CompletedTask);
     }
+
+    /// <summary>
+    /// 回答中引用的寫法：工具使用的討論串與郵件識別碼（<c>t:</c>、<c>m:</c>）；群組 <c>token</c> 是一個引用。與判斷引用是否有效的規則相同：
+    /// 前面緊接英文字母、數字、底線、冒號或斜線的不算。
+    /// </summary>
+    public static Regex CitationPattern => Identifier();
+
+    /// <summary>以受限 Markdown 呈現回答時，引用標籤按下的命令；參數是 <see cref="ResolveCitation"/> 傳回的引用。</summary>
+    public IAsyncRelayCommand<object?> CitationCommand { get; }
+
+    /// <summary>
+    /// 結束之後，回答中一個引用的寫法對應的引用（有效與否）；串流中或不是這次回答的引用時為 <see langword="null"/>（以文字顯示）。
+    /// </summary>
+    public AskMailboxCitationSegment? ResolveCitation(string token) =>
+        _segments.OfType<AskMailboxCitationSegment>().FirstOrDefault(segment => string.Equals(segment.Citation.Text, token, StringComparison.Ordinal));
 
     /// <summary>使用者的問題。</summary>
     public string Question { get; }
@@ -94,7 +111,7 @@ public sealed class AskMailboxTurnViewModel : ObservableObject
     public AskMailboxAnswer? Result => _result;
 
     /// <summary>
-    /// 結束之後的回答，切成純文字與引用；串流中是空的（介面顯示 <see cref="Answer"/>）。目前以純文字呈現，引用除外。
+    /// 結束之後的回答，切成純文字與引用；串流中是空的。介面以受限 Markdown 呈現 <see cref="Answer"/>，引用以 <see cref="ResolveCitation"/> 對應到這裡的段落。
     /// </summary>
     public IReadOnlyList<AskMailboxSegment> Segments => _segments;
 
@@ -221,4 +238,7 @@ public sealed class AskMailboxTurnViewModel : ObservableObject
 
         return segments;
     }
+
+    [GeneratedRegex(@"(?<![A-Za-z0-9_:/])(?<token>[tm]:[1-9][0-9]{0,18})(?![0-9])", RegexOptions.CultureInvariant)]
+    private static partial Regex Identifier();
 }

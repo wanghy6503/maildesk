@@ -8,6 +8,7 @@
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
              xmlns:local="clr-namespace:MailDesk.Desktop.Ai.Ask"
              xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:markdown="clr-namespace:MailDesk.DesignSystem.Markdown;assembly=MailDesk.DesignSystem"
              xmlns:proposals="clr-namespace:MailDesk.Desktop.Ai.Proposals"
              xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -20,7 +21,7 @@
   <!--
     「詢問信箱」助手：取代清單與閱讀區。上方是標題、說明與「新的對話」「存取範圍」「檢視將送出的內容」；不能提問時以警示說明原因並提供設定的入口。
     中間是對話（問題、串流中的回答與狀態、摺疊的工具呼叫軌跡、引用與就地確認的提案卡片），下方是提問的輸入與頁尾的模型、token 與費用。
-    模型的回答、提案的說明與郵件的資料都是不可信的文字，只以 TextBlock 顯示。
+    模型的回答以受限的 Markdown 呈現（連結只顯示網址、圖片不載入、引用是標籤）；提案的說明與郵件的資料只以 TextBlock 顯示。
   -->
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
@@ -223,14 +224,13 @@
                                  TextWrapping="Wrap" />
                       <TextBlock Style="{StaticResource Speaker}" Text="{Binding AssistantLabel}" />
                     </DockPanel>
-                    <TextBlock Margin="0,6,0,0"
-                               local:AskMailboxAnswerText.Answer="{Binding Answer}"
-                               local:AskMailboxAnswerText.Segments="{Binding Segments}"
-                               AutomationProperties.AutomationId="MailDesk.AskMailbox.Answer"
-                               Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                               Style="{DynamicResource Md.Text.Body}"
-                               TextWrapping="Wrap"
-                               Visibility="{Binding HasAnswer, Converter={StaticResource VisibleWhenTrue}}" />
+                    <markdown:MarkdownView Margin="0,6,0,0"
+                                           AutomationProperties.AutomationId="MailDesk.AskMailbox.Answer"
+                                           CitationCommand="{Binding CitationCommand}"
+                                           CitationPattern="{x:Static ask:AskMailboxTurnViewModel.CitationPattern}"
+                                           CitationResolver="{Binding Converter={x:Static local:AskCitationResolverConverter.Instance}}"
+                                           Markdown="{Binding Answer}"
+                                           Visibility="{Binding HasAnswer, Converter={StaticResource VisibleWhenTrue}}" />
                     <TextBlock Margin="0,6,0,0"
                                AutomationProperties.AutomationId="MailDesk.AskMailbox.InvalidCitations"
                                Foreground="{DynamicResource Md.Brush.Status.Warning.Text}"
