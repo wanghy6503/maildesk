@@ -15,6 +15,7 @@ MCP 伺服器以 ASP.NET Core 共用框架（.NET 的一部分，MIT）提供本
 | Anthropic（官方 C# SDK） | 13.17.0 | <https://github.com/anthropics/anthropic-sdk-csharp> | Apache-2.0 |
 | CommunityToolkit.Mvvm | 8.4.2 | <https://github.com/CommunityToolkit/dotnet> | MIT |
 | Dapper | 2.1.100 | <https://github.com/DapperLib/Dapper> | Apache-2.0 |
+| H.NotifyIcon.Wpf（連同它帶入的 H.NotifyIcon 與 H.GeneratedIcons.System.Drawing） | 2.4.1 | <https://github.com/HavenDV/H.NotifyIcon> | MIT |
 | HtmlSanitizer | 11.0.74 | <https://github.com/mganss/HtmlSanitizer> | MIT |
 | Ical.Net | 5.2.4 | <https://github.com/ical-org/ical.net> | MIT |
 | MailKit | 5.0.0 | <https://github.com/jstedfast/MailKit> | MIT |

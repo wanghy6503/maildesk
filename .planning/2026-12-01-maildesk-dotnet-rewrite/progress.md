@@ -150,6 +150,9 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 ### Actions Taken
 
 - 11:18 使用者「開始 phase 11」：授權範圍改為 Phase 11（完成後停止），執行條件沿用 Phase 10；真實帳號寫入未授權；不改使用者電腦的系統設定（預設郵件程式、開機啟動、`mailto:` 註冊），實機走查在 Phase 11 完成後、使用者在場時進行。計畫：Phase 11 設為進行中、記錄開始時間；重新 attest。
+- 11:2x ～ 12:xx P11-01 設計定稿的第一部分：讀 Legacy 研究報告 05（設定全集、視窗模型、系統整合、結論）、規格第 1 章與 2.9、既有的啟動、單一執行個體、設定儲存、AI 管理視窗的分頁註冊；派背景的研究 Subagent 盤點現有設定並起草 Legacy 設定鍵的對照表（只寫 `research/settings-inventory.md`）。規格第 13、14 章、ADR-0020（Windows 整合、多視窗與本機封存：WinRT 通知只在執行中處理、結束時清除；H.NotifyIcon.Wpf；註冊只在使用者操作時；本機封存是獨立的帳號種類）、ADR-0021（設定中心、診斷、備份、還原到分離的設定檔與持久的還原後暫停、`--restart-after`）；共用契約（設定中心的頁面、`IRestoreHold`、`IApplicationRestart`、`IMessageFileViewer`、`RestoredDatabasePreparation.Apply` 的空本體）；Build、Format、架構 72 通過，`855e3d7`。
+- 決定：P11-11 拆成 P11-11a（備份檔與還原管線）與 P11-11b（還原後的暫停：資料表、閘門、各元件的檢查、核對頁），兩者以 Main 的契約平行進行，都是 `max`。理由：單一 Subagent 的範圍過大（預估超過 2.5 小時），而且兩者的介面只有「還原管線呼叫準備步驟」一處。
+- 派 P11-11a、P11-11b（基準 `855e3d7`）；研究的 Subagent 仍在執行，P11-04 等它結束再派（同時最多 3 個）。
 
 ### Errors
 

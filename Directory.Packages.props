@@ -19,6 +19,8 @@
   <ItemGroup Label="介面">
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageVersion Include="WPF-UI" Version="4.3.0" />
+    <!-- 系統匣圖示：以 WPF 的選單呈現右鍵選單（套用主題），處理高 DPI、深淺色與工作列重新建立後的重新加入 -->
+    <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
   </ItemGroup>
 
   <ItemGroup Label="郵件協定與儲存">
