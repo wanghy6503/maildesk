@@ -35,6 +35,12 @@ public interface IComposeEditor
     /// <summary>編輯器回報的最新文件修訂；每次 <see cref="Ready"/> 前歸零。</summary>
     long Revision { get; }
 
+    /// <summary>
+    /// 編輯器回報輸入法正在組字。組字期間不套用任何取代（撰寫助手的採用要停用）；組字結束的回報在組字之後的那一次 <see cref="Changed"/> 之後。
+    /// 頁面不在或換了草稿時為否。
+    /// </summary>
+    bool IsComposing { get; }
+
     /// <summary>頁面初始化完成，可以送出文件。每次頁面重新初始化都會引發。</summary>
     event EventHandler? Ready;
 
@@ -46,6 +52,9 @@ public interface IComposeEditor
 
     /// <summary>工具列狀態改變。</summary>
     event EventHandler<ComposeEditorSelection>? SelectionChanged;
+
+    /// <summary><see cref="IsComposing"/> 改變。</summary>
+    event EventHandler? CompositionChanged;
 
     /// <summary>貼上時有內容被攤平或丟棄，或匯入 HTML 完成。</summary>
     event EventHandler<ComposeEditorReport>? ContentReported;
@@ -86,6 +95,12 @@ public interface IComposeEditor
 
     /// <summary>讀取目前的內容（文件模型與序列化的 HTML、純文字）。</summary>
     Task<ComposeEditorContentResult> RequestContentAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 讀出目前選取的範圍與文字（沒有可用的選取時是整份內文），編輯器記住這個範圍供 <see cref="ComposeEditorCommand.ReplaceRange"/> 使用。
+    /// 與讀取內容一樣：使用者的編輯還沒回報時以新的修訂自動重送，組字中以短間隔重試。
+    /// </summary>
+    Task<ComposeEditorTextRangeResult> RequestSelectionAsync(CancellationToken cancellationToken = default);
 
     /// <summary>提供引文的顯示用 HTML（<c>cid:</c> 已換成 <c>data:</c> 網址）；只保留最新的一份。不改變文件。</summary>
     /// <param name="sourceMessageId">引文節點的來源 Message-ID。</param>

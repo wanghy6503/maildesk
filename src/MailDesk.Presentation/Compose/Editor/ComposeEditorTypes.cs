@@ -117,6 +117,26 @@ public sealed record ComposeEditorContent(long Revision, string DocumentJson, st
 /// <param name="Content">內容；其他結果為 <see langword="null"/>。</param>
 public sealed record ComposeEditorContentResult(ComposeEditorStatus Status, ComposeEditorContent? Content);
 
+/// <summary>
+/// 讀出的選取：範圍與其中的純文字（段落之間以換行分隔）。編輯器以 <see cref="RangeId"/> 記住這個範圍並隨之後的編輯移動它，
+/// <see cref="ComposeEditorCommand.ReplaceRange"/> 只在範圍內的文字沒有被改動、而且仍等於 <see cref="Text"/> 時取代。
+/// 整份文件被取代（重新載入、設定文件、匯入、格式轉換）之後，先前讀出的範圍全部作廢。
+/// </summary>
+/// <param name="Revision">讀出時的文件修訂。</param>
+/// <param name="RangeId">範圍的識別（讀取要求的識別碼），取代時帶回。</param>
+/// <param name="From">範圍在文件中的開始位置。</param>
+/// <param name="To">範圍在文件中的結束位置。</param>
+/// <param name="Text">範圍的純文字：換行節點是換行，範本變數寫成 <c>{{名稱}}</c>，圖片沒有文字。</param>
+/// <param name="IsWholeBody">
+/// 沒有可用的選取（沒有選取文字，或選取包含簽名、轉寄標頭、引文）時是整份內文：文件開頭到第一個簽名、轉寄標頭或引文之前。
+/// </param>
+public sealed record ComposeEditorTextRange(long Revision, string RangeId, int From, int To, string Text, bool IsWholeBody);
+
+/// <summary>讀出選取的結果。</summary>
+/// <param name="Status">結果；只有 <see cref="ComposeEditorStatus.Applied"/> 時有範圍。輸入法組字中一直到重試的上限時是 <see cref="ComposeEditorStatus.Composing"/>。</param>
+/// <param name="Range">範圍；其他結果為 <see langword="null"/>。</param>
+public sealed record ComposeEditorTextRangeResult(ComposeEditorStatus Status, ComposeEditorTextRange? Range);
+
 /// <summary>工具列狀態，選取改變時送出（編輯器節流到每 100 毫秒最多一次）。</summary>
 /// <param name="Focused">編輯器擁有鍵盤焦點。</param>
 /// <param name="Marks">游標所在的標記名稱（例如 <c>bold</c>、<c>link</c>）。</param>

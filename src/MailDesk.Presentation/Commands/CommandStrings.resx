@@ -411,6 +411,18 @@
   <data name="compose.insertTemplate" xml:space="preserve">
     <value>插入範本</value>
   </data>
+  <data name="compose.ai.assistant" xml:space="preserve">
+    <value>AI 撰寫助手</value>
+  </data>
+  <data name="compose.ai.draft" xml:space="preserve">
+    <value>以 AI 依指示起草</value>
+  </data>
+  <data name="compose.ai.rewrite" xml:space="preserve">
+    <value>以 AI 改寫選取的文字</value>
+  </data>
+  <data name="compose.ai.subject" xml:space="preserve">
+    <value>以 AI 建議主旨</value>
+  </data>
   <data name="format.bold" xml:space="preserve">
     <value>粗體</value>
   </data>

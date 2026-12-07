@@ -13,7 +13,7 @@ public static partial class EditorProtocol
 {
     public static readonly IReadOnlySet<string> EditorMessageTypes = new HashSet<string>(StringComparer.Ordinal)
     {
-        "ready", "changed", "content", "selection", "pasteReport", "importReport", "imagePasted", "filesDropped", "focusLeave", "requestConfirm", "rejected",
+        "ready", "changed", "content", "selection", "selectedText", "composition", "pasteReport", "importReport", "imagePasted", "filesDropped", "focusLeave", "requestConfirm", "rejected",
     };
 
     private static readonly string[] RejectReasons = ["unknown-type", "wrong-session", "stale-revision", "invalid-payload", "composing", "not-initialized"];
@@ -52,7 +52,7 @@ public static partial class EditorProtocol
             return "stale-revision";
         }
 
-        if (type == "content" && revision >= 0 && revision < lastRevision)
+        if (type is "content" or "selectedText" && revision >= 0 && revision < lastRevision)
         {
             return "stale-revision";
         }
@@ -83,6 +83,17 @@ public static partial class EditorProtocol
                 && IsNullOr(message, "size", ["small", "large", "huge"])
                 && IsNullOr(message, "align", ["left", "center", "right"])
                 && (message.GetProperty("link").ValueKind == JsonValueKind.Null || (BridgeEnvelope.IsString(message, "link", out string href) && DocumentSchema.IsAllowedHref(href))),
+            "selectedText" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "requestId", "revision", "from", "to", "text", "whole")
+                && revision == lastRevision
+                && BridgeEnvelope.IsString(message, "requestId", out string rangeId)
+                && RequestIdPattern().IsMatch(rangeId)
+                && BridgeEnvelope.IsNonNegativeInteger(message, "from")
+                && BridgeEnvelope.IsNonNegativeInteger(message, "to")
+                && message.GetProperty("from").GetInt64() <= message.GetProperty("to").GetInt64()
+                && BridgeEnvelope.IsString(message, "text", out _)
+                && IsBoolean(message, "whole"),
+            "composition" => BridgeEnvelope.HasOnlyKeys(message, "type", "session", "composing") && IsBoolean(message, "composing"),
             "pasteReport" or "importReport" =>
                 BridgeEnvelope.HasOnlyKeys(message, "type", "session", "flattenedTables", "droppedImages", "droppedElements")
                 && BridgeEnvelope.IsNonNegativeInteger(message, "flattenedTables")

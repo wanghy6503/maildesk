@@ -411,6 +411,18 @@
   <data name="compose.insertTemplate" xml:space="preserve">
     <value>Insert template</value>
   </data>
+  <data name="compose.ai.assistant" xml:space="preserve">
+    <value>Writing assistant</value>
+  </data>
+  <data name="compose.ai.draft" xml:space="preserve">
+    <value>Draft with AI from instructions</value>
+  </data>
+  <data name="compose.ai.rewrite" xml:space="preserve">
+    <value>Rewrite the selected text with AI</value>
+  </data>
+  <data name="compose.ai.subject" xml:space="preserve">
+    <value>Suggest a subject with AI</value>
+  </data>
   <data name="format.bold" xml:space="preserve">
     <value>Bold</value>
   </data>

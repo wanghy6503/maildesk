@@ -29,6 +29,7 @@ import {
   type HostMessage,
   type SelectionState,
 } from './protocol';
+import { insertPlainText, RangeTracker, replaceTrackedRange, selectionSnapshot } from './ranges';
 import { createHtmlExtensions, createPlainExtensions, htmlSchema } from './schema';
 import { serialize, toPlainLines } from './serialize';
 
@@ -108,6 +109,8 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
   let pendingUser = false;
   /** 組字已結束、但還沒送出組字之後的那一次 changed。 */
   let compositionEnded = false;
+  /** 最後一次告訴主機的組字狀態。 */
+  let composingReported = false;
   let handlingHost = false;
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
   let selectionTimer: ReturnType<typeof setTimeout> | undefined;
@@ -117,6 +120,7 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
   const imageSources = new Map<string, string>();
   const quoteDisplays = new Map<string, string>();
   const listeners = new Set<() => void>();
+  const ranges = new RangeTracker();
 
   function notifyViews(): void {
     for (const listener of listeners) {
@@ -135,6 +139,19 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
 
   function isComposing(): boolean {
     return editor?.view.composing ?? false;
+  }
+
+  /**
+   * 把組字狀態的改變告訴主機（只有狀態，不含任何文字），主機據此在組字期間停用撰寫助手的採用。
+   * 組字結束的通知在組字之後的那一次 changed 之後送出。
+   */
+  function reportComposition(): void {
+    const composing = isComposing();
+    // 組字之後的文件變更還沒送出時先不說組字結束，主機才不會在讀到最新的修訂之前就採用建議
+    if (composing !== composingReported && (composing || !pendingDocument)) {
+      composingReported = composing;
+      post({ type: 'composition', composing });
+    }
   }
 
   // ---- 變更與選取的回報 ----
@@ -201,6 +218,7 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
     if (editor === undefined || isComposing()) {
       return;
     }
+    reportComposition();
     const state = selectionState(editor);
     const key = JSON.stringify(state);
     lastSelectionAt = Date.now();
@@ -413,6 +431,7 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
       },
     });
     created.on('transaction', ({ transaction }: { transaction: Transaction }) => {
+      ranges.map(transaction);
       if (transaction.docChanged) {
         pendingDocument = true;
         if (!handlingHost && transaction.getMeta(viewStateMeta) !== true) {
@@ -436,6 +455,7 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
   /** 以新的格式與內容重建編輯器（格式轉換）。焦點原本在編輯器中時交回新的編輯器。 */
   function rebuild(nextFormat: EditorFormat, content: JsonNode): void {
     const hadFocus = editor?.view.hasFocus() ?? false;
+    ranges.clear();
     editor?.destroy();
     element.replaceChildren();
     format = nextFormat;
@@ -447,6 +467,8 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
 
   /** 以新的文件取代整個編輯狀態：主機宣告新的起點，復原紀錄不會回到上一份文件。 */
   function replaceDocument(current: Editor, doc: ProseMirrorNode): void {
+    // 新的起點：先前讀出的範圍都屬於舊的文件，之後的取代一律拒絕
+    ranges.clear();
     current.view.updateState(EditorState.create({ doc, plugins: current.state.plugins }));
     pendingDocument = false;
     pendingUser = false;
@@ -548,6 +570,12 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
           pendingUser = false;
           return true;
         }
+        if (command.command === 'replaceRange') {
+          return replaceTrackedRange(current, ranges.take(command.range), command.expected, command.text);
+        }
+        if (command.command === 'insertText') {
+          return insertPlainText(current, command.text);
+        }
         return runCommand(current, command);
       }
       case 'setQuoteDisplay':
@@ -569,6 +597,16 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
         }
         const doc = current.getJSON() as JsonNode;
         post({ type: 'content', requestId: message.requestId, revision, doc: doc as unknown as JsonObject, ...serialize(doc, format, serializeStrings()) });
+        return true;
+      }
+      case 'requestSelection': {
+        const current = editor;
+        if (current === undefined) {
+          return false;
+        }
+        const snapshot = selectionSnapshot(current.state);
+        ranges.remember(message.requestId, snapshot);
+        post({ type: 'selectedText', requestId: message.requestId, revision, ...snapshot });
         return true;
       }
       case 'setLocked': {
@@ -620,6 +658,11 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
 
   // 組字結束後編輯器還會把最後的 DOM 變更讀回文件模型，稍後再回報才不會漏掉確定的文字；
   // 不論內容是否改變都回報一次，讓主機知道組字已經結束；這段時間內若已因主機的訊息送出過，就不再重複
+  element.addEventListener('compositionstart', () => {
+    if (editor !== undefined) {
+      reportComposition();
+    }
+  });
   element.addEventListener('compositionend', () => {
     compositionEnded = true;
     setTimeout(() => {
@@ -627,6 +670,9 @@ export function createEditorApp(options: EditorAppOptions): EditorApp {
         pendingDocument = true;
         pendingUser = true;
         flush();
+      }
+      if (editor !== undefined && !isComposing()) {
+        reportComposition();
       }
     }, compositionSettleDelay);
   });

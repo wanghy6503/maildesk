@@ -1,3 +1,4 @@
+using MailDesk.Core.Ai.Compose;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Compose.Recipients;
@@ -6,6 +7,10 @@ using MailDesk.Core.Compose.Templates;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Ai;
+using MailDesk.Presentation.Ai;
+using MailDesk.Presentation.Ai.Compose;
+using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Compose.Management;
 using MailDesk.Presentation.Feedback;
@@ -26,6 +31,8 @@ internal static class ComposeInterfaceServiceCollectionExtensions
     /// <see cref="ISignatureSource"/> 與 <see cref="IComposeSendHandler"/> 是選用的：沒有時切換身分不插入簽名、寄送不可用；簽名與範本的管理、
     /// 身分的管理與管理介面（<see cref="IComposeManagementLauncher"/>）也是選用的：沒有時簽名選單、插入範本與管理的選單項目不提供。
     /// 容器中必須另有外殼的工作脈絡、設定、主題、短暫通知、確認服務、編輯器主機（<c>AddComposeEditorHost</c>）與時間來源。
+    /// AI 撰寫助手需要 AI 的可用性規則（<c>AddAiInterface</c>）；撰寫助手的服務（基礎設施的 <c>AddAiComposeAssistant</c>）不在容器中時，
+    /// 撰寫檢視的 AI 選單與面板說明尚未設定 AI。compose.ai.* 命令登錄為需要 AI 已設定。
     /// </remarks>
     public static IServiceCollection AddComposeInterface(this IServiceCollection services)
     {
@@ -50,6 +57,9 @@ internal static class ComposeInterfaceServiceCollectionExtensions
                     Toasts = provider.GetRequiredService<ToastService>(),
                     ReportFailure = exception => ComposeShellLog.ComposeWorkFailed(logger, exception),
                     Threads = provider.GetService<IThreadReader>(),
+                    Ai = provider.GetService<IAiAvailability>() is { } availability
+                        ? new AiComposeServices(provider.GetService<IAiComposeAssistant>(), availability)
+                        : null,
                 }
                 : null;
             return new ComposeShell(
@@ -69,6 +79,7 @@ internal static class ComposeInterfaceServiceCollectionExtensions
             };
         });
         services.AddSingleton<IComposeLauncher>(provider => provider.GetRequiredService<ComposeShell>().Launcher);
+        services.AddAiCommandRequirement(CommandIds.ComposeAiAssistant, CommandIds.ComposeAiDraft, CommandIds.ComposeAiRewrite, CommandIds.ComposeAiSubject);
         return services;
     }
 }

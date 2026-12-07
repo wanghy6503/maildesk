@@ -30,6 +30,7 @@ using MailDesk.Desktop.Snooze;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Ai.Access;
 using MailDesk.Infrastructure.Ai.Agent;
+using MailDesk.Infrastructure.Ai.Compose;
 using MailDesk.Infrastructure.Ai.Custom;
 using MailDesk.Infrastructure.Ai.Gateway;
 using MailDesk.Infrastructure.Ai.Proposals;
@@ -173,6 +174,9 @@ internal static class ShellServiceCollectionExtensions
 
             // 閱讀助手的服務：輸入的建構（原文、圍欄、分段）、提示詞、送出前的檢視與確定性的後處理
             services.AddAiReadingActions();
+
+            // 撰寫助手的服務：依指示起草、改寫與主旨建議的提示詞與任務；只產生建議，採用由撰寫檢視核對草稿之後以編輯器的命令執行
+            services.AddAiComposeAssistant();
 
             // 自訂動作：使用者的提示詞範本，沿用閱讀助手的輸入建構與閘道；沒有任何工具，結果只是文字或建議回覆
             services.AddAiCustomActions();

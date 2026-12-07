@@ -176,6 +176,18 @@ public static class CommandIds
     public const string ComposePopOut = "compose.popOut";
     public const string ComposeInsertTemplate = "compose.insertTemplate";
 
+    /// <summary>開啟或關閉撰寫區側邊的 AI 撰寫助手面板。</summary>
+    public const string ComposeAiAssistant = "compose.ai.assistant";
+
+    /// <summary>AI 撰寫助手：依指示起草（開啟面板並把焦點放在指示）。</summary>
+    public const string ComposeAiDraft = "compose.ai.draft";
+
+    /// <summary>AI 撰寫助手：改寫選取的文字（開啟面板的改寫；沒有選取時作用在整份內文）。</summary>
+    public const string ComposeAiRewrite = "compose.ai.rewrite";
+
+    /// <summary>AI 撰寫助手：建議主旨（開啟面板並立即產生）。</summary>
+    public const string ComposeAiSubject = "compose.ai.subject";
+
     // 格式：由命令系統解析後下發給撰寫檢視的編輯器
     public const string FormatBold = "format.bold";
     public const string FormatItalic = "format.italic";

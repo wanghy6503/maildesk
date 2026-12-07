@@ -143,6 +143,11 @@ public sealed class EditorBridgeTests(WebViewTestRun run)
     [InlineData("""{"type":"rejected","session":"0123456789abcdef","reason":"composing","rejectedType":null}""", null)]
     [InlineData("""{"type":"focusLeave","session":"0123456789abcdef","direction":"next"}""", null)]
     [InlineData("""{"type":"ready","session":"0123456789abcdef","debug":true}""", "invalid-payload")]
+    [InlineData("""{"type":"selectedText","session":"0123456789abcdef","requestId":"r2","revision":5,"from":1,"to":3,"text":"ab","whole":false}""", null)]
+    [InlineData("""{"type":"selectedText","session":"0123456789abcdef","requestId":"r2","revision":4,"from":1,"to":3,"text":"ab","whole":false}""", "stale-revision")]
+    [InlineData("""{"type":"selectedText","session":"0123456789abcdef","requestId":"r2","revision":5,"from":3,"to":1,"text":"ab","whole":false}""", "invalid-payload")]
+    [InlineData("""{"type":"composition","session":"0123456789abcdef","composing":true}""", null)]
+    [InlineData("""{"type":"composition","session":"0123456789abcdef","composing":true,"text":"x"}""", "invalid-payload")]
     public void Host_side_validator_applies_the_editor_message_rules(string json, string? expected)
     {
         using var document = JsonDocument.Parse(json);

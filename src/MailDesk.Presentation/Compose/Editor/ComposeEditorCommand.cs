@@ -198,7 +198,64 @@ public sealed class ComposeEditorCommand
         }));
     }
 
+    /// <summary>
+    /// 以純文字取代一個讀出的範圍（<see cref="IComposeEditor.RequestSelectionAsync"/>）。範圍內的文字在讀出之後被改動過、
+    /// 範圍已作廢（文件被取代、已經取代過一次），或範圍內的文字不等於 <paramref name="expected"/> 時，編輯器不取代並以
+    /// <see cref="ComposeEditorStatus.Rejected"/> 結束；只有範圍之外的編輯時照常取代（範圍隨之移動）。
+    /// 每一行成為一個段落；取代是編輯器中一個獨立的復原步驟。
+    /// </summary>
+    /// <param name="rangeId">讀出時的 <see cref="ComposeEditorTextRange.RangeId"/>。</param>
+    /// <param name="expected">讀出時的 <see cref="ComposeEditorTextRange.Text"/>。</param>
+    /// <param name="text">新的文字；不得是空的，只能有換行（LF）與 Tab 這兩種控制字元，最多 <see cref="MaxTextLength"/> 個字元。</param>
+    /// <exception cref="ArgumentException">範圍識別不合法、文字是空的、太長或含有其他控制字元。</exception>
+    public static ComposeEditorCommand ReplaceRange(string rangeId, string expected, string text)
+    {
+        if (!ComposeEditorProtocol.IsRequestId(rangeId))
+        {
+            throw new ArgumentException("A range id is 1 to 64 letters, digits or hyphens.", nameof(rangeId));
+        }
+
+        ArgumentNullException.ThrowIfNull(expected);
+        if (expected.Length > MaxTextLength)
+        {
+            throw new ArgumentException($"The expected text is at most {MaxTextLength} characters.", nameof(expected));
+        }
+
+        ThrowIfInvalidText(text, nameof(text));
+        return new("replaceRange", Arguments(writer =>
+        {
+            writer.WriteString("range", rangeId);
+            writer.WriteString("expected", expected);
+            writer.WriteString("text", text);
+        }));
+    }
+
+    /// <summary>在游標（選取的結尾）插入純文字，不取代選取的內容；每一行成為一個段落，是編輯器中一個獨立的復原步驟。</summary>
+    /// <param name="text">文字；規則同 <see cref="ReplaceRange"/>。</param>
+    /// <exception cref="ArgumentException">文字是空的、太長或含有其他控制字元。</exception>
+    public static ComposeEditorCommand InsertText(string text)
+    {
+        ThrowIfInvalidText(text, nameof(text));
+        return new("insertText", Arguments(writer => writer.WriteString("text", text)));
+    }
+
+    /// <summary><see cref="ReplaceRange"/> 與 <see cref="InsertText"/> 的文字的字元數上限。</summary>
+    public const int MaxTextLength = 1_000_000;
+
+    /// <summary>文字可以交給 <see cref="ReplaceRange"/> 與 <see cref="InsertText"/>：不是空的、不超過上限、只有換行與 Tab 這兩種控制字元。</summary>
+    public static bool IsValidText(string? text) =>
+        !string.IsNullOrEmpty(text) && text.Length <= MaxTextLength && !text.Any(c => (c < ' ' && c is not '\n' and not '\t') || c == '\u007f');
+
     public override string ToString() => Name;
+
+    private static void ThrowIfInvalidText(string text, string name)
+    {
+        ArgumentNullException.ThrowIfNull(text, name);
+        if (!IsValidText(text))
+        {
+            throw new ArgumentException("The text must not be empty, at most 1,000,000 characters, and without control characters other than line feeds and tabs.", name);
+        }
+    }
 
     private static void ThrowIfInvalidDimension(int? value, string name)
     {

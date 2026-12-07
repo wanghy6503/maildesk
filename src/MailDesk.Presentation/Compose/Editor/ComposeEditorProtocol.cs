@@ -13,7 +13,8 @@ namespace MailDesk.Presentation.Compose.Editor;
 /// <remarks>
 /// <para>
 /// 每則訊息是 JSON 物件，必有 <c>type</c> 與 <c>session</c>。主機訊息中會改變或讀取文件的（<c>setDocument</c>、<c>importHtml</c>、
-/// <c>runCommand</c>、<c>requestContent</c>）帶 <c>revision</c>，其他的不帶。編輯器送來的訊息只有 <c>changed</c> 與 <c>content</c> 帶修訂。
+/// <c>runCommand</c>、<c>requestContent</c>、<c>requestSelection</c>）帶 <c>revision</c>，其他的不帶。
+/// 編輯器送來的訊息只有 <c>changed</c>、<c>content</c> 與 <c>selectedText</c> 帶修訂。
 /// </para>
 /// <para>
 /// 編輯器的訊息必須：不超過大小上限、是 JSON 物件、型別是協定中的、工作階段相符、欄位恰好是該型別的欄位（不多不少）、
@@ -61,6 +62,8 @@ public static partial class ComposeEditorProtocol
         ["changed"] = ["revision", "origin"],
         ["content"] = ["requestId", "revision", "doc", "html", "text", "userText", "unfilledVariables"],
         ["selection"] = ["focused", "marks", "color", "size", "align", "blocks", "link", "canUndo", "canRedo", "inVariable"],
+        ["selectedText"] = ["requestId", "revision", "from", "to", "text", "whole"],
+        ["composition"] = ["composing"],
         ["pasteReport"] = ["flattenedTables", "droppedImages", "droppedElements"],
         ["importReport"] = ["flattenedTables", "droppedImages", "droppedElements"],
         ["imagePasted"] = ["name", "mimeType", "data"],
@@ -180,6 +183,20 @@ public static partial class ComposeEditorProtocol
         return Write("requestContent", session, revision, writer => writer.WriteString("requestId", requestId));
     }
 
+    /// <summary>
+    /// 讀出選取的範圍與文字；編輯器以 <c>selectedText</c> 回覆，帶同一個要求識別碼，並以這個識別碼記住範圍（取代時帶回）。
+    /// </summary>
+    /// <exception cref="ArgumentException">要求識別碼不合法。</exception>
+    public static string RequestSelection(string session, long revision, string requestId)
+    {
+        if (!IsRequestId(requestId))
+        {
+            throw new ArgumentException("A request id is 1 to 64 letters, digits or hyphens.", nameof(requestId));
+        }
+
+        return Write("requestSelection", session, revision, writer => writer.WriteString("requestId", requestId));
+    }
+
     /// <summary>引文的顯示用 HTML（<c>cid:</c> 已換成 <c>data:</c> 網址）；編輯器只保留最新的一份。</summary>
     public static string SetQuoteDisplay(string session, string sourceMessageId, string html)
     {
@@ -283,7 +300,7 @@ public static partial class ComposeEditorProtocol
 
             int limit = name switch
             {
-                "content" => MaxContentMessageLength,
+                "content" or "selectedText" => MaxContentMessageLength,
                 "imagePasted" => MaxImageMessageLength,
                 _ => MaxSmallMessageLength,
             };
@@ -330,6 +347,8 @@ public static partial class ComposeEditorProtocol
                 "changed" => ReadChanged(root),
                 "content" => ReadContent(root),
                 "selection" => ReadSelection(root),
+                "selectedText" => ReadSelectedText(root),
+                "composition" => TryBoolean(root.GetProperty("composing"), out bool composing) ? new ComposeEditorCompositionMessage(composing) : null,
                 "pasteReport" => ReadReport(root, ComposeEditorReportKind.Paste),
                 "importReport" => ReadReport(root, ComposeEditorReportKind.Import),
                 "imagePasted" => ReadImage(root),
@@ -445,6 +464,23 @@ public static partial class ComposeEditorProtocol
         }
 
         return new ComposeEditorSelectionMessage(new ComposeEditorSelection(focused, marks, color, size, align, blocks, link, canUndo, canRedo, inVariable));
+    }
+
+    private static ComposeEditorSelectedTextMessage? ReadSelectedText(JsonElement root)
+    {
+        if (Text(root.GetProperty("requestId"), 64) is not { } requestId
+            || !IsRequestId(requestId)
+            || !TryRevision(root.GetProperty("revision"), out long revision)
+            || !TryCount(root.GetProperty("from"), out int from)
+            || !TryCount(root.GetProperty("to"), out int to)
+            || to < from
+            || Text(root.GetProperty("text"), int.MaxValue) is not { } text
+            || !TryBoolean(root.GetProperty("whole"), out bool whole))
+        {
+            return null;
+        }
+
+        return new ComposeEditorSelectedTextMessage(new ComposeEditorTextRange(revision, requestId, from, to, text, whole));
     }
 
     private static ComposeEditorReportMessage? ReadReport(JsonElement root, ComposeEditorReportKind kind) =>

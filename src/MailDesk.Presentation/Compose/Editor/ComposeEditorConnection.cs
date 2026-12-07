@@ -121,6 +121,8 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
 
     public event EventHandler<ComposeEditorSelection>? SelectionChanged;
 
+    public event EventHandler? CompositionChanged;
+
     public event EventHandler<ComposeEditorReport>? ContentReported;
 
     public event EventHandler<ComposePastedImage>? ImagePasted;
@@ -150,6 +152,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         ImportHtml,
         RunCommand,
         RequestContent,
+        RequestSelection,
         Notice,
     }
 
@@ -158,6 +161,8 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
     public bool IsReady => _state == ConnectionState.Ready;
 
     public long Revision { get; private set; }
+
+    public bool IsComposing { get; private set; }
 
     /// <summary>目前這一次載入的工作階段；沒有開始草稿時為 <see langword="null"/>。</summary>
     public string? Session => _session;
@@ -225,8 +230,17 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         return StatusOf(Enqueue(new Request(RequestKind.RunCommand) { Command = command }, cancellationToken));
     }
 
-    public Task<ComposeEditorContentResult> RequestContentAsync(CancellationToken cancellationToken = default) =>
-        Enqueue(new Request(RequestKind.RequestContent), cancellationToken);
+    public async Task<ComposeEditorContentResult> RequestContentAsync(CancellationToken cancellationToken = default)
+    {
+        Outcome outcome = await Enqueue(new Request(RequestKind.RequestContent), cancellationToken);
+        return new ComposeEditorContentResult(outcome.Status, outcome.Content);
+    }
+
+    public async Task<ComposeEditorTextRangeResult> RequestSelectionAsync(CancellationToken cancellationToken = default)
+    {
+        Outcome outcome = await Enqueue(new Request(RequestKind.RequestSelection), cancellationToken);
+        return new ComposeEditorTextRangeResult(outcome.Status, outcome.Range);
+    }
 
     public void SetQuoteDisplay(string sourceMessageId, string html)
     {
@@ -315,7 +329,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         _disposed = true;
     }
 
-    private static async Task<ComposeEditorStatus> StatusOf(Task<ComposeEditorContentResult> request) => (await request).Status;
+    private static async Task<ComposeEditorStatus> StatusOf(Task<Outcome> request) => (await request).Status;
 
     private static string NewSession() => RandomNumberGenerator.GetHexString(32, lowercase: true);
 
@@ -326,6 +340,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         RequestKind.ImportHtml => "importHtml",
         RequestKind.RunCommand => "runCommand",
         RequestKind.RequestContent => "requestContent",
+        RequestKind.RequestSelection => "requestSelection",
         _ => string.Empty,
     };
 
@@ -357,6 +372,17 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         _state = ConnectionState.Idle;
         Revision = 0;
         _declaredRevision = 0;
+        SetComposing(false);
+    }
+
+    /// <summary>組字狀態改變時才引發通知；頁面不在時一律不是組字中。</summary>
+    private void SetComposing(bool composing)
+    {
+        if (IsComposing != composing)
+        {
+            IsComposing = composing;
+            CompositionChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>不改變文件的狀態訊息：頁面已初始化時依序送出；還沒初始化時不送，初始化完成後連同其他狀態一次重送。</summary>
@@ -369,20 +395,20 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         }
     }
 
-    private Task<ComposeEditorContentResult> Enqueue(Request request, CancellationToken cancellationToken)
+    private Task<Outcome> Enqueue(Request request, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (cancellationToken.IsCancellationRequested)
         {
-            return Task.FromCanceled<ComposeEditorContentResult>(cancellationToken);
+            return Task.FromCanceled<Outcome>(cancellationToken);
         }
 
         if (_session is null)
         {
-            return Task.FromResult(new ComposeEditorContentResult(ComposeEditorStatus.NotStarted, null));
+            return Task.FromResult(new Outcome(ComposeEditorStatus.NotStarted, null, null));
         }
 
-        request.Completion = new TaskCompletionSource<ComposeEditorContentResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        request.Completion = new TaskCompletionSource<Outcome>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (cancellationToken.CanBeCanceled)
         {
             request.Registration = cancellationToken.Register(() => OnContext(() => Cancel(request, cancellationToken)));
@@ -443,6 +469,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         request.Responded = false;
         request.ReportSeen = false;
         request.Content = null;
+        request.Range = null;
         request.Barrier = ComposeEditorProtocol.BarrierType(++_barrierSequence);
         string message;
         switch (request.Kind)
@@ -463,6 +490,11 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
             case RequestKind.RunCommand:
                 request.Revision = Revision;
                 message = ComposeEditorProtocol.RunCommand(session, Revision, request.Command!);
+                break;
+            case RequestKind.RequestSelection:
+                request.Revision = Revision;
+                request.RequestId = "r" + (++_requestSequence).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                message = ComposeEditorProtocol.RequestSelection(session, Revision, request.RequestId);
                 break;
             default:
                 request.Revision = Revision;
@@ -512,6 +544,12 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
             case ComposeEditorSelectionMessage selection:
                 SelectionChanged?.Invoke(this, selection.Selection);
                 break;
+            case ComposeEditorSelectedTextMessage selected:
+                OnSelectedText(selected.Range);
+                break;
+            case ComposeEditorCompositionMessage composition:
+                SetComposing(composition.IsComposing);
+                break;
             case ComposeEditorReportMessage report:
                 if (report.Report.Kind == ComposeEditorReportKind.Import && _inFlight is { Kind: RequestKind.ImportHtml } import)
                 {
@@ -554,6 +592,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         _state = ConnectionState.Initializing;
         Revision = 0;
         _declaredRevision = 0;
+        SetComposing(false);
         _queue.AddFirst(new Request(RequestKind.Init));
         Pump();
     }
@@ -582,6 +621,19 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         }
 
         Report(ComposeEditorDiagnosticKind.UnexpectedResponse, "content", null);
+    }
+
+    private void OnSelectedText(ComposeEditorTextRange range)
+    {
+        Revision = Math.Max(Revision, range.Revision);
+        if (_inFlight is { Kind: RequestKind.RequestSelection } read && read.RequestId == range.RangeId)
+        {
+            read.Responded = true;
+            read.Range = range;
+            return;
+        }
+
+        Report(ComposeEditorDiagnosticKind.UnexpectedResponse, "selectedText", null);
     }
 
     private void OnFilesDropped(IReadOnlyList<string> paths)
@@ -645,7 +697,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
             case null:
                 bool answered = request.Kind switch
                 {
-                    RequestKind.SetDocument or RequestKind.RequestContent => request.Responded,
+                    RequestKind.SetDocument or RequestKind.RequestContent or RequestKind.RequestSelection => request.Responded,
                     RequestKind.ImportHtml => request.Responded && request.ReportSeen,
                     _ => true,
                 };
@@ -665,7 +717,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
                     Format = ComposeEditorFormat.Html;
                 }
 
-                Complete(request, ComposeEditorStatus.Applied, request.Content);
+                Complete(request, ComposeEditorStatus.Applied, request.Content, request.Range);
                 break;
             case ComposeEditorRejectReason.Composing:
                 request.ComposingSince ??= _time.GetTimestamp();
@@ -681,8 +733,9 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
 
                 Complete(request, ComposeEditorStatus.Composing);
                 break;
-            case ComposeEditorRejectReason.StaleRevision when request.Kind == RequestKind.RequestContent && request.StaleRetries < _options.MaxStaleContentRetries:
-                // 編輯器已先回報使用者的編輯，修訂已更新；讀取內容沒有副作用，以新的修訂重送
+            case ComposeEditorRejectReason.StaleRevision
+                when request.Kind is RequestKind.RequestContent or RequestKind.RequestSelection && request.StaleRetries < _options.MaxStaleContentRetries:
+                // 編輯器已先回報使用者的編輯，修訂已更新；讀取內容與選取沒有副作用，以新的修訂重送
                 request.StaleRetries++;
                 Send(request, _session!);
                 return;
@@ -805,6 +858,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
 
         // 先前的頁面（如果有）已經不在；以新的工作階段載入，避免舊頁面遲到的訊息被接受
         FailAll(ComposeEditorStatus.PageLost);
+        SetComposing(false);
         BeginPage();
     }
 
@@ -819,6 +873,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         _state = ConnectionState.Loading;
         Revision = 0;
         _declaredRevision = 0;
+        SetComposing(false);
         PageLost?.Invoke(this, e);
     }
 
@@ -840,12 +895,12 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         }
     }
 
-    private static void Complete(Request request, ComposeEditorStatus status, ComposeEditorContent? content = null)
+    private static void Complete(Request request, ComposeEditorStatus status, ComposeEditorContent? content = null, ComposeEditorTextRange? range = null)
     {
         request.Timer?.Dispose();
         request.RetryTimer?.Dispose();
         request.Registration.Dispose();
-        request.Completion?.TrySetResult(new ComposeEditorContentResult(status, content));
+        request.Completion?.TrySetResult(new Outcome(status, content, range));
     }
 
     private void Report(ComposeEditorDiagnosticKind kind, string? type, string? detail) =>
@@ -865,6 +920,9 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
 
     private sealed record ImageEntry(string Token, ComposeEditorImage Image);
 
+    /// <summary>一個要求的結果：狀態與讀到的內容或範圍。</summary>
+    private sealed record Outcome(ComposeEditorStatus Status, ComposeEditorContent? Content, ComposeEditorTextRange? Range);
+
     private sealed class Request(RequestKind kind)
     {
         public RequestKind Kind { get; } = kind;
@@ -875,7 +933,7 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
 
         public Func<string, string>? Build { get; init; }
 
-        public TaskCompletionSource<ComposeEditorContentResult>? Completion { get; set; }
+        public TaskCompletionSource<Outcome>? Completion { get; set; }
 
         public CancellationTokenRegistration Registration { get; set; }
 
@@ -896,6 +954,8 @@ public sealed class ComposeEditorConnection : IComposeEditor, IDisposable
         public bool ReportSeen { get; set; }
 
         public ComposeEditorContent? Content { get; set; }
+
+        public ComposeEditorTextRange? Range { get; set; }
 
         public long? ComposingSince { get; set; }
 

@@ -81,12 +81,14 @@ export type Command =
   | { readonly command: 'setLink'; readonly href: string }
   | { readonly command: 'insertImage'; readonly cid: string; readonly alt: string; readonly width: number | null; readonly height: number | null }
   | { readonly command: 'setSignature'; readonly id: string; readonly html: string; readonly text: string }
-  | { readonly command: 'applyTemplate'; readonly content: readonly JsonNode[] };
+  | { readonly command: 'applyTemplate'; readonly content: readonly JsonNode[] }
+  | { readonly command: 'replaceRange'; readonly range: string; readonly expected: string; readonly text: string }
+  | { readonly command: 'insertText'; readonly text: string };
 
 export type CommandName = Command['command'];
 
 /** 純文字格式下可以執行的命令；其他命令會改變格式或需要 HTML 才有的節點。 */
-export const plainCommands: ReadonlySet<CommandName> = new Set<CommandName>(['undo', 'redo', 'convertToHtml', 'applyTemplate']);
+export const plainCommands: ReadonlySet<CommandName> = new Set<CommandName>(['undo', 'redo', 'convertToHtml', 'applyTemplate', 'replaceRange', 'insertText']);
 
 export type HostMessage =
   | {
@@ -104,6 +106,7 @@ export type HostMessage =
   | { readonly type: 'setQuoteDisplay'; readonly sourceMessageId: string; readonly html: string }
   | { readonly type: 'setImageSources'; readonly sources: ReadonlyMap<string, string> }
   | { readonly type: 'requestContent'; readonly revision: number; readonly requestId: string }
+  | { readonly type: 'requestSelection'; readonly revision: number; readonly requestId: string }
   | { readonly type: 'setLocked'; readonly locked: boolean }
   | { readonly type: 'focus'; readonly at: 'start' | 'end' | 'restore' };
 
@@ -143,6 +146,16 @@ export type EditorMessage =
       readonly unfilledVariables: number;
     }
   | ({ readonly type: 'selection' } & SelectionState)
+  | {
+      readonly type: 'selectedText';
+      readonly requestId: string;
+      readonly revision: number;
+      readonly from: number;
+      readonly to: number;
+      readonly text: string;
+      readonly whole: boolean;
+    }
+  | { readonly type: 'composition'; readonly composing: boolean }
   | ({ readonly type: 'pasteReport' } & PasteCounts)
   | ({ readonly type: 'importReport' } & PasteCounts)
   | { readonly type: 'imagePasted'; readonly name: string; readonly mimeType: string; readonly data: string }
@@ -169,14 +182,31 @@ const hostTypes: ReadonlySet<string> = new Set<HostMessageType>([
   'setQuoteDisplay',
   'setImageSources',
   'requestContent',
+  'requestSelection',
   'setLocked',
   'focus',
 ]);
 
 /** 會改變或讀取文件、帶修訂的主機訊息。 */
-export const documentMessageTypes: ReadonlySet<string> = new Set(['setDocument', 'importHtml', 'runCommand', 'requestContent']);
+export const documentMessageTypes: ReadonlySet<string> = new Set(['setDocument', 'importHtml', 'runCommand', 'requestContent', 'requestSelection']);
 
 const requestIdPattern = /^[A-Za-z0-9-]{1,64}$/;
+/** 撰寫助手取代或插入的文字的字元數上限。 */
+export const maxAssistantTextLength = 1_000_000;
+
+/** 取代與插入的文字只能有換行與 Tab 這兩種控制字元（主機已把 CRLF 正規化為 LF）。 */
+function isAssistantText(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > maxAssistantTextLength) {
+    return false;
+  }
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    if ((code < 0x20 && code !== 0x0a && code !== 0x09) || code === 0x7f) {
+      return false;
+    }
+  }
+  return true;
+}
 const languagePattern = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8}){0,6}$/;
 const tokenNamePattern = /^--md-[a-z0-9-]{1,64}$/;
 const colorValuePattern = /^(?:#[0-9A-Fa-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([0-9.,%\s/]+\)|[A-Za-z]{3,20})$/;
@@ -305,6 +335,20 @@ function readCommand(message: JsonObject, format: EditorFormat): Command | undef
       const content = readTemplateContent(args.content, format);
       return content === undefined ? undefined : { command, content };
     }
+    case 'replaceRange': {
+      const { range, expected, text } = args;
+      return hasOnlyKeys(args, ['range', 'expected', 'text']) &&
+        typeof range === 'string' &&
+        requestIdPattern.test(range) &&
+        typeof expected === 'string' &&
+        expected.length <= maxAssistantTextLength &&
+        isAssistantText(text) &&
+        text !== ''
+        ? { command, range, expected, text }
+        : undefined;
+    }
+    case 'insertText':
+      return hasOnlyKeys(args, ['text']) && isAssistantText(args.text) && args.text !== '' ? { command, text: args.text } : undefined;
     default:
       return undefined;
   }
@@ -427,7 +471,8 @@ export function readHostMessage(value: unknown, state: ProtocolState): ReadResul
       }
       return { ok: true, value: { type, revision: revision.value, command } };
     }
-    case 'requestContent': {
+    case 'requestContent':
+    case 'requestSelection': {
       const { requestId } = message;
       if (!hasOnlyKeys(message, ['type', 'session', 'revision', 'requestId']) || typeof requestId !== 'string' || !requestIdPattern.test(requestId)) {
         return invalid(type);

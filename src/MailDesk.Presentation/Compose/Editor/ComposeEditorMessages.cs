@@ -48,6 +48,12 @@ public sealed record ComposeEditorContentMessage(string RequestId, ComposeEditor
 /// <summary>工具列狀態。</summary>
 public sealed record ComposeEditorSelectionMessage(ComposeEditorSelection Selection) : ComposeEditorMessage;
 
+/// <summary>回覆 <c>requestSelection</c>：讀出的選取。</summary>
+public sealed record ComposeEditorSelectedTextMessage(ComposeEditorTextRange Range) : ComposeEditorMessage;
+
+/// <summary>輸入法組字開始或結束（只有狀態，沒有文字）。</summary>
+public sealed record ComposeEditorCompositionMessage(bool IsComposing) : ComposeEditorMessage;
+
 /// <summary>貼上或匯入的報告。</summary>
 public sealed record ComposeEditorReportMessage(ComposeEditorReport Report) : ComposeEditorMessage;
 

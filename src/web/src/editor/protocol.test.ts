@@ -105,6 +105,9 @@ describe('revisions', () => {
     expect(read(message('requestContent', { revision: 4, requestId: 'r-1' }))).toBeUndefined();
     expect(read(message('requestContent', { revision: 2, requestId: 'r-1' }))).toBe('stale-revision');
     expect(read(message('requestContent', { revision: -1, requestId: 'r-1' }))).toBe('invalid-payload');
+    expect(read(message('requestSelection', { revision: 4, requestId: 'r-2' }))).toBeUndefined();
+    expect(read(message('requestSelection', { revision: 3, requestId: 'r-2' }))).toBe('stale-revision');
+    expect(read(message('requestSelection', { revision: 5, requestId: 'r-2' }))).toBe('invalid-payload');
   });
 
   it('are not part of the messages that do not touch the document', () => {
@@ -227,6 +230,9 @@ describe('commands', () => {
     ['applyTemplate', { content: [paragraph('Hello '), { type: 'paragraph', content: [{ type: 'templateVariable', attrs: { name: 'Name' } }] }] }],
     ['applyTemplate', { content: [] }],
     ['convertToPlain', undefined],
+    ['replaceRange', { range: 'r12', expected: '', text: 'Hello,\n\nThanks.\tOK' }],
+    ['replaceRange', { range: 'r12', expected: 'old text', text: '新的文字' }],
+    ['insertText', { text: 'Inserted\nlines' }],
   ])('accept %s with valid arguments', (name, args) => {
     expect(command(name, args)).toBeUndefined();
   });
@@ -246,6 +252,15 @@ describe('commands', () => {
     ['a template with a signature', 'applyTemplate', { content: [signature] }],
     ['a template with a quote', 'applyTemplate', { content: [quote] }],
     ['a template that breaks the schema', 'applyTemplate', { content: [{ type: 'text', text: 'loose' }] }],
+    ['a replacement without the expected text', 'replaceRange', { range: 'r1', text: 'x' }],
+    ['a replacement of a range with spaces in its id', 'replaceRange', { range: 'r 1', expected: '', text: 'x' }],
+    ['an empty replacement', 'replaceRange', { range: 'r1', expected: 'a', text: '' }],
+    ['a replacement with a carriage return', 'replaceRange', { range: 'r1', expected: 'a', text: 'x\r\ny' }],
+    ['a replacement with a control character', 'replaceRange', { range: 'r1', expected: 'a', text: 'x\u0000y' }],
+    ['a replacement with an extra field', 'replaceRange', { range: 'r1', expected: 'a', text: 'x', html: '<b>x</b>' }],
+    ['a replacement that is too long', 'replaceRange', { range: 'r1', expected: 'a', text: 'x'.repeat(1_000_001) }],
+    ['an insertion that is not text', 'insertText', { text: 42 }],
+    ['an empty insertion', 'insertText', { text: '' }],
   ])('reject %s', (_, name, args) => {
     expect(command(name, args)).toBe('invalid-payload');
   });
@@ -255,6 +270,8 @@ describe('commands', () => {
     expect(command('undo', undefined, plain)).toBeUndefined();
     expect(command('convertToHtml', undefined, plain)).toBeUndefined();
     expect(command('applyTemplate', { content: [paragraph('x')] }, plain)).toBeUndefined();
+    expect(command('replaceRange', { range: 'r1', expected: 'a', text: 'b' }, plain)).toBeUndefined();
+    expect(command('insertText', { text: 'b' }, plain)).toBeUndefined();
     expect(command('toggleBold', undefined, plain)).toBe('invalid-payload');
     expect(command('setSignature', { id: '1', html: '', text: '' }, plain)).toBe('invalid-payload');
   });
@@ -269,6 +286,8 @@ describe('other host messages', () => {
     ['an unknown focus position', message('focus', { at: 'middle' })],
     ['a content request with an extra field', message('requestContent', { revision: 4, requestId: 'r', format: 'raw' })],
     ['a content request id with spaces', message('requestContent', { revision: 4, requestId: 'r 1' })],
+    ['a selection request with an extra field', message('requestSelection', { revision: 4, requestId: 'r', from: 0 })],
+    ['a selection request without an id', message('requestSelection', { revision: 4 })],
     ['an import that is not text', message('importHtml', { revision: 5, html: 42 })],
   ])('reject %s', (_, value) => {
     expect(read(value)).toBe('invalid-payload');

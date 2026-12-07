@@ -207,6 +207,80 @@ public sealed class ComposeEditorConnectionTests
     }
 
     [Fact]
+    public async Task Reading_the_selection_returns_the_range_under_the_request_id_and_resends_when_stale()
+    {
+        using var harness = new EditorHarness();
+        harness.StartReady();
+        harness.Page.SelectionText = "第一段\n第二段";
+        harness.Page.SelectionWhole = true;
+        harness.Page.Revision = 3;
+        harness.Page.Send(new { type = "changed", revision = 3, origin = "user" });
+
+        Task<ComposeEditorTextRangeResult> read = harness.Connection.RequestSelectionAsync(Token);
+        harness.Page.Flush();
+
+        ComposeEditorTextRangeResult result = await read;
+        Assert.Equal(ComposeEditorStatus.Applied, result.Status);
+        JsonObject[] requests = [.. harness.Page.ReceivedOfType("requestSelection")];
+        Assert.Equal([0L, 3L], requests.Select(request => (long)request["revision"]!));
+        Assert.Equal(new ComposeEditorTextRange(3, (string)requests[^1]["requestId"]!, 1, 8, "第一段\n第二段", true), result.Range);
+    }
+
+    [Fact]
+    public async Task Replacing_a_range_and_inserting_text_are_sent_as_commands_and_a_refused_replacement_ends_as_rejected()
+    {
+        using var harness = new EditorHarness();
+        harness.StartReady();
+        harness.Page.CommandOutcome = message => (string?)message["command"] == "replaceRange" && (string?)message["args"]!["range"] == "r9" ? "invalid-payload" : null;
+
+        Task<ComposeEditorStatus> replaced = harness.Connection.RunCommandAsync(ComposeEditorCommand.ReplaceRange("r1", "舊的", "新的\n第二行"), Token);
+        Task<ComposeEditorStatus> refused = harness.Connection.RunCommandAsync(ComposeEditorCommand.ReplaceRange("r9", "舊的", "新的"), Token);
+        Task<ComposeEditorStatus> inserted = harness.Connection.RunCommandAsync(ComposeEditorCommand.InsertText("插入"), Token);
+        harness.Page.Flush();
+
+        Assert.Equal(ComposeEditorStatus.Applied, await replaced);
+        Assert.Equal(ComposeEditorStatus.Rejected, await refused);
+        Assert.Equal(ComposeEditorStatus.Applied, await inserted);
+        JsonObject[] commands = [.. harness.Page.ReceivedOfType("runCommand")];
+        Assert.Equal("""{"range":"r1","expected":"舊的","text":"新的\n第二行"}""", commands[0]["args"]!.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        Assert.Equal("insertText", (string?)commands[2]["command"]);
+        Assert.Equal("插入", (string?)commands[2]["args"]!["text"]);
+    }
+
+    [Fact]
+    public void The_composition_state_follows_the_editor_and_clears_when_the_page_is_lost_or_the_draft_ends()
+    {
+        using var harness = new EditorHarness();
+        harness.StartReady();
+        int notifications = 0;
+        harness.Connection.CompositionChanged += (_, _) => notifications++;
+
+        harness.Page.Composition(true);
+        harness.Page.Flush();
+        Assert.True(harness.Connection.IsComposing);
+        harness.Page.Composition(true);
+        harness.Page.Flush();
+        Assert.Equal(1, notifications);
+
+        harness.Page.Composition(false);
+        harness.Page.Flush();
+        Assert.False(harness.Connection.IsComposing);
+
+        harness.Page.Composition(true);
+        harness.Page.Flush();
+        harness.Page.RaiseLost(ComposeEditorPageLossReason.ProcessFailed);
+        Assert.False(harness.Connection.IsComposing);
+
+        harness.Page.RaiseAvailable();
+        harness.Page.LoadAndInitialize();
+        harness.Page.Composition(true);
+        harness.Page.Flush();
+        harness.Connection.EndDraft();
+        Assert.False(harness.Connection.IsComposing);
+        Assert.Equal(6, notifications);
+    }
+
+    [Fact]
     public async Task A_read_without_an_answer_times_out_and_the_late_answer_does_not_reach_the_next_read()
     {
         using var harness = new EditorHarness();

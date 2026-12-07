@@ -323,7 +323,7 @@ function applyTemplate(editor: Editor, content: readonly JsonNode[]): boolean {
   return true;
 }
 
-/** 執行一個命令；格式轉換由呼叫端處理（需要重建編輯器）。 */
+/** 執行一個命令；格式轉換（需要重建編輯器）與撰寫助手的取代、插入（需要記住的範圍）由呼叫端處理。 */
 export function runCommand(editor: Editor, command: Command): boolean {
   const commands = editor.commands;
   switch (command.command) {
@@ -390,6 +390,8 @@ export function runCommand(editor: Editor, command: Command): boolean {
       return commands.redo();
     case 'convertToPlain':
     case 'convertToHtml':
+    case 'replaceRange':
+    case 'insertText':
       return false;
   }
 }

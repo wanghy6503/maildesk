@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MailDesk.Core.Ai.Compose;
 using MailDesk.Core.Compose;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Compose.Identities;
@@ -10,6 +11,7 @@ using MailDesk.Core.Compose.Signatures;
 using MailDesk.Core.Compose.Templates;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
+using MailDesk.Presentation.Ai.Compose;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose.Editor;
 using MailDesk.Presentation.Compose.Management;
@@ -57,6 +59,9 @@ public sealed record ComposeServices(
     /// 沒有時不顯示這個警示。
     /// </summary>
     public IThreadReader? Threads { get; init; }
+
+    /// <summary>AI 撰寫助手；沒有時（以範例資料啟動）撰寫檢視沒有 AI 選單與面板（<see cref="ComposeViewModel.Assistant"/> 為 <see langword="null"/>）。</summary>
+    public AiComposeServices? Ai { get; init; }
 }
 
 /// <summary>撰寫檢視要求把鍵盤焦點移到的位置。</summary>
@@ -111,6 +116,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     private DraftKind _kind;
     private AccountId _account;
     private ThreadId? _thread;
+    private MessageId? _source;
     private DraftFormat _format;
     private string? _document;
     private string? _bodyHtml;
@@ -132,6 +138,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     private ComposeOpenOptions _openOptions = new();
     private bool _isSaving;
     private bool _isInline;
+    private bool _locked;
     private bool _loading;
     private bool _closing;
     private bool _closed;
@@ -148,6 +155,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         Recipients.Changed += OnRecipientsChanged;
         ShowSubjectCommand = new RelayCommand(ShowSubject);
         Reminder = new ComposeReminderOption(services.Time);
+        Assistant = services.Ai is { } ai ? new AiComposeAssistantViewModel(this, ai, services.Time, services.ReportFailure) : null;
     }
 
     /// <summary>撰寫檢視要求把鍵盤焦點移到某個欄位（初始焦點、<c>compose.focusTo</c>、展開主旨）。</summary>
@@ -208,6 +216,15 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
 
     /// <summary>寄送選項中的「若沒有回覆就提醒我」；寄送時隨凍結記錄。</summary>
     public ComposeReminderOption Reminder { get; }
+
+    /// <summary>AI 撰寫助手（AI 選單與面板）；服務中沒有 AI 時為 <see langword="null"/>。</summary>
+    public AiComposeAssistantViewModel? Assistant { get; }
+
+    /// <summary>編輯器已就緒而且載入了文件：撰寫助手可以讀出選取與內容。</summary>
+    internal bool HasEditorDocument => _editor is { IsReady: true } && _editorHasDocument;
+
+    /// <summary>編輯器唯讀（寄送等待附件時）：撰寫助手不採用也不插入。</summary>
+    internal bool IsEditorLocked => _locked;
 
     /// <summary>寄件者選擇器的項目：新信列出所有帳號的身分，回覆、轉寄與再次寄送只列出草稿帳號的身分。</summary>
     public IReadOnlyList<ComposeIdentityOption> IdentityOptions
@@ -549,7 +566,29 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>設定編輯器唯讀（寄送等待附件時）；保留焦點與選取。</summary>
-    public void SetLocked(bool locked) => _editor?.SetLocked(locked);
+    public void SetLocked(bool locked)
+    {
+        _editor?.SetLocked(locked);
+        if (_locked != locked)
+        {
+            _locked = locked;
+            OnPropertyChanged(nameof(IsEditorLocked));
+        }
+    }
+
+    /// <summary>撰寫助手作用的草稿：識別碼、最後保存的修訂、帳號、種類、討論串與回覆或轉寄的來源郵件。</summary>
+    internal AiComposeDraft AssistantDraft() => new()
+    {
+        Draft = Draft,
+        Revision = _revision,
+        Account = _account,
+        Kind = _kind,
+        Thread = _thread,
+        Source = _source,
+    };
+
+    /// <summary>撰寫助手的取代與插入：是使用者的修改（草稿不再是未修改並且保存），使用者的編輯還沒回報時以新的修訂重送。</summary>
+    internal Task<ComposeEditorStatus> RunAssistantEditAsync(ComposeEditorCommand command) => RunUserCommandAsync(command);
 
     /// <summary>設定開啟時的選項；由開啟入口在承載者顯示檢視、接上編輯器之前呼叫。</summary>
     internal void SetOpenOptions(ComposeOpenOptions options)
@@ -918,6 +957,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _closed = true;
+        Assistant?.Dispose();
         _autoSave.Dispose();
         _watch?.Dispose();
         _watch = null;
@@ -1024,6 +1064,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
             _kind = state.Kind;
             _account = state.Account;
             _thread = state.Thread;
+            _source = state.Source;
             _identities = identities;
             _identityOptions = ComposeIdentityOption.From(state.Kind == DraftKind.New ? identities : identities.Where(identity => identity.Account == state.Account));
             _selectedIdentity = _identityOptions.FirstOrDefault(option => option.Identity.Id == state.Identity);
@@ -1268,6 +1309,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         }
 
         _closed = true;
+        Assistant?.Dispose();
         _autoSave.Dispose();
         _watch?.Dispose();
         _watch = null;

@@ -1,6 +1,8 @@
 using MailDesk.Core.Compose;
 using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Ai;
+using MailDesk.Presentation.Ai.Compose;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
@@ -44,7 +46,8 @@ public sealed class ComposeCommands
     [
         CommandIds.ComposeSend, CommandIds.ComposeSendLater, CommandIds.ComposeDiscard, CommandIds.ComposeAttach,
         CommandIds.ComposeFocusTo, CommandIds.ComposeShowCc, CommandIds.ComposeShowBcc, CommandIds.ComposePopOut,
-        CommandIds.ComposeInsertTemplate,
+        CommandIds.ComposeInsertTemplate, CommandIds.ComposeAiAssistant, CommandIds.ComposeAiDraft, CommandIds.ComposeAiRewrite,
+        CommandIds.ComposeAiSubject,
     ];
 
     private readonly ComposeLauncher _launcher;
@@ -133,6 +136,18 @@ public sealed class ComposeCommands
 
         // 範本的選單由承載檢視顯示；沒有範本的來源時可用性說明原因
         registry.Bind(CommandIds.ComposeInsertTemplate, _ => WithActive(compose => compose.RequestTemplateMenu()));
+
+        // AI 撰寫助手：只開啟面板或產生建議，採用一律由使用者在面板中按下
+        registry.Bind(CommandIds.ComposeAiAssistant, _ => WithActive(compose => compose.Assistant?.Toggle()));
+        registry.Bind(CommandIds.ComposeAiDraft, _ => WithActive(compose => compose.Assistant?.Open(AiComposeMode.Draft)));
+        registry.Bind(CommandIds.ComposeAiRewrite, _ => WithActive(compose => compose.Assistant?.Open(AiComposeMode.Rewrite)));
+        registry.Bind(CommandIds.ComposeAiSubject, _ => WithActive(compose =>
+        {
+            if (compose.Assistant is { } assistant)
+            {
+                Run(assistant.SuggestSubjectAsync());
+            }
+        }));
         foreach (CommandDefinition definition in registry.All.Where(definition => ComposeToolbarViewModel.IsFormatCommand(definition.Id)))
         {
             string commandId = definition.Id;
@@ -195,6 +210,10 @@ public sealed class ComposeCommands
             CommandIds.ComposeSend or CommandIds.ComposeSendLater when _send is null => _text["Unavailable.SendNotProvided"],
             CommandIds.ComposeAttach when _files is null => _text["Unavailable.FilesNotProvided"],
             CommandIds.ComposeInsertTemplate when !compose.CanInsertTemplate => _text["Unavailable.TemplatesNotProvided"],
+            CommandIds.ComposeAiAssistant or CommandIds.ComposeAiDraft or CommandIds.ComposeAiRewrite or CommandIds.ComposeAiSubject
+                when compose.Assistant?.UnavailableReason is { } reason => reason,
+            CommandIds.ComposeAiAssistant or CommandIds.ComposeAiDraft or CommandIds.ComposeAiRewrite or CommandIds.ComposeAiSubject
+                when compose.Assistant is null => AiStrings.Get("NotConfigured"),
             _ => null,
         };
     }
