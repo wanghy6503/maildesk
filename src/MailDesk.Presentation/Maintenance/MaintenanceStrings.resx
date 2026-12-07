@@ -157,7 +157,7 @@
     <value>快取|清除|附件|內文|離線|釋放空間</value>
   </data>
   <data name="Clear.Mail.Confirm" xml:space="preserve">
-    <value>清除之後，離線時無法閱讀這些郵件或開啟它們的附件；開信時需要連線重新下載，近期的郵件也會在同步時於背景重新下載。搜尋仍找得到已經索引的內文，但之後重建全文索引時，被清除的郵件只能以標頭搜尋。</value>
+    <value>清除之後，離線時無法閱讀這些郵件或開啟它們的附件；開信時需要連線重新下載，近期的郵件也可能在同步時於背景重新下載。搜尋仍找得到已經索引的內文，但之後重建全文索引時，被清除的郵件只能以標頭搜尋。</value>
   </data>
   <data name="Clear.Confirm.Title" xml:space="preserve">
     <value>{0}？</value>

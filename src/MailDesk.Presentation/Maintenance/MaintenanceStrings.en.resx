@@ -157,7 +157,7 @@
     <value>cache|clear|attachments|bodies|offline|free space</value>
   </data>
   <data name="Clear.Mail.Confirm" xml:space="preserve">
-    <value>Afterwards these messages and their attachments cannot be read offline; opening them downloads them again, and recent messages are also downloaded again in the background while syncing. Search still finds the text already indexed, but if you rebuild the search index later, cleared messages can only be found by their headers.</value>
+    <value>Afterwards these messages and their attachments cannot be read offline; opening them downloads them again, and recent messages may also be downloaded again in the background while syncing. Search still finds the text already indexed, but if you rebuild the search index later, cleared messages can only be found by their headers.</value>
   </data>
   <data name="Clear.Confirm.Title" xml:space="preserve">
     <value>{0}?</value>
