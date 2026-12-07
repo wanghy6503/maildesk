@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 11 暫停中（使用者 12-07 晚間指示「P11-02 完成整合後，暫停」）。** 已完成並整合：P11-01、P11-04、P11-11（a、b）、P11-07、P11-03、P11-02。沒有執行中的 Subagent；P11-02、P11-03、P11-07 的 worktree 已整合、仍 locked（可在使用者同意後移除）。繼續時：依序派 P11-10、P11-06、P11-05、P11-09、P11-12，最後 P11-08a、P11-08b（設定中心與帳號頁，依 `research/settings-inventory.md` 的盤點）；使用者指示一次只跑一個 Subagent 以節省用量。任務說明都在 `briefs/phase-11/`；派工前把已整合的介面補進說明（例如 P11-12 登錄 `NotificationSettingsService.Forget` 為逐帳號設定的清理者、清除已下載的內容排除本機封存；P11-08b 的帳號頁使用 `NotificationSettingsService.SetAccountEnabled`；P11-09 的需要處理中心納入還原核對）。待使用者在場：第二次啟動帶回主視窗、系統匣選單與徽章外觀、真正的系統通知（`NotificationSystemTests`）、`DefaultMailProgramSystemTests`，以及 Phase 10 留下的前景重跑（資料夾管理、C03、草稿卡片 J01、J03 的鍵盤搜尋）；待決：是否加入應用程式圖示檔（`.ico`，通知與工作列使用）。
+**Phase 11 暫停中（使用者 12-07 晚間指示「P11-02 完成整合後，暫停」）。** 已完成並整合：P11-01、P11-04、P11-11（a、b）、P11-07、P11-03、P11-02。沒有執行中的 Subagent；P11-02、P11-03、P11-07 的 worktree 已整合、仍 locked（可在使用者同意後移除）。繼續時：依序派 P11-10、P11-06、P11-05、P11-09、P11-12，最後 P11-08a、P11-08b（設定中心與帳號頁，依 `research/settings-inventory.md` 的盤點）；使用者指示一次只跑一個 Subagent 以節省用量。任務說明都在 `briefs/phase-11/`；派工前把已整合的介面補進說明（例如 P11-12 登錄 `NotificationSettingsService.Forget` 為逐帳號設定的清理者、清除已下載的內容排除本機封存；P11-08b 的帳號頁使用 `NotificationSettingsService.SetAccountEnabled`；P11-09 的需要處理中心納入還原核對）。待使用者在場：第二次啟動帶回主視窗、系統匣選單與徽章外觀、真正的系統通知（`NotificationSystemTests`）、`DefaultMailProgramSystemTests`，以及 Phase 10 留下的前景重跑（資料夾管理、C03、草稿卡片 J01、J03 的鍵盤搜尋）。應用程式圖示已加入（使用者 12-07 晚間指示）：`src/MailDesk.Desktop/Assets/MailDesk.ico` 由 `scripts/New-AppIcon.ps1` 產生，執行檔圖示與執行檔旁的副本（通知中心的應用程式識別使用）。
 Gmail 驗證用的設定檔（含登入權杖與真實郵件）保留在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。
 
 ## Current Phase
@@ -609,6 +609,7 @@ Phase 1 ～ 6 的 Phase 層級決策搬到 `archive/task_plan-phases-01-06.md`�
 | 授權真實帳號寫入（12-07 使用者指示）：Main 以 Gmail 驗證設定檔執行 P11-15；只寄給帳號自己、只操作驗證中建立的測試郵件，不動既有的真實郵件；OAuth 重新登入在使用者在場時 | 使用者指示；範圍比照 Phase 10 的 P10-18，避免改動使用者既有的郵件 |
 | 還原後的兩個待決事項（12-07 晚間，Main 依授權自行決定）：智慧整理在解除暫停後不以解除時間過濾，照常處理等待中的郵件；待寄匣對還原的項目按「立即寄送」比照還原核對頁先確認可能重複寄送 | 智慧整理沒有伺服器副作用，而且 AI 金鑰必須先重新輸入、外傳同意與預算照常適用，過濾反而讓使用者開啟的功能漏掉郵件；提交中的寄送可能已由原來的設定檔寄出，兩個入口的確認應一致（規格 14.8 第 5、7 點已更新） |
 | P11-02 的三個設計決定（12-07 晚間，Main 依授權自行決定）：隱私選項為「只顯示『新郵件』與帳號名稱」時合併的通知也列帳號名稱而不是寄件者；通知的動作在操作日誌中記為 `user`（不加移轉）；保留 `NewMailFacts.IsLocalArchive` 與政策的排除條件 | 隱私選項的目的是不在鎖定畫面洩漏寄件者，合併的通知也該遵守；通知的動作本來就是使用者的命令，記為 `user` 才能復原並出現在活動，區分來源規格沒有要求；本機封存不通知是規格的明文，寫在政策中可以直接測試，查詢改變時仍然成立 |
+| 加入應用程式圖示（12-07 晚間使用者指示「加入圖示檔」）：強調色 `#2257D6` 的圓角方塊加白色線條信封，與系統匣同一個造型；以 WPF 向量繪製 16～256 共 10 個尺寸、PNG 存入 ICO，產生的指令稿一併提交 | 每個尺寸各自繪製才能讓小尺寸對齊像素；固定淺色主題的強調色是因為執行檔圖示不隨主題改變；指令稿讓之後改造型可以重新產生，輸出是確定性的 |
 
 ## Errors Encountered
 

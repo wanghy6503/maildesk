@@ -192,6 +192,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - P11-02 的 worktree 快轉到 `c1f0c79`（前任的新檔仍未追蹤），派新的 Subagent（`high`）接手；這次由它自己接上外殼（`AddShell`、notifier 的啟動與結束時移除、`INotificationNavigation`），並排除本機封存與還原後暫停期間的通知。
 - P11-02 的接手者完成（約 32 分鐘，`b6ea6aa`、`9e79bd6`；它自己接上 `AddShell` 與 `Program`）。整合（無衝突；註解沒有文件引用）。Main 的兩個修正：（1）`Program` 中 notifier 的 `using` 要到方法結束（主機停止與釋放儲存之後）才釋放，改為訊息迴圈結束就 `Dispose()`；（2）**啟動失敗**：`StorageNewMailWatch` 同時是寫入者的交易參與者，建構時又取得 `IChangeSetFeed`（就是寫入者），形成循環相依，應用程式啟動即以結束代碼 1 離開（E2E 17 個中 11 個失敗）；改為傳入取得變更集的委派，第一次訂閱 `Changed` 時才訂閱。驗證：架構 72、Core 2,091、Presentation 3,039、Infrastructure（Notifications、Operations、LocalArchive）229、WebView 登錄 31、E2E（啟動、資料庫、主機）17 通過。三個設計決定記在計畫的 Decisions。
 - 使用者指示「P11-02 完成整合後，暫停」：沒有執行中的 Subagent，Phase 11 暫停；繼續時的步驟寫在計畫的 Next Step。
+- 使用者指示「加入圖示檔」：新增 `scripts/New-AppIcon.ps1`（WPF 向量繪製、10 個尺寸、PNG 存入 ICO，輸出確定）與產生的 `src/MailDesk.Desktop/Assets/MailDesk.ico`；桌面程式設定 `ApplicationIcon`，並把同一個檔案複製到執行檔旁（通知中心的應用程式識別註冊會寫入 `IconUri`）。確認：執行檔取出的圖示正確、16 與 256 像素的預覽清楚、`.ico` 在 `.gitattributes` 中是二進位檔；建置、架構 72、WebView 登錄 31、E2E（啟動、主機）15 通過。
 ### Errors
 
 | Timestamp | Error | Attempt | Resolution |
