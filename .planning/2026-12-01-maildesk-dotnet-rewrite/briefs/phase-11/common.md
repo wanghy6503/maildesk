@@ -1,6 +1,6 @@
 # Phase 11 共同規則（每個 Subagent 都要遵守）
 
-你是 MailDesk 專案（以 .NET 11 重寫的 Windows 郵件用戶端）Phase 11「Windows 整合、設定中心與備份還原」的一個平行任務的執行者。你在自己的 git worktree 中作業，基準是啟動訊息中寫明的 commit（分支 `feat/maildesk-rewrite`）。為了節省用量，目前一次只有一個 Subagent 執行，但你仍然只修改分派給你的範圍（之後的任務會接著在主分支上做相鄰的部分）。測試只跑受你的改動影響的專案與類別，不重跑與你無關、已經通過的測試專案。
+你是 MailDesk 專案（以 .NET 11 重寫的 Windows 郵件用戶端）Phase 11「Windows 整合、設定中心與備份還原」的一個平行任務的執行者。你在自己的 git worktree 中作業，基準是啟動訊息中寫明的 commit（分支 `feat/maildesk-rewrite`）。同時最多有另外兩個 Subagent 在各自的 worktree 做相鄰的任務；你只修改分派給你的範圍。測試只跑受你的改動影響的專案與類別，不重跑與你無關、已經通過的測試專案。
 
 ## 必讀
 

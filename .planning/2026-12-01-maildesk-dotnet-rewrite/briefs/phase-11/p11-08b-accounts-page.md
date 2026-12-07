@@ -4,7 +4,14 @@
 
 **必讀的盤點**：`.planning/2026-12-01-maildesk-dotnet-rewrite/research/settings-inventory.md`（特別是 1.2、1.4、3.1 的「帳號與寄件身分」列、3.2 的帳號新增精靈與帳號狀態的動作、3.3 第 1、6 點）。
 
-設定中心的視窗由另一個任務（P11-08a）同時完成；你只以 `AddSettingsCenterPage` 登錄頁面（分類「帳號與寄件身分」），頁面以 ViewModel 測試驗證。
+設定中心的視窗已由 P11-08a 完成（在你的基準中）；你只以 `AddSettingsCenterPage` 登錄頁面（分類「帳號與寄件身分」），頁面以 ViewModel 測試驗證，並確認 P11-08a 的「逐頁開啟每個已登錄頁面」端對端會涵蓋你的頁面（它以登錄清單列舉）。
+
+## 已整合、要一併考慮的部分（Main 於派工前補充）
+
+- **通知的逐帳號開關**：經 P11-02 的 `NotificationSettingsService.SetAccountEnabled`（與它的讀取與變更事件），不直接寫設定檔。
+- **移除帳號的確認流程**：P11-12 已完成（`src/MailDesk.Presentation/Maintenance/` 等）；帳號頁的「移除」呼叫同一個流程，不要另做。
+- **本機封存帳號**（P11-07）：只顯示名稱與資料夾；改名經 P11-07 既有的本機封存改名（`LocalArchiveService.RenameAsync` 的上層介面），不要經帳號用例。
+- **還原後暫停**（P11-11b）：帳號狀態是 `RestoreHeld` 時，帳號頁的狀態列說明並提供「前往還原核對」；重新登入照常可以做（不會離開暫停）。
 
 ## 目標
 
