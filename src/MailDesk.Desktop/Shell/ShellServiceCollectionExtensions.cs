@@ -10,6 +10,7 @@ using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Ai;
 using MailDesk.Desktop.Ai.Access;
 using MailDesk.Desktop.Ai.Ask;
+using MailDesk.Desktop.Ai.Custom;
 using MailDesk.Desktop.Ai.Proposals;
 using MailDesk.Desktop.Ai.Reading;
 using MailDesk.Desktop.Ai.Triage;
@@ -29,6 +30,7 @@ using MailDesk.Desktop.Snooze;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Ai.Access;
 using MailDesk.Infrastructure.Ai.Agent;
+using MailDesk.Infrastructure.Ai.Custom;
 using MailDesk.Infrastructure.Ai.Gateway;
 using MailDesk.Infrastructure.Ai.Proposals;
 using MailDesk.Infrastructure.Ai.Providers.Anthropic;
@@ -172,6 +174,9 @@ internal static class ShellServiceCollectionExtensions
             // 閱讀助手的服務：輸入的建構（原文、圍欄、分段）、提示詞、送出前的檢視與確定性的後處理
             services.AddAiReadingActions();
 
+            // 自訂動作：使用者的提示詞範本，沿用閱讀助手的輸入建構與閘道；沒有任何工具，結果只是文字或建議回覆
+            services.AddAiCustomActions();
+
             // 智慧整理（選用、預設關閉）：逐帳號啟用的新郵件重點、可能需要處理與結構化卡片（背景優先級），以及由今天的重點彙整的每日簡報
             services.AddSmartTriage();
 
@@ -313,6 +318,9 @@ internal static class ShellServiceCollectionExtensions
 
         // AI 管理視窗的「助手的信箱存取」「MCP」與「稽核」分頁（以範例資料啟動時沒有 AI 管理視窗）
         services.AddAiAccessInterface(options);
+
+        // AI 管理視窗的「自訂動作」分頁（以範例資料啟動時沒有 AI 管理視窗）
+        services.AddAiCustomActionsInterface(options);
         services.AddSingleton<ShellContext>();
         return services;
     }

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using MailDesk.Core.Ai;
+using MailDesk.Core.Ai.Custom;
 using MailDesk.Core.Ai.Reading;
 using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Mailbox;
@@ -89,6 +90,9 @@ public sealed record AiReadingServices(
 {
     /// <summary>放進回覆草稿與稍後處理；沒有時那兩個按鈕不顯示。</summary>
     public IAiReadingHandoff? Handoff { get; init; }
+
+    /// <summary>自訂動作的執行；沒有時動作清單不列出自訂動作。</summary>
+    public IAiCustomActionService? CustomActions { get; init; }
 
     /// <summary>非預期的失敗（記錄用）；失敗的原因另外顯示在面板上。</summary>
     public Action<Exception>? ReportFailure { get; init; }

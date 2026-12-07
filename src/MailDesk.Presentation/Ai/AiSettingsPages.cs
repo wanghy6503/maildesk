@@ -48,6 +48,9 @@ public static class AiSettingsPageIds
     /// <summary>功能與預算。</summary>
     public const string Features = "features";
 
+    /// <summary>自訂動作：排在「功能與預算」（每個動作的模型）之後、「智慧整理」之前。</summary>
+    public const string CustomActions = "customActions";
+
     /// <summary>智慧整理（逐帳號的啟用、每日上限與今天的狀態）。</summary>
     public const string SmartTriage = "smartTriage";
 
@@ -68,6 +71,7 @@ public static class AiSettingsPageIds
     {
         Providers => 100,
         Features => 200,
+        CustomActions => 230,
         SmartTriage => 250,
         DataSharing => 300,
         MailboxAccess => 400,

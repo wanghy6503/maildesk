@@ -129,6 +129,14 @@ internal sealed class FakeAiSettings : IAiSettingsService
     public void SetBudget(AiBudgetSettings budget) => throw new NotSupportedException();
 
     public void SetFeatures(AiFeatureSettings features) => throw new NotSupportedException();
+
+    public AiCustomAction AddCustomAction(AiCustomActionDraft draft) => throw new NotSupportedException();
+
+    public AiCustomAction UpdateCustomAction(AiCustomActionId id, AiCustomActionDraft draft) => throw new NotSupportedException();
+
+    public void RemoveCustomAction(AiCustomActionId id) => throw new NotSupportedException();
+
+    public void MoveCustomAction(AiCustomActionId id, int index) => throw new NotSupportedException();
 }
 
 /// <summary>授權的保存與預設排除：授權存在記憶體，記錄每一次保存；預設排除由測試設定。</summary>

@@ -185,6 +185,52 @@ internal sealed class FakeAiSettingsService : IAiSettingsService
         Write(_current with { Features = features });
     }
 
+    public AiCustomAction AddCustomAction(AiCustomActionDraft draft)
+    {
+        Calls.Add($"AddCustomAction {draft.Name}");
+        AiCustomAction added = AiCustomActionRules.Build(_current, draft, AiCustomActionId.New(), 1);
+        Write(_current with { CustomActions = [.. _current.CustomActions, added] });
+        return added;
+    }
+
+    public AiCustomAction UpdateCustomAction(AiCustomActionId id, AiCustomActionDraft draft)
+    {
+        Calls.Add($"UpdateCustomAction {draft.Name}");
+        AiCustomAction current = _current.FindCustomAction(id) ?? throw new KeyNotFoundException();
+        AiCustomAction updated = AiCustomActionRules.Update(_current, current, draft);
+        if (!ReferenceEquals(updated, current))
+        {
+            Write(_current with { CustomActions = [.. _current.CustomActions.Select(action => action.Id == id ? updated : action)] });
+        }
+
+        return updated;
+    }
+
+    public void RemoveCustomAction(AiCustomActionId id)
+    {
+        Calls.Add("RemoveCustomAction " + (_current.FindCustomAction(id)?.Name ?? "missing"));
+        _ = _current.FindCustomAction(id) ?? throw new KeyNotFoundException();
+        Write(_current with { CustomActions = [.. _current.CustomActions.Where(action => action.Id != id)] });
+    }
+
+    public void MoveCustomAction(AiCustomActionId id, int index)
+    {
+        Calls.Add($"MoveCustomAction {_current.FindCustomAction(id)?.Name ?? "missing"} {index}");
+        IReadOnlyList<AiCustomAction> moved = AiCustomActionRules.Move(_current.CustomActions, id, index);
+        if (!moved.SequenceEqual(_current.CustomActions))
+        {
+            Write(_current with { CustomActions = moved });
+        }
+    }
+
+    /// <summary>直接放入一個已保存的自訂動作（測試的初始狀態），不經過記錄。</summary>
+    public AiCustomAction SeedCustomAction(string name, AiCustomActionScopes scopes, AiCustomActionOutput output = AiCustomActionOutput.Text, string instructions = "List the decisions.", AiModelProfileId? model = null)
+    {
+        AiCustomAction action = AiCustomActionRules.Build(_current, new AiCustomActionDraft(name, instructions, scopes, output, model), AiCustomActionId.New(), 1);
+        _current = _current with { CustomActions = [.. _current.CustomActions, action] };
+        return action;
+    }
+
     /// <summary>直接放入一個已保存的供應者（測試的初始狀態），不經過檢查。</summary>
     public AiProviderSettings Seed(AiProviderSettings provider)
     {
@@ -233,6 +279,7 @@ internal sealed class FakeAiSettingsService : IAiSettingsService
         DefaultModel = settings.DefaultModel is { } model && removed.Contains(model) ? null : settings.DefaultModel,
         BulkModel = settings.BulkModel is { } bulk && removed.Contains(bulk) ? null : settings.BulkModel,
         Actions = [.. settings.Actions.Select(action => action.Model is { } chosen && removed.Contains(chosen) ? action with { Model = null } : action)],
+        CustomActions = AiCustomActionRules.WithoutModels(settings.CustomActions, removed),
     };
 
     private AiModelProfile Build(AiModelProfileDraft draft, AiModelProfileId id, int version)

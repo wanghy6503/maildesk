@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using MailDesk.Core.Ai;
 using MailDesk.Core.Ai.Reading;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Ai.Custom;
 
 namespace MailDesk.Presentation.Ai.Reading;
 
@@ -94,8 +95,8 @@ public sealed partial class AiReadingResultViewModel : ObservableObject, IDispos
 
     public AiAction Action => Invocation.Action;
 
-    /// <summary>動作與範圍，例如「摘要 · 整串」。</summary>
-    public string Title => AiReadingText.Action(Action) + AiReadingStrings.Get("Footer.Separator") + AiReadingText.Scope(Invocation.Scope.Kind);
+    /// <summary>動作（自訂動作是它的名稱）與範圍，例如「摘要 · 整串」。</summary>
+    public string Title => (Invocation.Custom?.Name ?? AiReadingText.Action(Action)) + AiReadingStrings.Get("Footer.Separator") + AiReadingText.Scope(Invocation.Scope.Kind);
 
     public bool IsSummary => Action == AiAction.Summarize;
 
@@ -103,9 +104,11 @@ public sealed partial class AiReadingResultViewModel : ObservableObject, IDispos
 
     public bool IsTodos => Action == AiAction.ExtractTodos;
 
-    public bool IsReplies => Action == AiAction.SuggestReplies;
+    /// <summary>建議回覆，或輸出類型是建議回覆的自訂動作。</summary>
+    public bool IsReplies => Action == AiAction.SuggestReplies || Invocation.Custom?.Output == AiCustomActionOutput.ReplySuggestions;
 
-    public bool IsAnswer => Action == AiAction.AskThread;
+    /// <summary>提問的回答，或輸出類型是文字的自訂動作（同樣以受限的 Markdown 與來源引用呈現）。</summary>
+    public bool IsAnswer => Action == AiAction.AskThread || Invocation.Custom?.Output == AiCustomActionOutput.Text;
 
     /// <summary>建構完成的請求（預覽與執行使用的同一個物件）；還在準備或準備失敗時為 <see langword="null"/>。</summary>
     public AiReadingRequest? Request { get; private set; }
@@ -565,21 +568,41 @@ public sealed partial class AiReadingResultViewModel : ObservableObject, IDispos
                 EmptyText = Todos.Count == 0 ? AiReadingStrings.Get("Todo.Empty") : null;
                 break;
             case AiAction.SuggestReplies:
-                AiReplySuggestionsResult? replies = assistant.ParseReplySuggestions(request, snapshot);
-                bool canReply = _services.Handoff?.CanReply == true;
-                MessageId target = Invocation.Scope.Message ?? request.Sources[^1].Message;
-                Replies = replies is null ? [] : [.. replies.Replies.Select(reply => new AiReplySuggestionViewModel(reply, canReply, body => _host.ReplyAsync(target, body), CopyToClipboard))];
-                EmptyText = Replies.Count == 0 ? AiReadingStrings.Get("Reply.Empty") : null;
+                ShowReplies(request, assistant.ParseReplySuggestions(request, snapshot));
+                break;
+            case AiAction.CustomAction when _services.CustomActions is { } custom:
+                // 自訂動作的結果只是文字或建議回覆，呈現與內建的動作相同；不會產生任何提案或其他動作
+                if (IsReplies)
+                {
+                    ShowReplies(request, custom.ParseReplies(snapshot));
+                }
+                else
+                {
+                    ShowAnswer(custom.ParseText(request, snapshot), AiCustomActionStrings.Get("Result.Empty"));
+                }
+
                 break;
             default:
-                AiThreadAnswer? answer = assistant.ParseAnswer(request, snapshot);
-                AnswerText = answer?.Text;
-                InvalidCitationsText = answer is { InvalidCitations.Count: > 0 } invalid
-                    ? AiReadingStrings.Format("Answer.InvalidCitations", string.Join(AiStrings.Get("ListSeparator"), invalid.InvalidCitations))
-                    : null;
-                EmptyText = answer is null ? AiReadingStrings.Get("Answer.Empty") : null;
+                ShowAnswer(assistant.ParseAnswer(request, snapshot), AiReadingStrings.Get("Answer.Empty"));
                 break;
         }
+    }
+
+    private void ShowReplies(AiReadingRequest request, AiReplySuggestionsResult? replies)
+    {
+        bool canReply = _services.Handoff?.CanReply == true;
+        MessageId target = Invocation.Scope.Message ?? request.Sources[^1].Message;
+        Replies = replies is null ? [] : [.. replies.Replies.Select(reply => new AiReplySuggestionViewModel(reply, canReply, body => _host.ReplyAsync(target, body), CopyToClipboard))];
+        EmptyText = Replies.Count == 0 ? AiReadingStrings.Get("Reply.Empty") : null;
+    }
+
+    private void ShowAnswer(AiThreadAnswer? answer, string emptyText)
+    {
+        AnswerText = answer?.Text;
+        InvalidCitationsText = answer is { InvalidCitations.Count: > 0 } invalid
+            ? AiReadingStrings.Format("Answer.InvalidCitations", string.Join(AiStrings.Get("ListSeparator"), invalid.InvalidCitations))
+            : null;
+        EmptyText = answer is null ? emptyText : null;
     }
 
     private void ShowSummary(AiSummaryResult? summary)
@@ -687,6 +710,7 @@ public sealed partial class AiReadingResultViewModel : ObservableObject, IDispos
 
                 break;
             case AiAction.SuggestReplies:
+            case AiAction.CustomAction when IsReplies:
                 text.AppendJoin("\n\n", Replies.Select(reply => reply.Body));
                 break;
             default:

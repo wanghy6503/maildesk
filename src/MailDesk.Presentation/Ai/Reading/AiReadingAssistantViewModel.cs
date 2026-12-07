@@ -14,7 +14,7 @@ public sealed class AiReadingFinishedEventArgs(AiReadingResultViewModel result) 
 }
 
 /// <summary>
-/// 閱讀助手的側邊面板：範圍（此郵件、整串、選取的文字）、動作（摘要、翻譯、擷取待辦、建議回覆、提問）、模型、
+/// 閱讀助手的側邊面板：範圍（此郵件、整串、選取的文字）、動作（摘要、翻譯、擷取待辦、建議回覆、提問，以及適用於範圍的自訂動作）、模型、
 /// 「檢視將送出的內容」、執行與取消、狀態、串流中的結果、來源清單與頁尾。
 /// </summary>
 /// <remarks>
@@ -39,12 +39,13 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
     private readonly IAiReadingSource _source;
     private readonly Dictionary<ThreadId, Session> _sessions = [];
     private readonly LinkedList<ThreadId> _recent = new();
+    private readonly IReadOnlyList<AiReadingActionOption> _builtInActions;
     private CancellationTokenSource _cached = new();
     private CancellationTokenSource? _previewing;
     private ThreadId? _thread;
     private bool _isOpen;
     private AiOption<AiReadingScopeKind> _selectedScope;
-    private AiOption<AiAction> _selectedAction;
+    private AiReadingActionOption _selectedAction;
     private AiOption<string> _selectedTargetLanguage;
     private AiOption<AiModelProfileId?>? _selectedModel;
     private string _question = string.Empty;
@@ -53,6 +54,7 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
     private bool _isPreparingPreview;
     private AiReadingResultViewModel? _result;
     private bool _refreshingModels;
+    private bool _refreshingActions;
     private bool _disposed;
 
     public AiReadingAssistantViewModel(AiReadingServices services, IAiReadingSource source)
@@ -62,10 +64,10 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
         _services = services;
         _source = source;
         Scopes = [.. new[] { AiReadingScopeKind.Message, AiReadingScopeKind.Thread, AiReadingScopeKind.Selection }.Select(kind => new AiOption<AiReadingScopeKind>(kind, AiReadingText.Scope(kind)))];
-        Actions = [.. new[] { AiAction.Summarize, AiAction.Translate, AiAction.ExtractTodos, AiAction.SuggestReplies, AiAction.AskThread }.Select(action => new AiOption<AiAction>(action, AiReadingText.Action(action)))];
+        _builtInActions = [.. new[] { AiAction.Summarize, AiAction.Translate, AiAction.ExtractTodos, AiAction.SuggestReplies, AiAction.AskThread }.Select(action => new AiReadingActionOption(action, AiReadingText.Action(action)))];
         TargetLanguages = [.. AiReadingText.TargetLanguages.Select(tag => new AiOption<string>(tag, AiReadingText.LanguageName(tag)))];
         _selectedScope = Scopes[1];
-        _selectedAction = Actions[0];
+        _selectedAction = _builtInActions[0];
         string interfaceTag = AiReadingText.InterfaceLanguage().Tag;
         _selectedTargetLanguage = TargetLanguages.FirstOrDefault(option => option.Value == interfaceTag) ?? TargetLanguages[0];
 
@@ -81,6 +83,7 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
         _source.Changed += OnSourceChanged;
         _services.Settings.Changed += OnSettingsChanged;
         _services.Availability.Changed += OnAvailabilityChanged;
+        RefreshActions();
         RefreshModels();
     }
 
@@ -156,6 +159,9 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
             {
                 OptionsChanged();
                 OnPropertyChanged(nameof(IsSelectionScope));
+
+                // 自訂動作只列在它適用的範圍
+                RefreshActions();
             }
         }
     }
@@ -170,14 +176,18 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
         ? AiReadingStrings.Format("Scope.SelectionPreview", Shorten(selection.Text, 80))
         : AiReadingStrings.Get("Scope.SelectionHint");
 
-    public IReadOnlyList<AiOption<AiAction>> Actions { get; }
+    /// <summary>
+    /// 動作：摘要、翻譯、擷取待辦、建議回覆、提問，之後是適用於目前範圍的自訂動作（依設定中的順序）。
+    /// 範圍或設定改變時重新列出；選取的自訂動作不再適用或被刪除時回到摘要。
+    /// </summary>
+    public ObservableCollection<AiReadingActionOption> Actions { get; } = [];
 
-    public AiOption<AiAction> SelectedAction
+    public AiReadingActionOption SelectedAction
     {
         get => _selectedAction;
         set
         {
-            if (value is not null && SetProperty(ref _selectedAction, value))
+            if (value is not null && !_refreshingActions && SetProperty(ref _selectedAction, value))
             {
                 OnPropertyChanged(nameof(IsTranslate));
                 OnPropertyChanged(nameof(IsQuestion));
@@ -459,6 +469,9 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
             AiAction.Translate => assistant.PrepareTranslationAsync(invocation.Scope, invocation.Options, cancellationToken),
             AiAction.ExtractTodos => assistant.PrepareTodosAsync(invocation.Scope, invocation.Options, cancellationToken),
             AiAction.SuggestReplies => assistant.PrepareReplySuggestionsAsync(invocation.Scope, invocation.Options, cancellationToken),
+            AiAction.CustomAction => _services.CustomActions is { } custom && invocation.Custom is { } action
+                ? custom.PrepareAsync(action, invocation.Scope, invocation.Options, cancellationToken)
+                : throw new InvalidOperationException("Custom actions are not available."),
             _ => assistant.PrepareQuestionAsync(invocation.Scope, invocation.Question ?? string.Empty, invocation.History, invocation.Options, cancellationToken),
         };
     }
@@ -564,7 +577,10 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
             scope,
             new AiReadingOptions(language) { Model = _selectedModel?.Value },
             IsQuestion ? _question.Trim() : null,
-            IsQuestion ? [.. session.History] : []);
+            IsQuestion ? [.. session.History] : [])
+        {
+            Custom = _selectedAction.Custom,
+        };
     }
 
     private Task Start(AiReadingInvocation invocation, AiReadingRequest? prepared)
@@ -665,6 +681,7 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
         {
             if (!_disposed)
             {
+                RefreshActions();
                 RefreshModels();
             }
         },
@@ -695,12 +712,62 @@ public sealed partial class AiReadingAssistantViewModel : ObservableObject, IDis
         PreviewError = null;
     }
 
+    /// <summary>
+    /// 動作的選項：內建的動作，之後是適用於目前範圍的自訂動作（沒有自訂動作的服務時不列出）。內建的動作一律保留，只更新後面的自訂動作；
+    /// 選取的自訂動作仍然存在而且適用時保留它（內容改變時換成新的內容），否則回到第一個動作。
+    /// </summary>
+    private void RefreshActions()
+    {
+        AiCustomActionScopes scope = AiCustomActionRules.ScopeOf(_selectedScope.Value);
+        List<AiReadingActionOption> custom = _services.CustomActions is null
+            ? []
+            : [.. _services.Settings.Current.CustomActionsFor(scope).Select(action => new AiReadingActionOption(AiAction.CustomAction, action.Name) { Custom = action })];
+        if (Actions.Count == _builtInActions.Count + custom.Count && Actions.Skip(_builtInActions.Count).SequenceEqual(custom))
+        {
+            return;
+        }
+
+        AiReadingActionOption selected = _selectedAction.Custom is { } chosen
+            ? custom.FirstOrDefault(option => option.Custom!.Id == chosen.Id) ?? _builtInActions[0]
+            : _selectedAction;
+        _refreshingActions = true;
+        try
+        {
+            if (Actions.Count == 0)
+            {
+                foreach (AiReadingActionOption option in _builtInActions)
+                {
+                    Actions.Add(option);
+                }
+            }
+
+            while (Actions.Count > _builtInActions.Count)
+            {
+                Actions.RemoveAt(Actions.Count - 1);
+            }
+
+            foreach (AiReadingActionOption option in custom)
+            {
+                Actions.Add(option);
+            }
+        }
+        finally
+        {
+            _refreshingActions = false;
+        }
+
+        SelectedAction = selected;
+
+        // 清單控制項在項目被移除時可能清除了選取：通知它再選回目前的動作
+        OnPropertyChanged(nameof(SelectedAction));
+    }
+
     /// <summary>模型的選項；保留目前選的模型設定檔，它不存在時回到動作的預設。</summary>
     private void RefreshModels()
     {
         AiSettings settings = _services.Settings.Current;
         AiModelProfileId? selected = _selectedModel?.Value;
-        string defaultName = settings.ModelFor(_selectedAction.Value)?.DisplayName ?? string.Empty;
+        string defaultName = settings.ModelFor(_selectedAction.Value, _selectedAction.Custom?.Model)?.DisplayName ?? string.Empty;
         _refreshingModels = true;
         try
         {
