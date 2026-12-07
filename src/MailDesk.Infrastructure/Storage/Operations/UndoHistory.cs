@@ -1,5 +1,6 @@
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Operations;
+using MailDesk.Infrastructure.LocalArchive;
 using MailDesk.Infrastructure.Storage.Mail;
 using Microsoft.Extensions.Logging;
 
@@ -23,11 +24,13 @@ public sealed partial class UndoHistory : IUndoHistory
     private readonly IStorageWriter _writer;
     private readonly OperationLog _log;
     private readonly ILogger<UndoHistory> _logger;
+    private readonly MailStore? _store;
 
     /// <param name="writer">寫入者；每次復原是一個互動優先級、來源為本機操作的寫入請求。</param>
     /// <param name="log">操作日誌。</param>
     /// <param name="logger">記錄復原的結果，不含位址與主旨。</param>
-    public UndoHistory(IStorageWriter writer, OperationLog log, ILogger<UndoHistory> logger)
+    /// <param name="store">郵件儲存：本機封存的操作以它直接還原本機副本。沒有時本機封存的操作不還原。</param>
+    public UndoHistory(IStorageWriter writer, OperationLog log, ILogger<UndoHistory> logger, MailStore? store = null)
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(log);
@@ -35,6 +38,7 @@ public sealed partial class UndoHistory : IUndoHistory
         _writer = writer;
         _log = log;
         _logger = logger;
+        _store = store;
     }
 
     /// <inheritdoc />
@@ -160,8 +164,10 @@ public sealed partial class UndoHistory : IUndoHistory
             written.Add(_log.Append(transaction, batch.Value, operation, dependsOn));
         }
 
-        LogUndone(entry.Batch, cancelled, written.Count, reversal.NotRestored);
-        return new UndoOutcome(entry, reversal.NotRestored);
+        // 本機封存的操作在寫入時就已完成，反向也只改本機資料、立即完成，不寫入反向操作
+        int notRestored = reversal.NotRestored + (_store is null ? 0 : LocalArchiveOperations.Undo(transaction, _store, operations));
+        LogUndone(entry.Batch, cancelled, written.Count, notRestored);
+        return new UndoOutcome(entry, notRestored);
     }
 
     /// <summary>目標郵件投影後的已確認有效副本；待定副本不是反向操作可以指名的目標，所以不列入。</summary>

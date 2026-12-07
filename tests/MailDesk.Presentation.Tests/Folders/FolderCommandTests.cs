@@ -199,8 +199,8 @@ public sealed class FolderCommandTests : IDisposable
 
     public static TheoryData<string, string[]> Menus => new()
     {
-        { "projects", [CommandIds.FolderMarkAllRead, "-", CommandIds.FolderCreate, CommandIds.FolderRename, CommandIds.FolderDelete, "-", CommandIds.FolderEmpty, CommandIds.FolderAssignRole] },
-        { "label", [CommandIds.FolderMarkAllRead, "-", CommandIds.FolderCreate, CommandIds.FolderRename, CommandIds.FolderDelete] },
+        { "projects", [CommandIds.FolderMarkAllRead, "-", CommandIds.FolderCreate, CommandIds.FolderRename, CommandIds.FolderDelete, "-", CommandIds.FolderEmpty, CommandIds.FolderAssignRole, "-", CommandIds.FolderExport] },
+        { "label", [CommandIds.FolderMarkAllRead, "-", CommandIds.FolderCreate, CommandIds.FolderRename, CommandIds.FolderDelete, "-", CommandIds.FolderExport] },
         { "account", [CommandIds.FolderCreate] },
         { "unified", [CommandIds.FolderMarkAllRead] },
     };
@@ -233,7 +233,7 @@ public sealed class FolderCommandTests : IDisposable
         Assert.Equal(Inbox, _harness.Targets.Current);
         CommandMenuCommand[] commands = [.. items.OfType<CommandMenuCommand>()];
         Assert.Equal(
-            [CommandIds.FolderMarkAllRead, CommandIds.FolderCreate, CommandIds.FolderRename, CommandIds.FolderDelete, CommandIds.FolderEmpty, CommandIds.FolderAssignRole],
+            [CommandIds.FolderMarkAllRead, CommandIds.FolderCreate, CommandIds.FolderRename, CommandIds.FolderDelete, CommandIds.FolderEmpty, CommandIds.FolderAssignRole, CommandIds.FolderExport],
             commands.Select(command => command.CommandId));
         Assert.True(commands[0].IsAvailable);
         CommandMenuCommand rename = commands.Single(command => command.CommandId == CommandIds.FolderRename);

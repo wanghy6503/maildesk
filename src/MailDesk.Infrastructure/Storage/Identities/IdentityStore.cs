@@ -41,7 +41,7 @@ public sealed class IdentityStore
             .Select(ToIdentity)
             .ToLookup(identity => identity.Account.Value);
         return [.. connection.Query<(long Id, string Address, string DisplayName, long Enabled)>(
-                "SELECT id, address, display_name, enabled FROM account ORDER BY sort_order, id",
+                "SELECT id, address, display_name, enabled FROM account WHERE kind = 'server' ORDER BY sort_order, id",
                 transaction: transaction)
             .Select(account => new IdentityAccount(
                 new AccountId(account.Id),

@@ -14,7 +14,8 @@ namespace MailDesk.Infrastructure.Folders;
 internal static class FolderQueries
 {
     private const string CollectionSql =
-        "SELECT f.account_id AS Account, f.kind AS Kind, f.role AS Role, f.path AS Path, a.uses_labels AS UsesLabels, a.enabled AS Enabled"
+        "SELECT f.account_id AS Account, f.kind AS Kind, f.role AS Role, f.path AS Path, a.uses_labels AS UsesLabels, a.enabled AS Enabled,"
+        + " a.kind = 'local_archive' AS IsLocalArchive"
         + " FROM folder f JOIN account a ON a.id = f.account_id WHERE f.id = @Id";
 
     private const string SiblingSql = "SELECT id AS Id, path AS Path, delimiter AS Delimiter FROM folder WHERE account_id = @Account AND kind = @Kind";
@@ -50,18 +51,22 @@ internal static class FolderQueries
                         "SELECT enabled FROM account WHERE id = @Id",
                         new { Id = account.Value },
                         transaction);
+                    bool local = IsLocalArchive(connection, transaction, account);
                     return enabled is null
                         ? null
                         : new FolderCommandFacts
                         {
                             Target = FolderTargetKind.Account,
                             CanOperate = enabled != 0,
-                            IsConnected = isConnected(account),
+
+                            // 本機封存沒有伺服器：資料夾的命令立即在本機完成，不需要連線
+                            IsConnected = local || isConnected(account),
                             HasOperationLog = true,
                             UsesLabels = connection.ExecuteScalar<long>(
                                 "SELECT uses_labels FROM account WHERE id = @Id",
                                 new { Id = account.Value },
                                 transaction) != 0,
+                            IsLocalArchive = local,
                         };
                 }
 
@@ -86,7 +91,10 @@ internal static class FolderQueries
             ParentOf(siblings, row.Path, delimiter),
             RoleOf(row.Role),
             row.Kind == MailSql.LabelKind,
-            row.UsesLabels != 0);
+            row.UsesLabels != 0)
+        {
+            IsLocalArchive = row.IsLocalArchive != 0,
+        };
     }
 
     /// <summary>某一層的名稱規則；帳號或上層的集合已不存在時為 <see langword="null"/>。</summary>
@@ -238,7 +246,8 @@ internal static class FolderQueries
         {
             Target = FolderTargetKind.Collection,
             CanOperate = row.Enabled != 0,
-            IsConnected = isConnected(new AccountId(row.Account)),
+            IsConnected = row.IsLocalArchive != 0 || isConnected(new AccountId(row.Account)),
+            IsLocalArchive = row.IsLocalArchive != 0,
             HasOperationLog = true,
             UsesLabels = row.UsesLabels != 0,
             Role = RoleOf(row.Role),
@@ -287,6 +296,10 @@ internal static class FolderQueries
                 transaction),
         ];
     }
+
+    /// <summary>帳號是本機封存。</summary>
+    public static bool IsLocalArchive(SqliteConnection connection, SqliteTransaction transaction, AccountId account) =>
+        connection.ExecuteScalar<long>("SELECT EXISTS (SELECT 1 FROM account WHERE id = @Id AND kind = 'local_archive')", new { Id = account.Value }, transaction) != 0;
 
     private static CollectionRowValues? Row(SqliteConnection connection, SqliteTransaction transaction, FolderId collection) =>
         connection.QuerySingleOrDefault<CollectionRowValues>(CollectionSql, new { Id = collection.Value }, transaction);
@@ -367,7 +380,7 @@ internal static class FolderQueries
         _ => FolderRole.General,
     };
 
-    private sealed record CollectionRowValues(long Account, string Kind, string Role, string Path, long UsesLabels, long Enabled);
+    private sealed record CollectionRowValues(long Account, string Kind, string Role, string Path, long UsesLabels, long Enabled, long IsLocalArchive);
 
     private sealed record SiblingRow(long Id, string Path, string? Delimiter);
 }

@@ -20,6 +20,7 @@ using MailDesk.Desktop.Compose.Management;
 using MailDesk.Desktop.Contacts;
 using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Folders;
+using MailDesk.Desktop.LocalArchive;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
 using MailDesk.Desktop.Reading;
@@ -49,6 +50,7 @@ using MailDesk.Infrastructure.Conversion;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
 using MailDesk.Infrastructure.Invites;
+using MailDesk.Infrastructure.LocalArchive;
 using MailDesk.Infrastructure.Mcp;
 using MailDesk.Infrastructure.Mime.Composing;
 using MailDesk.Infrastructure.OAuth;
@@ -169,6 +171,9 @@ internal static class ShellServiceCollectionExtensions
             services.AddSmtpSending();
             services.AddSentCopy();
 
+            // 本機封存：EML 的匯入與匯出、只在這台電腦的帳號與明確執行的上傳（必須在郵件儲存之後：上傳的活動包裝操作日誌的活動）
+            services.AddLocalArchive();
+
             // AI：設定、閘道（佇列、預算、外傳的同意、結果快取）與供應者的配接器。金鑰是機密，閘道同時登錄它的機密參照，
             // 啟動時的機密清理才不會把 AI 金鑰當成無主的刪除。沒有設定任何供應者時不會送出任何請求
             services.AddAiGateway();
@@ -272,6 +277,9 @@ internal static class ShellServiceCollectionExtensions
         services.AddComposeEditorHost();
         services.AddMessageRendering();
         services.AddStandaloneReader();
+
+        // 郵件檔與原始郵件的視窗、本機封存與匯入匯出的命令與對話框（以範例資料啟動時沒有郵件檔的服務，相關命令不做任何事）
+        services.AddLocalArchiveInterface();
 
         // 台灣繁體顯示的轉換引擎（OpenCC）：註冊不載入，第一次以轉換的模式使用時才在背景載入；全部不轉換時從不載入
         services.AddChineseConversion();

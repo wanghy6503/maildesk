@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Problem.NotFound.Title" xml:space="preserve">
+    <value>Message file not found</value>
+  </data>
+  <data name="Problem.NotFound.Message" xml:space="preserve">
+    <value>The file no longer exists or was moved.</value>
+  </data>
+  <data name="Problem.TooLarge.Title" xml:space="preserve">
+    <value>Message file is too large</value>
+  </data>
+  <data name="Problem.TooLarge.Message" xml:space="preserve">
+    <value>Only message files up to 50 MB can be opened.</value>
+  </data>
+  <data name="Problem.NotMail.Title" xml:space="preserve">
+    <value>Not a message file</value>
+  </data>
+  <data name="Problem.NotMail.Message" xml:space="preserve">
+    <value>This file does not contain an email message.</value>
+  </data>
+  <data name="Problem.Unreadable.Title" xml:space="preserve">
+    <value>Cannot read the message file</value>
+  </data>
+  <data name="Problem.Unreadable.Message" xml:space="preserve">
+    <value>There is no permission to read the file, or another program is using it.</value>
+  </data>
+  <data name="Action.Import" xml:space="preserve">
+    <value>Import to local archive</value>
+  </data>
+  <data name="Action.SaveAs" xml:space="preserve">
+    <value>Save as</value>
+  </data>
+  <data name="Action.ViewRaw" xml:space="preserve">
+    <value>View raw content</value>
+  </data>
+  <data name="Import.Done" xml:space="preserve">
+    <value>Imported to the local archive.</value>
+  </data>
+  <data name="Import.Duplicate" xml:space="preserve">
+    <value>This message is already in the local archive, in “{0}”.</value>
+  </data>
+  <data name="Import.Failed" xml:space="preserve">
+    <value>The message could not be imported.</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Saved the message file.</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>Cannot write to this location.</value>
+  </data>
+</root>

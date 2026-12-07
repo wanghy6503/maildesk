@@ -252,6 +252,15 @@
   <data name="Action.RetryCopy" xml:space="preserve">
     <value>重試副本</value>
   </data>
+  <data name="SendRestored.Title" xml:space="preserve">
+    <value>立即寄送這封郵件？</value>
+  </data>
+  <data name="SendRestored.Message" xml:space="preserve">
+    <value>這封郵件在備份時還沒有寄出，原來的設定檔之後可能已經寄出。確認收件者還沒收到再寄送，以免重複。</value>
+  </data>
+  <data name="SendRestored.Primary" xml:space="preserve">
+    <value>立即寄送</value>
+  </data>
   <data name="Resend.Title" xml:space="preserve">
     <value>重新寄送這封郵件？</value>
   </data>

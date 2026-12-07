@@ -19,6 +19,7 @@ public sealed partial class MailStore
         MailTransactionState state = Begin(transaction);
         ArgumentException.ThrowIfNullOrEmpty(path);
         AccountFacts facts = Account(transaction, state, account.Value);
+        RequireServerAccount(facts);
         if (kind == CollectionKind.Label && !facts.UsesLabels)
         {
             throw new InvalidOperationException("Only accounts that use labels have labels.");
@@ -196,6 +197,8 @@ public sealed partial class MailStore
             throw new InvalidOperationException("View collections are removed only with their account.");
         }
 
+        // 本機封存的資料夾只能在空的時候刪除（DeleteArchiveFolder）；這裡會移除其中的副本，郵件因此成為孤兒
+        RequireServerAccount(Account(transaction, state, row.Account));
         OperationWrites.FailUsingCollection(transaction, row.Id, Now(state));
         List<long> messages = transaction.Query("DELETE FROM placement WHERE folder_id = @id RETURNING message_id", r => r.GetInt64(0), ("@id", row.Id));
         messages.AddRange(transaction.Query("DELETE FROM message_label WHERE label_id = @id RETURNING message_id", r => r.GetInt64(0), ("@id", row.Id)));

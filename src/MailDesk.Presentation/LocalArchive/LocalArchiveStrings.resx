@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ArchiveName" xml:space="preserve">
+    <value>本機封存</value>
+  </data>
+  <data name="DefaultFolderName" xml:space="preserve">
+    <value>匯入的郵件</value>
+  </data>
+  <data name="FallbackFileName" xml:space="preserve">
+    <value>郵件</value>
+  </data>
+  <data name="Dialog.OpenEml" xml:space="preserve">
+    <value>開啟 EML 檔</value>
+  </data>
+  <data name="Dialog.ImportEml" xml:space="preserve">
+    <value>匯入 EML 檔</value>
+  </data>
+  <data name="Dialog.ExportEml" xml:space="preserve">
+    <value>匯出為 EML</value>
+  </data>
+  <data name="Dialog.ExportFolder" xml:space="preserve">
+    <value>匯出資料夾</value>
+  </data>
+  <data name="Dialog.EmlFilter" xml:space="preserve">
+    <value>郵件檔 (*.eml)|*.eml|所有檔案 (*.*)|*.*</value>
+  </data>
+  <data name="Dialog.MboxFilter" xml:space="preserve">
+    <value>mbox 檔 (*.mbox)|*.mbox|所有檔案 (*.*)|*.*</value>
+  </data>
+  <data name="Import.Progress.Title" xml:space="preserve">
+    <value>正在匯入 EML 檔</value>
+  </data>
+  <data name="Import.Progress.Message" xml:space="preserve">
+    <value>{0}/{1} 個檔案</value>
+  </data>
+  <data name="Import.Done.Title" xml:space="preserve">
+    <value>匯入完成</value>
+  </data>
+  <data name="Import.Imported" xml:space="preserve">
+    <value>已匯入 {0} 封。</value>
+  </data>
+  <data name="Import.Duplicates" xml:space="preserve">
+    <value>{0} 封已經在本機封存中（{1}）。</value>
+  </data>
+  <data name="Import.Skipped" xml:space="preserve">
+    <value>略過 {0} 個檔案：{1}。</value>
+  </data>
+  <data name="Import.Reason.NotMail" xml:space="preserve">
+    <value>{0} 不是郵件</value>
+  </data>
+  <data name="Import.Reason.TooLarge" xml:space="preserve">
+    <value>{0} 超過 50 MB</value>
+  </data>
+  <data name="Import.Reason.NotFound" xml:space="preserve">
+    <value>{0} 不存在</value>
+  </data>
+  <data name="Import.Reason.Unreadable" xml:space="preserve">
+    <value>{0} 無法讀取</value>
+  </data>
+  <data name="Import.Cancelled" xml:space="preserve">
+    <value>已取消匯入。</value>
+  </data>
+  <data name="Export.Done" xml:space="preserve">
+    <value>已匯出郵件。</value>
+  </data>
+  <data name="Export.Offline" xml:space="preserve">
+    <value>這封郵件的完整原始內容還沒有下載，而現在無法連線，所以沒有匯出。連線之後再試一次。</value>
+  </data>
+  <data name="Export.Failed" xml:space="preserve">
+    <value>無法匯出這封郵件。</value>
+  </data>
+  <data name="ExportFolder.Choose.Title" xml:space="preserve">
+    <value>匯出「{0}」</value>
+  </data>
+  <data name="ExportFolder.Choose.Message" xml:space="preserve">
+    <value>要匯出成每封一個 EML 檔，還是一個 mbox 檔？還沒有下載的郵件會先下載，無法下載的會略過。</value>
+  </data>
+  <data name="ExportFolder.Choose.Eml" xml:space="preserve">
+    <value>EML 檔</value>
+  </data>
+  <data name="ExportFolder.Choose.Mbox" xml:space="preserve">
+    <value>mbox 檔</value>
+  </data>
+  <data name="ExportFolder.Progress.Title" xml:space="preserve">
+    <value>正在匯出「{0}」</value>
+  </data>
+  <data name="ExportFolder.Progress.Message" xml:space="preserve">
+    <value>{0}/{1} 封</value>
+  </data>
+  <data name="ExportFolder.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="ExportFolder.Done.Title" xml:space="preserve">
+    <value>匯出「{0}」完成</value>
+  </data>
+  <data name="ExportFolder.Done" xml:space="preserve">
+    <value>已匯出 {0} 封。</value>
+  </data>
+  <data name="ExportFolder.Skipped" xml:space="preserve">
+    <value>{0} 封無法下載而略過。</value>
+  </data>
+  <data name="ExportFolder.Cancelled.Files" xml:space="preserve">
+    <value>已取消匯出；已完成的 {0} 封保留。</value>
+  </data>
+  <data name="ExportFolder.Cancelled.Mbox" xml:space="preserve">
+    <value>已取消匯出，沒有留下檔案。</value>
+  </data>
+  <data name="ExportFolder.Failed" xml:space="preserve">
+    <value>無法寫入這個位置。</value>
+  </data>
+  <data name="Upload.Warning.Title" xml:space="preserve">
+    <value>已經上傳過</value>
+  </data>
+  <data name="Upload.Warning.Message" xml:space="preserve">
+    <value>{0} 封郵件已經上傳到「{1}」，或正在上傳。再上傳一次，伺服器上會有重複的郵件。</value>
+  </data>
+  <data name="Upload.Warning.Primary" xml:space="preserve">
+    <value>仍然上傳</value>
+  </data>
+  <data name="Upload.Started" xml:space="preserve">
+    <value>已開始上傳 {0} 封到「{1}」；進度在活動明細中。</value>
+  </data>
+  <data name="Upload.NoDestination" xml:space="preserve">
+    <value>沒有可以上傳到的帳號資料夾。</value>
+  </data>
+  <data name="Upload.Refused" xml:space="preserve">
+    <value>無法上傳到這個資料夾。</value>
+  </data>
+  <data name="Upload.Destination.Title" xml:space="preserve">
+    <value>上傳到帳號</value>
+  </data>
+  <data name="Upload.Destination.Message" xml:space="preserve">
+    <value>選擇要上傳到的資料夾。郵件以已讀上傳，本機封存中的郵件保留不變。</value>
+  </data>
+  <data name="Upload.Destination.Upload" xml:space="preserve">
+    <value>上傳</value>
+  </data>
+  <data name="Upload.Destination.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Unavailable.NotArchived" xml:space="preserve">
+    <value>只有本機封存中的郵件可以上傳。</value>
+  </data>
+  <data name="Unavailable.NotCollection" xml:space="preserve">
+    <value>只有資料夾或標籤可以匯出。</value>
+  </data>
+  <data name="Unavailable.NoMessage" xml:space="preserve">
+    <value>沒有選取郵件。</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+</root>

@@ -286,6 +286,13 @@ public sealed class OutboxViewModel : ObservableObject, IDisposable
         switch (action)
         {
             case SubmissionAction.SendNow:
+                // 還原前未寄出的郵件可能已由原來的設定檔寄出（備份時正在提交），與還原核對頁一樣先確認
+                if (entry.AttentionReason == SubmissionAttentionReason.Restored
+                    && !await ConfirmAsync("SendRestored.Title", "SendRestored.Message", "SendRestored.Primary", destructive: false))
+                {
+                    return;
+                }
+
                 result = await _services.Commands.SendNowAsync(id, _cancellation);
                 break;
 

@@ -135,7 +135,7 @@ public sealed partial class RemoteSearchCoordinator : IRemoteSearchService
                 SearchCatalog catalog = SearchCatalogReader.Read(connection, transaction, culture);
                 FolderId[] scope = [.. ThreadListReader.ResolveCollections(connection, transaction, view).Select(id => new FolderId(id))];
                 List<(long Id, string Address, string Name, long UsesLabels)> accounts = connection.Query<(long, string, string, long)>(
-                    "SELECT id, address, display_name, uses_labels FROM account WHERE @Account IS NULL OR id = @Account ORDER BY id",
+                    "SELECT id, address, display_name, uses_labels FROM account WHERE kind = 'server' AND (@Account IS NULL OR id = @Account) ORDER BY id",
                     new { Account = view.Account?.Value },
                     transaction).AsList();
                 ILookup<long, RemoteSearchFolder> folders = connection.Query<(long Id, long Account, string Path, string Role)>(

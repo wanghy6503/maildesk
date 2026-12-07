@@ -33,6 +33,7 @@ public sealed partial class MailStore
         }
 
         AccountFacts facts = Account(transaction, state, row.Account);
+        RequireServerAccount(facts);
         bool changed = false;
         if (facts.UsesLabels)
         {

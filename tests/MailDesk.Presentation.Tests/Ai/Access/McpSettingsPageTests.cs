@@ -116,6 +116,7 @@ public sealed class McpSettingsPageTests : IDisposable
     [InlineData(McpServerFailure.PortInUse, "無法啟動：連接埠 2588 已被其他程式使用。請改用其他連接埠。")]
     [InlineData(McpServerFailure.PortUnavailable, "無法啟動：系統不允許使用連接埠 2588。請改用其他連接埠。")]
     [InlineData(McpServerFailure.TokenUnavailable, "無法啟動：權杖無法讀取（可能是由另一位 Windows 使用者建立）。請重新產生權杖。")]
+    [InlineData(McpServerFailure.TokenNotRestored, "無法啟動：這個設定檔由備份還原，權杖是機密，不在備份中。請重新產生權杖，並把新的權杖設定到外部用戶端。")]
     [InlineData(McpServerFailure.Unexpected, "無法啟動，原因已記錄在日誌中。")]
     public async Task A_server_that_cannot_start_shows_why(McpServerFailure failure, string text)
     {
@@ -176,11 +177,13 @@ public sealed class McpSettingsPageTests : IDisposable
         Assert.Equal(0, _server.Regenerated);
     }
 
-    [Fact]
-    public async Task Regenerating_shows_the_new_token_and_restarts_a_server_that_could_not_read_the_old_one()
+    [Theory]
+    [InlineData(McpServerFailure.TokenUnavailable)]
+    [InlineData(McpServerFailure.TokenNotRestored)]
+    public async Task Regenerating_shows_the_new_token_and_restarts_a_server_that_could_not_read_the_old_one(McpServerFailure failure)
     {
         _server.Settings = new McpServerSettings(true, 2588);
-        _server.Status = new McpServerStatus(McpServerState.Failed, 2588, McpServerFailure.TokenUnavailable, 0);
+        _server.Status = new McpServerStatus(McpServerState.Failed, 2588, failure, 0);
         _server.Token = null;
         McpSettingsPageViewModel page = await OpenAsync();
         page.ToggleTokenCommand.Execute(null);

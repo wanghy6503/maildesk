@@ -79,7 +79,10 @@ public sealed class WorkspaceOperationFacts : IMailOperationFacts, IDisposable
             account,
             usesLabels: folders.Exists(folder => folder.IsLabel),
             canOperate: _status.For(account).State != AccountSyncState.Disabled,
-            [.. folders.Select(folder => new CollectionFacts(folder.Id, folder.Role, folder.IsLabel))]);
+            [.. folders.Select(folder => new CollectionFacts(folder.Id, folder.Role, folder.IsLabel))])
+        {
+            IsLocalArchive = entry.Account.IsLocalArchive,
+        };
     }
 
     /// <inheritdoc/>

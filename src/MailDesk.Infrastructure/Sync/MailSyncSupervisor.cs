@@ -104,6 +104,7 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
     /// <summary>
     /// 應用程式啟動：為每個啟用的帳號啟動同步執行者，停用的帳號發布已停用。必須在資料庫移轉之後呼叫。
     /// 還原後的暫停中，啟用的帳號發布「還原後暫停」，解除時才啟動。
+    /// 本機封存沒有伺服器，不啟動執行者也不發布狀態。
     /// </summary>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -114,7 +115,7 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
         }
 
         List<(long Id, long Enabled)> accounts = await _reader.ReadAsync(
-            (connection, transaction) => connection.Query<(long, long)>("SELECT id, enabled FROM account ORDER BY id", transaction: transaction).AsList(),
+            (connection, transaction) => connection.Query<(long, long)>("SELECT id, enabled FROM account WHERE kind = 'server' ORDER BY id", transaction: transaction).AsList(),
             cancellationToken);
         lock (_gate)
         {
@@ -305,6 +306,13 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
     private async Task RunAsync(AccountId account, Runner runner)
     {
         CancellationToken stop = runner.Stop.Token;
+
+        // 以帳號的種類分流：本機封存沒有伺服器，不論從哪個入口要求啟動都不建立執行者、不發布狀態
+        if (await IsLocalArchiveAsync(account, stop))
+        {
+            return;
+        }
+
         while (!stop.IsCancellationRequested)
         {
             await using IAccountSyncActor actor = _createActor(account, status => OnStatus(runner, status));
@@ -410,7 +418,7 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
         try
         {
             List<long> enabled = await _reader.ReadAsync(
-                (connection, transaction) => connection.Query<long>("SELECT id FROM account WHERE enabled = 1 ORDER BY id", transaction: transaction).AsList(),
+                (connection, transaction) => connection.Query<long>("SELECT id FROM account WHERE enabled = 1 AND kind = 'server' ORDER BY id", transaction: transaction).AsList(),
                 CancellationToken.None);
             foreach (long id in enabled)
             {
@@ -422,6 +430,30 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
 #pragma warning restore CA1031
         {
             ReleasedStartFailed(_logger, exception);
+        }
+    }
+
+    private async Task<bool> IsLocalArchiveAsync(AccountId account, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _reader.ReadAsync(
+                (connection, transaction) => connection.ExecuteScalar<long>(
+                    "SELECT EXISTS (SELECT 1 FROM account WHERE id = @Id AND kind = 'local_archive')",
+                    new { Id = account.Value },
+                    transaction) != 0,
+                cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return true;
+        }
+#pragma warning disable CA1031 // 讀不到帳號的種類時照常建立執行者：執行者自己讀取帳號時的失敗由重新啟動的規則處理
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            AccountKindUnreadable(_logger, exception, account.Value);
+            return false;
         }
     }
 
@@ -443,6 +475,9 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The sync actor of account {AccountId} failed unexpectedly ({Crashes} time(s) in a row); it restarts in {Delay}")]
     private static partial void ActorCrashed(ILogger logger, Exception exception, long accountId, int crashes, TimeSpan delay);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The kind of account {AccountId} could not be read before starting its sync actor; the actor starts as usual")]
+    private static partial void AccountKindUnreadable(ILogger logger, Exception exception, long accountId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "An account status handler threw; the status was still delivered to the other handlers")]
     private static partial void HandlerFailed(ILogger logger, Exception exception);

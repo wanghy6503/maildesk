@@ -88,6 +88,12 @@ public sealed class MailActionPlanner : IMailActionPlanner
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(account);
 
+        // 本機封存沒有伺服器的角色，有自己的策略（刪除一律是永久刪除）
+        if (account.IsLocalArchive)
+        {
+            return LocalArchive.LocalArchiveActions.ResolveKind(action, view, account);
+        }
+
         if (MailViewPlacements.Of(view, account) is not MailViewPlacement placement)
         {
             return null;

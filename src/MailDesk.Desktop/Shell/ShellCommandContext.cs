@@ -6,6 +6,7 @@ using MailDesk.Desktop.Snooze;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Folders;
+using MailDesk.Presentation.LocalArchive;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Startup;
@@ -31,7 +32,8 @@ internal sealed class ShellCommandContext(
     SearchShell search,
     SnoozeShell snooze,
     ReminderShell reminders,
-    IAiAvailability ai) : ICommandContext
+    IAiAvailability ai,
+    LocalArchiveCommands? localArchive = null) : ICommandContext
 {
     public MailAccountState AccountState => options.SampleData
         ? MailAccountState.SampleData
@@ -53,7 +55,8 @@ internal sealed class ShellCommandContext(
         ?? search.SavedSearches.FindUnavailableReason(commandId)
         ?? snooze.FindUnavailableReason(commandId, target)
         ?? reminders.FindUnavailableReason(commandId, target)
-        ?? ai.FindUnavailableReason(commandId);
+        ?? ai.FindUnavailableReason(commandId)
+        ?? localArchive?.FindUnavailableReason(commandId, target);
 
     private static CommandTarget? Target<T>(CommandTargetKind kind, IReadOnlyList<T> items)
         where T : notnull =>

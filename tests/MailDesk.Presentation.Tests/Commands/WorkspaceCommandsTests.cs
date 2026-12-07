@@ -111,6 +111,10 @@ public sealed class WorkspaceCommandsTests
         ("message.forward", "轉寄這封", Read, CommandTargetKind.SingleMessage),
         ("mail.forwardAsAttachment", "以附件轉寄", Win, CommandTargetKind.SingleMessage),
         ("message.resend", "再次寄送", Read, CommandTargetKind.SingleMessage),
+        ("message.viewSource", "檢視原始郵件", Read, CommandTargetKind.SingleMessage),
+        ("message.exportEml", "匯出為 EML", Read, CommandTargetKind.SingleMessage),
+        ("mail.uploadToAccount", "上傳到帳號", Win, CommandTargetKind.SelectedConversations),
+        ("mail.openEmlFile", "開啟 EML 檔", Win, CommandTargetKind.None),
         ("compose.send", "寄送", Compose, CommandTargetKind.None),
         ("compose.sendLater", "延後寄送", Compose, CommandTargetKind.None),
         ("compose.discard", "捨棄草稿", Compose, CommandTargetKind.None),
@@ -142,6 +146,8 @@ public sealed class WorkspaceCommandsTests
         ("folder.delete", "刪除資料夾", Nav, CommandTargetKind.Folder),
         ("folder.empty", "清空", Nav, CommandTargetKind.Folder),
         ("folder.assignRole", "指定用途", Nav, CommandTargetKind.Folder),
+        ("folder.export", "匯出資料夾", Nav, CommandTargetKind.Folder),
+        ("folder.importEml", "匯入 EML", Nav, CommandTargetKind.Folder),
     ];
 
     [Fact]

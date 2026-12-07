@@ -81,6 +81,9 @@
   <data name="Mcp.Status.TokenUnavailable" xml:space="preserve">
     <value>無法啟動：權杖無法讀取（可能是由另一位 Windows 使用者建立）。請重新產生權杖。</value>
   </data>
+  <data name="Mcp.Status.TokenNotRestored" xml:space="preserve">
+    <value>無法啟動：這個設定檔由備份還原，權杖是機密，不在備份中。請重新產生權杖，並把新的權杖設定到外部用戶端。</value>
+  </data>
   <data name="Mcp.Status.Unexpected" xml:space="preserve">
     <value>無法啟動，原因已記錄在日誌中。</value>
   </data>

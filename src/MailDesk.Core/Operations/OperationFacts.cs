@@ -45,6 +45,11 @@ public sealed record AccountFacts
 
     public IReadOnlyList<CollectionFacts> Collections { get; }
 
+    /// <summary>
+    /// 帳號是本機封存：操作只改本機資料並立即完成，刪除一律是永久刪除，不提供需要伺服器角色的動作。
+    /// </summary>
+    public bool IsLocalArchive { get; init; }
+
     /// <summary>識別碼對應的集合；不屬於這個帳號時為 <see langword="null"/>。</summary>
     public CollectionFacts? Find(FolderId id) => Collections.FirstOrDefault(c => c.Id == id);
 

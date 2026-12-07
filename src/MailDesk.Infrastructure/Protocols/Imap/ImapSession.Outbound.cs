@@ -50,7 +50,19 @@ public sealed partial class ImapSession
     /// 連線在命令送出之後中斷時伺服器可能已經保存了郵件（與送出之前中斷無法分辨），要以 Message-ID 核對，不能直接重做。
     /// </exception>
     /// <exception cref="ArgumentException">路徑或郵件是空的，或旗標包含刪除。</exception>
-    public Task<AppendedCopy?> AppendAsync(string path, ReadOnlyMemory<byte> message, ImapFlagSet flags, CancellationToken cancellationToken = default)
+    public Task<AppendedCopy?> AppendAsync(string path, ReadOnlyMemory<byte> message, ImapFlagSet flags, CancellationToken cancellationToken = default) =>
+        AppendAsync(path, message, flags, internalDate: null, cancellationToken);
+
+    /// <summary>
+    /// 同 <see cref="AppendAsync(string, ReadOnlyMemory{byte}, ImapFlagSet, CancellationToken)"/>，並指定伺服器上的接收時間（INTERNALDATE），
+    /// 例如把舊的郵件放回伺服器時保留它原本的時間，郵件才不會在依接收時間排序的清單中顯示成剛收到的。
+    /// </summary>
+    /// <param name="path">資料夾的完整路徑。</param>
+    /// <param name="message">郵件的位元組。</param>
+    /// <param name="flags">附加時的旗標；不能包含刪除。</param>
+    /// <param name="internalDate">接收時間；<see langword="null"/> 時由伺服器決定（通常是現在）。</param>
+    /// <param name="cancellationToken">取消；同上。</param>
+    public Task<AppendedCopy?> AppendAsync(string path, ReadOnlyMemory<byte> message, ImapFlagSet flags, DateTimeOffset? internalDate, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         if (message.IsEmpty)
@@ -72,7 +84,7 @@ public sealed partial class ImapSession
                 IMailFolder folder = await _client.GetFolderAsync(path, ct);
                 using var stream = new MemoryStream(bytes, writable: false);
                 using MimeMessage parsed = MimeMessage.Load(stream, ct);
-                UniqueId? assigned = await folder.AppendAsync(new AppendRequest(parsed, appendFlags), ct);
+                UniqueId? assigned = await folder.AppendAsync(new AppendRequest(parsed, appendFlags) { InternalDate = internalDate }, ct);
                 return assigned is { IsValid: true } uid && uid.Validity > 0 ? new AppendedCopy(uid.Validity, uid.Id) : null;
             },
             cancellationToken);

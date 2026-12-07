@@ -25,6 +25,12 @@ public sealed record Account
 
     /// <summary>識別色的索引，1 到 8。</summary>
     public int IdentityColor { get; }
+
+    /// <summary>
+    /// 帳號是本機封存：只在這台電腦上，沒有伺服器、位址與同步狀態，郵件由 EML 檔匯入。
+    /// 有伺服器的帳號為 <see langword="false"/>。
+    /// </summary>
+    public bool IsLocalArchive { get; init; }
 }
 
 /// <summary>資料夾的用途。</summary>

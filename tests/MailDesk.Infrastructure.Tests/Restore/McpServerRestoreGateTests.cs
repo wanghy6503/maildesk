@@ -87,7 +87,7 @@ public sealed class McpServerRestoreGateTests : IDisposable
         hold.Release(DateTimeOffset.UtcNow);
         await WaitUntilAsync(() => control.Status.State == McpServerState.Failed);
 
-        Assert.Equal(McpServerFailure.TokenUnavailable, control.Status.Failure);
+        Assert.Equal(McpServerFailure.TokenNotRestored, control.Status.Failure);
         Assert.Null(control.GetToken());
         Assert.False(await McpHttp.AcceptsConnectionsAsync(port));
 

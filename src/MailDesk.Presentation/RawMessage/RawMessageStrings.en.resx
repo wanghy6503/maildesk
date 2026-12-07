@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Raw message: {0}</value>
+  </data>
+  <data name="TitleNoSubject" xml:space="preserve">
+    <value>Raw message</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Getting the full raw content…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>The full raw content has not been downloaded and there is no connection now. Below are the headers already on this computer; open this again when connected to see the full raw content.</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>The full raw content of this message cannot be retrieved now. Below are the headers already on this computer.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>This message no longer exists.</value>
+  </data>
+  <data name="Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="MatchPosition" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>No matches</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy all</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied the raw content.</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>The clipboard is in use by another program. Try again later.</value>
+  </data>
+</root>

@@ -137,6 +137,12 @@ public static class WorkspaceCommands
             DefineMail(CommandIds.MessageForward, CommandTargetKind.SingleMessage, "ArrowForward24", CommandScope.Reading),
             DefineMail(CommandIds.ForwardAsAttachment, CommandTargetKind.SingleMessage, "Attach24"),
             DefineMail(CommandIds.MessageResend, CommandTargetKind.SingleMessage, "ArrowRepeatAll24", CommandScope.Reading),
+
+            // 原始郵件、EML 與本機封存：需要郵件資料庫（以範例資料啟動時不可用），作用對象與閱讀、清單的命令相同
+            DefineMail(CommandIds.MessageViewSource, CommandTargetKind.SingleMessage, "Code24", CommandScope.Reading),
+            DefineMail(CommandIds.MessageExportEml, CommandTargetKind.SingleMessage, "Save24", CommandScope.Reading),
+            DefineMail(CommandIds.UploadToAccount, CommandTargetKind.SelectedConversations, "CloudArrowUp24"),
+            DefineMail(CommandIds.OpenEmlFile, CommandTargetKind.None, "FolderOpen24"),
             Define(CommandIds.ComposeSend, compose, CommandScope.Compose, "Send24"),
             Define(CommandIds.ComposeSendLater, compose, CommandScope.Compose, "SendClock24"),
             Define(CommandIds.ComposeDiscard, compose, CommandScope.Compose, "Delete24"),
@@ -170,6 +176,8 @@ public static class WorkspaceCommands
             DefineMail(CommandIds.FolderDelete, CommandTargetKind.Folder, "FolderProhibited24", CommandScope.Navigation),
             DefineMail(CommandIds.FolderEmpty, CommandTargetKind.Folder, "Broom24", CommandScope.Navigation),
             DefineMail(CommandIds.FolderAssignRole, CommandTargetKind.Folder, "FolderLink24", CommandScope.Navigation),
+            DefineMail(CommandIds.FolderExport, CommandTargetKind.Folder, "ArrowExportLtr24", CommandScope.Navigation),
+            DefineMail(CommandIds.FolderImportEml, CommandTargetKind.Folder, "ArrowImport24", CommandScope.Navigation),
         ];
     }
 }

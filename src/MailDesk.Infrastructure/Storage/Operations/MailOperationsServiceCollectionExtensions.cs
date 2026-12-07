@@ -1,4 +1,5 @@
 using MailDesk.Core.Operations;
+using MailDesk.Infrastructure.Storage.Mail;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -23,10 +24,12 @@ public static class MailOperationsServiceCollectionExtensions
         services.TryAddSingleton<IMailActionPlanner, MailActionPlanner>();
         services.TryAddSingleton(provider => new OperationLog(provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IOperationReader>(provider => new StorageOperationReader(provider.GetRequiredService<IStorageReader>()));
+        // 郵件儲存（AddMailboxStorage）在容器中時，本機封存的討論串經由它直接改變本機副本
         services.TryAddSingleton(provider => new MailOperations(
             provider.GetRequiredService<IStorageWriter>(),
             provider.GetRequiredService<OperationLog>(),
-            provider.GetRequiredService<IMailActionPlanner>()));
+            provider.GetRequiredService<IMailActionPlanner>(),
+            provider.GetService<MailStore>()));
         services.TryAddSingleton<IMailOperations>(provider => provider.GetRequiredService<MailOperations>());
         services.TryAddSingleton<IOperationActivity>(provider => new OperationActivity(
             provider.GetRequiredService<IStorageWriter>(),
@@ -37,7 +40,8 @@ public static class MailOperationsServiceCollectionExtensions
         services.TryAddSingleton<IUndoHistory>(provider => new UndoHistory(
             provider.GetRequiredService<IStorageWriter>(),
             provider.GetRequiredService<OperationLog>(),
-            provider.GetRequiredService<ILogger<UndoHistory>>()));
+            provider.GetRequiredService<ILogger<UndoHistory>>(),
+            provider.GetService<MailStore>()));
         return services;
     }
 }

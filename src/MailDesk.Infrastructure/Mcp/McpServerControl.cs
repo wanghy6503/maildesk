@@ -38,6 +38,9 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
     private McpHttpHost? _host;
     private McpServerStatus _status;
     private string? _token;
+
+    // 上一次無法取得權杖的原因；啟動失敗時以它說明（還原的設定檔缺少權杖與機密無法解密要給使用者不同的說明）
+    private McpServerFailure _tokenFailure = McpServerFailure.TokenUnavailable;
     private Task _startup = Task.CompletedTask;
     private Task _released = Task.CompletedTask;
     private IDisposable? _holdSubscription;
@@ -188,11 +191,13 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
                         return found.Value;
                     case SecretUndecryptable:
                         TokenUnreadable(_logger, id.LogPrefix);
+                        _tokenFailure = McpServerFailure.TokenUnavailable;
                         return null;
 
                     // 由備份還原的設定檔帶著原來的參照，但機密不在備份中：不自動產生，伺服器保持關閉，直到使用者重新產生權杖
                     case SecretMissing when _restoreHold?.State.RestoredAt is not null:
                         TokenNotRestored(_logger, id.LogPrefix);
+                        _tokenFailure = McpServerFailure.TokenNotRestored;
                         return null;
                 }
             }
@@ -305,7 +310,13 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
 
         if (token is null)
         {
-            SetStatus(new McpServerStatus(McpServerState.Failed, wanted.Port, McpServerFailure.TokenUnavailable, 0));
+            McpServerFailure failure;
+            lock (_tokenGate)
+            {
+                failure = _tokenFailure;
+            }
+
+            SetStatus(new McpServerStatus(McpServerState.Failed, wanted.Port, failure, 0));
             return;
         }
 
