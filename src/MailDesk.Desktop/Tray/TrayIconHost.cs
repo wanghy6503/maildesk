@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using H.NotifyIcon;
 using H.NotifyIcon.Core;
 using MailDesk.Presentation.Tray;
@@ -21,6 +22,7 @@ namespace MailDesk.Desktop.Tray;
 internal sealed class TrayIconHost : IDisposable
 {
     private readonly TrayViewModel _view;
+    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private TaskbarIcon? _icon;
     private System.Drawing.Icon? _bitmap;
     private bool _taskbarIsLight;
@@ -81,7 +83,10 @@ internal sealed class TrayIconHost : IDisposable
         }
     }
 
-    /// <summary>工作列的淺深色與系統的一般外觀一起改變；只有改變時才重新產生圖示。</summary>
+    /// <summary>
+    /// 工作列的淺深色與系統的一般外觀一起改變；只有改變時才重新產生圖示。
+    /// 系統的通知不保證在介面執行緒上送達，所以繪製與更新都排回介面執行緒。
+    /// </summary>
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
         if (e.Category != UserPreferenceCategory.General)
@@ -89,12 +94,15 @@ internal sealed class TrayIconHost : IDisposable
             return;
         }
 
-        bool light = TrayIcons.IsTaskbarLight();
-        if (light != _taskbarIsLight)
+        _dispatcher.InvokeAsync(() =>
         {
-            _taskbarIsLight = light;
-            UpdateBitmap();
-        }
+            bool light = TrayIcons.IsTaskbarLight();
+            if (!_disposed && light != _taskbarIsLight)
+            {
+                _taskbarIsLight = light;
+                UpdateBitmap();
+            }
+        });
     }
 
     private void Apply()
