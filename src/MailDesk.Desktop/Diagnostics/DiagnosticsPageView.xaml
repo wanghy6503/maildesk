@@ -1,0 +1,175 @@
+<!--
+  設定中心「資料與維護」的「診斷」頁：健康檢查（執行、結果清單與動作）、診斷匯出（將包含與不包含的內容、匯出）與詳細記錄（開關與剩餘時間）。
+  資料內容是 DiagnosticsPageViewModel；可以搜尋的項目以 SettingsCenter.ItemId 標示外框元素。
+-->
+<UserControl x:Class="MailDesk.Desktop.Diagnostics.DiagnosticsPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:center="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:core="clr-namespace:MailDesk.Core.Diagnostics;assembly=MailDesk.Core"
+             xmlns:diagnostics="clr-namespace:MailDesk.Presentation.Diagnostics;assembly=MailDesk.Presentation"
+             xmlns:management="clr-namespace:MailDesk.Desktop.Compose.Management"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=diagnostics:DiagnosticsPageViewModel}"
+             AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics">
+  <UserControl.Resources>
+    <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,24,0,4" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="ResultText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <!-- 結果的文字依嚴重程度著色；文字本身也寫出結果，不只靠顏色區分 -->
+    <Style x:Key="StatusText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Success.Text}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Status}" Value="{x:Static core:HealthStatus.Warning}">
+          <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Warning.Text}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Status}" Value="{x:Static core:HealthStatus.Error}">
+          <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="880"
+                Margin="16"
+                HorizontalAlignment="Left">
+      <!-- 健康檢查 -->
+      <StackPanel center:SettingsCenter.ItemId="healthCheck">
+        <TextBlock Margin="0,0,0,4" Style="{StaticResource SectionHeading}" Text="{Binding HealthTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding HealthDescription}" />
+        <controls:Button Margin="0,8,0,0"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.Run"
+                         Command="{Binding RunCheckCommand}"
+                         Content="{Binding RunCheckLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <ProgressBar Margin="0,8,0,0"
+                     AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.Checking"
+                     AutomationProperties.Name="{Binding LastCheckText}"
+                     IsIndeterminate="True"
+                     Visibility="{Binding IsChecking, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.LastCheck" Style="{StaticResource ResultText}" Text="{Binding LastCheckText}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.CheckError" Style="{StaticResource ErrorText}" Text="{Binding CheckErrorText}" />
+        <ItemsControl Margin="0,8,0,0"
+                      AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.Results"
+                      AutomationProperties.Name="{Binding HealthTitle}"
+                      Focusable="False"
+                      ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type diagnostics:HealthCheckRow}">
+              <Grid Margin="0,6,0,0" AutomationProperties.Name="{Binding Title}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="72" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource StatusText}" Text="{Binding StatusText}" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                             Style="{DynamicResource Md.Text.Body}"
+                             Text="{Binding Title}"
+                             TextWrapping="Wrap" />
+                  <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                             Style="{DynamicResource Md.Text.BodySmall}"
+                             Text="{Binding Description}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <controls:Button Grid.Column="2"
+                                 Margin="8,0,0,0"
+                                 VerticalAlignment="Top"
+                                 AutomationProperties.HelpText="{Binding Description}"
+                                 Command="{Binding ActionCommand}"
+                                 Content="{Binding ActionLabel}"
+                                 Style="{DynamicResource Md.Button.Standard}"
+                                 Visibility="{Binding ActionLabel, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- 診斷匯出 -->
+      <StackPanel center:SettingsCenter.ItemId="export">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding ExportTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding ExportDescription}" />
+        <TextBlock Margin="0,8,0,2"
+                   Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                   Style="{DynamicResource Md.Text.Body}"
+                   Text="{Binding ExportIncludedHeading}" />
+        <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.ExportContents"
+                      AutomationProperties.Name="{Binding ExportIncludedHeading}"
+                      Focusable="False"
+                      ItemsSource="{Binding ExportRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type diagnostics:DiagnosticsExportRow}">
+              <BulletDecorator Margin="8,2,0,0">
+                <BulletDecorator.Bullet>
+                  <TextBlock Margin="0,0,6,0" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Text="•" />
+                </BulletDecorator.Bullet>
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.Body}"
+                           Text="{Binding Text}"
+                           TextWrapping="Wrap" />
+              </BulletDecorator>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Margin="0,8,0,0" Style="{StaticResource NoteText}" Text="{Binding ExportExcludedText}" />
+        <controls:Button Margin="0,8,0,0"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.Export"
+                         Command="{Binding ExportCommand}"
+                         Content="{Binding ExportLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.ExportProgress" Style="{StaticResource NoteText}" Text="{Binding ExportProgressText}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.ExportResult" Style="{StaticResource ResultText}" Text="{Binding ExportResultText}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.ExportError" Style="{StaticResource ErrorText}" Text="{Binding ExportErrorText}" />
+      </StackPanel>
+
+      <!-- 詳細記錄 -->
+      <StackPanel center:SettingsCenter.ItemId="verboseLogging">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding VerboseTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding VerboseDescription}" />
+        <CheckBox Margin="0,8,0,0"
+                  AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.Verbose"
+                  AutomationProperties.HelpText="{Binding VerboseStatusText}"
+                  Content="{Binding VerboseToggleLabel}"
+                  IsChecked="{Binding IsVerbose}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.VerboseStatus" Style="{StaticResource NoteText}" Text="{Binding VerboseStatusText}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Diagnostics.VerboseError" Style="{StaticResource ErrorText}" Text="{Binding VerboseErrorText}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

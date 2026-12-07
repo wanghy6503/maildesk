@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>診斷</value>
+  </data>
+  <data name="Health.Title" xml:space="preserve">
+    <value>健康檢查</value>
+  </data>
+  <data name="Health.Description" xml:space="preserve">
+    <value>檢查瀏覽器元件、郵件資料庫、全文索引、每個帳號、磁碟空間與設定檔。手動執行時另外做郵件資料庫的完整性檢查，資料庫很大時需要一些時間。</value>
+  </data>
+  <data name="Health.Keywords" xml:space="preserve">
+    <value>診斷|問題|疑難排解|資料庫|完整性|索引|磁碟空間|瀏覽器元件|WebView2</value>
+  </data>
+  <data name="Health.Run" xml:space="preserve">
+    <value>執行健康檢查</value>
+  </data>
+  <data name="Health.Running" xml:space="preserve">
+    <value>正在檢查…</value>
+  </data>
+  <data name="Health.NeverRun" xml:space="preserve">
+    <value>還沒有執行過健康檢查。</value>
+  </data>
+  <data name="Health.Last.Full" xml:space="preserve">
+    <value>上次檢查：{0}（完整檢查），結果：{1}</value>
+  </data>
+  <data name="Health.Last.Quick" xml:space="preserve">
+    <value>上次檢查：{0}（啟動後的背景檢查，不含資料庫的完整性檢查），結果：{1}</value>
+  </data>
+  <data name="Health.Failed" xml:space="preserve">
+    <value>無法完成健康檢查。</value>
+  </data>
+  <data name="Status.Ok" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="Status.Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="Status.Error" xml:space="preserve">
+    <value>錯誤</value>
+  </data>
+  <data name="Area.BrowserRuntime" xml:space="preserve">
+    <value>瀏覽器元件</value>
+  </data>
+  <data name="Area.MailDatabase" xml:space="preserve">
+    <value>郵件資料庫</value>
+  </data>
+  <data name="Area.SearchIndex" xml:space="preserve">
+    <value>全文索引</value>
+  </data>
+  <data name="Area.Account" xml:space="preserve">
+    <value>帳號</value>
+  </data>
+  <data name="Area.Account.Named" xml:space="preserve">
+    <value>帳號：{0}</value>
+  </data>
+  <data name="Area.Account.Numbered" xml:space="preserve">
+    <value>帳號 {0}</value>
+  </data>
+  <data name="Area.Disk" xml:space="preserve">
+    <value>磁碟空間</value>
+  </data>
+  <data name="Area.Settings" xml:space="preserve">
+    <value>設定檔</value>
+  </data>
+  <data name="Finding.BrowserRuntimeSupported" xml:space="preserve">
+    <value>WebView2 執行階段 {0}。</value>
+  </data>
+  <data name="Finding.BrowserRuntimeOutdated" xml:space="preserve">
+    <value>WebView2 執行階段 {0} 低於支援的最低版本 {1}，郵件可能無法正確顯示。請更新 Microsoft Edge WebView2 執行階段。</value>
+  </data>
+  <data name="Finding.BrowserRuntimeMissing" xml:space="preserve">
+    <value>找不到 Microsoft Edge WebView2 執行階段，無法顯示郵件與撰寫。請安裝它。</value>
+  </data>
+  <data name="Finding.DatabaseHealthy.Full" xml:space="preserve">
+    <value>schema 版本 {0}，完整性檢查通過。</value>
+  </data>
+  <data name="Finding.DatabaseHealthy.Quick" xml:space="preserve">
+    <value>schema 版本 {0}。完整性檢查只在手動執行時進行。</value>
+  </data>
+  <data name="Finding.DatabaseSchemaMismatch" xml:space="preserve">
+    <value>資料庫的 schema 版本 {0} 與這個版本的 MailDesk（{1}）不同，資料庫可能被其他程式改動過。</value>
+  </data>
+  <data name="Finding.DatabaseIntegrityFailed" xml:space="preserve">
+    <value>完整性檢查發現 {0} 個問題，資料庫可能已損毀。建議從備份還原，並把診斷匯出提供給支援人員。</value>
+  </data>
+  <data name="Finding.DatabaseUnavailable" xml:space="preserve">
+    <value>無法讀取郵件資料庫。</value>
+  </data>
+  <data name="Finding.SearchIndexCurrent" xml:space="preserve">
+    <value>所有郵件都已經索引。</value>
+  </data>
+  <data name="Finding.SearchIndexUpdating" xml:space="preserve">
+    <value>正在更新索引：還有 {0} 封（共 {1} 封）。期間搜尋照常，這些郵件可能還找不到。</value>
+  </data>
+  <data name="Finding.SearchIndexNeedsRebuild" xml:space="preserve">
+    <value>有 {0} 封郵件不在索引中，搜尋可能找不到它們。請重建索引。</value>
+  </data>
+  <data name="Finding.AccountLocalArchive" xml:space="preserve">
+    <value>本機封存，不需要連線。</value>
+  </data>
+  <data name="Finding.AccountSynced" xml:space="preserve">
+    <value>已同步。</value>
+  </data>
+  <data name="Finding.AccountSyncing" xml:space="preserve">
+    <value>正在同步。</value>
+  </data>
+  <data name="Finding.AccountDisabled" xml:space="preserve">
+    <value>已停用。</value>
+  </data>
+  <data name="Finding.AccountNotStarted" xml:space="preserve">
+    <value>同步還沒有開始。</value>
+  </data>
+  <data name="Finding.AccountOffline" xml:space="preserve">
+    <value>離線，會自動重試。</value>
+  </data>
+  <data name="Finding.AccountNeedsSetup" xml:space="preserve">
+    <value>連線設定無法使用，需要重新設定。</value>
+  </data>
+  <data name="Finding.AccountNeedsSignIn" xml:space="preserve">
+    <value>密碼或授權被拒，需要重新登入。</value>
+  </data>
+  <data name="Finding.AccountNeedsAttention" xml:space="preserve">
+    <value>無法同步，需要處理。</value>
+  </data>
+  <data name="Finding.AccountRestoreHeld" xml:space="preserve">
+    <value>還原後暫停：在還原核對中恢復同步與遠端寫入之前不會同步。</value>
+  </data>
+  <data name="Finding.DiskSpaceSufficient" xml:space="preserve">
+    <value>設定檔所在的磁碟還有 {0}。</value>
+  </data>
+  <data name="Finding.DiskSpaceLow" xml:space="preserve">
+    <value>設定檔所在的磁碟只剩 {0}，低於 1 GB。請清除快取或釋出磁碟空間。</value>
+  </data>
+  <data name="Finding.DiskSpaceUnknown" xml:space="preserve">
+    <value>無法取得設定檔所在位置的剩餘空間。</value>
+  </data>
+  <data name="Finding.SettingsLoaded" xml:space="preserve">
+    <value>啟動時正常讀取。</value>
+  </data>
+  <data name="Finding.SettingsResetUnreadable" xml:space="preserve">
+    <value>啟動時設定檔無法讀取，原本的檔案已另存為備份，目前使用預設值。</value>
+  </data>
+  <data name="Finding.SettingsResetNewerVersion" xml:space="preserve">
+    <value>設定檔由較新版本的 MailDesk 寫入，原本的檔案已另存為備份，目前使用預設值。</value>
+  </data>
+  <data name="Account.ErrorCategory" xml:space="preserve">
+    <value>錯誤的分類：{0}。</value>
+  </data>
+  <data name="Account.LastSynced" xml:space="preserve">
+    <value>上次完整同步：{0}。</value>
+  </data>
+  <data name="ErrorCategory.Authentication" xml:space="preserve">
+    <value>驗證或憑證</value>
+  </data>
+  <data name="ErrorCategory.Network" xml:space="preserve">
+    <value>網路</value>
+  </data>
+  <data name="ErrorCategory.Policy" xml:space="preserve">
+    <value>供應者或組織的政策</value>
+  </data>
+  <data name="ErrorCategory.Server" xml:space="preserve">
+    <value>伺服器</value>
+  </data>
+  <data name="ErrorCategory.Protocol" xml:space="preserve">
+    <value>通訊協定</value>
+  </data>
+  <data name="ErrorCategory.Data" xml:space="preserve">
+    <value>資料</value>
+  </data>
+  <data name="Action.RebuildSearchIndex" xml:space="preserve">
+    <value>重建索引</value>
+  </data>
+  <data name="Action.ReviewAccount" xml:space="preserve">
+    <value>檢視帳號</value>
+  </data>
+  <data name="Action.SignInAgain" xml:space="preserve">
+    <value>重新登入</value>
+  </data>
+  <data name="Action.ReviewRestore" xml:space="preserve">
+    <value>前往還原核對</value>
+  </data>
+  <data name="Action.RestoreFromBackup" xml:space="preserve">
+    <value>從備份還原</value>
+  </data>
+  <data name="Action.FreeDiskSpace" xml:space="preserve">
+    <value>清除快取</value>
+  </data>
+  <data name="Export.Title" xml:space="preserve">
+    <value>匯出診斷資訊</value>
+  </data>
+  <data name="Export.Description" xml:space="preserve">
+    <value>把診斷需要的資訊寫成一個 ZIP 檔，存到你選擇的位置，方便提供給支援人員。</value>
+  </data>
+  <data name="Export.Keywords" xml:space="preserve">
+    <value>支援|ZIP|日誌|記錄檔|問題回報</value>
+  </data>
+  <data name="Export.Included" xml:space="preserve">
+    <value>將包含：</value>
+  </data>
+  <data name="Export.Part.Environment" xml:space="preserve">
+    <value>環境：作業系統、.NET、瀏覽器元件與 MailDesk 的版本、螢幕數量與每個螢幕的 DPI、介面語言</value>
+  </data>
+  <data name="Export.Part.HealthCheck" xml:space="preserve">
+    <value>最近一次健康檢查的結果</value>
+  </data>
+  <data name="Export.Part.Logs" xml:space="preserve">
+    <value>最近 7 天的日誌（{0} 個檔案），匯出前再遮罩一次</value>
+  </data>
+  <data name="Export.Part.Settings" xml:space="preserve">
+    <value>設定檔：位址、網域與保護詞的清單只以數量代替，機密的參照、網址與 AI 自訂動作的指示不包含</value>
+  </data>
+  <data name="Export.Part.DatabaseStatistics" xml:space="preserve">
+    <value>資料庫的統計：每個帳號的郵件數與資料夾數、操作與待寄各狀態的數量、移轉版本</value>
+  </data>
+  <data name="Export.Excluded" xml:space="preserve">
+    <value>不包含：密碼、權杖與金鑰，郵件的內容、主旨、位址與檔名，AI 的提示詞與模型的回應。</value>
+  </data>
+  <data name="Export.Button" xml:space="preserve">
+    <value>匯出…</value>
+  </data>
+  <data name="Export.Running" xml:space="preserve">
+    <value>正在匯出…</value>
+  </data>
+  <data name="Export.Done" xml:space="preserve">
+    <value>已匯出到 {0}（{1}）。</value>
+  </data>
+  <data name="Export.CannotWrite" xml:space="preserve">
+    <value>無法寫入選擇的位置。請選擇其他資料夾，或確認有寫入的權限與足夠的空間。</value>
+  </data>
+  <data name="Export.Failed" xml:space="preserve">
+    <value>無法匯出診斷資訊。</value>
+  </data>
+  <data name="Dialog.SaveTitle" xml:space="preserve">
+    <value>匯出診斷資訊</value>
+  </data>
+  <data name="Dialog.Filter" xml:space="preserve">
+    <value>ZIP 檔 (*.zip)|*.zip</value>
+  </data>
+  <data name="Verbose.Title" xml:space="preserve">
+    <value>詳細記錄</value>
+  </data>
+  <data name="Verbose.Description" xml:space="preserve">
+    <value>開啟後 30 分鐘內也記錄偵錯層級的訊息（仍然遮罩機密與位址），時間到自動關閉；期間重新啟動 MailDesk 仍然有效。</value>
+  </data>
+  <data name="Verbose.Keywords" xml:space="preserve">
+    <value>偵錯|debug|日誌|記錄檔|log</value>
+  </data>
+  <data name="Verbose.Toggle" xml:space="preserve">
+    <value>記錄詳細資訊</value>
+  </data>
+  <data name="Verbose.Off" xml:space="preserve">
+    <value>未開啟</value>
+  </data>
+  <data name="Verbose.Remaining" xml:space="preserve">
+    <value>還剩 {0} 分鐘（{1} 結束）</value>
+  </data>
+  <data name="Verbose.Failed" xml:space="preserve">
+    <value>無法保存詳細記錄的設定。</value>
+  </data>
+</root>

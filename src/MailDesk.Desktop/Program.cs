@@ -110,11 +110,14 @@ internal static class Program
         }
 
         profile.EnsureCreated();
-        using Serilog.Core.Logger fileLogger = FileLogging.Create(profile);
+
+        // 日誌的層級由開關決定：詳細記錄開啟期間改為偵錯，開關登錄在容器中給詳細記錄的服務切換
+        Serilog.Core.LoggingLevelSwitch logLevel = new();
+        using Serilog.Core.Logger fileLogger = FileLogging.Create(profile, logLevel);
         try
         {
             Backup.RestoreStagingStartup.Apply(profile, options, fileLogger);
-            return Run(options, profile, identity, instance, fileLogger, systemUiCulture);
+            return Run(options, profile, identity, instance, fileLogger, logLevel, systemUiCulture);
         }
         catch (Exception exception)
         {
@@ -130,11 +133,12 @@ internal static class Program
         }
     }
 
-    private static int Run(StartupOptions options, ProfileLayout profile, AppIdentity identity, SingleInstanceGuard instance, Serilog.ILogger fileLogger, CultureInfo systemUiCulture)
+    private static int Run(StartupOptions options, ProfileLayout profile, AppIdentity identity, SingleInstanceGuard instance, Serilog.ILogger fileLogger, Serilog.Core.LoggingLevelSwitch logLevel, CultureInfo systemUiCulture)
     {
         // 不使用預設的設定來源：安裝目錄裡的設定檔、環境變數與命令列都不應該悄悄改變應用程式的行為
         HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings { ApplicationName = "MailDesk" });
         builder.Services.AddSerilog(fileLogger);
+        builder.Services.AddSingleton(logLevel);
 
         // 主機預設會記錄「按 Ctrl+C 結束」這類只對主控台程式有意義的訊息
         builder.Services.Configure<ConsoleLifetimeOptions>(lifetime => lifetime.SuppressStatusMessages = true);
