@@ -21,6 +21,12 @@ public interface IUserRegistry
     /// <summary>讀取字串值；鍵或值不存在，或值不是字串時為 <see langword="null"/>。環境變數不展開。</summary>
     string? GetString(string path, string? name);
 
+    /// <summary>
+    /// 讀取二進位值；鍵或值不存在，或值不是二進位時為 <see langword="null"/>。
+    /// Windows 以二進位值記錄開機啟動項目是否被使用者停用，MailDesk 只讀取它。
+    /// </summary>
+    IReadOnlyList<byte>? GetBinary(string path, string? name);
+
     /// <summary>寫入字串值（<c>REG_SZ</c>），需要時建立鍵。</summary>
     void SetString(string path, string? name, string value);
 

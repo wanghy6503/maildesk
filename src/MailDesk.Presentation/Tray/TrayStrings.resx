@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>MailDesk</value>
+  </data>
+  <data name="ToolTipWithUnread" xml:space="preserve">
+    <value>MailDesk — {0} 封未讀</value>
+  </data>
+  <data name="UnreadDescription" xml:space="preserve">
+    <value>{0} 封未讀</value>
+  </data>
+  <data name="BadgeOverflow" xml:space="preserve">
+    <value>99+</value>
+  </data>
+  <data name="MenuOpen" xml:space="preserve">
+    <value>開啟 MailDesk</value>
+  </data>
+  <data name="MenuSettings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="MenuExit" xml:space="preserve">
+    <value>結束 MailDesk</value>
+  </data>
+  <data name="RunningInTrayTitle" xml:space="preserve">
+    <value>MailDesk 仍在執行</value>
+  </data>
+  <data name="RunningInTrayMessage" xml:space="preserve">
+    <value>主視窗已關閉，MailDesk 留在系統匣繼續收信與寄信。在系統匣圖示上按一下就會叫回主視窗。</value>
+  </data>
+  <data name="JumpListNewMessage" xml:space="preserve">
+    <value>新郵件</value>
+  </data>
+  <data name="JumpListNewMessageDescription" xml:space="preserve">
+    <value>開啟一封新信。</value>
+  </data>
+  <data name="PageTitle" xml:space="preserve">
+    <value>系統匣與開機啟動</value>
+  </data>
+  <data name="IconItemTitle" xml:space="preserve">
+    <value>系統匣圖示</value>
+  </data>
+  <data name="IconItemDescription" xml:space="preserve">
+    <value>在工作列的通知區域顯示 MailDesk 的圖示，有未讀時圖示會改變。</value>
+  </data>
+  <data name="IconItemKeywords" xml:space="preserve">
+    <value>系統匣;通知區域;圖示;常駐</value>
+  </data>
+  <data name="ShowIcon" xml:space="preserve">
+    <value>顯示系統匣圖示</value>
+  </data>
+  <data name="CloseItemTitle" xml:space="preserve">
+    <value>關閉主視窗時</value>
+  </data>
+  <data name="CloseItemDescription" xml:space="preserve">
+    <value>關閉主視窗之後留在系統匣繼續收信、寄信與通知，或是整個結束 MailDesk。</value>
+  </data>
+  <data name="CloseItemKeywords" xml:space="preserve">
+    <value>關閉;結束;縮到系統匣;背景執行</value>
+  </data>
+  <data name="CloseMinimiseToTray" xml:space="preserve">
+    <value>縮到系統匣，繼續收信與寄信</value>
+  </data>
+  <data name="CloseExit" xml:space="preserve">
+    <value>結束 MailDesk</value>
+  </data>
+  <data name="CloseNeedsIcon" xml:space="preserve">
+    <value>系統匣圖示關閉時，關閉主視窗一律結束 MailDesk。</value>
+  </data>
+  <data name="BadgeItemTitle" xml:space="preserve">
+    <value>工作列的未讀徽章</value>
+  </data>
+  <data name="BadgeItemDescription" xml:space="preserve">
+    <value>工作列按鈕上顯示未讀郵件的數量；系統匣的提示文字使用同一個計數。</value>
+  </data>
+  <data name="BadgeItemKeywords" xml:space="preserve">
+    <value>徽章;未讀;數量;工作列;通知;提醒</value>
+  </data>
+  <data name="BadgeInboxUnread" xml:space="preserve">
+    <value>所有帳號收件匣的未讀郵件</value>
+  </data>
+  <data name="BadgeNone" xml:space="preserve">
+    <value>不顯示</value>
+  </data>
+  <data name="StartupItemTitle" xml:space="preserve">
+    <value>登入時啟動 MailDesk</value>
+  </data>
+  <data name="StartupItemDescription" xml:space="preserve">
+    <value>登入 Windows 之後自動啟動 MailDesk，啟動時不顯示主視窗，只顯示系統匣圖示。</value>
+  </data>
+  <data name="StartupItemKeywords" xml:space="preserve">
+    <value>開機啟動;自動啟動;登入;背景</value>
+  </data>
+  <data name="StartupState.Off" xml:space="preserve">
+    <value>登入時不會啟動 MailDesk。</value>
+  </data>
+  <data name="StartupState.On" xml:space="preserve">
+    <value>登入 Windows 之後會啟動 MailDesk。</value>
+  </data>
+  <data name="StartupState.DisabledInWindows" xml:space="preserve">
+    <value>已登錄，但這個項目已在 Windows 中停用；要在工作管理員的「開機應用程式」中重新啟用。</value>
+  </data>
+  <data name="StartupFailed" xml:space="preserve">
+    <value>開機啟動的設定無法寫入登錄，設定沒有改變。</value>
+  </data>
+</root>

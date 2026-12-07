@@ -27,6 +27,12 @@ internal sealed class AppLaunchOptions
     /// <summary>在設定檔目錄建立之後、應用程式啟動之前呼叫，參數是設定檔目錄；用來預先放入設定檔等內容。</summary>
     public Action<string>? PrepareProfile { get; init; }
 
+    /// <summary>
+    /// 把設定檔的「關閉主視窗時」設為結束 MailDesk。預設開啟：產品的預設是縮到系統匣，關閉主視窗之後行程會留著，
+    /// 以關閉主視窗結束的測試就停不下來。驗證縮到系統匣的測試關掉它。
+    /// </summary>
+    public bool CloseMainWindowExits { get; init; } = true;
+
     /// <summary>附加在固定參數之後；應用程式會拒絕無法辨識的參數，只放它支援的參數。</summary>
     public IReadOnlyList<string> ExtraArguments { get; init; } = [];
 

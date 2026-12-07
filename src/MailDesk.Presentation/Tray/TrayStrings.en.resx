@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>MailDesk</value>
+  </data>
+  <data name="ToolTipWithUnread" xml:space="preserve">
+    <value>MailDesk — {0} unread</value>
+  </data>
+  <data name="UnreadDescription" xml:space="preserve">
+    <value>{0} unread</value>
+  </data>
+  <data name="BadgeOverflow" xml:space="preserve">
+    <value>99+</value>
+  </data>
+  <data name="MenuOpen" xml:space="preserve">
+    <value>Open MailDesk</value>
+  </data>
+  <data name="MenuSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="MenuExit" xml:space="preserve">
+    <value>Exit MailDesk</value>
+  </data>
+  <data name="RunningInTrayTitle" xml:space="preserve">
+    <value>MailDesk is still running</value>
+  </data>
+  <data name="RunningInTrayMessage" xml:space="preserve">
+    <value>The main window is closed, but MailDesk stays in the notification area and keeps receiving and sending mail. Click its icon to bring the main window back.</value>
+  </data>
+  <data name="JumpListNewMessage" xml:space="preserve">
+    <value>New message</value>
+  </data>
+  <data name="JumpListNewMessageDescription" xml:space="preserve">
+    <value>Open a new message.</value>
+  </data>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Notification area and startup</value>
+  </data>
+  <data name="IconItemTitle" xml:space="preserve">
+    <value>Notification area icon</value>
+  </data>
+  <data name="IconItemDescription" xml:space="preserve">
+    <value>Show the MailDesk icon in the notification area; the icon changes when there is unread mail.</value>
+  </data>
+  <data name="IconItemKeywords" xml:space="preserve">
+    <value>tray;notification area;icon;background</value>
+  </data>
+  <data name="ShowIcon" xml:space="preserve">
+    <value>Show the notification area icon</value>
+  </data>
+  <data name="CloseItemTitle" xml:space="preserve">
+    <value>When the main window is closed</value>
+  </data>
+  <data name="CloseItemDescription" xml:space="preserve">
+    <value>Stay in the notification area and keep receiving, sending and notifying, or exit MailDesk altogether.</value>
+  </data>
+  <data name="CloseItemKeywords" xml:space="preserve">
+    <value>close;exit;minimise to tray;background</value>
+  </data>
+  <data name="CloseMinimiseToTray" xml:space="preserve">
+    <value>Minimise to the notification area and keep working</value>
+  </data>
+  <data name="CloseExit" xml:space="preserve">
+    <value>Exit MailDesk</value>
+  </data>
+  <data name="CloseNeedsIcon" xml:space="preserve">
+    <value>With the notification area icon turned off, closing the main window always exits MailDesk.</value>
+  </data>
+  <data name="BadgeItemTitle" xml:space="preserve">
+    <value>Unread badge on the taskbar</value>
+  </data>
+  <data name="BadgeItemDescription" xml:space="preserve">
+    <value>Show the number of unread messages on the taskbar button; the notification area tooltip uses the same count.</value>
+  </data>
+  <data name="BadgeItemKeywords" xml:space="preserve">
+    <value>badge;unread;count;taskbar;notifications;reminders</value>
+  </data>
+  <data name="BadgeInboxUnread" xml:space="preserve">
+    <value>Unread mail in the inboxes of all accounts</value>
+  </data>
+  <data name="BadgeNone" xml:space="preserve">
+    <value>Do not show</value>
+  </data>
+  <data name="StartupItemTitle" xml:space="preserve">
+    <value>Start MailDesk when you sign in</value>
+  </data>
+  <data name="StartupItemDescription" xml:space="preserve">
+    <value>Start MailDesk after signing in to Windows, without the main window and with only the notification area icon.</value>
+  </data>
+  <data name="StartupItemKeywords" xml:space="preserve">
+    <value>startup;run at login;sign in;background</value>
+  </data>
+  <data name="StartupState.Off" xml:space="preserve">
+    <value>MailDesk does not start when you sign in.</value>
+  </data>
+  <data name="StartupState.On" xml:space="preserve">
+    <value>MailDesk starts after you sign in to Windows.</value>
+  </data>
+  <data name="StartupState.DisabledInWindows" xml:space="preserve">
+    <value>Registered, but this item is turned off in Windows; turn it on again under Startup apps in Task Manager.</value>
+  </data>
+  <data name="StartupFailed" xml:space="preserve">
+    <value>The startup setting could not be written to the registry; nothing was changed.</value>
+  </data>
+</root>

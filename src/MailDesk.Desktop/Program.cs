@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using MailDesk.Core.Scheduling;
 using MailDesk.Core.Settings;
@@ -9,6 +11,7 @@ using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Integration;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Startup;
+using MailDesk.Desktop.Tray;
 using MailDesk.Infrastructure.Logging;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Profiles;
@@ -146,6 +149,7 @@ internal static class Program
         builder.Services.AddSingleton<MainWindow>();
         builder.Services.AddShell(options);
         builder.Services.AddWindowsIntegration(identity);
+        builder.Services.AddTrayAndStartup();
 
         using IHost host = builder.Build();
         Microsoft.Extensions.Logging.ILogger logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("MailDesk.Startup");
@@ -171,10 +175,16 @@ internal static class Program
         application.InitializeComponent();
         UnhandledExceptionPolicy.Attach(application, logger, profile.LogsDirectory, options.Unattended);
 
+        // 關閉主視窗預設是縮到系統匣，所以訊息迴圈不能隨最後一個視窗結束：結束一律經過共同的結束流程
+        application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
         host.Start();
 
         // 已註冊為郵件程式、而且註冊開啟這個設定檔時，執行檔搬到新的位置後把註冊的命令列跟著更新；沒有註冊時不寫入任何東西
         host.Services.GetRequiredService<DefaultMailProgram>().RefreshExecutablePath();
+
+        // 開機啟動的項目比照：只更新已存在而且屬於這個設定檔的項目
+        host.Services.GetRequiredService<StartupOnLoginRegistration>().RefreshExecutablePath();
 
         AppThemeMode theme = appearance.ResolveThemeMode(options.Theme);
         ThemeService themeService = host.Services.GetRequiredService<ThemeService>();
@@ -183,14 +193,21 @@ internal static class Program
         window.Title = LaunchStrings.MainWindowTitle(window.Title, identity.ProfileFolderName);
         themeService.Attach(window);
 
+        // 主視窗隱藏在系統匣時仍然是應用程式的主視窗：結束流程與其他視窗的收尾都以它為準
+        application.MainWindow = window;
+
         // 外殼在訊息迴圈開始之前就開始載入，這時介面執行緒還沒有同步內容。資料庫的讀取在執行緒集區上完成，
         // 沒有同步內容時載入之後的接續動作會留在集區執行緒上改動介面的集合，所以先裝上介面執行緒的同步內容
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
         ShellContext shell = host.Services.GetRequiredService<ShellContext>();
         window.Attach(shell);
 
+        // 系統匣圖示、工作列徽章與跳躍清單；主視窗顯示之前接上，關閉主視窗的行為由它決定
+        TrayShell tray = host.Services.GetRequiredService<TrayShell>();
+        tray.Start(window);
+
         // 第一次啟動與之後轉送來的參數都經過同一個啟動路由；外殼載入完成之前收到的要求排隊
-        LaunchRouter router = LaunchRouting.Attach(window, shell, host.Services, options, logger);
+        LaunchRouter router = host.Services.GetRequiredService<LaunchRouting>().Attach(options);
         using CancellationTokenSource stopListening = new();
         Task listening = instance.ListenAsync(
             arguments => window.Dispatcher.InvokeAsync(() =>
@@ -229,7 +246,18 @@ internal static class Program
 
         string version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
         StartupLog.Started(logger, version, profile.Root, theme, CultureInfo.CurrentUICulture.Name);
-        int exitCode = application.Run(window);
+
+        // 以背景啟動時主視窗不顯示，但視窗的控制代碼要建立，外殼才照常載入；系統匣圖示關閉時照常顯示主視窗
+        if (options.Background && tray.IsIconVisible)
+        {
+            new WindowInteropHelper(window).EnsureHandle();
+        }
+        else
+        {
+            window.Show();
+        }
+
+        int exitCode = application.Run();
         if (resumed is not null)
         {
             SystemEvents.PowerModeChanged -= resumed;

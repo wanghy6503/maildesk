@@ -31,6 +31,7 @@ public static class SystemRegistrations
         return
         [
             new DefaultMailProgram(registry, identity, ShellLauncher.Open, loggerFactory.CreateLogger<DefaultMailProgram>()),
+            new Startup.StartupOnLoginRegistration(registry, identity, loggerFactory.CreateLogger<Startup.StartupOnLoginRegistration>()),
         ];
     }
 
