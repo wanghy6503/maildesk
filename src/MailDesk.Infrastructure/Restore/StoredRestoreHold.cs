@@ -11,7 +11,7 @@ namespace MailDesk.Infrastructure.Restore;
 /// </summary>
 /// <remarks>
 /// 同時的解除依序執行：第二個看到已經解除，不做任何事。訂閱者的處理常式在解除的那個執行緒上依序呼叫，
-/// 它擲出的例外記錄後忽略，不影響其他訂閱者。日誌只記錄狀態與時間，不記錄來源以外的任何資料。
+/// 它擲出的例外記錄後忽略，不影響其他訂閱者。日誌只記錄還原與解除的時間，不記錄郵件或帳號的任何資料。
 /// </remarks>
 public sealed partial class StoredRestoreHold : IRestoreHold, IDisposable
 {
