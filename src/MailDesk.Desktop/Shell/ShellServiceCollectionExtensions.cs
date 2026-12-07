@@ -19,6 +19,7 @@ using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
 using MailDesk.Desktop.Contacts;
 using MailDesk.Desktop.Conversion;
+using MailDesk.Desktop.Diagnostics;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.LocalArchive;
 using MailDesk.Desktop.Notifications;
@@ -325,6 +326,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 設定中心「資料與維護」的備份與還原頁，以及啟動時換入還原資料的結果通知（以範例資料啟動時沒有郵件資料庫，不登錄）
         services.AddBackupInterface(options);
+
+        // 設定中心「資料與維護」的診斷頁：健康檢查（啟動 1 分鐘後在背景做一次快速檢查）、遮罩後的診斷匯出與限時的詳細記錄（以範例資料啟動時不登錄）
+        services.AddDiagnosticsInterface(options);
 
         // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
         services.AddContactsInterface();

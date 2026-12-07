@@ -211,7 +211,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - **P11-15 第 1 步完成（22:36 ～ 22:51，真實 Gmail）**：測試 EML 以啟動參數開啟、匯入本機封存、上傳到全部郵件：伺服器恰好一封（APPEND，UID 262019）；把上傳列改回附加中再啟動，以 Message-ID 核對找到既有副本、沒有再附加（記錄 `appended: false`）；每一步都以 `SyncCli sync` 加 `verify`（唯讀逐資料夾比對伺服器）確認一致；最後把測試郵件移到垃圾桶，本機封存副本保留。`0021` 在真實設定檔上的 NOT NULL 放寬生效、`quick_check` ok。細節與狀態檔在驗證資料夾的 `p11-15`。改為上傳到全部郵件而不是新建的測試標籤：建立標籤要用右鍵選單（鍵盤或滑鼠），使用者不在場；全部郵件不套用任何既有標籤。
 - 走查發現並修正：上傳目的地清單的項目在 UI Automation 的名稱是資料物件的型別文字（螢幕助讀會念出 `UploadDestination { … }`）→ `ItemContainerStyle` 設定「資料夾, 帳號」的名稱，實際開啟確認。命令選擇區的清單項目有同樣的問題（留給 Phase 12 的無障礙驗收）。上傳命令只在命令選擇區與卡片的右鍵選單，命令選擇區只能以 Enter 或按兩下執行：Enter 以 PostMessage 送到在前景的 MailDesk 主視窗（使用者已閒置 8 分鐘）。
 - 執行期間有新郵件觸發了一則真實的系統通知（測試根位置下出現通知的應用程式識別；真正的登錄位置沒有寫入）。之後的實帳執行先在設定檔關閉通知。
-
+- **整合 P11-10**（約 51 分鐘，`0e44d55`；4 個 commit，無衝突）：`AddShell` 接上 `AddDiagnosticsInterface(options)`（含 `AddDiagnostics()`）；`Program` 的日誌改以 `LoggingLevelSwitch` 建立（詳細記錄的層級開關）。掃描新增的註解沒有文件或編號引用，沒有新的網路、行程或登錄呼叫。規格 1.5 第 3 點補上詳細記錄的例外。它假設的頁面識別碼：`accounts`（P11-08b）、`storage` 與項目 `rebuildIndex`（P11-12）、既有的 `restoreReview`、`restore`（項目 `file`）。最近結果的介面 `IHealthCheckResults`（`Latest`、`Changed`），項目文字以 `DiagnosticsText`、動作以 `HealthActionTargets.For` 取得；範例資料時不登錄。協定層級的詳細記錄沒有做（同步與寄送沒有逐命令記錄）；瀏覽器元件的最低版本自訂為 158.0.4370.0。驗證：Build、Format、架構 72、Infrastructure Diagnostics 39、日誌 26、Presentation Diagnostics 21、Integration `VerboseLoggingHostTests` 1；E2E（啟動、資料庫、主機）17：第一次 1 個失敗（另外兩個 Subagent 同時建置與測試；沒有留下失敗的名稱），第二、三次全部通過，判斷是負載下的偶發，在完整檢查時觀察。
 ### Errors
 
 | Timestamp | Error | Attempt | Resolution |
