@@ -27,6 +27,21 @@
   <data name="ProfileDirectoryInvalid" xml:space="preserve">
     <value>The profile folder '{0}' isn't a valid path.</value>
   </data>
+  <data name="ProcessIdNotRecognized" xml:space="preserve">
+    <value>The option {0} needs a process ID, and '{1}' isn't one.</value>
+  </data>
+  <data name="TooManyPositionalArguments" xml:space="preserve">
+    <value>Only one mailto: link or .eml file can be given. Extra argument: {0}</value>
+  </data>
+  <data name="MessageFileInvalid" xml:space="preserve">
+    <value>The file path '{0}' isn't a valid path.</value>
+  </data>
+  <data name="ConflictingActions" xml:space="preserve">
+    <value>Give only one of --compose, a mailto: link or an .eml file.</value>
+  </data>
+  <data name="UnregisterWithOtherArguments" xml:space="preserve">
+    <value>--unregister can only be combined with --profile.</value>
+  </data>
   <data name="StartupRejectedTitle" xml:space="preserve">
     <value>MailDesk couldn't start</value>
   </data>

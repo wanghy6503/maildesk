@@ -25,6 +25,21 @@ public sealed class StartupText
 
     public static string ProfileDirectoryInvalid(string path) => Table.Format("ProfileDirectoryInvalid", path);
 
+    /// <summary><c>--restart-after</c> 的值不是程序識別碼。</summary>
+    public static string ProcessIdNotRecognized(string option, string value) => Table.Format("ProcessIdNotRecognized", option, value);
+
+    /// <summary>位置參數（<c>mailto:</c> 網址或 <c>.eml</c> 檔案）超過一個；參數是多出來的那一個。</summary>
+    public static string TooManyPositionalArguments(string argument) => Table.Format("TooManyPositionalArguments", argument);
+
+    /// <summary><c>.eml</c> 檔案的路徑含有檔案系統不接受的字元。</summary>
+    public static string MessageFileInvalid(string path) => Table.Format("MessageFileInvalid", path);
+
+    /// <summary>新信、<c>mailto:</c> 網址與檔案同時指定了兩個以上。</summary>
+    public static string ConflictingActions => Table["ConflictingActions"];
+
+    /// <summary><c>--unregister</c> 與其他參數同時指定。</summary>
+    public static string UnregisterWithOtherArguments => Table["UnregisterWithOtherArguments"];
+
     /// <summary>列出所有啟動錯誤的訊息；每個錯誤一行。</summary>
     public static string StartupRejectedMessage(IEnumerable<string> errors) =>
         Table.Format("StartupRejectedMessage", string.Join(Environment.NewLine, errors));
