@@ -57,7 +57,7 @@
 | F34 | 會議邀請卡片與回覆 | 保留（最小集合） | 解析邀請、顯示卡片、回覆主辦人、記住答案、提示較新版本 | 9 | 完成（Phase 9；回覆以行程內 SMTP 驗證） |
 | F35 | 退訂 | 保留 | 一鍵退訂優先，其次郵件，其次網頁 | 9 | 完成（Phase 9） |
 | F36 | 可疑郵件提示 | 重設計 | 回覆地址網域不符、連結文字與網址不符 | 9 | 提前於 Phase 5 完成（規格 5.11 第 4 點）：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
-| F37 | 信內尋找 | 保留 | 在目前討論串內尋找文字 | 8 | 未開始 |
+| F37 | 信內尋找 | 保留 | 在目前討論串內尋找文字 | 8 | 完成：[Phase 8 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-08-search-opencc.md) |
 | F38 | 「詢問信箱」助手 | 新增 | 本機代理迴圈與唯讀工具；寫入只以提案呈現並需確認 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md) |
 | F39 | 自然語言搜尋 | 新增 | 把描述轉成查詢條件，執行前可檢視與修改 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md) |
 | F40 | 智慧整理（選用） | 新增 | 預設關閉；逐帳號啟用並設定預算；不自動搬動郵件 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md) |
