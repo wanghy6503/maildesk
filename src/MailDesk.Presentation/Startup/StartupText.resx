@@ -27,6 +27,21 @@
   <data name="ProfileDirectoryInvalid" xml:space="preserve">
     <value>設定檔目錄「{0}」不是有效的路徑。</value>
   </data>
+  <data name="ProcessIdNotRecognized" xml:space="preserve">
+    <value>選項 {0} 需要一個程序識別碼，「{1}」不是有效的值。</value>
+  </data>
+  <data name="TooManyPositionalArguments" xml:space="preserve">
+    <value>只能指定一個 mailto: 網址或 .eml 檔案，多出來的參數：{0}</value>
+  </data>
+  <data name="MessageFileInvalid" xml:space="preserve">
+    <value>檔案路徑「{0}」不是有效的路徑。</value>
+  </data>
+  <data name="ConflictingActions" xml:space="preserve">
+    <value>--compose、mailto: 網址與 .eml 檔案只能指定其中一個。</value>
+  </data>
+  <data name="UnregisterWithOtherArguments" xml:space="preserve">
+    <value>--unregister 只能與 --profile、--unattended 一起使用。</value>
+  </data>
   <data name="StartupRejectedTitle" xml:space="preserve">
     <value>MailDesk 無法啟動</value>
   </data>

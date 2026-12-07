@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>預設郵件程式</value>
+  </data>
+  <data name="StatusItemTitle" xml:space="preserve">
+    <value>預設郵件程式</value>
+  </data>
+  <data name="StatusItemDescription" xml:space="preserve">
+    <value>讓網頁與其他程式中的 mailto: 連結以 MailDesk 開啟新信。</value>
+  </data>
+  <data name="StatusItemKeywords" xml:space="preserve">
+    <value>mailto;郵件連結;預設應用程式;預設程式</value>
+  </data>
+  <data name="UnregisterItemTitle" xml:space="preserve">
+    <value>移除郵件程式的註冊</value>
+  </data>
+  <data name="UnregisterItemDescription" xml:space="preserve">
+    <value>從 Windows 移除 MailDesk 作為郵件程式的註冊；mailto: 連結不再以 MailDesk 開啟。</value>
+  </data>
+  <data name="UnregisterItemKeywords" xml:space="preserve">
+    <value>mailto;取消註冊;解除</value>
+  </data>
+  <data name="Status.NotRegistered" xml:space="preserve">
+    <value>MailDesk 還沒有註冊為郵件程式。</value>
+  </data>
+  <data name="Status.RegisteredNotDefault" xml:space="preserve">
+    <value>MailDesk 已註冊為郵件程式，但不是預設的郵件程式。</value>
+  </data>
+  <data name="Status.Default" xml:space="preserve">
+    <value>MailDesk 是預設的郵件程式。</value>
+  </data>
+  <data name="OtherProfile" xml:space="preserve">
+    <value>註冊開啟的是另一個設定檔。按「設為預設郵件程式」可以改為開啟目前的設定檔。</value>
+  </data>
+  <data name="Register" xml:space="preserve">
+    <value>設為預設郵件程式</value>
+  </data>
+  <data name="Unregister" xml:space="preserve">
+    <value>移除註冊</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>重新檢查</value>
+  </data>
+  <data name="ChooseInSystemSettings" xml:space="preserve">
+    <value>已開啟 Windows 的預設應用程式設定，請在其中選擇 MailDesk 作為電子郵件的預設程式。</value>
+  </data>
+  <data name="SystemSettingsFailed" xml:space="preserve">
+    <value>已註冊 MailDesk，但無法開啟 Windows 的設定。請在 Windows 設定的「預設應用程式」中選擇 MailDesk。</value>
+  </data>
+  <data name="RegisterFailed" xml:space="preserve">
+    <value>無法寫入註冊，MailDesk 沒有成為郵件程式。</value>
+  </data>
+  <data name="Unregistered" xml:space="preserve">
+    <value>已移除註冊。</value>
+  </data>
+  <data name="UnregisterFailed" xml:space="preserve">
+    <value>無法移除註冊，請再試一次。</value>
+  </data>
+  <data name="ApplicationDescription" xml:space="preserve">
+    <value>以 MailDesk 閱讀與撰寫電子郵件。</value>
+  </data>
+</root>

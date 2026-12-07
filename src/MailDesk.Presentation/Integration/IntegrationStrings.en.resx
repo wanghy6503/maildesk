@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Default mail program</value>
+  </data>
+  <data name="StatusItemTitle" xml:space="preserve">
+    <value>Default mail program</value>
+  </data>
+  <data name="StatusItemDescription" xml:space="preserve">
+    <value>Open mailto: links in web pages and other apps as a new message in MailDesk.</value>
+  </data>
+  <data name="StatusItemKeywords" xml:space="preserve">
+    <value>mailto;email link;default app;default program</value>
+  </data>
+  <data name="UnregisterItemTitle" xml:space="preserve">
+    <value>Remove the mail program registration</value>
+  </data>
+  <data name="UnregisterItemDescription" xml:space="preserve">
+    <value>Remove MailDesk as a mail program from Windows; mailto: links no longer open in MailDesk.</value>
+  </data>
+  <data name="UnregisterItemKeywords" xml:space="preserve">
+    <value>mailto;unregister;remove</value>
+  </data>
+  <data name="Status.NotRegistered" xml:space="preserve">
+    <value>MailDesk isn't registered as a mail program.</value>
+  </data>
+  <data name="Status.RegisteredNotDefault" xml:space="preserve">
+    <value>MailDesk is registered as a mail program, but it isn't the default one.</value>
+  </data>
+  <data name="Status.Default" xml:space="preserve">
+    <value>MailDesk is the default mail program.</value>
+  </data>
+  <data name="OtherProfile" xml:space="preserve">
+    <value>The registration opens another profile. Select Make default mail program to open this profile instead.</value>
+  </data>
+  <data name="Register" xml:space="preserve">
+    <value>Make default mail program</value>
+  </data>
+  <data name="Unregister" xml:space="preserve">
+    <value>Remove registration</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="ChooseInSystemSettings" xml:space="preserve">
+    <value>Windows default apps settings are open. Choose MailDesk as the default for email there.</value>
+  </data>
+  <data name="SystemSettingsFailed" xml:space="preserve">
+    <value>MailDesk is registered, but Windows settings couldn't be opened. Choose MailDesk in Default apps in Windows settings.</value>
+  </data>
+  <data name="RegisterFailed" xml:space="preserve">
+    <value>The registration couldn't be written, so MailDesk isn't a mail program.</value>
+  </data>
+  <data name="Unregistered" xml:space="preserve">
+    <value>The registration was removed.</value>
+  </data>
+  <data name="UnregisterFailed" xml:space="preserve">
+    <value>The registration couldn't be removed. Try again.</value>
+  </data>
+  <data name="ApplicationDescription" xml:space="preserve">
+    <value>Read and write email with MailDesk.</value>
+  </data>
+</root>

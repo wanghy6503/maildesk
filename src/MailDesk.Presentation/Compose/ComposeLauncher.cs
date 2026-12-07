@@ -186,11 +186,23 @@ public sealed class ComposeLauncher : IComposeLauncher, IDisposable
         return await OpenDraftAsync(draft, cancellationToken).ConfigureAwait(true);
     }
 
-    public async Task<bool> NewMessageAsync(AccountId? viewAccount, MailtoMessage? mailto = null, CancellationToken cancellationToken = default)
+    public async Task<bool> NewMessageAsync(AccountId? viewAccount, MailtoMessage? mailto = null, CancellationToken cancellationToken = default) =>
+        await CreateNewMessageAsync(viewAccount, mailto, cancellationToken).ConfigureAwait(true) is { } draft
+        && await OpenDraftAsync(draft, cancellationToken).ConfigureAwait(true);
+
+    public async Task<bool> NewMessageAsync(AccountId? viewAccount, MailtoMessage? mailto, ComposeOpenOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return await CreateNewMessageAsync(viewAccount, mailto, cancellationToken).ConfigureAwait(true) is { } draft
+            && await OpenDraftAsync(draft, options, cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <summary>建立新信的草稿；沒有可用的帳號時以短暫通知說明並傳回 <see langword="null"/>。</summary>
+    private async Task<DraftId?> CreateNewMessageAsync(AccountId? viewAccount, MailtoMessage? mailto, CancellationToken cancellationToken)
     {
         if (_services is not { } services)
         {
-            return false;
+            return null;
         }
 
         ComposePreferences preferences = Preferences;
@@ -205,10 +217,10 @@ public sealed class ComposeLauncher : IComposeLauncher, IDisposable
         if (result.Draft is not { } draft)
         {
             ShowToast(_text["Start.NoAccount"]);
-            return false;
+            return null;
         }
 
-        return await OpenDraftAsync(draft, cancellationToken).ConfigureAwait(true);
+        return draft;
     }
 
     /// <summary>

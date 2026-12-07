@@ -6,6 +6,7 @@ using MailDesk.Core.Scheduling;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Integration;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Startup;
 using MailDesk.Infrastructure.Logging;
@@ -14,6 +15,7 @@ using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Settings;
 using MailDesk.Infrastructure.SingleInstance;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Presentation.Launch;
 using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Startup;
@@ -70,6 +72,12 @@ internal static class Program
             return RejectStartup([StartupText.ProfileDirectoryInvalid(options.ProfileDirectory ?? string.Empty)], unattended);
         }
 
+        // 移除系統註冊只改這位使用者的登錄：不取得單一執行個體、不建立設定檔目錄與日誌，也不顯示任何視窗
+        if (options.Unregister)
+        {
+            return SystemRegistrations.Unregister(profile) ? ExitCodes.Success : ExitCodes.UnhandledError;
+        }
+
         // MCP 的標準輸入輸出模式在單一執行個體的檢查之前分流：它只是轉送給執行中的執行個體，
         // 不取得鎖、不建立目錄與日誌、不開啟郵件資料庫，也不顯示任何視窗
         if (options.McpStdio)
@@ -77,12 +85,23 @@ internal static class Program
             return McpStdioMode.Run(profile);
         }
 
+        // 工作列、跳躍清單與通知歸屬的應用程式識別，必須在建立任何視窗之前設定
+        AppIdentity identity = AppIdentity.ForCurrentProcess(profile);
+        identity.ApplyToCurrentProcess();
+
+        // 應用程式自己重新啟動：等舊的程序結束之後才取得單一執行個體，否則參數會被轉送回正在結束的舊程序
+        if (options.RestartAfterProcessId is { } previous && !ApplicationRestart.WaitForPreviousProcess(previous))
+        {
+            return ExitCodes.RunningInstanceDidNotRespond;
+        }
+
         using SingleInstanceGuard instance = SingleInstanceGuard.Acquire(profile.Root);
         if (!instance.IsPrimary)
         {
-            // 這個行程是使用者剛啟動的，擁有切換前景視窗的權利；把權利讓出去，既有的執行個體才能把視窗帶到前面
+            // 這個行程是使用者剛啟動的，擁有切換前景視窗的權利；把權利讓出去，既有的執行個體才能把視窗帶到前面。
+            // 交出去的是這個程序解析過的動作（檔案已轉為絕對路徑），既有的執行個體以同一個解析器再解析一次
             NativeMethods.AllowSetForegroundWindow(NativeMethods.AnyProcess);
-            bool delivered = instance.NotifyPrimaryAsync(args, HandOverTimeout).GetAwaiter().GetResult();
+            bool delivered = instance.NotifyPrimaryAsync(StartupArguments.ForHandOver(options), HandOverTimeout).GetAwaiter().GetResult();
             return delivered ? ExitCodes.Success : ExitCodes.RunningInstanceDidNotRespond;
         }
 
@@ -90,7 +109,7 @@ internal static class Program
         using Serilog.Core.Logger fileLogger = FileLogging.Create(profile);
         try
         {
-            return Run(options, profile, instance, fileLogger, systemUiCulture);
+            return Run(options, profile, identity, instance, fileLogger, systemUiCulture);
         }
         catch (Exception exception)
         {
@@ -106,7 +125,7 @@ internal static class Program
         }
     }
 
-    private static int Run(StartupOptions options, ProfileLayout profile, SingleInstanceGuard instance, Serilog.ILogger fileLogger, CultureInfo systemUiCulture)
+    private static int Run(StartupOptions options, ProfileLayout profile, AppIdentity identity, SingleInstanceGuard instance, Serilog.ILogger fileLogger, CultureInfo systemUiCulture)
     {
         // 不使用預設的設定來源：安裝目錄裡的設定檔、環境變數與命令列都不應該悄悄改變應用程式的行為
         HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings { ApplicationName = "MailDesk" });
@@ -125,6 +144,7 @@ internal static class Program
         builder.Services.AddSingleton(_ => new ThemeService(System.Windows.Application.Current));
         builder.Services.AddSingleton<MainWindow>();
         builder.Services.AddShell(options);
+        builder.Services.AddWindowsIntegration(identity);
 
         using IHost host = builder.Build();
         Microsoft.Extensions.Logging.ILogger logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("MailDesk.Startup");
@@ -152,23 +172,30 @@ internal static class Program
 
         host.Start();
 
+        // 已註冊為郵件程式、而且註冊開啟這個設定檔時，執行檔搬到新的位置後把註冊的命令列跟著更新；沒有註冊時不寫入任何東西
+        host.Services.GetRequiredService<DefaultMailProgram>().RefreshExecutablePath();
+
         AppThemeMode theme = appearance.ResolveThemeMode(options.Theme);
         ThemeService themeService = host.Services.GetRequiredService<ThemeService>();
         themeService.Apply(Appearance.ToSettings(appearance, options.Theme));
         MainWindow window = host.Services.GetRequiredService<MainWindow>();
+        window.Title = LaunchStrings.MainWindowTitle(window.Title, identity.ProfileFolderName);
         themeService.Attach(window);
 
         // 外殼在訊息迴圈開始之前就開始載入，這時介面執行緒還沒有同步內容。資料庫的讀取在執行緒集區上完成，
         // 沒有同步內容時載入之後的接續動作會留在集區執行緒上改動介面的集合，所以先裝上介面執行緒的同步內容
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
-        window.Attach(host.Services.GetRequiredService<ShellContext>());
+        ShellContext shell = host.Services.GetRequiredService<ShellContext>();
+        window.Attach(shell);
 
+        // 第一次啟動與之後轉送來的參數都經過同一個啟動路由；外殼載入完成之前收到的要求排隊
+        LaunchRouter router = LaunchRouting.Attach(window, shell, host.Services, options, logger);
         using CancellationTokenSource stopListening = new();
         Task listening = instance.ListenAsync(
             arguments => window.Dispatcher.InvokeAsync(() =>
             {
                 StartupLog.ActivatedByAnotherLaunch(logger, arguments.Count);
-                WindowActivation.BringToFront(window);
+                router.SubmitForwarded(arguments);
             }).Task,
             stopListening.Token);
 
@@ -289,6 +316,7 @@ internal static class Program
 
         return ExitCodes.InvalidArguments;
     }
+
 
     /// <summary>主執行緒與之後建立的執行緒都使用同一個介面文化。</summary>
     private static void UseInterfaceCulture(CultureInfo culture)

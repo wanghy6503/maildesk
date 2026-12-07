@@ -1,0 +1,71 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using MailDesk.Infrastructure.Profiles;
+using MailDesk.Presentation.Startup;
+using Microsoft.Extensions.Logging;
+
+namespace MailDesk.Desktop.Startup;
+
+/// <summary>
+/// <see cref="IApplicationRestart"/> 的實作：以目前的執行檔、原本的設定檔、外觀與假語系，加上 <c>--restart-after</c> 與目前的程序識別碼
+/// 啟動新的程序，再關閉主視窗走一般的結束流程（撰寫中的草稿先保存、背景工作停止、儲存釋放）。新的程序等這個程序結束之後才取得單一執行個體。
+/// </summary>
+internal sealed partial class ApplicationRestart(StartupOptions options, ProfileLayout profile, ILogger<ApplicationRestart> logger) : IApplicationRestart
+{
+    public bool Restart()
+    {
+        if (Environment.ProcessPath is not { } executable)
+        {
+            LogRestartFailed(logger, null);
+            return false;
+        }
+
+        var start = new ProcessStartInfo(executable) { UseShellExecute = false };
+        foreach (string argument in StartupArguments.ForRestart(options, profile.Root, Environment.ProcessId))
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        try
+        {
+            using Process? process = Process.Start(start);
+            if (process is null)
+            {
+                LogRestartFailed(logger, null);
+                return false;
+            }
+        }
+        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+        {
+            LogRestartFailed(logger, exception);
+            return false;
+        }
+
+        LogRestarting(logger);
+        System.Windows.Application.Current.MainWindow?.Close();
+        return true;
+    }
+
+    /// <summary>
+    /// 新的程序在取得單一執行個體之前呼叫：等待舊的程序結束（最多 <see cref="RestartWait.Timeout"/>）。
+    /// 這時還沒有日誌與設定檔目錄，逾時只寫到標準錯誤。
+    /// </summary>
+    /// <returns>舊的程序已結束時為 <see langword="true"/>；逾時為 <see langword="false"/>，呼叫端以「既有的執行個體沒有回應」結束。</returns>
+    public static bool WaitForPreviousProcess(int processId)
+    {
+        using Process current = Process.GetCurrentProcess();
+        if (RestartWait.WaitForExit(processId, current.StartTime, RestartWait.Timeout))
+        {
+            return true;
+        }
+
+        Console.Error.WriteLine($"MailDesk: the previous process {processId} did not exit within {RestartWait.Timeout.TotalSeconds} seconds.");
+        return false;
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Restarting: a new process was started and this one is closing")]
+    private static partial void LogRestarting(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The application could not start a new process to restart; it keeps running")]
+    private static partial void LogRestartFailed(ILogger logger, Exception? exception);
+}

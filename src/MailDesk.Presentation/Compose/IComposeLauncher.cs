@@ -32,6 +32,13 @@ public interface IComposeLauncher
     /// <param name="mailto">由 <c>mailto:</c> 網址解析出的內容；沒有時為 <see langword="null"/>。</param>
     /// <param name="cancellationToken">取消建立；草稿已建立之後取消不會刪除它。</param>
     Task<bool> NewMessageAsync(AccountId? viewAccount, MailtoMessage? mailto = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 以選項建立新信並開啟（例如 <c>mailto:</c> 的新信以 <see cref="ComposeOpenOptions.SaveWhenLoaded"/> 開啟：內文由程式寫入，
+    /// 要在編輯器載入後保存一次）。預設的實作忽略選項，與 <see cref="NewMessageAsync(AccountId?, MailtoMessage?, CancellationToken)"/> 相同。
+    /// </summary>
+    Task<bool> NewMessageAsync(AccountId? viewAccount, MailtoMessage? mailto, ComposeOpenOptions options, CancellationToken cancellationToken = default) =>
+        NewMessageAsync(viewAccount, mailto, cancellationToken);
 }
 
 /// <summary>開啟撰寫檢視的選項。</summary>
