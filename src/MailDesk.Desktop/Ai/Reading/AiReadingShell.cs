@@ -85,7 +85,7 @@ internal static class AiReadingInterfaceServiceCollectionExtensions
             var handoff = new ReadingAssistantHandoff(
                 provider.GetService<IDraftService>(),
                 provider.GetService<IComposeLauncher>(),
-                () => (settings.Read(ComposePreferences.SectionName, ComposePreferences.Default) ?? ComposePreferences.Default).Format,
+                () => ComposePreferences.Read(settings).Format,
                 clipboard,
                 provider.GetRequiredService<ToastService>(),
                 provider.GetRequiredService<SnoozeShell>().Commands?.Picker,

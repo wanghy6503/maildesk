@@ -166,7 +166,7 @@ internal static class Program
         ISettingsStore settings = host.Services.GetRequiredService<ISettingsStore>();
         if (!options.PseudoLocalization)
         {
-            LanguagePreferences language = settings.Read(LanguagePreferences.SectionName, new LanguagePreferences());
+            LanguagePreferences language = LanguagePreferences.Read(settings);
             UseInterfaceCulture(InterfaceCulture.Resolve(language.Language, systemUiCulture));
         }
 

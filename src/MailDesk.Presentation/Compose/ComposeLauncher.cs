@@ -79,7 +79,7 @@ public sealed class ComposeLauncher : IComposeLauncher, IDisposable
     public ComposeViewModel? Inline => _inline;
 
     /// <summary>撰寫的偏好。</summary>
-    public ComposePreferences Preferences => _settings.Read(ComposePreferences.SectionName, ComposePreferences.Default) ?? ComposePreferences.Default;
+    public ComposePreferences Preferences => ComposePreferences.Read(_settings);
 
     /// <summary>承載者在撰寫檢視取得鍵盤焦點時呼叫：之後的撰寫命令作用在它。</summary>
     public void Activated(ComposeViewModel compose)

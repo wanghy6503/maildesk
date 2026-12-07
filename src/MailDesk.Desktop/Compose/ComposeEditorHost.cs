@@ -15,7 +15,11 @@ namespace MailDesk.Desktop.Compose;
 /// <param name="AssetFolder">編輯器頁面的資產資料夾（輸出目錄的 <c>web\editor</c>）。</param>
 /// <param name="Language">介面語言；編輯器的語言（頁面語言、拼字檢查與瀏覽器的語言）依它決定。</param>
 /// <param name="BlackHolePort">本機黑洞監聽的埠，瀏覽器所有的對外連線都送到這裡。</param>
-public sealed record ComposeEditorHostOptions(string UserDataFolder, string AssetFolder, CultureInfo Language, int BlackHolePort);
+public sealed record ComposeEditorHostOptions(string UserDataFolder, string AssetFolder, CultureInfo Language, int BlackHolePort)
+{
+    /// <summary>每次附加新的編輯器時取得是否啟用拼字檢查（使用者的撰寫偏好）；沒有時一律啟用。</summary>
+    public Func<bool>? Spellcheck { get; init; }
+}
 
 /// <summary>
 /// 撰寫編輯器的主機：一個編輯器的瀏覽器環境，以及把網頁區變成編輯器的 <see cref="Attach"/>。
@@ -25,6 +29,7 @@ public sealed class ComposeEditorHost
 {
     private readonly ComposeAssets _assets;
     private readonly string _language;
+    private readonly Func<bool>? _spellcheck;
     private readonly ThemeService? _theme;
     private readonly TimeProvider _time;
     private readonly ILogger<ComposeEditorHost> _logger;
@@ -41,6 +46,7 @@ public sealed class ComposeEditorHost
         _language = ComposeEditorAppearance.LanguageFor(options.Language);
         EnvironmentOptions = ComposeBrowser.EnvironmentOptions(options.UserDataFolder, options.BlackHolePort, _language);
         _assets = new ComposeAssets(options.AssetFolder);
+        _spellcheck = options.Spellcheck;
         _theme = theme;
         _time = time;
         _logger = logger;
@@ -67,7 +73,7 @@ public sealed class ComposeEditorHost
             throw new InvalidOperationException("Attach the compose editor before the web region is loaded, and only once.");
         }
 
-        return new ComposeEditorView(region, EnvironmentOptions, _assets, _language, _theme, _time, _logger);
+        return new ComposeEditorView(region, EnvironmentOptions, _assets, _language, _spellcheck?.Invoke() ?? true, _theme, _time, _logger);
     }
 }
 
@@ -104,6 +110,7 @@ public sealed class ComposeEditorView : IDisposable
         WebRegionEnvironmentOptions environment,
         ComposeAssets assets,
         string language,
+        bool spellcheck,
         ThemeService? theme,
         TimeProvider time,
         ILogger logger)
@@ -117,6 +124,7 @@ public sealed class ComposeEditorView : IDisposable
             new ComposeEditorOptions
             {
                 Language = language,
+                Spellcheck = spellcheck,
                 Tokens = () => _theme?.CssVariables ?? new Dictionary<string, string>(),
             },
             time,

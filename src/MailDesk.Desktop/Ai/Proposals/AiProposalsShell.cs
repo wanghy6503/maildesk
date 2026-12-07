@@ -161,7 +161,7 @@ internal static class AiProposalsInterfaceServiceCollectionExtensions
                 provider.GetRequiredService<AiProposalMemory>(),
                 provider.GetRequiredService<ToastService>(),
                 provider.GetRequiredService<TimeProvider>(),
-                () => (settings.Read(ComposePreferences.SectionName, ComposePreferences.Default) ?? ComposePreferences.Default).Format,
+                () => ComposePreferences.Read(settings).Format,
                 exception => AiProposalsShell.WorkFailed(logger, exception)));
         });
         services.AddSingleton(provider =>
