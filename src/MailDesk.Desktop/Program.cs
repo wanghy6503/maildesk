@@ -20,6 +20,7 @@ using MailDesk.Infrastructure.SingleInstance;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Presentation.Launch;
 using MailDesk.Presentation.Localization;
+using MailDesk.Presentation.Notifications;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Startup;
 using Microsoft.Data.Sqlite;
@@ -205,6 +206,11 @@ internal static class Program
         // 系統匣圖示、工作列徽章與跳躍清單；主視窗顯示之前接上，關閉主視窗的行為由它決定
         TrayShell tray = host.Services.GetRequiredService<TrayShell>();
         tray.Start(window);
+
+        // 新郵件通知：訂閱從這裡開始，所以只有這之後到達的郵件會通知。
+        // 結束時釋放，連同移除 MailDesk 在通知中心的所有通知（以範例資料啟動時沒有通知）
+        using NewMailNotifier? notifier = host.Services.GetService<NewMailNotifier>();
+        notifier?.Start();
 
         // 第一次啟動與之後轉送來的參數都經過同一個啟動路由；外殼載入完成之前收到的要求排隊
         LaunchRouter router = host.Services.GetRequiredService<LaunchRouting>().Attach(options);

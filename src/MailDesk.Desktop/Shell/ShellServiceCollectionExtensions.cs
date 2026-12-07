@@ -21,6 +21,7 @@ using MailDesk.Desktop.Contacts;
 using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.LocalArchive;
+using MailDesk.Desktop.Notifications;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
 using MailDesk.Desktop.Reading;
@@ -53,6 +54,7 @@ using MailDesk.Infrastructure.Invites;
 using MailDesk.Infrastructure.LocalArchive;
 using MailDesk.Infrastructure.Mcp;
 using MailDesk.Infrastructure.Mime.Composing;
+using MailDesk.Infrastructure.Notifications;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
@@ -210,6 +212,9 @@ internal static class ShellServiceCollectionExtensions
 
             // 備份與還原：設定與無法重新下載的資料寫成一個檔案（不含機密）；還原到新的資料夾，或在目前的設定檔沒有資料時於下次啟動換入
             services.AddBackup();
+
+            // 新郵件通知的來源：新到達的郵件（交易參與者，必須在郵件儲存之後）與之後的變動
+            services.AddNewMailWatch();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容
@@ -345,6 +350,14 @@ internal static class ShellServiceCollectionExtensions
 
         // AI 管理視窗的「自訂動作」分頁（以範例資料啟動時沒有 AI 管理視窗）
         services.AddAiCustomActionsInterface(options);
+
+        // 新郵件通知：設定、Windows 的呈現與動作、設定中心的通知頁。
+        // 以範例資料啟動時沒有新到達的來源，整組不登錄；以無人值守啟動時登錄但不顯示通知
+        if (!options.SampleData)
+        {
+            services.AddNewMailNotifications(options);
+        }
+
         services.AddSingleton<ShellContext>();
         return services;
     }

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="NewMail" xml:space="preserve">
+    <value>新郵件</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>（沒有主旨）</value>
+  </data>
+  <data name="UnknownSender" xml:space="preserve">
+    <value>不明的寄件者</value>
+  </data>
+  <data name="Action.MarkRead" xml:space="preserve">
+    <value>標為已讀</value>
+  </data>
+  <data name="Action.Archive" xml:space="preserve">
+    <value>封存</value>
+  </data>
+  <data name="Merged.Title" xml:space="preserve">
+    <value>{0} 封新郵件</value>
+  </data>
+  <data name="PageTitle" xml:space="preserve">
+    <value>通知</value>
+  </data>
+  <data name="EnabledItemTitle" xml:space="preserve">
+    <value>新郵件通知</value>
+  </data>
+  <data name="EnabledItemDescription" xml:space="preserve">
+    <value>收到新郵件時以 Windows 的通知提醒；個別帳號的開關在帳號的詳細設定中。</value>
+  </data>
+  <data name="EnabledItemKeywords" xml:space="preserve">
+    <value>通知;提醒;快顯;新信</value>
+  </data>
+  <data name="Enabled" xml:space="preserve">
+    <value>顯示新郵件通知</value>
+  </data>
+  <data name="PrivacyItemTitle" xml:space="preserve">
+    <value>通知顯示的內容</value>
+  </data>
+  <data name="PrivacyItemDescription" xml:space="preserve">
+    <value>決定通知上顯示多少郵件的內容。</value>
+  </data>
+  <data name="PrivacyItemKeywords" xml:space="preserve">
+    <value>隱私;預覽;主旨;摘要</value>
+  </data>
+  <data name="Privacy.SenderSubjectAndSummary" xml:space="preserve">
+    <value>寄件者、主旨與摘要</value>
+  </data>
+  <data name="Privacy.SenderOnly" xml:space="preserve">
+    <value>只有寄件者</value>
+  </data>
+  <data name="Privacy.AccountOnly" xml:space="preserve">
+    <value>只有「新郵件」與帳號名稱</value>
+  </data>
+  <data name="SoundItemTitle" xml:space="preserve">
+    <value>通知音效</value>
+  </data>
+  <data name="SoundItemDescription" xml:space="preserve">
+    <value>通知出現時發出 Windows 的預設通知音效；關閉時通知無聲。</value>
+  </data>
+  <data name="SoundItemKeywords" xml:space="preserve">
+    <value>音效;聲音;靜音</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>通知時發出音效</value>
+  </data>
+  <data name="SystemItemTitle" xml:space="preserve">
+    <value>Windows 的通知設定</value>
+  </data>
+  <data name="SystemItemDescription" xml:space="preserve">
+    <value>Windows 關閉了 MailDesk 的通知時，在這裡說明並可以開啟系統的通知設定。</value>
+  </data>
+  <data name="SystemItemKeywords" xml:space="preserve">
+    <value>系統設定;勿擾;專注;關閉</value>
+  </data>
+  <data name="SystemDisabled" xml:space="preserve">
+    <value>Windows 已關閉 MailDesk 的通知。</value>
+  </data>
+  <data name="OpenSystemSettings" xml:space="preserve">
+    <value>開啟 Windows 的通知設定</value>
+  </data>
+  <data name="SystemSettingsFailed" xml:space="preserve">
+    <value>無法開啟 Windows 的通知設定。</value>
+  </data>
+</root>

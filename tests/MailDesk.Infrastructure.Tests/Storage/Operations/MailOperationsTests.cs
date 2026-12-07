@@ -122,6 +122,7 @@ public sealed class MailOperationsTests : IDisposable
 
     [Theory]
     [InlineData(OperationSource.User, false, true)]
+    [InlineData(OperationSource.Notification, false, true)]
     [InlineData(OperationSource.Automatic, false, false)]
     [InlineData(OperationSource.Undo, false, false)]
     [InlineData(OperationSource.User, true, false)]
