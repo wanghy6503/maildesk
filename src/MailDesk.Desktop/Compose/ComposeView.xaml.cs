@@ -8,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using MailDesk.Core.Ai;
 using MailDesk.Core.Ai.Compose;
 using MailDesk.Core.Compose;
 using MailDesk.DesignSystem.Controls;
@@ -485,8 +486,8 @@ internal sealed partial class ComposeView : UserControl
     }
 
     /// <summary>
-    /// 撰寫工具列的「AI」選單：依指示起草、改寫（各種方式與翻譯的目標語言）、建議主旨與開啟面板。改寫與主旨建議開啟面板並立即產生建議；
-    /// 採用一律由使用者在面板中按下。AI 不可用時直接開啟面板，面板說明原因並提供「設定 AI」。
+    /// 撰寫工具列的「AI」選單：依指示起草、改寫（各種方式與翻譯的目標語言）、適用於草稿的自訂動作（沒有時不顯示）、建議主旨與開啟面板。
+    /// 改寫、自訂動作與主旨建議開啟面板並立即產生建議；採用一律由使用者在面板中按下。AI 不可用時直接開啟面板，面板說明原因並提供「設定 AI」。
     /// </summary>
     private void OnAiClick(object sender, RoutedEventArgs e)
     {
@@ -520,6 +521,23 @@ internal sealed partial class ComposeView : UserControl
 
         rewrite.Items.Add(translate);
         menu.Items.Add(rewrite);
+        if (assistant.CustomActions.Count > 0)
+        {
+            // 自訂動作與改寫一樣作用在選取的文字或整份內文；名稱是使用者取的，底線要重複一次才不會被當成快速鍵
+            var custom = new MenuItem { Header = AiComposeStrings.Get("Menu.Custom"), ToolTip = AiComposeStrings.Get("Scope.Hint") };
+            AutomationProperties.SetAutomationId(custom, "MailDesk.Compose.Ai.Custom");
+            foreach (AiCustomAction action in assistant.CustomActions)
+            {
+                custom.Items.Add(Item(
+                    action.Name.Replace("_", "__", StringComparison.Ordinal),
+                    () => assistant.RunCustomAsync(action),
+                    isChecked: false,
+                    "MailDesk.Compose.Ai.Custom." + action.Id.Value));
+            }
+
+            menu.Items.Add(custom);
+        }
+
         menu.Items.Add(Item(AiComposeStrings.Get("Menu.Subject"), assistant.SuggestSubjectAsync, isChecked: false, "compose.ai.subject"));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(AiComposeStrings.Get("Menu.Panel"), () => assistant.Open(assistant.Mode), isChecked: false, "compose.ai.assistant"));

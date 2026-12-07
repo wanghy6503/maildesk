@@ -1,5 +1,6 @@
 using MailDesk.Core.Ai;
 using MailDesk.Core.Ai.Compose;
+using MailDesk.Core.Ai.Custom;
 using MailDesk.Core.Ai.Reading;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Presentation.Ai;
@@ -149,6 +150,68 @@ internal sealed class FakeComposeAssistant : IAiComposeAssistant
     }
 }
 
+/// <summary>
+/// 草稿範圍的自訂動作服務的替身：記錄每次準備與開始。請求的任務定義只有一段、沒有工具（與真正的服務相同），預覽以它建立；
+/// 任務的結果由 <see cref="Outcome"/> 決定（預設立即完成，文字是 <see cref="Text"/>），建議回覆的解析結果是 <see cref="Replies"/>。
+/// 閱讀的範圍不在這些測試中使用。
+/// </summary>
+internal sealed class FakeDraftCustomActions : IAiCustomActionService
+{
+    public List<(AiCustomDraftRequest Request, AiOutputLanguage Language)> Prepared { get; } = [];
+
+    public List<AiCustomDraftRequest> Started { get; } = [];
+
+    public string Text { get; set; } = "自訂動作的結果";
+
+    public AiReplySuggestionsResult? Replies { get; set; }
+
+    /// <summary>任務的結束；為 <see langword="null"/> 時以 <see cref="Text"/> 立即完成。</summary>
+    public Func<AiCustomDraftRequest, AiTaskSnapshot?> Outcome { get; set; } = _ => null;
+
+    public AiCustomDraftRequest PrepareForDraft(AiCustomAction action, AiCustomDraftInput input, AiOutputLanguage language, AiModelProfileId? model = null)
+    {
+        var definition = new AiTaskDefinition
+        {
+            Action = AiAction.CustomAction,
+            Account = input.Account,
+            Source = AiTaskSource.FromDraft(input.Draft, input.Revision),
+            PromptVersion = "custom/test",
+            Content = AiOutboundContent.Draft | AiOutboundContent.UserText,
+            Segments =
+            [
+                new AiTaskSegment("draft", new AiModelRequest
+                {
+                    Instructions = "Fixed rules for custom actions.",
+                    Messages = [AiMessage.User("<instructions>\n" + action.Instructions + "\n</instructions>\n\n<draft>\n" + input.Text.Trim() + "\n</draft>")],
+                }),
+            ],
+        };
+        var request = new AiCustomDraftRequest { Action = action, Input = input, Definition = definition, Preview = AiRequestPreview.For(FakeComposeAssistant.Endpoint, definition) };
+        Prepared.Add((request, language));
+        return request;
+    }
+
+    public Task<IAiTask> StartAsync(AiCustomDraftRequest request, CancellationToken cancellationToken)
+    {
+        Started.Add(request);
+        var task = new FakeAiTask(request.Definition);
+        task.Finish(Outcome(request) ?? FakeComposeAssistant.Completed(Text));
+        return Task.FromResult<IAiTask>(task);
+    }
+
+    public string? ParseDraftText(AiTaskSnapshot snapshot) => string.IsNullOrWhiteSpace(snapshot.Text) ? null : snapshot.Text.Trim();
+
+    public AiReplySuggestionsResult? ParseReplies(AiTaskSnapshot snapshot) => Replies;
+
+    public Task<AiReadingRequest> PrepareAsync(AiCustomAction action, AiReadingScope scope, AiReadingOptions options, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public AiThreadAnswer? ParseText(AiReadingRequest request, AiTaskSnapshot snapshot) => throw new NotSupportedException();
+
+    public AiRequestPreview? PreviewTemplate(AiCustomActionDraft draft, AiCustomActionScopes scope, AiOutputLanguage language, string placeholder) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>由測試決定何時結束的任務；取消時以「已取消」結束。</summary>
 internal sealed class FakeAiTask(AiTaskDefinition definition) : IAiTask
 {
@@ -232,15 +295,24 @@ internal sealed class RecordingSendHandler : IComposeSendHandler
     }
 }
 
-/// <summary>撰寫檢視加上撰寫助手：記憶體中的草稿服務、假的編輯器、假的撰寫助手與可以切換的 AI 可用性。</summary>
+/// <summary>
+/// 撰寫檢視加上撰寫助手：記憶體中的草稿服務、假的編輯器、假的撰寫助手、可以切換的 AI 可用性、記憶體中的 AI 設定，
+/// 以及草稿範圍的自訂動作服務（可以不註冊）。
+/// </summary>
 internal sealed class AssistantHarness
 {
-    public AssistantHarness()
+    /// <param name="customActions">註冊自訂動作的服務；為否時撰寫助手的服務中沒有它。</param>
+    public AssistantHarness(bool customActions = true)
     {
         Compose = new ComposeHarness(ComposeTest.WorkAccount, ComposeTest.WorkAlias);
         Services = Compose.Services with
         {
-            Ai = new AiComposeServices(Assistant, Availability) { Language = () => AiOutputLanguage.TraditionalChinese },
+            Ai = new AiComposeServices(Assistant, Availability)
+            {
+                Language = () => AiOutputLanguage.TraditionalChinese,
+                CustomActions = customActions ? CustomActions : null,
+                Settings = Settings,
+            },
         };
     }
 
@@ -249,6 +321,10 @@ internal sealed class AssistantHarness
     public FakeComposeAssistant Assistant { get; } = new();
 
     public SwitchableAvailability Availability { get; } = new();
+
+    public FakeDraftCustomActions CustomActions { get; } = new();
+
+    public FakeAiSettingsService Settings { get; } = new();
 
     public ComposeServices Services { get; }
 

@@ -1,5 +1,6 @@
 using MailDesk.Core.Ai;
 using MailDesk.Core.Ai.Compose;
+using MailDesk.Core.Ai.Custom;
 using MailDesk.Core.Ai.Reading;
 using MailDesk.Presentation.Compose.Editor;
 
@@ -16,6 +17,11 @@ public enum AiComposeMode
 
     /// <summary>主旨建議。</summary>
     Subject,
+
+    /// <summary>
+    /// 自訂動作（從 AI 選單執行）：作用在選取的文字（沒有選取時是整份內文），建議與改寫一樣取代綁定的範圍。
+    /// </summary>
+    Custom,
 }
 
 /// <summary>面板的狀態。</summary>
@@ -74,29 +80,52 @@ public sealed record AiDiffSegmentViewModel(TextDiffKind Kind, string Text)
 /// </summary>
 public sealed class AiComposeSuggestionViewModel
 {
+    private readonly bool _isSelection;
+
     internal AiComposeSuggestionViewModel(AiComposeRequest request, AiComposeSuggestion suggestion, ComposeEditorTextRange? range)
+        : this(ModeOf(request.Action), request.Original, suggestion.Text, request.IsSelection, range)
     {
         Request = request;
-        Text = suggestion.Text;
+    }
+
+    /// <summary>自訂動作的建議：綁定請求當時讀出的範圍，採用時取代範圍內的文字。</summary>
+    /// <param name="request">自訂動作的請求。</param>
+    /// <param name="text">建議的文字。</param>
+    /// <param name="range">請求當時讀出的範圍；它的文字就是原文。</param>
+    /// <param name="label">建議回覆的其中一則時，供選擇的名稱；文字輸出為 <see langword="null"/>。</param>
+    internal AiComposeSuggestionViewModel(AiCustomDraftRequest request, string text, ComposeEditorTextRange range, string? label)
+        : this(AiComposeMode.Custom, range.Text, text, request.Input.IsSelection, range)
+    {
+        CustomRequest = request;
+        Label = label;
+    }
+
+    private AiComposeSuggestionViewModel(AiComposeMode mode, string original, string text, bool isSelection, ComposeEditorTextRange? range)
+    {
+        Mode = mode;
+        Original = original;
+        Text = text;
         Range = range;
-        Segments = [.. AiTextDiff.Compare(request.Original, suggestion.Text).Select(segment => new AiDiffSegmentViewModel(segment.Kind, segment.Text))];
+        _isSelection = isSelection;
+        Segments = [.. AiTextDiff.Compare(original, text).Select(segment => new AiDiffSegmentViewModel(segment.Kind, segment.Text))];
         AccessibleText = string.Concat(Segments.Select(segment => segment.MarkedText));
         Summary = AiComposeStrings.Format("Diff.Summary", Segments.Count(segment => segment.IsDeleted), Segments.Count(segment => segment.IsInserted));
     }
 
-    /// <summary>產生這則建議的請求。</summary>
-    public AiComposeRequest Request { get; }
+    /// <summary>產生這則建議的撰寫助手請求；自訂動作的建議為 <see langword="null"/>。</summary>
+    public AiComposeRequest? Request { get; }
 
-    /// <summary>動作。</summary>
-    public AiComposeMode Mode => Request.Action switch
-    {
-        AiAction.Draft => AiComposeMode.Draft,
-        AiAction.Rewrite => AiComposeMode.Rewrite,
-        _ => AiComposeMode.Subject,
-    };
+    /// <summary>產生這則建議的自訂動作請求；其他動作的建議為 <see langword="null"/>。</summary>
+    public AiCustomDraftRequest? CustomRequest { get; }
+
+    /// <summary>動作。主旨建議之外的動作（包含自訂動作）都取代綁定的範圍。</summary>
+    public AiComposeMode Mode { get; }
 
     /// <summary>建議要取代的原文（請求當時的選取、內文或主旨）。</summary>
-    public string Original => Request.Original;
+    public string Original { get; }
+
+    /// <summary>建議回覆的其中一則時，供選擇的名稱（第幾則與語氣）；其他建議為 <see langword="null"/>。</summary>
+    public string? Label { get; }
 
     /// <summary>建議的文字。</summary>
     public string Text { get; }
@@ -116,11 +145,21 @@ public sealed class AiComposeSuggestionViewModel
     /// <summary>建議取代的是什麼：選取的文字、整份內文或主旨。</summary>
     public string ScopeText => Mode == AiComposeMode.Subject
         ? AiComposeStrings.Get("Suggestion.Subject")
-        : AiComposeStrings.Get(Request.IsSelection ? "Suggestion.Selection" : "Suggestion.Body");
+        : AiComposeStrings.Get(_isSelection ? "Suggestion.Selection" : "Suggestion.Body");
 
     /// <summary>沒有附上原始郵件的說明；有附上或不需要時為 <see langword="null"/>。</summary>
-    public string? SourceNote => Request.SourceMessageOmitted ? AiComposeStrings.Get("Suggestion.SourceOmitted") : null;
+    public string? SourceNote => Request is { SourceMessageOmitted: true } ? AiComposeStrings.Get("Suggestion.SourceOmitted") : null;
 
     /// <summary>取代內文時格式會變成一般文字的提醒；主旨建議為 <see langword="null"/>。</summary>
     public string? FormattingNote => Mode == AiComposeMode.Subject ? null : AiComposeStrings.Get("Suggestion.Formatting");
+
+    /// <summary>
+    /// 撰寫助手的動作對應的面板動作。只有主旨建議取代主旨；其他的一律取代綁定的範圍（由編輯器核對），不會誤取代主旨。
+    /// </summary>
+    private static AiComposeMode ModeOf(AiAction action) => action switch
+    {
+        AiAction.Draft => AiComposeMode.Draft,
+        AiAction.SuggestSubject => AiComposeMode.Subject,
+        _ => AiComposeMode.Rewrite,
+    };
 }

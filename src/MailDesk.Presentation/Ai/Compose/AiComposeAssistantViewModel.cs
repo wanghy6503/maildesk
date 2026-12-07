@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MailDesk.Core.Ai;
 using MailDesk.Core.Ai.Compose;
+using MailDesk.Core.Ai.Custom;
 using MailDesk.Core.Ai.Reading;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Compose.Editor;
@@ -18,17 +19,23 @@ public sealed record AiComposeServices(IAiComposeAssistant? Assistant, IAiAvaila
 {
     /// <summary>介面語言；沒有指定時依介面文化：中文是台灣繁體中文，其他是英文。</summary>
     public Func<AiOutputLanguage>? Language { get; init; }
+
+    /// <summary>自訂動作的執行；與 <see cref="Settings"/> 都有時列出適用於草稿的自訂動作，否則不列出。</summary>
+    public IAiCustomActionService? CustomActions { get; init; }
+
+    /// <summary>AI 的設定：自訂動作的清單與它的改變。</summary>
+    public IAiSettingsService? Settings { get; init; }
 }
 
 /// <summary>
-/// 撰寫區的 AI 撰寫助手（撰寫工具列的「AI」選單與撰寫區側邊的面板）：依指示起草、改寫選取的文字（潤飾、精簡、擴寫、語氣、翻譯、修正文法）與主旨建議。
-/// 建議以差異比較呈現，可以採用、重新產生或放棄。
+/// 撰寫區的 AI 撰寫助手（撰寫工具列的「AI」選單與撰寫區側邊的面板）：依指示起草、改寫選取的文字（潤飾、精簡、擴寫、語氣、翻譯、修正文法）、
+/// 主旨建議與適用於草稿的自訂動作。建議以差異比較呈現，可以採用、重新產生或放棄。
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>採用時再次核對</b>：起草與改寫綁定請求當時編輯器讀出的範圍與文字，採用以編輯器的命令取代，編輯器只在範圍內的文字沒有改動、
 /// 而且仍與當時的文字相同時取代（取代是編輯器中可以復原的一步）；否則不取代，說明「草稿在產生建議之後改變了」並提供插入到游標位置與重新產生。
-/// 主旨建議只在主旨仍然是請求當時的主旨時取代。
+/// 主旨建議只在主旨仍然是請求當時的主旨時取代。自訂動作與改寫一樣綁定範圍並以同樣的方式採用；建議回覆輸出的每一則回覆都是可以選擇的建議。
 /// </para>
 /// <para>
 /// 輸入法組字期間不能採用，也不能插入；寄送中（編輯器唯讀）同樣不能。採用與插入是使用者的修改，草稿因此不再是未修改並且保存。
@@ -45,6 +52,7 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
     private readonly ComposeViewModel _compose;
     private readonly AiComposeServices _services;
     private readonly TimeProvider _time;
+    private readonly SynchronizationContext _ui;
     private readonly Action<Exception> _reportFailure;
     private readonly Func<AiOutputLanguage> _language;
     private readonly StringTable _text = AiComposeStrings.Table;
@@ -58,7 +66,10 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
     private string? _problem;
     private string? _notice;
     private string? _staleText;
+    private AiCustomAction? _custom;
+    private IReadOnlyList<AiCustomAction> _customActions = [];
     private AiComposeSuggestionViewModel? _suggestion;
+    private List<AiComposeSuggestionViewModel> _choices = [];
     private string? _footer;
     private bool _isPreviewVisible;
     private AiRequestPreview? _preview;
@@ -71,12 +82,14 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
     /// <param name="compose">撰寫檢視。</param>
     /// <param name="services">撰寫助手的服務。</param>
     /// <param name="time">把失敗的可以再試的時間轉成當地時間。</param>
+    /// <param name="ui">介面執行緒的同步內容；設定改變的通知轉到這裡。</param>
     /// <param name="reportFailure">非預期的失敗（記錄用）。</param>
-    internal AiComposeAssistantViewModel(ComposeViewModel compose, AiComposeServices services, TimeProvider time, Action<Exception>? reportFailure)
+    internal AiComposeAssistantViewModel(ComposeViewModel compose, AiComposeServices services, TimeProvider time, SynchronizationContext ui, Action<Exception>? reportFailure)
     {
         _compose = compose;
         _services = services;
         _time = time;
+        _ui = ui;
         _reportFailure = reportFailure ?? (_ => { });
         _language = services.Language ?? InterfaceLanguage;
         Styles = [.. Enum.GetValues<AiRewriteStyle>().Select(style => new AiRewriteStyleOption(style, AiComposeStrings.Get("Style." + style)))];
@@ -94,6 +107,12 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         CloseCommand = new RelayCommand(Close);
         _services.Availability.Changed += OnAvailabilityChanged;
         _compose.PropertyChanged += OnComposeChanged;
+        if (_services.CustomActions is not null && _services.Settings is { } settings)
+        {
+            _customActions = settings.Current.CustomActionsFor(AiCustomActionScopes.Draft);
+            settings.Changed += OnSettingsChanged;
+        }
+
         AttachEditor(_compose.Editor);
     }
 
@@ -109,16 +128,24 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         set => SetProperty(ref _isOpen, value);
     }
 
+    /// <summary>面板目前的動作。只有執行自訂動作（<see cref="RunCustomAsync"/>）才會切換到 <see cref="AiComposeMode.Custom"/>，直接設定時忽略。</summary>
     public AiComposeMode Mode
     {
         get => _mode;
         set
         {
+            if (value == AiComposeMode.Custom && _custom is null)
+            {
+                return;
+            }
+
             if (SetProperty(ref _mode, value))
             {
                 OnPropertyChanged(nameof(IsDraftMode));
                 OnPropertyChanged(nameof(IsRewriteMode));
                 OnPropertyChanged(nameof(IsSubjectMode));
+                OnPropertyChanged(nameof(IsCustomMode));
+                OnPropertyChanged(nameof(CustomAction));
                 OnPropertyChanged(nameof(Hint));
                 OnPropertyChanged(nameof(Sharing));
                 RefreshCommands();
@@ -162,6 +189,18 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
             }
         }
     }
+
+    /// <summary>面板目前的動作是自訂動作（<see cref="CustomAction"/>）。</summary>
+    public bool IsCustomMode => _mode == AiComposeMode.Custom;
+
+    /// <summary>面板目前的自訂動作；動作不是自訂動作時為 <see langword="null"/>。</summary>
+    public AiCustomAction? CustomAction => _mode == AiComposeMode.Custom ? _custom : null;
+
+    /// <summary>
+    /// AI 選單列出的自訂動作：適用於草稿的自訂動作，依設定中的順序；設定改變時重新列出並引發屬性變更。
+    /// 沒有自訂動作的服務或 AI 的設定時是空的。
+    /// </summary>
+    public IReadOnlyList<AiCustomAction> CustomActions => _customActions;
 
     /// <summary>起草的指示。</summary>
     public string Instruction
@@ -272,6 +311,14 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         {
             if (SetProperty(ref _suggestion, value))
             {
+                if (value is null || !_choices.Contains(value))
+                {
+                    _choices = [];
+                }
+
+                OnPropertyChanged(nameof(Choices));
+                OnPropertyChanged(nameof(HasChoices));
+                OnPropertyChanged(nameof(SelectedChoice));
                 OnPropertyChanged(nameof(HasSuggestion));
                 StaleText = null;
                 RefreshCommands();
@@ -280,6 +327,27 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
     }
 
     public bool HasSuggestion => _suggestion is not null;
+
+    /// <summary>建議回覆輸出的自訂動作產生多則回覆時，可以選擇的各則建議；其他時候是空的。</summary>
+    public IReadOnlyList<AiComposeSuggestionViewModel> Choices => _choices;
+
+    public bool HasChoices => _choices.Count > 0;
+
+    /// <summary>
+    /// 選擇的回覆：設定為 <see cref="Choices"/> 中的一則時，它成為目前的建議，以同樣的方式採用（由編輯器核對綁定的範圍）。
+    /// 其他的值忽略。
+    /// </summary>
+    public AiComposeSuggestionViewModel? SelectedChoice
+    {
+        get => _suggestion;
+        set
+        {
+            if (value is not null && _choices.Contains(value))
+            {
+                Suggestion = value;
+            }
+        }
+    }
 
     /// <summary>
     /// 採用時發現草稿（或主旨）在產生建議之後改變了，所以沒有取代：說明的文字。沒有時為 <see langword="null"/>。
@@ -432,7 +500,7 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
             return Task.CompletedTask;
         }
 
-        return Start(_mode, _style.Style, _style.Style == AiRewriteStyle.Translate ? _translateLanguage.Language : null, _instruction);
+        return Start(_mode, _style.Style, _style.Style == AiRewriteStyle.Translate ? _translateLanguage.Language : null, _instruction, CustomAction);
     }
 
     /// <summary>以指定的方式改寫（AI 選單的項目）：開啟面板、切換到改寫並立即產生。</summary>
@@ -454,6 +522,25 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
     public Task SuggestSubjectAsync()
     {
         Open(AiComposeMode.Subject);
+        return GenerateAsync();
+    }
+
+    /// <summary>
+    /// 執行自訂動作（AI 選單的項目）：開啟面板、切換到這個自訂動作並立即產生。自訂動作作用在選取的文字（沒有選取時是整份內文），
+    /// 建議與改寫一樣以差異比較呈現，採用時由編輯器核對綁定的範圍與文字之後取代；建議回覆輸出的每一則回覆都列在 <see cref="Choices"/>。
+    /// 沒有自訂動作的服務時不做任何事；不可用或進行中時只切換、不產生。
+    /// </summary>
+    /// <param name="action">適用於草稿的自訂動作（<see cref="CustomActions"/> 的一項）。</param>
+    public Task RunCustomAsync(AiCustomAction action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (_services.CustomActions is null || _services.Settings is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        UseCustom(action);
+        Open(AiComposeMode.Custom);
         return GenerateAsync();
     }
 
@@ -504,11 +591,19 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         return Track(ApplyAsync(suggestion, ComposeEditorCommand.InsertText(suggestion.Text), "Inserted"));
     }
 
-    /// <summary>以建議原本的動作與參數，針對目前的草稿重新產生。</summary>
+    /// <summary>
+    /// 以建議原本的動作與參數，針對目前的草稿重新產生。自訂動作的建議以同一個自訂動作重新產生（設定中仍然列出它時使用最新的內容），
+    /// 不受面板目前選的動作影響。
+    /// </summary>
     public Task RegenerateAsync()
     {
         if (_suggestion is { } suggestion)
         {
+            if (suggestion.CustomRequest is { } custom)
+            {
+                UseCustom(_customActions.FirstOrDefault(action => action.Id == custom.Action.Id) ?? custom.Action);
+            }
+
             Mode = suggestion.Mode;
         }
 
@@ -536,6 +631,11 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         _cancellation?.Cancel();
         _services.Availability.Changed -= OnAvailabilityChanged;
         _compose.PropertyChanged -= OnComposeChanged;
+        if (_services.Settings is { } settings)
+        {
+            settings.Changed -= OnSettingsChanged;
+        }
+
         AttachEditor(null);
     }
 
@@ -560,7 +660,7 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         return work;
     }
 
-    private Task Start(AiComposeMode mode, AiRewriteStyle style, AiOutputLanguage? translateTo, string instruction)
+    private Task Start(AiComposeMode mode, AiRewriteStyle style, AiOutputLanguage? translateTo, string instruction, AiCustomAction? custom)
     {
         // 上一次的權杖可能還在已過期的工作中使用，所以只取消不釋放；沒有計時器的取消來源不需要釋放
         _cancellation?.Cancel();
@@ -571,20 +671,27 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         Notice = null;
         Footer = null;
         Phase = AiComposePhase.Preparing;
-        return Track(RunAsync(mode, style, translateTo, instruction, generation, _cancellation.Token));
+        return Track(RunAsync(mode, style, translateTo, instruction, custom, generation, _cancellation.Token));
     }
 
-    private async Task RunAsync(AiComposeMode mode, AiRewriteStyle style, AiOutputLanguage? translateTo, string instruction, long generation, CancellationToken cancellationToken)
+    private async Task RunAsync(
+        AiComposeMode mode,
+        AiRewriteStyle style,
+        AiOutputLanguage? translateTo,
+        string instruction,
+        AiCustomAction? custom,
+        long generation,
+        CancellationToken cancellationToken)
     {
         try
         {
-            Prepared prepared = await PrepareAsync(mode, style, translateTo, instruction, cancellationToken);
+            Prepared prepared = await PrepareAsync(mode, style, translateTo, instruction, custom, cancellationToken);
             if (generation != _generation)
             {
                 return;
             }
 
-            if (prepared.Request is not { } request)
+            if (prepared.Preview is not { } preview)
             {
                 Finish(prepared.Problem);
                 return;
@@ -593,12 +700,14 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
             if (_isPreviewVisible)
             {
                 _previewGeneration++;
-                Preview = request.Preview;
+                Preview = preview;
                 PreviewProblem = null;
             }
 
             Phase = AiComposePhase.Running;
-            IAiTask task = await _services.Assistant!.StartAsync(request, cancellationToken);
+            IAiTask task = prepared.Custom is { } customRequest
+                ? await _services.CustomActions!.StartAsync(customRequest, cancellationToken)
+                : await _services.Assistant!.StartAsync(prepared.Request!, cancellationToken);
             AiTaskSnapshot final;
             using (cancellationToken.Register(task.Cancel))
             {
@@ -621,7 +730,12 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
                     return;
             }
 
-            if (_services.Assistant.ParseSuggestion(request, final) is not { } suggestion)
+            List<AiComposeSuggestionViewModel> suggestions = prepared.Custom is { } done
+                ? CustomSuggestions(done, final, prepared.Range!)
+                : _services.Assistant!.ParseSuggestion(prepared.Request!, final) is { } suggestion
+                    ? [new AiComposeSuggestionViewModel(prepared.Request!, suggestion, prepared.Range)]
+                    : [];
+            if (suggestions.Count == 0)
             {
                 bool truncated = final.Gaps.Any(gap => gap.Kind == AiGapKind.OutputTruncated);
                 AiFailure? interrupted = final.Gaps.Select(gap => gap.Failure).OfType<AiFailure>().FirstOrDefault();
@@ -629,7 +743,8 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            Suggestion = new AiComposeSuggestionViewModel(request, suggestion, prepared.Range);
+            _choices = suggestions.Count > 1 ? suggestions : [];
+            Suggestion = suggestions[0];
             Phase = AiComposePhase.Ready;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -667,10 +782,16 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 建構請求：起草與改寫先向編輯器讀出選取（沒有可用的選取時是整份內文），主旨建議讀出內文（不含簽名與引文）與目前的主旨。
-    /// 不能建構時傳回問題的說明。
+    /// 建構請求：起草、改寫與自訂動作先向編輯器讀出選取（沒有可用的選取時是整份內文），主旨建議讀出內文（不含簽名與引文）與目前的主旨。
+    /// <paramref name="custom"/> 有值時由自訂動作的服務建構。不能建構時傳回問題的說明。
     /// </summary>
-    private async Task<Prepared> PrepareAsync(AiComposeMode mode, AiRewriteStyle style, AiOutputLanguage? translateTo, string instruction, CancellationToken cancellationToken)
+    private async Task<Prepared> PrepareAsync(
+        AiComposeMode mode,
+        AiRewriteStyle style,
+        AiOutputLanguage? translateTo,
+        string instruction,
+        AiCustomAction? custom,
+        CancellationToken cancellationToken)
     {
         if (_services.Assistant is not { } assistant || UnavailableReason is not null)
         {
@@ -700,6 +821,17 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         if (selection is not { Status: ComposeEditorStatus.Applied, Range: { } range })
         {
             return new Prepared(null, null, AiComposeStrings.Get(selection.Status == ComposeEditorStatus.Composing ? "Problem.Composing" : "Problem.EditorNotReady"));
+        }
+
+        if (custom is not null)
+        {
+            if (range.Text.Trim().Length == 0)
+            {
+                return new Prepared(null, null, AiComposeStrings.Get("Problem.NothingToRewrite"));
+            }
+
+            var input = new AiCustomDraftInput(draft.Draft, draft.Revision, range.Text) { IsSelection = !range.IsWholeBody, Account = draft.Account };
+            return new Prepared(null, range, null) { Custom = _services.CustomActions!.PrepareForDraft(custom, input, _language()) };
         }
 
         var target = new AiComposeTarget(range.Text, !range.IsWholeBody);
@@ -768,6 +900,54 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// 自訂動作的結果轉成撰寫助手的建議，綁定請求當時讀出的範圍。只有完成的結果才成為建議（被截斷或中斷的輸出不會取代草稿）；
+    /// 文字輸出是一則建議，建議回覆輸出的每一則回覆各是一則建議。
+    /// </summary>
+    private List<AiComposeSuggestionViewModel> CustomSuggestions(AiCustomDraftRequest request, AiTaskSnapshot final, ComposeEditorTextRange range)
+    {
+        if (final.State != AiTaskState.Completed)
+        {
+            return [];
+        }
+
+        IAiCustomActionService service = _services.CustomActions!;
+        if (request.Action.Output == AiCustomActionOutput.ReplySuggestions)
+        {
+            IReadOnlyList<AiReplySuggestion> replies = service.ParseReplies(final)?.Replies ?? [];
+            return
+            [
+                .. replies
+                    .Select(reply => (reply.Tone, Text: SuggestionText(range.Text, reply.Body)))
+                    .Where(reply => reply.Text is not null)
+                    .Select((reply, index) => new AiComposeSuggestionViewModel(
+                        request,
+                        reply.Text!,
+                        range,
+                        AiComposeStrings.Format("Reply.Choice", index + 1, AiComposeStrings.Get("Reply.Tone." + reply.Tone)))),
+            ];
+        }
+
+        return SuggestionText(range.Text, service.ParseDraftText(final)) is { } text ? [new AiComposeSuggestionViewModel(request, text, range, null)] : [];
+    }
+
+    /// <summary>
+    /// 整理自訂動作的文字，與撰寫助手的建議相同：LF 換行、去掉換行與 Tab 以外的控制字元、去掉前後的空白，再保留原文開頭與結尾的空白
+    /// （例如選取結尾的空行），所以取代之後段落之間的間隔不變。整理之後是空白時為 <see langword="null"/>。原文一定不是空白（空白時不會建構請求）。
+    /// </summary>
+    private static string? SuggestionText(string original, string? text)
+    {
+        string cleaned = string.Concat((text ?? string.Empty).ReplaceLineEndings("\n").Where(c => !char.IsControl(c) || c is '\n' or '\t')).Trim();
+        if (cleaned.Length == 0)
+        {
+            return null;
+        }
+
+        string leading = original[..(original.Length - original.TrimStart().Length)];
+        string trailing = original[original.TrimEnd().Length..];
+        return leading + cleaned + trailing;
+    }
+
     private static string ProblemText(AiComposeProblem problem, AiComposeMode mode) => problem switch
     {
         AiComposeProblem.TooLong => AiComposeStrings.Get("Problem.TooLong"),
@@ -820,7 +1000,7 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         Prepared prepared;
         try
         {
-            prepared = await PrepareAsync(_mode, _style.Style, IsTranslate ? _translateLanguage.Language : null, _instruction, CancellationToken.None);
+            prepared = await PrepareAsync(_mode, _style.Style, IsTranslate ? _translateLanguage.Language : null, _instruction, CustomAction, CancellationToken.None);
         }
         catch (AiGatewayException exception)
         {
@@ -843,7 +1023,7 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
             return;
         }
 
-        Preview = prepared.Request?.Preview;
+        Preview = prepared.Preview;
         PreviewProblem = prepared.Problem;
     }
 
@@ -906,6 +1086,57 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
         RefreshPreview();
     }
 
+    /// <summary>切換面板目前的自訂動作（動作不是自訂動作時只記住，切換過去時使用）。</summary>
+    private void UseCustom(AiCustomAction action)
+    {
+        _custom = action;
+        OnPropertyChanged(nameof(CustomAction));
+        if (_mode == AiComposeMode.Custom)
+        {
+            RefreshPreview();
+        }
+    }
+
+    private void OnSettingsChanged(object? sender, AiSettingsChangedEventArgs e) => _ui.Post(_ => RefreshCustomActions(), null);
+
+    /// <summary>
+    /// 重新列出自訂動作。面板目前的自訂動作仍然列出時換成最新的內容；不再列出（刪除了或不再適用於草稿）時面板回到改寫。
+    /// 已經產生的建議不受影響。
+    /// </summary>
+    private void RefreshCustomActions()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        IReadOnlyList<AiCustomAction> actions = _services.Settings!.Current.CustomActionsFor(AiCustomActionScopes.Draft);
+        if (actions.SequenceEqual(_customActions))
+        {
+            return;
+        }
+
+        _customActions = actions;
+        OnPropertyChanged(nameof(CustomActions));
+        if (_custom is not { } current || actions.Contains(current))
+        {
+            return;
+        }
+
+        if (actions.FirstOrDefault(action => action.Id == current.Id) is { } latest)
+        {
+            UseCustom(latest);
+            return;
+        }
+
+        if (_mode == AiComposeMode.Custom)
+        {
+            Mode = AiComposeMode.Rewrite;
+        }
+
+        _custom = null;
+    }
+
     private void Observe(Task work) => _ = ObserveAsync(work);
 
     private async Task ObserveAsync(Task work)
@@ -926,6 +1157,13 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
 #pragma warning restore CA1031
     }
 
-    /// <summary>建構的結果：請求與綁定的範圍，或不能建構的原因。</summary>
-    private sealed record Prepared(AiComposeRequest? Request, ComposeEditorTextRange? Range, string? Problem);
+    /// <summary>建構的結果：撰寫助手或自訂動作的請求與綁定的範圍，或不能建構的原因。</summary>
+    private sealed record Prepared(AiComposeRequest? Request, ComposeEditorTextRange? Range, string? Problem)
+    {
+        /// <summary>自訂動作的請求；有值時 <see cref="Request"/> 為 <see langword="null"/>。</summary>
+        public AiCustomDraftRequest? Custom { get; init; }
+
+        /// <summary>將送出的內容（也就是實際交給閘道的請求的檢視）；不能建構時為 <see langword="null"/>。</summary>
+        public AiRequestPreview? Preview => Request?.Preview ?? Custom?.Preview;
+    }
 }

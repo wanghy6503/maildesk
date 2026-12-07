@@ -240,4 +240,28 @@
   <data name="Menu.Panel" xml:space="preserve">
     <value>開啟 AI 撰寫助手</value>
   </data>
+  <data name="Sharing.Custom" xml:space="preserve">
+    <value>會送出自訂動作的指示與要處理的文字。不會送出收件者或寄件者。</value>
+  </data>
+  <data name="Custom.Label" xml:space="preserve">
+    <value>自訂動作</value>
+  </data>
+  <data name="Reply.Label" xml:space="preserve">
+    <value>選擇一則回覆</value>
+  </data>
+  <data name="Reply.Choice" xml:space="preserve">
+    <value>第 {0} 則（{1}）</value>
+  </data>
+  <data name="Reply.Tone.Formal" xml:space="preserve">
+    <value>正式</value>
+  </data>
+  <data name="Reply.Tone.Friendly" xml:space="preserve">
+    <value>友善</value>
+  </data>
+  <data name="Reply.Tone.Direct" xml:space="preserve">
+    <value>直接</value>
+  </data>
+  <data name="Menu.Custom" xml:space="preserve">
+    <value>自訂動作</value>
+  </data>
 </root>

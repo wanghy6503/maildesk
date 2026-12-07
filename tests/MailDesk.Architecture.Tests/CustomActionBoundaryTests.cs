@@ -4,6 +4,7 @@ using MailDesk.Core.Ai.Custom;
 using MailDesk.Core.Ai.Proposals;
 using MailDesk.Infrastructure.Ai.Custom;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Presentation.Ai.Compose;
 using MailDesk.Presentation.Ai.Custom;
 using MailDesk.Presentation.Ai.Proposals;
 using MailDesk.Presentation.Compose;
@@ -11,7 +12,7 @@ using MailDesk.Presentation.Compose;
 namespace MailDesk.Architecture.Tests;
 
 /// <summary>
-/// 自訂動作的界線：它的型別（Core 的契約、基礎設施的執行服務、介面的管理分頁）不定義任何工具、不建立或執行提案、
+/// 自訂動作的界線：它的型別（Core 的契約、基礎設施的執行服務、介面的管理分頁，以及在草稿上執行自訂動作的撰寫助手）不定義任何工具、不建立或執行提案、
 /// 不參考信箱的工具、存取政策與授權的預設，也不參考任何會造成副作用的服務。自訂動作只是提示詞的範本，結果只是文字或建議回覆。
 /// </summary>
 public sealed class CustomActionBoundaryTests
@@ -35,6 +36,7 @@ public sealed class CustomActionBoundaryTests
         { typeof(IAiCustomActionService).Assembly.Location, "MailDesk.Core.Ai.Custom" },
         { typeof(AiCustomActionService).Assembly.Location, "MailDesk.Infrastructure.Ai.Custom" },
         { typeof(AiCustomActionsPageViewModel).Assembly.Location, "MailDesk.Presentation.Ai.Custom" },
+        { typeof(AiComposeAssistantViewModel).Assembly.Location, "MailDesk.Presentation.Ai.Compose" },
     };
 
     [Theory]
