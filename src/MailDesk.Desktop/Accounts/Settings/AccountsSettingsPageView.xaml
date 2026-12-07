@@ -309,34 +309,34 @@
 
                 <!-- 重新登入 -->
                 <Border Margin="0,8,0,0" Visibility="{Binding IsSignInOpen, Converter={StaticResource Visible}}">
-                <StackPanel DataContext="{Binding SignIn}">
-                  <TextBlock Style="{StaticResource Description}" Text="{Binding Intro}" />
-                  <StackPanel Visibility="{Binding IsPassword, Converter={StaticResource Visible}}">
-                    <PasswordBox Loaded="OnPasswordLoaded"
-                                 Margin="0,0,0,8"
-                                 AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Password"
-                                 AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.PasswordLabel}"
-                                 PasswordChanged="OnPasswordChanged" />
+                  <StackPanel DataContext="{Binding SignIn}">
+                    <TextBlock Style="{StaticResource Description}" Text="{Binding Intro}" />
+                    <StackPanel Visibility="{Binding IsPassword, Converter={StaticResource Visible}}">
+                      <PasswordBox Loaded="OnPasswordLoaded"
+                                   Margin="0,0,0,8"
+                                   AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Password"
+                                   AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.PasswordLabel}"
+                                   PasswordChanged="OnPasswordChanged" />
+                    </StackPanel>
+                    <WrapPanel>
+                      <Button Margin="0,0,8,8"
+                              AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Submit"
+                              Command="{Binding SignInCommand}"
+                              Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.Submit}" />
+                      <Button Margin="0,0,8,8"
+                              AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Cancel"
+                              Command="{Binding CancelCommand}"
+                              Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.Cancel}"
+                              Visibility="{Binding IsWaiting, Converter={StaticResource Visible}}" />
+                      <Button Margin="0,0,8,8"
+                              AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Copy"
+                              Command="{Binding CopyAddressCommand}"
+                              Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.Copy}"
+                              Visibility="{Binding IsWaiting, Converter={StaticResource Visible}}" />
+                    </WrapPanel>
+                    <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Waiting" Style="{StaticResource Note}" Text="{Binding WaitingText}" />
+                    <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Message" Style="{StaticResource Note}" Text="{Binding Message}" />
                   </StackPanel>
-                  <WrapPanel>
-                    <Button Margin="0,0,8,8"
-                            AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Submit"
-                            Command="{Binding SignInCommand}"
-                            Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.Submit}" />
-                    <Button Margin="0,0,8,8"
-                            AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Cancel"
-                            Command="{Binding CancelCommand}"
-                            Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.Cancel}"
-                            Visibility="{Binding IsWaiting, Converter={StaticResource Visible}}" />
-                    <Button Margin="0,0,8,8"
-                            AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Copy"
-                            Command="{Binding CopyAddressCommand}"
-                            Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.Copy}"
-                            Visibility="{Binding IsWaiting, Converter={StaticResource Visible}}" />
-                  </WrapPanel>
-                  <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Waiting" Style="{StaticResource Note}" Text="{Binding WaitingText}" />
-                  <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Message" Style="{StaticResource Note}" Text="{Binding Message}" />
-                </StackPanel>
                 </Border>
 
                 <!-- 不受信任的憑證 -->
