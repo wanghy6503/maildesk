@@ -6,6 +6,15 @@
 
 `src/MailDesk.Presentation/Feedback/AttentionService.cs` 只記錄「來源＋項目識別碼」與一個前往的動作；標題列顯示數量，按下時前往最早的項目（`ShowOldest`），沒有清單。現有的來源：寄送（`SendCoordinator`）、待寄匣（`OutboxViewModel`）、提醒（`ReminderBoard`）、活動（`ActivityViewModel` 的失敗操作）。用 Grep 找出 `AttentionService` 的所有使用處，先讀懂每個來源登記的時機。
 
+## 已整合、要一併考慮的部分（Main 於派工前補充）
+
+- **健康檢查的最近結果**（P11-10，已在你的基準中）：`MailDesk.Core.Diagnostics.IHealthCheckResults`（`Latest` 是 `HealthCheckReport?`、`Changed` 在完成檢查的執行緒上引發，要自己轉回介面執行緒）。項目只有代碼與數字：文字用 Presentation 的 `DiagnosticsText`（`Title`、`Description`、`ActionLabel`），動作的前往位置用 `HealthActionTargets.For(action)`（設定中心的頁面與項目識別碼）。以範例資料啟動時沒有登錄，用 `GetService` 取得、可能是 null。去重的鍵用「健康檢查＋區域＋帳號」，同一個問題在下一次檢查仍存在時不重複；檢查結果變成正常時項目消失。
+- **還原後的暫停與核對**（P11-11b）：還原的設定檔在使用者恢復之前是一個項目（主要動作開啟還原核對頁 `restoreReview`）；找出還原暫停服務既有的狀態與變更事件。
+- **本機封存的上傳失敗**（P11-07）：上傳要求有 `failed` 狀態，已出現在活動明細的失敗操作中；確認它經活動來源進入中心，不要重複登記。
+- **全文索引需要重建**：狀態由**同時執行的 P11-12** 提供（快取與帳號資料管理，介面還不在你的基準中）。在你的來源清單中為它留好一個接點（例如一個接受 `Func`／小介面的來源類別，以假的實作測試），在回報中寫明 Main 整合時要接上哪個型別；不要自己實作索引的狀態。
+- **設定中心的頁面識別碼**：設定中心視窗還不存在（之後的 P11-08a），深連結經 `ISettingsCenterLauncher`（`SettingsCenterPages.cs`）；以假的啟動器測試。已知的頁面識別碼：`diagnostics`（P11-10）、`backup`、`restore`、`restoreReview`（P11-11）、`notifications`（P11-02，以 Grep 確認）、`storage` 與項目 `rebuildIndex`（P11-12 將提供）、`accounts`（P11-08b 將提供）。
+- 主視窗可能縮在系統匣（P11-03）：中心的數量也可以出現在系統匣的提示文字或選單中——**不要做**，只在回報中提出建議。
+
 ## 目標
 
 1. **項目的模型**（14.4 第 3、4 點）：每個項目有種類、實體識別（兩者組成去重的鍵）、標題與一句說明（已在地化、依規格的顯示政策處理主旨等文字）、發生時間、嚴重程度、主要的動作（深連結：開啟待寄匣並選取、開啟帳號的重新登入、開啟設定中心的某一頁與項目、開啟規則管理並選取規則……）、是否可以略過。擴充 `AttentionService`（保留既有的 `Add`/`Remove`/`ShowOldest` 讓既有的來源照常運作，再把它們改為提供完整的項目資料）。
