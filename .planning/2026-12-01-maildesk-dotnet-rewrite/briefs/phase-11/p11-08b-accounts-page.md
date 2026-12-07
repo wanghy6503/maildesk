@@ -4,12 +4,13 @@
 
 **必讀的盤點**：`.planning/2026-12-01-maildesk-dotnet-rewrite/research/settings-inventory.md`（特別是 1.2、1.4、3.1 的「帳號與寄件身分」列、3.2 的帳號新增精靈與帳號狀態的動作、3.3 第 1、6 點）。
 
-設定中心的視窗已由 P11-08a 完成（在你的基準中）；你只以 `AddSettingsCenterPage` 登錄頁面（分類「帳號與寄件身分」），頁面以 ViewModel 測試驗證，並確認 P11-08a 的「逐頁開啟每個已登錄頁面」端對端會涵蓋你的頁面（它以登錄清單列舉）。
+設定中心的視窗由 P11-08a **同時**在另一個 worktree 建立（不在你的基準中）；你只以 `AddSettingsCenterPage` 登錄頁面（分類「帳號與寄件身分」），頁面以 ViewModel 測試驗證。P11-08a 的「逐頁開啟每個已登錄頁面」端對端以登錄清單列舉，整合後會涵蓋你的頁面。頁面識別碼必須是 `accounts`（健康檢查已使用 `DiagnosticsSettingsPages.AccountsPageId`）；指向某一個帳號的項目識別碼由你定義（例如 `AccountsSettingsPage.ItemFor(AccountId)`），在回報中寫明，Main 整合時讓健康檢查與需要處理中心的帳號動作改用它。
 
 ## 已整合、要一併考慮的部分（Main 於派工前補充）
 
 - **通知的逐帳號開關**：經 P11-02 的 `NotificationSettingsService.SetAccountEnabled`（與它的讀取與變更事件），不直接寫設定檔。
-- **移除帳號的確認流程**：P11-12 已完成（`src/MailDesk.Presentation/Maintenance/` 等）；帳號頁的「移除」呼叫同一個流程，不要另做。
+- **移除帳號的確認流程**：P11-12 已完成；帳號頁的「移除」呼叫 `AccountRemovalFlow.RunAsync(account, context.Confirmations, ct)`（`src/MailDesk.Presentation/Maintenance/`，結果文字 `AccountRemovalFlow.ResultText`），不要另做。注意：會在建構時擷取 `SynchronizationContext.Current` 的介面服務（短暫通知、確認等）不能被主機服務在啟動時提前建立，你的註冊不要新增取用它們的 `IHostedService`。
+- **帳號狀態的動作**（重新登入、重新設定、檢視憑證、說明）：需要處理中心的帳號來源經 `SyncStatusViewModel.Execute` 執行帳號狀態建議的動作；你把這四個動作接到實際流程後，中心與資料夾窗格的帳號狀態列自動受益，不要另做一套。
 - **本機封存帳號**（P11-07）：只顯示名稱與資料夾；改名經 P11-07 既有的本機封存改名（`LocalArchiveService.RenameAsync` 的上層介面），不要經帳號用例。
 - **還原後暫停**（P11-11b）：帳號狀態是 `RestoreHeld` 時，帳號頁的狀態列說明並提供「前往還原核對」；重新登入照常可以做（不會離開暫停）。
 

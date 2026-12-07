@@ -4,13 +4,14 @@
 
 **必讀的盤點**：`.planning/2026-12-01-maildesk-dotnet-rewrite/research/settings-inventory.md`（第一部分是目前每個設定區段、屬性、擁有者與介面位置；第三部分是分類的建議、現有視窗的去留與 14 項發現的問題）。依它工作，發現它與程式不符時以程式為準並在回報中說明。
 
-帳號的詳細設定頁由另一個任務（P11-08b）在你之後完成；你建立設定中心時，「帳號與寄件身分」分類只要能承載它登錄的頁面。
+帳號的詳細設定頁由另一個任務（P11-08b）**同時**在另一個 worktree 完成；你建立設定中心時，「帳號與寄件身分」分類只要能承載它登錄的頁面（以登錄清單列舉，不寫死頁面）。
 
 ## 已整合、要一併考慮的部分（Main 於派工前補充）
 
 - 你的基準中**已經有其他任務登錄的頁面**（以 `AddSettingsCenterPage` 登錄：通知、系統匣與開機啟動、預設郵件程式、診斷、快取與儲存等，以 Grep 找出全部）。設定中心要承載它們；**這是這些頁面的檢視第一次真正被載入**，之前只要求能建置，XAML 的資源與繫結錯誤建置抓不到。
 - 因此除了第 7 條驗收的端對端，**另寫一個不需要前景的端對端測試類別**：以隔離的設定檔啟動、開啟設定中心、逐一切到每個已登錄的頁面（以登錄清單列舉，不寫死），斷言每頁的檢視載入成功、沒有繫結錯誤（找既有端對端擷取 WPF 繫結錯誤的方法；沒有時至少斷言頁面元素出現在 UI Automation 樹中且程序沒有結束）。以 UI Automation 的叫用或選取操作，不送出鍵盤滑鼠輸入。由 Main 執行。
-- **通用的視窗位置記憶**已由 P11-05 完成：設定中心視窗用它提供的一行接線（在 `src/MailDesk.Presentation/Windows/`、`src/MailDesk.Desktop/Windows/` 中找）。
+- **通用的視窗位置記憶**已由 P11-05 完成：在設定好預設的 `WindowStartupLocation` 之後、`Show()` 之前呼叫一次 `services.GetRequiredService<SecondaryWindows>().Attach(window, WindowKinds.Settings);`（`src/MailDesk.Desktop/Windows/`；位置存在 `settingsWindow` 區段）。
+- **已登錄的頁面與它們的深連結**：診斷 `diagnostics`（項目 `healthCheck`、`export`、`verboseLogging`）、儲存空間 `storage`（項目 `rebuildIndex`）、備份 `backup`、還原 `restore`（項目 `file`）、還原核對 `restoreReview`、通知 `notifications`、系統匣與開機啟動、預設郵件程式等；健康檢查（`HealthActionTargets`）與需要處理中心（`Presentation/Attention/` 的各來源）以 `ISettingsCenterLauncher` 開啟它們，帳號頁 `accounts` 由 P11-08b 同時建立。
 - **需要處理中心**（P11-09）與健康檢查（P11-10）的動作可能深連結到設定中心的某一頁或項目：確認 `ISettingsCenterLauncher` 的實作能處理它們使用的頁面識別碼與項目識別碼（Grep 它們的呼叫處），頁面不存在時的行為要明確（開啟設定中心的第一頁並記錄，不擲出）。
 - 主視窗可能縮在系統匣（P11-03）；從系統匣選單或通知開啟設定中心時，設定中心可以單獨顯示，不必叫出主視窗。
 
