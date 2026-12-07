@@ -42,9 +42,10 @@ internal sealed partial class WpfMessageFileWindows : IMessageFileWindows
         var source = new MessageFileReading(file);
         MessageFileRendering rendering = _services.GetRequiredService<IMessageFiles>().RenderingFor(file);
         var window = new StandaloneReaderWindow();
+        ReadingViewModel? reading = null;
         window.Attach(
             file.Thread.Id,
-            confirmations => new ReadingViewModel(
+            confirmations => reading = new ReadingViewModel(
                 _services.GetRequiredService<WorkspaceContext>(),
                 _services.GetRequiredService<ThreadListViewModel>(),
                 source,
@@ -95,6 +96,7 @@ internal sealed partial class WpfMessageFileWindows : IMessageFileWindows
 
         window.AddAction("messageFile.saveAs", "Save24", actions.SaveAsLabel, () => Watch(actions.SaveAsAsync(), logger));
         window.AddAction("messageFile.viewRaw", "Code24", actions.ViewRawLabel, actions.ViewRaw);
+        Printing.PrintingServiceCollectionExtensions.AttachPrinting(window, reading!, _services);
 
         AuxiliaryWindow.CloseWithMainWindow(window);
         window.Show(placement: null);

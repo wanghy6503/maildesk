@@ -48,6 +48,7 @@ public static class ShortcutTemplates
         Bind(CommandIds.ReadingNextConversation, "Ctrl+."),
         Bind(CommandIds.ReadingPreviousConversation, "Ctrl+,"),
         Bind(CommandIds.ReadingFind, "Ctrl+F"),
+        Bind(CommandIds.ReadingPrint, "Ctrl+P"),
         Bind(CommandIds.Compose, "Ctrl+N"),
         Bind(CommandIds.Sync, "F5"),
         Bind(CommandIds.Reply, "Ctrl+R"),

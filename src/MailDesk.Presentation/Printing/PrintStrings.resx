@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Header.From" xml:space="preserve">
+    <value>寄件者</value>
+  </data>
+  <data name="Header.To" xml:space="preserve">
+    <value>收件者</value>
+  </data>
+  <data name="Header.Cc" xml:space="preserve">
+    <value>副本</value>
+  </data>
+  <data name="Header.Date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="AddressWithName" xml:space="preserve">
+    <value>{0} &lt;{1}&gt;</value>
+    <comment>{0}：顯示名稱；{1}：電子郵件位址</comment>
+  </data>
+  <data name="AddressSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>（沒有主旨）</value>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>沒有可以列印的郵件：請先展開並載入郵件的內文。</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>這個視窗無法列印。</value>
+  </data>
+  <data name="PrintFailed" xml:space="preserve">
+    <value>無法開啟列印對話框，請再試一次。</value>
+  </data>
+  <data name="PdfSaved" xml:space="preserve">
+    <value>已另存為 PDF。</value>
+  </data>
+  <data name="PdfFailed" xml:space="preserve">
+    <value>無法另存為 PDF，沒有留下任何檔案。</value>
+  </data>
+  <data name="DefaultFileName" xml:space="preserve">
+    <value>郵件</value>
+  </data>
+</root>

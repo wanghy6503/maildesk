@@ -38,6 +38,8 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
     private ILogger? _logger;
     private WindowPlacement? _placement;
     private string _appName = string.Empty;
+    // 不是由命令系統驅動的動作（例如列印）：命令目前綁定的單鍵組合在這個視窗中執行它
+    private readonly List<(string CommandId, Action Run)> _shortcutActions = [];
 
     public StandaloneReaderWindow()
     {
@@ -157,6 +159,17 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         Actions.Children.Add(button);
     }
 
+    /// <summary>
+    /// 在這個視窗中以命令 <paramref name="commandId"/> 目前綁定的單鍵組合（不含序列）執行 <paramref name="run"/>；
+    /// 給不是由命令系統驅動的動作用（例如列印）。在 <see cref="Attach"/> 之後、顯示之前呼叫。
+    /// </summary>
+    public void AddShortcut(string commandId, Action run)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(commandId);
+        ArgumentNullException.ThrowIfNull(run);
+        _shortcutActions.Add((commandId, run));
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
@@ -209,7 +222,7 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         }
     }
 
-    /// <summary>尋找命令的快捷鍵開啟（或回到）尋找列；尋找列有焦點時 Esc 關閉它。其他按鍵不處理。</summary>
+    /// <summary>尋找命令的快捷鍵開啟（或回到）尋找列；尋找列有焦點時 Esc 關閉它；以 <see cref="AddShortcut"/> 加上的動作執行它。其他按鍵不處理。</summary>
     private bool HandleFindKey(KeyChord chord)
     {
         if (_find is not { } find || _shortcuts is not { } shortcuts)
@@ -227,6 +240,15 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         {
             Watch(find.OpenAsync());
             return true;
+        }
+
+        foreach ((string commandId, Action run) in _shortcutActions)
+        {
+            if (shortcuts.Keymap.ShortcutsFor(commandId).Any(shortcut => !shortcut.IsSequence && shortcut.First == chord))
+            {
+                run();
+                return true;
+            }
         }
 
         return false;

@@ -36,6 +36,8 @@ internal sealed partial class ReadingPaneView : UserControl
         CommandIds.ReadingExpandAll,
         CommandIds.ReadingCollapseAll,
         CommandIds.ReadingOriginalColors,
+        CommandIds.ReadingPrintThread,
+        CommandIds.ReadingSavePdf,
         CommandIds.Reply,
         CommandIds.ReplyAll,
         CommandIds.Forward,

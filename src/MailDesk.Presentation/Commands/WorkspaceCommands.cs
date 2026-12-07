@@ -100,6 +100,12 @@ public static class WorkspaceCommands
             Define(CommandIds.ReadingOriginalColors, reading, CommandScope.Window, "Color24"),
             Define(CommandIds.ReadingFind, reading, CommandScope.Reading, "Search24", CommandTargetKind.SingleConversation),
 
+            // 列印不需要郵件帳號（以範例資料啟動時也可以），所以不是郵件操作；卡片選單的列印作用在那張卡片的郵件
+            Define(CommandIds.ReadingPrint, reading, CommandScope.Window, "Print24", CommandTargetKind.SingleConversation),
+            Define(CommandIds.ReadingPrintThread, reading, CommandScope.Window, "Print24", CommandTargetKind.SingleConversation),
+            Define(CommandIds.ReadingSavePdf, reading, CommandScope.Window, "DocumentPdf24", CommandTargetKind.SingleConversation),
+            Define(CommandIds.ReadingPrintMessage, reading, CommandScope.Reading, "Print24", CommandTargetKind.SingleMessage),
+
             // AI 助手不宣告作用對象：AI 尚未設定時說明的是「尚未設定 AI」而不是「請先選取」；沒有討論串時面板自己說明
             Define(CommandIds.AiAssistantToggle, reading, CommandScope.Window, "Sparkle24"),
 

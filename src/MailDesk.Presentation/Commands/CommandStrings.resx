@@ -495,4 +495,16 @@
   <data name="mail.markReminderSeen" xml:space="preserve">
     <value>已看過</value>
   </data>
+  <data name="reading.print" xml:space="preserve">
+    <value>列印</value>
+  </data>
+  <data name="reading.printThread" xml:space="preserve">
+    <value>列印討論串</value>
+  </data>
+  <data name="reading.savePdf" xml:space="preserve">
+    <value>另存 PDF</value>
+  </data>
+  <data name="reading.printMessage" xml:space="preserve">
+    <value>列印這封郵件</value>
+  </data>
 </root>

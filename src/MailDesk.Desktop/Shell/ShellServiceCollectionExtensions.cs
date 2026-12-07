@@ -24,6 +24,7 @@ using MailDesk.Desktop.LocalArchive;
 using MailDesk.Desktop.Notifications;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
+using MailDesk.Desktop.Printing;
 using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Restore;
@@ -282,6 +283,9 @@ internal static class ShellServiceCollectionExtensions
         services.AddComposeEditorHost();
         services.AddMessageRendering();
         services.AddStandaloneReader();
+
+        // 列印與另存 PDF：不顯示的列印主機（閱讀區的瀏覽器環境）
+        services.AddReadingPrinting();
 
         // 郵件檔與原始郵件的視窗、本機封存與匯入匯出的命令與對話框（以範例資料啟動時沒有郵件檔的服務，相關命令不做任何事）
         services.AddLocalArchiveInterface();
