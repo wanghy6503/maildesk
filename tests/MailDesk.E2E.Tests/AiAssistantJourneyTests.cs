@@ -115,6 +115,82 @@ public sealed class AiAssistantJourneyTests
         }
     }
 
+    /// <summary>
+    /// 撰寫助手：在內嵌的回覆中依指示起草，執行之前檢視將送出的內容（來源郵件在圍欄中、指示與端點），
+    /// 以差異比較呈現建議，採用時由編輯器核對綁定的範圍再取代，草稿接著保存；整個過程不寄出任何東西。
+    /// </summary>
+    [Fact]
+    public async Task J06_the_compose_assistant_drafts_from_an_instruction_shows_what_it_sends_and_the_editor_adopts_it()
+    {
+        const string Instruction = "Thank them and promise an answer by Friday";
+        const string Drafted = "Thank you for the update. I will get back to you by Friday.";
+        await using var server = new FakeOpenAiServer();
+        server.SetDefault(
+            FakeOpenAiServer.ChatCompletionsPath,
+            FakeAiResponse.Json(OpenAiPayloads.Completion("{\"text\":\"" + Drafted + "\"}", "stop", usage: (200, 20), model: ModelId)));
+
+        using AppSession session = AppSession.Launch(Options(server.BaseAddress));
+        var shell = new Shell(session);
+        try
+        {
+            SelectThread(shell, 0);
+            // 閱讀區載入完成、回覆可以使用之後才按下（曾經發生太早按下而沒有開啟撰寫區）
+            shell.WaitForReadingContent();
+            AutomationElement reply = session.FindElement("mail.reply");
+            Assert.True(Wait.UntilTrue(() => reply.IsEnabled, Timeout), "Reply did not become available for the selected thread.");
+            reply.Patterns.Invoke.Pattern.Invoke();
+            AutomationElement local = session.FindElement("MailDesk.Compose.Status.Local", Timeout);
+
+            // 從撰寫工具列的「AI」選單開啟「依指示起草」，輸入指示
+            shell.InvokeMenuCommand("MailDesk.Compose.Ai", "compose.ai.draft");
+            AutomationElement assistant = session.FindElement("MailDesk.Compose.Assistant", Timeout);
+            session.FindElement("MailDesk.Compose.Assistant.Instruction").Patterns.Value.Pattern.SetValue(Instruction);
+
+            // 執行之前檢視：回覆的來源郵件在圍欄中，指示與端點都看得到；檢視本身不送出
+            session.FindElement("MailDesk.Compose.Assistant.TogglePreview").Patterns.Invoke.Pattern.Invoke();
+            AutomationElement previewBox = session.FindElement("MailDesk.Compose.Assistant.Preview.Text", Timeout);
+            string previewed = string.Empty;
+            Assert.True(
+                Wait.UntilTrue(() => (previewed = PreviewText(previewBox)).Contains(Instruction, StringComparison.Ordinal), Timeout),
+                "The preview did not show the instruction: " + previewed);
+            Assert.Contains("<email", previewed, StringComparison.Ordinal);
+            Assert.Contains(SyntheticMailbox.Body(0), previewed, StringComparison.Ordinal);
+            string url = server.Url(FakeOpenAiServer.ChatCompletionsPath).ToString();
+            Assert.True(Names(assistant).Any(name => name.Contains(url, StringComparison.Ordinal)), $"The preview did not name the endpoint {url}: " + string.Join(" | ", Names(assistant)));
+            Assert.Empty(server.Requests);
+
+            // 產生：送出的就是檢視的內容，建議以差異比較呈現
+            session.FindElement("MailDesk.Compose.Assistant.Generate").Patterns.Invoke.Pattern.Invoke();
+            Assert.True(
+                Wait.UntilTrue(() => shell.IsVisible("MailDesk.Compose.Assistant.Diff"), Timeout),
+                "No suggestion appeared: " + string.Join(" | ", Names(assistant)));
+            FakeAiRequest request = Assert.Single(server.Requests);
+            Assert.Contains(UserContent(request.Json).ReplaceLineEndings("\n").TrimEnd(), previewed, StringComparison.Ordinal);
+            Assert.Contains(Names(assistant), name => name.Contains("Friday", StringComparison.Ordinal));
+            session.CaptureScreenshot("j06-compose-suggestion");
+
+            // 採用：編輯器核對綁定的範圍之後取代，可以在編輯器中復原；草稿接著保存
+            session.FindElement("MailDesk.Compose.Assistant.Adopt").Patterns.Invoke.Pattern.Invoke();
+            AutomationElement notice = session.FindElement("MailDesk.Compose.Assistant.Notice", Timeout);
+            Assert.True(
+                Wait.UntilTrue(() => notice.Name == "已採用建議。可以在編輯器中復原。", Timeout),
+                $"The editor did not adopt the suggestion; the notice was '{notice.Name}': " + string.Join(" | ", Names(assistant)));
+            Assert.True(
+                Wait.UntilTrue(() => local.Name.StartsWith("已儲存", StringComparison.Ordinal), Timeout),
+                "The draft was not saved after adopting: " + local.Name);
+            Assert.Single(server.Requests);
+            session.CaptureScreenshot("j06-compose-adopted");
+
+            session.FindElement("MailDesk.Compose.Close").Patterns.Invoke.Pattern.Invoke();
+            Assert.Equal(0, session.Close());
+        }
+        catch
+        {
+            session.TryCaptureDiagnosticScreenshot("j06-compose");
+            throw;
+        }
+    }
+
     private static AppLaunchOptions Options(Uri endpoint) => new()
     {
         Theme = AppTheme.Light,

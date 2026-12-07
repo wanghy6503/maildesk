@@ -219,6 +219,8 @@
         </StackPanel>
         <Button x:Name="AiButton"
                 Grid.Column="1"
+                AutomationProperties.AutomationId="MailDesk.Compose.Ai"
+                AutomationProperties.Name="{loc:Text {x:Type aicompose:AiComposeStrings}, Menu.Button}"
                 Click="OnAiClick"
                 Style="{DynamicResource Md.Button.Subtle}"
                 Visibility="{Binding Assistant, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
