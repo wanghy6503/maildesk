@@ -65,9 +65,13 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     private bool _composeClosed;
     private double? _inlineComposeHeightBeforeExpand;
 
+    // 標題列上的搜尋欄與需要處理的數量可以點選；子類別程序的委派由這個物件持有，所以留到視窗結束
+    private readonly TitleBarClickableArea _titleBarClickable;
+
     public MainWindow()
     {
         InitializeComponent();
+        _titleBarClickable = new TitleBarClickableArea(this, Search, Attention);
         _splitterCommit = new DispatcherTimer { Interval = SplitterCommitDelay };
         _splitterCommit.Tick += (_, _) =>
         {
