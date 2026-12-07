@@ -2,6 +2,7 @@ using System.Windows;
 using MailDesk.Core.Ai.Triage;
 using MailDesk.Core.Mailbox;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Windows;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Ai.Reading;
 using MailDesk.Presentation.Ai.Triage;
@@ -10,6 +11,7 @@ using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Startup;
+using MailDesk.Presentation.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -24,6 +26,7 @@ internal sealed partial class SmartTriageShell : IDisposable
 {
     private readonly DailyBriefingServices _briefing;
     private readonly ThemeService _theme;
+    private readonly SecondaryWindows _windows;
     private readonly ReadingAiSource _source;
     private DailyBriefingWindow? _window;
 
@@ -33,11 +36,13 @@ internal sealed partial class SmartTriageShell : IDisposable
         ThreadListViewModel list,
         ReadingViewModel reading,
         ThemeService theme,
+        SecondaryWindows windows,
         SynchronizationContext ui,
         ILogger<SmartTriageShell> logger)
     {
         _briefing = briefing;
         _theme = theme;
+        _windows = windows;
         Action<Exception> report = exception => WorkFailed(logger, exception);
         _source = new ReadingAiSource(reading, report);
         List = new SmartTriageListDecorator(list, results, ui, report);
@@ -75,6 +80,7 @@ internal sealed partial class SmartTriageShell : IDisposable
         }
 
         _window.Closed += (_, _) => _window = null;
+        _windows.Attach(_window, WindowKinds.DailyBriefing);
         _window.Show();
     }
 
@@ -101,7 +107,7 @@ internal static class SmartTriageInterfaceServiceCollectionExtensions
     /// <remarks>
     /// 容器中必須另有（不是範例資料時）：基礎設施的 <c>AddSmartTriage</c>（<see cref="ISmartTriageSettings"/>、<see cref="ISmartTriageResults"/>、
     /// <see cref="IDailyBriefing"/>）、<c>AddAiInterface</c>（<see cref="AiSettingsServices"/>、<see cref="IAiAvailability"/>）、<see cref="IMailboxDirectory"/>、
-    /// 主視窗的 <see cref="ThreadListViewModel"/> 與 <see cref="ReadingViewModel"/>、<see cref="ITextClipboard"/>、主題服務、<see cref="TimeProvider"/>、
+    /// 主視窗的 <see cref="ThreadListViewModel"/> 與 <see cref="ReadingViewModel"/>、<see cref="ITextClipboard"/>、主題服務、視窗的位置記憶（<c>AddSecondaryWindows</c>）、<see cref="TimeProvider"/>、
     /// 介面執行緒的同步內容與日誌。外殼以可選的建構參數取得 <see cref="SmartTriageShell"/>。
     /// </remarks>
     public static IServiceCollection AddSmartTriageInterface(this IServiceCollection services, StartupOptions options)
@@ -139,6 +145,7 @@ internal static class SmartTriageInterfaceServiceCollectionExtensions
                 provider.GetRequiredService<ThreadListViewModel>(),
                 provider.GetRequiredService<ReadingViewModel>(),
                 provider.GetRequiredService<ThemeService>(),
+                provider.GetRequiredService<SecondaryWindows>(),
                 provider.GetRequiredService<SynchronizationContext>(),
                 logger);
         });

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using MailDesk.Presentation.Shell;
+using MailDesk.Presentation.Windows;
 
 namespace MailDesk.Desktop.Shell;
 
@@ -14,6 +15,9 @@ namespace MailDesk.Desktop.Shell;
 internal static partial class ScreenWorkAreas
 {
     private const int VirtualScreenWidthMetric = 78;
+    private const uint PrimaryMonitorFlag = 1;
+    private const int EffectiveDpi = 0;
+    private const double DefaultDpi = 96;
 
     public static IReadOnlyList<ScreenArea> Current()
     {
@@ -38,6 +42,38 @@ internal static partial class ScreenWorkAreas
         return areas.Count > 0 ? areas : [PrimaryWorkArea()];
     }
 
+    /// <summary>
+    /// 目前的螢幕配置，以實體像素表示，每台螢幕帶著自己的縮放比例。保存位置的換算比例是系統的縮放比例：
+    /// 與 <see cref="Current"/> 換算視窗位置的比例相同，所以既有的保存值換算回來是同一個位置。
+    /// </summary>
+    public static DisplayLayout Layout()
+    {
+        double positionScale = 1 / PixelsToWindowUnits();
+        List<DisplayScreen> screens = [];
+        EnumDisplayMonitors(0, 0, (monitor, _, _, _) =>
+        {
+            MonitorInfo info = new() { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (GetMonitorInfoW(monitor, ref info))
+            {
+                // 取不到螢幕的 DPI 時以系統的縮放比例代替
+                double scale = GetDpiForMonitor(monitor, EffectiveDpi, out uint dpiX, out _) == 0 && dpiX > 0 ? dpiX / DefaultDpi : positionScale;
+                screens.Add(new DisplayScreen(ToPixels(info.Monitor), ToPixels(info.Work), scale, (info.Flags & PrimaryMonitorFlag) != 0));
+            }
+
+            return true;
+        }, 0);
+
+        if (screens.Count == 0)
+        {
+            // 沒有列舉到任何螢幕時退回主要螢幕的工作區，還原的位置仍然有可以比對的範圍
+            ScreenArea work = PrimaryWorkArea();
+            var area = new PixelRect(work.Left * positionScale, work.Top * positionScale, work.Width * positionScale, work.Height * positionScale);
+            screens.Add(new DisplayScreen(area, area, positionScale, IsPrimary: true));
+        }
+
+        return new DisplayLayout(screens, positionScale);
+    }
+
     public static ScreenArea PrimaryWorkArea()
     {
         Rect work = SystemParameters.WorkArea;
@@ -49,6 +85,9 @@ internal static partial class ScreenWorkAreas
         int pixels = GetSystemMetrics(VirtualScreenWidthMetric);
         return pixels > 0 ? SystemParameters.VirtualScreenWidth / pixels : 1.0;
     }
+
+    private static PixelRect ToPixels(Rectangle rectangle) =>
+        new(rectangle.Left, rectangle.Top, rectangle.Right - rectangle.Left, rectangle.Bottom - rectangle.Top);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Rectangle
@@ -80,4 +119,7 @@ internal static partial class ScreenWorkAreas
 
     [LibraryImport("user32.dll")]
     private static partial int GetSystemMetrics(int index);
+
+    [LibraryImport("shcore.dll")]
+    private static partial int GetDpiForMonitor(nint monitor, int dpiType, out uint dpiX, out uint dpiY);
 }

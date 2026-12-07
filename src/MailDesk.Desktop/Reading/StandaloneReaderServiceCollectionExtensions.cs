@@ -9,10 +9,12 @@ using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Shell;
+using MailDesk.Desktop.Windows;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
+using MailDesk.Presentation.Windows;
 using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -26,7 +28,7 @@ internal static class StandaloneReaderServiceCollectionExtensions
     /// 註冊 <see cref="StandaloneReaderWindows"/> 與它的 WPF 平台。每個視窗以主程序的同一組服務建立自己的閱讀區
     /// （固定顯示一個討論串）、確認服務與連結確認；閱讀頁取自同一個 <see cref="ReaderHost"/>（同一個使用者資料夾與政策）。
     /// </summary>
-    /// <remarks>容器中必須另有外殼、閱讀窗格（<c>AddReadingPane</c>）與閱讀主機（<c>AddReaderHost</c>）的服務，以及主視窗。</remarks>
+    /// <remarks>容器中必須另有外殼、閱讀窗格（<c>AddReadingPane</c>）與閱讀主機（<c>AddReaderHost</c>）的服務、視窗的位置記憶（<c>AddSecondaryWindows</c>），以及主視窗。</remarks>
     public static IServiceCollection AddStandaloneReader(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -37,10 +39,6 @@ internal static class StandaloneReaderServiceCollectionExtensions
 
     private sealed class WpfStandaloneReaderPlatform(IServiceProvider services) : IStandaloneReaderPlatform
     {
-        /// <summary>與視窗的 XAML 一致的最小尺寸；還原位置時用來限制大小。</summary>
-        private const double MinWidth = 480;
-
-        private const double MinHeight = 360;
 
         public bool IsMainWindowVisible =>
             services.GetRequiredService<MainWindow>() is { IsVisible: true } main && main.WindowState != WindowState.Minimized;
@@ -95,14 +93,8 @@ internal static class StandaloneReaderServiceCollectionExtensions
                 window.ShowFullContent(message);
             }
 
+            services.GetRequiredService<SecondaryWindows>().Attach(window, WindowKinds.Reader);
             return window;
         }
-
-        public StandaloneReaderScreen Screen() => new(
-            ScreenWorkAreas.Current(),
-            ScreenWorkAreas.PrimaryWorkArea(),
-            MinWidth,
-            MinHeight,
-            LayoutTokens.Get("Md.Layout.TitleBarHeight"));
     }
 }
