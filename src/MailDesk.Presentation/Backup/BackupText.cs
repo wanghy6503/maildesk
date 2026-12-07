@@ -66,7 +66,8 @@ public static class RestoreSwapNotices
     public const string NotificationId = "backup.restoreSwap";
 
     /// <summary>
-    /// 換入成功時說明原有的檔案保留在哪裡；換入失敗而恢復了原有的檔案時說明要再還原一次。沒有換入任何東西時傳回 <see langword="null"/>。
+    /// 換入成功時說明原有的檔案保留在哪裡；換入失敗而恢復了原有的檔案時說明要再還原一次；設定檔在暫存之後有了資料而沒有換入時說明原因。
+    /// 沒有等待換入的暫存區（或只是刪除沒有寫完的暫存區）時傳回 <see langword="null"/>。
     /// </summary>
     public static Notification? Create(RestoreSwapOutcome outcome)
     {
@@ -83,6 +84,11 @@ public static class RestoreSwapNotices
                 NotificationSeverity.Error,
                 BackupStrings.Get("Swap.RolledBack.Title"),
                 BackupStrings.Get("Swap.RolledBack.Message")),
+            RestoreSwapStatus.Refused => new Notification(
+                NotificationId,
+                NotificationSeverity.Warning,
+                BackupStrings.Get("Swap.Refused.Title"),
+                BackupStrings.Get("Swap.Refused.Message")),
             _ => null,
         };
     }

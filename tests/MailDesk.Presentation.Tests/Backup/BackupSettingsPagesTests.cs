@@ -68,6 +68,16 @@ public sealed class BackupSettingsPagesTests : IDisposable
         Assert.Equal("換入途中發生錯誤，已恢復原有的檔案，MailDesk 以原本的資料啟動。請再還原一次。", notification.Message);
     }
 
+    [Fact]
+    public void A_swap_refused_because_the_profile_gained_data_says_why()
+    {
+        Notification notification = RestoreSwapNotices.Create(new RestoreSwapOutcome(RestoreSwapStatus.Refused, null))!;
+
+        Assert.Equal(NotificationSeverity.Warning, notification.Severity);
+        Assert.Equal("沒有換入還原的資料", notification.Title);
+        Assert.Equal("這個設定檔在還原準備好之後有了帳號、草稿或待寄，為了不把它們移開，這次沒有換入。要使用備份的資料，請還原到新的資料夾。", notification.Message);
+    }
+
     [Theory]
     [InlineData(RestoreSwapStatus.None)]
     [InlineData(RestoreSwapStatus.Discarded)]

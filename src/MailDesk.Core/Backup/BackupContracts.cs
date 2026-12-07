@@ -371,6 +371,11 @@ public enum RestoreSwapStatus
 
     /// <summary>暫存區沒有完成標記（還原沒有寫完就中斷），已刪除。</summary>
     Discarded,
+
+    /// <summary>
+    /// 暫存之後目前的設定檔有了帳號、草稿或待寄（或無法確認），為了不把它們移開而沒有換入；暫存區已刪除，啟動照常以原有的資料進行。
+    /// </summary>
+    Refused,
 }
 
 /// <summary>啟動時換入還原暫存區的結果。</summary>

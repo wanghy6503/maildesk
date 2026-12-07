@@ -72,7 +72,10 @@ internal sealed class BackupArchiveReader : IDisposable
             }
             catch (InvalidDataException exception)
             {
-                throw new RestoreException(RestoreFailure.NotABackup, "The file is not a ZIP archive.", innerException: exception);
+                // 以 ZIP 的項目標頭開始、卻讀不到結尾的目錄：是不完整（例如複製到一半）的備份檔，而不是別種檔案
+                throw StartsLikeZip(file)
+                    ? new RestoreException(RestoreFailure.Damaged, "The backup file is incomplete.", innerException: exception)
+                    : new RestoreException(RestoreFailure.NotABackup, "The file is not a ZIP archive.", innerException: exception);
             }
 
             BackupManifest manifest = ReadManifest(archive, latestSchemaVersion);
@@ -224,6 +227,15 @@ internal sealed class BackupArchiveReader : IDisposable
             ? path[..(BackupArchive.ContentPrefix.Length + 8)] + "..."
             : path;
 
+    /// <summary>檔案以 ZIP 的本機項目標頭（PK\x03\x04）開始。</summary>
+    private static bool StartsLikeZip(FileStream file)
+    {
+        Span<byte> signature = stackalloc byte[4];
+        file.Seek(0, SeekOrigin.Begin);
+        return file.ReadAtLeast(signature, signature.Length, throwOnEndOfStream: false) == signature.Length
+            && signature.SequenceEqual("PK\x03\x04"u8);
+    }
+
     internal static RestoreException Damaged(BackupManifestItem item, string problem) =>
         new(RestoreFailure.Damaged, $"The backup item {Describe(item.Path)} {problem}.", item.Path);
 
@@ -237,32 +249,32 @@ internal sealed class BackupArchiveReader : IDisposable
         }
 
         byte[] bytes = ReadAll(manifestEntry, BackupArchive.MaxManifestBytes);
+        using JsonDocument document = ParseDocument(bytes);
 
-        // 格式與 schema 的版本先於其他任何檢查：較新的格式可能連清單的結構都不同，應該說明「版本較新」而不是「已損毀」
-        using (JsonDocument document = ParseDocument(bytes))
+        // 格式版本先於其他任何檢查：較新的格式可能連清單本身的雜湊與結構都不同，應該說明「版本較新」而不是「已損毀」
+        if (!document.RootElement.TryGetProperty("formatVersion", out JsonElement format) || !format.TryGetInt32(out int formatVersion) || formatVersion < 1)
         {
-            if (!document.RootElement.TryGetProperty("formatVersion", out JsonElement format) || !format.TryGetInt32(out int formatVersion) || formatVersion < 1)
-            {
-                throw new RestoreException(RestoreFailure.Damaged, "The backup manifest has no valid format version.", BackupArchive.ManifestEntry);
-            }
-
-            if (formatVersion > BackupArchive.FormatVersion)
-            {
-                throw new RestoreException(RestoreFailure.NewerFormat, $"The backup format version {formatVersion} is newer than the supported version {BackupArchive.FormatVersion}.");
-            }
-
-            if (document.RootElement.TryGetProperty("schemaVersion", out JsonElement schema) && schema.TryGetInt32(out int schemaVersion) && schemaVersion > latestSchemaVersion)
-            {
-                throw new RestoreException(RestoreFailure.NewerSchema, $"The backed up mail database has schema version {schemaVersion}; this build supports up to {latestSchemaVersion}.");
-            }
+            throw new RestoreException(RestoreFailure.Damaged, "The backup manifest has no valid format version.", BackupArchive.ManifestEntry);
         }
 
+        if (formatVersion > BackupArchive.FormatVersion)
+        {
+            throw new RestoreException(RestoreFailure.NewerFormat, $"The backup format version {formatVersion} is newer than the supported version {BackupArchive.FormatVersion}.");
+        }
+
+        // 同一個格式中先驗證清單的雜湊，再相信清單中的任何數值：一個位元組的損毀不會被說成「資料庫的版本較新」
         ZipArchiveEntry checksumEntry = archive.GetEntry(BackupArchive.ChecksumEntry)
             ?? throw new RestoreException(RestoreFailure.Damaged, "The backup manifest checksum is missing.", BackupArchive.ChecksumEntry);
         string expected = Encoding.ASCII.GetString(ReadAll(checksumEntry, 256)).Trim();
         if (!string.Equals(expected, Convert.ToHexStringLower(SHA256.HashData(bytes)), StringComparison.Ordinal))
         {
             throw new RestoreException(RestoreFailure.Damaged, "The backup manifest does not match its checksum.", BackupArchive.ManifestEntry);
+        }
+
+        // 較新的 schema 可能帶著這個版本不認得的值（例如新的狀態），在完整解讀清單之前先說明「版本較新」
+        if (document.RootElement.TryGetProperty("schemaVersion", out JsonElement schema) && schema.TryGetInt32(out int schemaVersion) && schemaVersion > latestSchemaVersion)
+        {
+            throw new RestoreException(RestoreFailure.NewerSchema, $"The backed up mail database has schema version {schemaVersion}; this build supports up to {latestSchemaVersion}.");
         }
 
         BackupManifest? manifest;
@@ -319,17 +331,22 @@ internal sealed class BackupArchiveReader : IDisposable
         }
 
         var paths = new HashSet<string>(StringComparer.Ordinal);
+        long total = 0;
         foreach (BackupManifestItem item in manifest.Items)
         {
+            // 大小合計不能溢位：之後以它計算進度
             if (item is null
                 || item.Path is null
                 || !ContentHash.TryParse(item.Sha256, out _)
                 || item.Size < 0
+                || item.Size > long.MaxValue - total
                 || !BackupArchive.IsValidItemPath(item.Path, item.Sha256)
                 || !paths.Add(item.Path))
             {
                 return false;
             }
+
+            total += item.Size;
         }
 
         return paths.Contains(BackupArchive.DatabaseEntry)

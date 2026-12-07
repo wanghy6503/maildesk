@@ -76,7 +76,14 @@ internal static class BackupDatabaseSnapshot
             vacuum.ExecuteNonQuery();
         }
 
-        File.Delete(copy);
+        try
+        {
+            File.Delete(copy);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // 只是想盡早釋放空間；刪不掉時留給呼叫端連同整個暫存資料夾刪除
+        }
     }
 
     /// <summary>以線上備份逐步複製；來源連線上已經有讀取交易。</summary>

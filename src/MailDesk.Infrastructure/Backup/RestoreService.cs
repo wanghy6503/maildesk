@@ -135,8 +135,10 @@ public sealed partial class RestoreService : IRestoreService
             return RestoreFailure.TargetInvalid;
         }
 
+        // 設定檔在磁碟的根目錄時，路徑本身就以分隔字元結尾
+        string profile = Path.EndsInDirectorySeparator(_profile.Root) ? _profile.Root : _profile.Root + Path.DirectorySeparatorChar;
         if (string.Equals(target, _profile.Root, StringComparison.OrdinalIgnoreCase)
-            || target.StartsWith(_profile.Root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            || target.StartsWith(profile, StringComparison.OrdinalIgnoreCase))
         {
             return RestoreFailure.TargetInsideProfile;
         }
@@ -173,7 +175,7 @@ public sealed partial class RestoreService : IRestoreService
                 string target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(targetFolder));
                 using BackupArchiveReader reader = OpenForRestore(backupPath);
 
-                // 由這裡建立的最上層資料夾：失敗時連同它一起移除；目標原本就是空的資料夾時只清空它
+                // 由這裡建立的最上層資料夾：失敗時從目標往上移除空的資料夾，最多到它為止
                 string? created = null;
                 for (string? folder = target; folder is not null && !Directory.Exists(folder); folder = Path.GetDirectoryName(folder))
                 {
@@ -183,6 +185,22 @@ public sealed partial class RestoreService : IRestoreService
                 try
                 {
                     Directory.CreateDirectory(target);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    RemoveTarget(target, created);
+                    throw Translate(exception)!;
+                }
+
+                // 建立之後再確認一次是空的：檢查之後才有東西放進去時不寫入，也不移除任何東西
+                if (Directory.EnumerateFileSystemEntries(target).Any())
+                {
+                    RestoreFailed(_logger, RestoreFailure.TargetNotEmpty);
+                    throw new RestoreException(RestoreFailure.TargetNotEmpty, "The restore target is not empty.");
+                }
+
+                try
+                {
                     ProfileLayout layout = ProfileLayout.Resolve(target);
 
                     // 資料庫與設定檔先以暫時的名稱寫入，準備完成（還原後的暫停已經建立）才改為正式的名稱：
@@ -237,8 +255,8 @@ public sealed partial class RestoreService : IRestoreService
                     ProfileLayout layout = ProfileLayout.Resolve(staging);
                     await ExtractAsync(reader, layout.DatabaseFile, layout.SettingsFile, layout.ContentDirectory, progress, cancellationToken).ConfigureAwait(false);
 
-                    // 移轉前的備份與一般的移轉相同，放在目前的設定檔的備份資料夾，換入時不必搬移
-                    Prepare(layout.DatabaseFile, _profile.BackupsDirectory, reader.Manifest, progress, cancellationToken);
+                    // 移轉前的備份寫在暫存區之中、不換入：失敗或取消時隨暫存區刪除，也不佔用目前的設定檔自己的移轉前備份的保留份數
+                    Prepare(layout.DatabaseFile, layout.BackupsDirectory, reader.Manifest, progress, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
                     RestoreStaging.MarkComplete(staging);
                     RestoreStaged(_logger, reader.Manifest.Scope, reader.Manifest.Items.Count);
@@ -348,23 +366,14 @@ public sealed partial class RestoreService : IRestoreService
     }
 
     /// <summary>
-    /// 移除還原寫入的檔案：由還原建立的資料夾整個移除；原本就存在的空資料夾只移除還原寫入的項目，
-    /// 不碰其他程式在這段期間放進去的東西，資料夾本身留下（回到還原之前的樣子）。
+    /// 移除還原寫入的檔案：只移除還原寫入的項目，不碰其他程式在這段期間放進去的東西；再從目標往上移除由還原建立、而且已經空了的資料夾，
+    /// 最多到 <paramref name="created"/> 為止。不以遞迴的方式刪除任何資料夾，即使判斷「由還原建立」時看錯（例如網路磁碟暫時無法連線），
+    /// 也不會刪掉原本就有的內容。目標原本就存在時資料夾本身留下（回到還原之前的樣子）。
     /// </summary>
     private void RemoveTarget(string target, string? created)
     {
         try
         {
-            if (created is not null)
-            {
-                if (Directory.Exists(created))
-                {
-                    Directory.Delete(created, recursive: true);
-                }
-
-                return;
-            }
-
             foreach (string item in WrittenItems)
             {
                 string path = Path.Combine(target, item);
@@ -375,6 +384,20 @@ public sealed partial class RestoreService : IRestoreService
                 else if (File.Exists(path))
                 {
                     File.Delete(path);
+                }
+            }
+
+            for (string? folder = created is null ? null : target; folder is not null; folder = Path.GetDirectoryName(folder))
+            {
+                if (!Directory.Exists(folder) || Directory.EnumerateFileSystemEntries(folder).Any())
+                {
+                    break;
+                }
+
+                Directory.Delete(folder);
+                if (string.Equals(folder, created, StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
                 }
             }
         }
@@ -396,36 +419,36 @@ public sealed partial class RestoreService : IRestoreService
         }
     }
 
-    /// <summary>把失敗轉成可以向使用者說明的還原例外；取消與已經是還原例外的保持原樣（傳回 <see langword="null"/>）。</summary>
+    /// <summary>
+    /// 把失敗轉成還原例外：可以說明的原因各自對應，其他的（包含準備步驟擲出的）一律是 <see cref="RestoreFailure.Failed"/>，原本的例外保留為內部例外並記錄。
+    /// 取消與已經是還原例外的保持原樣（傳回 <see langword="null"/>）。
+    /// </summary>
     private RestoreException? Translate(Exception exception)
     {
-        RestoreFailure? failure = exception switch
+        if (exception is RestoreException restore)
         {
-            OperationCanceledException or RestoreException => null,
+            RestoreFailed(_logger, restore.Failure);
+            return null;
+        }
+
+        if (exception is OperationCanceledException)
+        {
+            RestoreCancelled(_logger);
+            return null;
+        }
+
+        RestoreFailure failure = exception switch
+        {
             StorageMigrationException { Failure: StorageMigrationFailure.NewerVersion } => RestoreFailure.NewerSchema,
             StorageMigrationException => RestoreFailure.MigrationFailed,
             UnauthorizedAccessException => RestoreFailure.AccessDenied,
             IOException io when BackupFileErrors.IsDiskFull(io) => RestoreFailure.DiskFull,
             SqliteException { SqliteErrorCode: 13 } => RestoreFailure.DiskFull,
-            IOException or SqliteException => RestoreFailure.Failed,
             InvalidDataException => RestoreFailure.Damaged,
-            _ => null,
+            _ => RestoreFailure.Failed,
         };
-
-        if (exception is RestoreException restore)
-        {
-            RestoreFailed(_logger, restore.Failure);
-        }
-        else if (exception is OperationCanceledException)
-        {
-            RestoreCancelled(_logger);
-        }
-        else
-        {
-            RestoreFailedWith(_logger, failure ?? RestoreFailure.Failed, exception);
-        }
-
-        return failure is { } known ? new RestoreException(known, string.Create(CultureInfo.InvariantCulture, $"The restore failed ({known})."), innerException: exception) : null;
+        RestoreFailedWith(_logger, failure, exception);
+        return new RestoreException(failure, string.Create(CultureInfo.InvariantCulture, $"The restore failed ({failure})."), innerException: exception);
     }
 
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using MailDesk.Core.Backup;
 using MailDesk.Infrastructure.Profiles;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Infrastructure.Backup;
@@ -12,9 +13,10 @@ namespace MailDesk.Infrastructure.Backup;
 /// </summary>
 /// <remarks>
 /// <para>
+/// 換入之前再確認一次目前的設定檔沒有任何帳號、草稿與待寄（暫存之後使用者可能繼續使用了這個設定檔）；有資料時不換入並刪除暫存區。
 /// 換入先把原有的項目（郵件資料庫與它的 WAL、內容檔案區、設定檔、機密）移到 <c>before-restore-&lt;當地時間的 yyyyMMdd-HHmm&gt;</c> 保留，
 /// 再把暫存區的項目移進來。機密一起保留：還原的設定檔沒有機密（要重新登入），原有的機密留在設定檔目錄中會被啟動時的機密清理當成無主的刪除。
-/// 同一個磁碟上的改名是原子的，每個項目不是搬過去了就是還在原處。
+/// 同一個磁碟上的改名是原子的，每個項目不是搬過去了就是還在原處；改名被短暫佔用而拒絕時重試。
 /// </para>
 /// <para>
 /// 開始搬移之前先寫入換入日誌（記下保留的資料夾），全部搬完才刪除完成標記；所以下次啟動時，日誌與完成標記同時存在表示上次換入到一半就中斷，
@@ -44,6 +46,12 @@ public static partial class RestoreStaging
 
     /// <summary>換入時移到保留資料夾的原有項目，依搬移的順序。</summary>
     private static readonly string[] OriginalItems = ["mail.db", "mail.db-wal", "mail.db-shm", "content", "settings.json", "secrets"];
+
+    /// <summary>改名或刪除被拒絕時的重試間隔，合計不到一秒。</summary>
+    private static readonly TimeSpan[] RetryDelays =
+    [
+        TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(400),
+    ];
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
@@ -83,8 +91,17 @@ public static partial class RestoreStaging
             string setAside = ReadJournal(journal);
             if (File.Exists(marker))
             {
-                // 上次換入到一半就中斷（例如當機或斷電）：恢復原有的檔案
-                IReadOnlyList<string> interrupted = ReadMarker(marker) ?? throw new IOException("The restore staging marker is not valid.");
+                // 完成標記的刪除沒有寫進磁碟（例如沒有日誌的檔案系統在刪除之後當機），而換入的資料庫已經被開啟過：
+                // 換入其實已經完成，不能再恢復，否則之後的變更會被搬走，換入的資料庫的 WAL 也會留在原有的資料庫旁
+                if (RestoredDatabaseWasOpened(profile, staging))
+                {
+                    TryDelete(staging, logger);
+                    SwapApplied(logger, setAside);
+                    return new RestoreSwapOutcome(RestoreSwapStatus.Applied, setAside);
+                }
+
+                // 上次換入到一半就中斷（例如當機或斷電）：恢復原有的檔案。讀不出要換入的項目時無法分辨哪些是搬進來的，不能繼續
+                IReadOnlyList<string> interrupted = ReadMarker(marker) ?? throw new IOException("The restore staging marker could not be read.");
                 RollBack(profile, staging, interrupted, setAside);
                 TryDelete(staging, logger);
                 InterruptedSwapRolledBack(logger, setAside);
@@ -98,22 +115,31 @@ public static partial class RestoreStaging
                 : new RestoreSwapOutcome(RestoreSwapStatus.Discarded, null);
         }
 
+        // 從這裡到開始搬移之前，任何失敗都只是不換入：原有的檔案沒有被碰過，應用程式照常以它們啟動
         IReadOnlyList<string>? staged = File.Exists(marker) ? ReadMarker(marker) : null;
         if (staged is null || !staged.All(item => Exists(Path.Combine(staging, item))))
         {
-            Delete(staging);
+            TryDelete(staging, logger);
             IncompleteStagingDiscarded(logger);
             return new RestoreSwapOutcome(RestoreSwapStatus.Discarded, null);
         }
 
+        // 暫存之後到重新啟動之間，使用者可能已經在這個設定檔加入帳號、草稿或待寄；換入會把它們移開，所以換入之前再確認一次
+        if (!HasNoUserData(profile, logger))
+        {
+            TryDelete(staging, logger);
+            SwapRefused(logger);
+            return new RestoreSwapOutcome(RestoreSwapStatus.Refused, null);
+        }
+
         string folder = SetAsideName(profile, timeProvider);
-        WriteAtomically(journal, JsonSerializer.SerializeToUtf8Bytes(new Journal(folder), Json));
         try
         {
+            WriteAtomically(journal, JsonSerializer.SerializeToUtf8Bytes(new Journal(folder), Json));
             Swap(profile, staging, staged, folder);
 
             // 完成標記最先刪除：刪除它之後，下次啟動只會把剩下的暫存區當成已經完成
-            File.Delete(marker);
+            Retry(() => File.Delete(marker));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -199,6 +225,45 @@ public static partial class RestoreStaging
         }
     }
 
+    /// <summary>
+    /// 換入的資料庫已經被應用程式開啟過：資料庫已經從暫存區搬進來，旁邊卻有它以 WAL 開啟時才會產生的檔案。
+    /// 換入途中的資料庫是回復日誌模式的單一檔案，原有資料庫的 WAL 在搬入任何東西之前就已經移開，所以換入到一半的狀態不會符合。
+    /// </summary>
+    private static bool RestoredDatabaseWasOpened(ProfileLayout profile, string staging) =>
+        File.Exists(profile.DatabaseFile)
+        && !Exists(Path.Combine(staging, "mail.db"))
+        && (File.Exists(profile.DatabaseFile + "-wal") || File.Exists(profile.DatabaseFile + "-shm"));
+
+    /// <summary>
+    /// 目前的設定檔沒有任何帳號、草稿與待寄（本機封存的郵件屬於本機封存帳號，也包含在帳號之中）。
+    /// 以唯讀連線讀取，不移轉也不改變資料庫；沒有資料庫時是空的，無法讀取時視為有資料（不換入）。
+    /// </summary>
+    private static bool HasNoUserData(ProfileLayout profile, ILogger logger)
+    {
+        if (!File.Exists(profile.DatabaseFile))
+        {
+            return true;
+        }
+
+        try
+        {
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = profile.DatabaseFile,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+            connection.Open();
+            using SqliteTransaction transaction = connection.BeginTransaction(deferred: true);
+            return BackupInventoryQueries.Counts(connection, transaction, localArchive: null).HasNoUserData;
+        }
+        catch (SqliteException exception)
+        {
+            CurrentProfileUnreadable(logger, exception);
+            return false;
+        }
+    }
+
     /// <summary>保留資料夾的名稱；同一分鐘內再次換入時加上序號，不覆寫先前保留的檔案。</summary>
     private static string SetAsideName(ProfileLayout profile, TimeProvider timeProvider)
     {
@@ -212,6 +277,7 @@ public static partial class RestoreStaging
         return name;
     }
 
+    /// <summary>完成標記列出的項目；標記讀不到、內容不合法或有不認得的項目時傳回 <see langword="null"/>。</summary>
     private static IReadOnlyList<string>? ReadMarker(string path)
     {
         try
@@ -223,7 +289,7 @@ public static partial class RestoreStaging
                 ? items
                 : null;
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -261,7 +327,8 @@ public static partial class RestoreStaging
 
     private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 
-    private static void Move(string from, string to)
+    /// <summary>搬移檔案或資料夾；來源不存在時不做任何事。同一個磁碟上的改名是原子的。</summary>
+    private static void Move(string from, string to) => Retry(() =>
     {
         if (Directory.Exists(from))
         {
@@ -270,6 +337,25 @@ public static partial class RestoreStaging
         else if (File.Exists(from))
         {
             File.Move(from, to);
+        }
+    });
+
+    /// <summary>
+    /// 防毒軟體、搜尋索引或同步工具會短暫開著剛寫好的檔案，讓改名或刪除被拒絕；這種佔用很快就結束，所以短暫重試，持續被佔用才擲出例外。
+    /// </summary>
+    private static void Retry(Action action)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                action();
+                return;
+            }
+            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) && attempt < RetryDelays.Length)
+            {
+                Thread.Sleep(RetryDelays[attempt]);
+            }
         }
     }
 
@@ -297,6 +383,12 @@ public static partial class RestoreStaging
 
     [LoggerMessage(Level = LogLevel.Information, Message = "An incomplete restore staging area was deleted")]
     private static partial void IncompleteStagingDiscarded(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The restored data was not swapped in: the profile gained accounts, drafts or outbox items after the restore was staged")]
+    private static partial void SwapRefused(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The profile's mail database could not be read before swapping in restored data; the restore was not swapped in")]
+    private static partial void CurrentProfileUnreadable(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The restore staging area could not be deleted after the swap ({ErrorKind}); it is deleted at the next start")]
     private static partial void StagingNotDeleted(ILogger logger, string errorKind);

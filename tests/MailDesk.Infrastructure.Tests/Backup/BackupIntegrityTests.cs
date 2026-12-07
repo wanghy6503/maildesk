@@ -247,12 +247,68 @@ public sealed class BackupIntegrityTests : IAsyncLifetime
     public async Task A_restore_that_fails_partway_removes_the_target_folder()
     {
         string backup = await _profile.CreateBackupAsync(BackupScope.FullSnapshot);
-        string target = _profile.PathIn("restored");
+        string target = _profile.PathIn(Path.Combine("new", "restored"));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _profile.Restore((_, _, _) => throw new InvalidOperationException("The preparation failed."))
+        RestoreException failure = await Assert.ThrowsAsync<RestoreException>(() => _profile.Restore((_, _, _) => throw new InvalidOperationException("The preparation failed."))
             .RestoreToNewFolderAsync(backup, target, cancellationToken: TestContext.Current.CancellationToken));
 
+        Assert.Equal(RestoreFailure.Failed, failure.Failure);
+        Assert.IsType<InvalidOperationException>(failure.InnerException);
+        Assert.False(Directory.Exists(_profile.PathIn("new")));
+    }
+
+    [Fact]
+    public async Task A_database_that_cannot_be_migrated_fails_the_restore_and_leaves_no_target()
+    {
+        string backup = await _profile.CreateBackupAsync(BackupScope.UserData);
+
+        // 標成較舊的版本：移轉會再套用一次最後一個移轉而失敗
+        int older = StorageSchema.LatestVersion - 1;
+        BackupTampering.Reseal(backup, manifest => manifest["schemaVersion"] = older, database => BackupTampering.WithUserVersion(database, older));
+        string target = _profile.PathIn("restored");
+
+        RestoreException failure = await Assert.ThrowsAsync<RestoreException>(() => _profile.Restore().RestoreToNewFolderAsync(backup, target, cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(RestoreFailure.MigrationFailed, failure.Failure);
         Assert.False(Directory.Exists(target));
+    }
+
+    [Fact]
+    public async Task A_truncated_backup_is_reported_as_damaged()
+    {
+        string backup = await _profile.CreateBackupAsync(BackupScope.UserData);
+        byte[] bytes = await File.ReadAllBytesAsync(backup, TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(backup, bytes[..(bytes.Length / 2)], TestContext.Current.CancellationToken);
+
+        await AssertRejectedAsync(backup, RestoreFailure.Damaged);
+    }
+
+    [Fact]
+    public async Task A_changed_schema_version_in_the_manifest_is_reported_as_damaged_rather_than_newer()
+    {
+        string backup = await _profile.CreateBackupAsync(BackupScope.UserData);
+        string newer = (StorageSchema.LatestVersion + 7).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        BackupTampering.Rewrite(backup, "manifest.json", bytes => Encoding.UTF8.GetBytes(System.Text.RegularExpressions.Regex.Replace(
+            Encoding.UTF8.GetString(bytes),
+            "\"schemaVersion\": \\d+",
+            "\"schemaVersion\": " + newer)));
+
+        await AssertRejectedAsync(backup, RestoreFailure.Damaged);
+    }
+
+    [Fact]
+    public async Task A_manifest_whose_item_sizes_overflow_is_damaged()
+    {
+        string backup = await _profile.CreateBackupAsync(BackupScope.UserData);
+        BackupTampering.Reseal(backup, manifest =>
+        {
+            foreach (System.Text.Json.Nodes.JsonNode? item in manifest["items"]!.AsArray())
+            {
+                item!["size"] = long.MaxValue;
+            }
+        });
+
+        await AssertRejectedAsync(backup, RestoreFailure.Damaged);
     }
 
     [Fact]
@@ -263,7 +319,7 @@ public sealed class BackupIntegrityTests : IAsyncLifetime
         string other = Path.Combine(target, "other.txt");
 
         // 還原途中另一個程式在資料夾中放了檔案：失敗時只移除還原寫入的項目
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _profile.Restore((_, _, _) =>
+        await Assert.ThrowsAsync<RestoreException>(() => _profile.Restore((_, _, _) =>
         {
             File.WriteAllText(other, "not from the restore");
             throw new InvalidOperationException("The preparation failed.");

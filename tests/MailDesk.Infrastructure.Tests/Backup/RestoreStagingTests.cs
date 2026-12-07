@@ -139,7 +139,7 @@ public sealed class RestoreStagingTests : IAsyncLifetime
         // 上次啟動在換入途中結束：日誌已寫入，原有的項目都已移開，資料庫已從暫存區搬進來，其餘還沒搬
         await File.WriteAllTextAsync(Path.Combine(staging, RestoreStaging.SwapJournalFileName), $$"""{"setAside":"{{folder}}"}""", TestContext.Current.CancellationToken);
         string setAside = Directory.CreateDirectory(Path.Combine(_current.Root, folder)).FullName;
-        foreach (string item in new[] { "mail.db", "content", "settings.json", "secrets" })
+        foreach (string item in new[] { "mail.db", "mail.db-wal", "mail.db-shm", "content", "settings.json", "secrets" })
         {
             Move(Path.Combine(_current.Root, item), Path.Combine(setAside, item));
         }
@@ -213,7 +213,7 @@ public sealed class RestoreStagingTests : IAsyncLifetime
     [Fact]
     public async Task A_restore_into_the_current_profile_that_fails_leaves_no_staging_area()
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(() => WithCurrent(
+        RestoreException failure = await Assert.ThrowsAsync<RestoreException>(() => WithCurrent(
             async restore =>
             {
                 await restore.RestoreIntoCurrentProfileAsync(_backup, cancellationToken: TestContext.Current.CancellationToken);
@@ -221,7 +221,84 @@ public sealed class RestoreStagingTests : IAsyncLifetime
             },
             prepare: (_, _, _) => throw new InvalidOperationException("The preparation failed.")));
 
+        Assert.Equal(RestoreFailure.Failed, failure.Failure);
         Assert.False(Directory.Exists(RestoreStaging.StagingDirectory(_current)));
+        AssertOriginalProfile();
+    }
+
+    [Fact]
+    public async Task A_restore_into_the_current_profile_whose_database_cannot_be_migrated_leaves_nothing_in_the_profile()
+    {
+        int older = StorageSchema.LatestVersion - 1;
+        BackupTampering.Reseal(_backup, manifest => manifest["schemaVersion"] = older, database => BackupTampering.WithUserVersion(database, older));
+        string[] backupsBefore = Directory.Exists(_current.BackupsDirectory) ? Directory.GetFiles(_current.BackupsDirectory) : [];
+
+        RestoreException failure = await Assert.ThrowsAsync<RestoreException>(() => StageAsync());
+
+        // 移轉前的備份寫在暫存區之中，隨暫存區刪除，不留在目前的設定檔的備份資料夾
+        Assert.Equal(RestoreFailure.MigrationFailed, failure.Failure);
+        Assert.Equal(backupsBefore, Directory.Exists(_current.BackupsDirectory) ? Directory.GetFiles(_current.BackupsDirectory) : []);
+        AssertOriginalProfile();
+    }
+
+    [Fact]
+    public async Task A_profile_that_gained_user_data_after_staging_is_not_swapped()
+    {
+        await StageAsync();
+
+        // 暫存之後、重新啟動之前，使用者在這個設定檔新增了帳號
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = _current.DatabaseFile, Pooling = false }.ToString()))
+        {
+            connection.Open();
+            connection.Execute(
+                "INSERT INTO account (address, display_name, identity_color, provider, sort_order, created_at) VALUES ('new@example.com', '新帳號', 1, 'imap', 0, 0)");
+        }
+
+        RestoreSwapOutcome outcome = RestoreStaging.ApplyPending(_current, TimeProvider.System, NullLogger.Instance);
+
+        Assert.Equal(RestoreSwapStatus.Refused, outcome.Status);
+        Assert.False(Directory.Exists(RestoreStaging.StagingDirectory(_current)));
+        Assert.Equal("1", BackupInspector.Scalar(_current.DatabaseFile, "SELECT count(*) FROM account"));
+        Assert.Equal(OriginalContact, BackupInspector.Scalar(_current.DatabaseFile, "SELECT display_name FROM contact"));
+        Assert.Empty(Directory.EnumerateDirectories(_current.Root, RestoreStaging.SetAsidePrefix + "*"));
+    }
+
+    [Fact]
+    public async Task A_finished_swap_is_kept_when_its_completion_did_not_reach_the_disk_but_the_restored_database_was_opened()
+    {
+        await StageAsync();
+        RestoreSwapOutcome applied = RestoreStaging.ApplyPending(_current, TimeProvider.System, NullLogger.Instance);
+        Assert.Equal(RestoreSwapStatus.Applied, applied.Status);
+
+        // 完成標記的刪除沒有寫進磁碟就當機：下次啟動時日誌與完成標記又出現，而應用程式已經以 WAL 開啟過換入的資料庫
+        string staging = Directory.CreateDirectory(RestoreStaging.StagingDirectory(_current)).FullName;
+        await File.WriteAllTextAsync(Path.Combine(staging, RestoreStaging.CompleteMarkerFileName), """{"items":["mail.db","content","settings.json"]}""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(staging, RestoreStaging.SwapJournalFileName), $$"""{"setAside":"{{applied.SetAsideFolder}}"}""", TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(_current.DatabaseFile + "-shm", [], TestContext.Current.CancellationToken);
+
+        RestoreSwapOutcome outcome = RestoreStaging.ApplyPending(_current, TimeProvider.System, NullLogger.Instance);
+
+        Assert.Equal(new RestoreSwapOutcome(RestoreSwapStatus.Applied, applied.SetAsideFolder), outcome);
+        Assert.False(Directory.Exists(staging));
+        Assert.Equal("2", BackupInspector.Scalar(_current.DatabaseFile, "SELECT count(*) FROM account"));
+        Assert.Equal(OriginalContact, BackupInspector.Scalar(Path.Combine(_current.Root, applied.SetAsideFolder!, "mail.db"), "SELECT display_name FROM contact"));
+    }
+
+    [Fact]
+    public async Task An_incomplete_staging_area_that_cannot_be_deleted_does_not_stop_the_start()
+    {
+        string staging = Directory.CreateDirectory(RestoreStaging.StagingDirectory(_current)).FullName;
+        string locked = Path.Combine(staging, "mail.db");
+        await File.WriteAllTextAsync(locked, "half written", TestContext.Current.CancellationToken);
+
+        RestoreSwapOutcome outcome;
+        using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            outcome = RestoreStaging.ApplyPending(_current, TimeProvider.System, NullLogger.Instance);
+        }
+
+        Assert.Equal(RestoreSwapStatus.Discarded, outcome.Status);
+        Assert.Equal(RestoreSwapStatus.Discarded, RestoreStaging.ApplyPending(_current, TimeProvider.System, NullLogger.Instance).Status);
         AssertOriginalProfile();
     }
 
@@ -260,7 +337,7 @@ public sealed class RestoreStagingTests : IAsyncLifetime
         {
             Directory.Move(from, to);
         }
-        else
+        else if (File.Exists(from))
         {
             File.Move(from, to);
         }

@@ -344,6 +344,12 @@
   <data name="Swap.RolledBack.Message" xml:space="preserve">
     <value>Something went wrong while swapping it in, so the original files were put back and MailDesk started with them. Try restoring again.</value>
   </data>
+  <data name="Swap.Refused.Title" xml:space="preserve">
+    <value>The restored data wasn't swapped in</value>
+  </data>
+  <data name="Swap.Refused.Message" xml:space="preserve">
+    <value>This profile gained accounts, drafts or outbox items after the restore was prepared, so it wasn't swapped in to keep them in place. To use the backed-up data, restore it to a new folder.</value>
+  </data>
   <data name="Dialog.Filter" xml:space="preserve">
     <value>MailDesk backups (*.mdbackup)|*.mdbackup|All files (*.*)|*.*</value>
   </data>
