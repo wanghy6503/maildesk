@@ -8,9 +8,8 @@
 
 ## Next Step
 
-**Phase 11 繼續（使用者 12-07 22:18 指示「完成 phase 11 後暫停」）。** 已完成並整合：P11-01、P11-04、P11-11（a、b）、P11-07、P11-03、P11-02。**目前（使用者 22:3x 改為「一次最多跑三個 Subagent」）：P11-06、P11-09、P11-10、P11-12 已整合，P11-05 已整合；P11-08a 與 P11-08b 平行執行（基準是包含本段文字的提交）**，各自在 `git worktree list` 中的 `.claude/worktrees/agent-*`。08b 的帳號項目識別碼整合時接到健康檢查與需要處理中心的帳號動作（每次整合跑 Build、Format、受影響的測試與端對端的啟動煙霧、主機測試，以及會出現短暫通知的旅程）。Main 同時做 P11-15 第 1 步（驗證設定檔已備份到驗證資料夾的 `profile-before-p11-15-20261207-2227`）；接著 Main 做 P11-15 不需使用者在場的部分（先確認啟動不寫真正的登錄、不顯示真正的通知；`0021` 第一次跑在真實設定檔前先在驗證資料夾留副本）、P11-13 不需前景的部分，最後沒有 Subagent 時跑一次 Phase 結束層的完整檢查、Handoff、文件同步，Phase 設為 complete（比照 Phase 10：需要前景與使用者在場的項目列在 Handoff 的未驗證項目），然後暫停並交給使用者「在場清單」。派工前把已整合的介面補進說明（P11-05：郵件檔視窗是否納入視窗狀態、主視窗在系統匣時的焦點返回；P11-09：還原核對與 P11-10 的最近健康檢查結果；P11-12：登錄 `NotificationSettingsService.Forget` 與以帳號識別碼保存的 AI 設定（智慧整理、信箱存取授權）為逐帳號設定的清理者、清除已下載的內容排除本機封存；P11-08a：逐頁開啟每個已登錄頁面的不需前景端對端；P11-08b：帳號頁使用 `NotificationSettingsService.SetAccountEnabled`）。P11-02、P11-03 的 worktree 已整合、locked，其他舊 worktree 也已整合，移除要使用者同意。根目錄的 `CLAUDE.md` 未追蹤（使用者的檔案），提交時不要加入。待使用者在場：第二次啟動帶回主視窗、系統匣選單與徽章外觀、真正的系統通知（`NotificationSystemTests`）、`DefaultMailProgramSystemTests`，以及 Phase 10 留下的前景重跑（資料夾管理、C03、草稿卡片 J01、J03 的鍵盤搜尋）。應用程式圖示已加入（使用者 12-07 晚間指示）：`src/MailDesk.Desktop/Assets/MailDesk.ico` 由 `scripts/New-AppIcon.ps1` 產生，執行檔圖示與執行檔旁的副本（通知中心的應用程式識別使用）。
-Gmail 驗證用的設定檔（含登入權杖與真實郵件）保留在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。
-
+**Phase 11 收尾中（使用者 12-07 22:18 指示「完成 phase 11 後暫停」）。** 所有 Subagent 任務（P11-02 ～ P11-12）已整合，沒有執行中的 Subagent；交接文件 `handoffs/phase-11-windows-settings.md` 已有各項的細節、決定、情境對照與功能矩陣狀態。剩下 Main 的步驟，依序：（1）P11-15 第 3 步與 J08 走查（限時約 40 分鐘）：原設定檔先關閉通知、登錄導到測試位置；經設定中心建立備份、列出備份檔內的檔名確認沒有機密與日誌、還原到驗證資料夾中兩個新的空資料夾、啟動兩者只確認 `RestoreHeld`、日誌沒有連線、待寄沒有動，不按恢復；原設定檔 sync 加 verify；系統檔案對話框驅動不了就整步移到在場清單；另以隔離設定檔用 UI Automation 各按一次診斷頁的健康檢查與儲存空間頁的用量。（2）P11-13 不需前景的部分（設定對照表核對）。（3）沒有任何 MailDesk 或測試程序時跑一次 `check.ps1 -Check Build,Format,Test,Web,Integration,E2E`；已知集合：WebRegion 11 個像素測試（深夜螢幕狀態）、`StandaloneReaderPolicyTests` 的 favicon 偶發、`DialogHostTests` 的焦點；其他失敗都要查。（4）交接定稿（驗收、在場清單、後續工作）、派 `medium` 的 Subagent 依交接文件同步 `CHANGELOG.md`、`docs/FEATURE_MATRIX.md`、`docs/TESTING.md`、`docs/PROVIDER_MATRIX.md` 並由 Main 審查，Main 同步規格（13.10 第 5 點列印取消、命令表的新命令、連線錯誤 30 分鐘的起算）。（5）勾選比照 P11-02 ～ 04：勾選並寫明完成到哪、哪些待在場；Phase 驗收三條分開寫已驗與未驗；Phase 設為 complete、attest、提交、暫停並交給使用者在場清單與兩件要決定的事（worktree 的移除、根目錄未追蹤的 `CLAUDE.md`）。
+Gmail 驗證用的設定檔（含登入權杖與真實郵件）保留在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本與結果在同一資料夾（`p11-15`）；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 11 進行中：P11-01、P11-02、P11-03、P11-04、P11-06、P11-07、P11-09、P11-10、P11-11、P11-12、P11-05、P11-08 完成；所有 Subagent 任務已整合，P11-15 第 1 步完成；其餘依 Next Step 的順序。
@@ -353,7 +352,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 - **里程碑：** R1　**前置：** Phase 7 ～ 10　**合併來源：** 原 Phase 14（Windows 整合與多視窗）＋原 Phase 15（設定中心、診斷與備份還原）
 - **目標：** 讓 MailDesk 成為完整的 Windows 桌面應用：通知、系統匣、工作列、`mailto:`、開機啟動、多視窗狀態、列印、附件預覽、EML 匯入匯出與本機封存；並把所有設定集中到一致的設定中心，提供需要處理的集中檢視、診斷、快取管理，以及不會造成重複寄送或遠端副作用的備份與還原。
 - **時間：** 開始 2026-12-07 11:18｜完成 —｜耗時 —
-- **Handoff：** `handoffs/phase-11-windows-settings.md`（尚未建立）
+- **Handoff：** `handoffs/phase-11-windows-settings.md`（草稿，Phase 結束時定稿）
 
 - [x] **P11-01 設計定稿**（Main｜`high`｜依賴：—）（`855e3d7`、`a405cc3`：規格第 13、14 章、ADR-0020、ADR-0021、`docs/notes/legacy-settings-mapping.md`、共用契約）
   - 內容：通知政策（哪些郵件通知、合併規則、動作、隱私選項、系統勿擾）、系統匣行為、啟動路由（單一執行個體、`mailto:`、檔案）、視窗狀態模型、列印與預覽的安全政策、本機封存模型；設定中心的資訊架構；Legacy 設定鍵逐項決定保留、改名或捨棄的對照表；診斷模型；備份格式與還原後暫停的狀態機；快取政策。
@@ -373,7 +372,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 - [x] **P11-06 列印與附件預覽**（Sub·W2｜`high`｜依賴：P05-04）（整合 `34b693a`；系統列印對話框的明確執行測試待使用者在場）
   - 內容：以安全渲染服務產生列印文件、列印與另存 PDF；圖片、PDF、文字類附件的沙箱預覽；Office 文件不啟用巨集，交給外部程式或只顯示抽取的文字。
   - AC：列印與預覽的請求政策與主閱讀區相同（測試證明，U04 的列印與預覽部分）。
-- [x] **P11-07 EML 匯入匯出與本機封存**（Sub·W2｜`max`｜依賴：P04-09、P03-03）（整合 `a6fbcca`；端對端 F01～F03 寫好、明確執行，待 P11-13）
+- [x] **P11-07 EML 匯入匯出與本機封存**（Sub·W2｜`max`｜依賴：P04-09、P03-03）（整合 `a6fbcca`；端對端 F01～F03 於 12-08 改為例行執行並通過）
   - 內容：檢視原始郵件與標頭；單封匯出 EML（先補抓完整原始內容，離線缺件時說明）；資料夾匯出為 EML 或 mbox（進度與取消）；匯入 EML 到本機封存帳號（不建立假的遠端識別、不參與遠端對帳、不自動上傳）；明確執行才上傳到帳號。
   - AC：匯入後進行遠端同步，本機郵件不被誤刪、不被上傳（M20）；未下載完整內容時不會把重新拼裝的內容標成原始郵件。
 - [x] **P11-08 設定中心**（Sub·W3｜`high`｜依賴：P11-01、P11-02 ～ P11-07）（拆成 a 設定中心、b 帳號頁；整合 `9ace45d`、`e077450` 與 P11-08a 的合併；Ctrl+, 的前景路徑待使用者在場）

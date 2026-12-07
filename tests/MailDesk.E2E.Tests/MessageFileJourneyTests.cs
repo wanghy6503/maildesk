@@ -14,9 +14,7 @@ namespace MailDesk.E2E.Tests;
 /// 只使用 UI Automation 的叫用，不送出作業系統層級的鍵盤或滑鼠輸入，也不把視窗帶到前景。
 /// 檔案對話框是系統的對話框，這裡一律不碰：開啟改以啟動參數，匯入是視窗自己的按鈕（匯入到預設資料夾，不開對話框）。
 /// </para>
-/// <para>
-/// 標為明確執行：本機封存的介面（<c>AddLocalArchiveInterface</c>）接到外殼之前不會通過，由整合的一方決定何時納入例行執行。
-/// </para>
+
 /// </remarks>
 public sealed class MessageFileJourneyTests
 {
@@ -32,7 +30,7 @@ public sealed class MessageFileJourneyTests
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
 
-    [Fact(Explicit = true)]
+    [Fact]
     public void F01_launching_with_an_eml_file_opens_it_in_its_own_window_with_the_file_actions()
     {
         string file = WriteMessageFile();
@@ -60,7 +58,7 @@ public sealed class MessageFileJourneyTests
         }
     }
 
-    [Fact(Explicit = true)]
+    [Fact]
     public void F02_viewing_the_source_of_an_opened_file_shows_its_complete_raw_content()
     {
         string file = WriteMessageFile();
@@ -96,7 +94,7 @@ public sealed class MessageFileJourneyTests
         }
     }
 
-    [Fact(Explicit = true)]
+    [Fact]
     public void F03_importing_an_opened_file_creates_the_local_archive_in_the_folder_pane()
     {
         string file = WriteMessageFile();
