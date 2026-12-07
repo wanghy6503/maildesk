@@ -168,6 +168,22 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|
 
+## Session: 2026-12-07 Phase 11 繼續（新的 session）
+
+### Actions Taken
+
+- 載入專案狀態：暫停交接檔與 worktree 的狀態一致（P11-07 HEAD `e66ef9a` 加未提交的修改；P11-11a `c42530d`、P11-11b `5239197` 乾淨）。
+- 派新的 Subagent（`max`）接手 P11-07 的 worktree（不重設、不還原未提交的修改；Desktop 視窗、WebView 零請求、驗收 2 的整合測試、E2E 類別、最終驗證）。
+- 整合 P11-11a（`86ce938`，`Program.cs` 與 P11-04 的文字衝突：保留 P11-04 的 `Run` 簽章，在其前呼叫換入）、P11-11b（`a961a98`，無衝突）；新增註解掃描沒有文件或編號引用。`AddShell` 接上 `AddBackup()`、`AddRestoreReviewInterface(options)`、`AddBackupInterface(options)`；SyncCli 的 `--until-idle` 遇到 `RestoreHeld` 視為失敗。
+- M18 的整合測試 `RestoreTwiceDovecotTests`：原來的設定檔留有待執行的旗標與搬移、待上傳的草稿、待送出與排程中的寄送、規則與啟用 MCP 的設定，以產品的 `BackupService` 備份、`RestoreService` 還原到兩個新資料夾；兩個還原的設定檔同時啟動同步、寄送與規則，兩輪同步的時間加各自重新啟動一次之後，IMAP 沒有任何命令、伺服器沒有變化、SMTP 0 封；寄送都是需要處理（還原）、操作仍在等待；設定檔逐位元組相同、機密不在還原的資料夾。對照組（準備步驟換成什麼都不做）失敗於「Synced 而不是 RestoreHeld」。為此 `SyncHarness` 加上開啟既有設定檔的 `OpenAsync`、`RestoreHarness` 加上 `OpenRestoredAsync`。
+- 規格依兩份回報更新：14.7 第 3 點（`manifest.sha256`、清單中的盤點資料）、14.8 第 1、2、5、6、7 點（目標位置、空資料夾失敗時只移除寫入的項目、`secrets/` 也移走、換入前再確認、換入結果的通知列、提交中可能已寄出、刪除等待評估的規則紀錄、暫停期間「沒有在同步」、開啟是返回草稿、全部捨棄含暫停期間的操作、智慧整理不過濾）。決定記在計畫的 Decisions。
+- 驗證：Build、Format 通過；架構 72、Core（Sending、Accounts、Restore、Backup）245、Presentation 2,910、Infrastructure（Backup、Restore、Mcp）160 中 159（`McpHttpHostTests` 的過大本文測試收到連線重設，`McpHttpHost` 這次沒有改動，單獨重跑 36 個全部通過：伺服器拒絕後關閉連線與客戶端仍在送出的競態）、移轉與 schema 75、Integration（Restore）3、SyncCli 11、E2E（`AppLaunchTests`、`MailDatabaseTests`）4（第一次 1 個失敗：等不存在的視窗 3 秒時診斷要求真正的主視窗已出現，P11-07 的接手者同時建置與測試；單獨重跑與再一次的完整執行都通過）。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
+
 ## 5-Question Reboot Check
 
 | Question | Answer |

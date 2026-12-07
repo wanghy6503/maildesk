@@ -194,7 +194,7 @@ internal sealed class SyncCliCommands(IServiceProvider services, TextReader inpu
                     return SyncCliApp.Failed;
                 }
 
-                if (status.State is AccountSyncState.NeedsSetup or AccountSyncState.NeedsReauthorization or AccountSyncState.NeedsAttention or AccountSyncState.Offline)
+                if (status.State is AccountSyncState.NeedsSetup or AccountSyncState.NeedsReauthorization or AccountSyncState.NeedsAttention or AccountSyncState.Offline or AccountSyncState.RestoreHeld)
                 {
                     error.WriteLine(status.Error is { } failure ? $"{status.State}: {failure}" : $"{status.State}");
                     WriteCertificate(status.Error?.Certificate, "imap");

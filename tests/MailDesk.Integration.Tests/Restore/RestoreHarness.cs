@@ -173,6 +173,18 @@ internal sealed class RestoreHarness : IAsyncDisposable
         return harness;
     }
 
+    /// <summary>
+    /// 開啟還原管線產生的設定檔資料夾（還原的設定檔），使用同一個 Dovecot 帳號。資料庫中的連線設定原樣使用：
+    /// 收信與寄信都連到原來的設定檔記錄的代理與 SMTP 伺服器，所以伺服器上的變化與寄出的郵件都記錄在原來的環境中。
+    /// 釋放時刪除整個資料夾。
+    /// </summary>
+    public static async Task<RestoreHarness> OpenRestoredAsync(DovecotFixture fixture, string root, ImapTestAccount account)
+    {
+        var clock = new ManualClock(DateTimeOffset.UtcNow);
+        var recorder = new RuleArrivalRecorder(clock);
+        return new RestoreHarness(await SyncHarness.OpenAsync(fixture, root, account, clock, [recorder]), clock, recorder);
+    }
+
     /// <summary>以還原管線的方式在另一條連線上準備資料庫（暫停、寄送改為需要處理、排程取消）。</summary>
     public void Apply(RestoreOrigin origin)
     {

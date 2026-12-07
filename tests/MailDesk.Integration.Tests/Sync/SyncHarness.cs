@@ -165,7 +165,26 @@ internal sealed partial class SyncHarness : IAsyncDisposable
         string root = Path.Combine(Path.GetTempPath(), "maildesk-sync-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var harness = new SyncHarness(fixture, account ?? fixture.CreateAccount(), time ?? TimeProvider.System, proxy, rewriter, root, previousHeaderLimit, participants ?? []);
-        await harness.InitializeAsync(connection ?? new MailConnectionOptions());
+        await harness.InitializeAsync(connection ?? new MailConnectionOptions(), existing: false);
+        return harness;
+    }
+
+    /// <summary>
+    /// 開啟一個已經存在的設定檔資料夾（例如還原管線產生的）：資料庫中必須恰好有一個帳號，屬於 <paramref name="account"/>。
+    /// 不新增帳號、不改寫帳號的連線設定，所以執行者連到資料庫中記錄的位址；這個環境自己的代理不會被使用。釋放時刪除整個資料夾。
+    /// </summary>
+    public static async Task<SyncHarness> OpenAsync(
+        DovecotFixture fixture,
+        string root,
+        ImapTestAccount account,
+        TimeProvider? time = null,
+        ITransactionParticipant[]? participants = null)
+    {
+        int previousHeaderLimit = ParserOptions.Default.MaxHeaderLength;
+        MimeStartup.Configure();
+        FaultProxy proxy = FaultProxy.Start(fixture.Server.Host, fixture.Server.Port, ProxyProtocol.Imap);
+        var harness = new SyncHarness(fixture, account, time ?? TimeProvider.System, proxy, rewriter: null, root, previousHeaderLimit, participants ?? []);
+        await harness.InitializeAsync(new MailConnectionOptions(), existing: true);
         return harness;
     }
 
@@ -345,7 +364,7 @@ internal sealed partial class SyncHarness : IAsyncDisposable
     [GeneratedRegex(@"BODY\[", RegexOptions.IgnoreCase)]
     private static partial Regex NonPeekBody();
 
-    private async Task InitializeAsync(MailConnectionOptions connection)
+    private async Task InitializeAsync(MailConnectionOptions connection, bool existing)
     {
         var connections = new StorageConnectionFactory(Path.Combine(Root, "mail.db"));
         new MigrationRunner(connections, Path.Combine(Root, "backups"), StorageSchema.Migrations, TimeProvider.System, NullLogger<MigrationRunner>.Instance).Migrate();
@@ -354,17 +373,25 @@ internal sealed partial class SyncHarness : IAsyncDisposable
         Content = new ContentStore(Path.Combine(Root, "content"), NullLogger<ContentStore>.Instance);
         Writer = new StorageWriter(connections, [Store, new SearchIndex(Content), new RecipientHistoryRecorder(), .. _participants], TimeProvider.System, NullLogger<StorageWriter>.Instance);
         Reader = new StorageReader(connections);
-        AccountId = await Writer.ExecuteAsync(
-            WritePriority.Interactive,
-            ChangeOrigin.LocalAction,
-            transaction => Store.AddAccount(transaction, new NewAccount(Account.UserName, "Test", AccountProvider.Imap)),
-            Token);
-
-        // 執行者經由命令改寫中繼（有的話）與代理連到伺服器
-        string host = Rewriter?.Host ?? Proxy.Host;
-        int port = Rewriter?.Port ?? Proxy.Port;
         var settings = new AccountSettingsStore(Writer, Reader, NullLogger<AccountSettingsStore>.Instance);
-        Assert.True(await settings.WriteAsync(AccountId, ProtocolTestSupport.PasswordSettings(host, port, Account.UserName), Token));
+        if (existing)
+        {
+            AccountId = new AccountId((await QueryAsync<long>("SELECT id FROM account")).Single());
+        }
+        else
+        {
+            AccountId = await Writer.ExecuteAsync(
+                WritePriority.Interactive,
+                ChangeOrigin.LocalAction,
+                transaction => Store.AddAccount(transaction, new NewAccount(Account.UserName, "Test", AccountProvider.Imap)),
+                Token);
+
+            // 執行者經由命令改寫中繼（有的話）與代理連到伺服器
+            string host = Rewriter?.Host ?? Proxy.Host;
+            int port = Rewriter?.Port ?? Proxy.Port;
+            Assert.True(await settings.WriteAsync(AccountId, ProtocolTestSupport.PasswordSettings(host, port, Account.UserName), Token));
+        }
+
         Credentials = new SwitchablePasswordSource(Account.Password);
         Sessions = new CountingSessionFactory(new ImapConnector(Credentials, connection, NullLoggerFactory.Instance));
         Dependencies = new MailSyncDependencies

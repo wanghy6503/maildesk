@@ -14,6 +14,7 @@ using MailDesk.Desktop.Ai.Custom;
 using MailDesk.Desktop.Ai.Proposals;
 using MailDesk.Desktop.Ai.Reading;
 using MailDesk.Desktop.Ai.Triage;
+using MailDesk.Desktop.Backup;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
 using MailDesk.Desktop.Contacts;
@@ -23,6 +24,7 @@ using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
 using MailDesk.Desktop.Reading;
 using MailDesk.Desktop.Reminders;
+using MailDesk.Desktop.Restore;
 using MailDesk.Desktop.Rules;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Sending;
@@ -39,6 +41,7 @@ using MailDesk.Infrastructure.Ai.Providers.OpenAiCompatible;
 using MailDesk.Infrastructure.Ai.Reading;
 using MailDesk.Infrastructure.Ai.Search;
 using MailDesk.Infrastructure.Ai.Triage;
+using MailDesk.Infrastructure.Backup;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
 using MailDesk.Infrastructure.Contacts;
@@ -199,6 +202,9 @@ internal static class ShellServiceCollectionExtensions
             // MCP 伺服器：預設關閉；啟用後只在回送位址上以權杖提供信箱工具（MCP 的授權），寫入只能是待確認的提案。
             // 主機服務：主機啟動時依設定在背景開始監聽，主機停止時結束所有工作階段；權杖的機密參照讓啟動時的清理不刪除它
             services.AddMcpServerControl();
+
+            // 備份與還原：設定與無法重新下載的資料寫成一個檔案（不含機密）；還原到新的資料夾，或在目前的設定檔沒有資料時於下次啟動換入
+            services.AddBackup();
         }
 
         // ViewModel 的通知都要回到介面執行緒；註冊的是建立容器的這個執行緒的同步內容
@@ -300,6 +306,12 @@ internal static class ShellServiceCollectionExtensions
 
         // 待寄匣：資料夾窗格的固定項目、三組清單、詳細區的合法動作與需要處理（以範例資料啟動時沒有待寄匣）
         services.AddOutboxInterface();
+
+        // 還原後的暫停與核對：還原的設定檔在使用者核對之前不同步、不寄送、不執行規則與遠端寫入；設定中心「資料與維護」的還原核對頁
+        services.AddRestoreReviewInterface(options);
+
+        // 設定中心「資料與維護」的備份與還原頁，以及啟動時換入還原資料的結果通知（以範例資料啟動時沒有郵件資料庫，不登錄）
+        services.AddBackupInterface(options);
 
         // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
         services.AddContactsInterface();
