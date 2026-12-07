@@ -137,6 +137,26 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
     /// <inheritdoc/>
     public Task<ConfirmationResult> ShowAsync(ConfirmationDialog dialog) => DialogConfirmations.ShowAsync(Dialogs, dialog);
 
+    /// <summary>
+    /// 在討論串標頭的動作區加一個帶文字的按鈕。給不是由命令系統驅動的視窗用（例如開啟的郵件檔），
+    /// 在 <see cref="Attach"/> 之後、顯示之前呼叫。
+    /// </summary>
+    /// <param name="automationId">輔助介面與測試用的識別碼。</param>
+    /// <param name="icon">圖示的名稱；沒有圖示時為 <see langword="null"/>。</param>
+    /// <param name="title">按鈕的文字，同時是輔助介面的名稱與工具提示。</param>
+    /// <param name="run">按下時執行。</param>
+    public void AddAction(string automationId, string? icon, string title, Action run)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(automationId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        ArgumentNullException.ThrowIfNull(run);
+        Button button = CommandButton.Create(icon, title, title);
+        AutomationProperties.SetAutomationId(button, automationId);
+        button.ToolTip = title;
+        button.Click += (_, _) => run();
+        Actions.Children.Add(button);
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
