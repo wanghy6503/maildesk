@@ -70,9 +70,11 @@ public sealed partial class MultiWindowJourneyTests(AccountWizardDovecot dovecot
             Close(session, reopenedCompose, ComposeWindowId, remaining: 0);
             Assert.Equal(0, session.Close());
 
+            // 設定檔的每個區段都在最上層的 sections 之下
             using JsonDocument settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(session.ProfileDirectory, "settings.json")));
-            Assert.True(settings.RootElement.TryGetProperty("readerWindow", out _), "The reading windows' placement was not saved.");
-            Assert.True(settings.RootElement.TryGetProperty("composeWindow", out _), "The compose window's placement was not saved.");
+            JsonElement sections = settings.RootElement.GetProperty("sections");
+            Assert.True(sections.TryGetProperty("readerWindow", out _), "The reading windows' placement was not saved.");
+            Assert.True(sections.TryGetProperty("composeWindow", out _), "The compose window's placement was not saved.");
         }
         catch
         {
