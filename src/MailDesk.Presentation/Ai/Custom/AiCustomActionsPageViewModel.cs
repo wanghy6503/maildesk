@@ -272,11 +272,19 @@ public sealed class AiCustomActionsPageViewModel : AiSettingsPage
         }
 
         int index = Actions.IndexOf(row);
+
+        // 先關閉被刪除的自訂動作的編輯器：重新整理時才不會把自己的刪除當成在別處被刪除；刪除失敗時放回原來的編輯器
+        AiCustomActionEditorViewModel? editor = _editor;
+        Editor = null;
         Run(() => Services.Settings.RemoveCustomAction(row.Id));
         Refresh(Current);
         if (Current.FindCustomAction(row.Id) is null)
         {
             Select(Actions.Count == 0 ? null : Actions[Math.Clamp(index, 0, Actions.Count - 1)]);
+        }
+        else
+        {
+            Editor = editor;
         }
     });
 
