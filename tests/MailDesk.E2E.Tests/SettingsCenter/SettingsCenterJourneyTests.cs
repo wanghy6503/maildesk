@@ -141,11 +141,17 @@ public sealed class SettingsCenterJourneyTests
             .Where(id => id.StartsWith("MailDesk.SettingsCenter.Page.", StringComparison.Ordinal))];
     }
 
-    /// <summary>內容區域有頁面的元素（或沒有頁面的說明），而且程序仍在執行。</summary>
+    /// <summary>
+    /// 沒有頁面的分類顯示說明；其他分類的內容區域有頁面本身的元素（文字或控制項，不算捲軸的按鈕與滑桿），而且程序仍在執行。
+    /// </summary>
     private static void AssertContentShown(AppSession session, string what)
     {
         AutomationElement content = session.FindElement("MailDesk.SettingsCenter.Content");
-        bool shown = Wait.UntilTrue(() => content.FindAllDescendants().Length > 2, Timeout);
+        bool shown = Wait.UntilTrue(
+            () => session.TryFindElement("MailDesk.SettingsCenter.EmptyCategory", TimeSpan.FromMilliseconds(200)) is not null
+                || content.FindAllDescendants().Any(element =>
+                    element.ControlType is ControlType.Text or ControlType.CheckBox or ControlType.ComboBox or ControlType.Edit or ControlType.RadioButton or ControlType.List or ControlType.Hyperlink),
+            Timeout);
         Assert.True(shown, $"'{what}' showed nothing in the settings center.");
         Assert.False(session.WaitForExit(TimeSpan.Zero), $"MailDesk ended while showing '{what}'.");
     }

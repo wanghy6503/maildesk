@@ -258,7 +258,7 @@ public sealed class ShortcutsPage : SettingsPage
     private void Regroup()
     {
         string[] terms = SettingsCenterViewModel.Normalize(_searchText).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        Groups =
+        ShortcutGroup[] groups =
         [
             .. ScopeOrder
                 .Select(scope => new ShortcutGroup(
@@ -267,6 +267,15 @@ public sealed class ShortcutsPage : SettingsPage
                     [.. _rows.Where(row => row.Scope == scope && terms.All(term => SettingsCenterViewModel.Normalize(row.Title + "\n" + row.KeysText).Contains(term, StringComparison.Ordinal)))]))
                 .Where(group => group.Rows.Count > 0),
         ];
+
+        // 只有列出的命令改變時才換掉清單：每一列自己通知按鍵的改變，清單不重建，錄製或清除之後鍵盤焦點留在原本的按鈕上
+        bool same = groups.Length == _groups.Count
+            && groups.Zip(_groups).All(pair => pair.First.Scope == pair.Second.Scope && pair.First.Rows.SequenceEqual(pair.Second.Rows));
+        if (!same)
+        {
+            Groups = groups;
+        }
+
         OnPropertyChanged(nameof(NoMatchText));
     }
 

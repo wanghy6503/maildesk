@@ -26,6 +26,13 @@ internal sealed partial class ShortcutsPageView : UserControl
         }
 
         e.Handled = true;
+
+        // 按住按鍵的自動重複不算：按住 Enter 啟動錄製之後，重複的 Enter 不會成為錄製的按鍵
+        if (e.IsRepeat)
+        {
+            return;
+        }
+
         Key key = KeyChordConverter.ActualKey(e);
         if (key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
         {

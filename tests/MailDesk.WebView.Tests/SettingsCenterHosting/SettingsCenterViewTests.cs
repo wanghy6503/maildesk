@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MailDesk.Core.Settings;
@@ -130,6 +131,118 @@ public sealed class SettingsCenterViewTests : IDisposable
                 center.Dispose();
             }
         });
+    }
+
+    [Fact]
+    public async Task The_shown_window_navigates_from_its_lists_reverts_a_refused_switch_finds_and_highlights_every_item_and_closes()
+    {
+        await RegionApp.InvokeAsync(async theme =>
+        {
+            await using ServiceProvider provider = Build(theme, sampleData: false);
+
+            // 兩份放行清單各有一個項目，清單項目的範本因此真的建立
+            ((MailDesk.Core.Reading.IRemoteContentAllowList)provider.GetRequiredService(typeof(MailDesk.Core.Reading.IRemoteContentAllowList))).Allow("news@example.com");
+            provider.GetRequiredService<MailDesk.Presentation.Reading.Links.TrustedLinkDomains>().Add("example.com");
+
+            List<Registration> pages = Registrations(provider);
+            var busy = new BusyPage();
+            var descriptor = new SettingsCenterPageDescriptor(BusyPage.PageId, SettingsCategory.AccountsAndIdentities, 1_000, () => "Busy", () => []);
+            Dictionary<string, Type> views = pages.ToDictionary(page => page.Descriptor.Id, page => page.View);
+            views[BusyPage.PageId] = typeof(Border);
+            var center = new SettingsCenterViewModel(
+                [
+                    .. pages.Select(page => new SettingsCenterPageSource(page.Descriptor, context => page.Create(provider, context))),
+                    new SettingsCenterPageSource(descriptor, _ => busy),
+                ]);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            using var errors = BindingErrors.Capture();
+            Window window = CreateWindow(center, views);
+            bool closed = false;
+            window.Closed += (_, _) => closed = true;
+            window.ShowActivated = false;
+            window.ShowInTaskbar = false;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = -20000;
+            window.Top = -20000;
+            try
+            {
+                // 以深連結開啟到某個項目：視窗載入之後邏輯焦點在那個項目，而不是搜尋框
+                await center.ShowAsync(AppearancePageId, "density");
+                window.Show();
+                await Settle();
+                FrameworkElement density = FindItem(window, "density")!;
+                Assert.NotNull(density);
+                Assert.True(IsWithin(FocusManager.GetFocusedElement(window) as DependencyObject, density), "The deep-linked item did not get the focus.");
+
+                // 從分類清單切換
+                var categories = (ListBox)window.FindName("CategoryList");
+                SettingsCenterCategory about = center.Categories.Single(category => category.Category == SettingsCategory.About);
+                Select(categories, about);
+                await Settle();
+                Assert.Same(about, center.SelectedCategory);
+
+                // 不允許離開的頁面：切換被拒絕，清單的選取回到原本的分類
+                await center.ShowAsync(BusyPage.PageId);
+                await Settle();
+                SettingsCenterCategory accounts = center.SelectedCategory!;
+                busy.MayLeave = false;
+                Select(categories, center.Categories[0]);
+                await Settle();
+                Assert.Same(accounts, center.SelectedCategory);
+                Assert.Same(accounts, categories.SelectedItem);
+                busy.MayLeave = true;
+
+                // 每一頁的每個可以搜尋的項目都找得到，標示不擲出
+                foreach (Registration page in pages)
+                {
+                    foreach (SettingsSearchEntry entry in page.Descriptor.SearchEntries())
+                    {
+                        Assert.True(await center.ShowAsync(page.Descriptor.Id, entry.ItemId));
+                        await Settle();
+                        Assert.True(FindItem(window, entry.ItemId) is not null, $"{page.Descriptor.Id}.{entry.ItemId} was not found in the shown window.");
+                    }
+                }
+
+                Assert.Empty(errors.Messages);
+            }
+            finally
+            {
+                // 第一次關閉被取消，確認之後才真的關閉
+                window.Close();
+                await Settle();
+            }
+
+            Assert.True(closed);
+            Assert.Null(center.CurrentPage);
+        });
+    }
+
+    private const string AppearancePageId = "appearance";
+
+    /// <summary>與使用者（或 UI Automation 的選取）相同的方式選擇清單項目：選取它的容器。</summary>
+    private static void Select(ListBox list, object item) =>
+        ((ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(item)).IsSelected = true;
+
+    private static async Task Settle()
+    {
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+    }
+
+    private static FrameworkElement? FindItem(Window window, string itemId) =>
+        (FrameworkElement?)window.GetType().GetMethod("FindItem")!.Invoke(window, [itemId]);
+
+    private static bool IsWithin(DependencyObject? element, DependencyObject ancestor)
+    {
+        for (DependencyObject? node = element; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (ReferenceEquals(node, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static async Task AssertPagesLoadAsync(ServiceProvider provider, List<Registration> pages)
@@ -294,6 +407,30 @@ public sealed class SettingsCenterViewTests : IDisposable
         SettingsCenterPageDescriptor Descriptor,
         Type View,
         Func<IServiceProvider, SettingsCenterPageContext, ISettingsCenterPage> Create);
+
+    /// <summary>可以控制是否允許離開的頁面（例如備份進行中）。</summary>
+    private sealed class BusyPage : ISettingsCenterPage
+    {
+        public const string PageId = "busyForTests";
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool MayLeave { get; set; } = true;
+
+        public string Id => PageId;
+
+        public Task LoadAsync() => Task.CompletedTask;
+
+        public Task<bool> ConfirmLeaveAsync() => Task.FromResult(MayLeave);
+
+        public void Dispose()
+        {
+        }
+    }
 
     private sealed class SilentPresenter : IAnnouncer, IOverlayPresenter
     {

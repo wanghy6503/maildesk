@@ -26,6 +26,7 @@ internal sealed partial class SettingsCenterWindow : IConfirmationPresenter
     private readonly Action<Task> _watch;
     private readonly Dictionary<string, FrameworkElement> _created = new(StringComparer.Ordinal);
     private ItemHighlightAdorner? _highlight;
+    private SettingsItemHighlight? _pendingHighlight;
     private bool _closeAllowed;
     private bool _closing;
 
@@ -46,7 +47,7 @@ internal sealed partial class SettingsCenterWindow : IConfirmationPresenter
         center.PropertyChanged += OnCenterChanged;
         center.HighlightRequested += OnHighlightRequested;
         PreviewKeyDown += OnPreviewKeyDown;
-        Loaded += (_, _) => SearchBox.Focus();
+        Loaded += OnLoaded;
         ShowCurrentPage();
     }
 
@@ -133,10 +134,32 @@ internal sealed partial class SettingsCenterWindow : IConfirmationPresenter
         }
     }
 
-    private void OnHighlightRequested(object? sender, SettingsItemHighlight highlight) =>
+    /// <summary>開啟時鍵盤焦點在搜尋；以深連結開啟到某個項目時改為那個項目。</summary>
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_pendingHighlight is { } pending)
+        {
+            _pendingHighlight = null;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Highlight(pending));
+        }
+        else
+        {
+            SearchBox.Focus();
+        }
+    }
+
+    private void OnHighlightRequested(object? sender, SettingsItemHighlight highlight)
+    {
+        // 視窗還沒有顯示時，項目等視窗載入之後才找得到
+        if (!IsLoaded)
+        {
+            _pendingHighlight = highlight;
+            return;
+        }
 
         // 頁面的檢視可能剛放進來還沒有排版：等版面完成再尋找項目
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Highlight(highlight));
+    }
 
     private void Highlight(SettingsItemHighlight highlight)
     {

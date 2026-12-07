@@ -76,6 +76,29 @@ public sealed class ShortcutsPageTests
     }
 
     [Fact]
+    public void Editing_a_command_keeps_the_same_groups_and_rows_so_keyboard_focus_stays_on_its_buttons()
+    {
+        using var page = new ShortcutsPage(_shortcuts, _registry);
+        IReadOnlyList<ShortcutsPage.ShortcutGroup> groups = page.Groups;
+        ShortcutsPage.ShortcutRow archive = Row(page, CommandIds.Archive);
+        List<string?> changes = [];
+        archive.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        archive.RecordCommand.Execute(null);
+        page.CompleteRecording(Shortcut.Parse("Ctrl+Shift+K"));
+        archive.ClearCommand.Execute(null);
+        archive.RestoreDefaultCommand.Execute(null);
+
+        Assert.Same(groups, page.Groups);
+        Assert.Same(archive, Row(page, CommandIds.Archive));
+        Assert.Contains(nameof(ShortcutsPage.ShortcutRow.KeysText), changes);
+
+        // 搜尋改變列出的命令時才換掉清單
+        page.SearchText = "ctrl+shift+p";
+        Assert.NotSame(groups, page.Groups);
+    }
+
+    [Fact]
     public void A_recorded_key_already_used_in_the_same_scope_is_not_saved_and_the_row_says_which_command_has_it()
     {
         using var page = new ShortcutsPage(_shortcuts, _registry);

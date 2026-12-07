@@ -85,6 +85,7 @@
                 Command="{Binding ManageTemplatesCommand}"
                 Content="{loc:Text {x:Type strings:SettingsStrings}, Compose.Management.Templates}" />
       </WrapPanel>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Compose.Management.Note" Style="{StaticResource SettingsNote}" Text="{Binding SampleDataNote}" />
     </StackPanel>
 
     <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Compose.Message" Style="{StaticResource SettingsError}" Text="{Binding Message}" />
