@@ -11,8 +11,8 @@ namespace MailDesk.Presentation.Attention;
 /// 規則重新啟用或被刪除之後項目消失；使用者自己停用的規則不是需要處理的問題。
 /// </summary>
 /// <remarks>
-/// 啟動時讀取所有帳號的規則（自動停用可能發生在上一次執行），之後每當規則改變再讀一次。
-/// 只能在介面執行緒上使用；規則與帳號目錄的通知會轉到建立時的同步內容。
+/// 啟動時讀取所有帳號的規則（自動停用可能發生在上一次執行），之後每當規則改變再讀一次；帳號目錄的計數改變很頻繁，不因它重新讀取。
+/// 只能在介面執行緒上使用；規則的通知會轉到建立時的同步內容。
 /// </remarks>
 public sealed class RuleAttentionSource : IDisposable
 {
@@ -73,7 +73,6 @@ public sealed class RuleAttentionSource : IDisposable
 
         _started = true;
         _rules.Changed += OnChanged;
-        _directory.Changed += OnChanged;
         Load();
     }
 
@@ -86,7 +85,6 @@ public sealed class RuleAttentionSource : IDisposable
 
         _disposed = true;
         _rules.Changed -= OnChanged;
-        _directory.Changed -= OnChanged;
         _attention.Withdraw(Source);
     }
 

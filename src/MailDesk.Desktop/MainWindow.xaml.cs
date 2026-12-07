@@ -512,10 +512,21 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         context.Attention.DefaultAction = context.Activity.ViewModel.Open;
         var center = new AttentionCenterViewModel(context.Attention, TimeProvider.System);
         AttentionFlyout.DataContext = center;
-        AttentionFlyout.SetBinding(
-            MailDesk.DesignSystem.Controls.Flyout.IsOpenProperty,
-            new System.Windows.Data.Binding(nameof(AttentionCenterViewModel.IsOpen)) { Source = center, Mode = System.Windows.Data.BindingMode.TwoWay });
-        Attention.Click += (_, _) => center.Toggle();
+
+        // 飛出視窗與中心的開啟狀態互相同步。點擊數量本身關閉飛出視窗時，同一次點擊的開啟會被飛出視窗拒絕；
+        // 這時把被拒絕的結果寫回中心，兩者才不會不一致（之後的點擊與命令才有作用）
+        DependencyProperty isOpen = MailDesk.DesignSystem.Controls.Flyout.IsOpenProperty;
+        DependencyPropertyDescriptor.FromProperty(isOpen, typeof(MailDesk.DesignSystem.Controls.Flyout))
+            .AddValueChanged(AttentionFlyout, (_, _) => center.IsOpen = AttentionFlyout.IsOpen);
+        center.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AttentionCenterViewModel.IsOpen) && AttentionFlyout.IsOpen != center.IsOpen)
+            {
+                AttentionFlyout.SetCurrentValue(isOpen, center.IsOpen);
+                center.IsOpen = AttentionFlyout.IsOpen;
+            }
+        };
+        Attention.Click += (_, _) => center.IsOpen = !AttentionFlyout.IsOpen;
         center.BindCommand(context.Commands.Registry);
     }
 
