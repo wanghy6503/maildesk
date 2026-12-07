@@ -2,6 +2,8 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Accounts.Providers;
+using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Accounts.Settings;
 using MailDesk.Presentation.Commands;
 
 namespace MailDesk.Presentation.Accounts;
@@ -54,6 +56,7 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
     private string? _copyStatus;
     private bool _hasPassword;
     private bool _isBusy;
+    private AccountId? _reconfiguring;
 
     /// <param name="accounts">帳號的用例。</param>
     /// <param name="clients">OAuth 用戶端登錄。</param>
@@ -91,7 +94,7 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         OutgoingCheck = new ServerCheckViewModel(MailService.Outgoing, Outgoing.Title, time.LocalTimeZone, TrustAsync, () => !IsBusy);
 
         NextCommand = Track(new AsyncRelayCommand(NextAsync, () => !IsBusy && _emailAddress.Trim().Length > 0));
-        BackCommand = Track(new RelayCommand(Back, () => !IsBusy && _step is not (AccountWizardStep.Address or AccountWizardStep.OAuthWaiting or AccountWizardStep.Checking)));
+        BackCommand = Track(new RelayCommand(Back, () => !IsBusy && _step is not (AccountWizardStep.Address or AccountWizardStep.OAuthWaiting or AccountWizardStep.Checking) && !(IsReconfiguring && _step == SettingsStep)));
         ImportClientFileCommand = Track(new AsyncRelayCommand(ImportClientFileAsync, () => !IsBusy));
         ImportMicrosoftClientCommand = Track(new AsyncRelayCommand(ImportMicrosoftClientAsync, () => !IsBusy && _microsoftClientId.Trim().Length > 0));
         OpenConsoleCommand = Track(new RelayCommand(OpenConsole));
@@ -119,6 +122,12 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
             }
         }
     }
+
+    /// <summary>
+    /// 精靈正在重新設定一個既有的帳號（<see cref="OpenForReconfigure"/>）：位址不能改變，設定步驟不能回到位址步驟，
+    /// 完成時取代那個帳號的設定。
+    /// </summary>
+    public bool IsReconfiguring => _reconfiguring is not null;
 
     /// <summary>目前步驟的標題；也是輔助技術讀出的步驟名稱。</summary>
     public string StepTitle => AccountWizardText.Get("Step_" + _step);
@@ -350,6 +359,25 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         registry.Bind(CommandIds.AddAccount, _ => Open());
     }
 
+    /// <summary>
+    /// 以重新設定既有帳號的方式開啟：新的工作階段，位址與顯示名稱取自帳號，伺服器以 <see cref="AccountReconfiguration.Suggestion"/> 帶入，
+    /// 直接前往設定步驟（密碼帳號是手動設定，OAuth 帳號是登入）。完成時取代這個帳號的設定，結果是重新連線。
+    /// </summary>
+    public void OpenForReconfigure(AccountReconfiguration target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        Open();
+        _reconfiguring = target.Account;
+        _emailAddress = target.Address;
+        _displayName = target.DisplayName;
+        Prepare(target.Suggestion());
+        OnPropertyChanged(nameof(EmailAddress));
+        OnPropertyChanged(nameof(DisplayName));
+        OnPropertyChanged(nameof(IsReconfiguring));
+        GoTo(SettingsStep);
+        RefreshCommands();
+    }
+
     /// <summary>每次開啟都是新的工作階段：清空位址、設定、放行的指紋與錯誤，回到第一步。</summary>
     protected override void Refresh()
     {
@@ -374,6 +402,7 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         _errorAdvice = null;
         _copyStatus = null;
         _isBusy = false;
+        _reconfiguring = null;
         IncomingCheck.Reset();
         OutgoingCheck.Reset();
         OnPropertyChanged(string.Empty);
@@ -635,6 +664,7 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         {
             IncomingPinnedCertificate = _incomingPin,
             OutgoingPinnedCertificate = _outgoingPin,
+            ReplacesAccount = _reconfiguring,
         };
 
         AccountSetupResult? result = null;
@@ -732,6 +762,7 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         {
             IncomingPinnedCertificate = _incomingPin,
             OutgoingPinnedCertificate = _outgoingPin,
+            ReplacesAccount = _reconfiguring,
         };
 
         CancellationTokenSource session = _session;
@@ -865,6 +896,9 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         {
             case { Outcome: OAuthSignInOutcome.TimedOut, RejectedRedirects: > 0 }:
                 ShowError(AccountWizardText.Get("SignInStaleResponse"), null);
+                break;
+            case { Outcome: OAuthSignInOutcome.WrongAccount }:
+                ShowError(AccountsSettingsStrings.Format("Reconfigure.WrongAccount", _emailAddress), null);
                 break;
             case { Outcome: OAuthSignInOutcome.TimedOut }:
                 ShowError(AccountWizardText.Get("SignInTimedOut"), AccountWizardText.Get("SignInTimedOutAdvice"));

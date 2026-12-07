@@ -86,6 +86,7 @@ using MailDesk.Infrastructure.Storage.Search;
 using MailDesk.Infrastructure.Storage.Signatures;
 using MailDesk.Infrastructure.Storage.Templates;
 using MailDesk.Infrastructure.Sync;
+using MailDesk.Presentation.Accounts.Settings;
 using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
@@ -278,10 +279,12 @@ internal static class ShellServiceCollectionExtensions
             provider.GetService<IMailSyncService>(),
             provider.GetRequiredService<StatusBarService>(),
             provider.GetRequiredService<SynchronizationContext>()));
+        // 重新設定、重新登入、檢視憑證與說明在按下時才取得帳號頁的動作：它在容器中時接到精靈與設定中心的帳號頁
         services.AddSingleton(provider => new AccountCommands(
             provider.GetRequiredService<SyncStatusViewModel>(),
             provider.GetService<IAccountUseCases>(),
-            provider.GetRequiredService<ToastService>()));
+            provider.GetRequiredService<ToastService>(),
+            actions: () => provider.GetService<AccountStatusActions>()));
 
         services.AddSingleton<CommandPaletteViewModel>();
         services.AddSingleton<ShortcutHelpViewModel>();

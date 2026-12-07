@@ -1,0 +1,409 @@
+<!--
+  設定中心「帳號與寄件身分」的帳號頁：帳號清單（狀態、上移與下移、新增帳號）與選取的帳號的詳細設定。
+  資料內容是 AccountsSettingsPage；可以搜尋的項目以 SettingsCenter.ItemId 標示，清單中每個帳號的列以 account-<識別碼> 標示（深連結）。
+  清單不虛擬化：深連結要捲動到的列一定要在視覺樹中。每個動作都是按鈕或核取方塊，可以用 UI Automation 叫用，不依賴拖放或右鍵。
+-->
+<UserControl x:Class="MailDesk.Desktop.Accounts.Settings.AccountsSettingsPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:accounts="clr-namespace:MailDesk.Presentation.Accounts;assembly=MailDesk.Presentation"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:page="clr-namespace:MailDesk.Presentation.Accounts.Settings;assembly=MailDesk.Presentation"
+             xmlns:settings="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=page:AccountsSettingsPage}"
+             AutomationProperties.AutomationId="MailDesk.Settings.Accounts">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible" />
+
+    <Style x:Key="Title" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Subtitle}">
+      <Setter Property="Margin" Value="0,0,0,4" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    </Style>
+    <Style x:Key="Description" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Margin" Value="0,0,0,8" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+    <Style x:Key="Section" TargetType="StackPanel">
+      <Setter Property="Margin" Value="0,0,0,24" />
+    </Style>
+    <Style x:Key="Value" TargetType="TextBox">
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 清單的列：輔助技術讀出名稱、位址與狀態；設定中心以列的項目識別碼捲動到這個帳號 -->
+    <Style x:Key="AccountRow" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+      <Setter Property="AutomationProperties.AutomationId" Value="{Binding ItemId, StringFormat='MailDesk.Settings.Accounts.Row.{0}'}" />
+      <Setter Property="settings:SettingsCenter.ItemId" Value="{Binding ItemId}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Resources>
+
+  <StackPanel Margin="16">
+    <!-- 帳號清單 -->
+    <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="accountList">
+      <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.List.Title}" />
+      <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.List.Description}" />
+      <ListBox AutomationProperties.AutomationId="MailDesk.Settings.Accounts.List"
+               AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.List.Title}"
+               ItemContainerStyle="{StaticResource AccountRow}"
+               ItemsSource="{Binding Accounts}"
+               SelectedItem="{Binding Selected}"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               VirtualizingPanel.IsVirtualizing="False">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="{x:Type page:AccountRowViewModel}">
+            <Grid Margin="0,4">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <mail:AccountTag AccountName="{Binding Name}" Identity="{Binding IdentityColor}" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.BodySmall}" Text="{Binding Address}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.BodySmall}" Text="{Binding StatusText}" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button Grid.Column="1"
+                      Margin="8,0,0,0"
+                      VerticalAlignment="Center"
+                      AutomationProperties.AutomationId="{Binding ItemId, StringFormat='MailDesk.Settings.Accounts.MoveUp.{0}'}"
+                      AutomationProperties.Name="{Binding MoveUpName}"
+                      Command="{Binding MoveUpCommand}"
+                      Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Row.MoveUpButton}"
+                      ToolTip="{Binding MoveUpName}" />
+              <Button Grid.Column="2"
+                      Margin="4,0,0,0"
+                      VerticalAlignment="Center"
+                      AutomationProperties.AutomationId="{Binding ItemId, StringFormat='MailDesk.Settings.Accounts.MoveDown.{0}'}"
+                      AutomationProperties.Name="{Binding MoveDownName}"
+                      Command="{Binding MoveDownCommand}"
+                      Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Row.MoveDownButton}"
+                      ToolTip="{Binding MoveDownName}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Empty" Style="{StaticResource Note}" Text="{Binding EmptyText}" />
+      <StackPanel Visibility="{Binding LoadFailed, Converter={StaticResource Visible}}">
+        <TextBlock Style="{StaticResource Note}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, List.LoadFailed}" />
+        <Button Margin="0,8,0,0"
+                HorizontalAlignment="Left"
+                AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Retry"
+                Command="{Binding RetryCommand}"
+                Content="{loc:Text {x:Type page:AccountsSettingsStrings}, List.Retry}" />
+      </StackPanel>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Message" Style="{StaticResource Note}" Text="{Binding Message}" />
+    </StackPanel>
+
+    <!-- 新增帳號：主視窗的精靈 -->
+    <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="addAccount">
+      <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Add.Title}" />
+      <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Add.Description}" />
+      <Button HorizontalAlignment="Left"
+              AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Add"
+              Command="{Binding AddAccountCommand}"
+              Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Add.Button}" />
+    </StackPanel>
+
+    <!-- 選取的帳號的詳細設定 -->
+    <ContentControl Content="{Binding Detail}" Focusable="False" IsTabStop="False">
+      <ContentControl.ContentTemplate>
+        <DataTemplate DataType="{x:Type page:AccountDetailViewModel}">
+          <StackPanel AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Detail">
+            <TextBlock Style="{DynamicResource Md.Text.Subtitle}" Text="{Binding Title}" />
+            <TextBlock Margin="0,0,0,16" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.Body}" Text="{Binding Address}" />
+
+            <!-- 名稱 -->
+            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="name">
+              <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Name.Title}" />
+              <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Name.Description}" />
+              <DockPanel>
+                <Button Margin="8,0,0,0"
+                        DockPanel.Dock="Right"
+                        AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SaveName"
+                        Command="{Binding SaveNameCommand}"
+                        Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Name.Save}" />
+                <TextBox AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Name"
+                         AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Name.Title}"
+                         Text="{Binding NameText, UpdateSourceTrigger=PropertyChanged}">
+                  <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding SaveNameCommand}" />
+                  </TextBox.InputBindings>
+                </TextBox>
+              </DockPanel>
+            </StackPanel>
+
+            <!-- 識別色 -->
+            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="color">
+              <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Color.Title}" />
+              <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Color.Description}" />
+              <ComboBox HorizontalAlignment="Left"
+                        MinWidth="200"
+                        AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Color"
+                        AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Color.Title}"
+                        ItemsSource="{Binding ColorChoices}"
+                        SelectedItem="{Binding SelectedColor}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate DataType="{x:Type page:IdentityColorChoice}">
+                    <mail:AccountTag AccountName="{Binding Name}" Identity="{Binding Index}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+
+            <!-- 有伺服器的帳號才有的設定 -->
+            <StackPanel Visibility="{Binding IsServerAccount, Converter={StaticResource Visible}}">
+              <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="notifications" Visibility="{Binding HasNotifications, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Notifications.Title}" />
+                <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Notifications.Description}" />
+                <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Notifications"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Notifications.Toggle}"
+                          IsChecked="{Binding NotificationsEnabled}" />
+              </StackPanel>
+
+              <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="chineseDisplay" Visibility="{Binding HasChineseDisplay, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Chinese.Title}" />
+                <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Chinese.Description}" />
+                <ComboBox HorizontalAlignment="Left"
+                          MinWidth="240"
+                          AutomationProperties.AutomationId="MailDesk.Settings.Accounts.ChineseDisplay"
+                          AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Chinese.Title}"
+                          ItemsSource="{Binding ChineseDisplayChoices}"
+                          SelectedItem="{Binding SelectedChineseDisplay}" />
+              </StackPanel>
+
+              <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="smartTriage" Visibility="{Binding HasSmartTriage, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.SmartTriage.Title}" />
+                <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.SmartTriage.Description}" />
+                <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SmartTriage"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SmartTriage.Toggle}"
+                          IsChecked="{Binding SmartTriageEnabled}" />
+              </StackPanel>
+
+              <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="sendingPaused" Visibility="{Binding HasSendingPause, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.SendingPaused.Title}" />
+                <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.SendingPaused.Description}" />
+                <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SendingPaused"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SendingPaused.Toggle}"
+                          IsChecked="{Binding SendingPaused}" />
+              </StackPanel>
+            </StackPanel>
+
+            <!-- 資料夾：有伺服器的帳號是資料夾用途，本機封存是資料夾清單 -->
+            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="folders">
+              <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Folders.Title}" />
+              <StackPanel Visibility="{Binding IsServerAccount, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Folders.Description}" />
+                <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.Accounts.FolderRoles"
+                              AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Folders.Title}"
+                              ItemsSource="{Binding RoleFolders}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type page:FolderRoleRow}">
+                      <DockPanel Margin="0,2" AutomationProperties.Name="{Binding AutomationName}">
+                        <Button Margin="8,0,0,0"
+                                DockPanel.Dock="Right"
+                                AutomationProperties.Name="{Binding ChangeName}"
+                                Command="{Binding ChangeCommand}"
+                                Content="{loc:Text {x:Type page:AccountsSettingsStrings}, FolderRoles.Change}" />
+                        <TextBlock VerticalAlignment="Center" Style="{DynamicResource Md.Text.Body}" Text="{Binding AutomationName}" TextWrapping="Wrap" />
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <DockPanel Margin="0,8,0,0">
+                  <Button Margin="8,0,0,0"
+                          DockPanel.Dock="Right"
+                          AutomationProperties.AutomationId="MailDesk.Settings.Accounts.AssignRole"
+                          Command="{Binding AssignRoleCommand}"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, FolderRoles.Assign}" />
+                  <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Folder"
+                            AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, FolderRoles.Folder}"
+                            ItemsSource="{Binding Folders}"
+                            SelectedItem="{Binding SelectedFolder}" />
+                </DockPanel>
+              </StackPanel>
+              <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.Accounts.ArchiveFolders"
+                            AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Folders.Title}"
+                            ItemsSource="{Binding ArchiveFolders}"
+                            Visibility="{Binding IsLocalArchive, Converter={StaticResource Visible}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Margin="0,2" Style="{DynamicResource Md.Text.Body}" Text="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding IsServerAccount, Converter={StaticResource Visible}}">
+              <!-- 寄件身分 -->
+              <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="identities">
+                <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Identities.Title}" />
+                <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Identities.Description}" />
+                <Button HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Identities"
+                        Command="{Binding OpenIdentitiesCommand}"
+                        Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Identities.Open}" />
+              </StackPanel>
+
+              <!-- 停用與啟用 -->
+              <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="enabled">
+                <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Enabled.Title}" />
+                <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Enabled.Description}" />
+                <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Enabled"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Enabled.Toggle}"
+                          IsChecked="{Binding Enabled}" />
+              </StackPanel>
+
+              <!-- 狀態與連線：重新設定、重新登入、憑證與說明 -->
+              <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="connection">
+                <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Connection.Title}" />
+                <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Status"
+                           AutomationProperties.LiveSetting="Polite"
+                           Style="{StaticResource Description}"
+                           Text="{Binding StatusText}" />
+                <StackPanel Visibility="{Binding IsRestoreHeld, Converter={StaticResource Visible}}">
+                  <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, RestoreHeld.Note}" />
+                  <Button Margin="0,0,0,8"
+                          HorizontalAlignment="Left"
+                          AutomationProperties.AutomationId="MailDesk.Settings.Accounts.RestoreReview"
+                          Command="{Binding OpenRestoreReviewCommand}"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, RestoreHeld.Open}" />
+                </StackPanel>
+                <WrapPanel>
+                  <Button Margin="0,0,8,8"
+                          AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Reconfigure"
+                          Command="{Binding ReconfigureCommand}"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Connection.Reconfigure}" />
+                  <Button Margin="0,0,8,8"
+                          AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Open"
+                          Command="{Binding OpenSignInCommand}"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Connection.SignIn}" />
+                  <Button Margin="0,0,8,8"
+                          AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Certificate.Open"
+                          Command="{Binding OpenCertificateCommand}"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Connection.Certificate}" />
+                  <Button Margin="0,0,8,8"
+                          AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Help.Open"
+                          Command="{Binding OpenHelpCommand}"
+                          Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Connection.Help}" />
+                </WrapPanel>
+
+                <!-- 重新登入 -->
+                <Border Margin="0,8,0,0" Visibility="{Binding IsSignInOpen, Converter={StaticResource Visible}}">
+                <StackPanel DataContext="{Binding SignIn}">
+                  <TextBlock Style="{StaticResource Description}" Text="{Binding Intro}" />
+                  <StackPanel Visibility="{Binding IsPassword, Converter={StaticResource Visible}}">
+                    <PasswordBox Loaded="OnPasswordLoaded"
+                                 Margin="0,0,0,8"
+                                 AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Password"
+                                 AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.PasswordLabel}"
+                                 PasswordChanged="OnPasswordChanged" />
+                  </StackPanel>
+                  <WrapPanel>
+                    <Button Margin="0,0,8,8"
+                            AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Submit"
+                            Command="{Binding SignInCommand}"
+                            Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.Submit}" />
+                    <Button Margin="0,0,8,8"
+                            AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Cancel"
+                            Command="{Binding CancelCommand}"
+                            Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.Cancel}"
+                            Visibility="{Binding IsWaiting, Converter={StaticResource Visible}}" />
+                    <Button Margin="0,0,8,8"
+                            AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Copy"
+                            Command="{Binding CopyAddressCommand}"
+                            Content="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.Copy}"
+                            Visibility="{Binding IsWaiting, Converter={StaticResource Visible}}" />
+                  </WrapPanel>
+                  <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Waiting" Style="{StaticResource Note}" Text="{Binding WaitingText}" />
+                  <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Message" Style="{StaticResource Note}" Text="{Binding Message}" />
+                </StackPanel>
+                </Border>
+
+                <!-- 不受信任的憑證 -->
+                <StackPanel Margin="0,8,0,0" Visibility="{Binding IsCertificateOpen, Converter={StaticResource Visible}}">
+                  <ContentControl Content="{Binding Certificate}" Focusable="False" IsTabStop="False">
+                    <ContentControl.ContentTemplate>
+                      <DataTemplate DataType="{x:Type accounts:ServerCheckViewModel}">
+                        <StackPanel>
+                          <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateIntro}" />
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" />
+                              <ColumnDefinition Width="12" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                              <RowDefinition Height="Auto" />
+                              <RowDefinition Height="Auto" />
+                              <RowDefinition Height="Auto" />
+                              <RowDefinition Height="Auto" />
+                              <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.BodySmall}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateSubject}" />
+                            <TextBox Grid.Row="0" Grid.Column="2" AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Certificate.Subject" AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateSubject}" Style="{StaticResource Value}" Text="{Binding Certificate.Subject, Mode=OneWay}" />
+                            <TextBlock Grid.Row="1" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.BodySmall}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateIssuer}" />
+                            <TextBox Grid.Row="1" Grid.Column="2" AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateIssuer}" Style="{StaticResource Value}" Text="{Binding Certificate.Issuer, Mode=OneWay}" />
+                            <TextBlock Grid.Row="2" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.BodySmall}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateValidity}" />
+                            <TextBox Grid.Row="2" Grid.Column="2" AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateValidity}" Style="{StaticResource Value}" Text="{Binding Certificate.Validity, Mode=OneWay}" />
+                            <TextBlock Grid.Row="3" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.BodySmall}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateFingerprint}" />
+                            <TextBox Grid.Row="3" Grid.Column="2" AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Certificate.Fingerprint" AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateFingerprint}" FontFamily="{DynamicResource Md.Font.Family.Mono}" Style="{StaticResource Value}" Text="{Binding Certificate.Fingerprint, Mode=OneWay}" />
+                            <TextBlock Grid.Row="4" Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.BodySmall}" Text="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateProblems}" />
+                            <TextBox Grid.Row="4" Grid.Column="2" AutomationProperties.Name="{loc:Text {x:Type accounts:AccountWizardStrings}, CertificateProblems}" Style="{StaticResource Value}" Text="{Binding Certificate.Problems, Mode=OneWay}" />
+                          </Grid>
+                          <Button Margin="0,8,0,0"
+                                  HorizontalAlignment="Left"
+                                  AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Certificate.Trust"
+                                  Command="{Binding TrustCertificateCommand}"
+                                  Content="{loc:Text {x:Type accounts:AccountWizardStrings}, TrustCertificate}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                  </ContentControl>
+                  <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Certificate.Message" Style="{StaticResource Note}" Text="{Binding CertificateMessage}" />
+                </StackPanel>
+
+                <!-- 說明 -->
+                <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Help"
+                           Style="{StaticResource Note}"
+                           Text="{Binding HelpText}"
+                           Visibility="{Binding IsHelpOpen, Converter={StaticResource Visible}}" />
+              </StackPanel>
+            </StackPanel>
+
+            <!-- 移除 -->
+            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="remove">
+              <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Remove.Title}" />
+              <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Remove.Description}" />
+              <Button HorizontalAlignment="Left"
+                      AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Remove"
+                      Command="{Binding RemoveCommand}"
+                      Content="{loc:Text {x:Type page:AccountsSettingsStrings}, Remove.Button}" />
+            </StackPanel>
+
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Accounts.Detail.Message" Style="{StaticResource Note}" Text="{Binding Message}" />
+          </StackPanel>
+        </DataTemplate>
+      </ContentControl.ContentTemplate>
+    </ContentControl>
+  </StackPanel>
+</UserControl>
