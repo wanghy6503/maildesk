@@ -44,6 +44,9 @@ internal sealed class AppSession : IDisposable
 
     public nint MainWindowHandle { get; }
 
+    /// <summary>主視窗目前是不是顯示的；縮到系統匣或以背景啟動時為 <see langword="false"/>。</summary>
+    public bool MainWindowIsVisible => NativeMethods.IsWindowVisible(MainWindowHandle);
+
     public static AppSession Launch(AppLaunchOptions? options = null)
     {
         options ??= new AppLaunchOptions();
@@ -82,6 +85,11 @@ internal sealed class AppSession : IDisposable
     private static AppSession Start(AppLaunchOptions options, string profileDirectory)
     {
         DpiAwareness.Ensure();
+        if (options.CloseMainWindowExits)
+        {
+            ProfileSettings.EnsureCloseExits(profileDirectory);
+        }
+
         string executable = BuildOutput.ExecutablePath;
         if (!File.Exists(executable))
         {
@@ -259,6 +267,21 @@ internal sealed class AppSession : IDisposable
             return null;
         }
     }
+
+    /// <summary>
+    /// 像使用者按下標題列的關閉按鈕一樣關閉主視窗，但不等待行程結束。
+    /// 驗證「縮到系統匣」的測試用它：關閉之後行程應該還在執行。
+    /// </summary>
+    public void CloseMainWindow()
+    {
+        if (!_process.HasExited)
+        {
+            NativeMethods.PostMessage(MainWindowHandle, NativeMethods.WmSysCommand, NativeMethods.ScClose, 0);
+        }
+    }
+
+    /// <summary>等待行程結束；時限內結束時為 <see langword="true"/>，仍在執行時為 <see langword="false"/>。</summary>
+    public bool WaitForExit(TimeSpan timeout) => _process.WaitForExit(timeout);
 
     /// <summary>
     /// 像使用者按下標題列的關閉按鈕一樣關閉主視窗，等待行程結束並回傳結束代碼。

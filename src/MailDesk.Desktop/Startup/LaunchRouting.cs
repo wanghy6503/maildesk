@@ -20,8 +20,13 @@ internal sealed class LaunchRouting : ILaunchShell, ILaunchDiagnostics
     private readonly IServiceProvider _services;
     private readonly ILogger _logger;
 
-    private LaunchRouting(MainWindow window, ShellContext context, IServiceProvider services, ILogger logger)
+    /// <summary>由容器建立：系統匣也以它（<see cref="ILaunchShell"/>）顯示主視窗。</summary>
+    public LaunchRouting(MainWindow window, ShellContext context, IServiceProvider services, ILogger<LaunchRouting> logger)
     {
+        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(logger);
         _window = window;
         _context = context;
         _services = services;
@@ -29,13 +34,12 @@ internal sealed class LaunchRouting : ILaunchShell, ILaunchDiagnostics
     }
 
     /// <summary>
-    /// 建立路由並送出第一次啟動的要求。外殼已經接上主視窗（<see cref="ShellContext.Start"/> 已呼叫）之後、訊息迴圈開始之前在介面執行緒上呼叫一次。
+    /// 送出第一次啟動的要求。外殼已經接上主視窗（<see cref="ShellContext.Start"/> 已呼叫）之後、訊息迴圈開始之前在介面執行緒上呼叫一次。
     /// </summary>
-    public static LaunchRouter Attach(MainWindow window, ShellContext context, IServiceProvider services, StartupOptions options, ILogger logger)
+    public LaunchRouter Attach(StartupOptions options)
     {
-        var routing = new LaunchRouting(window, context, services, logger);
-        var router = new LaunchRouter(routing, services, context.Notifications, context.Toasts, routing);
-        FolderTreeViewModel folders = context.Folders;
+        var router = new LaunchRouter(this, _services, _context.Notifications, _context.Toasts, this);
+        FolderTreeViewModel folders = _context.Folders;
 
         // 新信需要寄件身分：只有本機封存時仍然等第一個有伺服器的帳號
         folders.PropertyChanged += (_, e) =>
@@ -46,7 +50,7 @@ internal sealed class LaunchRouting : ILaunchShell, ILaunchDiagnostics
             }
         };
 
-        _ = MarkLoadedAsync(router, context);
+        _ = MarkLoadedAsync(router, _context);
         router.SubmitInitial(options);
         return router;
     }

@@ -16,6 +16,7 @@ internal sealed class ProfileSettings
     public const string LanguageSection = "language";
     public const string ReadingSection = "reading";
     public const string DisplayConversionSection = "displayConversion";
+    public const string TraySection = "tray";
 
     /// <summary>閱讀窗格位置在設定檔中的數值；沒有字串轉換器的列舉以序數保存。</summary>
     public const int ReadingPaneRight = 0;
@@ -66,6 +67,55 @@ internal sealed class ProfileSettings
 
         var root = new JsonObject { ["version"] = 1, ["sections"] = sections };
         File.WriteAllText(SettingsFile(profileDirectory), root.ToJsonString());
+    }
+
+    /// <summary>
+    /// 讓這個設定檔在關閉主視窗時結束 MailDesk。產品的預設是縮到系統匣，測試關閉主視窗後行程會留著，
+    /// 所以每次啟動前都補上這一項；要驗證縮到系統匣的測試自己把它改回來。
+    /// </summary>
+    /// <remarks>
+    /// 已經有設定檔時只補 <see cref="TraySection"/> 中缺少的項目，其他設定保留；設定檔無法解析時不碰它
+    /// （那是測試刻意寫入的損壞設定）。
+    /// </remarks>
+    public static void EnsureCloseExits(string profileDirectory)
+    {
+        string path = SettingsFile(profileDirectory);
+        JsonObject root;
+        if (File.Exists(path))
+        {
+            try
+            {
+                if (JsonNode.Parse(File.ReadAllText(path)) is not JsonObject parsed)
+                {
+                    return;
+                }
+
+                root = parsed;
+            }
+            catch (JsonException)
+            {
+                return;
+            }
+        }
+        else
+        {
+            root = new JsonObject { ["version"] = 1 };
+        }
+
+        if (root["sections"] is not JsonObject sections)
+        {
+            sections = [];
+            root["sections"] = sections;
+        }
+
+        if (sections[TraySection] is not JsonObject tray)
+        {
+            tray = [];
+            sections[TraySection] = tray;
+        }
+
+        tray["closeMainWindow"] = "Exit";
+        File.WriteAllText(path, root.ToJsonString());
     }
 
     /// <summary>讀回一個區段；區段不存在時回傳 <see langword="null"/>。</summary>

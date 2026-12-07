@@ -7,6 +7,9 @@ namespace MailDesk.E2E.Tests;
 
 public sealed class ApplicationHostTests
 {
+    // 等多久才算「關閉主視窗之後行程仍在執行」：足以讓關閉的訊息被處理，又不至於拖慢測試
+    private static readonly TimeSpan StaysRunningAfterClose = TimeSpan.FromSeconds(3);
+
     [Fact]
     public void Application_keeps_its_log_inside_the_profile_it_was_started_with()
     {
@@ -130,7 +133,10 @@ public sealed class ApplicationHostTests
         Assert.NotNull(entry);
         Assert.Contains("Unreadable", entry, StringComparison.Ordinal);
 
-        Assert.Equal(0, session.Close());
+        // 設定檔無法解析，所有偏好都是預設值，關閉主視窗因此是縮到系統匣：行程留著繼續同步與寄送。
+        // 這個設定檔不能先改成「關閉主視窗時結束」（那會讓損壞的檔案不再損壞），所以結束交給處置時的行程結束
+        session.CloseMainWindow();
+        Assert.False(session.WaitForExit(StaysRunningAfterClose));
     }
 
     [Fact]

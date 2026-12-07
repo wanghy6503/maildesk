@@ -20,6 +20,7 @@ using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.ShortcutHelp;
 using MailDesk.Desktop.Snooze;
+using MailDesk.Desktop.Tray;
 using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
@@ -254,8 +255,23 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         }
     }
 
+    /// <summary>
+    /// 關閉主視窗時的行為與結束流程，由系統匣在啟動時接上。沒有接上時關閉主視窗就結束應用程式。
+    /// </summary>
+    internal IMainWindowExit? Exit { get; set; }
+
     protected override void OnClosing(CancelEventArgs e)
     {
+        // 縮到系統匣：取消這次關閉，保存位置之後隱藏視窗。外殼不釋放，同步、寄送、排程與通知照常
+        if (_context is { } hiding && Exit is { MinimisesToTray: true } tray)
+        {
+            e.Cancel = true;
+            WindowPlacementStore.Save(this, hiding.Settings);
+            Hide();
+            tray.MinimisedToTray();
+            return;
+        }
+
         // 開著的撰寫檢視要先保存並關閉（未修改的草稿被刪除）；保存是非同步的，所以先取消這次關閉，完成後再關閉一次
         if (_context is { } compose && !_composeClosed && compose.Compose.Launcher.Open.Count > 0)
         {
@@ -271,6 +287,23 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         }
 
         base.OnClosing(e);
+    }
+
+    /// <summary>
+    /// 主視窗真的關閉了（不是縮到系統匣）：走共同的結束流程。應用程式的關閉模式是「明確結束」，
+    /// 沒有這一步訊息迴圈不會停止。
+    /// </summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        if (Exit is { } exit)
+        {
+            exit.MainWindowClosed();
+        }
+        else
+        {
+            Application.Current?.Shutdown();
+        }
     }
 
     private async Task CloseComposeThenWindowAsync(ShellContext context)
