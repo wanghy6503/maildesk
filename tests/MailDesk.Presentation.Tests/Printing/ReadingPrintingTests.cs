@@ -1,3 +1,4 @@
+using MailDesk.Core.Conversion;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Presentation.Commands;
@@ -185,6 +186,89 @@ public sealed class ReadingPrintingTests : IDisposable
         await printing.SaveAsPdfAsync(reading, _cancellationToken);
         Assert.Equal("無法另存為 PDF，沒有留下任何檔案。", _toasts.CurrentToast?.Message);
     }
+
+    [Fact]
+    public async Task Remote_images_are_printed_only_when_the_message_is_allowed_at_the_time_of_printing()
+    {
+        _renderer.Render = request => new RenderedMessage(request.Message)
+        {
+            FrameContent = request.Context.RemoteContentAllowed ? "<p>remote-image</p>" : "<p>remote-placeholder</p>",
+            FrameCsp = "default-src 'none'",
+            RemoteResourceCount = 1,
+            RemoteContentShown = request.Context.RemoteContentAllowed,
+        };
+        Thread(1, [Message(11)]);
+        using ThreadListViewModel list = await ListAsync();
+        using ReadingViewModel reading = Reading(list);
+        await reading.CurrentLoad;
+        ReadingPrinting printing = Printing();
+
+        await printing.PrintAsync(reading, null, _cancellationToken);
+        await reading.NoticeActionAsync(new MessageId(11), ReadingNoticeKind.RemoteContent, "remote-once", _cancellationToken);
+        await printing.PrintAsync(reading, null, _cancellationToken);
+
+        Assert.Equal(2, _printer.Printed.Count);
+        Assert.Contains("remote-placeholder", _printer.Printed[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("remote-image", _printer.Printed[0], StringComparison.Ordinal);
+        Assert.Contains("remote-image", _printer.Printed[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("remote-placeholder", _printer.Printed[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_printed_text_follows_the_taiwan_display_conversion_of_the_card_including_the_per_message_toggle()
+    {
+        var display = new FakeDisplayConversion { GlobalMode = ChineseConversionMode.TaiwanPhrases };
+        _renderer.Render = request =>
+        {
+            string original = string.Concat(request.Bodies.Select(body => body.Text));
+            string converted = FakeDisplayConversion.Apply(original, request.Conversion);
+            bool applied = converted != original && !request.ShowOriginal;
+            return new RenderedMessage(request.Message)
+            {
+                FrameContent = "<p>" + (applied ? converted : original) + "</p>",
+                FrameCsp = "default-src 'none'",
+                ConversionAvailable = converted != original,
+                ConversionApplied = applied,
+            };
+        };
+        _reader.Threads[T(1)] = new ThreadContent(T(1), Mail.Work, "软件更新", [Message(11)]);
+        _bodies.Available(11, "请看软件");
+        using ThreadListViewModel list = await ListAsync();
+        using var reading = new ReadingViewModel(
+            _workspace,
+            list,
+            _reader,
+            _directory,
+            _bodies,
+            _renderer,
+            new FakeWatcher(),
+            _remote,
+            new ConfirmationService(new RecordingConfirmationPresenter()),
+            new FakeAttachmentFiles(),
+            _time,
+            new InlineSynchronizationContext(),
+            null,
+            T(1),
+            display);
+        await reading.CurrentLoad;
+        ReadingPrinting printing = Printing();
+
+        await printing.PrintAsync(reading, null, _cancellationToken);
+        string converted = CardFrame(reading, 11);
+        await reading.NoticeActionAsync(new MessageId(11), ReadingNoticeKind.Converted, "show-original", _cancellationToken);
+        await reading.CurrentLoad;
+        await printing.PrintAsync(reading, null, _cancellationToken);
+        string original = CardFrame(reading, 11);
+
+        Assert.Equal("<p>請看軟體</p>", converted);
+        Assert.Equal("<p>请看软件</p>", original);
+        Assert.Contains("<div class=\"md-print-body\">" + converted + "</div>", _printer.Printed[0], StringComparison.Ordinal);
+        Assert.Contains("<title>軟體更新</title>", _printer.Printed[0], StringComparison.Ordinal);
+        Assert.Contains("<div class=\"md-print-body\">" + original + "</div>", _printer.Printed[1], StringComparison.Ordinal);
+    }
+
+    private static string CardFrame(ReadingViewModel reading, long message) =>
+        reading.Items.OfType<ReadingCardItem>().Single(item => item.Card.Message.Value == message).Card.Body.FrameContent!;
 
     private static int Occurrences(string text, string value) => text.Split(value).Length - 1;
 

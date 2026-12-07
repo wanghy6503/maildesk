@@ -75,6 +75,33 @@ public sealed partial class PrintHostTests
         Assert.Single(run.Decisions, decision => decision.Kind == "navigation" && decision.Decision == "allowed");
     });
 
+    [Fact]
+    public Task The_print_host_shares_the_live_reader_environment_and_the_reader_page_keeps_working() => ReaderWindow.RunAsync(async w =>
+    {
+        // 產品中閱讀窗格一直開著：列印主機以同一個使用者資料資料夾與參數建立第二個環境物件，共用同一組瀏覽器程序
+        var host = new PrintHost(w.Region.EnvironmentOptions!, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        nint owner = new System.Windows.Interop.WindowInteropHelper(w.Window).Handle;
+        string document = PrintDocument.Build(Thread(("m1", "<p>與閱讀頁並存</p>")), TimeZoneInfo.Utc, CultureInfo.GetCultureInfo("zh-TW"));
+        byte[]? pdf;
+        try
+        {
+            pdf = await host.PrintToPdfAsync(owner, document, TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            host.Dispose();
+        }
+
+        string title = await w.EvaluateAsync("document.title");
+        EvidenceFile.Append(Evidence, new { check = "print host next to a live reader page", pdf = pdf?.Length, title, ready = w.Page.IsReady });
+        Assert.NotNull(pdf);
+        Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(pdf, 0, 5), StringComparison.Ordinal);
+        Assert.True(w.Page.IsReady);
+        Assert.Equal("\"reader host test page\"", title);
+        Assert.Empty(w.Remote.Requests);
+        Assert.Equal(0, w.Remote.Connections);
+    });
+
     /// <summary>
     /// 開啟系統的列印對話框（需要使用者在場、會出現在桌面上，所以只明確執行）：主機傳回對話框已開啟，
     /// 使用者可以在 30 秒內選擇印表機或取消；之後關閉列印主機，對話框隨之關閉。

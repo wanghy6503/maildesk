@@ -12,6 +12,7 @@ using MailDesk.Presentation.Contacts;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Operations;
+using MailDesk.Presentation.Printing;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Rules;
 using MailDesk.Presentation.Search;
@@ -116,6 +117,7 @@ public sealed class ShellCommandBindingTests : IDisposable
             new ToastService(TimeProvider.System, new RecordingAnnouncer())).Bind(_registry);
         (_list, _reading) = ReadingTesting.Create(_workspace);
         new ReadingCommandBindings(_reading, _ => { }).Bind(_registry);
+        ReadingPrinting.Bind(_registry, _reading, printing: null, _ => { }, _ => { });
 
         _mail = new MailCommandBindings(
             new MailOperationService(

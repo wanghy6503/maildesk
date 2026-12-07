@@ -128,6 +128,12 @@ public sealed partial class AttachmentPreviewWindow : IConfirmationPresenter
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // 確認對話框（例如 PDF 中連結的確認）開著時，按鍵交給它處理：Esc 關閉的是對話框而不是視窗
+        if (Dialogs.IsOpen)
+        {
+            return;
+        }
+
         if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
         {
             e.Handled = true;
@@ -156,7 +162,7 @@ public sealed partial class AttachmentPreviewWindow : IConfirmationPresenter
     /// <summary>焦點在 PDF 中時，瀏覽器把 Esc 這類加速鍵轉送過來（左右鍵留給檢視器捲動）。</summary>
     private void OnBrowserAcceleratorKey(object? sender, WebAcceleratorKeyEventArgs e)
     {
-        if (e.Key == Key.Escape && e.Modifiers == ModifierKeys.None)
+        if (e.Key == Key.Escape && e.Modifiers == ModifierKeys.None && !Dialogs.IsOpen)
         {
             e.Handled = true;
 
