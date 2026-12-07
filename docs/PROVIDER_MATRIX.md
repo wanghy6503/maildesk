@@ -97,7 +97,7 @@
 
 ### 應用程式中的本機封存上傳與備份還原
 
-驗證於 2026-12-07 ～ 12-08（Phase 11，[交接文件](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-11-windows-settings.md)），使用者同意的驗證設定檔與同一個帳號。
+驗證於 2026-12-07 ～ 12-08（Phase 11，[交接文件](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-11-windows-settings.md)），真實 Gmail 的驗證設定檔。
 
 | 項目 | 結果 |
 |------|------|
