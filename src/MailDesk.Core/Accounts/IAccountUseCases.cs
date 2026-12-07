@@ -47,6 +47,7 @@ public interface IAccountUseCases
     /// 移除帳號：停止同步（完成時已沒有連線、已排入的寫入已完成）→ 撤銷 OAuth 授權（失敗不阻止移除）→ 取得設定參照的機密
     /// → 在一個交易中刪除帳號與它的所有資料（郵件、集合、檢查點、收件者歷史）→ 刪除不再被參照的內容檔案 → 刪除取得的機密。
     /// 其他帳號的資料、設定、機密與 OAuth 用戶端登錄都不受影響。開始之後不能取消。
+    /// 還原後的暫停期間不撤銷授權（不連線），其餘步驟照常。
     /// </summary>
     Task<AccountRemovalResult> RemoveAccountAsync(AccountId account);
 

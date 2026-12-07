@@ -236,4 +236,7 @@ public static class CommandIds
 
     /// <summary>選擇 EML 檔匯入本機封存（作用對象是本機封存的資料夾時匯入到它；本機封存還不存在時建立它）。</summary>
     public const string FolderImportEml = "folder.importEml";
+
+    /// <summary>移除帳號（資料夾窗格中帳號節點的右鍵選單）：先列出受影響的項目並確認，再移除帳號與它的所有本機資料。</summary>
+    public const string FolderRemoveAccount = "folder.removeAccount";
 }

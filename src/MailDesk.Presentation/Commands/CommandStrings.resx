@@ -372,6 +372,9 @@
   <data name="folder.importEml" xml:space="preserve">
     <value>匯入 EML</value>
   </data>
+  <data name="folder.removeAccount" xml:space="preserve">
+    <value>移除帳號</value>
+  </data>
   <data name="Category.Compose" xml:space="preserve">
     <value>撰寫</value>
   </data>

@@ -1,5 +1,6 @@
 using MailDesk.Core.Ai.Triage;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Maintenance;
 using MailDesk.Core.Settings;
 
 namespace MailDesk.Infrastructure.Ai.Triage;
@@ -7,8 +8,9 @@ namespace MailDesk.Infrastructure.Ai.Triage;
 /// <summary>
 /// <see cref="ISmartTriageSettings"/> 的實作：逐帳號的設定保存在設定檔的 <see cref="SectionName"/> 區段，記憶體中保留一份不可變的快照，
 /// 交易參與者在寫入交易中以 <see cref="IsEnabled"/> 判斷（不讀檔案、不等待）。
+/// 它同時是這個區段的逐帳號設定清理者。
 /// </summary>
-public sealed class SmartTriageSettingsService : ISmartTriageSettings
+public sealed class SmartTriageSettingsService : ISmartTriageSettings, IAccountSettingsCleaner
 {
     /// <summary>設定檔中的區段名稱。</summary>
     public const string SectionName = "aiTriage";
@@ -51,6 +53,32 @@ public sealed class SmartTriageSettingsService : ISmartTriageSettings
         lock (_gate)
         {
             var next = new Dictionary<long, SmartTriageAccountSettings>(_accounts) { [settings.Account.Value] = settings };
+            _settings.Write(SectionName, new TriageSettingsSection
+            {
+                Accounts = [.. next.Values.OrderBy(account => account.Account.Value).Select(TriageAccountSection.From)],
+            });
+            _accounts = next;
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// 移除已不存在的帳號的設定（帳號被移除之後與啟動後的清理）；沒有要移除的帳號時不寫入設定檔、不引發 <see cref="Changed"/>。
+    /// </summary>
+    public void RetainOnly(IReadOnlySet<AccountId> existingAccounts)
+    {
+        ArgumentNullException.ThrowIfNull(existingAccounts);
+        lock (_gate)
+        {
+            if (_accounts.Keys.All(account => existingAccounts.Contains(new AccountId(account))))
+            {
+                return;
+            }
+
+            Dictionary<long, SmartTriageAccountSettings> next = _accounts
+                .Where(entry => existingAccounts.Contains(new AccountId(entry.Key)))
+                .ToDictionary(entry => entry.Key, entry => entry.Value);
             _settings.Write(SectionName, new TriageSettingsSection
             {
                 Accounts = [.. next.Values.OrderBy(account => account.Account.Value).Select(TriageAccountSection.From)],

@@ -19,8 +19,8 @@ public static class FolderMenus
     ];
 
     /// <summary>
-    /// 一個項目的右鍵選單：全部標為已讀；新增資料夾、重新命名、刪除資料夾；清空、指定用途；匯入 EML（本機封存）、匯出資料夾。
-    /// 對這種項目不適用的命令不放（帳號節點只有新增資料夾，跨帳號檢視只有全部標為已讀，標籤沒有清空與指定用途，
+    /// 一個項目的右鍵選單：全部標為已讀；新增資料夾、重新命名、刪除資料夾；清空、指定用途；匯入 EML（本機封存）、匯出資料夾；移除帳號。
+    /// 對這種項目不適用的命令不放（帳號節點只有新增資料夾與移除帳號，跨帳號檢視只有全部標為已讀，標籤沒有清空與指定用途，
     /// 只有資料夾與標籤可以匯出，只有本機封存可以匯入），
     /// 適用但此刻不可用的命令仍然放進選單，展開時顯示為停用並可取得原因。
     /// </summary>
@@ -68,6 +68,17 @@ public static class FolderMenus
             {
                 entries.Add(CommandIds.FolderExport);
             }
+        }
+
+        // 帳號節點：移除帳號放在最後，與其他命令分開（執行時先確認）
+        if (facts.Target == FolderTargetKind.Account)
+        {
+            if (entries.Count > 0)
+            {
+                entries.Add(CommandMenu.Separator);
+            }
+
+            entries.Add(CommandIds.FolderRemoveAccount);
         }
 
         return new CommandMenu(entries);

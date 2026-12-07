@@ -178,6 +178,9 @@ public static class WorkspaceCommands
             DefineMail(CommandIds.FolderAssignRole, CommandTargetKind.Folder, "FolderLink24", CommandScope.Navigation),
             DefineMail(CommandIds.FolderExport, CommandTargetKind.Folder, "ArrowExportLtr24", CommandScope.Navigation),
             DefineMail(CommandIds.FolderImportEml, CommandTargetKind.Folder, "ArrowImport24", CommandScope.Navigation),
+
+            // 移除帳號：作用對象是資料夾窗格的帳號節點；需要郵件資料庫，所以與資料夾管理一樣以郵件操作的可用性說明範例資料
+            DefineMail(CommandIds.FolderRemoveAccount, CommandTargetKind.Folder, "PersonDelete24", CommandScope.Navigation),
         ];
     }
 }

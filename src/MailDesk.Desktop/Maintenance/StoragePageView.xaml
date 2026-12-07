@@ -1,0 +1,168 @@
+<!--
+  設定中心「資料與維護」的「儲存空間」頁：用量、三種快取的清除與全文索引的重建（進度與取消）。
+  資料內容是 StoragePageViewModel；可以搜尋的項目以 SettingsCenter.ItemId 標示外框元素。
+-->
+<UserControl x:Class="MailDesk.Desktop.Maintenance.StoragePageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:maintenance="clr-namespace:MailDesk.Presentation.Maintenance;assembly=MailDesk.Presentation"
+             xmlns:center="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=maintenance:StoragePageViewModel}"
+             AutomationProperties.AutomationId="MailDesk.Settings.Storage">
+  <UserControl.Resources>
+    <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,24,0,4" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="ResultText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="880"
+                Margin="16"
+                HorizontalAlignment="Left">
+      <!-- 用量 -->
+      <StackPanel center:SettingsCenter.ItemId="usage">
+        <TextBlock Margin="0,0,0,4" Style="{StaticResource SectionHeading}" Text="{Binding UsageLabel}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding UsageDescription}" />
+        <ItemsControl Margin="0,8,0,0"
+                      AutomationProperties.AutomationId="MailDesk.Settings.Storage.Usage"
+                      AutomationProperties.Name="{Binding UsageLabel}"
+                      Focusable="False"
+                      ItemsSource="{Binding UsageRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type maintenance:StorageUsageRow}">
+              <Grid Margin="0,2,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="360" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Text="{Binding Label}"
+                           TextWrapping="Wrap">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsPart}" Value="True">
+                          <Setter Property="Margin" Value="16,0,0,0" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Grid.Column="1"
+                           Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.Body}"
+                           Text="{Binding Value}"
+                           TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Storage.UsageStatus" Style="{StaticResource NoteText}" Text="{Binding UsageStatusText}" />
+        <controls:Button Margin="0,8,0,0"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Storage.Refresh"
+                         Command="{Binding RefreshCommand}"
+                         Content="{Binding RefreshLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+
+      <!-- 清除衍生內容 -->
+      <StackPanel center:SettingsCenter.ItemId="clearDerived">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding ClearDerivedTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding ClearDerivedDescription}" />
+        <controls:Button Margin="0,8,0,0"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Storage.ClearDerived"
+                         AutomationProperties.Name="{Binding ClearDerivedTitle}"
+                         Command="{Binding ClearDerivedCommand}"
+                         Content="{Binding ClearLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+
+      <!-- 清除 AI 結果快取 -->
+      <StackPanel center:SettingsCenter.ItemId="clearAi">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding ClearAiTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding ClearAiDescription}" />
+        <controls:Button Margin="0,8,0,0"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Storage.ClearAi"
+                         AutomationProperties.Name="{Binding ClearAiTitle}"
+                         Command="{Binding ClearAiCommand}"
+                         Content="{Binding ClearLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+
+      <!-- 清除已下載的郵件內容 -->
+      <StackPanel center:SettingsCenter.ItemId="clearMail">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding ClearMailTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding ClearMailDescription}" />
+        <controls:Button Margin="0,8,0,0"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Storage.ClearMail"
+                         AutomationProperties.Name="{Binding ClearMailTitle}"
+                         Command="{Binding ClearMailCommand}"
+                         Content="{Binding ClearLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Storage.ClearStatus" Style="{StaticResource ResultText}" Text="{Binding ClearStatusText}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Storage.ClearError" Style="{StaticResource ErrorText}" Text="{Binding ClearErrorText}" />
+
+      <!-- 重建全文索引 -->
+      <StackPanel center:SettingsCenter.ItemId="rebuildIndex">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding RebuildTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding RebuildDescription}" />
+        <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+          <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.Storage.Rebuild"
+                           AutomationProperties.Name="{Binding RebuildTitle}"
+                           Command="{Binding RebuildCommand}"
+                           Content="{Binding RebuildLabel}"
+                           Style="{DynamicResource Md.Button.Standard}" />
+          <controls:Button Margin="8,0,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Settings.Storage.CancelRebuild"
+                           Command="{Binding CancelRebuildCommand}"
+                           Content="{Binding CancelLabel}"
+                           Style="{DynamicResource Md.Button.Standard}"
+                           Visibility="{Binding IsRebuilding, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+        </StackPanel>
+        <ProgressBar Margin="0,8,0,0"
+                     AutomationProperties.AutomationId="MailDesk.Settings.Storage.RebuildProgress"
+                     AutomationProperties.Name="{Binding RebuildStatusText}"
+                     Maximum="100"
+                     Value="{Binding RebuildPercent, Mode=OneWay}"
+                     Visibility="{Binding IsRebuilding, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Storage.RebuildStatus" Style="{StaticResource ResultText}" Text="{Binding RebuildStatusText}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

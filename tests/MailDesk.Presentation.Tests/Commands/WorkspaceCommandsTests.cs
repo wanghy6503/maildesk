@@ -148,6 +148,7 @@ public sealed class WorkspaceCommandsTests
         ("folder.assignRole", "指定用途", Nav, CommandTargetKind.Folder),
         ("folder.export", "匯出資料夾", Nav, CommandTargetKind.Folder),
         ("folder.importEml", "匯入 EML", Nav, CommandTargetKind.Folder),
+        ("folder.removeAccount", "移除帳號", Nav, CommandTargetKind.Folder),
     ];
 
     [Fact]
