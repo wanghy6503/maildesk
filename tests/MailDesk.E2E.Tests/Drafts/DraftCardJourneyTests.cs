@@ -58,6 +58,11 @@ public sealed class DraftCardJourneyTests(AccountWizardDovecot dovecot) : IClass
             }
 
             Assert.Equal("Reading", shell.FocusedRegion());
+
+            // 區域切換之後，瀏覽器要再過一會兒才把鍵盤焦點交給第一張卡片；在那之前送出的按鍵會被忽略
+            Assert.True(
+                Wait.UntilTrue(() => IsWithin(Cards(page)[0], session.FocusedElement()), Timeout),
+                $"The focus did not settle on the first card after moving to the reading region: '{session.FocusedElement()?.Name}'.");
             KeyboardInput.Press(session.MainWindowHandle, KeyboardInput.Down);
             KeyboardInput.Press(session.MainWindowHandle, KeyboardInput.Tab);
             Assert.True(
