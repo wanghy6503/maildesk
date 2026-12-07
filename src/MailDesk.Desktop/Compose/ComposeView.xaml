@@ -6,12 +6,15 @@
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:aicompose="clr-namespace:MailDesk.Presentation.Ai.Compose;assembly=MailDesk.Presentation"
+             xmlns:aicomposeview="clr-namespace:MailDesk.Desktop.Ai.Compose"
              xmlns:compose="clr-namespace:MailDesk.Presentation.Compose;assembly=MailDesk.Presentation"
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
              xmlns:input="clr-namespace:MailDesk.Desktop.Input"
              xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
              xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
              xmlns:recipients="clr-namespace:MailDesk.Desktop.Compose.Recipients"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:web="clr-namespace:MailDesk.DesignSystem.Web;assembly=MailDesk.DesignSystem"
              AutomationProperties.AutomationId="MailDesk.Compose"
@@ -186,29 +189,45 @@
                          Severity="Warning"
                          Visibility="{Binding HasNotice, Converter={StaticResource VisibleWhenTrue}}" />
 
-      <!-- 格式工具列：一個 Tab 停駐點，內部以方向鍵移動；純文字格式不顯示 -->
-      <StackPanel x:Name="Toolbar"
-                  AutomationProperties.AutomationId="MailDesk.Compose.Toolbar"
-                  AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Toolbar.Name}"
-                  KeyboardNavigation.DirectionalNavigation="Cycle"
-                  KeyboardNavigation.TabNavigation="Once"
-                  Orientation="Horizontal"
-                  Visibility="{Binding Toolbar.IsVisible, Converter={StaticResource VisibleWhenTrue}}">
-        <ToggleButton Tag="format.bold" IsChecked="{Binding Toolbar.IsBold, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextBold24" /></ToggleButton>
-        <ToggleButton Tag="format.italic" IsChecked="{Binding Toolbar.IsItalic, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextItalic24" /></ToggleButton>
-        <ToggleButton Tag="format.underline" IsChecked="{Binding Toolbar.IsUnderline, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextUnderline24" /></ToggleButton>
-        <ToggleButton Tag="format.strike" IsChecked="{Binding Toolbar.IsStrike, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextStrikethrough24" /></ToggleButton>
-        <Button x:Name="ColorButton" Margin="0,0,4,0" Click="OnColorClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="TextColor24" /></Button>
-        <Button x:Name="SizeButton" Margin="0,0,4,0" Click="OnSizeClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="TextFontSize24" /></Button>
-        <ToggleButton Tag="format.bulletList" IsChecked="{Binding Toolbar.IsBulletList, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextBulletListLtr24" /></ToggleButton>
-        <ToggleButton Tag="format.orderedList" IsChecked="{Binding Toolbar.IsOrderedList, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextNumberListLtr24" /></ToggleButton>
-        <ToggleButton Tag="format.outdent" IsChecked="False" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextIndentDecreaseLtr24" /></ToggleButton>
-        <ToggleButton Tag="format.indent" IsChecked="False" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextIndentIncreaseLtr24" /></ToggleButton>
-        <ToggleButton Tag="format.quote" IsChecked="{Binding Toolbar.IsQuote, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextQuote24" /></ToggleButton>
-        <ToggleButton x:Name="LinkButton" Tag="format.link" IsChecked="{Binding Toolbar.IsLink, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="Link24" /></ToggleButton>
-        <Button x:Name="ImageButton" Margin="0,0,4,0" Click="OnInsertImageClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="ImageAdd24" /></Button>
-        <ToggleButton Tag="format.clear" IsChecked="False" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextClearFormatting24" /></ToggleButton>
-      </StackPanel>
+      <!-- 格式工具列：一個 Tab 停駐點，內部以方向鍵移動；純文字格式不顯示。右側是「AI」選單（純文字格式也有），Tab 的順序在格式工具列之後 -->
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel x:Name="Toolbar"
+                    AutomationProperties.AutomationId="MailDesk.Compose.Toolbar"
+                    AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Toolbar.Name}"
+                    KeyboardNavigation.DirectionalNavigation="Cycle"
+                    KeyboardNavigation.TabNavigation="Once"
+                    Orientation="Horizontal"
+                    Visibility="{Binding Toolbar.IsVisible, Converter={StaticResource VisibleWhenTrue}}">
+          <ToggleButton Tag="format.bold" IsChecked="{Binding Toolbar.IsBold, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextBold24" /></ToggleButton>
+          <ToggleButton Tag="format.italic" IsChecked="{Binding Toolbar.IsItalic, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextItalic24" /></ToggleButton>
+          <ToggleButton Tag="format.underline" IsChecked="{Binding Toolbar.IsUnderline, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextUnderline24" /></ToggleButton>
+          <ToggleButton Tag="format.strike" IsChecked="{Binding Toolbar.IsStrike, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextStrikethrough24" /></ToggleButton>
+          <Button x:Name="ColorButton" Margin="0,0,4,0" Click="OnColorClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="TextColor24" /></Button>
+          <Button x:Name="SizeButton" Margin="0,0,4,0" Click="OnSizeClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="TextFontSize24" /></Button>
+          <ToggleButton Tag="format.bulletList" IsChecked="{Binding Toolbar.IsBulletList, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextBulletListLtr24" /></ToggleButton>
+          <ToggleButton Tag="format.orderedList" IsChecked="{Binding Toolbar.IsOrderedList, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextNumberListLtr24" /></ToggleButton>
+          <ToggleButton Tag="format.outdent" IsChecked="False" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextIndentDecreaseLtr24" /></ToggleButton>
+          <ToggleButton Tag="format.indent" IsChecked="False" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextIndentIncreaseLtr24" /></ToggleButton>
+          <ToggleButton Tag="format.quote" IsChecked="{Binding Toolbar.IsQuote, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextQuote24" /></ToggleButton>
+          <ToggleButton x:Name="LinkButton" Tag="format.link" IsChecked="{Binding Toolbar.IsLink, Mode=OneWay}" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="Link24" /></ToggleButton>
+          <Button x:Name="ImageButton" Margin="0,0,4,0" Click="OnInsertImageClick" Style="{DynamicResource Md.Button.Icon}"><ui:SymbolIcon Symbol="ImageAdd24" /></Button>
+          <ToggleButton Tag="format.clear" IsChecked="False" Style="{StaticResource ToolbarToggle}" Click="OnFormatClick"><ui:SymbolIcon Symbol="TextClearFormatting24" /></ToggleButton>
+        </StackPanel>
+        <Button x:Name="AiButton"
+                Grid.Column="1"
+                Click="OnAiClick"
+                Style="{DynamicResource Md.Button.Subtle}"
+                Visibility="{Binding Assistant, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
+          <StackPanel Orientation="Horizontal">
+            <ui:SymbolIcon FontSize="{DynamicResource Md.Icon.Small}" Symbol="Sparkle20" />
+            <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" Text="{loc:Text {x:Type aicompose:AiComposeStrings}, Menu.Button}" />
+          </StackPanel>
+        </Button>
+      </Grid>
 
       <!-- 連結的網址：飛出視窗是彈出層，可以蓋在編輯器的網頁區上 -->
       <controls:Flyout x:Name="LinkFlyout" Placement="Bottom" PlacementTarget="{Binding ElementName=LinkButton}">
@@ -240,14 +259,25 @@
       </controls:Flyout>
     </StackPanel>
 
-    <!-- 內文：網頁區是矩形的子視窗，上下以一個像素的邊線與主機的欄位分隔 -->
-    <Border Grid.Row="4"
-            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
-            BorderThickness="0,1">
-      <web:WebRegion x:Name="EditorRegion"
-                     AutomationProperties.AutomationId="MailDesk.Compose.Editor"
-                     AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Editor.Name}" />
-    </Border>
+    <!-- 內文：網頁區是矩形的子視窗，上下以一個像素的邊線與主機的欄位分隔；AI 撰寫助手的面板在它的右側，不與網頁區重疊 -->
+    <Grid Grid.Row="4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MinWidth="240" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Border BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="0,1">
+        <web:WebRegion x:Name="EditorRegion"
+                       AutomationProperties.AutomationId="MailDesk.Compose.Editor"
+                       AutomationProperties.Name="{loc:Text {x:Type compose:ComposeStrings}, Editor.Name}" />
+      </Border>
+      <Border Grid.Column="1"
+              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="0,1"
+              Visibility="{Binding Assistant.IsOpen, Converter={StaticResource VisibleWhenTrue}, FallbackValue=Collapsed}">
+        <aicomposeview:AiComposePanel x:Name="AssistantPanel" />
+      </Border>
+    </Grid>
 
     <ItemsControl x:Name="AttachmentList"
                   Grid.Row="5"

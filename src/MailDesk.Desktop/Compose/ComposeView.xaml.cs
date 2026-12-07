@@ -8,10 +8,12 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using MailDesk.Core.Ai.Compose;
 using MailDesk.Core.Compose;
 using MailDesk.DesignSystem.Controls;
 using MailDesk.DesignSystem.Interaction;
 using MailDesk.Desktop.Input;
+using MailDesk.Presentation.Ai.Compose;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Compose.Editor;
@@ -92,6 +94,12 @@ internal sealed partial class ComposeView : UserControl
         compose.LinkRequested += OnLinkRequested;
         compose.TemplateMenuRequested += OnTemplateMenuRequested;
         compose.PropertyChanged += OnComposeChanged;
+        if (compose.Assistant is { } assistant)
+        {
+            AssistantPanel.Attach(assistant);
+            assistant.PropertyChanged += OnAssistantChanged;
+        }
+
         LabelButtons();
         RefreshAvailability();
     }
@@ -105,12 +113,18 @@ internal sealed partial class ComposeView : UserControl
             compose.LinkRequested -= OnLinkRequested;
             compose.TemplateMenuRequested -= OnTemplateMenuRequested;
             compose.PropertyChanged -= OnComposeChanged;
+            if (compose.Assistant is { } assistant)
+            {
+                assistant.PropertyChanged -= OnAssistantChanged;
+            }
+
             if (_editor is not null && ReferenceEquals(compose.Editor, _editor.Editor))
             {
                 compose.DetachEditor();
             }
         }
 
+        AssistantPanel.Release();
         _editor?.Dispose();
         _editor = null;
     }
@@ -161,6 +175,8 @@ internal sealed partial class ComposeView : UserControl
         Label(PopOutButton, CommandIds.ComposePopOut);
         Label(MoreButton, ComposeStrings.Get("More"));
         Label(CloseButton, ComposeStrings.Get("Close"));
+        Label(AiButton, AiComposeStrings.Get("Menu.Name"));
+        AutomationProperties.SetAutomationId(AiButton, "MailDesk.Compose.Ai");
         AutomationProperties.SetAutomationId(ColorButton, "MailDesk.Compose.Color");
         AutomationProperties.SetAutomationId(SizeButton, "MailDesk.Compose.Size");
         AutomationProperties.SetAutomationId(ImageButton, "MailDesk.Compose.InsertImage");
@@ -246,6 +262,28 @@ internal sealed partial class ComposeView : UserControl
         {
             SetIdentityItems(compose);
             Identity.SelectedItem = compose.SelectedIdentity;
+        }
+    }
+
+    /// <summary>
+    /// AI 撰寫助手的面板關閉時，焦點若在面板中就回到編輯器（編輯器還沒就緒時回到「AI」按鈕），不留在收合的控制項上。
+    /// 這時面板可能已經收合，所以以實際擁有焦點的元素判斷，不以面板的焦點狀態判斷。
+    /// </summary>
+    private void OnAssistantChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(AiComposeAssistantViewModel.IsOpen) || _compose is not { Assistant.IsOpen: false } compose
+            || Keyboard.FocusedElement is not UIElement focused || !AssistantPanel.IsAncestorOf(focused))
+        {
+            return;
+        }
+
+        if (compose.Editor is { IsReady: true } editor)
+        {
+            editor.Focus(ComposeEditorFocusPosition.Restore);
+        }
+        else
+        {
+            AiButton.Focus();
         }
     }
 
@@ -443,6 +481,48 @@ internal sealed partial class ComposeView : UserControl
                 "MailDesk.Compose.Manage"));
         }
 
+        menu.IsOpen = true;
+    }
+
+    /// <summary>
+    /// 撰寫工具列的「AI」選單：依指示起草、改寫（各種方式與翻譯的目標語言）、建議主旨與開啟面板。改寫與主旨建議開啟面板並立即產生建議；
+    /// 採用一律由使用者在面板中按下。AI 不可用時直接開啟面板，面板說明原因並提供「設定 AI」。
+    /// </summary>
+    private void OnAiClick(object sender, RoutedEventArgs e)
+    {
+        if (_compose?.Assistant is not { } assistant)
+        {
+            return;
+        }
+
+        if (assistant.UnavailableReason is not null)
+        {
+            assistant.Open(assistant.Mode);
+            return;
+        }
+
+        ContextMenu menu = Menu(AiButton, "MailDesk.Compose.Ai.Menu");
+        menu.Items.Add(Item(AiComposeStrings.Get("Menu.Draft"), () => assistant.Open(AiComposeMode.Draft), isChecked: false, "compose.ai.draft"));
+        // 沒有選取文字時改寫作用在整份內文：子選單的說明寫明這一點（面板中也有同樣的說明）
+        var rewrite = new MenuItem { Header = AiComposeStrings.Get("Menu.Rewrite"), ToolTip = AiComposeStrings.Get("Scope.Hint") };
+        AutomationProperties.SetAutomationId(rewrite, "compose.ai.rewrite");
+        foreach (AiRewriteStyleOption style in assistant.Styles.Where(option => option.Style != AiRewriteStyle.Translate))
+        {
+            rewrite.Items.Add(Item(style.Text, () => assistant.RewriteAsync(style.Style), isChecked: false, "MailDesk.Compose.Ai.Rewrite." + style.Style));
+        }
+
+        var translate = new MenuItem { Header = AiComposeStrings.Get("Menu.Translate") };
+        AutomationProperties.SetAutomationId(translate, "MailDesk.Compose.Ai.Translate");
+        foreach (AiLanguageOption language in assistant.TranslateLanguages)
+        {
+            translate.Items.Add(Item(language.Text, () => assistant.RewriteAsync(AiRewriteStyle.Translate, language.Language), isChecked: false, "MailDesk.Compose.Ai.Translate." + language.Language.Tag));
+        }
+
+        rewrite.Items.Add(translate);
+        menu.Items.Add(rewrite);
+        menu.Items.Add(Item(AiComposeStrings.Get("Menu.Subject"), assistant.SuggestSubjectAsync, isChecked: false, "compose.ai.subject"));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item(AiComposeStrings.Get("Menu.Panel"), () => assistant.Open(assistant.Mode), isChecked: false, "compose.ai.assistant"));
         menu.IsOpen = true;
     }
 

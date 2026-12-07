@@ -12,7 +12,7 @@ using MailDesk.Presentation.Compose.Recipients;
 namespace MailDesk.Architecture.Tests;
 
 /// <summary>
-/// AI 撰寫助手的界線：它的型別（Core 的契約與差異比較、基礎設施的提示詞與任務、介面的面板）不參考寄送、凍結與寄件副本的命令、
+/// AI 撰寫助手的界線：它的型別（Core 的契約與差異比較、基礎設施的提示詞與任務、介面的面板模型與桌面的面板檢視）不參考寄送、凍結與寄件副本的命令、
 /// 寄送的處理與撰寫命令、草稿服務與開啟撰寫檢視的入口、收件者欄位，也不設定寄件身分。撰寫助手只產生建議，
 /// 採用時以編輯器的取代與插入、設定主旨修改草稿。
 /// </summary>
@@ -49,6 +49,7 @@ public sealed class ComposeAssistantBoundaryTests
         { typeof(IAiComposeAssistant).Assembly.Location, "MailDesk.Core.Ai.Compose" },
         { typeof(AiComposeAssistant).Assembly.Location, "MailDesk.Infrastructure.Ai.Compose" },
         { typeof(AiComposeAssistantViewModel).Assembly.Location, "MailDesk.Presentation.Ai.Compose" },
+        { typeof(Desktop.App).Assembly.Location, "MailDesk.Desktop.Ai.Compose" },
     };
 
     [Theory]
