@@ -8,6 +8,7 @@ using MailDesk.Core.Scheduling;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Attention;
 using MailDesk.Desktop.Integration;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Startup;
@@ -18,8 +19,10 @@ using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Settings;
 using MailDesk.Infrastructure.SingleInstance;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Launch;
 using MailDesk.Presentation.Localization;
+using MailDesk.Presentation.Maintenance;
 using MailDesk.Presentation.Notifications;
 using MailDesk.Presentation.Settings;
 using MailDesk.Presentation.Startup;
@@ -216,6 +219,15 @@ internal static class Program
         using NewMailNotifier? notifier = host.Services.GetService<NewMailNotifier>();
         notifier?.Start();
 
+        // 需要處理中心的來源（帳號、健康檢查、還原後的暫停、規則、智慧整理、全文索引、設定檔）：訂閱與第一次讀取要在介面執行緒的同步內容裝上之後；
+        // 訊息迴圈結束時停止，主機停止時的最後寫入不再更新中心（例外結束時由 using 釋放）
+        using AttentionShell? attention = host.Services.GetService<AttentionShell>();
+        attention?.Start();
+
+        // 帳號節點的「移除帳號」：它的短暫通知與確認是整個應用程式共用的單一實例，在建立時擷取同步內容，
+        // 所以要在介面執行緒的同步內容裝上之後才建立與綁定（以範例資料啟動時沒有這個命令）
+        host.Services.GetService<AccountRemovalCommands>()?.Bind(host.Services.GetRequiredService<CommandRegistry>());
+
         // 第一次啟動與之後轉送來的參數都經過同一個啟動路由；外殼載入完成之前收到的要求排隊
         LaunchRouter router = host.Services.GetRequiredService<LaunchRouting>().Attach(options);
         using CancellationTokenSource stopListening = new();
@@ -272,6 +284,7 @@ internal static class Program
         // 訊息迴圈一結束就停止新郵件通知並移除通知中心裡的通知：主機停止時同步的最後寫入不該再觸發通知，
         // 按下留在通知中心的通知也不該在結束途中執行動作（例外結束時由上面的 using 釋放）
         notifier?.Dispose();
+        attention?.Dispose();
         if (resumed is not null)
         {
             SystemEvents.PowerModeChanged -= resumed;

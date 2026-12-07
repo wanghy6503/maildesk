@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows.Threading;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Maintenance;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
@@ -14,6 +15,7 @@ using MailDesk.Desktop.Ai.Custom;
 using MailDesk.Desktop.Ai.Proposals;
 using MailDesk.Desktop.Ai.Reading;
 using MailDesk.Desktop.Ai.Triage;
+using MailDesk.Desktop.Attention;
 using MailDesk.Desktop.Backup;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
@@ -83,6 +85,7 @@ using MailDesk.Infrastructure.Storage.Search;
 using MailDesk.Infrastructure.Storage.Signatures;
 using MailDesk.Infrastructure.Storage.Templates;
 using MailDesk.Infrastructure.Sync;
+using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
@@ -221,6 +224,7 @@ internal static class ShellServiceCollectionExtensions
             // 快取與帳號資料管理：用量、三種清除、全文索引的重建，以及移除帳號（影響的清單、逐帳號設定的清理）；
             // 啟動後在背景清理屬於已不存在帳號的設定
             services.AddMaintenance();
+            services.AddSingleton<ISearchIndexRebuildSignal>(provider => new SearchIndexRebuildSignal(provider.GetRequiredService<ISearchIndexRebuild>()));
 
             // 新郵件通知的來源：新到達的郵件（交易參與者，必須在郵件儲存之後）與之後的變動
             services.AddNewMailWatch();
@@ -347,6 +351,10 @@ internal static class ShellServiceCollectionExtensions
 
         // 設定中心「資料與維護」的儲存空間頁、帳號右鍵選單的「移除帳號」與介面層的逐帳號設定清理者（以範例資料啟動時不登錄）
         services.AddMaintenanceInterface(options);
+
+        // 需要處理中心：標題列的數量與飛出的清單，以及各來源（帳號、健康檢查、還原後的暫停、規則、智慧整理、全文索引、設定檔）的接線；
+        // 來源在介面執行緒的同步內容裝上之後由程式進入點啟動
+        services.AddAttentionCenter();
 
         // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
         services.AddContactsInterface();
