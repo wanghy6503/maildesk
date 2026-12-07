@@ -2,15 +2,23 @@ using System.ComponentModel;
 using System.Diagnostics;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Presentation.Startup;
+using MailDesk.Presentation.Tray;
 using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Desktop.Startup;
 
 /// <summary>
 /// <see cref="IApplicationRestart"/> 的實作：以目前的執行檔、原本的設定檔、外觀與假語系，加上 <c>--restart-after</c> 與目前的程序識別碼
-/// 啟動新的程序，再關閉主視窗走一般的結束流程（撰寫中的草稿先保存、背景工作停止、儲存釋放）。新的程序等這個程序結束之後才取得單一執行個體。
+/// 啟動新的程序，再走共同的結束流程（撰寫中的草稿先保存、所有視窗關閉、背景工作停止、儲存釋放）。新的程序等這個程序結束之後才取得單一執行個體。
 /// </summary>
-internal sealed partial class ApplicationRestart(StartupOptions options, ProfileLayout profile, ILogger<ApplicationRestart> logger) : IApplicationRestart
+/// <remarks>
+/// 一定要走共同的結束流程：關閉主視窗在「縮到系統匣」的設定下只是把它隱藏，舊的程序不會結束，新的程序就會一直等不到單一執行個體。
+/// </remarks>
+internal sealed partial class ApplicationRestart(
+    StartupOptions options,
+    ProfileLayout profile,
+    IApplicationShutdown shutdown,
+    ILogger<ApplicationRestart> logger) : IApplicationRestart
 {
     public bool Restart()
     {
@@ -42,7 +50,7 @@ internal sealed partial class ApplicationRestart(StartupOptions options, Profile
         }
 
         LogRestarting(logger);
-        System.Windows.Application.Current.MainWindow?.Close();
+        shutdown.BeginExit();
         return true;
     }
 

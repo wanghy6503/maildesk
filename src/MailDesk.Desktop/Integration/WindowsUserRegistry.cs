@@ -57,6 +57,12 @@ public sealed class WindowsUserRegistry : IUserRegistry
         return key?.GetValue(name ?? string.Empty, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
     }
 
+    public IReadOnlyList<byte>? GetBinary(string path, string? name)
+    {
+        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(Full(path));
+        return key?.GetValue(name ?? string.Empty, null) as byte[];
+    }
+
     public void SetString(string path, string? name, string value)
     {
         ArgumentNullException.ThrowIfNull(value);
