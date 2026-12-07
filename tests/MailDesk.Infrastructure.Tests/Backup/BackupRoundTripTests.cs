@@ -106,6 +106,8 @@ public sealed class BackupRoundTripTests : IAsyncLifetime
             CancellationToken.None);
         Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref writes) >= 3, TimeSpan.FromSeconds(30)));
 
+        // 資料庫中已提交的附件數：每次以新的讀取交易查詢，看得到查詢之前提交的所有寫入
+        int Committed() => int.Parse(BackupInspector.Scalar(_profile.Profile.DatabaseFile, "SELECT count(*) FROM draft_attachment"), System.Globalization.CultureInfo.InvariantCulture);
         int atFirstStep = -1;
         int afterWaiting = -1;
         var progress = new SynchronousProgress<BackupProgress>(value =>
@@ -117,7 +119,7 @@ public sealed class BackupRoundTripTests : IAsyncLifetime
 
             if (atFirstStep < 0)
             {
-                atFirstStep = Volatile.Read(ref writes);
+                atFirstStep = Committed();
             }
 
             // 線上備份做到一半時，等另一個執行緒再提交幾次寫入；備份必須不受影響地繼續，而不是重新開始或看到新的資料
@@ -125,7 +127,7 @@ public sealed class BackupRoundTripTests : IAsyncLifetime
             {
                 int target = Volatile.Read(ref writes) + 3;
                 Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref writes) >= target, TimeSpan.FromSeconds(30)));
-                afterWaiting = Volatile.Read(ref writes);
+                afterWaiting = Committed();
             }
         });
 
@@ -134,13 +136,13 @@ public sealed class BackupRoundTripTests : IAsyncLifetime
         await stop.CancelAsync();
         await writing;
 
-        Assert.True(afterWaiting > atFirstStep);
         string database = BackupInspector.ExtractDatabase(destination, _profile.PathIn("extracted.db"));
         Assert.Equal("ok", BackupInspector.Scalar(database, "PRAGMA integrity_check"));
 
-        // 快照停在第一步之前的時間點：之後才提交的寫入都不在其中
+        // 快照停在第一步之前的時間點：備份開始前的寫入都在其中，之後才提交的寫入都不在其中（備份沒有因為其他連線的寫入而重新開始）
         int attachments = int.Parse(BackupInspector.Scalar(database, "SELECT count(*) FROM draft_attachment"), System.Globalization.CultureInfo.InvariantCulture);
-        Assert.InRange(attachments, 1 + 3, 1 + atFirstStep);
+        Assert.InRange(attachments, 1 + 3, atFirstStep);
+        Assert.True(afterWaiting > attachments, $"{afterWaiting} attachments were committed during the backup, {attachments} are in it.");
 
         HashSet<string> referenced = BackupInspector.References(database, _profile.Sources, userOnly: true);
         HashSet<string> included = [.. BackupInspector.Entries(destination).Keys.Where(name => name.StartsWith("content/", StringComparison.Ordinal)).Select(name => name["content/".Length..])];
