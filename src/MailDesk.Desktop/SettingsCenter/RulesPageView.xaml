@@ -1,0 +1,53 @@
+<!--
+  設定中心「規則」頁：每個帳號的規則數與停用的規則，以及開啟規則視窗（整體或某個帳號）。資料內容是 RulesPage。
+-->
+<UserControl x:Class="MailDesk.Desktop.SettingsCenter.RulesPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:pages="clr-namespace:MailDesk.Presentation.Settings.Pages;assembly=MailDesk.Presentation"
+             xmlns:settings="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:strings="clr-namespace:MailDesk.Presentation.Settings;assembly=MailDesk.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=pages:RulesPage}"
+             AutomationProperties.AutomationId="MailDesk.Settings.Rules">
+  <UserControl.Resources>
+    <ResourceDictionary Source="SettingsPageStyles.xaml" />
+  </UserControl.Resources>
+  <StackPanel Margin="16">
+    <StackPanel settings:SettingsCenter.ItemId="rules" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Rules.Summary.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Rules.Summary.Description}" />
+      <Button Margin="0,0,0,12"
+              AutomationProperties.AutomationId="MailDesk.Settings.ManageRules"
+              Command="{Binding OpenRulesCommand}"
+              Content="{loc:Text {x:Type strings:SettingsStrings}, Rules.Open}"
+              Style="{StaticResource SettingsAction}" />
+      <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.Rules.Accounts" Focusable="False" ItemsSource="{Binding Accounts}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type pages:AccountRulesSummary}">
+            <DockPanel Margin="0,0,0,8">
+              <Button Margin="8,0,0,0"
+                      VerticalAlignment="Top"
+                      AutomationProperties.Name="{Binding OpenName}"
+                      Command="{Binding Open}"
+                      Content="{loc:Text {x:Type strings:SettingsStrings}, Rules.Open}"
+                      DockPanel.Dock="Right" />
+              <StackPanel>
+                <TextBlock Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding AccountName}" TextWrapping="Wrap" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.Body}" Text="{Binding Summary}" />
+                <TextBlock Style="{StaticResource SettingsNote}" Text="{Binding DisabledRules}" />
+              </StackPanel>
+            </DockPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Rules.Empty" Style="{StaticResource SettingsNote}" Text="{Binding EmptyText}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Rules.Note" Style="{StaticResource SettingsNote}" Text="{Binding Note}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Rules.Message" Style="{StaticResource SettingsError}" Text="{Binding Message}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

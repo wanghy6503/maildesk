@@ -6,6 +6,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MailDesk.Core.Settings;
+using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Integration;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Presentation.Commands;
@@ -70,9 +71,9 @@ public sealed class SettingsCenterViewTests : IDisposable
     [Fact]
     public async Task Every_registered_page_loads_its_view_without_binding_errors_and_marks_every_searchable_item()
     {
-        await RegionApp.InvokeAsync(async _ =>
+        await RegionApp.InvokeAsync(async theme =>
         {
-            await using ServiceProvider provider = Build(sampleData: false);
+            await using ServiceProvider provider = Build(theme, sampleData: false);
             List<Registration> pages = Registrations(provider);
             Assert.NotEmpty(pages);
             await AssertPagesLoadAsync(provider, pages);
@@ -82,9 +83,9 @@ public sealed class SettingsCenterViewTests : IDisposable
     [Fact]
     public async Task Every_page_registered_with_sample_data_loads_its_view_without_binding_errors()
     {
-        await RegionApp.InvokeAsync(async _ =>
+        await RegionApp.InvokeAsync(async theme =>
         {
-            await using ServiceProvider provider = Build(sampleData: true);
+            await using ServiceProvider provider = Build(theme, sampleData: true);
             List<Registration> pages = Registrations(provider);
             Assert.NotEmpty(pages);
             await AssertPagesLoadAsync(provider, pages);
@@ -94,9 +95,9 @@ public sealed class SettingsCenterViewTests : IDisposable
     [Fact]
     public async Task The_window_hosts_every_registered_page_and_names_every_category_and_page_for_assistive_technology()
     {
-        await RegionApp.InvokeAsync(async _ =>
+        await RegionApp.InvokeAsync(async theme =>
         {
-            await using ServiceProvider provider = Build(sampleData: false);
+            await using ServiceProvider provider = Build(theme, sampleData: false);
             List<Registration> pages = Registrations(provider);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             using var errors = BindingErrors.Capture();
@@ -251,7 +252,7 @@ public sealed class SettingsCenterViewTests : IDisposable
     }
 
     /// <summary>與啟動流程相同的註冊；主視窗不在其中，回饋的呈現改用不顯示任何東西的替身。</summary>
-    private ServiceProvider Build(bool sampleData)
+    private ServiceProvider Build(ThemeService theme, bool sampleData)
     {
         string directory = Path.Combine(_profileDirectory, sampleData ? "sample" : "mail");
         Directory.CreateDirectory(directory);
@@ -264,6 +265,7 @@ public sealed class SettingsCenterViewTests : IDisposable
         services.AddSingleton(options);
         services.AddSingleton(profile);
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(theme);
         services.AddSingleton<ISettingsStore>(new InMemorySettingsStore());
         Invoke("MailDesk.Desktop.Shell.ShellServiceCollectionExtensions", "AddShell", services, options);
         Invoke("MailDesk.Desktop.Integration.IntegrationServiceCollectionExtensions", "AddWindowsIntegration", services, AppIdentity.ForCurrentProcess(profile));

@@ -1,6 +1,6 @@
 <!--
-  設定飛出視窗中的「閱讀與中文顯示」：全域模式（附所選模式的說明與例子）、保護詞（新增、搜尋、刪除）與轉換引擎的狀態。
-  資料內容是 ChineseDisplaySettingsViewModel；每一項變更立即保存。
+  設定中心「閱讀與中文顯示」的中文顯示：全域模式（附所選模式的說明與例子）、保護詞（新增、搜尋、刪除）與轉換引擎的狀態。
+  資料內容是 ChineseDisplaySettingsViewModel；每一項變更立即保存。模式與保護詞以 SettingsCenter.ItemId 標示可以搜尋的項目。
 -->
 <UserControl x:Class="MailDesk.Desktop.Conversion.ChineseDisplaySettingsView"
              x:ClassModifier="internal"
@@ -9,6 +9,7 @@
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
              xmlns:conversion="clr-namespace:MailDesk.Presentation.Conversion;assembly=MailDesk.Presentation"
              xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:settings="clr-namespace:MailDesk.Desktop.SettingsCenter"
              xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              AutomationProperties.AutomationId="MailDesk.Settings.ChineseDisplay">
@@ -31,6 +32,7 @@
                Text="{loc:Text {x:Type conversion:ChineseDisplayStrings}, Section.Title}" />
 
     <controls:SettingsCard x:Name="ModeCard"
+                           settings:SettingsCenter.ItemId="mode"
                            Description="{Binding SelectedMode.Description}"
                            Header="{loc:Text {x:Type conversion:ChineseDisplayStrings}, Mode.Label}">
       <controls:SettingsCard.Icon>
@@ -47,6 +49,7 @@
 
     <controls:SettingsExpander x:Name="TermsCard"
                                Margin="0,0,0,4"
+                               settings:SettingsCenter.ItemId="protectedTerms"
                                AutomationProperties.AutomationId="MailDesk.Settings.ChineseDisplay.TermsSection"
                                Description="{Binding TermsSummary}"
                                Header="{loc:Text {x:Type conversion:ChineseDisplayStrings}, Terms.Label}">

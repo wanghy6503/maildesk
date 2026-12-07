@@ -1,0 +1,87 @@
+<!--
+  設定中心「閱讀與中文顯示」的「閱讀」頁：自動標為已讀的延遲、一律顯示遠端內容的寄件者與不再詢問的連結網域（每一項旁邊有「移除」）。
+  資料內容是 ReadingPage。清單項目的輔助名稱是寄件者或網域本身。
+-->
+<UserControl x:Class="MailDesk.Desktop.SettingsCenter.ReadingPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:pages="clr-namespace:MailDesk.Presentation.Settings.Pages;assembly=MailDesk.Presentation"
+             xmlns:settings="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:strings="clr-namespace:MailDesk.Presentation.Settings;assembly=MailDesk.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=pages:ReadingPage}"
+             AutomationProperties.AutomationId="MailDesk.Settings.Reading">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="SettingsPageStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- 清單的一個項目：值與它的「移除」按鈕 -->
+      <DataTemplate x:Key="RemovableEntry" DataType="{x:Type pages:SettingsListEntry}">
+        <DockPanel Margin="0,0,0,4" LastChildFill="True">
+          <Button Margin="8,0,0,0"
+                  AutomationProperties.Name="{Binding RemoveName}"
+                  Command="{Binding Remove}"
+                  Content="{loc:Text {x:Type strings:SettingsStrings}, Reading.RemoveButton}"
+                  DockPanel.Dock="Right" />
+          <TextBlock VerticalAlignment="Center"
+                     Style="{DynamicResource Md.Text.Body}"
+                     Text="{Binding Value}"
+                     TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </DataTemplate>
+
+      <Style x:Key="EntryItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Value}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <StackPanel Margin="16">
+    <StackPanel settings:SettingsCenter.ItemId="autoMarkRead" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="AutoMarkReadTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Reading.AutoMarkRead.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Reading.AutoMarkRead.Description}" />
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.AutoMarkRead"
+                AutomationProperties.LabeledBy="{Binding ElementName=AutoMarkReadTitle}"
+                IsEnabled="{Binding AutoMarkReadAvailable}"
+                ItemsSource="{Binding AutoMarkReadChoices}"
+                SelectedItem="{Binding SelectedAutoMarkRead, Mode=TwoWay}"
+                Style="{StaticResource SettingsChoice}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.AutoMarkRead.Note" Style="{StaticResource SettingsNote}" Text="{Binding AutoMarkReadNote}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="remoteContent" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="RemoteContentTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Reading.RemoteContent.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Reading.RemoteContent.Description}" />
+      <ListBox MaxHeight="240"
+               AutomationProperties.AutomationId="MailDesk.Settings.RemoteContent"
+               AutomationProperties.LabeledBy="{Binding ElementName=RemoteContentTitle}"
+               IsEnabled="{Binding RemoteContentAvailable}"
+               ItemContainerStyle="{StaticResource EntryItem}"
+               ItemTemplate="{StaticResource RemovableEntry}"
+               ItemsSource="{Binding AllowedSenders}"
+               Visibility="{Binding HasAllowedSenders, Converter={StaticResource SettingsVisibleWhenTrue}}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.RemoteContent.Empty" Style="{StaticResource SettingsNote}" Text="{Binding AllowedSendersEmptyText}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="trustedLinks" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="TrustedLinksTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Reading.TrustedLinks.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Reading.TrustedLinks.Description}" />
+      <ListBox MaxHeight="240"
+               AutomationProperties.AutomationId="MailDesk.Settings.TrustedLinks"
+               AutomationProperties.LabeledBy="{Binding ElementName=TrustedLinksTitle}"
+               ItemContainerStyle="{StaticResource EntryItem}"
+               ItemTemplate="{StaticResource RemovableEntry}"
+               ItemsSource="{Binding TrustedDomains}"
+               Visibility="{Binding HasTrustedDomains, Converter={StaticResource SettingsVisibleWhenTrue}}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.TrustedLinks.Empty" Style="{StaticResource SettingsNote}" Text="{Binding TrustedDomainsEmptyText}" />
+    </StackPanel>
+
+    <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Reading.Message" Style="{StaticResource SettingsError}" Text="{Binding Message}" />
+  </StackPanel>
+</UserControl>

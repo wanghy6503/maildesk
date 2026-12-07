@@ -1,0 +1,65 @@
+<!--
+  設定中心「關於」頁：版本、授權、第三方聲明與設定檔目錄（可以開啟）。資料內容是 AboutPage。
+-->
+<UserControl x:Class="MailDesk.Desktop.SettingsCenter.AboutPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:pages="clr-namespace:MailDesk.Presentation.Settings.Pages;assembly=MailDesk.Presentation"
+             xmlns:settings="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:strings="clr-namespace:MailDesk.Presentation.Settings;assembly=MailDesk.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=pages:AboutPage}"
+             AutomationProperties.AutomationId="MailDesk.Settings.About">
+  <UserControl.Resources>
+    <ResourceDictionary Source="SettingsPageStyles.xaml" />
+  </UserControl.Resources>
+  <StackPanel Margin="16">
+    <StackPanel settings:SettingsCenter.ItemId="version" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.Version.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.Version.Description}" />
+      <TextBox AutomationProperties.AutomationId="MailDesk.Settings.About.Version"
+               AutomationProperties.Name="{loc:Text {x:Type strings:SettingsStrings}, About.Version.Title}"
+               IsReadOnly="True"
+               Text="{Binding Version, Mode=OneWay}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="license" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.License.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.License.Description}" />
+      <Button AutomationProperties.AutomationId="MailDesk.Settings.About.OpenLicense"
+              Command="{Binding OpenLicenseCommand}"
+              Content="{loc:Text {x:Type strings:SettingsStrings}, About.License.Open}"
+              Style="{StaticResource SettingsAction}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="thirdParty" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.ThirdParty.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.ThirdParty.Description}" />
+      <Button AutomationProperties.AutomationId="MailDesk.Settings.About.OpenThirdParty"
+              Command="{Binding OpenThirdPartyCommand}"
+              Content="{loc:Text {x:Type strings:SettingsStrings}, About.ThirdParty.Open}"
+              Style="{StaticResource SettingsAction}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="profileDirectory" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.Profile.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.Profile.Description}" />
+      <TextBox Margin="0,0,0,8"
+               AutomationProperties.AutomationId="MailDesk.Settings.About.ProfileDirectory"
+               AutomationProperties.Name="{loc:Text {x:Type strings:SettingsStrings}, About.Profile.Title}"
+               IsReadOnly="True"
+               Text="{Binding ProfileDirectory, Mode=OneWay}"
+               TextWrapping="Wrap" />
+      <Button AutomationProperties.AutomationId="MailDesk.Settings.About.OpenProfile"
+              Command="{Binding OpenProfileCommand}"
+              Content="{loc:Text {x:Type strings:SettingsStrings}, About.Profile.Open}"
+              Style="{StaticResource SettingsAction}" />
+    </StackPanel>
+
+    <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.About.Message" Style="{StaticResource SettingsError}" Text="{Binding Message}" />
+  </StackPanel>
+</UserControl>

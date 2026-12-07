@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using MailDesk.Desktop.Shell;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Settings.Center;
+using MailDesk.Presentation.Settings.Pages;
 
 namespace MailDesk.Desktop.SettingsCenter;
 
@@ -209,7 +210,8 @@ internal sealed partial class SettingsCenterWindow : IConfirmationPresenter
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (Dialogs.IsOpen)
+        // 快捷鍵頁錄製中的按鍵一律交給頁面
+        if (Dialogs.IsOpen || _center.CurrentPage is ShortcutsPage { RecordingRow: not null })
         {
             return;
         }
