@@ -39,6 +39,9 @@
   <data name="app.commandPalette" xml:space="preserve">
     <value>Command palette</value>
   </data>
+  <data name="app.settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
   <data name="app.showShortcuts" xml:space="preserve">
     <value>Keyboard shortcuts</value>
   </data>

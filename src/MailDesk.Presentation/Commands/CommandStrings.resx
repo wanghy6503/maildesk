@@ -39,6 +39,9 @@
   <data name="app.commandPalette" xml:space="preserve">
     <value>命令面板</value>
   </data>
+  <data name="app.settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
   <data name="app.showShortcuts" xml:space="preserve">
     <value>快捷鍵速查</value>
   </data>

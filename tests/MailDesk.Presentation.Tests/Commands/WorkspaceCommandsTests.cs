@@ -16,6 +16,7 @@ public sealed class WorkspaceCommandsTests
     [
         ("app.commandPalette", "命令面板", App, CommandTargetKind.None),
         ("app.showShortcuts", "快捷鍵速查", App, CommandTargetKind.None),
+        ("app.settings", "設定", App, CommandTargetKind.None),
         ("account.add", "新增帳號", App, CommandTargetKind.None),
         ("account.enable", "啟用帳號", App, CommandTargetKind.None),
         ("account.reconfigure", "重新設定帳號", App, CommandTargetKind.None),

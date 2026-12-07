@@ -146,7 +146,7 @@
         </StackPanel>
         <ProgressBar Margin="0,8,0,0"
                      AutomationProperties.AutomationId="MailDesk.Settings.Backup.Progress"
-                     AutomationProperties.Name="{Binding ProgressText}"
+                     AutomationProperties.Name="{Binding ProgressText, TargetNullValue=''}"
                      Maximum="100"
                      Value="{Binding Progress, Mode=OneWay}"
                      Visibility="{Binding IsRunning, Converter={StaticResource MailDesk.BooleanToVisibility}}" />

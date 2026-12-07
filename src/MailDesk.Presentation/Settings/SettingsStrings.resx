@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Center.Title" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Center.Search.Name" xml:space="preserve">
+    <value>搜尋設定</value>
+  </data>
+  <data name="Center.Search.Placeholder" xml:space="preserve">
+    <value>搜尋設定</value>
+  </data>
+  <data name="Center.Categories.Name" xml:space="preserve">
+    <value>設定的分類</value>
+  </data>
+  <data name="Center.Pages.Name" xml:space="preserve">
+    <value>這個分類的頁面</value>
+  </data>
+  <data name="Center.Results.Name" xml:space="preserve">
+    <value>搜尋結果</value>
+  </data>
+  <data name="Search.ResultName" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="Search.Location" xml:space="preserve">
+    <value>{0} › {1}</value>
+  </data>
+  <data name="Search.NoResults" xml:space="preserve">
+    <value>找不到符合「{0}」的設定。</value>
+  </data>
+  <data name="Category.Empty" xml:space="preserve">
+    <value>這個分類目前沒有可以調整的設定。</value>
+  </data>
+  <data name="Category.General" xml:space="preserve">
+    <value>一般</value>
+  </data>
+  <data name="Category.AccountsAndIdentities" xml:space="preserve">
+    <value>帳號與寄件身分</value>
+  </data>
+  <data name="Category.AppearanceAndLayout" xml:space="preserve">
+    <value>外觀與版面</value>
+  </data>
+  <data name="Category.ReadingAndChineseDisplay" xml:space="preserve">
+    <value>閱讀與中文顯示</value>
+  </data>
+  <data name="Category.ComposeAndSending" xml:space="preserve">
+    <value>撰寫與寄送</value>
+  </data>
+  <data name="Category.NotificationsAndReminders" xml:space="preserve">
+    <value>通知與提醒</value>
+  </data>
+  <data name="Category.Shortcuts" xml:space="preserve">
+    <value>快捷鍵</value>
+  </data>
+  <data name="Category.Rules" xml:space="preserve">
+    <value>規則</value>
+  </data>
+  <data name="Category.Ai" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="Category.DataAndMaintenance" xml:space="preserve">
+    <value>資料與維護</value>
+  </data>
+  <data name="Category.About" xml:space="preserve">
+    <value>關於</value>
+  </data>
+  <data name="SampleDataUnavailable" xml:space="preserve">
+    <value>範例資料中不可用。</value>
+  </data>
+  <data name="Page.Failed" xml:space="preserve">
+    <value>無法完成這個動作，請再試一次。</value>
+  </data>
+</root>

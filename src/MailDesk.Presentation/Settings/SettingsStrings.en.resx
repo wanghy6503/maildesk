@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Center.Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Center.Search.Name" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
+  <data name="Center.Search.Placeholder" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
+  <data name="Center.Categories.Name" xml:space="preserve">
+    <value>Settings categories</value>
+  </data>
+  <data name="Center.Pages.Name" xml:space="preserve">
+    <value>Pages in this category</value>
+  </data>
+  <data name="Center.Results.Name" xml:space="preserve">
+    <value>Search results</value>
+  </data>
+  <data name="Search.ResultName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Search.Location" xml:space="preserve">
+    <value>{0} › {1}</value>
+  </data>
+  <data name="Search.NoResults" xml:space="preserve">
+    <value>No settings match &quot;{0}&quot;.</value>
+  </data>
+  <data name="Category.Empty" xml:space="preserve">
+    <value>There is nothing to adjust in this category yet.</value>
+  </data>
+  <data name="Category.General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Category.AccountsAndIdentities" xml:space="preserve">
+    <value>Accounts and identities</value>
+  </data>
+  <data name="Category.AppearanceAndLayout" xml:space="preserve">
+    <value>Appearance and layout</value>
+  </data>
+  <data name="Category.ReadingAndChineseDisplay" xml:space="preserve">
+    <value>Reading and Chinese display</value>
+  </data>
+  <data name="Category.ComposeAndSending" xml:space="preserve">
+    <value>Compose and send</value>
+  </data>
+  <data name="Category.NotificationsAndReminders" xml:space="preserve">
+    <value>Notifications and reminders</value>
+  </data>
+  <data name="Category.Shortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+  </data>
+  <data name="Category.Rules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="Category.Ai" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="Category.DataAndMaintenance" xml:space="preserve">
+    <value>Data and maintenance</value>
+  </data>
+  <data name="Category.About" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="SampleDataUnavailable" xml:space="preserve">
+    <value>Not available with sample data.</value>
+  </data>
+  <data name="Page.Failed" xml:space="preserve">
+    <value>This could not be completed. Try again.</value>
+  </data>
+</root>

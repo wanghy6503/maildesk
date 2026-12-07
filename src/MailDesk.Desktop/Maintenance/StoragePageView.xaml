@@ -157,7 +157,7 @@
         </StackPanel>
         <ProgressBar Margin="0,8,0,0"
                      AutomationProperties.AutomationId="MailDesk.Settings.Storage.RebuildProgress"
-                     AutomationProperties.Name="{Binding RebuildStatusText}"
+                     AutomationProperties.Name="{Binding RebuildStatusText, TargetNullValue=''}"
                      Maximum="100"
                      Value="{Binding RebuildPercent, Mode=OneWay}"
                      Visibility="{Binding IsRebuilding, Converter={StaticResource MailDesk.BooleanToVisibility}}" />

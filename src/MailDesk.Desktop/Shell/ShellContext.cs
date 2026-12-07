@@ -37,6 +37,7 @@ using MailDesk.Presentation.Printing;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Rules;
+using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Startup;
@@ -87,6 +88,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
     // AI 管理視窗；以範例資料啟動時沒有
     private readonly IAiSettingsLauncher? _aiSettings;
+
+    // 設定中心；外殼的組合一律登錄它
+    private readonly ISettingsCenterLauncher? _settingsCenter;
 
     public ShellContext(
         StartupOptions options,
@@ -140,8 +144,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         SmartTriageShell? smartTriage = null,
         LocalArchiveCommands? localArchive = null,
         ReadingPrinting? printing = null,
-        IAttachmentPreviews? previews = null)
+        IAttachmentPreviews? previews = null,
+        ISettingsCenterLauncher? settingsCenter = null)
     {
+        _settingsCenter = settingsCenter;
         LocalArchive = localArchive;
         _printing = printing;
         _previews = previews;
@@ -347,6 +353,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         WorkspaceCommandBindings.Bind(Commands.Registry, Workspace, Shell);
         Palette.BindCommand();
         ShortcutHelp.BindCommand();
+        SettingsCenterCommands.Bind(Commands.Registry, _settingsCenter);
         _accountWizard.Bind(Commands.Registry);
         _accountCommands.Bind(Commands.Registry);
         ContactsCommands.Bind(Commands.Registry, Contacts, ShowUnavailableReason);

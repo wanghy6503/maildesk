@@ -75,13 +75,13 @@ public sealed class ShortcutTemplateTests
     }
 
     /// <summary>
-    /// 範本中只有兩個遮蔽，而且都是允許的那一種：刪除資料夾的 Delete 在導覽作用域中遮蔽刪除郵件（導覽擁有焦點時刪除郵件本來就沒有作用對象），
-    /// 底線的 Ctrl+U 在撰寫作用域中遮蔽標為未讀。
+    /// 範本中只有三個遮蔽，而且都是允許的那一種：上一個討論串的 Ctrl+, 在閱讀作用域中遮蔽開啟設定中心（閱讀區以外仍開啟設定中心），
+    /// 刪除資料夾的 Delete 在導覽作用域中遮蔽刪除郵件（導覽擁有焦點時刪除郵件本來就沒有作用對象），底線的 Ctrl+U 在撰寫作用域中遮蔽標為未讀。
     /// </summary>
     [Theory]
     [InlineData(ShortcutTemplate.Outlook)]
     [InlineData(ShortcutTemplate.Gmail)]
-    public void Only_deleting_a_folder_and_underlining_shadow_outer_bindings(ShortcutTemplate template)
+    public void Only_the_previous_conversation_deleting_a_folder_and_underlining_shadow_outer_bindings(ShortcutTemplate template)
     {
         CommandHarness harness = new(new ShortcutSettings { Template = template });
 
@@ -91,6 +91,7 @@ public sealed class ShortcutTemplateTests
         Assert.All(conflicts, conflict => Assert.False(conflict.IsError));
         Assert.Equal(
             [
+                (CommandIds.ReadingPreviousConversation, CommandScope.Reading, CommandIds.Settings, CommandScope.Application),
                 (CommandIds.FolderDelete, CommandScope.Navigation, CommandIds.Delete, CommandScope.Window),
                 (CommandIds.FormatUnderline, CommandScope.Compose, CommandIds.MarkUnread, CommandScope.Window),
             ],
