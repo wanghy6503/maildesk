@@ -189,6 +189,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - P11-07 的已知限制（待 P11-13 或之後）：郵件檔視窗的「匯入」「另存」結果以主視窗的短暫通知呈現，主視窗在後面時看不到；範例資料模式下開啟 EML 檔、匯入 EML、匯出資料夾不做任何事也不說明；`0021` 以 `writable_schema` 文字取代放寬 NOT NULL，取代目標不符時會靜默失效（由 `LocalArchiveSchemaTests` 涵蓋）；卡片與資料夾右鍵選單多了項目，斷言選單內容的端對端可能要更新。
 - 把主分支（`a4e0787`）併入 P11-03 的工作分支（`b509ad7`，無衝突），派新的 Subagent（`high`）在該 worktree 接手 P11-03；Main 決定 `ApplicationHostTests` 的損毀設定檔測試改為斷言關閉主視窗後程序仍在執行。
 - P11-03 的接手者完成（約 30 分鐘，`cb60ea8`、`a2eb5e1`、`4da85dc`）：先補上 `IApplicationShutdown` 的註冊；`AddTrayAndStartup()`、`TrayShell`（主視窗關閉交給系統匣）、`TrayIconHost`、設定頁的檢視、`UnreadBadge`、`JumpListSetup`；`MainWindow` 縮到系統匣、`Program` 的 `OnExplicitShutdown`、`--background`、`application.Run()`；`LaunchRouting` 改由容器建立；`ApplicationRestart` 改為 public 並可注入啟動新程序；端對端的設定檔預設「關閉主視窗時結束」。它回報 Build、Format、架構 72、Presentation Tray 26、WebView 登錄與重新啟動 28 通過。整合 `32a3d49`（無衝突；註解沒有文件引用；登錄的寫入都經過可指定根位置的介面）。驗證：架構 72、Presentation 2,984、WebView 28、E2E（啟動、資料庫、主機）17、系統匣的端對端 2（縮到系統匣仍執行、`--background` 不顯示主視窗）通過；第二次啟動帶回主視窗的端對端會搶前景，留到使用者在場。規格 13.6、13.7 補上關閉圖示時叫回主視窗與徽章說明文字的位置。睡眠喚醒經判讀沒有缺口（`SystemEvents` 與視窗可見性無關），未實機驗證。
+- P11-02 的 worktree 快轉到 `c1f0c79`（前任的新檔仍未追蹤），派新的 Subagent（`high`）接手；這次由它自己接上外殼（`AddShell`、notifier 的啟動與結束時移除、`INotificationNavigation`），並排除本機封存與還原後暫停期間的通知。
 ### Errors
 
 | Timestamp | Error | Attempt | Resolution |
