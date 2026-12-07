@@ -124,10 +124,20 @@ internal static class BackupText
 
     public static string RestoreFailureText(RestoreException exception) =>
         exception.Failure == RestoreFailure.Damaged && exception.Item is { } item
-            ? BackupStrings.Format("Restore.Failure.DamagedItem", item)
+            ? BackupStrings.Format("Restore.Failure.DamagedItem", ShortItem(item))
             : BackupStrings.Get("Restore.Failure." + exception.Failure);
 
     public static string RestoreFailureText(RestoreFailure failure) => BackupStrings.Get("Restore.Failure." + failure);
+
+    /// <summary>內容檔案的項目以雜湊命名，只顯示前 8 個字元就足以對照，不必列出 64 個字元。</summary>
+    private static string ShortItem(string item)
+    {
+        const string ContentPrefix = "content/";
+        const int Shown = 8;
+        return item.StartsWith(ContentPrefix, StringComparison.Ordinal) && item.Length > ContentPrefix.Length + Shown
+            ? string.Concat(item.AsSpan(0, ContentPrefix.Length + Shown), "…")
+            : item;
+    }
 
     private static string OutboxValue(int total, IReadOnlyList<BackupOutboxState>? states)
     {

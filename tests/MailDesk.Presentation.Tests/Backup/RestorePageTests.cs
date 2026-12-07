@@ -98,6 +98,7 @@ public sealed class RestorePageTests : IDisposable
     [InlineData(RestoreFailure.NewerSchema, null, "備份中的郵件資料庫來自較新版本的 MailDesk，請先更新 MailDesk 再還原。")]
     [InlineData(RestoreFailure.Damaged, null, "備份檔已經損毀或被修改，無法還原。")]
     [InlineData(RestoreFailure.Damaged, "mail.db", "備份檔已經損毀或被修改（mail.db 與清單不符），無法還原。")]
+    [InlineData(RestoreFailure.Damaged, "content/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "備份檔已經損毀或被修改（content/01234567… 與清單不符），無法還原。")]
     [InlineData(RestoreFailure.Unreadable, null, "無法讀取這個檔案。請確認檔案存在、沒有被其他程式使用，而且你有讀取的權限。")]
     public async Task A_backup_that_fails_the_check_is_explained_in_place_and_cannot_be_restored(RestoreFailure failure, string? item, string expected)
     {
