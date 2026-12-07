@@ -12,7 +12,7 @@ namespace MailDesk.Infrastructure.Storage.Reading;
 /// <param name="Reminders">「提醒」的計數：各帳號所有郵件檢視集合中有等待中或已觸發的提醒的討論串。</param>
 internal sealed record DirectoryRows(List<AccountRow> Accounts, List<CollectionRow> Collections, FolderCounts Snoozed = default, FolderCounts Reminders = default);
 
-internal sealed record AccountRow(long Id, string Name, string Address, int IdentityColor);
+internal sealed record AccountRow(long Id, string Name, string Address, int IdentityColor, bool IsLocalArchive = false);
 
 internal sealed record CollectionRow(long Id, long Account, string Kind, string Path, string? Delimiter, string Role, int Threads, int UnreadThreads);
 
@@ -23,7 +23,8 @@ internal sealed record CollectionRow(long Id, long Account, string Kind, string 
 internal static class MailboxDirectoryReader
 {
     // 尚未排列的帳號排列順序依加入的順序遞增，所以只依排列順序（相同時依識別碼）排序就同時涵蓋兩種情形
-    private const string AccountSql = "SELECT id, display_name, address, identity_color FROM account ORDER BY sort_order, id";
+    private const string AccountSql =
+        "SELECT id, display_name, address, identity_color, kind = '" + MailStore.LocalArchiveKind + "' FROM account ORDER BY sort_order, id";
 
     private const string CollectionSql =
         "SELECT id, account_id, kind, path, delimiter, role, thread_count, unread_thread_count FROM folder";
@@ -65,7 +66,7 @@ internal static class MailboxDirectoryReader
             using SqliteDataReader reader = command.ExecuteReader();
             while (reader.Read())
             {
-                accounts.Add(new AccountRow(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3)));
+                accounts.Add(new AccountRow(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3), reader.GetInt64(4) != 0));
             }
         }
 
@@ -146,7 +147,7 @@ internal static class MailboxDirectoryReader
         foreach (AccountRow account in rows.Accounts)
         {
             accounts.Add(new AccountFolders(
-                new Account(new AccountId(account.Id), account.Name, account.Address, account.IdentityColor),
+                new Account(new AccountId(account.Id), account.Name, account.Address, account.IdentityColor) { IsLocalArchive = account.IsLocalArchive },
                 Tree(WithoutGmailImportant([.. byAccount[account.Id]]), order)));
         }
 

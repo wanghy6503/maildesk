@@ -21,6 +21,7 @@ public sealed partial class MailStore
         MailTransactionState state = Begin(transaction);
         ArgumentNullException.ThrowIfNull(message);
         AccountFacts facts = Account(transaction, state, account.Value);
+        RequireServerAccount(facts);
         MessageAddresses addresses = message.Addresses;
 
         string key = MessageIdentity.ComputeKey(
@@ -42,6 +43,16 @@ public sealed partial class MailStore
             return new StoredMessage(new MessageId(existing[0].Id), new ThreadId(existing[0].Thread), Created: false);
         }
 
+        return InsertMessage(transaction, state, account, facts, key, message);
+    }
+
+    /// <summary>
+    /// 以指定的識別鍵寫入一封新的郵件：以收信時間產生識別碼、歸入討論串，寫入標頭與 MIME 結構。
+    /// 呼叫端已確認同一帳號沒有這個識別鍵的郵件。新的郵件還沒有副本，所以是孤兒。
+    /// </summary>
+    private static StoredMessage InsertMessage(IWriteTransaction transaction, MailTransactionState state, AccountId account, AccountFacts facts, string key, IncomingMessage message)
+    {
+        MessageAddresses addresses = message.Addresses;
         long now = Now(state);
         long receivedAt = (message.ReceivedAt ?? message.Date)?.ToUnixTimeMilliseconds() ?? now;
         long id = MessageIdLayout.Allocate(

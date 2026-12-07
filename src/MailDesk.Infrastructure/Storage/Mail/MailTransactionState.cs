@@ -24,7 +24,8 @@ internal sealed class MailTransactionState
 /// <summary>重算需要的帳號資料。</summary>
 /// <param name="Address">帳號本身的位址，比較不分大小寫。</param>
 /// <param name="UsesLabels">帳號使用標籤。</param>
-internal sealed record AccountFacts(string Address, bool UsesLabels);
+/// <param name="IsLocalArchive">帳號是本機封存：同步取得的集合、郵件與副本都不能寫入它。</param>
+internal sealed record AccountFacts(string Address, bool UsesLabels, bool IsLocalArchive = false);
 
 /// <summary>帳號的兩個檢視集合。</summary>
 internal readonly record struct AccountViews(long Starred, long AllMail);

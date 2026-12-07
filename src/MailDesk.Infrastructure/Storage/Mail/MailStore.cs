@@ -49,8 +49,8 @@ public sealed partial class MailStore : ITransactionParticipant
         if (!state.Accounts.TryGetValue(account, out AccountFacts? facts))
         {
             List<AccountFacts> rows = transaction.Query(
-                "SELECT address, uses_labels FROM account WHERE id = @account",
-                r => new AccountFacts(r.GetString(0), r.Boolean(1)),
+                $"SELECT address, uses_labels, kind = '{LocalArchiveKind}' FROM account WHERE id = @account",
+                r => new AccountFacts(r.GetString(0), r.Boolean(1), r.Boolean(2)),
                 ("@account", account));
             facts = rows.Count > 0 ? rows[0] : throw new InvalidOperationException($"Account {account} does not exist.");
             state.Accounts[account] = facts;

@@ -9,7 +9,8 @@ internal readonly record struct MessageFlags(bool Visible, bool Unread, bool Sta
 /// <summary>
 /// 一份有效副本：所在的資料夾、它的角色與副本的旗標，加上指認它是哪一份副本所需的資料。
 /// 已確認的副本有世代與 UID；待定副本（日誌中的搬移在目的地產生、伺服器還沒指派 UID 的副本）
-/// 的世代與 UID 是 0，改以產生它的操作指認。
+/// 的世代與 UID 是 0，改以產生它的操作指認。本機封存的副本與本機草稿郵件的本機副本沒有伺服器的識別，
+/// 世代、UID 與產生它的操作都是 0，任何操作的目標都比對不到它們。
 /// </summary>
 internal readonly record struct PlacementFacts(long Folder, string Role, long Flags, long Epoch, long Uid, long PendingFrom);
 

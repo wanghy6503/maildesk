@@ -78,11 +78,12 @@ internal static class DownloadQueries
             """,
             parameters,
             transaction).ToLookup(p => p.MessageId);
+        // 本機封存的副本沒有世代與 UID，伺服器上沒有可以下載的地方；它的內容在匯入時就全部寫入
         ILookup<long, CopyRow> copies = connection.Query<CopyRow>(
             """
             SELECT p.message_id AS MessageId, p.folder_id AS FolderId, f.path AS Path, f.role AS Role, p.uid_validity AS UidValidity, p.uid AS Uid
             FROM placement p JOIN folder f ON f.id = p.folder_id
-            WHERE p.message_id IN (SELECT value FROM json_each(@Ids))
+            WHERE p.message_id IN (SELECT value FROM json_each(@Ids)) AND p.uid IS NOT NULL
             """,
             parameters,
             transaction).ToLookup(c => c.MessageId);
