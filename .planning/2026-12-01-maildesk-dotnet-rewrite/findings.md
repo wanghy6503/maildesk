@@ -293,3 +293,11 @@ Phase 1 ～ 6 的發現在 `archive/findings-phases-01-06.md`，Phase 7 開始�
   - 三個失敗的與 J03 的鍵盤搜尋都還沒在前景重跑確認；下次使用者讓出前景時以 `--explicit only` 重跑（J01 先改為在 F6 之後等焦點穩定再送 Down）。
 - **手動實測（12-07，使用者以合成資料的隔離設定檔操作）**：撰寫的主旨、內文、收件者以注音與倉頡輸入正常；Excel 貼上正常；在閱讀區載入中立刻按回覆，每次都開啟撰寫區（Phase 10 疑似的競態不是產品問題）；J01 的鍵盤路徑正常。
   - **頂端搜尋欄無法用滑鼠點選**：WPF-UI 的標題列在視窗程序層級回答標題列範圍內的點擊測試（比 WPF 的訊息攔截更早；`HwndSource.AddHook` 不論在 SourceInitialized、覆寫的 OnSourceInitialized 之前或第一次繪製之後加入都收不到），疊在上面的搜尋欄與需要處理的數量一律是可拖曳的標題列，`WindowChrome.IsHitTestVisibleInChrome` 沒有作用；放進 `TitleBar.CenterContent` 雖然可以點，但整條標題列也變成不能拖曳。修正：第一次繪製之後以 `SetWindowSubclass` 再加一層子類別，只在兩個控制項的範圍內回答一般區域（`7f924f2`）。端對端測試以 `WM_NCHITTEST` 詢問視窗（不需要前景）。使用者以滑鼠與注音、倉頡確認。以前的端對端測試都以 UI Automation 設值或叫用，不會真的點擊，抓不到這類問題；其他以 WPF-UI 標題列加上自訂內容的視窗要注意同樣的情況。
+
+## Phase 11 的未結項目（12-07）
+
+- **P11-04 留給使用者在場時**：`DefaultMailProgramSystemTests`（明確執行，寫入真正的註冊、開啟系統的預設應用程式設定、再移除；這台電腦已有 MailDesk 註冊時略過）。預設程式的偵測只讀 `UserChoice\ProgId`，較新版本的 Windows 可能另有 `UserChoiceLatest`，未驗證。
+- **P11-04 的端對端缺口**：「尚無帳號時以 `--compose` 啟動，先開帳號精靈、新增帳號後再開新信」沒有端對端（精靈已開著時，既有的帳號新增工具無法沿用）；路由的單元測試涵蓋佇列。
+- **沒有 Desktop 的測試專案**：需要桌面程式組件的測試（登錄、WinRT 通知）暫放在 `tests/MailDesk.WebView.Tests/Integration`（它參考桌面程式）；之後可以建立 `MailDesk.Desktop.Tests` 再搬過去。
+- **端對端的登錄根位置**：`MAILDESK_TEST_REGISTRY_ROOT` 只接受 `Software\MailDesk.Tests\` 之下的位置，其他值忽略。
+- **重新啟動與系統匣**：`ApplicationRestart` 目前以關閉主視窗結束；P11-03 改為共用的結束流程（已寫入任務說明）。
