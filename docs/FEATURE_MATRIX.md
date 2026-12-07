@@ -39,17 +39,17 @@
 | F16 | 稍後處理與未回覆提醒 | 重設計 | 本機狀態，不依賴雲端也不寄信給自己；新回覆可提前喚回 | 9 | 完成（Phase 9） |
 | F17 | 來信規則 | 重設計 | 存在資料庫；只套用於新到郵件；模擬執行；失敗時停用並說明 | 9 | 完成（Phase 9；端對端以預設動作驗證） |
 | F18 | 搜尋、篩選、儲存搜尋 | 重設計 | 在工作區內搜尋；中文可查；顯示涵蓋範圍；離開時回到原位置 | 8 | 完成：[Phase 8 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-08-search-opencc.md)（J03 的鍵盤路徑待使用者在場時跑） |
-| F19 | 附件預覽與列印 | 保留 | 與閱讀使用同一安全政策；不啟用巨集 | 11 | 未開始 |
-| F20 | 原始郵件、EML 匯入與匯出 | 重設計 | 完整原始內容才可匯出原件；匯入到本機封存，不自動上傳 | 11 | 未開始 |
+| F19 | 附件預覽與列印 | 保留 | 與閱讀使用同一安全政策；不啟用巨集 | 11 | 完成：[Phase 11 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-11-windows-settings.md)；系統列印對話框待使用者在場 |
+| F20 | 原始郵件、EML 匯入與匯出 | 重設計 | 完整原始內容才可匯出原件；匯入到本機封存，不自動上傳 | 11 | 完成：[Phase 11 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-11-windows-settings.md) |
 | F21 | 主題、字級、密度 | 重設計 | 跟隨系統、淺色、深色、高對比；標準與緊密；以原色顯示郵件 | 2、11 | 主題、字級、密度（[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md)）與以原色顯示（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）完成；其餘在 Phase 15 |
 | F22 | 快捷鍵與鍵盤導覽 | 重設計 | 單一命令系統；Gmail 與 Outlook 風格範本；可重新綁定；焦點不被背景工作搶走 | 2、11 | 單一命令系統與鍵盤導覽完成（[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md)）；風格範本與重新綁定在 Phase 15 |
-| F23 | 獨立閱讀與撰寫視窗 | 保留 | 視窗狀態可恢復；多視窗仍只有一個同步與寄送協調者 | 5、7、11 | 獨立閱讀視窗（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）與獨立撰寫視窗（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；視窗狀態恢復在 Phase 11 |
-| F24 | Windows 整合 | 保留 | 系統匣、通知、`mailto:`、開機啟動、未讀徽章、檔案拖放 | 11 | 未開始 |
+| F23 | 獨立閱讀與撰寫視窗 | 保留 | 視窗狀態可恢復；多視窗仍只有一個同步與寄送協調者 | 5、7、11 | 獨立閱讀視窗（[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)）與獨立撰寫視窗（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；視窗狀態恢復與單一協調者完成（[Phase 11 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-11-windows-settings.md)），混合 DPI 的兩台螢幕待環境驗證 |
+| F24 | Windows 整合 | 保留 | 系統匣、通知、`mailto:`、開機啟動、未讀徽章、檔案拖放 | 11 | 系統匣、通知、`mailto:`、開機啟動、未讀徽章完成：[Phase 11 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-11-windows-settings.md)；真正的系統通知、系統匣外觀、預設郵件程式的實機註冊待使用者在場；檔案拖放不在 Phase 11 |
 | F25 | 收件者自動完成與本機聯絡人 | 保留 | 依往來頻率排名；本機編輯；基本 vCard 匯入匯出 | 7、9 | 收件者自動完成完成（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）；本機聯絡人的編輯與 vCard 完成（Phase 9） |
 | F26 | 簡體轉台灣繁體顯示（OpenCC） | 新增 | 全域、帳號、單封三層設定；原件不變；簡繁皆可搜尋 | 8 | 完成：[Phase 8 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-08-search-opencc.md) |
 | F27 | 自選模型的 AI 助手 | 新增／AI 取代 | 多供應者與模型；摘要、翻譯、待辦擷取、回覆草稿、潤稿、自訂動作 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md)；OpenAI 相容以本機測試模型驗證，Claude（Anthropic）以本機假端點驗證、真實端點待環境驗證 |
-| F28 | 同步與寄件診斷 | 新增 | 需要處理的項目集中呈現，可針對單項處理 | 6、7、11 | 郵件操作的部分（活動明細、需要處理、行內通知，[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)）與寄件的部分（待寄匣、寄送與寄件副本的需要處理，[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；診斷待 Phase 11 |
-| F29 | 備份、還原、快取管理 | 新增 | 保存不可重建的資料；還原後暫停遠端寫入與寄件 | 11 | 未開始 |
+| F28 | 同步與寄件診斷 | 新增 | 需要處理的項目集中呈現，可針對單項處理 | 6、7、11 | 郵件操作的部分（活動明細、需要處理、行內通知，[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)）與寄件的部分（待寄匣、寄送與寄件副本的需要處理，[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；需要處理中心、健康檢查與診斷匯出完成（[Phase 11 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-11-windows-settings.md)） |
+| F29 | 備份、還原、快取管理 | 新增 | 保存不可重建的資料；還原後暫停遠端寫入與寄件 | 11 | 完成：[Phase 11 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-11-windows-settings.md)；在真實設定檔上還原後的重新登入與恢復核對待使用者在場 |
 | F30 | 一般操作的復原 | 保留 | 多層復原；反向意圖；不可逆與結果不明的操作不承諾可復原 | 6 | 完成：[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md) |
 | F31 | 命令面板與快捷鍵速查 | 新增 | 所有命令可搜尋並執行；顯示目前綁定 | 2 | 完成：[Phase 2 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-02-design-system-shell.md) |
 | F32 | 帳號新增精靈 | 重設計 | 依供應者顯示實際需要的資訊；登入、收信、寄信分別驗證；不寄測試信 | 5 | 完成：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
@@ -62,7 +62,7 @@
 | F39 | 自然語言搜尋 | 新增 | 把描述轉成查詢條件，執行前可檢視與修改 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md) |
 | F40 | 智慧整理（選用） | 新增 | 預設關閉；逐帳號啟用並設定預算；不自動搬動郵件 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md) |
 | F41 | MCP 伺服器 | 重設計 | 預設關閉；本機連線與權杖；寫入只產生待確認的提案 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md)（官方 SDK 的用戶端經 HTTP 與標準輸入輸出模式實測） |
-| F42 | 設定中心 | 重設計 | 所有設定集中並分類，取代分散的設定視窗 | 11 | 未開始 |
+| F42 | 設定中心 | 重設計 | 所有設定集中並分類，取代分散的設定視窗 | 11 | 完成：[Phase 11 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-11-windows-settings.md) |
 | F43 | 安裝與更新 | 重設計 | 每使用者安裝；升級前備份；更新機制於 Phase 12 定案 | 12 | 未開始 |
 
 ## 2. 擴充與候選
