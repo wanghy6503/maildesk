@@ -8,12 +8,12 @@
 
 ## Next Step
 
-**Phase 11 暫停中（使用者 12-07 13:24 指示「subagent 執行完成後，儲存狀態，暫停」）。** P11-01、P11-04 完成；P11-11a、P11-11b（基準 `855e3d7`）、P11-07（基準 `c0b437b`）執行中，完成時回報保存在 `handoffs/pause-2026-12-07.md`、分支不整合。繼續時：先依該檔的步驟整合三個分支，再依下列順序派工：依序整合回報；空出位置時依序派 P11-02、P11-03、P11-10，之後 P11-12、P11-06、P11-05、P11-09，最後 P11-08a、P11-08b（設定中心與帳號頁，依 `research/settings-inventory.md` 的盤點）；任務說明都在 `briefs/phase-11/`。Phase 10 留下的前景重跑（資料夾管理、C03、草稿卡片 J01（先改為 F6 之後等焦點穩定）、J03 的鍵盤搜尋）併入 Phase 11 結束時的前景實測。
+**Phase 11 暫停中（使用者 12-07 15:1x 指示「暫停目前工作，狀態存檔，下次由全新的 session 繼續未完成的 worktree」）。** P11-01、P11-04 完成；P11-11a（`c42530d`）、P11-11b（`5239197`）完成、回報已保存、未整合；P11-07 **未完成**，停在 worktree `.claude/worktrees/agent-a00b93181f9fa542d`（HEAD `e66ef9a`，另有未提交但已完成的修改），狀態與接手步驟都在 `handoffs/pause-2026-12-07.md`。繼續時：**派新的 Subagent（`max`）接手 P11-07 的 worktree**（不能以 SendMessage 喚醒；不 reset、不還原未提交的修改），同時依該檔整合 P11-11a、P11-11b 並補 M18 測試；P11-07 接手完成後再整合它。之後依下列順序派工：依序整合回報；空出位置時依序派 P11-02、P11-03、P11-10，之後 P11-12、P11-06、P11-05、P11-09，最後 P11-08a、P11-08b（設定中心與帳號頁，依 `research/settings-inventory.md` 的盤點）；任務說明都在 `briefs/phase-11/`。Phase 10 留下的前景重跑（資料夾管理、C03、草稿卡片 J01（先改為 F6 之後等焦點穩定）、J03 的鍵盤搜尋）併入 Phase 11 結束時的前景實測。
 Gmail 驗證用的設定檔（含登入權杖與真實郵件）保留在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。
 
 ## Current Phase
 
-Phase 11 暫停中：等 P11-11a、P11-11b、P11-07 結束並保存回報（不派新的 Subagent）。
+Phase 11 暫停中：P11-11a、P11-11b 回報已保存、未整合；P11-07 停在 worktree 未完成，待新的 session 派 Subagent 接手（見 `handoffs/pause-2026-12-07.md`）。
 
 ## 計畫讀法
 

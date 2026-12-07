@@ -161,6 +161,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 13:24 使用者指示「subagent 執行完成後，儲存狀態，暫停」：不再派新的 Subagent；建立 `handoffs/pause-2026-12-07.md`，P11-11a、P11-11b、P11-07 完成時把回報保存在那裡、分支不整合。
 - 13:35 P11-11a 回報（約 113 分鐘，`c42530d`）：保存在暫停交接檔，未整合。
 - 13:39 P11-11b 回報（約 116 分鐘，`5239197`）：保存在暫停交接檔，未整合；它也處理了 P11-11a 指出的 MCP 權杖問題。
+- 15:1x 使用者指示「暫停目前工作，狀態存檔，下次由全新的 session 繼續未完成的 worktree」：通知 P11-07 停下並回報狀態（約 153 分鐘）。它停在 Desktop 的郵件檔視窗之前：HEAD `e66ef9a`（6 個 commit：移轉、匯入、操作分流、匯出、上傳），EML 檢視、原始郵件、命令與選單已完成但未提交（未跑 format 與架構測試）；未做 Desktop 視窗與 `AddLocalArchiveInterface()`、WebView 零請求測試、驗收 2 的整合測試、E2E 類別。狀態與接手步驟寫進暫停交接檔；三個分支都未整合，暫停。
 
 ### Errors
 
@@ -171,7 +172,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 11 進行中（P11-01 設計定稿） |
+| Where am I? | Phase 11 暫停中（P11-01、P11-04 完成；P11-11a、P11-11b 待整合；P11-07 待接手） |
 | Where am I going? | Phase 11 完成後停止，請使用者在場做前景實測（含 Phase 10 留下的四個前景重跑） |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
