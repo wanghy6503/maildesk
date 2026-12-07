@@ -233,6 +233,7 @@ public sealed class McpSettingsPageViewModel : AiSettingsPage
             McpServerFailure.PortInUse => AiAccessStrings.Format("Mcp.Status.PortInUse", status.Port),
             McpServerFailure.PortUnavailable => AiAccessStrings.Format("Mcp.Status.PortUnavailable", status.Port),
             McpServerFailure.TokenUnavailable => AiAccessStrings.Get("Mcp.Status.TokenUnavailable"),
+            McpServerFailure.TokenNotRestored => AiAccessStrings.Get("Mcp.Status.TokenNotRestored"),
             _ => AiAccessStrings.Get("Mcp.Status.Unexpected"),
         },
         _ => AiAccessStrings.Get("Mcp.Status.Stopped"),
@@ -368,7 +369,7 @@ public sealed class McpSettingsPageViewModel : AiSettingsPage
         }
 
         OnPropertyChanged(nameof(TokenText));
-        if (_server.Status is { State: McpServerState.Failed, Failure: McpServerFailure.TokenUnavailable } && _server.Settings.Enabled)
+        if (_server.Status is { State: McpServerState.Failed, Failure: McpServerFailure.TokenUnavailable or McpServerFailure.TokenNotRestored } && _server.Settings.Enabled)
         {
             await ApplyAsync(_server.Settings);
         }

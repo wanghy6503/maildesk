@@ -81,6 +81,9 @@
   <data name="Mcp.Status.TokenUnavailable" xml:space="preserve">
     <value>Couldn&apos;t start: the token can&apos;t be read (it may have been created by another Windows user). Regenerate the token.</value>
   </data>
+  <data name="Mcp.Status.TokenNotRestored" xml:space="preserve">
+    <value>Can't start: this profile was restored from a backup, and the token is a secret that backups don't include. Regenerate the token and give the new one to your external clients.</value>
+  </data>
   <data name="Mcp.Status.Unexpected" xml:space="preserve">
     <value>Couldn&apos;t start. The reason is in the log.</value>
   </data>

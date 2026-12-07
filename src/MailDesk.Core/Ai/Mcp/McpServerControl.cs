@@ -49,6 +49,9 @@ public enum McpServerFailure
     /// <summary>權杖無法從機密儲存讀取（例如設定檔由另一位 Windows 使用者建立）；重新產生權杖之後可以啟動。</summary>
     TokenUnavailable,
 
+    /// <summary>設定檔由備份還原，權杖是機密而不在備份中；重新產生權杖之後可以啟動。</summary>
+    TokenNotRestored,
+
     /// <summary>其他非預期的錯誤；細節在日誌。</summary>
     Unexpected,
 }

@@ -181,6 +181,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 - 派 P11-02、P11-03（基準 `b03307a`，各自的 worktree）；與 P11-07 的接手者合計 3 個。
 - 待寄匣對還原的項目按「立即寄送」先確認可能重複寄送（比照還原核對頁；排程中的立即寄送不確認）。Presentation 待寄匣 88、架構 72 通過。
+- MCP：還原的設定檔缺少權杖時的失敗原因改為獨立的 `McpServerFailure.TokenNotRestored`，設定頁說明「由備份還原，權杖是機密不在備份中」（原本與「可能由另一位 Windows 使用者建立」共用）；重新產生後同樣重新啟動。Infrastructure（Mcp、Restore）105、Presentation（Ai.Access）35、架構 72 通過。
 ### Errors
 
 | Timestamp | Error | Attempt | Resolution |
