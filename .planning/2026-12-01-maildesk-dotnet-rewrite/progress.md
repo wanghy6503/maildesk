@@ -185,6 +185,8 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 使用者指示「5 小時用量快到了，P11-03、P11-02 儲存狀態後先暫停，P11-07 繼續」：通知 P11-02、P11-03 能建置的段落以 `wip` 提交、其餘保持未提交，回報狀態後結束；回報保存在 `handoffs/pause-2026-12-07.md`。P11-07 照常進行，回報後整合。暫停期間不派新的 Subagent。
 - P11-02 停下（約 19 分鐘，沒有提交：建置差 4 個錯誤，新檔未追蹤）、P11-03 停下（約 22 分鐘，`6550736` 的 wip、工作樹乾淨；`IApplicationShutdown` 尚未註冊，啟動會失敗）。兩個 worktree 都 `git worktree lock`；狀態與接手步驟寫進暫停交接檔。P11-07 繼續。
 - P11-07 的接手者在最後驗證時遇到用量上限（Infrastructure 2,743 已通過，正要跑 Integration 的相關命名空間）。使用者指示「繼續，避免太快消耗用量，三個未完成的工作自行判斷順序依序執行」：順序 P11-07（以 SendMessage 喚醒原 Subagent，沿用它的上下文）→ 整合 → P11-03（共用的結束流程與 `Program`、`MainWindow` 是 P11-02 移除通知的基礎）→ 整合 → P11-02 → 整合；一次只跑一個 Subagent。
+- P11-07 喚醒後完成（`e492172`，共 10 個 commit；Build、Format、架構 72、Core 2,087、Presentation 2,841、Infrastructure 相關 2,743、Integration 相關 88、`MessageFilePolicyTests` 1 通過）。整合 `a6fbcca`：`0021` 以 P11-07 的正式指令稿取代佔位檔；`MailSyncSupervisor` 的衝突合併（解除暫停時啟動帳號的查詢也只取有伺服器的帳號）；`StorageSchemaTests` 的資料表清單合併；`AddShell` 接上 `AddLocalArchive()`、`AddLocalArchiveInterface()`；`ShellContext.Start` 啟動本機封存的命令並接到命令可用性；`ShellCommandContext` 串上它的不可用原因；`LocalArchiveMessageCounter` 實作並登錄 `ILocalArchiveMessageCounter`（新測試）。上傳是寄出類工作，執行者在暫停中整批略過寄出類工作，閘門已涵蓋（只補註解）。掃描新增的註解沒有文件或編號引用，也沒有可疑的網路、行程或登錄呼叫。驗證：架構 72、Core 2,091、Presentation 2,958、Infrastructure（Backup、Restore、LocalArchive、Export、Sync、Operations、Mcp）592、移轉 21、Integration（Restore、LocalArchive）9、E2E（啟動、資料庫）4。規格 13.12 補上上傳不進操作日誌而不可復原、永久刪除的檔案下次啟動才清除、沒有「檔案」選單。
+- P11-07 的已知限制（待 P11-13 或之後）：郵件檔視窗的「匯入」「另存」結果以主視窗的短暫通知呈現，主視窗在後面時看不到；範例資料模式下開啟 EML 檔、匯入 EML、匯出資料夾不做任何事也不說明；`0021` 以 `writable_schema` 文字取代放寬 NOT NULL，取代目標不符時會靜默失效（由 `LocalArchiveSchemaTests` 涵蓋）；卡片與資料夾右鍵選單多了項目，斷言選單內容的端對端可能要更新。
 ### Errors
 
 | Timestamp | Error | Attempt | Resolution |
