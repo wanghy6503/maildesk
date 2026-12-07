@@ -6,13 +6,12 @@ Legacy Mailspring（`7a8ab27`）的設定 schema 鍵、schema 以外實際被讀
 - 研究報告 1.2 的標題寫 45 個 schema 鍵，表格實際列出 44 個；本表依表格。一列含多個鍵者拆成每鍵一列。
 - 研究報告 9.1 列為「必須保留」而 MailDesk 捨棄或改變的項目，理由寫在「說明」欄（例如預設展開詳細標頭、討論串由新到舊、寄出音效、預設的寄送與回覆動作、下載後開啟資料夾）。
 
-- 一列含多個鍵者（例如 `core.mcp.*`、`lightThemeName`／`darkThemeName`）拆成每鍵一列，因為決定不同。
 
 ## 1. Schema 鍵（44 項）
 
 | Legacy 鍵 | 決定 | MailDesk 的對應 | 設定中心的分類 | 說明 |
 |-----------|------|-----------------|----------------|------|
-| `core.intl.language` | 改名 | `language.Language` | 一般 | Legacy 是任意語言代碼（`''` 為自動）；MailDesk 只有跟隨系統、台灣繁體中文、英文。兩者都要重新啟動；MailDesk 目前沒有介面，規格 14.2 第 5 點規劃「立即重新啟動」 |
+| `core.intl.language` | 改名 | `language.Language` | 一般 | Legacy 是任意語言代碼（`''` 為自動）；MailDesk 只有跟隨系統、台灣繁體中文、英文。兩者都要重新啟動；設定中心「一般」的語言頁有「立即重新啟動」 |
 | `core.updates.checkAutomatically` | 之後的 Phase | 無 | 關於 | Phase 12 的安裝與更新（P12-04）；規格 14.10 明列不在本章 |
 | `core.workspace.mode` | 改名 | `layout.ReadingPane` | 外觀與版面 | `split`→`Right`、`splitVertical`→`Bottom`、`list`→`Off`；預設由 `list` 改為 `Right`；即時套用，不需要 Apply |
 | `core.workspace.systemTray` | Phase 11 新增 | `tray` 區段：系統匣圖示、關閉主視窗的行為（規格 13.13） | 一般 | 規格 13.6：圖示預設顯示；關閉主視窗時縮到系統匣（預設）或結束 |
@@ -30,22 +29,22 @@ Legacy Mailspring（`7a8ab27`）的設定 schema 鍵、schema 以外實際被讀
 | `core.appearance.useSystemAccent` | 改名 | `appearance.AccentColor` | 外觀與版面 | 布林改為來源列舉（MailDesk 藍、系統）；預設由「使用系統強調色」改為 MailDesk 藍 |
 | `core.sync.verboseUntil` | Phase 11 新增 | `diagnostics` 區段的詳細記錄結束時間（規格 14.9） | 資料與維護 | 規格 14.5 第 4 點：開啟後 30 分鐘的偵錯層級記錄，重新啟動後在時限內仍有效 |
 | `core.reading.markAsReadDelay` | 保留 | `reading.AutoMarkRead` | 閱讀與中文顯示 | 同樣是立即、0.5 秒（預設）、2 秒、手動；值改以名稱保存 |
-| `core.reading.autoloadImages` | 改名 | `remoteContent.AllowedSenders` | 閱讀與中文顯示 | 全域開關改為逐寄件者放行，預設由載入改為阻擋（SPEC 5.8、5.20 S3）；「這封郵件」只在本次執行有效。放行清單目前沒有管理介面 |
+| `core.reading.autoloadImages` | 改名 | `remoteContent.AllowedSenders` | 閱讀與中文顯示 | 全域開關改為逐寄件者放行，預設由載入改為阻擋（SPEC 5.8、5.20 S3）；「這封郵件」只在本次執行有效。放行清單在設定中心「閱讀與中文顯示」檢視與移除 |
 | `core.reading.detailedHeaders` | 捨棄 | 無 | — | 標頭固定為摘要，按收件者摘要展開詳細標頭（SPEC 5.4 第 3 點） |
 | `core.reading.detailedNames` | 捨棄 | 無 | — | 收件者摘要最多列 3 位加人數，詳細標頭列出全部（SPEC 5.4 第 3 點） |
 | `core.reading.restrictMaxWidth` | 捨棄 | 無 | — | 卡片固定最大寬度 960 DIP（SPEC 5.12 第 6 點） |
-| `core.reading.backspaceDelete` | 改名 | `shortcuts.CustomBindings` | 快捷鍵 | Outlook 範本的 Backspace 是封存；要改為刪除就以自訂綁定 `mail.delete` 達成（目前沒有介面）。沒有滑動手勢 |
+| `core.reading.backspaceDelete` | 改名 | `shortcuts.CustomBindings` | 快捷鍵 | Outlook 範本的 Backspace 是封存；要改為刪除就以自訂綁定 `mail.delete` 達成（設定中心「快捷鍵」）。沒有滑動手勢 |
 | `core.reading.swipeDisabled` | 捨棄 | 無 | — | 清單沒有滑動手勢，以快速動作按鈕取代 |
 | `core.reading.descendingOrderMessageList` | 捨棄 | 無 | — | 討論串中的郵件固定由舊到新（SPEC 5.3 第 1 點） |
 | `core.reading.emailRenderMode` | 捨棄 | 無 | — | 郵件框架依主題自動處理色彩；討論串標頭的「以原色顯示」（`reading.originalColors`）只在本次執行有效（SPEC 5.12 第 2、3 點） |
-| `core.composing.html` | 改名 | `compose.Format` | 撰寫與寄送 | 布林改為 `Html`／`Plain`；Legacy 按住 Alt 單次改純文字的操作不提供。目前沒有介面 |
-| `core.composing.spellcheck` | Phase 11 新增 | 無（編輯器已有 `ComposeEditorOptions.Spellcheck`，固定為 true） | 撰寫與寄送 | 編輯器已支援，Phase 11 在設定中心「撰寫與寄送」加入持久的開關（預設開） |
+| `core.composing.html` | 改名 | `compose.Format` | 撰寫與寄送 | 布林改為 `Html`／`Plain`；Legacy 按住 Alt 單次改純文字的操作不提供。在設定中心「撰寫與寄送」 |
+| `core.composing.spellcheck` | Phase 11 新增 | `compose.Spellcheck` | 撰寫與寄送 | 持久的開關（預設開），編輯器讀取它 |
 | `core.composing.grammarCheck` | 捨棄 | 無 | — | Legacy 走 Mailspring 雲端的 LanguageTool 代理；可以用 AI 改寫或自訂動作取代 |
 | `core.composing.spellcheckDefaultLanguage` | 捨棄 | 無 | — | 推論：拼字由編輯器的瀏覽器元件依系統與編輯器的語言提供；需要指定語言時再評估 |
 | `core.sending.sounds` | 捨棄 | 無 | — | 只保留新郵件通知的音效（規格 13.8 第 6 點，系統通知的預設音效）；寄出已有倒數與狀態列的回饋，不另加音效 |
 | `core.sending.defaultSendType` | 捨棄 | 無 | — | 寄送按鈕的選單有「寄送並封存」（只限回覆與轉寄）；比照 SPEC 7.13 R3 不提供預設動作的設定 |
 | `core.sending.defaultReplyType` | 捨棄 | 無 | — | SPEC 7.13 R3 明確捨棄（回覆與全部回覆各有快捷鍵） |
-| `core.sending.undoSend` | 改名 | `sending.UndoSeconds` | 撰寫與寄送 | 5／15／30／60／0 秒（以毫秒保存）改為 0／5／10／20／30 秒，預設都是 5 秒（SPEC 8.7、7.13 R15）。目前沒有介面 |
+| `core.sending.undoSend` | 改名 | `sending.UndoSeconds` | 撰寫與寄送 | 5／15／30／60／0 秒（以毫秒保存）改為 0／5／10／20／30 秒，預設都是 5 秒（SPEC 8.7、7.13 R15）。在設定中心「撰寫與寄送」 |
 | `core.attachments.openFolderAfterDownload` | 捨棄 | 無 | — | 另存時由使用者選擇位置（SPEC 5.14）；Legacy 9.1 列為必須保留，MailDesk 決定不沿用 |
 | `core.attachments.displayFilePreview` | 捨棄 | 無 | — | 不提供附件縮圖；改為按需開啟的預覽視窗（規格 13.11），不需要開關 |
 | `core.contacts.findInMailDisabled` | 捨棄 | 無（相關：`contact_hidden`） | — | 往來擷取就是各帳號的收件者歷史；以逐位址隱藏取代逐帳號停用（SPEC 10.6 第 1 點） |
@@ -54,7 +53,7 @@ Legacy Mailspring（`7a8ab27`）的設定 schema 鍵、schema 以外實際被讀
 | `core.notifications.enabledForRepeatedTrackingEvents` | 捨棄 | 無 | — | 開信與點擊追蹤（Mailspring 付費功能） |
 | `core.notifications.sounds` | Phase 11 新增 | `notifications` 區段的音效 | 通知與提醒 | 規格 13.8 第 6 點，預設開 |
 | `core.notifications.unsnoozeToTop` | 捨棄 | 無 | — | 設定不沿用；喚回的討論串固定以喚回時間排序（SPEC 10.4 第 2 點），等同 Legacy 的預設 |
-| `core.notifications.countBadge` | Phase 11 新增 | `tray` 區段的徽章計數定義 | 通知與提醒 | 規格 13.7 第 1 點：「所有帳號收件匣的未讀郵件」（預設）或「不顯示」；Legacy 的 `total` 不提供 |
+| `core.notifications.countBadge` | Phase 11 新增 | `tray` 區段的徽章計數定義 | 一般（系統匣與啟動） | 規格 13.7 第 1 點：「所有帳號收件匣的未讀郵件」（預設）或「不顯示」；Legacy 的 `total` 不提供 |
 | `core.notifications.countBadgeAllAccounts` | 捨棄 | 無 | — | 計數固定為所有帳號（規格 13.7 第 1 點）；Legacy「只算目前的檢視」不提供 |
 
 ## 2. 不在 schema 但實際被讀寫的鍵（35 項）
@@ -64,13 +63,13 @@ Legacy Mailspring（`7a8ab27`）的設定 schema 鍵、schema 以外實際被讀
 | `core.theme` | 改名 | `appearance.Theme` | 外觀與版面 | 主題套件名稱改為跟隨系統、淺色、深色；Legacy 新使用者預設 `ui-automatic`，與 MailDesk 的預設「跟隨系統」相同 |
 | `core.appearance.lightThemeName` | 捨棄 | 無 | — | 只有一套淺色與一套深色 |
 | `core.appearance.darkThemeName` | 捨棄 | 無 | — | 同上 |
-| `core.sending.defaultAccountIdForSend` | 改名 | `compose.DefaultIdentity` | 撰寫與寄送 | 帳號改為寄件身分；`selected-mailbox` 改為規則：檢視只屬於一個帳號時用該帳號的身分、只有一個帳號時用它，否則用預設身分，都沒有時寄送前必須選（SPEC 7.4 第 9 點）。目前沒有介面 |
+| `core.sending.defaultAccountIdForSend` | 改名 | `compose.DefaultIdentity` | 撰寫與寄送 | 帳號改為寄件身分；`selected-mailbox` 改為規則：檢視只屬於一個帳號時用該帳號的身分、只有一個帳號時用它，否則用預設身分，都沒有時寄送前必須選（SPEC 7.4 第 9 點）。在設定中心「撰寫與寄送」 |
 | `core.composing.grammarCheckLanguage` | 捨棄 | 無 | — | 隨文法檢查捨棄 |
 | `core.composing.grammarCheckDisabledRules` | 捨棄 | 無 | — | 同上 |
 | `core.tutorial.seen` | 捨棄 | 無 | — | 沒有教學提示；一次性的詢問各自保存（例如 `displayConversion.FirstChoiceAsked`） |
 | `core.workspace.hiddenLocations` | 改名 | `layout.IsFolderPaneExpanded` | 外觀與版面 | 只保留資料夾窗格的展開與收合；閱讀窗格以 `layout.ReadingPane = Off` 關閉 |
 | `core.messageListSidebar.panel` | 捨棄 | 無 | — | Legacy 郵件側欄（聯絡人資料面板依賴 Mailspring 雲端）；MailDesk 沒有可切換的側欄面板設定 |
-| `core.translation.disabled` | 改名 | `ai.Features.SuppressedTranslationLanguages` | AI | 翻譯改由使用者設定的 AI 供應者執行；「不再提示」的語言清單 |
+| `core.translation.disabled` | 改名 | `ai.Features.SuppressedTranslationLanguages` | AI | 翻譯改由使用者設定的 AI 供應者執行；「不再提示」的語言清單，在 AI 管理視窗的「功能與預算」（設定中心的 AI 頁以「翻譯」搜尋得到） |
 | `core.translation.automatic` | 捨棄 | 無 | — | AI 不自動執行（成本與外傳同意），翻譯一律由使用者觸發 |
 | `core.mcp.enabled` | 保留 | `mcpServer.Enabled` | AI | 預設都關閉 |
 | `core.mcp.port` | 改名 | `mcpServer.Port` | AI | 預設由 2587 改為 2588 |
@@ -101,15 +100,15 @@ Legacy Mailspring（`7a8ab27`）的設定 schema 鍵、schema 以外實際被讀
 
 | Legacy 鍵 | 決定 | MailDesk 的對應 | 設定中心的分類 | 說明 |
 |-----------|------|-----------------|----------------|------|
-| `localStorage` 的 `window-state-<windowType>` | 改名 | `window`（主視窗）、`readerWindow`（獨立閱讀視窗）、`layout.FolderPaneWidth`／`ListPaneWidth`／`ReadingPaneHeight` | — | 撰寫視窗目前不保存位置（固定 760×680）；規格 13.13 規劃 `windows` 區段收納各類視窗（主視窗沿用 `window`）。全螢幕狀態不保存 |
+| `localStorage` 的 `window-state-<windowType>` | 改名 | `window`（主視窗）、各類獨立視窗的 `<類型>Window`（`readerWindow`、`composeWindow`、`settingsWindow` 等）、`layout.FolderPaneWidth`／`ListPaneWidth`／`ReadingPaneHeight` | — | 每一類視窗各自記住大小與位置（規格 13.9）。全螢幕狀態不保存 |
 | `MailRules-V2` | 改名 | `mail_rule` 資料表 | 規則 | 由 localStorage 改為郵件資料庫，有版本與評估紀錄（SPEC 10.10） |
 | `MailRules-Auto-Since` | 捨棄 | 無（由 `rule_evaluation` 的待評估紀錄取代） | — | 不用時間基準，改由同步的步驟判斷「新到達」（SPEC 10.3 第 1 點、10.10） |
 | `recipientWarningBlacklist` | 捨棄 | 無 | — | SPEC 7.13 R13 捨棄對收件者永久忽略；警告每次都詢問 |
 | `fixStaleWin32LaunchOnSystemStart` | 捨棄 | 無 | — | Legacy 開機捷徑的一次性遷移 |
-| `translated-*` | 改名 | `ai_result` 資料表（AI 結果快取） | 資料與維護 | 規格 14.6 第 2 點的「清除 AI 結果快取」；目前在 AI「功能與預算」 |
+| `translated-*` | 改名 | `ai_result` 資料表（AI 結果快取） | 資料與維護 | 規格 14.6 第 2 點的「清除 AI 結果快取」；在設定中心「資料與維護」的儲存空間頁與 AI「功能與預算」 |
 | `pp-cache-v3-*` | 捨棄 | 無 | — | Mailspring 雲端的聯絡人個人資料快取 |
 | `mailspring-view-state:*` | 捨棄 | 無 | — | Views |
-| `keymap.json` | 改名 | `shortcuts.CustomBindings` | 快捷鍵 | 獨立檔案改為設定檔的區段；目前沒有介面 |
+| `keymap.json` | 改名 | `shortcuts.CustomBindings` | 快捷鍵 | 獨立檔案改為設定檔的區段；在設定中心「快捷鍵」編輯 |
 | `templates/` | 改名 | `template` 資料表 | 撰寫與寄送 | 每檔一個 HTML 改為資料庫（編輯器的文件模型） |
 | `packages/`、`dev/packages/` | 捨棄 | 無 | — | 執行期外掛與主題 |
 | `edgehill.db` | 改名 | `mail.db`（設定檔目錄） | 資料與維護 | 用量、清除與重建在資料與維護（規格 14.6） |
@@ -130,7 +129,7 @@ Legacy Mailspring（`7a8ab27`）的設定 schema 鍵、schema 以外實際被讀
 | 訂閱分頁（2.2） | 捨棄 | 無 | — | Mailspring ID 與付費方案 |
 | MCP 分頁（2.2） | 改名 | AI 管理視窗「MCP」分頁 | AI | 連接埠、權杖、外部代理的存取等級、設定範例 |
 | 資料夾分頁：預設容器資料夾（2.2） | 捨棄 | 無 | — | 同 `containerFolderDefault` |
-| 資料夾分頁：特殊資料夾的角色對應（2.2） | 改名 | 資料夾右鍵「指定用途」（`folder.assignRole`），只有不使用標籤的帳號 | 帳號與寄件身分 | 建議在帳號的詳細設定列出目前的用途並可開啟 |
+| 資料夾分頁：特殊資料夾的角色對應（2.2） | 改名 | 資料夾右鍵「指定用途」（`folder.assignRole`），只有不使用標籤的帳號 | 帳號與寄件身分 | 帳號頁的詳細設定列出資料夾並開啟「指定用途」 |
 | 簽名分頁：清單、名稱、編輯（2.2） | 改名 | 管理視窗「簽名」頁（`signature` 資料表） | 撰寫與寄送 | |
 | 簽名分頁：範本樣式、資訊欄位、照片（Gravatar、公司標誌、自訂圖）、原始 HTML 編輯（2.2） | 捨棄 | 無 | — | 以富文字編輯器與內嵌圖片取代；Gravatar 與標誌查詢是外部服務；編輯器的文件模型是唯一可編輯的內容（SPEC 7.1 第 2 點），不提供原始 HTML |
 | 簽名分頁：預設用於哪些帳號（2.2） | 改名 | `identity.signature_id` | 帳號與寄件身分 | 逐寄件身分指定 |
@@ -138,18 +137,18 @@ Legacy Mailspring（`7a8ab27`）的設定 schema 鍵、schema 以外實際被讀
 | 範本分頁：開啟範本資料夾（2.2） | 捨棄 | 無 | — | 範本在資料庫 |
 | 一般：設為預設郵件程式（2.3） | Phase 11 新增 | 規格 13.4 | 一般 | 顯示現況，按下才註冊並開啟系統設定 |
 | 一般：開機時啟動（2.3） | Phase 11 新增 | 規格 13.5 | 一般 | 預設關閉；Windows 中被停用時說明 |
-| 一般：介面語言與「Relaunch」（2.3） | Phase 11 新增 | `language.Language` 的介面與「立即重新啟動」（規格 14.2 第 5 點） | 一般 | 設定值已存在，缺介面 |
+| 一般：介面語言與「Relaunch」（2.3） | Phase 11 新增 | `language.Language` 的介面與「立即重新啟動」（規格 14.2 第 5 點） | 一般 | 設定中心的語言頁 |
 | 一般：Reset Emails that Ignore Warnings（2.3） | 捨棄 | 無 | — | 沒有忽略清單 |
 | 一般：Reset Cache（刪除資料庫後重啟，2.3） | Phase 11 新增 | 清除快取與重建全文索引（規格 14.6 第 2、3 點） | 資料與維護 | 不提供刪除整個資料庫 |
 | 一般：Reset Accounts and Settings（2.3） | 捨棄 | 無 | — | 一鍵刪除整個設定檔目錄的風險過高；以移除帳號（14.6 第 4 點）、設定檔損毀時的自動備份（SPEC 2.9 第 6 點）與還原到新設定檔（14.8）取代 |
-| 帳號：清單與拖曳排序（2.4） | Phase 11 新增 | `account.sort_order`（目前無介面） | 帳號與寄件身分 | 規格 14.2 第 7 點沒有列出排序，需要決定 |
-| 帳號：刪除（2.4） | Phase 11 新增 | `IAccountUseCases.RemoveAccountAsync`（已有，無介面） | 帳號與寄件身分 | 規格 14.6 第 4 點：先列出受影響的草稿、待寄等 |
+| 帳號：清單與拖曳排序（2.4） | Phase 11 新增 | `account.sort_order` | 帳號與寄件身分 | 帳號頁的上移、下移（資料夾窗格跟著改變） |
+| 帳號：刪除（2.4） | Phase 11 新增 | `IAccountUseCases.RemoveAccountAsync` 經移除帳號的流程 | 帳號與寄件身分 | 帳號頁與帳號節點的右鍵選單（`folder.removeAccount`）；先列出受影響的草稿、待寄等（規格 14.6 第 4 點） |
 | 帳號：新增（2.4） | 保留 | `account.add` 精靈 | 帳號與寄件身分 | |
 | 帳號：狀態標示（2.4） | 保留 | 資料夾窗格帳號節點的狀態圖示與說明（SPEC 5.19 第 1 點） | — | |
-| 帳號：Reconnect、Update Connection Settings、Re-authenticate（2.4） | Phase 11 新增 | `account.reconfigure`、`account.signInAgain`、`account.viewCertificate`（目前只顯示「還不能在這裡完成」） | 帳號與寄件身分 | 建議沿用精靈的手動設定、OAuth 與憑證檢視步驟 |
+| 帳號：Reconnect、Update Connection Settings、Re-authenticate（2.4） | Phase 11 新增 | `account.reconfigure`、`account.signInAgain`、`account.viewCertificate` | 帳號與寄件身分 | 帳號頁與帳號狀態的動作：重新設定開啟精靈的設定步驟並帶入現有值，重新登入與檢視憑證在帳號頁 |
 | 帳號：Error Details（2.4） | Phase 11 新增 | 診斷與需要處理中心（規格 14.4、14.5） | 資料與維護 | |
 | 帳號：Try now（2.4） | 保留 | 帳號狀態的「重試」「立即同步」 | — | |
-| 帳號：Account Label（2.4） | Phase 11 新增 | `account.display_name`（只在新增時輸入） | 帳號與寄件身分 | 規格 14.2 第 7 點 |
+| 帳號：Account Label（2.4） | Phase 11 新增 | `account.display_name` | 帳號與寄件身分 | 帳號頁的名稱（規格 14.2 第 7 點） |
 | 帳號：Sender Name（2.4） | 改名 | `identity.display_name` | 帳號與寄件身分 | 逐寄件身分 |
 | 帳號：Automatic CC／BCC（2.4） | 捨棄 | 無 | — | SPEC 7.13 R1 |
 | 帳號：Aliases（2.4） | 改名 | `identity` 中 `is_account = 0` 的寄件身分 | 帳號與寄件身分 | 另有回覆地址與預設簽名 |
@@ -165,7 +164,7 @@ Legacy Mailspring（`7a8ab27`）的設定 schema 鍵、schema 以外實際被讀
 | 外觀：Tray icon for new messages（2.5） | 捨棄 | 無 | — | 同 `trayIconStyle` |
 | 外觀：Tray icon theme（2.5） | 捨棄 | 無 | — | 僅 Linux |
 | 快捷鍵：範本下拉（2.6） | 改名 | `shortcuts.Template` | 快捷鍵 | |
-| 快捷鍵：Clear All、Restore Defaults、各組 Clear（2.6） | Phase 11 新增 | `ShortcutService.RestoreDefault`（逐命令，已有）；全部恢復預設的介面待做 | 快捷鍵 | |
+| 快捷鍵：Clear All、Restore Defaults、各組 Clear（2.6） | Phase 11 新增 | `ShortcutService.RestoreDefault`（逐命令）與 `RestoreAllDefaults` | 快捷鍵 | 設定中心「快捷鍵」的恢復預設與全部恢復預設 |
 | 快捷鍵：單鍵快捷鍵開關（2.6） | 保留 | `shortcuts.SingleKeyShortcuts` | 快捷鍵 | |
 | 快捷鍵：搜尋指令或按鍵、Find by key、衝突計數（2.6） | Phase 11 新增 | 設定中心的快捷鍵頁（P11-08：搜尋、依作用域分類、衝突檢查） | 快捷鍵 | `ShortcutService.FindConflicts` 已有 |
 | 快捷鍵：每列錄製新增、移除、標記已自訂（2.6） | Phase 11 新增 | `shortcuts.CustomBindings`（`SetCustomBindings` 已有） | 快捷鍵 | |
