@@ -57,8 +57,8 @@ MailDesk 現在是一個完整的 Windows 桌面應用：
 | M20 匯入 EML 後遠端同步不誤刪、不上傳 | Integration `LocalArchive/LocalArchiveSyncDovecotTests`、`LocalArchiveOperationsDovecotTests`、`ArchiveUploadDovecotTests`；E2E F01 ～ F03（12-08 改為例行執行）；真實 Gmail 的 P11-15 第 1 步 | 通過 |
 | U03 縮放與多螢幕 | P11-05 以假的螢幕清單涵蓋配置改變與混合 DPI 的規則；實際縮放下的版面待使用者在場與環境 | 部分 |
 | U04 列印與預覽遵守同一套政策 | WebView `Printing/PrintHostTests`、`Preview/PdfPreviewTests`（24 個攻擊樣本零請求零連線）、`ReaderHosting/*`、`ReaderPageTests`；Presentation `PrintDocumentTests`、`ReadingPrintingTests` | 通過（系統列印對話框待使用者在場） |
-| U06 匯出設定、診斷與備份不外洩機密 | Infrastructure `Diagnostics/DiagnosticsExportTests`（含所有區段的設定檔與未遮罩的舊日誌）、`Backup/BackupIntegrityTests`、`BackupRoundTripTests`；真實資料上的備份內容檢查見 P11-15 第 3 步 | 通過（真實資料待補） |
-| J08 備份與還原 | 沒有端對端類別；以 P11-15 第 3 步在真實設定檔上走查 | 待走查 |
+| U06 匯出設定、診斷與備份不外洩機密 | Infrastructure `Diagnostics/DiagnosticsExportTests`（含所有區段的設定檔與未遮罩的舊日誌）、`Backup/BackupIntegrityTests`、`BackupRoundTripTests`；12-08 真實資料的備份：7 個項目，沒有機密、日誌與瀏覽器資料，JSON 中沒有權杖或密碼字樣；備份頁的明文與不含機密的說明正確 | 通過 |
+| J08 備份與還原 | 沒有端對端類別；12-08 在真實設定檔上以 UI Automation 走查：設定中心 → 建立備份（說明齊全）→ 選擇備份檔（清單正確）→ 還原到新資料夾兩次 → 兩者維持暫停、沒有連線、已寄出的不重寄；重新登入與恢復核對待使用者在場 | 通過（恢復核對待在場） |
 
 ### 功能矩陣
 
@@ -99,7 +99,7 @@ MailDesk 現在是一個完整的 Windows 桌面應用：
 
 - P11-02 整合後應用程式啟動即結束：新到達的來源同時是寫入者的交易參與者，建構時又取得變更集（就是寫入者），形成循環相依 → 變更集改為第一次訂閱時才以委派取得（`2204ca6`）。
 - P11-09／P11-12 整合後，有帳號的設定檔在短暫通知到期時崩潰：「移除帳號」命令以主機服務在 `host.Start()` 時綁定，連帶在介面同步內容裝上之前建立了單一實例的 `ToastService` → 改在 `Program` 接上外殼之後才綁定（`e31df63`）。啟動煙霧抓不到，要跑會出現短暫通知的旅程。
-- 上傳目的地清單的項目在 UI Automation 的名稱是資料物件的型別文字 → `ItemContainerStyle` 設定「資料夾, 帳號」（`66d53db`）。
+- 上傳目的地清單、健康檢查結果、用量、備份與還原數量的項目在 UI Automation 的名稱是資料物件的型別文字 → `ItemContainerStyle` 設定可讀的名稱（`66d53db` 與 12-08 的走查修正）；命令選擇區有同樣的問題，留給 Phase 12。
 - 備份、還原、儲存空間三頁的進度列把自動化名稱繫結到 null（設定中心第一次真正載入時發現，P11-08a 修正）。
 - P11-05 的 W01 端對端在根層找設定區段（區段在 `sections` 之下）→ 修正測試（`203ec5d`）。
 - F01 ～ F03 標為明確執行的理由（介面尚未接到外殼）已不成立 → 改為例行執行並通過。

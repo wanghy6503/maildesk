@@ -59,6 +59,19 @@
                       AutomationProperties.Name="{Binding UsageLabel}"
                       Focusable="False"
                       ItemsSource="{Binding UsageRows}">
+          <!-- 項目的自動化名稱；沒有設定時螢幕助讀程式念出的是資料物件的型別文字 -->
+          <ItemsControl.ItemContainerStyle>
+            <Style TargetType="ContentPresenter">
+              <Setter Property="AutomationProperties.Name">
+                <Setter.Value>
+                  <MultiBinding StringFormat="{}{0}, {1}">
+                    <Binding Path="Label" />
+                    <Binding Path="Value" />
+                  </MultiBinding>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ItemsControl.ItemContainerStyle>
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="{x:Type maintenance:StorageUsageRow}">
               <Grid Margin="0,2,0,0">
