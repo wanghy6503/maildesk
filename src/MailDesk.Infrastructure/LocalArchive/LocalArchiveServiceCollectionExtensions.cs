@@ -1,8 +1,10 @@
 using MailDesk.Core.Content;
+using MailDesk.Core.Conversion;
 using MailDesk.Core.LocalArchive;
 using MailDesk.Core.Operations;
 using MailDesk.Infrastructure.Export;
 using MailDesk.Infrastructure.Mime;
+using MailDesk.Infrastructure.Reading;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
@@ -18,6 +20,7 @@ public static class LocalArchiveServiceCollectionExtensions
 {
     /// <summary>
     /// 註冊 <see cref="ILocalArchive"/>（匯入與資料夾、帳號名稱的管理）、<see cref="IMessageExport"/>（EML 與 mboxrd 的匯出）、
+    /// 郵件檔的檢視需要的 <see cref="IMessageFiles"/>、
     /// 本機封存不可回收的 <see cref="IContentReferenceSource"/>、<see cref="IArchiveUpload"/> 與登錄為寄出類工作來源的
     /// <see cref="ArchiveUploadWorkSource"/>，並讓 <see cref="IOperationActivity"/> 的活動明細加上上傳的列。
     /// </summary>
@@ -51,6 +54,13 @@ public static class LocalArchiveServiceCollectionExtensions
             provider.GetRequiredService<IMessageContentService>(),
             provider.GetRequiredService<ILogger<MessageExport>>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IContentReferenceSource, LocalArchiveContentSource>());
+        services.TryAddSingleton<IMessageFiles>(provider => new MessageFiles(
+            provider.GetRequiredService<BodyTextDecoder>(),
+            provider.GetRequiredService<IRemoteImageFetcher>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILoggerFactory>(),
+            provider.GetService<IChineseConverter>(),
+            provider.GetService<IDisplayConversion>()));
 
         services.TryAddSingleton(provider => new ArchiveUploadStore(provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(provider => new ArchiveUploadWorkSource(

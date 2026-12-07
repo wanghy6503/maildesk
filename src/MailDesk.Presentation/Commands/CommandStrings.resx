@@ -366,6 +366,12 @@
   <data name="folder.assignRole" xml:space="preserve">
     <value>指定用途</value>
   </data>
+  <data name="folder.export" xml:space="preserve">
+    <value>匯出資料夾</value>
+  </data>
+  <data name="folder.importEml" xml:space="preserve">
+    <value>匯入 EML</value>
+  </data>
   <data name="Category.Compose" xml:space="preserve">
     <value>撰寫</value>
   </data>
@@ -386,6 +392,18 @@
   </data>
   <data name="message.resend" xml:space="preserve">
     <value>再次寄送</value>
+  </data>
+  <data name="message.viewSource" xml:space="preserve">
+    <value>檢視原始郵件</value>
+  </data>
+  <data name="message.exportEml" xml:space="preserve">
+    <value>匯出為 EML</value>
+  </data>
+  <data name="mail.uploadToAccount" xml:space="preserve">
+    <value>上傳到帳號</value>
+  </data>
+  <data name="mail.openEmlFile" xml:space="preserve">
+    <value>開啟 EML 檔</value>
   </data>
   <data name="compose.send" xml:space="preserve">
     <value>寄送</value>

@@ -366,6 +366,12 @@
   <data name="folder.assignRole" xml:space="preserve">
     <value>Set folder purpose</value>
   </data>
+  <data name="folder.export" xml:space="preserve">
+    <value>Export folder</value>
+  </data>
+  <data name="folder.importEml" xml:space="preserve">
+    <value>Import EML</value>
+  </data>
   <data name="Category.Compose" xml:space="preserve">
     <value>Compose</value>
   </data>
@@ -386,6 +392,18 @@
   </data>
   <data name="message.resend" xml:space="preserve">
     <value>Resend</value>
+  </data>
+  <data name="message.viewSource" xml:space="preserve">
+    <value>View raw message</value>
+  </data>
+  <data name="message.exportEml" xml:space="preserve">
+    <value>Export as EML</value>
+  </data>
+  <data name="mail.uploadToAccount" xml:space="preserve">
+    <value>Upload to account</value>
+  </data>
+  <data name="mail.openEmlFile" xml:space="preserve">
+    <value>Open EML file</value>
   </data>
   <data name="compose.send" xml:space="preserve">
     <value>Send</value>
