@@ -225,6 +225,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - **文件同步**（`medium` 的 Subagent，約 12 分鐘，`3b6bad4`）：變更紀錄、功能矩陣、測試、供應者矩陣依交接文件更新；Main 審查後補正它指出的過時列（F14、F21、F22、O01 的系統通知、供應者矩陣仍寫寄信與草稿同步未以實帳驗證）（`1124818`）。規格：列印的命令與取消不通知、需要處理中心的連線錯誤起算與 `attention.open`、移除帳號的命令（`54ce7bd`）。
 - **Phase 結束層的完整檢查**（12-08 03:19 ～ 04:11，`check.ps1 -Check Build,Format,Test,Web,Integration,E2E`）：Build、Format、架構 76、Core 2,091、DesignSystem 1,161、Infrastructure 5,138（13 略過）、Presentation 3,351、Integration 510、vitest 584 通過；WebView 502 通過、12 失敗（11 個 WebRegion 像素測試，深夜螢幕狀態；`SingleCoordinatorTests` 的清理）；E2E 105 通過、2 失敗（`TrayAndStartupTests` 第二次啟動、`ShellStartupTests` 設定檔無法讀取：結尾以關閉主視窗等待結束，但縮到系統匣是它們的設定或預設）。修正三個測試（清理前清連線集區；兩個結尾改為斷言仍在系統匣中執行），並在 AI 頁的關鍵字加上「翻譯」「預算」；單獨重跑：`SingleCoordinatorTests` 4、兩個 E2E 類別 8、Presentation 設定 74 通過。
 - **Phase 11 完成（04:17）**：勾選 P11-13、P11-14、P11-15 與 Phase 驗收（分開寫已驗與未驗）；交接文件定稿；授權範圍用完，依使用者指示暫停。| Question | Answer |
+- **完成後的補強（顧問建議）**：`SingleCoordinatorTests` 的第一個修正在整個 WebView 專案執行時仍失敗 → 改為清掉集區後短暫重試（約 5 秒後仍被佔用才失敗），整個專案重跑（第三輪）503 通過、只剩 11 個像素測試；像素測試的失敗訊息顯示 WPF 自己的色塊也擷取成黑色，整個視窗沒有繪製（環境）；「關於」的兩個檔案確認在執行檔旁；計畫中 P11-10、P11-11、P11-12 的過時註記改為實際沒在真實視窗操作的部分；交接加上「沒有在真實視窗操作過的功能」與第三件要使用者決定的事（驗證資料夾中含權杖與郵件的副本）；交接的驗收一節改以單引號寫入，恢復被 PowerShell 吃掉的反引號。
 |----------|--------|
 | Where am I? | Phase 11 完成，暫停中（等待使用者在場與 Phase 12 的授權） |
 | Where am I going? | 使用者在場時依交接文件的在場清單實測；Phase 12 等使用者授權 |

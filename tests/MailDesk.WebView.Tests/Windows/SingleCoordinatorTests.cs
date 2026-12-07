@@ -77,11 +77,19 @@ public sealed class SingleCoordinatorTests : IDisposable
 
     public void Dispose()
     {
-        // 連線集區在連線關閉後仍握著資料庫檔案，先清掉才能刪除暫存的設定檔資料夾
-        SqliteConnection.ClearAllPools();
-        if (Directory.Exists(_profileDirectory))
+        // 連線集區在連線關閉後仍握著資料庫檔案；閱讀區在背景的載入也可能在測試結束後才放開連線，
+        // 所以每次清掉集區後再刪除，短暫重試；約 5 秒後仍被佔用就讓測試失敗（那是真正沒有釋放的連線）
+        for (int attempt = 0; Directory.Exists(_profileDirectory); attempt++)
         {
-            Directory.Delete(_profileDirectory, recursive: true);
+            SqliteConnection.ClearAllPools();
+            try
+            {
+                Directory.Delete(_profileDirectory, recursive: true);
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                Thread.Sleep(250);
+            }
         }
     }
 
