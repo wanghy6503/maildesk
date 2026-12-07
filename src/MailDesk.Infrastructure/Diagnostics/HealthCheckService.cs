@@ -298,7 +298,23 @@ public sealed partial class HealthCheckService : IHealthCheckService
 
     private async Task<IReadOnlyList<HealthCheckItem>> CheckAccountsAsync(IMailboxDirectory accounts, CancellationToken cancellationToken)
     {
-        MailboxDirectory directory = await accounts.GetAsync(cancellationToken).ConfigureAwait(false);
+        MailboxDirectory directory;
+        try
+        {
+            directory = await accounts.GetAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // 讀不到帳號清單（通常是郵件資料庫無法讀取，資料庫的項目已經說明）時不列出帳號，其他部分照常
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            CheckFailed(_logger, HealthCheckArea.Account, exception);
+            return [];
+        }
+
         List<HealthCheckItem> items = [];
         foreach (AccountFolders entry in directory.Accounts)
         {

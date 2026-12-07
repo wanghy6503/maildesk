@@ -40,6 +40,10 @@ public sealed class DiagnosticSettingsMaskerTests
         Assert.Equal("Example AI", (string?)provider["name"]);
         Assert.Equal("OpenAiCompatible", (string?)provider["kind"]);
         Assert.Equal("gpt-test", (string?)sections["ai"]!["models"]![0]!["modelId"]);
+        Assert.Equal(DiagnosticsSettingsFile.ProviderId, (string?)provider["id"]);
+        Assert.Equal(DiagnosticsSettingsFile.ProviderId, (string?)sections["ai"]!["models"]![0]!["provider"]);
+        Assert.Equal(DiagnosticsSettingsFile.ModelId, (string?)sections["ai"]!["models"]![0]!["id"]);
+        Assert.Equal(DiagnosticsSettingsFile.ModelId, (string?)sections["ai"]!["defaultModel"]);
         Assert.Equal("MaxTokens", (string?)sections["ai"]!["models"]![0]!["tokenLimitField"]);
         Assert.Equal(5.5m, (decimal)sections["ai"]!["budget"]!["dailyCostLimit"]!);
         Assert.Equal(["en", "ja"], sections["ai"]!["features"]!["suppressedTranslationLanguages"]!.AsArray().Select(node => (string?)node));
@@ -114,6 +118,10 @@ internal static class DiagnosticsSettingsFile
 
     public const string CustomActionName = "Board-summary-helper";
 
+    public const string ProviderId = "5c1f0e3a9b8d4f6e8a7b6c5d4e3f2a1b";
+
+    public const string ModelId = "9d8c7b6a5f4e3d2c1b0a99887766554f";
+
     public static readonly string[] Sensitive =
     [
         ApiKeyReference,
@@ -156,7 +164,7 @@ internal static class DiagnosticsSettingsFile
             "ai": {
               "providers": [
                 {
-                  "id": "5c1f0e3a9b8d4f6e8a7b6c5d4e3f2a1b",
+                  "id": "{{ProviderId}}",
                   "kind": "OpenAiCompatible",
                   "name": "Example AI",
                   "baseAddress": "https://llm-private.example.net/v1",
@@ -168,8 +176,8 @@ internal static class DiagnosticsSettingsFile
               ],
               "models": [
                 {
-                  "id": "model-1",
-                  "provider": "5c1f0e3a9b8d4f6e8a7b6c5d4e3f2a1b",
+                  "id": "{{ModelId}}",
+                  "provider": "{{ProviderId}}",
                   "modelId": "gpt-test",
                   "displayName": "Test model",
                   "contextWindow": 128000,
@@ -180,7 +188,7 @@ internal static class DiagnosticsSettingsFile
                   "version": 2
                 }
               ],
-              "defaultModel": "model-1",
+              "defaultModel": "{{ModelId}}",
               "actions": [ { "action": "Summarize", "model": null, "effort": "Low" } ],
               "budget": { "dailyCostLimit": 5.5, "monthlyTokenLimit": 2000000 },
               "features": { "readingCard": true, "translationPrompt": true, "suppressedTranslationLanguages": ["en", "ja"] },

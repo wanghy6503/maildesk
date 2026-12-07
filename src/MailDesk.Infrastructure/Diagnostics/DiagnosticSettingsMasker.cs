@@ -51,6 +51,19 @@ public static partial class DiagnosticSettingsMasker
         ("shortcuts", "customBindings"),
     ];
 
+    /// <summary>
+    /// AI 設定中供應者、模型設定檔與自訂動作的識別碼：以 32 個十六進位字元的隨機值保存，形狀與機密參照相同，但只是識別碼，照原樣保留
+    /// （模型與供應者的對應因此仍然看得出來）。
+    /// </summary>
+    private static readonly (string Section, string Property)[] IdentifierFields =
+    [
+        ("ai", "id"),
+        ("ai", "provider"),
+        ("ai", "defaultModel"),
+        ("ai", "bulkModel"),
+        ("ai", "model"),
+    ];
+
     /// <summary>自訂動作清單的欄位名稱：其中的 <c>name</c> 也是使用者撰寫的文字，一併遮罩。</summary>
     private const string CustomActionsProperty = "customActions";
 
@@ -123,6 +136,7 @@ public static partial class DiagnosticSettingsMasker
         {
             JsonObject obj => MaskObject(section, obj, insideCustomAction, checkKeys: !IdentifierKeyedMaps.Contains((section, property))),
             JsonArray array => MaskArray(section, property, array, insideCustomAction || (section == "ai" && property == CustomActionsProperty), forceMask),
+            JsonValue value when value.GetValueKind() == JsonValueKind.String && IdentifierFields.Contains((section, property)) && SecretId.TryParse(value.GetValue<string>(), out _) => value,
             JsonValue value when value.GetValueKind() == JsonValueKind.String => MaskString(value.GetValue<string>(), forceMask),
             _ => node,
         };

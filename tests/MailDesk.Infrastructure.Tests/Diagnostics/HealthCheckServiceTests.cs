@@ -118,6 +118,23 @@ public sealed class HealthCheckServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task An_unreadable_database_still_yields_a_report_when_the_account_list_cannot_be_read_either()
+    {
+        _profile.CloseConnections();
+        File.WriteAllText(_profile.Profile.DatabaseFile, "this is not a database file, only some text that is long enough");
+        File.Delete(_profile.Profile.DatabaseFile + "-wal");
+        File.Delete(_profile.Profile.DatabaseFile + "-shm");
+        using var reader = new StorageReader(_profile.Connections);
+
+        HealthCheckReport report = await CreateService(sources => sources with { Storage = reader, Accounts = new FailingAccounts() })
+            .RunAsync(HealthCheckDepth.Full, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HealthFinding.DatabaseUnavailable, Assert.Single(report.Items, item => item.Area == HealthCheckArea.MailDatabase).Finding);
+        Assert.DoesNotContain(report.Items, item => item.Area == HealthCheckArea.Account);
+        Assert.Contains(report.Items, item => item.Area == HealthCheckArea.Settings);
+    }
+
+    [Fact]
     public async Task The_search_index_is_current_updating_or_needs_a_rebuild()
     {
         HealthCheckItem current = await RunAsync(HealthCheckArea.SearchIndex, sources => sources with { SearchIndex = new FakeSearchIndex(new SearchIndexProgress(0, 500, false)) });
@@ -277,6 +294,17 @@ public sealed class HealthCheckServiceTests : IDisposable
     {
         HealthCheckReport report = await CreateService(configure).RunAsync(depth, TestContext.Current.CancellationToken);
         return Assert.Single(report.Items, item => item.Area == area);
+    }
+
+    private sealed class FailingAccounts : IMailboxDirectory
+    {
+        public event EventHandler? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public ValueTask<MailboxDirectory> GetAsync(CancellationToken cancellationToken) => throw new SqliteException("file is not a database", 26);
     }
 
     /// <summary>轉給手動的時間來源，並在第一次建立計時器時通知。</summary>

@@ -107,11 +107,25 @@ public sealed partial class DiagnosticsExportService : IDiagnosticsExportService
 
         // 先在背景準備好所有內容（讀取資料庫、檢查），再一次寫出
         HealthCheckReport health = _health.Latest ?? await _health.RunAsync(HealthCheckDepth.Quick, cancellationToken).ConfigureAwait(false);
-        DatabaseStatistics? statistics = _storage is null ? null : await DatabaseStatistics.ReadAsync(_storage, cancellationToken).ConfigureAwait(false);
+        DatabaseStatistics? statistics = null;
+        bool databaseUnavailable = false;
+        if (_storage is not null)
+        {
+            try
+            {
+                statistics = await DatabaseStatistics.ReadAsync(_storage, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+            {
+                // 資料庫無法讀取時仍然匯出其他部分：這正是最需要診斷資訊的時候
+                StatisticsUnavailable(_logger, exception);
+                databaseUnavailable = true;
+            }
+        }
 
         try
         {
-            int parts = await Task.Run(() => Write(temporary, health, statistics, cancellationToken), cancellationToken).ConfigureAwait(false);
+            int parts = await Task.Run(() => Write(temporary, health, statistics, databaseUnavailable, cancellationToken), cancellationToken).ConfigureAwait(false);
             File.Move(temporary, destination, overwrite: true);
             long bytes = new FileInfo(destination).Length;
             Exported(_logger, parts, bytes);
@@ -124,7 +138,7 @@ public sealed partial class DiagnosticsExportService : IDiagnosticsExportService
         }
     }
 
-    private int Write(string path, HealthCheckReport health, DatabaseStatistics? statistics, CancellationToken cancellationToken)
+    private int Write(string path, HealthCheckReport health, DatabaseStatistics? statistics, bool databaseUnavailable, CancellationToken cancellationToken)
     {
         int entries = 0;
         using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -152,6 +166,11 @@ public sealed partial class DiagnosticsExportService : IDiagnosticsExportService
             if (statistics is not null)
             {
                 AddJson(archive, "database.json", JsonSerializer.SerializeToNode(statistics, JsonOptions));
+                entries++;
+            }
+            else if (databaseUnavailable)
+            {
+                AddJson(archive, "database.json", new JsonObject { ["unavailable"] = true });
                 entries++;
             }
         }
@@ -246,6 +265,9 @@ public sealed partial class DiagnosticsExportService : IDiagnosticsExportService
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Diagnostics exported: {Entries} entries, {Bytes} bytes")]
     private static partial void Exported(ILogger logger, int entries, long bytes);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The database statistics could not be read for a diagnostics export; the other parts are exported")]
+    private static partial void StatisticsUnavailable(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The temporary file of a diagnostics export could not be deleted")]
     private static partial void TemporaryNotDeleted(ILogger logger, Exception exception);
