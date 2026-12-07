@@ -215,8 +215,17 @@ internal sealed class BackupArchiveReader : IDisposable
         _file.Dispose();
     }
 
+    /// <summary>
+    /// 例外訊息中的項目名稱：內容檔案以雜湊命名，只寫出前幾碼，與內容檔案區的日誌相同，足以對照問題又不留下完整的內容識別。
+    /// 例外的 <see cref="RestoreException.Item"/> 仍是完整的路徑。
+    /// </summary>
+    internal static string Describe(string path) =>
+        path.StartsWith(BackupArchive.ContentPrefix, StringComparison.Ordinal) && path.Length > BackupArchive.ContentPrefix.Length + 8
+            ? path[..(BackupArchive.ContentPrefix.Length + 8)] + "..."
+            : path;
+
     internal static RestoreException Damaged(BackupManifestItem item, string problem) =>
-        new(RestoreFailure.Damaged, $"The backup item {item.Path} {problem}.", item.Path);
+        new(RestoreFailure.Damaged, $"The backup item {Describe(item.Path)} {problem}.", item.Path);
 
     private static BackupManifest ReadManifest(ZipArchive archive, int latestSchemaVersion)
     {
@@ -349,7 +358,7 @@ internal sealed class BackupArchiveReader : IDisposable
         {
             if (!seen.Contains(item.Path))
             {
-                throw new RestoreException(RestoreFailure.Damaged, $"The backup item {item.Path} is missing.", item.Path);
+                throw new RestoreException(RestoreFailure.Damaged, $"The backup item {Describe(item.Path)} is missing.", item.Path);
             }
         }
     }
@@ -366,7 +375,7 @@ internal sealed class BackupArchiveReader : IDisposable
             {
                 if (buffer.Length + read > limit)
                 {
-                    throw new RestoreException(RestoreFailure.Damaged, $"The backup item {entry.FullName} is too large.", entry.FullName);
+                    throw new RestoreException(RestoreFailure.Damaged, $"The backup item {Describe(entry.FullName)} is too large.", entry.FullName);
                 }
 
                 buffer.Write(chunk, 0, read);
@@ -411,14 +420,14 @@ internal sealed class BackupArchiveReader : IDisposable
     private Stream OpenItem(BackupManifestItem item)
     {
         ZipArchiveEntry entry = _archive.GetEntry(item.Path)
-            ?? throw new RestoreException(RestoreFailure.Damaged, $"The backup item {item.Path} is missing.", item.Path);
+            ?? throw new RestoreException(RestoreFailure.Damaged, $"The backup item {Describe(item.Path)} is missing.", item.Path);
         try
         {
             return entry.Open();
         }
         catch (InvalidDataException exception)
         {
-            throw new RestoreException(RestoreFailure.Damaged, $"The backup item {item.Path} could not be read.", item.Path, exception);
+            throw new RestoreException(RestoreFailure.Damaged, $"The backup item {Describe(item.Path)} could not be read.", item.Path, exception);
         }
     }
 
@@ -430,7 +439,7 @@ internal sealed class BackupArchiveReader : IDisposable
         }
         catch (InvalidDataException exception)
         {
-            throw new RestoreException(RestoreFailure.Damaged, $"The backup item {item.Path} could not be read.", item.Path, exception);
+            throw new RestoreException(RestoreFailure.Damaged, $"The backup item {Describe(item.Path)} could not be read.", item.Path, exception);
         }
     }
 
@@ -442,7 +451,7 @@ internal sealed class BackupArchiveReader : IDisposable
         }
         catch (InvalidDataException exception)
         {
-            throw new RestoreException(RestoreFailure.Damaged, $"The backup item {item.Path} could not be read.", item.Path, exception);
+            throw new RestoreException(RestoreFailure.Damaged, $"The backup item {Describe(item.Path)} could not be read.", item.Path, exception);
         }
     }
 
@@ -479,7 +488,7 @@ internal sealed class BackupArchiveReader : IDisposable
             }
             catch (InvalidDataException exception)
             {
-                throw new RestoreException(RestoreFailure.Damaged, $"The backup item {item.Path} could not be read.", item.Path, exception);
+                throw new RestoreException(RestoreFailure.Damaged, $"The backup item {Describe(item.Path)} could not be read.", item.Path, exception);
             }
 
             return Count(read);
@@ -494,7 +503,7 @@ internal sealed class BackupArchiveReader : IDisposable
             }
             catch (InvalidDataException exception)
             {
-                throw new RestoreException(RestoreFailure.Damaged, $"The backup item {item.Path} could not be read.", item.Path, exception);
+                throw new RestoreException(RestoreFailure.Damaged, $"The backup item {Describe(item.Path)} could not be read.", item.Path, exception);
             }
 
             return Count(read);
