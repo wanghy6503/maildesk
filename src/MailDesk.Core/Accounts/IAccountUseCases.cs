@@ -78,4 +78,25 @@ public interface IAccountUseCases
     /// <param name="cancellationToken">取消檢查；寫入之前有效。</param>
     /// <exception cref="ArgumentException"><paramref name="sha256"/> 不是 64 個小寫十六進位字元。</exception>
     Task<CertificateTrustResult> TrustCertificateAsync(AccountId account, MailService service, string sha256, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 改變有伺服器的帳號的顯示名稱：前後的空白修剪掉，空字串表示沒有名稱（介面改以位址顯示）。帳號身分的寄件者名稱不變。
+    /// 資料夾窗格等讀取帳號的介面經由帳號目錄的變更通知更新。本機封存的名稱經由本機封存的改名。
+    /// </summary>
+    /// <returns>沒有這個帳號或它是本機封存時為 <see langword="false"/>，不做任何事。</returns>
+    Task<bool> RenameAsync(AccountId account, string displayName, CancellationToken cancellationToken = default);
+
+    /// <summary>改變帳號（含本機封存）的識別色。</summary>
+    /// <param name="account">帳號。</param>
+    /// <param name="identityColor">識別色的索引，1 到 8。</param>
+    /// <param name="cancellationToken">寫入開始之前有效。</param>
+    /// <returns>沒有這個帳號時為 <see langword="false"/>。</returns>
+    /// <exception cref="ArgumentOutOfRangeException">顏色不在 1 到 8 之間。</exception>
+    Task<bool> SetIdentityColorAsync(AccountId account, int identityColor, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 重新排列帳號（資料夾窗格、帳號清單與其他依帳號順序的地方）：<paramref name="order"/> 中的帳號依序排在最前面，
+    /// 其餘帳號依原本的順序接在後面；不存在或重複的帳號略過。
+    /// </summary>
+    Task ReorderAsync(IReadOnlyList<AccountId> order, CancellationToken cancellationToken = default);
 }

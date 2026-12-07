@@ -63,6 +63,12 @@ internal sealed class FakeAccountUseCases : IAccountUseCases
     public Task<ReauthorizationResult> ReauthorizeWithOAuthAsync(AccountId account, Action<OAuthAuthorizationStarted>? authorizationStarted = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task<CertificateTrustResult> TrustCertificateAsync(AccountId account, MailService service, string sha256, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    public Task<bool> RenameAsync(AccountId account, string displayName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    public Task<bool> SetIdentityColorAsync(AccountId account, int identityColor, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    public Task ReorderAsync(IReadOnlyList<AccountId> order, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 }
 
 /// <summary>假的 OAuth 用戶端登錄：登錄的用戶端與匯入的結果由測試指定，記下每次匯入的內容。</summary>

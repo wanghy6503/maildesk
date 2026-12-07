@@ -97,6 +97,7 @@ public sealed partial class AccountUseCases : IAccountUseCases
                 oAuthClient: null,
                 signIn: null,
                 created,
+                request.ReplacesAccount,
                 cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -126,6 +127,14 @@ public sealed partial class AccountUseCases : IAccountUseCases
             throw new ArgumentException("A pinned certificate is the SHA-256 of the certificate as 64 lowercase hexadecimal characters.", nameof(request));
         }
 
+        // 重新設定既有的帳號時，登入的必須是同一個位址：在使用者到瀏覽器登入之前就確定帳號存在
+        string? expectedAddress = null;
+        if (request.ReplacesAccount is { } replaced)
+        {
+            expectedAddress = await ReadAddressAsync(replaced, cancellationToken)
+                ?? throw new InvalidOperationException("The account to reconfigure does not exist.");
+        }
+
         var created = new CreatedSecrets(_deps.Secrets);
         try
         {
@@ -149,7 +158,7 @@ public sealed partial class AccountUseCases : IAccountUseCases
                 created.Add(clientSecret);
             }
 
-            OAuthSignInResult signIn = await _deps.OAuth.SignInAsync(client, expectedAddress: null, authorizationStarted, cancellationToken);
+            OAuthSignInResult signIn = await _deps.OAuth.SignInAsync(client, expectedAddress, authorizationStarted, cancellationToken);
             if (!signIn.Succeeded)
             {
                 return SignInFailed(signIn);
@@ -174,6 +183,7 @@ public sealed partial class AccountUseCases : IAccountUseCases
                 client,
                 signIn,
                 created,
+                request.ReplacesAccount,
                 cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -225,6 +235,55 @@ public sealed partial class AccountUseCases : IAccountUseCases
 
         EnabledChanged(_logger, account.Value, enabled);
         return true;
+    }
+
+    public async Task<bool> RenameAsync(AccountId account, string displayName, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(displayName);
+        bool renamed = await _deps.Writer.ExecuteAsync(
+            WritePriority.Interactive,
+            ChangeOrigin.LocalAction,
+            transaction => _deps.Store.RenameAccount(transaction, account, displayName),
+            cancellationToken);
+        if (renamed)
+        {
+            ProfileChanged(_logger, account.Value, "name");
+        }
+
+        return renamed;
+    }
+
+    public async Task<bool> SetIdentityColorAsync(AccountId account, int identityColor, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(identityColor, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(identityColor, 8);
+        bool changed = await _deps.Writer.ExecuteAsync(
+            WritePriority.Interactive,
+            ChangeOrigin.LocalAction,
+            transaction => _deps.Store.SetIdentityColor(transaction, account, identityColor),
+            cancellationToken);
+        if (changed)
+        {
+            ProfileChanged(_logger, account.Value, "color");
+        }
+
+        return changed;
+    }
+
+    public async Task ReorderAsync(IReadOnlyList<AccountId> order, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        AccountId[] snapshot = [.. order];
+        await _deps.Writer.ExecuteAsync(
+            WritePriority.Interactive,
+            ChangeOrigin.LocalAction,
+            transaction =>
+            {
+                _deps.Store.ReorderAccounts(transaction, snapshot);
+                return true;
+            },
+            cancellationToken);
+        AccountsReordered(_logger, snapshot.Length);
     }
 
     public async Task<AccountRemovalResult> RemoveAccountAsync(AccountId account)
@@ -420,15 +479,18 @@ public sealed partial class AccountUseCases : IAccountUseCases
         OAuthClientRegistration? oAuthClient,
         OAuthSignInResult? signIn,
         CreatedSecrets created,
+        AccountId? replaces,
         CancellationToken cancellationToken)
     {
-        (AccountId Id, AccountConnectionSettings Settings)? existing = await FindSameAccountAsync(servers, cancellationToken);
+        (AccountId Id, AccountConnectionSettings? Settings)? existing = replaces is { } target
+            ? await ReplacedAccountAsync(target, servers.Address, cancellationToken)
+            : await FindSameAccountAsync(servers, cancellationToken);
         AccountConnectionSettings settings = Settings(
             servers,
             credential,
             oAuthClient,
-            incomingPin ?? KeptPin(existing?.Settings.Incoming, servers.Incoming),
-            outgoingPin ?? KeptPin(existing?.Settings.Outgoing, servers.Outgoing));
+            incomingPin ?? KeptPin(existing?.Settings?.Incoming, servers.Incoming),
+            outgoingPin ?? KeptPin(existing?.Settings?.Outgoing, servers.Outgoing));
 
         SignInCheckResult check = await _deps.SignInCheck.CheckAsync(settings, cancellationToken);
         if (!check.Succeeded)
@@ -471,8 +533,24 @@ public sealed partial class AccountUseCases : IAccountUseCases
         return new AccountSetupResult(AccountSetupOutcome.Added) { Account = account, Check = check, OAuthSignIn = signIn };
     }
 
+    /// <summary>
+    /// 要重新設定的帳號與它目前的設定（無法使用時為 <see langword="null"/>）。位址必須相同（不分大小寫）：重新設定不改變帳號是哪一個信箱。
+    /// </summary>
+    private async Task<(AccountId Id, AccountConnectionSettings? Settings)> ReplacedAccountAsync(AccountId account, string address, CancellationToken cancellationToken)
+    {
+        string current = await ReadAddressAsync(account, cancellationToken)
+            ?? throw new InvalidOperationException("The account to reconfigure does not exist.");
+        if (!string.Equals(current, address, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("Reconfiguring an account cannot change its address.", nameof(address));
+        }
+
+        AccountSettingsReadResult read = await _deps.Settings.ReadAsync(account, cancellationToken);
+        return (account, read.IsLoaded ? read.Settings : null);
+    }
+
     /// <summary>相同位址（不分大小寫）、相同收信主機（不分大小寫）、設定可以使用的既有帳號。</summary>
-    private async Task<(AccountId Id, AccountConnectionSettings Settings)?> FindSameAccountAsync(ConnectionSuggestion servers, CancellationToken cancellationToken)
+    private async Task<(AccountId Id, AccountConnectionSettings? Settings)?> FindSameAccountAsync(ConnectionSuggestion servers, CancellationToken cancellationToken)
     {
         List<(long Id, string Address)> accounts = await _deps.Reader.ReadAsync(
             (connection, transaction) => connection.Query<(long, string)>("SELECT id, address FROM account ORDER BY id", transaction: transaction).AsList(),
@@ -584,6 +662,12 @@ public sealed partial class AccountUseCases : IAccountUseCases
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Account {AccountId} enabled: {Enabled}")]
     private static partial void EnabledChanged(ILogger logger, long accountId, bool enabled);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Account {AccountId} changed its {Field}")]
+    private static partial void ProfileChanged(ILogger logger, long accountId, string field);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Accounts reordered ({Count} placed first)")]
+    private static partial void AccountsReordered(ILogger logger, int count);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Account {AccountId} removed with {Secrets} secret(s) and {Hashes} content reference(s); revocation {Revocation}")]
     private static partial void AccountRemoved(ILogger logger, long accountId, int secrets, int hashes, OAuthRevocationOutcome? revocation);

@@ -188,6 +188,12 @@ public sealed class AccountWizardIntegrationTests(DovecotFixture fixture)
 
         public Task<CertificateTrustResult> TrustCertificateAsync(AccountId account, MailService service, string sha256, CancellationToken cancellationToken = default) =>
             inner.TrustCertificateAsync(account, service, sha256, cancellationToken);
+
+        public Task<bool> RenameAsync(AccountId account, string displayName, CancellationToken cancellationToken = default) => inner.RenameAsync(account, displayName, cancellationToken);
+
+        public Task<bool> SetIdentityColorAsync(AccountId account, int identityColor, CancellationToken cancellationToken = default) => inner.SetIdentityColorAsync(account, identityColor, cancellationToken);
+
+        public Task ReorderAsync(IReadOnlyList<AccountId> order, CancellationToken cancellationToken = default) => inner.ReorderAsync(order, cancellationToken);
     }
 }
 
