@@ -185,7 +185,7 @@ internal sealed partial class FolderPaneView : UserControl
             menu.Items.Add(control);
         }
 
-        // 帳號：寄件身分、簽名與範本的管理（設定中心之前從這裡與撰寫檢視開啟）
+        // 帳號：寄件身分、簽名與範本的管理視窗（也可以從設定中心與撰寫檢視開啟）
         if (node is AccountNodeViewModel account && context.Compose.Management is { } management)
         {
             var manage = new MenuItem { Header = ComposeManagementStrings.Get("Menu.Manage") };

@@ -1,5 +1,5 @@
 <!--
-  寄件身分、簽名與範本的管理視窗（設定中心之前）。三頁：寄件身分（依帳號分組的清單與編輯）、簽名、範本。
+  寄件身分、簽名與範本的管理視窗（簽名與範本需要編輯器與較大的空間，維持獨立視窗，從設定中心「撰寫與寄送」、帳號的選單與撰寫檢視開啟）。三頁：寄件身分（依帳號分組的清單與編輯）、簽名、範本。
   資料內容是 ComposeManagementViewModel；確認對話框顯示在這個視窗上。
 -->
 <ui:FluentWindow x:Class="MailDesk.Desktop.Compose.Management.ComposeManagementWindow"

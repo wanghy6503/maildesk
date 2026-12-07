@@ -44,6 +44,12 @@ internal static class ShellIds
     public const string SettingsTheme = "MailDesk.Settings.Theme";
     public const string SettingsDensity = "MailDesk.Settings.Density";
     public const string SettingsReadingPane = "MailDesk.Settings.ReadingPane";
+    public const string SettingsAll = "MailDesk.Settings.AllSettings";
+    public const string SettingsCenter = "MailDesk.SettingsCenter";
+    public const string SettingsCenterSearch = "MailDesk.SettingsCenter.Search";
+    public const string SettingsCenterCategories = "MailDesk.SettingsCenter.Categories";
+    public const string SettingsCenterPages = "MailDesk.SettingsCenter.Pages";
+    public const string SettingsCenterResults = "MailDesk.SettingsCenter.Results";
     public const string CommandPalette = "MailDesk.CommandPalette";
     public const string CommandPaletteFilter = "MailDesk.CommandPalette.Filter";
     public const string CommandPaletteClose = "MailDesk.CommandPalette.Close";
@@ -179,6 +185,67 @@ internal sealed class Shell(AppSession session)
 
     /// <summary>設定按鈕是開關；再按一次收起飛出面板。</summary>
     public void CloseSettingsFlyout() => Toggle(ShellIds.NavRailSettings, ShellIds.Settings, open: false);
+
+    /// <summary>以快速設定的「所有設定」開啟設定中心（飛出視窗隨之收起），等到設定中心的視窗出現。</summary>
+    public AutomationElement OpenSettingsCenter()
+    {
+        OpenSettingsFlyout();
+        Session.FindElement(ShellIds.SettingsAll).Patterns.Invoke.Pattern.Invoke();
+        return Session.FindElement(ShellIds.SettingsCenter);
+    }
+
+    /// <summary>在設定中心選擇分類（以分類的英文名稱，例如 <c>AppearanceAndLayout</c>），等到分類成為選取的項目。</summary>
+    public void ShowSettingsCategory(string category)
+    {
+        AutomationElement item = Session.FindElement("MailDesk.SettingsCenter.Category." + category);
+        item.Patterns.SelectionItem.Pattern.Select();
+        Assert.True(
+            Wait.UntilTrue(() => item.Patterns.SelectionItem.Pattern.IsSelected.Value, SettleTimeout),
+            $"The settings category '{category}' was not selected.");
+    }
+
+    /// <summary>在設定中心目前的分類中選擇頁面（分類有兩個以上的頁面時才有頁面清單）。</summary>
+    public void ShowSettingsPage(string pageId)
+    {
+        AutomationElement item = Session.FindElement("MailDesk.SettingsCenter.Page." + pageId);
+        item.Patterns.SelectionItem.Pattern.Select();
+        Assert.True(
+            Wait.UntilTrue(() => item.Patterns.SelectionItem.Pattern.IsSelected.Value, SettleTimeout),
+            $"The settings page '{pageId}' was not selected.");
+    }
+
+    /// <summary>以視窗的關閉樣式關閉設定中心，等到它消失。</summary>
+    public void CloseSettingsCenter()
+    {
+        if (Session.TryFindElement(ShellIds.SettingsCenter, TimeSpan.FromMilliseconds(500)) is not { } window)
+        {
+            return;
+        }
+
+        window.Patterns.Window.Pattern.Close();
+        Assert.True(
+            Wait.UntilTrue(() => Session.TryFindElement(ShellIds.SettingsCenter, TimeSpan.FromMilliseconds(200)) is null, SettleTimeout),
+            "The settings center did not close.");
+    }
+
+    /// <summary>展開下拉選單，以輔助技術選取名稱相同的項目再收合，等到它成為選取的值。</summary>
+    public void ChooseInComboBox(string automationId, string name)
+    {
+        AutomationElement box = Session.FindElement(automationId);
+        box.Patterns.ExpandCollapse.Pattern.Expand();
+        AutomationElement item = Wait.Until(
+            () => box.FindAllDescendants().FirstOrDefault(child => child.Name == name && child.Patterns.SelectionItem.IsSupported),
+            SettleTimeout) ?? throw new InvalidOperationException($"'{automationId}' has no item named '{name}'.");
+        item.Patterns.SelectionItem.Pattern.Select();
+        box.Patterns.ExpandCollapse.Pattern.Collapse();
+        Assert.True(
+            Wait.UntilTrue(() => SelectedName(automationId) == name, SettleTimeout),
+            $"'{automationId}' is not '{name}'.");
+    }
+
+    /// <summary>下拉選單或其他選取控制項目前選取的項目名稱。</summary>
+    public string? SelectedName(string automationId) =>
+        Session.FindElement(automationId).Patterns.Selection.Pattern.Selection.Value.FirstOrDefault()?.Name;
 
     /// <summary>資料夾窗格收起來時，導覽軌的工作區按鈕改為開啟浮動的資料夾面板。</summary>
     public void OpenFolderFlyout() => Toggle(ShellIds.NavRailMail, ShellIds.FolderFlyout, open: true);

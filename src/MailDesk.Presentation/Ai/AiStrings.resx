@@ -27,15 +27,6 @@
   <data name="Settings.Unavailable" xml:space="preserve">
     <value>以範例資料啟動時沒有 AI 設定。</value>
   </data>
-  <data name="Settings.Header" xml:space="preserve">
-    <value>AI</value>
-  </data>
-  <data name="Settings.Description" xml:space="preserve">
-    <value>供應者與模型、功能與預算、資料外傳。沒有設定 AI 時其他功能完整可用。</value>
-  </data>
-  <data name="Settings.Open" xml:space="preserve">
-    <value>開啟 AI 設定</value>
-  </data>
   <data name="Gone" xml:space="preserve">
     <value>這個項目已經不存在，清單已重新整理。</value>
   </data>

@@ -1,12 +1,14 @@
+<!--
+  快速設定：導覽軌設定按鈕的飛出視窗，只放最常切換的外觀項目（主題、密度、字級、閱讀窗格的位置）；
+  最下方的「所有設定」開啟設定中心。與設定中心經由同一組擁有者讀寫，任何一處的變更立即反映在另一處。
+-->
 <UserControl x:Class="MailDesk.Desktop.Views.SettingsFlyoutView"
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ai="clr-namespace:MailDesk.Presentation.Ai;assembly=MailDesk.Presentation"
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
-             xmlns:conversion="clr-namespace:MailDesk.Desktop.Conversion"
              xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
-             xmlns:rules="clr-namespace:MailDesk.Presentation.Rules;assembly=MailDesk.Presentation"
+             xmlns:settings="clr-namespace:MailDesk.Presentation.Settings;assembly=MailDesk.Presentation"
              xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              AutomationProperties.AutomationId="MailDesk.Settings"
@@ -22,7 +24,7 @@
     <StackPanel Margin="{StaticResource Md.Inset.16}">
       <TextBlock Margin="0,0,0,12"
                  Style="{DynamicResource Md.Text.Subtitle}"
-                 Text="{loc:Text {x:Type shell:ShellStrings}, SettingsTitle}" />
+                 Text="{loc:Text {x:Type settings:SettingsStrings}, QuickSettings.Title}" />
 
       <controls:SettingsCard x:Name="ThemeCard"
                              Description="{loc:Text {x:Type shell:ShellStrings}, ThemeDescription}"
@@ -33,15 +35,6 @@
         <controls:SegmentedControl x:Name="ThemeChoice"
                                    AutomationProperties.AutomationId="MailDesk.Settings.Theme"
                                    AutomationProperties.LabeledBy="{Binding ElementName=ThemeCard}" />
-      </controls:SettingsCard>
-
-      <controls:SettingsCard x:Name="AccentCard" Header="{loc:Text {x:Type shell:ShellStrings}, AccentLabel}">
-        <controls:SettingsCard.Icon>
-          <ui:SymbolIcon Symbol="Color24" />
-        </controls:SettingsCard.Icon>
-        <controls:SegmentedControl x:Name="AccentChoice"
-                                   AutomationProperties.AutomationId="MailDesk.Settings.Accent"
-                                   AutomationProperties.LabeledBy="{Binding ElementName=AccentCard}" />
       </controls:SettingsCard>
 
       <controls:SettingsCard x:Name="DensityCard" Header="{loc:Text {x:Type shell:ShellStrings}, DensityLabel}">
@@ -71,86 +64,13 @@
                                    AutomationProperties.LabeledBy="{Binding ElementName=ReadingPaneCard}" />
       </controls:SettingsCard>
 
-      <controls:SettingsCard x:Name="AutoMarkReadCard"
-                             Description="{loc:Text {x:Type shell:ShellStrings}, AutoMarkReadDescription}"
-                             Header="{loc:Text {x:Type shell:ShellStrings}, AutoMarkReadLabel}">
-        <controls:SettingsCard.Icon>
-          <ui:SymbolIcon Symbol="MailRead24" />
-        </controls:SettingsCard.Icon>
-        <controls:SegmentedControl x:Name="AutoMarkReadChoice"
-                                   AutomationProperties.AutomationId="MailDesk.Settings.AutoMarkRead"
-                                   AutomationProperties.LabeledBy="{Binding ElementName=AutoMarkReadCard}" />
-      </controls:SettingsCard>
-
-      <controls:SettingsCard x:Name="QuickActionsCard"
-                             Description="{loc:Text {x:Type shell:ShellStrings}, QuickActionsDescription}"
-                             Header="{loc:Text {x:Type shell:ShellStrings}, QuickActionsLabel}">
-        <controls:SettingsCard.Icon>
-          <ui:SymbolIcon Symbol="Flash24" />
-        </controls:SettingsCard.Icon>
-        <!-- 四個位置各選一個動作，依序就是按鈕的順序；選「不顯示」的位置不佔按鈕 -->
-        <StackPanel x:Name="QuickActionSlots" AutomationProperties.AutomationId="MailDesk.Settings.QuickActions" />
-      </controls:SettingsCard>
-
-      <!-- 稍後處理期間收到別人的新郵件時提早喚回；名稱與「只存在這台電腦」的說明由程式碼取自稍後處理的介面文字 -->
-      <controls:SettingsCard x:Name="WakeOnReplyCard">
-        <controls:SettingsCard.Icon>
-          <ui:SymbolIcon Symbol="Clock24" />
-        </controls:SettingsCard.Icon>
-        <ui:ToggleSwitch x:Name="WakeOnReplySwitch"
-                         AutomationProperties.AutomationId="MailDesk.Settings.WakeOnReply"
-                         AutomationProperties.LabeledBy="{Binding ElementName=WakeOnReplyCard}" />
-      </controls:SettingsCard>
-
-      <controls:SettingsCard x:Name="TemplateCard" Header="{loc:Text {x:Type shell:ShellStrings}, ShortcutTemplateLabel}">
-        <controls:SettingsCard.Icon>
-          <ui:SymbolIcon Symbol="Keyboard24" />
-        </controls:SettingsCard.Icon>
-        <controls:SegmentedControl x:Name="TemplateChoice"
-                                   AutomationProperties.AutomationId="MailDesk.Settings.ShortcutTemplate"
-                                   AutomationProperties.LabeledBy="{Binding ElementName=TemplateCard}" />
-      </controls:SettingsCard>
-
-      <controls:SettingsCard x:Name="SingleKeyCard"
-                             Description="{loc:Text {x:Type shell:ShellStrings}, SingleKeyShortcutsDescription}"
-                             Header="{loc:Text {x:Type shell:ShellStrings}, SingleKeyShortcutsLabel}">
-        <controls:SettingsCard.Icon>
-          <ui:SymbolIcon Symbol="KeyboardShift24" />
-        </controls:SettingsCard.Icon>
-        <ui:ToggleSwitch x:Name="SingleKeySwitch"
-                         AutomationProperties.AutomationId="MailDesk.Settings.SingleKeyShortcuts"
-                         AutomationProperties.LabeledBy="{Binding ElementName=SingleKeyCard}" />
-      </controls:SettingsCard>
-
-      <!-- 閱讀與中文顯示：台灣繁體顯示的全域模式、保護詞與轉換引擎（帳號覆寫在帳號節點的選單） -->
-      <conversion:ChineseDisplaySettingsView DataContext="{Binding ChineseDisplay.Settings}" />
-
-      <!-- 規則：管理視窗的入口（以範例資料啟動時沒有規則，不顯示） -->
-      <controls:SettingsCard x:Name="RulesCard"
-                             Margin="0,8,0,4"
-                             Description="{loc:Text {x:Type rules:RuleStrings}, Settings.Description}"
-                             Header="{loc:Text {x:Type rules:RuleStrings}, Settings.Header}">
-        <controls:SettingsCard.Icon>
-          <ui:SymbolIcon Symbol="Filter24" />
-        </controls:SettingsCard.Icon>
-        <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.ManageRules"
-                         Click="OnManageRules"
-                         Content="{loc:Text {x:Type rules:RuleStrings}, Settings.Manage}"
-                         Style="{DynamicResource Md.Button.Standard}" />
-      </controls:SettingsCard>
-
-      <!-- AI：管理視窗的入口（以範例資料啟動時沒有 AI 設定，不顯示） -->
-      <controls:SettingsCard x:Name="AiCard"
-                             Description="{loc:Text {x:Type ai:AiStrings}, Settings.Description}"
-                             Header="{loc:Text {x:Type ai:AiStrings}, Settings.Header}">
-        <controls:SettingsCard.Icon>
-          <ui:SymbolIcon Symbol="Sparkle24" />
-        </controls:SettingsCard.Icon>
-        <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.AiSettings"
-                         Click="OnAiSettings"
-                         Content="{loc:Text {x:Type ai:AiStrings}, Settings.Open}"
-                         Style="{DynamicResource Md.Button.Standard}" />
-      </controls:SettingsCard>
+      <!-- 所有設定：開啟設定中心並收起飛出視窗 -->
+      <controls:Button Margin="0,8,0,0"
+                       HorizontalAlignment="Stretch"
+                       AutomationProperties.AutomationId="MailDesk.Settings.AllSettings"
+                       Click="OnAllSettings"
+                       Content="{loc:Text {x:Type settings:SettingsStrings}, QuickSettings.AllSettings}"
+                       Style="{DynamicResource Md.Button.Standard}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

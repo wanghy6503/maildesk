@@ -1,6 +1,6 @@
 <!--
   設定中心「外觀與版面」的「外觀」頁：主題、強調色、密度、字級、閱讀窗格的位置、資料夾窗格與四個快速動作。資料內容是 AppearancePage。
-  自動化識別碼沿用之前設定飛出視窗中的相同控制項（MailDesk.Settings.Theme 等），快速動作的位置是 MailDesk.Settings.QuickAction1 ～ 4。
+  與快速設定同時開著也不會混淆：外觀的控制項以 MailDesk.Settings.Appearance. 開頭；快速動作的位置沿用之前飛出視窗的 MailDesk.Settings.QuickAction1 ～ 4。
 -->
 <UserControl x:Class="MailDesk.Desktop.SettingsCenter.AppearancePageView"
              x:ClassModifier="internal"
@@ -22,18 +22,18 @@
     <StackPanel settings:SettingsCenter.ItemId="theme" Style="{StaticResource SettingsItem}">
       <TextBlock x:Name="ThemeTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Theme.Title}" />
       <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Theme.Description}" />
-      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Theme"
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.Theme"
                 AutomationProperties.LabeledBy="{Binding ElementName=ThemeTitle}"
                 ItemsSource="{Binding Themes}"
                 SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
                 Style="{StaticResource SettingsChoice}" />
-      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Theme.Override" Style="{StaticResource SettingsNote}" Text="{Binding ThemeOverrideNote}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Appearance.ThemeOverride" Style="{StaticResource SettingsNote}" Text="{Binding ThemeOverrideNote}" />
     </StackPanel>
 
     <StackPanel settings:SettingsCenter.ItemId="accentColor" Style="{StaticResource SettingsItem}">
       <TextBlock x:Name="AccentTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Accent.Title}" />
       <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Accent.Description}" />
-      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Accent"
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.Accent"
                 AutomationProperties.LabeledBy="{Binding ElementName=AccentTitle}"
                 ItemsSource="{Binding Accents}"
                 SelectedItem="{Binding SelectedAccent, Mode=TwoWay}"
@@ -43,7 +43,7 @@
     <StackPanel settings:SettingsCenter.ItemId="density" Style="{StaticResource SettingsItem}">
       <TextBlock x:Name="DensityTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Density.Title}" />
       <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Density.Description}" />
-      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Density"
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.Density"
                 AutomationProperties.LabeledBy="{Binding ElementName=DensityTitle}"
                 ItemsSource="{Binding Densities}"
                 SelectedItem="{Binding SelectedDensity, Mode=TwoWay}"
@@ -53,7 +53,7 @@
     <StackPanel settings:SettingsCenter.ItemId="textSize" Style="{StaticResource SettingsItem}">
       <TextBlock x:Name="TextSizeTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.TextSize.Title}" />
       <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.TextSize.Description}" />
-      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.TextSize"
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.TextSize"
                 AutomationProperties.LabeledBy="{Binding ElementName=TextSizeTitle}"
                 ItemsSource="{Binding TextSizes}"
                 SelectedItem="{Binding SelectedTextSize, Mode=TwoWay}"
@@ -63,7 +63,7 @@
     <StackPanel settings:SettingsCenter.ItemId="readingPane" Style="{StaticResource SettingsItem}">
       <TextBlock x:Name="ReadingPaneTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.ReadingPane.Title}" />
       <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.ReadingPane.Description}" />
-      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.ReadingPane"
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.ReadingPane"
                 AutomationProperties.LabeledBy="{Binding ElementName=ReadingPaneTitle}"
                 ItemsSource="{Binding ReadingPanes}"
                 SelectedItem="{Binding SelectedReadingPane, Mode=TwoWay}"
@@ -73,7 +73,7 @@
     <StackPanel settings:SettingsCenter.ItemId="folderPane" Style="{StaticResource SettingsItem}">
       <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.FolderPane.Title}" />
       <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.FolderPane.Description}" />
-      <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.FolderPane"
+      <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.FolderPane"
                 Content="{loc:Text {x:Type strings:SettingsStrings}, Appearance.FolderPane.Show}"
                 IsChecked="{Binding IsFolderPaneExpanded, Mode=TwoWay}" />
     </StackPanel>

@@ -8,7 +8,7 @@ namespace MailDesk.E2E.Tests;
 
 /// <summary>
 /// 郵件操作中需要使用者決定的部分，對真實的 IMAP 伺服器（Dovecot）：垃圾桶中的刪除先以確認對話框說明無法復原，
-/// 取消時伺服器不變、確認後只清除那一封；設定中自動標已讀的延遲與快速動作的選擇會保存並在下次啟動時沿用。需要 Docker。
+/// 取消時伺服器不變、確認後只清除那一封；設定中心的自動標已讀的延遲與快速動作的選擇會保存並在下次啟動時沿用。需要 Docker。
 /// </summary>
 /// <remarks>只使用 UI Automation 的樣式，不送出鍵盤或滑鼠輸入、不把視窗帶到前景；截圖只擷取受測視窗自己的畫面。</remarks>
 public sealed class OperationSettingsTests(AccountWizardDovecot dovecot) : IClassFixture<AccountWizardDovecot>
@@ -99,12 +99,14 @@ public sealed class OperationSettingsTests(AccountWizardDovecot dovecot) : IClas
             MailAccountSetup.Add(session, account, "偏好", dovecot.Server.Port, smtp);
             OperationJourneyTests.WaitForRows(shell, [first]);
 
-            // 1. 自動標已讀改為手動、第一個快速動作改為標為垃圾郵件
-            shell.OpenSettingsFlyout();
-            Choose(session.FindElement("MailDesk.Settings.AutoMarkRead"), "手動");
-            ChooseQuickAction(session, slot: 1, "標為垃圾郵件");
-            shell.Capture("operation-settings", ShellIds.Settings, reopen: shell.OpenSettingsFlyout);
-            shell.CloseSettingsFlyout();
+            // 1. 在設定中心把自動標已讀改為手動（閱讀與中文顯示）、第一個快速動作改為標為垃圾郵件（外觀與版面）
+            shell.OpenSettingsCenter();
+            shell.ShowSettingsCategory("ReadingAndChineseDisplay");
+            shell.ChooseInComboBox("MailDesk.Settings.AutoMarkRead", "手動");
+            shell.ShowSettingsCategory("AppearanceAndLayout");
+            shell.ChooseInComboBox("MailDesk.Settings.QuickAction1", "標為垃圾郵件");
+            shell.Capture("operation-settings", ShellIds.SettingsCenter);
+            shell.CloseSettingsCenter();
 
             // 2. 手動時開啟郵件不會標為已讀
             OperationJourneyTests.OpenRow(shell, first);
@@ -128,10 +130,12 @@ public sealed class OperationSettingsTests(AccountWizardDovecot dovecot) : IClas
         var again = new Shell(relaunched);
         try
         {
-            again.OpenSettingsFlyout();
-            Assert.Equal("手動", SelectedName(relaunched.FindElement("MailDesk.Settings.AutoMarkRead")));
-            Assert.Equal("標為垃圾郵件", relaunched.FindElement("MailDesk.Settings.QuickAction1").Patterns.Selection.Pattern.Selection.Value.Single().Name);
-            again.CloseSettingsFlyout();
+            again.OpenSettingsCenter();
+            again.ShowSettingsCategory("ReadingAndChineseDisplay");
+            Assert.Equal("手動", again.SelectedName("MailDesk.Settings.AutoMarkRead"));
+            again.ShowSettingsCategory("AppearanceAndLayout");
+            Assert.Equal("標為垃圾郵件", again.SelectedName("MailDesk.Settings.QuickAction1"));
+            again.CloseSettingsCenter();
             Assert.Equal(0, relaunched.Close());
         }
         catch
@@ -153,31 +157,5 @@ public sealed class OperationSettingsTests(AccountWizardDovecot dovecot) : IClas
         Assert.True(
             Wait.UntilTrue(() => session.FindElement(ShellIds.ListTitle).Name.Contains(label, StringComparison.Ordinal), ServerTimeout),
             $"The list did not switch to '{label}'.");
-    }
-
-    /// <summary>以輔助技術的選取選擇分段控制項中名稱相同的項目。</summary>
-    private static void Choose(AutomationElement segmented, string name)
-    {
-        AutomationElement item = Wait.Until(
-            () => segmented.FindAllChildren().FirstOrDefault(child => child.Name == name),
-            ServerTimeout) ?? throw new InvalidOperationException($"No '{name}' in '{segmented.Properties.AutomationId.ValueOrDefault}'.");
-        item.Patterns.SelectionItem.Pattern.Select();
-        Assert.True(Wait.UntilTrue(() => SelectedName(segmented) == name, ServerTimeout), $"'{name}' was not selected.");
-    }
-
-    private static string? SelectedName(AutomationElement selector) =>
-        selector.Patterns.Selection.Pattern.Selection.Value.FirstOrDefault()?.Name;
-
-    /// <summary>展開第 <paramref name="slot"/> 個快速動作的下拉選單，以輔助技術選取名稱相同的項目再收合。</summary>
-    private static void ChooseQuickAction(AppSession session, int slot, string name)
-    {
-        AutomationElement box = session.FindElement("MailDesk.Settings.QuickAction" + slot.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        box.Patterns.ExpandCollapse.Pattern.Expand();
-        AutomationElement item = Wait.Until(
-            () => box.FindAllDescendants().FirstOrDefault(child => child.Name == name && child.Patterns.SelectionItem.IsSupported),
-            ServerTimeout) ?? throw new InvalidOperationException($"No quick action named '{name}'.");
-        item.Patterns.SelectionItem.Pattern.Select();
-        box.Patterns.ExpandCollapse.Pattern.Collapse();
-        Assert.True(Wait.UntilTrue(() => SelectedName(box) == name, ServerTimeout), $"Quick action {slot} is not '{name}'.");
     }
 }

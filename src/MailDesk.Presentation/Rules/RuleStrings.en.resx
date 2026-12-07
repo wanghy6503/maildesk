@@ -465,13 +465,4 @@
   <data name="Close.Rerun.Primary" xml:space="preserve">
     <value>Stop and close</value>
   </data>
-  <data name="Settings.Header" xml:space="preserve">
-    <value>Rules</value>
-  </data>
-  <data name="Settings.Description" xml:space="preserve">
-    <value>Sort newly arriving mail automatically by sender, subject and more. Rules are stored only on this computer.</value>
-  </data>
-  <data name="Settings.Manage" xml:space="preserve">
-    <value>Manage rules…</value>
-  </data>
 </root>

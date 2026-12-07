@@ -627,4 +627,10 @@
   <data name="About.OpenFailed" xml:space="preserve">
     <value>無法開啟。</value>
   </data>
+  <data name="QuickSettings.Title" xml:space="preserve">
+    <value>快速設定</value>
+  </data>
+  <data name="QuickSettings.AllSettings" xml:space="preserve">
+    <value>所有設定</value>
+  </data>
 </root>
