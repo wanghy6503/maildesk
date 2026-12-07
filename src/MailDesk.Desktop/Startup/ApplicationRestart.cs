@@ -14,12 +14,20 @@ namespace MailDesk.Desktop.Startup;
 /// <remarks>
 /// 一定要走共同的結束流程：關閉主視窗在「縮到系統匣」的設定下只是把它隱藏，舊的程序不會結束，新的程序就會一直等不到單一執行個體。
 /// </remarks>
-internal sealed partial class ApplicationRestart(
+/// <param name="options">這次啟動的參數；新的程序沿用它。</param>
+/// <param name="profile">目前的設定檔；新的程序開啟同一個設定檔。</param>
+/// <param name="shutdown">共同的結束流程；新的程序啟動之後走它結束這一個。</param>
+/// <param name="logger">記錄重新啟動與失敗。</param>
+/// <param name="start">啟動新程序的方式；測試改為記錄而不真的啟動程序。</param>
+public sealed partial class ApplicationRestart(
     StartupOptions options,
     ProfileLayout profile,
     IApplicationShutdown shutdown,
-    ILogger<ApplicationRestart> logger) : IApplicationRestart
+    ILogger<ApplicationRestart> logger,
+    Func<ProcessStartInfo, bool>? start = null) : IApplicationRestart
 {
+    private readonly Func<ProcessStartInfo, bool> _start = start ?? (startInfo => StartProcess(startInfo, logger));
+
     public bool Restart()
     {
         if (Environment.ProcessPath is not { } executable)
@@ -28,19 +36,30 @@ internal sealed partial class ApplicationRestart(
             return false;
         }
 
-        var start = new ProcessStartInfo(executable) { UseShellExecute = false };
+        var startInfo = new ProcessStartInfo(executable) { UseShellExecute = false };
         foreach (string argument in StartupArguments.ForRestart(options, profile.Root, Environment.ProcessId))
         {
-            start.ArgumentList.Add(argument);
+            startInfo.ArgumentList.Add(argument);
         }
 
+        if (!_start(startInfo))
+        {
+            return false;
+        }
+
+        LogRestarting(logger);
+        shutdown.BeginExit();
+        return true;
+    }
+
+    private static bool StartProcess(ProcessStartInfo startInfo, ILogger logger)
+    {
         try
         {
-            using Process? process = Process.Start(start);
-            if (process is null)
+            using Process? process = Process.Start(startInfo);
+            if (process is not null)
             {
-                LogRestartFailed(logger, null);
-                return false;
+                return true;
             }
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
@@ -49,9 +68,8 @@ internal sealed partial class ApplicationRestart(
             return false;
         }
 
-        LogRestarting(logger);
-        shutdown.BeginExit();
-        return true;
+        LogRestartFailed(logger, null);
+        return false;
     }
 
     /// <summary>
