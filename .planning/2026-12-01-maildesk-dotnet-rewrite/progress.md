@@ -16,7 +16,8 @@
 | Phase 7 撰寫、草稿與寄送（M1） | 2026-12-05 22:49 | 2026-12-06 11:51 | 約 13 小時（12-06 07:00 之後與 Phase 8 並行） | 完成 |
 | Phase 8 搜尋與台灣繁體顯示 | 2026-12-06 07:00 | 2026-12-06 18:59 | 約 12 小時（與 Phase 7 收尾、Phase 9 並行） | 完成 |
 | Phase 9 規則、稍後處理、提醒與聯絡人 | 2026-12-06 11:59 | 2026-12-06 18:59 | 約 7 小時（與 Phase 8 並行） | 完成 |
-| Phase 10 AI：核心、助手、智慧信箱與 MCP | 2026-12-06 23:30 | — | — | 進行中 |
+| Phase 10 AI：核心、助手、智慧信箱與 MCP | 2026-12-06 23:30 | 2026-12-07 09:45 | 約 10 小時（含一次用量上限的暫停） | 完成 |
+| Phase 11 Windows 整合、設定中心與備份還原 | 2026-12-07 11:18 | — | — | 進行中 |
 
 Phase 1 ～ 6 的編號與原計畫相同；Phase 7 之後在 2026-12-05 重新編排，見 `task_plan.md` 的「里程碑與 Phase 總覽」。
 
@@ -144,12 +145,23 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 | 12-07 10:3x | 靠左的樣式放在 `TextInputs.xaml` 並以 `{x:Type TextBox}` 為基礎，文字框失去 WPF-UI 的內距 | 1 | 改放在入口字典，以 WPF-UI 的具名樣式 `DefaultTextBoxStyle` 為基礎；測試加上內距的檢查 |
 | 12-07 10:4x | 以 `HwndSource.AddHook` 讓搜尋欄回答一般區域沒有作用（委派被回收、加入的時機都試過） | 3 | 沙盒重現後確認 WPF-UI 在視窗程序層級回答；改用 `SetWindowSubclass` |
 
+## Session: 2026-12-07 Phase 11
+
+### Actions Taken
+
+- 11:18 使用者「開始 phase 11」：授權範圍改為 Phase 11（完成後停止），執行條件沿用 Phase 10；真實帳號寫入未授權；不改使用者電腦的系統設定（預設郵件程式、開機啟動、`mailto:` 註冊），實機走查在 Phase 11 完成後、使用者在場時進行。計畫：Phase 11 設為進行中、記錄開始時間；重新 attest。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
+
 ## 5-Question Reboot Check
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 10 完成；使用者在場的實測已完成（剩下三個失敗的明確執行測試與 J03 鍵盤搜尋的前景重跑）；等待使用者 |
-| Where am I going? | Phase 11 等待授權；使用者讓出前景時重跑明確執行測試 |
+| Where am I? | Phase 11 進行中（P11-01 設計定稿） |
+| Where am I going? | Phase 11 完成後停止，請使用者在場做前景實測（含 Phase 10 留下的四個前景重跑） |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
 | What have I done? | 見各 Phase 的 Handoff 與 `archive/progress-phases-01-06.md` |
