@@ -236,6 +236,9 @@ public sealed class ComposeHostingTests
     public Task Unloading_the_region_ends_pending_requests_and_loading_it_again_starts_a_new_page() => ComposeWindow.RunAsync(async w =>
     {
         string session = w.View.Session!;
+
+        // 頁面先不回應，移除網頁區時請求一定還在等待；否則頁面可能在卸載之前就回覆
+        await w.EvaluateAsync("window.hold = true");
         Task<ComposeEditorContentResult> pending = w.Editor.RequestContentAsync(Token);
 
         w.Layout.Children.Remove(w.Region);

@@ -111,7 +111,10 @@ public sealed class ReaderRequestTests
 
         // 預先連線這類行為發生在框架載入之後，再等一下讓它們都發生
         await Task.Delay(2000);
-        ServedRequest[] afterShow = [.. w.Requests.Skip(before)];
+        // 瀏覽器對最上層頁面自己的圖示請求不是郵件框架發出的，時間點也不固定（被主機以 403 拒絕）；
+        // 郵件中指向其他位址的圖示仍由下方遠端零請求、零連線的斷言檢查
+        string hostIcon = ReaderBrowser.Origin + "/favicon.ico";
+        ServedRequest[] afterShow = [.. w.Requests.Skip(before).Where(request => request.Uri != hostIcon)];
         string title = await w.EvaluateAsync("document.title");
 
         EvidenceFile.Append(Evidence, new
