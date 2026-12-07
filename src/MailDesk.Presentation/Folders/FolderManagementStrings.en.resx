@@ -45,6 +45,9 @@
   <data name="Unavailable.AlreadyEmpty" xml:space="preserve">
     <value>This folder is already empty</value>
   </data>
+  <data name="Unavailable.NotEmpty" xml:space="preserve">
+    <value>The folder still has mail; only empty local archive folders can be deleted</value>
+  </data>
   <data name="Unavailable.NotApplicable" xml:space="preserve">
     <value>This item doesn't have this command</value>
   </data>

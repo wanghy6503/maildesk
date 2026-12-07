@@ -75,6 +75,12 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
 
     public bool HasAccounts => Accounts.Count > 0;
 
+    /// <summary>
+    /// 有任何可以收發郵件的帳號（有伺服器的帳號）；只有本機封存時為 <see langword="false"/>。
+    /// 新信需要寄件身分，所以啟動路由以它判斷新信要不要等第一個帳號。
+    /// </summary>
+    public bool HasMailAccounts => Accounts.Any(account => !account.IsLocalArchive);
+
     /// <summary>最近一次讀取；供呼叫端等待或觀察失敗。</summary>
     public Task CurrentLoad { get; private set; } = Task.CompletedTask;
 
@@ -158,7 +164,8 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
         {
             if (!_accountNodes.TryGetValue(entry.Account.Id, out AccountNodeViewModel? node))
             {
-                node = new AccountNodeViewModel(entry.Account, _status.For(entry.Account.Id));
+                // 本機封存沒有伺服器，不顯示同步狀態
+                node = new AccountNodeViewModel(entry.Account, entry.Account.IsLocalArchive ? null : _status.For(entry.Account.Id));
                 RestoreCollapse(node);
                 node.PropertyChanged += OnAccountNodeChanged;
                 _accountNodes[entry.Account.Id] = node;
@@ -182,10 +189,16 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
         }
 
         bool hadAccounts = HasAccounts;
+        bool hadMailAccounts = HasMailAccounts;
         Sync(Accounts, accounts);
         if (hadAccounts != HasAccounts)
         {
             OnPropertyChanged(nameof(HasAccounts));
+        }
+
+        if (hadMailAccounts != HasMailAccounts)
+        {
+            OnPropertyChanged(nameof(HasMailAccounts));
         }
 
         UpdateCurrent();

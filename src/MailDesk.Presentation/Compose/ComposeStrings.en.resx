@@ -264,6 +264,9 @@
   <data name="Unavailable.NotSentByMe" xml:space="preserve">
     <value>You can resend only messages you sent</value>
   </data>
+  <data name="Unavailable.LocalArchive" xml:space="preserve">
+    <value>Mail in the local archive can't be replied to or forwarded; upload it to an account first</value>
+  </data>
   <data name="Start.SourceNotFound" xml:space="preserve">
     <value>Couldn't find the original message. It may have been deleted.</value>
   </data>

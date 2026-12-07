@@ -97,7 +97,13 @@ public sealed record ThreadMessage(
 /// <param name="Account">所屬帳號。</param>
 /// <param name="Subject">主旨；沒有主旨時是空字串。</param>
 /// <param name="Messages">郵件，依時間由舊到新排列。</param>
-public sealed record ThreadContent(ThreadId Id, AccountId Account, string Subject, IReadOnlyList<ThreadMessage> Messages);
+public sealed record ThreadContent(ThreadId Id, AccountId Account, string Subject, IReadOnlyList<ThreadMessage> Messages)
+{
+    /// <summary>
+    /// 討論串在本機封存中：郵件只在這台電腦上，不能回覆或轉寄（本機封存沒有寄件身分），可以上傳到有伺服器的帳號。
+    /// </summary>
+    public bool IsLocalArchive { get; init; }
+}
 
 /// <summary>內文的格式。</summary>
 public enum MessageBodyFormat

@@ -56,6 +56,21 @@ public sealed class RemoteSearchStatusTests : IDisposable
     }
 
     [Fact]
+    public async Task The_local_archive_has_no_server_to_search_and_reports_no_remote_state()
+    {
+        (AccountId synced, FolderId inbox) = await AccountAsync("a@example.com");
+        _sync.States[synced] = AccountSyncState.Synced;
+        await _fixture.WriteAsync(t => _fixture.Store.EnsureLocalArchive(t, "Archive", "Imported"));
+        _gateway.Hits = (account, folder) => account == synced && folder == inbox ? [7] : [];
+
+        using ISearchThreadListQuery query = await OpenAsync(LocalSearchFixture.Everywhere("hello"));
+        SearchListStatus status = await WaitAsync(query, s => s.Remote is [{ State: RemoteSearchState.Completed }]);
+
+        Assert.Equal([synced], status.Remote.Select(remote => remote.Account));
+        Assert.All(_gateway.Calls, call => Assert.Equal(synced, call.Account));
+    }
+
+    [Fact]
     public async Task A_query_with_only_local_conditions_is_answered_locally_without_any_remote_command()
     {
         (AccountId account, _) = await AccountAsync("a@example.com");

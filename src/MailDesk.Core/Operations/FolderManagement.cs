@@ -72,6 +72,9 @@ public enum FolderCommandUnavailableReason
 
     /// <summary>資料夾裡沒有郵件。</summary>
     AlreadyEmpty,
+
+    /// <summary>本機封存的資料夾裡還有郵件；只能刪除空的資料夾。</summary>
+    NotEmpty,
 }
 
 /// <summary>
@@ -114,6 +117,12 @@ public sealed record FolderCommandFacts
 
     /// <summary>集合中有本機已知的郵件。</summary>
     public bool HasMessages { get; init; }
+
+    /// <summary>
+    /// 帳號是本機封存：沒有伺服器，命令立即在本機完成；資料夾沒有階層與角色，只能在帳號之下新增、可以更名，
+    /// 只能刪除空的資料夾，沒有清空與指定用途。
+    /// </summary>
+    public bool IsLocalArchive { get; init; }
 }
 
 /// <summary>
@@ -140,6 +149,7 @@ public static class FolderCommandAvailability
         {
             FolderTargetKind.Account => command == FolderCommandKind.Create,
             FolderTargetKind.CrossAccountView => command == FolderCommandKind.MarkAllRead,
+            _ when facts.IsLocalArchive => command is FolderCommandKind.MarkAllRead or FolderCommandKind.Rename or FolderCommandKind.Delete,
             _ => AppliesToCollection(command, facts),
         };
     }
@@ -222,6 +232,11 @@ public static class FolderCommandAvailability
         if (facts.HasChildren)
         {
             return FolderCommandUnavailableReason.HasChildren;
+        }
+
+        if (facts.IsLocalArchive && facts.HasMessages)
+        {
+            return FolderCommandUnavailableReason.NotEmpty;
         }
 
         return facts.UsedByOpenOperation ? FolderCommandUnavailableReason.UsedByOpenOperation : null;

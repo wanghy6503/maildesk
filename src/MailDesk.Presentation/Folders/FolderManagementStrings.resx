@@ -45,6 +45,9 @@
   <data name="Unavailable.AlreadyEmpty" xml:space="preserve">
     <value>這個資料夾已經是空的</value>
   </data>
+  <data name="Unavailable.NotEmpty" xml:space="preserve">
+    <value>資料夾裡還有郵件；本機封存只能刪除空的資料夾</value>
+  </data>
   <data name="Unavailable.NotApplicable" xml:space="preserve">
     <value>這個項目沒有這個命令</value>
   </data>

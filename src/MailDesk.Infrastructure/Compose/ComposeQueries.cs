@@ -36,7 +36,7 @@ internal static class ComposeQueries
     public static (AccountId Account, string Address)? FirstAccount(SqliteConnection connection, SqliteTransaction transaction)
     {
         List<(long Id, string Address)> rows = connection.Query<(long, string)>(
-            "SELECT id, address FROM account ORDER BY enabled DESC, sort_order, id LIMIT 1",
+            "SELECT id, address FROM account WHERE kind = 'server' ORDER BY enabled DESC, sort_order, id LIMIT 1",
             transaction: transaction).AsList();
         return rows.Count > 0 ? (new AccountId(rows[0].Id), rows[0].Address) : null;
     }
@@ -56,8 +56,8 @@ internal static class ComposeQueries
     }
 
     /// <summary>
-    /// 回覆、轉寄、再次寄送與採用的來源郵件：標頭、所屬的討論串與帳號、附件與內嵌資源。郵件不存在、已經沒有任何副本（孤兒），
-    /// 或它是本機草稿郵件時為 <see langword="null"/>。Date 標頭缺少時以收信時間代替。
+    /// 回覆、轉寄、再次寄送與採用的來源郵件：標頭、所屬的討論串與帳號、附件與內嵌資源。郵件不存在、已經沒有任何副本（孤兒）、
+    /// 它是本機草稿郵件，或它在本機封存中（本機封存沒有寄件身分，草稿不能屬於它）時為 <see langword="null"/>。Date 標頭缺少時以收信時間代替。
     /// </summary>
     public static LoadedSource? Source(SqliteConnection connection, SqliteTransaction transaction, MessageId message)
     {
@@ -67,6 +67,7 @@ internal static class ComposeQueries
                    in_reply_to AS InReplyTo, reference_ids AS ReferenceIds, addresses AS Addresses, subject AS Subject,
                    sent_at AS SentAt, received_at AS ReceivedAt, is_draft AS IsDraft
             FROM message WHERE id = @id AND orphaned_at IS NULL
+              AND account_id NOT IN (SELECT id FROM account WHERE kind = 'local_archive')
             """,
             new { id = message.Value },
             transaction);

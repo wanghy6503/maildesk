@@ -143,6 +143,9 @@ public sealed class AccountNodeViewModel : ObservableObject
 
     public string Address => _account.Address;
 
+    /// <summary>帳號是本機封存：沒有位址與同步狀態，右鍵選單提供匯入 EML。</summary>
+    public bool IsLocalArchive => _account.IsLocalArchive;
+
     /// <summary>同步狀態；沒有帳號與同步的模式中為 <see langword="null"/>。</summary>
     public AccountStatusViewModel? Status { get; }
 

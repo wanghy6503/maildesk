@@ -23,7 +23,8 @@ namespace MailDesk.Infrastructure.Storage.Reading;
 /// </remarks>
 public sealed partial class StorageThreadReader : IThreadReader
 {
-    private const string ThreadSql = "SELECT account_id, subject FROM thread WHERE id = @thread";
+    private const string ThreadSql =
+        "SELECT t.account_id, t.subject, a.kind = '" + MailStore.LocalArchiveKind + "' FROM thread t JOIN account a ON a.id = t.account_id WHERE t.id = @thread";
 
     // 孤兒（沒有任何有效副本的郵件）不出現在討論串內容中；只有待定副本的郵件不是孤兒。
     // 被取代的伺服器副本也不出現：草稿只以它的本機草稿郵件出現一次，本機草稿郵件帶草稿的識別碼
@@ -127,6 +128,7 @@ public sealed partial class StorageThreadReader : IThreadReader
     {
         long account;
         string subject;
+        bool localArchive;
         using (SqliteCommand command = Command(connection, transaction, ThreadSql, "@thread", thread.Value))
         using (SqliteDataReader reader = command.ExecuteReader())
         {
@@ -137,6 +139,7 @@ public sealed partial class StorageThreadReader : IThreadReader
 
             account = reader.GetInt64(0);
             subject = reader.GetString(1);
+            localArchive = reader.GetInt64(2) != 0;
         }
 
         var attachments = new Dictionary<long, List<AttachmentInfo>>();
@@ -200,7 +203,7 @@ public sealed partial class StorageThreadReader : IThreadReader
             }
         }
 
-        return messages.Count == 0 ? null : new ThreadContent(thread, new AccountId(account), subject, messages);
+        return messages.Count == 0 ? null : new ThreadContent(thread, new AccountId(account), subject, messages) { IsLocalArchive = localArchive };
     }
 
     /// <summary>資料庫保存去掉角括號的識別；讀取契約的標頭值含角括號。</summary>

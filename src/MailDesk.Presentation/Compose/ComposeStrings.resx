@@ -264,6 +264,9 @@
   <data name="Unavailable.NotSentByMe" xml:space="preserve">
     <value>只能再次寄送由你寄出的郵件</value>
   </data>
+  <data name="Unavailable.LocalArchive" xml:space="preserve">
+    <value>本機封存的郵件不能回覆或轉寄；先上傳到帳號</value>
+  </data>
   <data name="Start.SourceNotFound" xml:space="preserve">
     <value>找不到原始郵件，它可能已被刪除</value>
   </data>

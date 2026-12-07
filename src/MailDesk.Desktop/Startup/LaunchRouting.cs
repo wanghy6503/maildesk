@@ -36,11 +36,13 @@ internal sealed class LaunchRouting : ILaunchShell, ILaunchDiagnostics
         var routing = new LaunchRouting(window, context, services, logger);
         var router = new LaunchRouter(routing, services, context.Notifications, context.Toasts, routing);
         FolderTreeViewModel folders = context.Folders;
+
+        // 新信需要寄件身分：只有本機封存時仍然等第一個有伺服器的帳號
         folders.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(FolderTreeViewModel.HasAccounts))
+            if (e.PropertyName == nameof(FolderTreeViewModel.HasMailAccounts))
             {
-                router.AccountsChanged(folders.HasAccounts);
+                router.AccountsChanged(folders.HasMailAccounts);
             }
         };
 
@@ -75,6 +77,6 @@ internal sealed class LaunchRouting : ILaunchShell, ILaunchDiagnostics
     private static async Task MarkLoadedAsync(LaunchRouter router, ShellContext context)
     {
         await Task.WhenAny(context.InitialLoad).ConfigureAwait(true);
-        router.ShellLoaded(context.Folders.HasAccounts);
+        router.ShellLoaded(context.Folders.HasMailAccounts);
     }
 }
