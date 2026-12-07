@@ -31,6 +31,9 @@ public enum MailActionUnavailableReason
 
     /// <summary>作用對象跨多個帳號，而搬移與標籤的目的地只能屬於一個帳號。</summary>
     MultipleAccounts,
+
+    /// <summary>作用對象都在本機封存，而這個動作需要伺服器的角色（封存、垃圾郵件、標籤，以及星號檢視以外的從檢視移除）。</summary>
+    LocalArchive,
 }
 
 /// <summary>命令的可用性，以及拖放的目標會執行哪一個動作。全部是純邏輯。</summary>
@@ -61,6 +64,12 @@ public static class MailActionAvailability
 
         AccountFacts? owner = view.Account is AccountId id && accounts.TryGetValue(id, out AccountFacts? facts) ? facts : null;
         MailViewPlacement? placement = MailViewPlacements.Of(view, owner);
+
+        // 本機封存沒有伺服器的角色，它的討論串只能標記、搬移到本機封存的資料夾與永久刪除
+        if (accounts.Count > 0 && accounts.Values.All(account => account.IsLocalArchive) && NeedsServer(kind, placement))
+        {
+            return MailActionUnavailableReason.LocalArchive;
+        }
 
         switch (kind)
         {
@@ -123,6 +132,11 @@ public static class MailActionAvailability
         or MailActionKind.Delete or MailActionKind.MarkJunk or MailActionKind.MarkNotJunk
         or MailActionKind.MoveToFolder or MailActionKind.MoveToLabel
         or MailActionKind.RemoveFromView or MailActionKind.DropOn;
+
+    private static bool NeedsServer(MailActionKind kind, MailViewPlacement? placement) =>
+        kind is MailActionKind.Archive or MailActionKind.MarkJunk or MailActionKind.MarkNotJunk
+            or MailActionKind.MoveToLabel or MailActionKind.AddLabel or MailActionKind.RemoveLabel
+        || (kind == MailActionKind.RemoveFromView && placement != MailViewPlacement.Starred);
 
     private static bool NeedsLabels(MailActionKind kind) =>
         kind is MailActionKind.MoveToLabel or MailActionKind.AddLabel or MailActionKind.RemoveLabel;

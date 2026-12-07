@@ -125,6 +125,71 @@ public sealed class OperationLog
     }
 
     /// <summary>
+    /// 記錄一個本機封存的操作。本機封存沒有伺服器，效果在呼叫之前已經套用在本機副本上，所以操作直接以完成的狀態寫入：
+    /// 沒有世代，目標沒有 UID、結果是已套用。執行者、投影、活動明細與需要處理只看未結束與失敗的操作，不會處理它；
+    /// 復原以它記下的原本的值與來源資料夾還原本機副本。完成的操作照常在保留期限之後被背景維護刪除。
+    /// </summary>
+    /// <param name="transaction">寫入交易。</param>
+    /// <param name="batch">所屬批次。</param>
+    /// <param name="account">本機封存帳號。</param>
+    /// <param name="folder">目標本機副本原本所在的資料夾。</param>
+    /// <param name="intent">設定已讀或星號，或搬移到同一個本機封存的另一個資料夾。</param>
+    /// <param name="targets">目標郵件；設定旗標時帶有原本的值，搬移時沒有。</param>
+    /// <returns>操作的識別碼。</returns>
+    /// <exception cref="ArgumentException">意圖不是設定已讀、星號或搬移，沒有目標，或原本的值與意圖不符。</exception>
+    /// <exception cref="InvalidOperationException">帳號不是本機封存，或資料夾、目的地、目標的郵件不屬於它。</exception>
+    public long RecordLocal(IWriteTransaction transaction, long batch, AccountId account, FolderId folder, OperationIntent intent, IReadOnlyList<(MessageId Message, bool? Previous)> targets)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentNullException.ThrowIfNull(intent);
+        ArgumentNullException.ThrowIfNull(targets);
+        SetFlagIntent? flag = intent as SetFlagIntent;
+        MoveIntent? move = intent as MoveIntent;
+        if ((flag is null && move is null) || flag?.Flag is MailFlagKind.Answered or MailFlagKind.Forwarded)
+        {
+            throw new ArgumentException("A local archive operation sets the read or starred flag, or moves a copy.", nameof(intent));
+        }
+
+        if (targets.Count == 0 || targets.Any(target => target.Previous.HasValue != (flag is not null)))
+        {
+            throw new ArgumentException("A local archive operation has targets, and setting a flag records each previous value.", nameof(targets));
+        }
+
+        if (transaction.Int64OrNull("SELECT 1 FROM account WHERE id = @id AND kind = 'local_archive'", ("@id", account.Value)) is null)
+        {
+            throw new InvalidOperationException("Only operations of the local archive are recorded as already completed.");
+        }
+
+        Verify(transaction, account.Value, folder, move?.Destination);
+        VerifyMessages(transaction, account.Value, targets.Select(t => t.Message.Value));
+        long now = OperationWrites.Now(transaction, _time);
+        long id = transaction.Int64(
+            $"""
+            INSERT INTO operation (account_id, batch_id, kind, state, folder_id, flag, value, destination_id, created_at, finished_at)
+            VALUES (@account, @batch, @kind, '{OperationSql.Done}', @folder, @flag, @value, @destination, @now, @now)
+            RETURNING id
+            """,
+            ("@account", account.Value),
+            ("@batch", batch),
+            ("@kind", OperationSql.Name(flag is null ? OperationKind.Move : OperationKind.SetFlag)),
+            ("@folder", folder.Value),
+            ("@flag", flag is null ? null : OperationSql.Name(flag.Flag)),
+            ("@value", flag?.Value),
+            ("@destination", move?.Destination.Value),
+            ("@now", now));
+        foreach ((MessageId message, bool? previous) in targets)
+        {
+            transaction.Execute(
+                $"INSERT INTO operation_target (operation_id, message_id, previous, outcome) VALUES (@operation, @message, @previous, '{OperationSql.Applied}')",
+                ("@operation", id),
+                ("@message", message.Value),
+                ("@previous", previous));
+        }
+
+        return id;
+    }
+
+    /// <summary>
     /// 帳號中現在可以執行的操作，依建立的順序：等待中而且到了重試的時間、相依的操作已完成、
     /// 目標郵件沒有建立得更早而尚未結束或失敗的操作。
     /// </summary>

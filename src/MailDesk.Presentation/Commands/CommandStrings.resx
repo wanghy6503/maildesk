@@ -336,6 +336,9 @@
   <data name="Unavailable.MultipleAccounts" xml:space="preserve">
     <value>請先只選取同一個帳號的郵件</value>
   </data>
+  <data name="Unavailable.LocalArchive" xml:space="preserve">
+    <value>本機封存不提供這個動作</value>
+  </data>
   <data name="Unavailable.NothingToUndo" xml:space="preserve">
     <value>沒有可以復原的操作</value>
   </data>

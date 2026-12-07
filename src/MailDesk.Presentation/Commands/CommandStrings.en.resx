@@ -336,6 +336,9 @@
   <data name="Unavailable.MultipleAccounts" xml:space="preserve">
     <value>Select mail from a single account first</value>
   </data>
+  <data name="Unavailable.LocalArchive" xml:space="preserve">
+    <value>This action isn't available in the local archive</value>
+  </data>
   <data name="Unavailable.NothingToUndo" xml:space="preserve">
     <value>There is nothing to undo</value>
   </data>

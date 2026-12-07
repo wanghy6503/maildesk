@@ -1,5 +1,6 @@
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Operations;
+using MailDesk.Infrastructure.LocalArchive;
 using MailDesk.Infrastructure.Storage.Mail;
 using AccountFacts = MailDesk.Core.Operations.AccountFacts;
 
@@ -30,11 +31,16 @@ public sealed class MailOperations : IMailOperations
     private readonly IStorageWriter _writer;
     private readonly OperationLog _log;
     private readonly IMailActionPlanner _planner;
+    private readonly MailStore? _store;
 
     /// <param name="writer">寫入者；每次動作是一個互動優先級、來源為本機操作的寫入請求。</param>
     /// <param name="log">操作日誌。</param>
     /// <param name="planner">動作策略。</param>
-    public MailOperations(IStorageWriter writer, OperationLog log, IMailActionPlanner planner)
+    /// <param name="store">
+    /// 郵件儲存：本機封存的討論串以它直接改變本機副本（必須是寫入者登錄的交易參與者）。
+    /// 沒有時本機封存的討論串一律以帳號不能操作略過。
+    /// </param>
+    public MailOperations(IStorageWriter writer, OperationLog log, IMailActionPlanner planner, MailStore? store = null)
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(log);
@@ -42,6 +48,7 @@ public sealed class MailOperations : IMailOperations
         _writer = writer;
         _log = log;
         _planner = planner;
+        _store = store;
     }
 
     /// <inheritdoc />
@@ -85,6 +92,24 @@ public sealed class MailOperations : IMailOperations
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(threads);
+
+        // 本機封存的討論串以帳號的種類分流：只改本機資料並立即完成，不經過伺服器的策略，也不產生等待送出的操作
+        HashSet<ThreadId> archived = LocalArchiveOperations.ThreadsIn(transaction, threads);
+        return archived.Count == 0
+            ? PerformOnServers(transaction, action, view, threads, source, ruleName)
+            : PerformWithArchive(transaction, action, view, threads, archived, source, ruleName);
+    }
+
+    /// <summary>有伺服器的帳號的討論串：策略、日誌與之後由同步執行者送出。</summary>
+    private OperationOutcome PerformOnServers(
+        IWriteTransaction transaction,
+        MailAction action,
+        MailboxView view,
+        IReadOnlyList<ThreadId> threads,
+        OperationSource source,
+        string? ruleName,
+        Func<long>? sharedBatch = null)
+    {
         (List<ThreadFacts> facts, Dictionary<AccountId, AccountFacts> accounts) = ReadFacts(transaction, threads);
         if (facts.Count == 0)
         {
@@ -98,7 +123,7 @@ public sealed class MailOperations : IMailOperations
         }
 
         MailActionKind? resolved = Resolved(action, view, plan.Changed, facts, accounts);
-        long batch = _log.CreateBatch(transaction, (resolved ?? action.Kind).ToString(), plan.Changed.Count, source, ruleName);
+        long batch = sharedBatch?.Invoke() ?? _log.CreateBatch(transaction, (resolved ?? action.Kind).ToString(), plan.Changed.Count, source, ruleName);
         var written = new List<long>(plan.Operations.Count);
         foreach (PlannedOperation operation in plan.Operations)
         {
@@ -114,6 +139,70 @@ public sealed class MailOperations : IMailOperations
         bool reversible = source == OperationSource.User
             && !plan.Operations.Any(o => o.Intent is ExpungeIntent or EmptyFolderIntent);
         return new OperationOutcome(batch, plan.Changed, plan.Unchanged, plan.Skipped, reversible) { Action = resolved };
+    }
+
+    /// <summary>
+    /// 作用對象中有本機封存的討論串：其餘的討論串照常經過策略與日誌，本機封存的討論串在同一個交易中直接改變本機副本並記為已完成的操作；
+    /// 兩者共用一個批次，復原一起還原。永久刪除了本機封存的郵件時批次不能復原。
+    /// 刪除後不再被參照的內容檔案留給內容檔案區啟動後的清理。
+    /// </summary>
+    private OperationOutcome PerformWithArchive(
+        IWriteTransaction transaction,
+        MailAction action,
+        MailboxView view,
+        IReadOnlyList<ThreadId> threads,
+        HashSet<ThreadId> archived,
+        OperationSource source,
+        string? ruleName)
+    {
+        ThreadId[] local = [.. threads.Where(archived.Contains).Distinct()];
+        ThreadId[] remote = [.. threads.Where(thread => !archived.Contains(thread))];
+        long? batch = null;
+        long Batch() => batch ??= _log.CreateBatch(transaction, action.Kind.ToString(), 0, source, ruleName);
+
+        OperationOutcome onServers = remote.Length > 0
+            ? PerformOnServers(transaction, action, view, remote, source, ruleName, Batch)
+            : new OperationOutcome(null, [], [], [], CanUndo: false);
+        if (_store is null)
+        {
+            return onServers with { Skipped = [.. onServers.Skipped, .. local.Select(thread => new SkippedThread(thread, SkipReason.AccountUnavailable))] };
+        }
+
+        LocalArchiveOutcome onArchive = LocalArchiveOperations.Apply(transaction, _store, _log, action, view, local, Batch);
+        HashSet<ThreadId> changed = [.. onServers.Changed, .. onArchive.Plan.Changed];
+        HashSet<ThreadId> unchanged = [.. onServers.Unchanged, .. onArchive.Plan.Unchanged];
+        Dictionary<ThreadId, SkipReason> skipped = onServers.Skipped.Concat(onArchive.Plan.Skipped).ToDictionary(s => s.Thread, s => s.Reason);
+        ThreadId[] ordered = [.. threads.Distinct()];
+
+        MailActionKind?[] kinds =
+        [
+            .. onServers.Changed.Count > 0 ? [onServers.Action] : Array.Empty<MailActionKind?>(),
+            .. onArchive.Plan.Changed.Count > 0 ? [onArchive.Resolved] : Array.Empty<MailActionKind?>(),
+        ];
+        MailActionKind? resolved = kinds.Length > 0 && kinds.All(kind => kind is not null && kind == kinds[0]) ? kinds[0] : null;
+        if (batch is { } id)
+        {
+            // 批次在第一次需要時以請求的動作建立；兩邊都寫完之後才知道實際的動作與處理的討論串數
+            transaction.Execute(
+                "UPDATE operation_batch SET action = @action, thread_count = @count WHERE id = @id",
+                ("@action", (resolved ?? action.Kind).ToString()),
+                ("@count", (long)changed.Count),
+                ("@id", id));
+        }
+
+        bool reversible = batch is not null
+            && source == OperationSource.User
+            && (onServers.Batch is null || onServers.CanUndo)
+            && !onArchive.Deleted;
+        return new OperationOutcome(
+            batch,
+            [.. ordered.Where(changed.Contains)],
+            [.. ordered.Where(thread => unchanged.Contains(thread) && !changed.Contains(thread))],
+            [.. ordered.Where(skipped.ContainsKey).Select(thread => new SkippedThread(thread, skipped[thread]))],
+            reversible)
+        {
+            Action = resolved,
+        };
     }
 
     /// <summary>
