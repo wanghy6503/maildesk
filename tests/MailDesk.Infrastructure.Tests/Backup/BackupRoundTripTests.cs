@@ -226,20 +226,29 @@ public sealed class BackupRoundTripTests : IAsyncLifetime
     {
         string backup = await _profile.CreateBackupAsync(BackupScope.UserData);
         BackupInspection inspection = await _profile.Restore().InspectAsync(backup, cancellationToken: TestContext.Current.CancellationToken);
-        var calls = new List<(RestoreOrigin Origin, DateTimeOffset RestoredAt, int Version, long ForeignKeys)>();
+        string target = _profile.PathIn("restored");
+        var calls = new List<(RestoreOrigin Origin, DateTimeOffset RestoredAt, int Version, long ForeignKeys, string Database, bool Published)>();
         DateTimeOffset before = DateTimeOffset.UtcNow.AddSeconds(-1);
 
         await _profile.Restore((connection, origin, restoredAt) => calls.Add((
             origin,
             restoredAt,
             connection.ExecuteScalar<int>("PRAGMA user_version"),
-            connection.ExecuteScalar<long>("PRAGMA foreign_keys")))).RestoreToNewFolderAsync(backup, _profile.PathIn("restored"), cancellationToken: TestContext.Current.CancellationToken);
+            connection.ExecuteScalar<long>("PRAGMA foreign_keys"),
+            Path.GetFileName(connection.DataSource),
+            File.Exists(Path.Combine(target, "mail.db"))))).RestoreToNewFolderAsync(backup, target, cancellationToken: TestContext.Current.CancellationToken);
 
-        (RestoreOrigin origin, DateTimeOffset restoredAt, int version, long foreignKeys) = Assert.Single(calls);
+        (RestoreOrigin origin, DateTimeOffset restoredAt, int version, long foreignKeys, string database, bool published) = Assert.Single(calls);
         Assert.Equal(inspection.Origin, origin);
         Assert.InRange(restoredAt, before, DateTimeOffset.UtcNow);
         Assert.Equal(StorageSchema.LatestVersion, version);
         Assert.Equal(1, foreignKeys);
+
+        // 準備完成之前資料庫還不是正式的名稱：途中中斷時資料夾裡沒有可以被開啟的郵件資料庫
+        Assert.Equal("mail.db.restoring", database);
+        Assert.False(published);
+        Assert.True(File.Exists(Path.Combine(target, "mail.db")));
+        Assert.False(File.Exists(Path.Combine(target, "mail.db.restoring")));
     }
 
     [Fact]

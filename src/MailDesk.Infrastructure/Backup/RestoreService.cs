@@ -18,6 +18,9 @@ namespace MailDesk.Infrastructure.Backup;
 /// <remarks>日誌只記錄階段、結果的種類與數量，不記錄任何路徑與內容。</remarks>
 public sealed partial class RestoreService : IRestoreService
 {
+    /// <summary>還原到新資料夾時，資料庫與設定檔在準備完成之前使用的名稱後綴。</summary>
+    private const string PendingSuffix = ".restoring";
+
     private readonly ProfileLayout _profile;
     private readonly IStorageReader _reader;
     private readonly ILocalArchiveMessageCounter? _localArchive;
@@ -164,8 +167,20 @@ public sealed partial class RestoreService : IRestoreService
                 {
                     Directory.CreateDirectory(target);
                     ProfileLayout layout = ProfileLayout.Resolve(target);
-                    await ExtractAsync(reader, layout, progress, cancellationToken).ConfigureAwait(false);
-                    Prepare(layout, layout.BackupsDirectory, reader.Manifest, progress, cancellationToken);
+
+                    // 資料庫與設定檔先以暫時的名稱寫入，準備完成（還原後的暫停已經建立）才改為正式的名稱：
+                    // 還原途中程序被終止時，留下的資料夾沒有郵件資料庫，以它開啟只會是一個空的設定檔，不會在沒有暫停的資料上同步或寄送
+                    string database = layout.DatabaseFile + PendingSuffix;
+                    string settings = layout.SettingsFile + PendingSuffix;
+                    await ExtractAsync(reader, database, settings, layout.ContentDirectory, progress, cancellationToken).ConfigureAwait(false);
+                    Prepare(database, layout.BackupsDirectory, reader.Manifest, progress, cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    File.Move(database, layout.DatabaseFile);
+                    if (File.Exists(settings))
+                    {
+                        File.Move(settings, layout.SettingsFile);
+                    }
+
                     RestoredToNewFolder(_logger, reader.Manifest.Scope, reader.Manifest.Items.Count);
                     return new RestoredProfile(layout.Root);
                 }
@@ -203,10 +218,10 @@ public sealed partial class RestoreService : IRestoreService
                     RestoreStaging.Delete(staging);
                     Directory.CreateDirectory(staging);
                     ProfileLayout layout = ProfileLayout.Resolve(staging);
-                    await ExtractAsync(reader, layout, progress, cancellationToken).ConfigureAwait(false);
+                    await ExtractAsync(reader, layout.DatabaseFile, layout.SettingsFile, layout.ContentDirectory, progress, cancellationToken).ConfigureAwait(false);
 
                     // 移轉前的備份與一般的移轉相同，放在目前的設定檔的備份資料夾，換入時不必搬移
-                    Prepare(layout, _profile.BackupsDirectory, reader.Manifest, progress, cancellationToken);
+                    Prepare(layout.DatabaseFile, _profile.BackupsDirectory, reader.Manifest, progress, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
                     RestoreStaging.MarkComplete(staging);
                     RestoreStaged(_logger, reader.Manifest.Scope, reader.Manifest.Items.Count);
@@ -241,20 +256,26 @@ public sealed partial class RestoreService : IRestoreService
     }
 
     /// <summary>寫入每個項目並再次驗證：資料庫與設定檔寫成新的檔案，內容檔案經由目標的內容檔案區寫入（以內容的雜湊定址）。</summary>
-    private async Task ExtractAsync(BackupArchiveReader reader, ProfileLayout layout, IProgress<RestoreProgress>? progress, CancellationToken cancellationToken)
+    private async Task ExtractAsync(
+        BackupArchiveReader reader,
+        string databasePath,
+        string settingsPath,
+        string contentDirectory,
+        IProgress<RestoreProgress>? progress,
+        CancellationToken cancellationToken)
     {
         var counter = new BackupProgressCounter(reader.ItemBytes, (done, total) => progress?.Report(new RestoreProgress(RestoreStage.Extracting, done, total)));
-        var content = new ContentStore(layout.ContentDirectory, _loggers.CreateLogger<ContentStore>());
+        var content = new ContentStore(contentDirectory, _loggers.CreateLogger<ContentStore>());
         foreach (BackupManifestItem item in reader.Manifest.Items)
         {
             cancellationToken.ThrowIfCancellationRequested();
             switch (item.Path)
             {
                 case BackupArchive.DatabaseEntry:
-                    await WriteFileAsync(reader, item, layout.DatabaseFile, counter, cancellationToken).ConfigureAwait(false);
+                    await WriteFileAsync(reader, item, databasePath, counter, cancellationToken).ConfigureAwait(false);
                     break;
                 case BackupArchive.SettingsEntry:
-                    await WriteFileAsync(reader, item, layout.SettingsFile, counter, cancellationToken).ConfigureAwait(false);
+                    await WriteFileAsync(reader, item, settingsPath, counter, cancellationToken).ConfigureAwait(false);
                     break;
                 default:
                     StoredContent stored;
@@ -285,11 +306,11 @@ public sealed partial class RestoreService : IRestoreService
     /// 移轉、準備與完整性檢查。最後換回回復日誌：WAL 的內容寫回資料庫檔案，留下單一個完整的檔案，
     /// 暫存區換入時只需要搬這一個檔案；應用程式開啟它時再切換為 WAL。
     /// </summary>
-    private void Prepare(ProfileLayout layout, string migrationBackups, BackupManifest manifest, IProgress<RestoreProgress>? progress, CancellationToken cancellationToken)
+    private void Prepare(string databasePath, string migrationBackups, BackupManifest manifest, IProgress<RestoreProgress>? progress, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         progress?.Report(new RestoreProgress(RestoreStage.Migrating, 0, 0));
-        var connections = new StorageConnectionFactory(layout.DatabaseFile);
+        var connections = new StorageConnectionFactory(databasePath);
         new MigrationRunner(connections, migrationBackups, StorageSchema.Migrations, _time, _loggers.CreateLogger<MigrationRunner>()).Migrate();
 
         cancellationToken.ThrowIfCancellationRequested();
