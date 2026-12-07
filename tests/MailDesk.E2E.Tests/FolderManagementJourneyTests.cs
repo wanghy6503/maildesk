@@ -54,9 +54,9 @@ public sealed class FolderManagementJourneyTests(AccountWizardDovecot dovecot) :
             WaitForItem(session, "收件匣");
             RequireForeground(session);
 
-            // 1. 帳號節點的右鍵選單只有「新增資料夾」；在帳號節點上建立的是最上層的資料夾
+            // 1. 帳號節點的右鍵選單的資料夾命令只有「新增資料夾」（另外是帳號的寄件身分與中文顯示）；在帳號節點上建立的是最上層的資料夾
             AutomationElement menu = OpenMenu(session, "管理");
-            Assert.Equal(["folder.create"], MenuCommands(menu));
+            Assert.Equal(["folder.create", "MailDesk.FolderPane.ManageIdentities", "MailDesk.FolderPane.ChineseDisplay"], MenuCommands(menu));
             shell.Capture("folder-account-menu", ItemMenu);
             InvokeMenuItem(menu, "folder.create");
             AssertNameDialog(session, "新增資料夾", "位置：管理 的最上層");

@@ -35,6 +35,7 @@ public sealed class AiReadingCardAndPromptTests : IDisposable
 
         Assert.True(card.IsVisible);
         Assert.Equal(["第一點", "第二點"], card.Points);
+        Assert.Equal("AI 摘要（先前的結果）", card.Title);
         Assert.All(_harness.Assistant.Calls, call => Assert.StartsWith("findCachedSummary", call, StringComparison.Ordinal));
         Assert.Empty(_harness.Assistant.Prepared);
         Assert.Empty(_harness.Assistant.Runs);
@@ -66,7 +67,7 @@ public sealed class AiReadingCardAndPromptTests : IDisposable
     }
 
     [Fact]
-    public async Task A_summary_finished_in_the_panel_shows_the_card_and_open_assistant_opens_the_panel()
+    public async Task A_summary_finished_in_the_panel_shows_the_card_as_this_result_until_another_thread_is_shown_and_open_assistant_opens_the_panel()
     {
         using var card = new AiReadingCardViewModel(_harness.Services, _harness.Source, _harness.Panel);
         _harness.Source.Show(ReadingData.First);
@@ -80,6 +81,13 @@ public sealed class AiReadingCardAndPromptTests : IDisposable
 
         Assert.True(card.IsVisible);
         Assert.Equal(["剛完成的重點"], card.Points);
+        Assert.Equal("AI 摘要", card.Title);
+
+        _harness.Source.Show(ReadingData.Second);
+        await card.CurrentRefresh;
+        _harness.Source.Show(ReadingData.First);
+        await card.CurrentRefresh;
+        Assert.Equal("AI 摘要（先前的結果）", card.Title);
 
         card.OpenCommand.Execute(null);
         Assert.True(_harness.Panel.IsOpen);

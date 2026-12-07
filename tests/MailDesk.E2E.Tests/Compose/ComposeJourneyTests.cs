@@ -155,10 +155,11 @@ public sealed class ComposeJourneyTests(AccountWizardDovecot dovecot) : IClassFi
             int subjectAt = visited.FindIndex(id => id == "MailDesk.Compose.Subject");
             Assert.True(subjectAt >= 0, "Tab skipped the subject: " + string.Join(" > ", visited));
 
-            // Shift+Tab 在內文開頭交還主機的欄位（工具列）；工具列的容器沒有輔助介面，焦點在格式按鈕上就是在工具列
+            // Shift+Tab 在內文開頭交還主機的欄位：工具列最後一個按鈕，也就是工具列右端的「AI」（有 AI 撰寫助手時）或格式按鈕；
+            // 工具列的容器沒有輔助介面，所以以按鈕的識別碼判斷
             KeyboardInput.PressChord(handle, KeyboardInput.Shift, KeyboardInput.Tab);
             Assert.True(
-                Wait.UntilTrue(() => !IsWithin(session, "MailDesk.Compose.Editor") && (IsWithin(session, "MailDesk.Compose.Toolbar") || FocusedId(session).StartsWith("format.", StringComparison.Ordinal)), Timeout),
+                Wait.UntilTrue(() => !IsWithin(session, "MailDesk.Compose.Editor") && (IsWithin(session, "MailDesk.Compose.Toolbar") || FocusedId(session) is "MailDesk.Compose.Ai" || FocusedId(session).StartsWith("format.", StringComparison.Ordinal)), Timeout),
                 "Shift+Tab did not return from the editor to the toolbar: " + FocusedId(session));
 
             window.Patterns.Window.Pattern.Close();

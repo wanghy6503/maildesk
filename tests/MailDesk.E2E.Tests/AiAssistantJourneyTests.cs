@@ -140,10 +140,18 @@ public sealed class AiAssistantJourneyTests
             Assert.True(Wait.UntilTrue(() => reply.IsEnabled, Timeout), "Reply did not become available for the selected thread.");
             reply.Patterns.Invoke.Pattern.Invoke();
             AutomationElement local = session.FindElement("MailDesk.Compose.Status.Local", Timeout);
+            // 內嵌撰寫區的外框沒有自動化對等項；編輯器與助手面板在同一列，以編輯器的高度代表撰寫區的內文高度
+            AutomationElement inline = session.FindElement("MailDesk.Compose.Editor");
+            double collapsed = inline.BoundingRectangle.Height;
 
             // 從撰寫工具列的「AI」選單開啟「依指示起草」，輸入指示
             shell.InvokeMenuCommand("MailDesk.Compose.Ai", "compose.ai.draft");
             AutomationElement assistant = session.FindElement("MailDesk.Compose.Assistant", Timeout);
+
+            // 助手開啟時內嵌撰寫區放大到閱讀區允許的最大高度，矮視窗中的建議與差異比較不必捲動
+            Assert.True(
+                Wait.UntilTrue(() => inline.BoundingRectangle.Height > collapsed * 1.5, Timeout),
+                $"The inline compose area did not grow when the assistant opened: {collapsed} -> {inline.BoundingRectangle.Height}");
             session.FindElement("MailDesk.Compose.Assistant.Instruction").Patterns.Value.Pattern.SetValue(Instruction);
 
             // 執行之前檢視：回覆的來源郵件在圍欄中，指示與端點都看得到；檢視本身不送出
@@ -180,6 +188,12 @@ public sealed class AiAssistantJourneyTests
                 "The draft was not saved after adopting: " + local.Name);
             Assert.Single(server.Requests);
             session.CaptureScreenshot("j06-compose-adopted");
+
+            // 關閉助手後恢復原本的高度
+            session.FindElement("MailDesk.Compose.Assistant.Close").Patterns.Invoke.Pattern.Invoke();
+            Assert.True(
+                Wait.UntilTrue(() => Math.Abs(inline.BoundingRectangle.Height - collapsed) < 2, Timeout),
+                $"The inline compose area did not return to its height after the assistant closed: {collapsed} -> {inline.BoundingRectangle.Height}");
 
             session.FindElement("MailDesk.Compose.Close").Patterns.Invoke.Pattern.Invoke();
             Assert.Equal(0, session.Close());

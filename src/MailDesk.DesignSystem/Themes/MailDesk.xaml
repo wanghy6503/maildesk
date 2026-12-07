@@ -29,4 +29,13 @@
     <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Mail/MailComponents.xaml" />
     <ResourceDictionary Source="pack://application:,,,/MailDesk.DesignSystem;component/Feedback/Feedback.xaml" />
   </ResourceDictionary.MergedDictionaries>
+
+  <!--
+    一般文字框（不是 WPF-UI 的文字框）沿用 WPF-UI 的樣式。文字框沒有設定對齊時，WPF 依 HorizontalContentAlignment 決定，
+    而 WPF-UI 把它設為 Stretch，等於左右對齊：換行的文字每一行的字距都不同，等寬字型的預覽尤其明顯。這裡明確靠左。
+    以 WPF-UI 的具名樣式為基礎；放在入口字典本身，BasedOn 才找得到上面合併的 WPF-UI 控制項字典。
+  -->
+  <Style BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="TextBox">
+    <Setter Property="TextAlignment" Value="Left" />
+  </Style>
 </ResourceDictionary>

@@ -63,6 +63,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     private bool _applyingLayout;
     private bool _placementRestored;
     private bool _composeClosed;
+    private double? _inlineComposeHeightBeforeExpand;
 
     public MainWindow()
     {
@@ -298,7 +299,25 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         };
         ReadingArea.SizeChanged += (_, _) =>
             InlineComposeSplitter.Maximum = Math.Max(InlineComposeMinHeight, ReadingArea.ActualHeight - ReadingAboveComposeMinHeight);
-        context.Compose.AttachInline(InlineCompose, ShowInlineCompose, () => HasModalOverlay);
+        context.Compose.AttachInline(InlineCompose, ShowInlineCompose, ExpandInlineCompose, () => HasModalOverlay);
+    }
+
+    /// <summary>
+    /// 內嵌撰寫區的 AI 撰寫助手開啟時，撰寫區放大到分隔線允許的最大高度（上方的討論串只留最小高度）；
+    /// 關閉時恢復放大之前的高度。放大期間使用者拖曳分隔線也一樣在關閉時恢復。
+    /// </summary>
+    private void ExpandInlineCompose(bool expand)
+    {
+        if (expand)
+        {
+            _inlineComposeHeightBeforeExpand ??= InlineComposeSplitter.Value;
+            InlineComposeSplitter.Value = Math.Max(InlineComposeMinHeight, ReadingArea.ActualHeight - ReadingAboveComposeMinHeight);
+        }
+        else if (_inlineComposeHeightBeforeExpand is { } previous)
+        {
+            _inlineComposeHeightBeforeExpand = null;
+            InlineComposeSplitter.Value = previous;
+        }
     }
 
     private void ShowInlineCompose(bool show)

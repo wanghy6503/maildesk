@@ -26,6 +26,8 @@ public sealed partial class AiReadingCardViewModel : ObservableObject, IDisposab
     private CancellationTokenSource _refresh = new();
     private bool _isVisible;
     private IReadOnlyList<string> _points = [];
+    private string _title = AiReadingStrings.Get("Card.Title");
+    private ThreadId? _finishedThread;
     private bool _disposed;
 
     /// <param name="services">閱讀助手的服務。</param>
@@ -73,7 +75,14 @@ public sealed partial class AiReadingCardViewModel : ObservableObject, IDisposab
 
     public string Name { get; } = AiReadingStrings.Get("Card.Name");
 
-    public string Title { get; } = AiReadingStrings.Get("Card.Title");
+    /// <summary>
+    /// 摘要是面板在這次閱讀這個討論串時剛執行完成的就只稱「AI 摘要」；其他時候（換過討論串、重新開啟）標示「先前的結果」。
+    /// </summary>
+    public string Title
+    {
+        get => _title;
+        private set => SetProperty(ref _title, value);
+    }
 
     public string OpenText { get; } = AiReadingStrings.Get("Card.Open");
 
@@ -102,7 +111,15 @@ public sealed partial class AiReadingCardViewModel : ObservableObject, IDisposab
         _refresh.Dispose();
     }
 
-    private void OnSourceChanged(object? sender, EventArgs e) => Refresh();
+    private void OnSourceChanged(object? sender, EventArgs e)
+    {
+        if (_source.Thread != _finishedThread)
+        {
+            _finishedThread = null;
+        }
+
+        Refresh();
+    }
 
     private void OnAvailabilityChanged(object? sender, EventArgs e) => Refresh();
 
@@ -120,6 +137,7 @@ public sealed partial class AiReadingCardViewModel : ObservableObject, IDisposab
     {
         if (e.Result.Action == AiAction.Summarize && e.Result.Status == AiReadingStatus.Completed && e.Result.Thread == _source.Thread)
         {
+            _finishedThread = e.Result.Thread;
             Refresh();
         }
     }
@@ -163,6 +181,7 @@ public sealed partial class AiReadingCardViewModel : ObservableObject, IDisposab
             }
 
             Points = [.. cached.Summary.Points.Take(PointCount).Select(point => point.Text)];
+            Title = AiReadingStrings.Get(id == _finishedThread ? "Card.Name" : "Card.Title");
             IsVisible = true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

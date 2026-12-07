@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -5,6 +6,7 @@ using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Presentation.Ai.Compose;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Compose.Management;
@@ -30,6 +32,8 @@ internal sealed class ComposeShell : IComposeHost, IComposeFilePicker, IDisposab
     private readonly ILogger<ComposeShell> _logger;
     private Border? _inlineHost;
     private Action<bool>? _showInlineArea;
+    private Action<bool>? _expandInlineArea;
+    private AiComposeAssistantViewModel? _inlineAssistant;
     private Func<bool> _isMainOverlayOpen = () => false;
 
     public ComposeShell(
@@ -91,12 +95,15 @@ internal sealed class ComposeShell : IComposeHost, IComposeFilePicker, IDisposab
     }
 
     /// <summary>
-    /// 主視窗提供閱讀區下方的內嵌撰寫區：<paramref name="host"/> 放撰寫檢視，<paramref name="showArea"/> 顯示或收起撰寫區與它的分隔線。
+    /// 主視窗提供閱讀區下方的內嵌撰寫區：<paramref name="host"/> 放撰寫檢視，<paramref name="showArea"/> 顯示或收起撰寫區與它的分隔線，
+    /// <paramref name="expandArea"/> 在內嵌撰寫區的 AI 撰寫助手開啟時把撰寫區放大到閱讀區允許的最大高度、關閉時恢復原本的高度，
+    /// 讓矮視窗中助手的建議與差異比較不必捲動才看得到。
     /// </summary>
-    public void AttachInline(Border host, Action<bool> showArea, Func<bool> isOverlayOpen)
+    public void AttachInline(Border host, Action<bool> showArea, Action<bool> expandArea, Func<bool> isOverlayOpen)
     {
         _inlineHost = host;
         _showInlineArea = showArea;
+        _expandInlineArea = expandArea;
         _isMainOverlayOpen = isOverlayOpen;
     }
 
@@ -163,7 +170,9 @@ internal sealed class ComposeShell : IComposeHost, IComposeFilePicker, IDisposab
         compose.Confirmations = _confirmations;
         _views[compose] = view;
         host.Child = view;
+        WatchInlineAssistant(compose.Assistant);
         _showInlineArea?.Invoke(true);
+        _expandInlineArea?.Invoke(compose.Assistant?.IsOpen == true);
     }
 
     public void ShowWindow(ComposeViewModel compose)
@@ -207,7 +216,31 @@ internal sealed class ComposeShell : IComposeHost, IComposeFilePicker, IDisposab
         if (_inlineHost is { } host && ReferenceEquals(host.Child, view))
         {
             host.Child = null;
+            WatchInlineAssistant(null);
+            _expandInlineArea?.Invoke(false);
             _showInlineArea?.Invoke(false);
+        }
+    }
+
+    private void WatchInlineAssistant(AiComposeAssistantViewModel? assistant)
+    {
+        if (_inlineAssistant is { } previous)
+        {
+            previous.PropertyChanged -= OnInlineAssistantChanged;
+        }
+
+        _inlineAssistant = assistant;
+        if (assistant is not null)
+        {
+            assistant.PropertyChanged += OnInlineAssistantChanged;
+        }
+    }
+
+    private void OnInlineAssistantChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AiComposeAssistantViewModel.IsOpen) && _inlineAssistant is { } assistant && ReferenceEquals(sender, assistant))
+        {
+            _expandInlineArea?.Invoke(assistant.IsOpen);
         }
     }
 
