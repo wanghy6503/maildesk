@@ -9,6 +9,14 @@
 3. **詳細記錄**（14.5 第 4 點）：設定中心開啟後 30 分鐘內記錄偵錯層級，結束時間保存在設定檔 `diagnostics` 區段，重新啟動後在時限內仍然有效，時間到自動恢復；以 Serilog 的層級開關實作（找出既有的日誌設定）。協定層級的詳細記錄只記錄命令名稱、回應狀態與耗時：先找出目前的同步與寄送有沒有協定記錄，沒有時只做層級的切換，在回報中說明。
 4. **設定中心的頁面**：分類「資料與維護」，識別碼 `diagnostics`、順序 500：健康檢查（執行、結果清單、動作）、診斷匯出、詳細記錄（開關與剩餘時間）。
 
+## 已整合、要一併考慮的部分（Main 於派工前補充）
+
+- **本機封存帳號**（`Account.IsLocalArchive`，資料庫 `account.kind = 'local_archive'`）沒有伺服器、沒有同步狀態：帳號的健康檢查排除它（或列為「本機封存，不需要連線」的正常項目），不得報為錯誤。
+- **還原後暫停**：`AccountSyncState.RestoreHeld` 是使用者還沒在還原核對中恢復的正常狀態，帳號的健康檢查不把它算成錯誤；可以是附上「前往還原核對」動作的警告或資訊項目（還原核對的入口找既有的 Restore 介面與命令）。
+- **設定檔的區段**：除了既有的區段，Phase 11 新增了 `notifications`、`tray`，Phase 10 有 `ai`、`aiAccess`、`aiTriage`、`mcpServer`；診斷匯出的遮罩要涵蓋所有區段中的位址、網域、清單與權杖參照（以實際的設定檔內容逐區段判斷，不只看任務說明列的例子）。用一份含所有區段的測試設定檔證明。
+- **最近一次的健康檢查結果**要以 Core 的介面提供（例如 `IHealthCheckResults` 之類：最近的結果、完成時間、`Changed` 事件），之後的需要處理中心會讀它；在回報第 1 點附上它的完整簽章。
+- 健康檢查的「動作」若是設定中心頁面，使用 `SettingsCenterPages` 中既有的頁面識別碼；頁面還不存在（之後的任務才建立）時，用命令識別碼或在回報中列出你假設的識別碼。
+
 ## 你擁有的範圍
 
 - `src/MailDesk.Core/Diagnostics/`、`src/MailDesk.Infrastructure/Diagnostics/`、`src/MailDesk.Presentation/Diagnostics/`、`src/MailDesk.Desktop/Diagnostics/`（新增）

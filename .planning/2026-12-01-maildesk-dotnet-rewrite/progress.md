@@ -199,11 +199,23 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 |-----------|-------|---------|------------|
 | 12-07 21:0x | P11-02 整合後應用程式啟動即結束：`StorageWriter` 的循環相依（交易參與者在建構時取得變更集） | 1 | 變更集改為第一次訂閱時才以委派取得 |
 
+## Session: 2026-12-07 22:18 Phase 11 繼續（使用者「完成 phase 11 後暫停」）
+
+### Actions Taken
+
+- 載入專案狀態：沒有執行中的 Subagent；工作樹只有 `.gate_last_progress` 與使用者未追蹤的 `CLAUDE.md`。剩下 P11-10、P11-06、P11-05、P11-09、P11-12、P11-08a、P11-08b（一次一個 Subagent），Main 的 P11-15、P11-13、P11-14。
+- 共同規則改為「一次只有一個 Subagent、只跑受影響的測試」；P11-10 的說明補上本機封存帳號、`RestoreHeld`、Phase 10 與 11 新增的設定區段、最近結果的 Core 介面。
+- 派 P11-10（`medium`）。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
 ## 5-Question Reboot Check
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 11 暫停中（P11-01、P11-04 完成；P11-11a、P11-11b 待整合；P11-07 待接手） |
+| Where am I? | Phase 11 進行中（見 `task_plan.md` 的 Next Step） |
 | Where am I going? | Phase 11 完成後停止，請使用者在場做前景實測（含 Phase 10 留下的四個前景重跑） |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
