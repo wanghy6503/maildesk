@@ -40,16 +40,29 @@ public sealed class LocalArchiveRoutingTests : IDisposable
         AccountId server = await _fixture.AddAccountAsync();
         (AccountId archive, _) = await LocalArchiveStoreTests.ArchiveAsync(_fixture);
         await using MailSyncSupervisor supervisor = Supervisor();
+        var published = new List<AccountId>();
+        using IDisposable subscription = supervisor.Subscribe(status =>
+        {
+            lock (_gate)
+            {
+                published.Add(status.Account);
+            }
+        });
 
         await supervisor.StartAsync(Token);
-        await supervisor.StartAccountAsync(archive, Token);
         await WaitUntilAsync(() => Actors().Count >= 1);
-        await Task.Delay(100, Token);
+
+        // 測試用的儲存只有一條連線、不能同時讀取，所以等伺服器帳號的執行者建立之後才要求本機封存；
+        // 停止會等它的迴圈結束，之後就不可能再建立執行者或發布狀態
+        await supervisor.StartAccountAsync(archive, Token);
+        await supervisor.StopAccountAsync(archive, AccountStopReason.Removed, Token);
 
         Assert.Equal([server], Actors());
         Assert.Null(supervisor.StatusOf(archive));
-        Assert.DoesNotContain(supervisor.Statuses, status => status.Account == archive);
-        await supervisor.StopAccountAsync(archive, AccountStopReason.Removed, Token);
+        lock (_gate)
+        {
+            Assert.DoesNotContain(archive, published);
+        }
     }
 
     [Fact]

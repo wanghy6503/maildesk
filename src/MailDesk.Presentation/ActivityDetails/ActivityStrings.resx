@@ -117,6 +117,9 @@
   <data name="Action.EmptyFolder" xml:space="preserve">
     <value>清空資料夾</value>
   </data>
+  <data name="Action.UploadToAccount" xml:space="preserve">
+    <value>上傳到帳號</value>
+  </data>
   <data name="Action.Unknown" xml:space="preserve">
     <value>變更</value>
   </data>
@@ -203,6 +206,12 @@
   </data>
   <data name="Reason.NotSupported" xml:space="preserve">
     <value>伺服器沒有安全完成這個變更所需的功能。</value>
+  </data>
+  <data name="Reason.ArchiveContentMissing" xml:space="preserve">
+    <value>本機封存中這封郵件的原始內容已經不在這台電腦上。</value>
+  </data>
+  <data name="Reason.UploadResultUnknown" xml:space="preserve">
+    <value>無法確認伺服器是否已經收到這封郵件，而郵件沒有 Message-ID 可以核對；重試可能在伺服器上產生重複的郵件。</value>
   </data>
   <data name="ActionFailedTitle" xml:space="preserve">
     <value>變更沒有處理完成</value>
