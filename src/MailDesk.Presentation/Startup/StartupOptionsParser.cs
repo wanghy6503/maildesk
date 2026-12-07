@@ -75,7 +75,7 @@ public static class StartupOptionsParser
 
             string name = NameOf(argument);
             string? value = name.Length == argument.Length ? null : argument[(name.Length + 1)..];
-            if (name != ProfileOption && name != UnregisterFlag)
+            if (name is not (ProfileOption or UnregisterFlag or UnattendedFlag))
             {
                 unregisterCombined = true;
             }

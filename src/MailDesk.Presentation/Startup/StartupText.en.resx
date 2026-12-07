@@ -40,7 +40,7 @@
     <value>Give only one of --compose, a mailto: link or an .eml file.</value>
   </data>
   <data name="UnregisterWithOtherArguments" xml:space="preserve">
-    <value>--unregister can only be combined with --profile.</value>
+    <value>--unregister can only be combined with --profile and --unattended.</value>
   </data>
   <data name="StartupRejectedTitle" xml:space="preserve">
     <value>MailDesk couldn't start</value>

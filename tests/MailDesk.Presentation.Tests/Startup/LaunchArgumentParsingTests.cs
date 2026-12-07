@@ -15,7 +15,7 @@ public sealed class LaunchArgumentParsingTests
         { ["--compose", "mailto:a@example.com"], StartupArgumentError.ConflictingActions },
         { ["--compose", @"C:\mail\message.eml"], StartupArgumentError.ConflictingActions },
         { ["--unregister", "--compose"], StartupArgumentError.UnregisterWithOtherArguments },
-        { ["--unregister", "--unattended"], StartupArgumentError.UnregisterWithOtherArguments },
+        { ["--unregister", "--sample-data"], StartupArgumentError.UnregisterWithOtherArguments },
         { ["--unregister", "--theme=dark"], StartupArgumentError.UnregisterWithOtherArguments },
         { ["--unregister", "mailto:a@example.com"], StartupArgumentError.UnregisterWithOtherArguments },
         { ["--unregister", "--restart-after", "42"], StartupArgumentError.UnregisterWithOtherArguments },
@@ -61,7 +61,8 @@ public sealed class LaunchArgumentParsingTests
     [InlineData("--unregister")]
     [InlineData("--unregister", "--profile", @"C:\data\profile")]
     [InlineData("--profile=C:\\data\\profile", "--unregister", "--unregister")]
-    public void Unregister_combines_only_with_the_profile(params string[] args)
+    [InlineData("--unattended", "--unregister")]
+    public void Unregister_combines_only_with_the_profile_and_unattended(params string[] args)
     {
         StartupOptionsParseResult result = StartupOptionsParser.Parse(args);
 

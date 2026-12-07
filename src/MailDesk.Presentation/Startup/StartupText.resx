@@ -40,7 +40,7 @@
     <value>--compose、mailto: 網址與 .eml 檔案只能指定其中一個。</value>
   </data>
   <data name="UnregisterWithOtherArguments" xml:space="preserve">
-    <value>--unregister 只能與 --profile 一起使用。</value>
+    <value>--unregister 只能與 --profile、--unattended 一起使用。</value>
   </data>
   <data name="StartupRejectedTitle" xml:space="preserve">
     <value>MailDesk 無法啟動</value>

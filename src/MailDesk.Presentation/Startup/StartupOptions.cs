@@ -56,7 +56,7 @@ public sealed record StartupOptions
 
     /// <summary>
     /// 移除 MailDesk 在這位使用者的系統中所做的註冊後結束：不開啟視窗、不取得單一執行個體、不建立設定檔目錄。
-    /// 只能與 <see cref="ProfileDirectory"/> 同時指定。
+    /// 只能與 <see cref="ProfileDirectory"/> 及 <see cref="Unattended"/>（解除安裝程式在背景執行時不顯示錯誤視窗）同時指定。
     /// </summary>
     public bool Unregister { get; init; }
 
@@ -102,7 +102,7 @@ public enum StartupArgumentError
     /// <summary><c>--compose</c>、<c>mailto:</c> 網址與檔案路徑同時指定了兩個以上。</summary>
     ConflictingActions,
 
-    /// <summary><c>--unregister</c> 與 <c>--profile</c> 以外的參數同時指定。</summary>
+    /// <summary><c>--unregister</c> 與 <c>--profile</c>、<c>--unattended</c> 以外的參數同時指定。</summary>
     UnregisterWithOtherArguments,
 }
 

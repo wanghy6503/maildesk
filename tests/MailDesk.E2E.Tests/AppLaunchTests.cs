@@ -25,7 +25,8 @@ public sealed class AppLaunchTests
 
                 AutomationElement found = session.FindElement(AppLaunchOptions.DefaultMainWindowAutomationId);
                 Assert.Equal(session.MainWindow, found);
-                Assert.Equal("MailDesk", session.MainWindow.Title);
+                // 測試的設定檔不是預設的設定檔：標題加上設定檔資料夾的名稱
+                Assert.Equal("MailDesk - " + Path.GetFileName(profileDirectory), session.MainWindow.Title);
 
                 string screenshot = session.CaptureScreenshot("main-window");
                 AssertScreenshotShowsWindow(screenshot, session);
@@ -59,7 +60,7 @@ public sealed class AppLaunchTests
         Assert.Contains("'MailDesk.WindowThatDoesNotExist'", exception.Message, StringComparison.Ordinal);
         Assert.Contains("did not appear within", exception.Message, StringComparison.Ordinal);
         // 診斷訊息列出實際出現的視窗，方便判斷是識別碼寫錯還是應用程式根本沒有顯示視窗
-        Assert.Contains($"'{AppLaunchOptions.DefaultMainWindowAutomationId}' titled 'MailDesk'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains($"'{AppLaunchOptions.DefaultMainWindowAutomationId}' titled 'MailDesk - {Path.GetFileName(exception.ProfileDirectory)}'", exception.Message, StringComparison.Ordinal);
         Assert.InRange(stopwatch.Elapsed, options.MainWindowTimeout, options.MainWindowTimeout + TimeSpan.FromSeconds(20));
 
         AssertProcessIsGone(exception.ProcessId);

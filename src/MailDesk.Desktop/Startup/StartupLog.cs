@@ -12,8 +12,18 @@ internal static partial class StartupLog
     [LoggerMessage(Level = LogLevel.Information, Message = "MailDesk exiting with code {ExitCode}")]
     public static partial void Exiting(ILogger logger, int exitCode);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Another launch handed over {ArgumentCount} argument(s); bringing the main window to the front")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Another launch handed over {ArgumentCount} argument(s)")]
     public static partial void ActivatedByAnotherLaunch(ILogger logger, int argumentCount);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The arguments handed over by another launch were rejected ({Errors}); showing the main window instead")]
+    public static partial void ForwardedArgumentsRejected(ILogger logger, string errors);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A new message waiting for the first account was dropped; at most {Limit} can wait")]
+    public static partial void PendingNewMessageDropped(ILogger logger, int limit);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A launch request could not be handled")]
+    public static partial void LaunchRequestFailed(ILogger logger, Exception exception);
+
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "The mail database could not be opened or migrated; startup stopped and the database was left untouched")]
     public static partial void MailDatabaseUnavailable(ILogger logger, Exception exception);

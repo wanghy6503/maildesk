@@ -320,6 +320,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
     public CancellationToken Closing => _closing.Token;
 
+    /// <summary>
+    /// 第一次載入帳號與資料夾；<see cref="Start"/> 之前是已完成的工作。啟動路由在它完成（成功或失敗）之後才處理排隊的要求。
+    /// </summary>
+    public Task InitialLoad { get; private set; } = Task.CompletedTask;
+
     /// <summary>綁定命令、接上外觀與回饋，並開始載入。只呼叫一次。</summary>
     public void Start()
     {
@@ -421,7 +426,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
 
         ReportSettingsRecovery();
 
-        _folderLoad.Watch(Folders.ActivateAsync(Closing));
+        InitialLoad = Folders.ActivateAsync(Closing);
+        _folderLoad.Watch(InitialLoad);
         _ = Activity.StartAsync(Closing);
         if (Outbox is not null)
         {
