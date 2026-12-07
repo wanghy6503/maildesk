@@ -22,6 +22,7 @@ using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Diagnostics;
 using MailDesk.Desktop.Folders;
 using MailDesk.Desktop.LocalArchive;
+using MailDesk.Desktop.Maintenance;
 using MailDesk.Desktop.Notifications;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
@@ -53,6 +54,7 @@ using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
 using MailDesk.Infrastructure.Invites;
 using MailDesk.Infrastructure.LocalArchive;
+using MailDesk.Infrastructure.Maintenance;
 using MailDesk.Infrastructure.Mcp;
 using MailDesk.Infrastructure.Mime.Composing;
 using MailDesk.Infrastructure.Notifications;
@@ -214,6 +216,10 @@ internal static class ShellServiceCollectionExtensions
             // 備份與還原：設定與無法重新下載的資料寫成一個檔案（不含機密）；還原到新的資料夾，或在目前的設定檔沒有資料時於下次啟動換入
             services.AddBackup();
 
+            // 快取與帳號資料管理：用量、三種清除、全文索引的重建，以及移除帳號（影響的清單、逐帳號設定的清理）；
+            // 啟動後在背景清理屬於已不存在帳號的設定
+            services.AddMaintenance();
+
             // 新郵件通知的來源：新到達的郵件（交易參與者，必須在郵件儲存之後）與之後的變動
             services.AddNewMailWatch();
         }
@@ -329,6 +335,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 設定中心「資料與維護」的診斷頁：健康檢查（啟動 1 分鐘後在背景做一次快速檢查）、遮罩後的診斷匯出與限時的詳細記錄（以範例資料啟動時不登錄）
         services.AddDiagnosticsInterface(options);
+
+        // 設定中心「資料與維護」的儲存空間頁、帳號右鍵選單的「移除帳號」與介面層的逐帳號設定清理者（以範例資料啟動時不登錄）
+        services.AddMaintenanceInterface(options);
 
         // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
         services.AddContactsInterface();
