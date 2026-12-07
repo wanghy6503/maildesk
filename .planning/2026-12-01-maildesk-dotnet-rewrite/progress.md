@@ -115,6 +115,9 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - P10-09 接手的 Subagent 回報（約 26 分鐘）並整合（`6ad941e`）：AI 管理視窗分頁順序的衝突（智慧整理與自訂動作都用 250 → 自訂動作 230）；桌面程式註冊 `AddAiCustomActions`、`AddAiCustomActionsInterface`；它修正了刪除選取的自訂動作時誤報「已不存在」。Build、Format、架構 65、Core AI 282、Presentation AI 272、Infrastructure AI 1,005（2 個明確執行的略過）、WebView 閱讀助手 3、E2E（J06 與資料庫）3 通過。規格 11.10 補充長度上限與快取鍵。
 - P10-08 接手的 Subagent 回報（約 36 分鐘）並整合（`a008b36`）：外殼註冊的衝突（撰寫助手、自訂動作、智慧整理並存）；撰寫助手預覽的端點也改為來源加路徑。Build、Format、Web（vitest 與 WebView）、架構 71、Presentation（AI、撰寫、命令、外殼）855、Core 595、Infrastructure 1,050 通過。派新的 Subagent（獨立 worktree，基準 `a008b36`）把草稿範圍的自訂動作接到撰寫助手。
 - P10-16（Main）：撰寫助手的端對端旅程（內嵌回覆、AI 選單依指示起草、檢視、產生、採用、保存；`6d6b3ed`），撰寫工具列的「AI」按鈕補上自動化識別碼與名稱；第一次執行時回覆在閱讀區載入中按下而沒有開啟撰寫區（記入 findings），之後兩個旅程都通過。A01、A08 對應到測試，紅隊驗證紀錄補上撰寫助手，Phase 10 Handoff 草稿（`da51967`）。派文件同步的 Subagent（`medium`，獨立 worktree，基準 `da51967`）。真實的本機模型重跑 `LocalModelSmokeTests` 2 個通過。
+- 文件同步的 Subagent 回報（約 3 分鐘）並整合（`1366287`）：變更紀錄 10 條、功能矩陣 F27、F38 ～ F41、測試文件的假端點與本機模型命令；供應者矩陣只有郵件供應者，不改。Main 補上變更紀錄的開發基礎、F37 更正為 Phase 8 完成（`5aa2cac`）。
+- 草稿範圍自訂動作的接線 Subagent 回報（約 21 分鐘）並整合（`c9dbc86`，無衝突）：`RunCustomAsync`、`AiComposeMode.Custom`、建議回覆的選擇、AI 選單的「自訂動作」子選單。Build、Format、架構 72、Presentation（AI、撰寫）595、E2E（J06 兩個旅程）2 通過。
+- 08:54 完整檢查開始（`-Check Build,Format,Test,Web,Integration,E2E`，沒有 Subagent）。
 
 ### Errors
 
