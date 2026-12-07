@@ -22,8 +22,11 @@ internal static class BackupInventoryQueries
     /// <summary>各類資料的數量；本機封存的郵件數由 <paramref name="localArchive"/> 計算（沒有時為 0）。</summary>
     public static BackupCounts Counts(SqliteConnection connection, SqliteTransaction transaction, ILocalArchiveMessageCounter? localArchive) => new(
         Accounts: Count(connection, transaction, "SELECT count(*) FROM account"),
-        // 編輯中的草稿在清單中另有一封本機草稿郵件，已經計入草稿；孤兒不出現在任何清單與計數中
-        Messages: Count(connection, transaction, $"SELECT count(*) FROM message WHERE orphaned_at IS NULL AND substr(identity_key, 1, 2) <> '{MailStore.LocalDraftKeyPrefix}'"),
+        // 編輯中的草稿在清單中另有一封本機草稿郵件，它與被它取代的伺服器副本都已經計入草稿；孤兒不出現在任何清單與計數中
+        Messages: Count(
+            connection,
+            transaction,
+            $"SELECT count(*) FROM message WHERE orphaned_at IS NULL AND is_superseded = 0 AND substr(identity_key, 1, 2) <> '{MailStore.LocalDraftKeyPrefix}'"),
         Drafts: Count(connection, transaction, "SELECT count(*) FROM draft WHERE state = 'editing'"),
         Outbox: Count(connection, transaction, "SELECT count(*) FROM submission"),
         LocalSchedules: Count(connection, transaction, "SELECT count(*) FROM schedule WHERE state IN ('pending', 'missed')"),

@@ -6,7 +6,7 @@ namespace MailDesk.Core.Backup;
 
 /// <summary>備份的估計、清單與還原的盤點共用的各類資料數量。</summary>
 /// <param name="Accounts">帳號數（含本機封存帳號）。</param>
-/// <param name="Messages">郵件數：至少有一份副本的郵件，不含編輯中草稿在清單中的本機草稿郵件。</param>
+/// <param name="Messages">郵件數：至少有一份副本的郵件，不含編輯中草稿在清單中的本機草稿郵件與被它取代的伺服器副本。</param>
 /// <param name="Drafts">編輯中的草稿數。</param>
 /// <param name="Outbox">待寄匣中的寄送數，所有狀態合計（含 24 小時內已寄出而仍保留的）。</param>
 /// <param name="LocalSchedules">等待中或已錯過的本機排程數（延後寄送、稍後處理、未回覆提醒）。</param>
