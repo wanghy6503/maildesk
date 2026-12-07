@@ -20,7 +20,7 @@ namespace MailDesk.Infrastructure.Accounts;
 public static class AccountServiceCollectionExtensions
 {
     /// <summary>
-    /// 註冊 <see cref="IAccountUseCases"/>、<see cref="ISignInCheck"/>、帳號連線設定的讀寫（已註冊其他實作時保留它）、
+    /// 註冊 <see cref="IAccountUseCases"/>、帳號設定資料的讀取（<see cref="IAccountProfiles"/>）、<see cref="ISignInCheck"/>、帳號連線設定的讀寫（已註冊其他實作時保留它）、
     /// IMAP 與 SMTP 的連線建立、機密的參照來源（帳號的連線設定與 OAuth 用戶端登錄），以及機密清理：
     /// <see cref="SecretCleanup"/> 與登錄為主機服務的 <see cref="SecretCleanupService"/>（主機啟動後在背景清理一次，
     /// 只刪除建立於這個程序啟動之前的機密）。之後新增的機密種類以 <c>AddSingleton&lt;ISecretReferenceSource&gt;</c> 加入自己的來源。
@@ -60,6 +60,7 @@ public static class AccountServiceCollectionExtensions
             Logger = provider.GetRequiredService<ILogger<AccountUseCases>>(),
             RestoreHold = provider.GetService<IRestoreHold>(),
         }));
+        services.TryAddSingleton<IAccountProfiles>(provider => new AccountProfileReader(provider.GetRequiredService<IStorageReader>()));
 
         services.AddSingleton<ISecretReferenceSource>(provider => new AccountSettingsSecretSource(provider.GetRequiredService<IStorageReader>()));
         services.AddSingleton<ISecretReferenceSource>(provider => new OAuthClientSecretSource(provider.GetRequiredService<IOAuthClientRegistry>()));

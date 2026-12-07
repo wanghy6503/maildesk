@@ -83,6 +83,93 @@ public sealed partial class MailStore
     }
 
     /// <summary>
+    /// 改變有伺服器的帳號的顯示名稱（前後的空白修剪掉；空字串表示沒有名稱，介面改以位址顯示）。
+    /// 帳號身分的寄件者名稱不跟著改變。本機封存的名稱經由本機封存的改名，不在這裡。
+    /// </summary>
+    /// <returns>帳號存在而且是有伺服器的帳號時為真（名稱相同時也是真，但不記錄變更）。</returns>
+    public bool RenameAccount(IWriteTransaction transaction, AccountId account, string displayName)
+    {
+        _ = Begin(transaction);
+        ArgumentNullException.ThrowIfNull(displayName);
+        string name = displayName.Trim();
+        string? current = transaction.Query(
+                "SELECT display_name FROM account WHERE id = @id AND kind <> '" + LocalArchiveKind + "'",
+                r => r.GetString(0),
+                ("@id", account.Value))
+            .SingleOrDefault();
+        if (current is null)
+        {
+            return false;
+        }
+
+        if (current != name)
+        {
+            transaction.Execute("UPDATE account SET display_name = @name WHERE id = @id", ("@name", name), ("@id", account.Value));
+            transaction.Changes.AccountChanged(account);
+        }
+
+        return true;
+    }
+
+    /// <summary>改變帳號的識別色（1 到 8）。本機封存也可以改變。</summary>
+    /// <returns>帳號存在時為真。</returns>
+    /// <exception cref="ArgumentOutOfRangeException">顏色不在 1 到 8 之間。</exception>
+    public bool SetIdentityColor(IWriteTransaction transaction, AccountId account, int identityColor)
+    {
+        _ = Begin(transaction);
+        ArgumentOutOfRangeException.ThrowIfLessThan(identityColor, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(identityColor, IdentityColorCount);
+        long? current = transaction.Query("SELECT identity_color FROM account WHERE id = @id", r => (long?)r.GetInt64(0), ("@id", account.Value))
+            .SingleOrDefault();
+        if (current is null)
+        {
+            return false;
+        }
+
+        if (current != identityColor)
+        {
+            transaction.Execute("UPDATE account SET identity_color = @color WHERE id = @id", ("@color", identityColor), ("@id", account.Value));
+            transaction.Changes.AccountChanged(account);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 重新排列帳號：<paramref name="order"/> 中的帳號依序排在最前面，其餘帳號依原本的順序接在後面；排列順序重新編號為 0 起的連續值。
+    /// 不存在或重複的帳號略過。只有順序真的改變的帳號記錄變更。
+    /// </summary>
+    public void ReorderAccounts(IWriteTransaction transaction, IReadOnlyList<AccountId> order)
+    {
+        _ = Begin(transaction);
+        ArgumentNullException.ThrowIfNull(order);
+        List<(long Id, long SortOrder)> current = transaction.Query(
+            "SELECT id, sort_order FROM account ORDER BY sort_order, id",
+            r => (r.GetInt64(0), r.GetInt64(1)));
+        var existing = current.Select(row => row.Id).ToHashSet();
+        var placed = new HashSet<long>();
+        var next = new List<long>(current.Count);
+        foreach (AccountId account in order)
+        {
+            if (existing.Contains(account.Value) && placed.Add(account.Value))
+            {
+                next.Add(account.Value);
+            }
+        }
+
+        next.AddRange(current.Select(row => row.Id).Where(id => !placed.Contains(id)));
+        Dictionary<long, long> before = current.ToDictionary(row => row.Id, row => row.SortOrder);
+        for (int index = 0; index < next.Count; index++)
+        {
+            if (before[next[index]] != index)
+            {
+                transaction.Execute("UPDATE account SET sort_order = @order WHERE id = @id", ("@order", (long)index), ("@id", next[index]));
+                transaction.Changes.AccountChanged(new AccountId(next[index]));
+            }
+        }
+    }
+
+    /// <summary>
     /// 刪除帳號與它的所有資料：集合、討論串、參照、郵件、副本、標籤指派與 MIME 部分都由資料庫串聯刪除。
     /// </summary>
     /// <returns>刪除之後不再被任何郵件參照的內容雜湊。</returns>

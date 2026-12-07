@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>帳號</value>
+  </data>
+  <data name="Item.List.Title" xml:space="preserve">
+    <value>帳號清單</value>
+  </data>
+  <data name="Item.List.Description" xml:space="preserve">
+    <value>所有帳號與它們的狀態。上移與下移改變資料夾窗格中帳號的順序；選取帳號以檢視與修改它的設定。</value>
+  </data>
+  <data name="Item.List.Keywords" xml:space="preserve">
+    <value>帳號;順序;排列;狀態;信箱</value>
+  </data>
+  <data name="Item.Add.Title" xml:space="preserve">
+    <value>新增帳號</value>
+  </data>
+  <data name="Item.Add.Description" xml:space="preserve">
+    <value>在主視窗開啟帳號新增精靈。</value>
+  </data>
+  <data name="Item.Add.Keywords" xml:space="preserve">
+    <value>新增;加入;連接;信箱;精靈</value>
+  </data>
+  <data name="Item.Name.Title" xml:space="preserve">
+    <value>帳號名稱</value>
+  </data>
+  <data name="Item.Name.Description" xml:space="preserve">
+    <value>在資料夾窗格與清單中顯示的名稱。沒有名稱時顯示位址；不會改變寄件者名稱。</value>
+  </data>
+  <data name="Item.Name.Keywords" xml:space="preserve">
+    <value>名稱;改名;重新命名;顯示名稱</value>
+  </data>
+  <data name="Item.Color.Title" xml:space="preserve">
+    <value>識別色</value>
+  </data>
+  <data name="Item.Color.Description" xml:space="preserve">
+    <value>在跨帳號的檢視中標示郵件屬於哪個帳號的顏色。</value>
+  </data>
+  <data name="Item.Color.Keywords" xml:space="preserve">
+    <value>顏色;色彩;標記</value>
+  </data>
+  <data name="Item.Notifications.Title" xml:space="preserve">
+    <value>新郵件通知</value>
+  </data>
+  <data name="Item.Notifications.Description" xml:space="preserve">
+    <value>這個帳號收到新郵件時是否通知。全域開關、隱私與音效在「通知與提醒」。</value>
+  </data>
+  <data name="Item.Notifications.Keywords" xml:space="preserve">
+    <value>通知;提醒;新郵件</value>
+  </data>
+  <data name="Item.Chinese.Title" xml:space="preserve">
+    <value>中文顯示</value>
+  </data>
+  <data name="Item.Chinese.Description" xml:space="preserve">
+    <value>這個帳號的郵件以台灣繁體顯示的方式；沿用全域時依「閱讀與中文顯示」的設定。</value>
+  </data>
+  <data name="Item.Chinese.Keywords" xml:space="preserve">
+    <value>中文;繁體;簡體;轉換;台灣</value>
+  </data>
+  <data name="Item.SmartTriage.Title" xml:space="preserve">
+    <value>智慧整理</value>
+  </data>
+  <data name="Item.SmartTriage.Description" xml:space="preserve">
+    <value>以 AI 為這個帳號的新郵件產生重點與提示。啟用前要在 AI 設定中確認資料外傳。</value>
+  </data>
+  <data name="Item.SmartTriage.Keywords" xml:space="preserve">
+    <value>AI;智慧整理;重點;分類</value>
+  </data>
+  <data name="Item.SendingPaused.Title" xml:space="preserve">
+    <value>暫停寄件</value>
+  </data>
+  <data name="Item.SendingPaused.Description" xml:space="preserve">
+    <value>暫停時待送出的郵件留在待寄匣，不開始寄送；取消暫停後繼續寄送。</value>
+  </data>
+  <data name="Item.SendingPaused.Keywords" xml:space="preserve">
+    <value>寄件;暫停;待寄匣;寄送</value>
+  </data>
+  <data name="Item.Folders.Title" xml:space="preserve">
+    <value>資料夾</value>
+  </data>
+  <data name="Item.Folders.Description" xml:space="preserve">
+    <value>寄件備份、草稿、封存、垃圾郵件與垃圾桶使用的資料夾。使用標籤的帳號由伺服器決定，不能指定。</value>
+  </data>
+  <data name="Item.Folders.Keywords" xml:space="preserve">
+    <value>資料夾;用途;寄件備份;草稿;封存;垃圾郵件;垃圾桶</value>
+  </data>
+  <data name="Item.Identities.Title" xml:space="preserve">
+    <value>寄件身分</value>
+  </data>
+  <data name="Item.Identities.Description" xml:space="preserve">
+    <value>寄件者名稱、別名、回覆地址與預設簽名，在寄件身分的管理視窗中修改。</value>
+  </data>
+  <data name="Item.Identities.Keywords" xml:space="preserve">
+    <value>身分;別名;寄件者;簽名;回覆地址</value>
+  </data>
+  <data name="Item.Enabled.Title" xml:space="preserve">
+    <value>啟用帳號</value>
+  </data>
+  <data name="Item.Enabled.Description" xml:space="preserve">
+    <value>停用的帳號不同步、不收發郵件；郵件、設定與密碼都保留，之後可以再啟用。</value>
+  </data>
+  <data name="Item.Enabled.Keywords" xml:space="preserve">
+    <value>停用;啟用;同步</value>
+  </data>
+  <data name="Item.Connection.Title" xml:space="preserve">
+    <value>狀態與連線</value>
+  </data>
+  <data name="Item.Connection.Description" xml:space="preserve">
+    <value>帳號的狀態、修改連線設定、重新登入、檢視伺服器的憑證與狀態的說明。</value>
+  </data>
+  <data name="Item.Connection.Keywords" xml:space="preserve">
+    <value>重新登入;密碼;連線設定;伺服器;憑證;重新設定;說明</value>
+  </data>
+  <data name="Item.Remove.Title" xml:space="preserve">
+    <value>移除帳號</value>
+  </data>
+  <data name="Item.Remove.Description" xml:space="preserve">
+    <value>從這台電腦移除帳號與它的所有資料；伺服器上的郵件不受影響。移除前會列出受影響的項目。</value>
+  </data>
+  <data name="Item.Remove.Keywords" xml:space="preserve">
+    <value>移除;刪除;登出</value>
+  </data>
+  <data name="List.Empty" xml:space="preserve">
+    <value>還沒有任何帳號。</value>
+  </data>
+  <data name="List.LoadFailed" xml:space="preserve">
+    <value>無法讀取帳號。</value>
+  </data>
+  <data name="List.Retry" xml:space="preserve">
+    <value>重試</value>
+  </data>
+  <data name="Order.Failed" xml:space="preserve">
+    <value>無法保存帳號的順序，已回到原本的順序。</value>
+  </data>
+  <data name="Row.Name" xml:space="preserve">
+    <value>{0}，{1}，{2}</value>
+  </data>
+  <data name="Row.MoveUp" xml:space="preserve">
+    <value>上移 {0}</value>
+  </data>
+  <data name="Row.MoveDown" xml:space="preserve">
+    <value>下移 {0}</value>
+  </data>
+  <data name="Row.MoveUpButton" xml:space="preserve">
+    <value>上移</value>
+  </data>
+  <data name="Row.MoveDownButton" xml:space="preserve">
+    <value>下移</value>
+  </data>
+  <data name="Status.LocalArchive" xml:space="preserve">
+    <value>本機封存</value>
+  </data>
+  <data name="Status.Disabled" xml:space="preserve">
+    <value>已停用</value>
+  </data>
+  <data name="Status.Pending" xml:space="preserve">
+    <value>等待連線</value>
+  </data>
+  <data name="LocalArchive.Address" xml:space="preserve">
+    <value>只在這台電腦上</value>
+  </data>
+  <data name="Add.Button" xml:space="preserve">
+    <value>新增帳號…</value>
+  </data>
+  <data name="Name.Save" xml:space="preserve">
+    <value>重新命名</value>
+  </data>
+  <data name="Name.Saved" xml:space="preserve">
+    <value>已重新命名。</value>
+  </data>
+  <data name="Name.Required" xml:space="preserve">
+    <value>本機封存一定要有名稱。</value>
+  </data>
+  <data name="Color.Name" xml:space="preserve">
+    <value>識別色 {0}</value>
+  </data>
+  <data name="Notifications.Toggle" xml:space="preserve">
+    <value>這個帳號收到新郵件時通知</value>
+  </data>
+  <data name="Chinese.Global" xml:space="preserve">
+    <value>沿用全域設定（目前：{0}）</value>
+  </data>
+  <data name="Chinese.Off" xml:space="preserve">
+    <value>不轉換</value>
+  </data>
+  <data name="Chinese.TaiwanCharacters" xml:space="preserve">
+    <value>台灣字形</value>
+  </data>
+  <data name="Chinese.TaiwanPhrases" xml:space="preserve">
+    <value>台灣字形與常用詞彙</value>
+  </data>
+  <data name="SmartTriage.Toggle" xml:space="preserve">
+    <value>為這個帳號使用智慧整理</value>
+  </data>
+  <data name="SmartTriage.EnableInAi" xml:space="preserve">
+    <value>已開啟 AI 設定的「智慧整理」：在那裡確認資料外傳後就會啟用。</value>
+  </data>
+  <data name="SendingPaused.Toggle" xml:space="preserve">
+    <value>暫停這個帳號的寄件</value>
+  </data>
+  <data name="FolderRoles.RowName" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="FolderRoles.ChangeName" xml:space="preserve">
+    <value>變更「{0}」的用途</value>
+  </data>
+  <data name="FolderRoles.Change" xml:space="preserve">
+    <value>變更…</value>
+  </data>
+  <data name="FolderRoles.Assign" xml:space="preserve">
+    <value>指定用途…</value>
+  </data>
+  <data name="FolderRoles.Folder" xml:space="preserve">
+    <value>要指定用途的資料夾</value>
+  </data>
+  <data name="Identities.Open" xml:space="preserve">
+    <value>管理寄件身分…</value>
+  </data>
+  <data name="Enabled.Toggle" xml:space="preserve">
+    <value>啟用這個帳號</value>
+  </data>
+  <data name="RestoreHeld.Note" xml:space="preserve">
+    <value>設定檔由備份還原，同步與寄件暫停中，直到在還原核對中恢復。重新登入照常可以做。</value>
+  </data>
+  <data name="RestoreHeld.Open" xml:space="preserve">
+    <value>前往還原核對</value>
+  </data>
+  <data name="Connection.Reconfigure" xml:space="preserve">
+    <value>修改連線設定…</value>
+  </data>
+  <data name="Connection.SignIn" xml:space="preserve">
+    <value>重新登入</value>
+  </data>
+  <data name="Connection.Certificate" xml:space="preserve">
+    <value>檢視憑證</value>
+  </data>
+  <data name="Connection.Help" xml:space="preserve">
+    <value>說明</value>
+  </data>
+  <data name="Reconfigure.WrongAccount" xml:space="preserve">
+    <value>登入的是另一個帳號。請以 {0} 登入。</value>
+  </data>
+  <data name="SignIn.Intro.Unknown" xml:space="preserve">
+    <value>正在讀取帳號的連線設定…</value>
+  </data>
+  <data name="SignIn.Intro.Password" xml:space="preserve">
+    <value>輸入這個帳號的密碼（或應用程式專用密碼）。檢查可以登入之後才會取代原本的密碼。</value>
+  </data>
+  <data name="SignIn.Intro.OAuth" xml:space="preserve">
+    <value>在瀏覽器中以這個帳號重新登入。登入的必須是同一個帳號。</value>
+  </data>
+  <data name="SignIn.Intro.Unavailable" xml:space="preserve">
+    <value>這個帳號的連線設定無法使用，不能重新登入。請以「修改連線設定」重新設定。</value>
+  </data>
+  <data name="SignIn.PasswordLabel" xml:space="preserve">
+    <value>密碼</value>
+  </data>
+  <data name="SignIn.Submit" xml:space="preserve">
+    <value>登入</value>
+  </data>
+  <data name="SignIn.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="SignIn.Copy" xml:space="preserve">
+    <value>複製登入網址</value>
+  </data>
+  <data name="SignIn.Waiting.Starting" xml:space="preserve">
+    <value>正在準備登入…</value>
+  </data>
+  <data name="SignIn.Waiting.Opened" xml:space="preserve">
+    <value>請在瀏覽器中完成登入。</value>
+  </data>
+  <data name="SignIn.Waiting.NotOpened" xml:space="preserve">
+    <value>瀏覽器沒有開啟。請複製登入網址，在瀏覽器中開啟並完成登入。</value>
+  </data>
+  <data name="SignIn.AddressCopied" xml:space="preserve">
+    <value>已複製登入網址。</value>
+  </data>
+  <data name="SignIn.Done" xml:space="preserve">
+    <value>已重新登入，帳號正在重新連線。</value>
+  </data>
+  <data name="SignIn.CheckFailed" xml:space="preserve">
+    <value>{0}：{1} {2}</value>
+  </data>
+  <data name="SignIn.WrongAccount" xml:space="preserve">
+    <value>登入的是另一個帳號，沒有改變任何東西。請以這個帳號登入。</value>
+  </data>
+  <data name="SignIn.TimedOut" xml:space="preserve">
+    <value>等待登入的時間已過，沒有改變任何東西。請再試一次。</value>
+  </data>
+  <data name="SignIn.NotApplicable" xml:space="preserve">
+    <value>這個帳號的連線設定無法使用，不能重新登入。請以「修改連線設定」重新設定。</value>
+  </data>
+  <data name="SignIn.Failed" xml:space="preserve">
+    <value>無法重新登入，原本的密碼沒有改變。</value>
+  </data>
+  <data name="SignIn.LocalSaveFailed" xml:space="preserve">
+    <value>無法在這台電腦上保存新的密碼，原本的密碼沒有改變。</value>
+  </data>
+  <data name="Certificate.Trusted" xml:space="preserve">
+    <value>已信任這個憑證，帳號正在重新連線。</value>
+  </data>
+  <data name="Certificate.NotAccepted" xml:space="preserve">
+    <value>伺服器現在出示的是另一個憑證，沒有信任任何憑證。請檢視新的憑證。</value>
+  </data>
+  <data name="Certificate.NotApplicable" xml:space="preserve">
+    <value>這個帳號的連線設定無法使用，或伺服器沒有加密，沒有可以信任的憑證。</value>
+  </data>
+  <data name="Certificate.AccountNotFound" xml:space="preserve">
+    <value>這個帳號已經不存在。</value>
+  </data>
+  <data name="Remove.Button" xml:space="preserve">
+    <value>移除帳號…</value>
+  </data>
+  <data name="Save.Failed" xml:space="preserve">
+    <value>無法保存這個變更，設定維持原本的值。</value>
+  </data>
+  <data name="Account.NotFound" xml:space="preserve">
+    <value>這個帳號已經不存在。</value>
+  </data>
+  <data name="SettingsCenter.Unavailable" xml:space="preserve">
+    <value>設定中心還不能開啟。</value>
+  </data>
+</root>

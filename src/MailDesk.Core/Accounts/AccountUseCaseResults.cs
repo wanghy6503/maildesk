@@ -16,6 +16,14 @@ public sealed record PasswordAccountRequest(ConnectionSuggestion Servers, string
 
     /// <summary>使用者放行的寄信伺服器憑證指紋；沒有時為 <see langword="null"/>。</summary>
     public string? OutgoingPinnedCertificate { get; init; }
+
+    /// <summary>
+    /// 重新設定這個既有的帳號：不依位址與收信主機尋找相同的帳號，而是以新的設定與機密取代它的（即使它原本的設定無法使用、
+    /// 或使用者改了主機），結果是 <see cref="AccountSetupOutcome.Reconnected"/>。位址必須與帳號的位址相同（不分大小寫），
+    /// 否則擲出 <see cref="ArgumentException"/>；帳號在寫入之前被移除時擲出 <see cref="InvalidOperationException"/>。
+    /// 顯示名稱不改變。<see langword="null"/> 時是一般的新增。
+    /// </summary>
+    public AccountId? ReplacesAccount { get; init; }
 }
 
 /// <summary>以 OAuth 新增帳號的請求。位址取自登入的結果，伺服器依 <see cref="Provider"/> 的描述與該位址帶入。</summary>
@@ -28,6 +36,13 @@ public sealed record OAuthAccountRequest(MailProviderDescriptor Provider, string
 
     /// <summary>使用者放行的寄信伺服器憑證指紋；沒有時為 <see langword="null"/>。</summary>
     public string? OutgoingPinnedCertificate { get; init; }
+
+    /// <summary>
+    /// 重新設定這個既有的帳號：登入時要求登入的位址等於帳號的位址（不相符時結果是 <see cref="AccountSetupOutcome.OAuthSignInFailed"/>，
+    /// 登入結果是 <see cref="OAuthSignInOutcome.WrongAccount"/>，沒有寫入任何東西），之後以新的用戶端複本、設定與機密取代帳號的，
+    /// 結果是 <see cref="AccountSetupOutcome.Reconnected"/>。顯示名稱不改變。<see langword="null"/> 時是一般的新增。
+    /// </summary>
+    public AccountId? ReplacesAccount { get; init; }
 }
 
 /// <summary>新增帳號的結果種類。</summary>

@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="Item.List.Title" xml:space="preserve">
+    <value>Account list</value>
+  </data>
+  <data name="Item.List.Description" xml:space="preserve">
+    <value>All accounts and their status. Move up and Move down change the order of the accounts in the folder pane; select an account to view and change its settings.</value>
+  </data>
+  <data name="Item.List.Keywords" xml:space="preserve">
+    <value>account;order;sort;status;mailbox</value>
+  </data>
+  <data name="Item.Add.Title" xml:space="preserve">
+    <value>Add account</value>
+  </data>
+  <data name="Item.Add.Description" xml:space="preserve">
+    <value>Opens the add account wizard in the main window.</value>
+  </data>
+  <data name="Item.Add.Keywords" xml:space="preserve">
+    <value>add;connect;mailbox;wizard</value>
+  </data>
+  <data name="Item.Name.Title" xml:space="preserve">
+    <value>Account name</value>
+  </data>
+  <data name="Item.Name.Description" xml:space="preserve">
+    <value>The name shown in the folder pane and the lists. Without a name the address is shown; the sender name does not change.</value>
+  </data>
+  <data name="Item.Name.Keywords" xml:space="preserve">
+    <value>name;rename;display name</value>
+  </data>
+  <data name="Item.Color.Title" xml:space="preserve">
+    <value>Identity color</value>
+  </data>
+  <data name="Item.Color.Description" xml:space="preserve">
+    <value>The color that marks which account a message belongs to in views across accounts.</value>
+  </data>
+  <data name="Item.Color.Keywords" xml:space="preserve">
+    <value>color;colour;tag</value>
+  </data>
+  <data name="Item.Notifications.Title" xml:space="preserve">
+    <value>New mail notifications</value>
+  </data>
+  <data name="Item.Notifications.Description" xml:space="preserve">
+    <value>Whether new mail in this account is notified. The overall switch, privacy and sound are in Notifications and reminders.</value>
+  </data>
+  <data name="Item.Notifications.Keywords" xml:space="preserve">
+    <value>notification;alert;new mail</value>
+  </data>
+  <data name="Item.Chinese.Title" xml:space="preserve">
+    <value>Chinese display</value>
+  </data>
+  <data name="Item.Chinese.Description" xml:space="preserve">
+    <value>How the messages of this account are shown in Taiwan Traditional Chinese; when it follows the global setting, Reading and Chinese display decides.</value>
+  </data>
+  <data name="Item.Chinese.Keywords" xml:space="preserve">
+    <value>Chinese;traditional;simplified;conversion;Taiwan</value>
+  </data>
+  <data name="Item.SmartTriage.Title" xml:space="preserve">
+    <value>Smart triage</value>
+  </data>
+  <data name="Item.SmartTriage.Description" xml:space="preserve">
+    <value>Uses AI to add highlights and hints to new messages in this account. Before turning it on, confirm the data sharing in the AI settings.</value>
+  </data>
+  <data name="Item.SmartTriage.Keywords" xml:space="preserve">
+    <value>AI;smart triage;highlights;classify</value>
+  </data>
+  <data name="Item.SendingPaused.Title" xml:space="preserve">
+    <value>Pause sending</value>
+  </data>
+  <data name="Item.SendingPaused.Description" xml:space="preserve">
+    <value>While paused, messages waiting to be sent stay in the Outbox and are not sent; sending continues when you resume.</value>
+  </data>
+  <data name="Item.SendingPaused.Keywords" xml:space="preserve">
+    <value>send;pause;outbox;sending</value>
+  </data>
+  <data name="Item.Folders.Title" xml:space="preserve">
+    <value>Folders</value>
+  </data>
+  <data name="Item.Folders.Description" xml:space="preserve">
+    <value>The folders used for sent mail, drafts, archive, junk and trash. Accounts that use labels get them from the server and cannot change them.</value>
+  </data>
+  <data name="Item.Folders.Keywords" xml:space="preserve">
+    <value>folder;role;sent;drafts;archive;junk;trash</value>
+  </data>
+  <data name="Item.Identities.Title" xml:space="preserve">
+    <value>Sending identities</value>
+  </data>
+  <data name="Item.Identities.Description" xml:space="preserve">
+    <value>Sender names, aliases, reply-to addresses and default signatures are changed in the identities window.</value>
+  </data>
+  <data name="Item.Identities.Keywords" xml:space="preserve">
+    <value>identity;alias;sender;signature;reply-to</value>
+  </data>
+  <data name="Item.Enabled.Title" xml:space="preserve">
+    <value>Enable account</value>
+  </data>
+  <data name="Item.Enabled.Description" xml:space="preserve">
+    <value>A disabled account does not sync, send or receive; its messages, settings and password are kept, and you can enable it again later.</value>
+  </data>
+  <data name="Item.Enabled.Keywords" xml:space="preserve">
+    <value>disable;enable;sync</value>
+  </data>
+  <data name="Item.Connection.Title" xml:space="preserve">
+    <value>Status and connection</value>
+  </data>
+  <data name="Item.Connection.Description" xml:space="preserve">
+    <value>The account status, changing the connection settings, signing in again, viewing the server certificate and help for the status.</value>
+  </data>
+  <data name="Item.Connection.Keywords" xml:space="preserve">
+    <value>sign in;password;connection settings;server;certificate;reconfigure;help</value>
+  </data>
+  <data name="Item.Remove.Title" xml:space="preserve">
+    <value>Remove account</value>
+  </data>
+  <data name="Item.Remove.Description" xml:space="preserve">
+    <value>Removes the account and all its data from this computer; the mail on the server is not affected. What is affected is listed before removing.</value>
+  </data>
+  <data name="Item.Remove.Keywords" xml:space="preserve">
+    <value>remove;delete;sign out</value>
+  </data>
+  <data name="List.Empty" xml:space="preserve">
+    <value>There are no accounts yet.</value>
+  </data>
+  <data name="List.LoadFailed" xml:space="preserve">
+    <value>The accounts could not be read.</value>
+  </data>
+  <data name="List.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Order.Failed" xml:space="preserve">
+    <value>The order of the accounts could not be saved; the previous order is back.</value>
+  </data>
+  <data name="Row.Name" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+  </data>
+  <data name="Row.MoveUp" xml:space="preserve">
+    <value>Move {0} up</value>
+  </data>
+  <data name="Row.MoveDown" xml:space="preserve">
+    <value>Move {0} down</value>
+  </data>
+  <data name="Row.MoveUpButton" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Row.MoveDownButton" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Status.LocalArchive" xml:space="preserve">
+    <value>Local archive</value>
+  </data>
+  <data name="Status.Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Status.Pending" xml:space="preserve">
+    <value>Waiting to connect</value>
+  </data>
+  <data name="LocalArchive.Address" xml:space="preserve">
+    <value>Only on this computer</value>
+  </data>
+  <data name="Add.Button" xml:space="preserve">
+    <value>Add account…</value>
+  </data>
+  <data name="Name.Save" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Name.Saved" xml:space="preserve">
+    <value>Renamed.</value>
+  </data>
+  <data name="Name.Required" xml:space="preserve">
+    <value>The local archive needs a name.</value>
+  </data>
+  <data name="Color.Name" xml:space="preserve">
+    <value>Identity color {0}</value>
+  </data>
+  <data name="Notifications.Toggle" xml:space="preserve">
+    <value>Notify me about new mail in this account</value>
+  </data>
+  <data name="Chinese.Global" xml:space="preserve">
+    <value>Use the global setting (now: {0})</value>
+  </data>
+  <data name="Chinese.Off" xml:space="preserve">
+    <value>Don't convert</value>
+  </data>
+  <data name="Chinese.TaiwanCharacters" xml:space="preserve">
+    <value>Taiwan characters</value>
+  </data>
+  <data name="Chinese.TaiwanPhrases" xml:space="preserve">
+    <value>Taiwan characters and phrases</value>
+  </data>
+  <data name="SmartTriage.Toggle" xml:space="preserve">
+    <value>Use smart triage for this account</value>
+  </data>
+  <data name="SmartTriage.EnableInAi" xml:space="preserve">
+    <value>Smart triage in the AI settings is open: it is turned on once you confirm the data sharing there.</value>
+  </data>
+  <data name="SendingPaused.Toggle" xml:space="preserve">
+    <value>Pause sending from this account</value>
+  </data>
+  <data name="FolderRoles.RowName" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="FolderRoles.ChangeName" xml:space="preserve">
+    <value>Change the role of "{0}"</value>
+  </data>
+  <data name="FolderRoles.Change" xml:space="preserve">
+    <value>Change…</value>
+  </data>
+  <data name="FolderRoles.Assign" xml:space="preserve">
+    <value>Set role…</value>
+  </data>
+  <data name="FolderRoles.Folder" xml:space="preserve">
+    <value>Folder to set a role for</value>
+  </data>
+  <data name="Identities.Open" xml:space="preserve">
+    <value>Manage sending identities…</value>
+  </data>
+  <data name="Enabled.Toggle" xml:space="preserve">
+    <value>Enable this account</value>
+  </data>
+  <data name="RestoreHeld.Note" xml:space="preserve">
+    <value>The profile was restored from a backup; syncing and sending are paused until you resume them in the restore review. You can still sign in again.</value>
+  </data>
+  <data name="RestoreHeld.Open" xml:space="preserve">
+    <value>Go to the restore review</value>
+  </data>
+  <data name="Connection.Reconfigure" xml:space="preserve">
+    <value>Change connection settings…</value>
+  </data>
+  <data name="Connection.SignIn" xml:space="preserve">
+    <value>Sign in again</value>
+  </data>
+  <data name="Connection.Certificate" xml:space="preserve">
+    <value>View certificate</value>
+  </data>
+  <data name="Connection.Help" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="Reconfigure.WrongAccount" xml:space="preserve">
+    <value>You signed in to a different account. Sign in as {0}.</value>
+  </data>
+  <data name="SignIn.Intro.Unknown" xml:space="preserve">
+    <value>Reading the connection settings of the account…</value>
+  </data>
+  <data name="SignIn.Intro.Password" xml:space="preserve">
+    <value>Enter the password (or app password) of this account. It replaces the old password only after signing in works.</value>
+  </data>
+  <data name="SignIn.Intro.OAuth" xml:space="preserve">
+    <value>Sign in to this account again in your browser. You must sign in to the same account.</value>
+  </data>
+  <data name="SignIn.Intro.Unavailable" xml:space="preserve">
+    <value>The connection settings of this account cannot be used, so you cannot sign in again. Use Change connection settings to set it up again.</value>
+  </data>
+  <data name="SignIn.PasswordLabel" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="SignIn.Submit" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignIn.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SignIn.Copy" xml:space="preserve">
+    <value>Copy sign-in link</value>
+  </data>
+  <data name="SignIn.Waiting.Starting" xml:space="preserve">
+    <value>Getting ready to sign in…</value>
+  </data>
+  <data name="SignIn.Waiting.Opened" xml:space="preserve">
+    <value>Finish signing in in your browser.</value>
+  </data>
+  <data name="SignIn.Waiting.NotOpened" xml:space="preserve">
+    <value>The browser did not open. Copy the sign-in link, open it in your browser and finish signing in.</value>
+  </data>
+  <data name="SignIn.AddressCopied" xml:space="preserve">
+    <value>The sign-in link is copied.</value>
+  </data>
+  <data name="SignIn.Done" xml:space="preserve">
+    <value>Signed in again; the account is reconnecting.</value>
+  </data>
+  <data name="SignIn.CheckFailed" xml:space="preserve">
+    <value>{0}: {1} {2}</value>
+  </data>
+  <data name="SignIn.WrongAccount" xml:space="preserve">
+    <value>You signed in to a different account; nothing changed. Sign in to this account.</value>
+  </data>
+  <data name="SignIn.TimedOut" xml:space="preserve">
+    <value>Signing in took too long; nothing changed. Try again.</value>
+  </data>
+  <data name="SignIn.NotApplicable" xml:space="preserve">
+    <value>The connection settings of this account cannot be used, so you cannot sign in again. Use Change connection settings to set it up again.</value>
+  </data>
+  <data name="SignIn.Failed" xml:space="preserve">
+    <value>Signing in again did not work; the old password is unchanged.</value>
+  </data>
+  <data name="SignIn.LocalSaveFailed" xml:space="preserve">
+    <value>The new password could not be saved on this computer; the old password is unchanged.</value>
+  </data>
+  <data name="Certificate.Trusted" xml:space="preserve">
+    <value>The certificate is trusted; the account is reconnecting.</value>
+  </data>
+  <data name="Certificate.NotAccepted" xml:space="preserve">
+    <value>The server now shows a different certificate, so nothing was trusted. Review the new certificate.</value>
+  </data>
+  <data name="Certificate.NotApplicable" xml:space="preserve">
+    <value>The connection settings of this account cannot be used, or the server is not encrypted, so there is no certificate to trust.</value>
+  </data>
+  <data name="Certificate.AccountNotFound" xml:space="preserve">
+    <value>This account no longer exists.</value>
+  </data>
+  <data name="Remove.Button" xml:space="preserve">
+    <value>Remove account…</value>
+  </data>
+  <data name="Save.Failed" xml:space="preserve">
+    <value>The change could not be saved; the setting keeps its previous value.</value>
+  </data>
+  <data name="Account.NotFound" xml:space="preserve">
+    <value>This account no longer exists.</value>
+  </data>
+  <data name="SettingsCenter.Unavailable" xml:space="preserve">
+    <value>Settings can't be opened yet.</value>
+  </data>
+</root>
