@@ -159,6 +159,9 @@
   <data name="Reason.ScheduleMissed" xml:space="preserve">
     <value>排程的時間已過</value>
   </data>
+  <data name="Reason.Restored" xml:space="preserve">
+    <value>設定檔由備份還原，需要確認後才寄出</value>
+  </data>
   <data name="Error.Size" xml:space="preserve">
     <value>郵件大於伺服器允許的大小</value>
   </data>

@@ -183,6 +183,9 @@
   <data name="Detail.Help.ScheduleMissedUnknown" xml:space="preserve">
     <value>預定的寄送時間已過，不會自動補寄。</value>
   </data>
+  <data name="Detail.Help.Restored" xml:space="preserve">
+    <value>這封郵件在備份時還沒寄出，還原後不會自動寄出；原來的設定檔可能已經寄出它。確認之後再立即寄送或選擇寄送時間，也可以返回草稿或捨棄。</value>
+  </data>
   <data name="Detail.CopyFailedHelp" xml:space="preserve">
     <value>重試副本只會再保存一次，不會重新寄送郵件。</value>
   </data>

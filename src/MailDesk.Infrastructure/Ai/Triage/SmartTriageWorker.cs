@@ -5,6 +5,7 @@ using MailDesk.Core.Ai.Reading;
 using MailDesk.Core.Ai.Triage;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
+using MailDesk.Core.Restore;
 using MailDesk.Infrastructure.Ai.Inputs;
 using MailDesk.Infrastructure.Storage;
 using Microsoft.Extensions.Hosting;
@@ -24,6 +25,7 @@ namespace MailDesk.Infrastructure.Ai.Triage;
 /// 閘道回報整體預算不足時同樣停止當天的處理。每封郵件只處理一次，失敗不重試。
 /// </para>
 /// <para>內文還沒下載的郵件等內文寫入再處理；<see cref="BodyWait"/> 之後仍然沒有內文時略過。</para>
+/// <para>設定檔由備份還原而在暫停中時不處理任何郵件（等待中的郵件留著），暫停解除時被喚醒。</para>
 /// </remarks>
 public sealed partial class SmartTriageWorker : BackgroundService
 {
@@ -48,6 +50,7 @@ public sealed partial class SmartTriageWorker : BackgroundService
     private readonly Func<AiOutputLanguage> _language;
     private readonly TimeProvider _time;
     private readonly ILogger<SmartTriageWorker> _logger;
+    private readonly IRestoreHold? _restoreHold;
     private readonly Channel<bool> _signal = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
     private readonly SemaphoreSlim _processing = new(1, 1);
 
@@ -61,6 +64,7 @@ public sealed partial class SmartTriageWorker : BackgroundService
     /// <param name="language">介面語言：重點以它撰寫。</param>
     /// <param name="time">當地日曆與內文的等待期限。</param>
     /// <param name="logger">日誌：只記錄郵件與帳號的識別碼、狀態與原因代碼。</param>
+    /// <param name="restoreHold">還原後的暫停；暫停中不處理任何郵件。沒有時（不會由還原建立的環境）不檢查。</param>
     public SmartTriageWorker(
         IAiGateway gateway,
         SmartTriageSettingsService settings,
@@ -71,7 +75,8 @@ public sealed partial class SmartTriageWorker : BackgroundService
         AiReadingInputBuilder inputs,
         Func<AiOutputLanguage> language,
         TimeProvider time,
-        ILogger<SmartTriageWorker> logger)
+        ILogger<SmartTriageWorker> logger,
+        IRestoreHold? restoreHold = null)
     {
         ArgumentNullException.ThrowIfNull(gateway);
         ArgumentNullException.ThrowIfNull(settings);
@@ -93,14 +98,21 @@ public sealed partial class SmartTriageWorker : BackgroundService
         _language = language;
         _time = time;
         _logger = logger;
+        _restoreHold = restoreHold;
     }
 
     /// <summary>
     /// 處理所有現在可以處理的等待中郵件，依序一次一封。背景的處理呼叫它；也可以直接呼叫（例如測試），同時的呼叫會依序執行。
+    /// 還原後的暫停中不處理任何郵件。
     /// </summary>
     /// <returns>這次結束（有結果、略過或失敗）的郵件數；繼續等待內文的不算。</returns>
     public async Task<int> ProcessPendingAsync(CancellationToken cancellationToken)
     {
+        if (_restoreHold?.IsHeld == true)
+        {
+            return 0;
+        }
+
         await _processing.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -149,6 +161,7 @@ public sealed partial class SmartTriageWorker : BackgroundService
     private async Task RunAsync(CancellationToken stoppingToken)
     {
         using IDisposable subscription = _changes.Subscribe(OnChanges);
+        using IDisposable? released = _restoreHold?.Subscribe(_ => Wake());
         _settings.Changed += OnSettingsChanged;
         try
         {

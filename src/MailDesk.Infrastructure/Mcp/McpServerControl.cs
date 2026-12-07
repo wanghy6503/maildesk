@@ -1,6 +1,7 @@
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Ai.Access;
 using MailDesk.Core.Ai.Mcp;
+using MailDesk.Core.Restore;
 using MailDesk.Core.Settings;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,7 @@ namespace MailDesk.Infrastructure.Mcp;
 /// </summary>
 /// <remarks>
 /// 啟動、停止與改變連接埠一次只進行一個，都在執行緒集區上完成；呼叫端（例如介面）只等待結果，不在自己的執行緒上做網路的工作。
+/// 設定檔由備份還原而在暫停中時不開始監聽（狀態是已停止），暫停解除時再依保存的設定開始。
 /// </remarks>
 public sealed partial class McpServerControl : IMcpServerControl, IHostedService, IDisposable
 {
@@ -26,6 +28,7 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
     private readonly ILoggerFactory _logs;
     private readonly ILogger _logger;
     private readonly McpHttpLimits _limits;
+    private readonly IRestoreHold? _restoreHold;
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private readonly Lock _sectionGate = new();
     private readonly Lock _tokenGate = new();
@@ -34,6 +37,9 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
     private McpServerStatus _status;
     private string? _token;
     private Task _startup = Task.CompletedTask;
+    private Task _released = Task.CompletedTask;
+    private IDisposable? _holdSubscription;
+    private volatile bool _stopped;
     private int _disposed;
 
     /// <param name="settings">設定檔；區段 <c>mcpServer</c>。</param>
@@ -43,6 +49,7 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
     /// <param name="executable">MailDesk 執行檔的完整路徑（外部用戶端的命令列）。</param>
     /// <param name="logs">日誌。</param>
     /// <param name="limits">伺服器的上限；<see langword="null"/> 時使用 <see cref="McpHttpLimits.Default"/>。</param>
+    /// <param name="restoreHold">還原後的暫停；暫停中不開始監聽。沒有時（不會由還原建立的環境）不檢查。</param>
     public McpServerControl(
         ISettingsStore settings,
         ISecretStore secrets,
@@ -50,7 +57,8 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
         string profileRoot,
         string executable,
         ILoggerFactory logs,
-        McpHttpLimits? limits = null)
+        McpHttpLimits? limits = null,
+        IRestoreHold? restoreHold = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(secrets);
@@ -66,6 +74,7 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
         _logs = logs;
         _logger = logs.CreateLogger<McpServerControl>();
         _limits = limits ?? McpHttpLimits.Default;
+        _restoreHold = restoreHold;
         _status = new McpServerStatus(McpServerState.Stopped, Section().ToSettings().Port, null, 0);
     }
 
@@ -84,9 +93,12 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
         }
     }
 
-    /// <summary>主機啟動：設定為啟用時在背景開始監聽，不延遲應用程式的啟動。</summary>
+    /// <summary>
+    /// 主機啟動：設定為啟用時在背景開始監聽，不延遲應用程式的啟動。還原後的暫停中不監聽，解除時再依保存的設定開始。
+    /// </summary>
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        _holdSubscription = _restoreHold?.Subscribe(_ => Volatile.Write(ref _released, Task.Run(() => ReconcileAsync(CancellationToken.None), CancellationToken.None)));
         _startup = Task.Run(() => ReconcileAsync(CancellationToken.None), CancellationToken.None);
         return Task.CompletedTask;
     }
@@ -94,7 +106,11 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
     /// <summary>主機停止：停止監聽並結束所有工作階段。</summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        // 停止之後才到達的解除不再開始監聽（使伺服器符合設定的步驟看到這個旗標就停止）
+        _stopped = true;
+        Interlocked.Exchange(ref _holdSubscription, null)?.Dispose();
         await _startup.ConfigureAwait(false);
+        await Volatile.Read(ref _released).ConfigureAwait(false);
         await _lifecycle.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
@@ -247,11 +263,11 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
         }
     }
 
-    /// <summary>使伺服器符合保存的設定；呼叫端持有 <see cref="_lifecycle"/>。</summary>
+    /// <summary>使伺服器符合保存的設定；呼叫端持有 <see cref="_lifecycle"/>。還原後的暫停中與主機停止之後一律不監聽。</summary>
     private async Task ReconcileCoreAsync(CancellationToken cancellationToken)
     {
         McpServerSettings wanted = Section().ToSettings();
-        if (!wanted.Enabled)
+        if (!wanted.Enabled || _stopped || _restoreHold?.IsHeld == true)
         {
             await StopHostAsync(McpServerState.Stopped).ConfigureAwait(false);
             return;

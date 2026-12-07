@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using Dapper;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Operations;
+using MailDesk.Core.Restore;
 using MailDesk.Core.Rules;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Storage;
@@ -31,6 +32,7 @@ namespace MailDesk.Infrastructure.Rules;
 /// </para>
 /// <para>
 /// 背景的執行在啟動時、新到達的郵件或待評估郵件的內文提交之後、規則改變之後，以及最早的內文等待期限到期時處理所有可以評估的郵件。
+/// 設定檔由備份還原而在暫停中時不評估任何郵件，暫停解除時被喚醒。
 /// </para>
 /// </remarks>
 public sealed partial class RuleEngine : BackgroundService, IRuleRunner
@@ -57,6 +59,7 @@ public sealed partial class RuleEngine : BackgroundService, IRuleRunner
     private readonly TimeProvider _time;
     private readonly ILogger<RuleEngine> _logger;
     private readonly TimeSpan _regexTimeout;
+    private readonly IRestoreHold? _restoreHold;
     private readonly Channel<bool> _signal = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
     private readonly ITimer _deadline;
 
@@ -71,6 +74,7 @@ public sealed partial class RuleEngine : BackgroundService, IRuleRunner
     /// <param name="timeProvider">評估時間與內文等待期限的時間來源。</param>
     /// <param name="logger">日誌；只記錄數量、帳號與規則的識別碼與失敗，不記錄位址、主旨與規則的內容。</param>
     /// <param name="regexTimeout">正規表示式單次比對的上限；預設是 <see cref="RuleValidator.RegexTimeout"/>。</param>
+    /// <param name="restoreHold">還原後的暫停；暫停中新到達的郵件不評估。沒有時（不會由還原建立的環境）不檢查。</param>
     public RuleEngine(
         IStorageWriter writer,
         IStorageReader reader,
@@ -82,7 +86,8 @@ public sealed partial class RuleEngine : BackgroundService, IRuleRunner
         BodyTextDecoder decoder,
         TimeProvider timeProvider,
         ILogger<RuleEngine> logger,
-        TimeSpan? regexTimeout = null)
+        TimeSpan? regexTimeout = null,
+        IRestoreHold? restoreHold = null)
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(reader);
@@ -104,6 +109,7 @@ public sealed partial class RuleEngine : BackgroundService, IRuleRunner
         _time = timeProvider;
         _logger = logger;
         _regexTimeout = regexTimeout ?? RuleValidator.RegexTimeout;
+        _restoreHold = restoreHold;
         _deadline = timeProvider.CreateTimer(static state => ((RuleEngine)state!).Wake(), this, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
@@ -119,10 +125,16 @@ public sealed partial class RuleEngine : BackgroundService, IRuleRunner
     /// <summary>
     /// 評估所有現在可以評估的待評估郵件：還沒比對過的、在等內文而內文已經下載的，以及內文等待期限已過的。
     /// 背景的執行呼叫它；也可以直接呼叫（例如測試），與背景的執行同時呼叫也不會重複執行動作。
+    /// 還原後的暫停中不評估任何郵件。
     /// </summary>
     /// <returns>這次評估完成的郵件數（不含繼續等待內文的）。</returns>
     public async Task<int> ProcessPendingAsync(CancellationToken cancellationToken)
     {
+        if (_restoreHold?.IsHeld == true)
+        {
+            return 0;
+        }
+
         int evaluated = 0;
         while (true)
         {
@@ -280,6 +292,7 @@ public sealed partial class RuleEngine : BackgroundService, IRuleRunner
     private async Task RunAsync(CancellationToken stoppingToken)
     {
         using IDisposable subscription = _changes.Subscribe(OnChanges);
+        using IDisposable? released = _restoreHold?.Subscribe(_ => Wake());
         _rules.Changed += OnRulesChanged;
         try
         {

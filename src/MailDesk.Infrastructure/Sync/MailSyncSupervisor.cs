@@ -1,6 +1,7 @@
 using Dapper;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Restore;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Protocols.Imap;
 using MailDesk.Infrastructure.Storage;
@@ -14,6 +15,10 @@ namespace MailDesk.Infrastructure.Sync;
 /// 執行者擲出未預期的例外時記錄後以 1 分鐘、5 分鐘、30 分鐘、之後每 30 分鐘的間隔重新啟動它（完成一次完整的一輪後重新計算）；程序不結束。
 /// 網路恢復與系統從睡眠恢復時通知所有執行者重設退避並捨棄可能已失效的連線。帳號的狀態只在記憶體中。
 /// </summary>
+/// <remarks>
+/// 設定檔由備份還原而在暫停中時不啟動任何執行者（沒有任何連線），要啟動的帳號發布「還原後暫停」；
+/// 暫停解除時啟動所有啟用的帳號。
+/// </remarks>
 public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedService, IAsyncDisposable
 {
     private readonly IStorageReader _reader;
@@ -21,11 +26,16 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
     private readonly INetworkAvailability _network;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
+    private readonly IRestoreHold? _restoreHold;
     private readonly Lock _gate = new();
+
+    // 啟動帳號的判斷與它發布的狀態依序進行：暫停中發布的「還原後暫停」不會蓋過解除之後啟動時發布的狀態
+    private readonly Lock _startGate = new();
     private readonly Dictionary<AccountId, Runner> _runners = [];
     private readonly Dictionary<AccountId, AccountSyncStatus> _statuses = [];
     private readonly List<Action<AccountSyncStatus>> _handlers = [];
     private IDisposable? _networkSubscription;
+    private IDisposable? _holdSubscription;
     private bool _stopping;
 
     /// <param name="reader">讀取帳號與是否啟用。</param>
@@ -33,7 +43,14 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
     /// <param name="network">網路可用性的變化。</param>
     /// <param name="time">重新啟動的等待。</param>
     /// <param name="logger">日誌。</param>
-    public MailSyncSupervisor(IStorageReader reader, AccountSyncActorFactory createActor, INetworkAvailability network, TimeProvider time, ILogger<MailSyncSupervisor> logger)
+    /// <param name="restoreHold">還原後的暫停；暫停中不啟動執行者。沒有時（不會由還原建立的環境）不檢查。</param>
+    public MailSyncSupervisor(
+        IStorageReader reader,
+        AccountSyncActorFactory createActor,
+        INetworkAvailability network,
+        TimeProvider time,
+        ILogger<MailSyncSupervisor> logger,
+        IRestoreHold? restoreHold = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(createActor);
@@ -45,6 +62,7 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
         _network = network;
         _time = time;
         _logger = logger;
+        _restoreHold = restoreHold;
     }
 
     public IReadOnlyList<AccountSyncStatus> Statuses
@@ -85,9 +103,16 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
 
     /// <summary>
     /// 應用程式啟動：為每個啟用的帳號啟動同步執行者，停用的帳號發布已停用。必須在資料庫移轉之後呼叫。
+    /// 還原後的暫停中，啟用的帳號發布「還原後暫停」，解除時才啟動。
     /// </summary>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
+        // 先訂閱再讀取帳號：讀取之後才解除時，訂閱會再啟動一次所有啟用的帳號（已啟動的不受影響）
+        lock (_gate)
+        {
+            _holdSubscription ??= _restoreHold?.Subscribe(HoldChanged);
+        }
+
         List<(long Id, long Enabled)> accounts = await _reader.ReadAsync(
             (connection, transaction) => connection.Query<(long, long)>("SELECT id, enabled FROM account ORDER BY id", transaction: transaction).AsList(),
             cancellationToken);
@@ -118,6 +143,8 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
             _stopping = true;
             _networkSubscription?.Dispose();
             _networkSubscription = null;
+            _holdSubscription?.Dispose();
+            _holdSubscription = null;
             runners = [.. _runners.Values];
             _runners.Clear();
         }
@@ -136,18 +163,48 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
 
     public async ValueTask DisposeAsync() => await StopAsync(CancellationToken.None);
 
+    /// <summary>
+    /// 為帳號啟動同步執行者（新增帳號、啟用帳號）；已在執行時不做任何事。還原後的暫停中不啟動，帳號發布「還原後暫停」，
+    /// 解除時與其他啟用的帳號一起啟動。
+    /// </summary>
     public Task StartAccountAsync(AccountId account, CancellationToken cancellationToken = default)
     {
-        lock (_gate)
+        lock (_startGate)
         {
-            if (_stopping || _runners.ContainsKey(account))
+            bool wasHeld;
+            lock (_gate)
             {
+                if (_stopping || _runners.ContainsKey(account))
+                {
+                    return Task.CompletedTask;
+                }
+
+                wasHeld = _statuses.GetValueOrDefault(account)?.State == AccountSyncState.RestoreHeld;
+            }
+
+            if (_restoreHold?.IsHeld == true)
+            {
+                Publish(new AccountSyncStatus { Account = account, State = AccountSyncState.RestoreHeld });
                 return Task.CompletedTask;
             }
 
-            var runner = new Runner();
-            _runners[account] = runner;
-            runner.Loop = Task.Run(() => RunAsync(account, runner), CancellationToken.None);
+            // 解除之後啟動：先換掉「還原後暫停」；執行者一開始就是連線中，同樣的狀態它不會再發布
+            if (wasHeld)
+            {
+                Publish(new AccountSyncStatus { Account = account, State = AccountSyncState.Connecting });
+            }
+
+            lock (_gate)
+            {
+                if (_stopping || _runners.ContainsKey(account))
+                {
+                    return Task.CompletedTask;
+                }
+
+                var runner = new Runner();
+                _runners[account] = runner;
+                runner.Loop = Task.Run(() => RunAsync(account, runner), CancellationToken.None);
+            }
         }
 
         return Task.CompletedTask;
@@ -339,6 +396,35 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
         }
     }
 
+    /// <summary>還原後的暫停解除：在背景啟動所有啟用的帳號（處理常式必須立即返回）。</summary>
+    private void HoldChanged(RestoreHoldState state)
+    {
+        if (!state.IsHeld)
+        {
+            _ = Task.Run(StartEnabledAccountsAsync, CancellationToken.None);
+        }
+    }
+
+    private async Task StartEnabledAccountsAsync()
+    {
+        try
+        {
+            List<long> enabled = await _reader.ReadAsync(
+                (connection, transaction) => connection.Query<long>("SELECT id FROM account WHERE enabled = 1 ORDER BY id", transaction: transaction).AsList(),
+                CancellationToken.None);
+            foreach (long id in enabled)
+            {
+                await StartAccountAsync(new AccountId(id));
+            }
+        }
+#pragma warning disable CA1031 // 讀取失敗（例如應用程式正在結束）不能讓背景的工作以未觀察的例外結束；下次啟動時照常啟動
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            ReleasedStartFailed(_logger, exception);
+        }
+    }
+
     private IAccountSyncActor? ActorOf(AccountId account)
     {
         lock (_gate)
@@ -360,6 +446,9 @@ public sealed partial class MailSyncSupervisor : IMailSyncService, IHostedServic
 
     [LoggerMessage(Level = LogLevel.Error, Message = "An account status handler threw; the status was still delivered to the other handlers")]
     private static partial void HandlerFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The accounts could not be started after the restore hold was released; they start at the next launch")]
+    private static partial void ReleasedStartFailed(ILogger logger, Exception exception);
 
     /// <summary>一個帳號的執行者與它的重新啟動狀態。</summary>
     private sealed class Runner

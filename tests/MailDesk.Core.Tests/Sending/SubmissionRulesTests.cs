@@ -71,6 +71,7 @@ public sealed class SubmissionRulesTests
         { "NeedsAttention/CertificateUntrusted", [SubmissionAction.Retry, SubmissionAction.ReturnToDraft, SubmissionAction.Discard] },
         { "NeedsAttention/ServerRejected", [SubmissionAction.Retry, SubmissionAction.ReturnToDraft, SubmissionAction.Discard] },
         { "NeedsAttention/TooManyTemporaryFailures", [SubmissionAction.Retry, SubmissionAction.ReturnToDraft, SubmissionAction.Discard] },
+        { "NeedsAttention/Restored", [SubmissionAction.SendNow, SubmissionAction.Reschedule, SubmissionAction.ReturnToDraft, SubmissionAction.Discard] },
         { "Accepted", [] },
     };
 
@@ -207,13 +208,45 @@ public sealed class SubmissionRulesTests
     }
 
     [Fact]
+    public void A_restore_makes_every_unsent_submission_need_attention_and_leaves_the_others_alone()
+    {
+        foreach (SubmissionState unsent in (SubmissionState[])[SubmissionState.Scheduled, SubmissionState.Queued, SubmissionState.Submitting])
+        {
+            SubmissionTransition transition = SubmissionRules.Decide(new SubmissionFacts(unsent), SubmissionEvent.Restored);
+
+            Assert.Equal(SubmissionState.NeedsAttention, transition.Next);
+            Assert.Equal(SubmissionAttentionReason.Restored, transition.AttentionReason);
+        }
+
+        Assert.False(SubmissionRules.Decide(new SubmissionFacts(SubmissionState.OutcomeUnknown), SubmissionEvent.Restored).IsAllowed);
+        Assert.False(SubmissionRules.Decide(new SubmissionFacts(SubmissionState.Accepted), SubmissionEvent.Restored).IsAllowed);
+        Assert.False(SubmissionRules.Decide(
+            new SubmissionFacts(SubmissionState.NeedsAttention, SubmissionAttentionReason.RecipientsRejected),
+            SubmissionEvent.Restored).IsAllowed);
+    }
+
+    [Fact]
+    public void A_restored_submission_leaves_attention_only_by_the_users_choice_and_never_by_a_retry()
+    {
+        var restored = new SubmissionFacts(SubmissionState.NeedsAttention, SubmissionAttentionReason.Restored);
+
+        Assert.False(SubmissionRules.Decide(restored, SubmissionEvent.Retry).IsAllowed);
+        Assert.False(SubmissionRules.Decide(restored, SubmissionEvent.ScheduleDue).IsAllowed);
+        Assert.False(SubmissionRules.Decide(restored, SubmissionEvent.StartSubmission).IsAllowed);
+        Assert.Equal(SubmissionState.Queued, SubmissionRules.Decide(restored, SubmissionEvent.SendNow).Next);
+        Assert.Equal(SubmissionState.Scheduled, SubmissionRules.Decide(restored, SubmissionEvent.Reschedule).Next);
+        Assert.True(SubmissionRules.Decide(restored, SubmissionEvent.Discard).DeletesSubmission);
+    }
+
+    [Fact]
     public void Every_attention_reason_comes_from_exactly_one_source()
     {
         foreach (SubmissionAttentionReason reason in Enum.GetValues<SubmissionAttentionReason>())
         {
             int sources = (SubmissionRules.IsPreflightReason(reason) ? 1 : 0)
                 + (SubmissionRules.IsServerRejection(reason) ? 1 : 0)
-                + (reason is SubmissionAttentionReason.TooManyTemporaryFailures or SubmissionAttentionReason.ScheduleMissed ? 1 : 0);
+                + (reason is SubmissionAttentionReason.TooManyTemporaryFailures or SubmissionAttentionReason.ScheduleMissed ? 1 : 0)
+                + (reason == SubmissionAttentionReason.Restored ? 1 : 0);
             Assert.True(sources == 1, $"{reason} comes from {sources} sources");
         }
     }
@@ -338,7 +371,14 @@ public sealed class SubmissionRulesTests
         Add("OutcomeUnknown", SubmissionEvent.Resend, SubmissionState.Queued);
         Add("OutcomeUnknown", SubmissionEvent.ReturnToDraft, null);
 
-        // 需要處理：依原因。寄件者已被刪除只能返回草稿；排程已錯過是立即寄送或返回草稿；其餘是重試、返回草稿、捨棄
+        // 還原：還沒寄出的（排程中、待送出、提交中）一律改為需要處理；結果待確認、需要處理與已接受不受影響
+        foreach (string unfinished in (string[])["Scheduled/countdown", "Scheduled/delayed", "Queued", "Submitting/0", "Submitting/4"])
+        {
+            Add(unfinished, SubmissionEvent.Restored, SubmissionState.NeedsAttention, SubmissionAttentionReason.Restored);
+        }
+
+        // 需要處理：依原因。寄件者已被刪除只能返回草稿；排程已錯過是立即寄送或返回草稿；還原是立即寄送、重新選擇寄送時間、
+        // 返回草稿或捨棄；其餘是重試、返回草稿、捨棄
         foreach (SubmissionAttentionReason reason in Enum.GetValues<SubmissionAttentionReason>())
         {
             string attention = $"NeedsAttention/{reason}";
@@ -346,6 +386,12 @@ public sealed class SubmissionRulesTests
             if (reason == SubmissionAttentionReason.ScheduleMissed)
             {
                 Add(attention, SubmissionEvent.SendNow, SubmissionState.Queued);
+            }
+            else if (reason == SubmissionAttentionReason.Restored)
+            {
+                Add(attention, SubmissionEvent.SendNow, SubmissionState.Queued);
+                Add(attention, SubmissionEvent.Reschedule, SubmissionState.Scheduled);
+                Add(attention, SubmissionEvent.Discard, null);
             }
             else if (reason != SubmissionAttentionReason.SenderDeleted)
             {

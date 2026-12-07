@@ -59,18 +59,24 @@ public enum SubmissionEvent
 
     /// <summary>使用者在需要處理時捨棄：刪除寄送與它的草稿。</summary>
     Discard,
+
+    /// <summary>
+    /// 設定檔由備份還原：還沒寄出的寄送（排程中、待送出、提交中）改為需要處理，原因是還原，不自動寄送。
+    /// 只在還原的資料庫第一次被開啟之前發生一次；結果待確認、需要處理與已接受的寄送不受影響。
+    /// </summary>
+    Restored,
 }
 
 /// <summary>待寄匣中一筆寄送可以採取的動作。</summary>
 public enum SubmissionAction
 {
-    /// <summary>立即寄送：排程中，或排程已錯過的需要處理。</summary>
+    /// <summary>立即寄送：排程中，或排程已錯過與還原的需要處理。</summary>
     SendNow,
 
-    /// <summary>變更時間：排程中的延後寄送。</summary>
+    /// <summary>變更時間：排程中的延後寄送，或還原的需要處理（重新選擇寄送的時間，改為延後寄送）。</summary>
     Reschedule,
 
-    /// <summary>重試：需要處理（寄件者已被刪除與排程已錯過除外）。</summary>
+    /// <summary>重試：需要處理（寄件者已被刪除、排程已錯過與還原除外）。</summary>
     Retry,
 
     /// <summary>核對寄件備份：結果待確認。核對本身由寄件副本的步驟執行，找到時寄送改為已接受。</summary>
@@ -254,11 +260,18 @@ public static class SubmissionRules
             (SubmissionState.OutcomeUnknown, SubmissionEvent.Resend) => SubmissionTransition.To(state, SubmissionState.Queued),
             (SubmissionState.OutcomeUnknown, SubmissionEvent.ReturnToDraft) => SubmissionTransition.Delete(state),
 
-            // 寄件者被刪除時只能返回草稿；排程錯過時以立即寄送代替重試，兩者都不提供捨棄
-            (SubmissionState.NeedsAttention, SubmissionEvent.Retry) when HasGeneralActions(reason!.Value) => SubmissionTransition.To(state, SubmissionState.Queued),
-            (SubmissionState.NeedsAttention, SubmissionEvent.SendNow) when reason == SubmissionAttentionReason.ScheduleMissed => SubmissionTransition.To(state, SubmissionState.Queued),
+            // 還原：備份之後原來的設定檔可能已經寄出，還沒寄出的寄送一律交給使用者決定；結果待確認維持原狀
+            (SubmissionState.Scheduled or SubmissionState.Queued or SubmissionState.Submitting, SubmissionEvent.Restored) =>
+                SubmissionTransition.ToAttention(state, SubmissionAttentionReason.Restored),
+
+            // 寄件者被刪除時只能返回草稿；排程錯過時以立即寄送代替重試，不提供捨棄；
+            // 還原的寄送沒有失敗過，以立即寄送或重新選擇寄送時間代替重試，可以捨棄
+            (SubmissionState.NeedsAttention, SubmissionEvent.Retry) when CanRetry(reason!.Value) => SubmissionTransition.To(state, SubmissionState.Queued),
+            (SubmissionState.NeedsAttention, SubmissionEvent.SendNow) when reason is SubmissionAttentionReason.ScheduleMissed or SubmissionAttentionReason.Restored =>
+                SubmissionTransition.To(state, SubmissionState.Queued),
+            (SubmissionState.NeedsAttention, SubmissionEvent.Reschedule) when reason == SubmissionAttentionReason.Restored => SubmissionTransition.To(state, SubmissionState.Scheduled),
             (SubmissionState.NeedsAttention, SubmissionEvent.ReturnToDraft) => SubmissionTransition.Delete(state),
-            (SubmissionState.NeedsAttention, SubmissionEvent.Discard) when HasGeneralActions(reason!.Value) => SubmissionTransition.Delete(state),
+            (SubmissionState.NeedsAttention, SubmissionEvent.Discard) when CanDiscard(reason!.Value) => SubmissionTransition.Delete(state),
 
             _ => SubmissionTransition.Rejected(state),
         };
@@ -288,8 +301,12 @@ public static class SubmissionRules
         return actions;
     }
 
-    /// <summary>需要處理時是否提供重試與捨棄：寄件者已被刪除與排程已錯過各有指定的動作。</summary>
-    private static bool HasGeneralActions(SubmissionAttentionReason reason) =>
+    /// <summary>需要處理時是否提供重試：寄件者已被刪除、排程已錯過與還原各有指定的動作。</summary>
+    private static bool CanRetry(SubmissionAttentionReason reason) =>
+        reason is not (SubmissionAttentionReason.SenderDeleted or SubmissionAttentionReason.ScheduleMissed or SubmissionAttentionReason.Restored);
+
+    /// <summary>需要處理時是否提供捨棄：寄件者已被刪除與排程已錯過各有指定的動作。</summary>
+    private static bool CanDiscard(SubmissionAttentionReason reason) =>
         reason is not (SubmissionAttentionReason.SenderDeleted or SubmissionAttentionReason.ScheduleMissed);
 
     private static void Validate(SubmissionEvent submissionEvent, SubmissionAttentionReason? failureReason)

@@ -1,5 +1,7 @@
+using MailDesk.Core.Restore;
 using MailDesk.Core.Rules;
 using MailDesk.Infrastructure.Mime;
+using MailDesk.Infrastructure.Restore;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
@@ -22,6 +24,7 @@ public static class RulesServiceCollectionExtensions
     /// <remarks>
     /// 必須在 <c>AddMailboxStorage</c> 之後呼叫：交易參與者依登錄的順序呼叫，記錄新到達郵件時讀取的是郵件儲存在提交前
     /// 重算的草稿旗標與孤兒狀態；主機依登錄的順序啟動，規則的執行也因此在儲存的背景維護之後啟動。
+    /// 還原後的暫停一併登錄：暫停中規則不執行。
     /// </remarks>
     /// <exception cref="InvalidOperationException">容器中還沒有郵件儲存。</exception>
     public static IServiceCollection AddRules(this IServiceCollection services)
@@ -32,6 +35,7 @@ public static class RulesServiceCollectionExtensions
             throw new InvalidOperationException("AddRules must be called after AddMailboxStorage, so that its transaction participant runs after the mail store.");
         }
 
+        services.AddRestoreHold();
         services.TryAddSingleton(provider => new RuleArrivalRecorder(provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ITransactionParticipant>(provider => provider.GetRequiredService<RuleArrivalRecorder>());
         services.TryAddSingleton(provider => new RuleStore(
@@ -49,7 +53,8 @@ public static class RulesServiceCollectionExtensions
             provider.GetRequiredService<ContentStore>(),
             provider.GetRequiredService<BodyTextDecoder>(),
             provider.GetRequiredService<TimeProvider>(),
-            provider.GetRequiredService<ILogger<RuleEngine>>()));
+            provider.GetRequiredService<ILogger<RuleEngine>>(),
+            restoreHold: provider.GetRequiredService<IRestoreHold>()));
         services.TryAddSingleton<IRuleRunner>(provider => provider.GetRequiredService<RuleEngine>());
         services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<RuleEngine>());
         return services;

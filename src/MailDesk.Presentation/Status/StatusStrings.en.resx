@@ -87,6 +87,9 @@
   <data name="AccountStatus_Offline_CredentialRejected" xml:space="preserve">
     <value>The password or token was rejected; retrying.</value>
   </data>
+  <data name="AccountStatus_RestoreHeld" xml:space="preserve">
+    <value>Paused after restore: this account does not sync or send mail until you resume sync and remote changes in the restore review.</value>
+  </data>
   <data name="AccountAction_Enable" xml:space="preserve">
     <value>Turn on</value>
   </data>

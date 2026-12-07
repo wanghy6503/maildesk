@@ -83,6 +83,7 @@ public sealed class AccountStatusTests
     [InlineData(AccountSyncState.NeedsReauthorization, AccountStatusIcon.NeedsAttention)]
     [InlineData(AccountSyncState.NeedsAttention, AccountStatusIcon.NeedsAttention)]
     [InlineData(AccountSyncState.Synced, AccountStatusIcon.None)]
+    [InlineData(AccountSyncState.RestoreHeld, AccountStatusIcon.NeedsAttention)]
     public void Each_state_maps_to_its_status_icon(AccountSyncState state, AccountStatusIcon expected) =>
         Assert.Equal(expected, AccountStatusText.Icon(state));
 

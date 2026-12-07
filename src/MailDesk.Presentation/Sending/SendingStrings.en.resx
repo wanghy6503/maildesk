@@ -159,6 +159,9 @@
   <data name="Reason.ScheduleMissed" xml:space="preserve">
     <value>the scheduled time has passed</value>
   </data>
+  <data name="Reason.Restored" xml:space="preserve">
+    <value>the profile was restored from a backup and the message needs your confirmation</value>
+  </data>
   <data name="Error.Size" xml:space="preserve">
     <value>The message is larger than the server allows</value>
   </data>

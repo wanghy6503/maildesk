@@ -87,6 +87,9 @@
   <data name="AccountStatus_Offline_CredentialRejected" xml:space="preserve">
     <value>密碼或權杖被拒，正在重試。</value>
   </data>
+  <data name="AccountStatus_RestoreHeld" xml:space="preserve">
+    <value>還原後暫停：在還原核對中恢復同步與遠端寫入之前，這個帳號不會同步，也不會寄出郵件。</value>
+  </data>
   <data name="AccountAction_Enable" xml:space="preserve">
     <value>啟用</value>
   </data>

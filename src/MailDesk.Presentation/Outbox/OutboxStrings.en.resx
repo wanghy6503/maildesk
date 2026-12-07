@@ -183,6 +183,9 @@
   <data name="Detail.Help.ScheduleMissedUnknown" xml:space="preserve">
     <value>The scheduled time has passed, so the message wasn't sent automatically.</value>
   </data>
+  <data name="Detail.Help.Restored" xml:space="preserve">
+    <value>This message hadn't been sent when the backup was made, so it isn't sent automatically after the restore; the original profile may have sent it already. Check first, then send it now or choose a time, or return it to a draft or discard it.</value>
+  </data>
   <data name="Detail.CopyFailedHelp" xml:space="preserve">
     <value>Retrying only saves the copy again; it doesn't resend the message.</value>
   </data>

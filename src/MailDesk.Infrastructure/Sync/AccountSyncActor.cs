@@ -47,6 +47,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     private readonly CredentialRetryPolicy _credentialRetry = new();
     private readonly DownloadLane _downloads;
     private readonly IDisposable? _localChanges;
+    private readonly IDisposable? _holdReleased;
     private readonly IAccountOutboundWork[] _outboundWorks;
     private readonly RemoteSearchCommands _remoteCommands;
 
@@ -127,6 +128,16 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
         _outboundWorks = CreateOutboundWorks(dependencies.Outbound);
         _remoteCommands = new RemoteSearchCommands(dependencies.Reader, dependencies.Writer, dependencies.Store, account);
         _outboundPending = _outboundWorks.Length > 0;
+
+        // 還原後的暫停中略過的郵件操作與寄出類工作，在解除時喚醒
+        _holdReleased = dependencies.RestoreHold?.Subscribe(state =>
+        {
+            if (!state.IsHeld)
+            {
+                WakeOperations();
+                WakeOutbound();
+            }
+        });
     }
 
     /// <summary>目前的帳號狀態。</summary>
@@ -184,6 +195,7 @@ public sealed partial class AccountSyncActor : IAccountSyncActor
     public async ValueTask DisposeAsync()
     {
         _localChanges?.Dispose();
+        _holdReleased?.Dispose();
         DisposeOutboundWorks();
         await StopIdleAsync();
         await _downloads.DisposeAsync();

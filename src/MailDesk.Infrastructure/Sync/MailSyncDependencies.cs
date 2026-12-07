@@ -1,4 +1,5 @@
 using MailDesk.Core.Accounts;
+using MailDesk.Core.Restore;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
@@ -64,4 +65,10 @@ public sealed record MailSyncDependencies
 
     /// <summary>退避的亂數來源，傳回 0 以上、小於 1 的值；測試可以固定它。</summary>
     public Func<double> Random { get; init; } = System.Random.Shared.NextDouble;
+
+    /// <summary>
+    /// 還原後的暫停：暫停中監督者不啟動執行者；執行者本身也不送出郵件操作、不執行寄出類工作（草稿同步、寄件副本），
+    /// 解除時才開始。為 <see langword="null"/> 時不檢查（不會由還原建立的環境）。
+    /// </summary>
+    public IRestoreHold? RestoreHold { get; init; }
 }

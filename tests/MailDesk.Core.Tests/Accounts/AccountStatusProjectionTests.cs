@@ -49,6 +49,7 @@ public sealed class AccountStatusProjectionTests
         { AccountSyncState.Offline, MailErrorReason.TooManyConnections, "AccountStatus_Offline_TooManyConnections", [AccountAction.Retry] },
         { AccountSyncState.Offline, MailErrorReason.CredentialRejected, "AccountStatus_Offline_CredentialRejected", [AccountAction.Retry] },
         { AccountSyncState.Offline, MailErrorReason.ServerFailure, "AccountStatus_Offline", [AccountAction.Retry] },
+        { AccountSyncState.RestoreHeld, null, "AccountStatus_RestoreHeld", [] },
     };
 
     [Theory]
