@@ -1,4 +1,6 @@
+using MailDesk.Core.Ai;
 using MailDesk.Core.Ai.Compose;
+using MailDesk.Core.Ai.Custom;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Compose.Recipients;
@@ -32,7 +34,8 @@ internal static class ComposeInterfaceServiceCollectionExtensions
     /// 身分的管理與管理介面（<see cref="IComposeManagementLauncher"/>）也是選用的：沒有時簽名選單、插入範本與管理的選單項目不提供。
     /// 容器中必須另有外殼的工作脈絡、設定、主題、短暫通知、確認服務、編輯器主機（<c>AddComposeEditorHost</c>）與時間來源。
     /// AI 撰寫助手需要 AI 的可用性規則（<c>AddAiInterface</c>）；撰寫助手的服務（基礎設施的 <c>AddAiComposeAssistant</c>）不在容器中時，
-    /// 撰寫檢視的 AI 選單與面板說明尚未設定 AI。compose.ai.* 命令登錄為需要 AI 已設定。
+    /// 撰寫檢視的 AI 選單與面板說明尚未設定 AI。自訂動作的服務（基礎設施的 <c>AddAiCustomActions</c>）與 AI 的設定都在容器中時，
+    /// AI 選單列出適用於草稿的自訂動作；沒有時不列出。compose.ai.* 命令登錄為需要 AI 已設定。
     /// </remarks>
     public static IServiceCollection AddComposeInterface(this IServiceCollection services)
     {
@@ -59,6 +62,10 @@ internal static class ComposeInterfaceServiceCollectionExtensions
                     Threads = provider.GetService<IThreadReader>(),
                     Ai = provider.GetService<IAiAvailability>() is { } availability
                         ? new AiComposeServices(provider.GetService<IAiComposeAssistant>(), availability)
+                        {
+                            CustomActions = provider.GetService<IAiCustomActionService>(),
+                            Settings = provider.GetService<IAiSettingsService>(),
+                        }
                         : null,
                 }
                 : null;

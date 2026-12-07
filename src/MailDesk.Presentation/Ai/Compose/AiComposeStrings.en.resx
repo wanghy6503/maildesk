@@ -240,4 +240,28 @@
   <data name="Menu.Panel" xml:space="preserve">
     <value>Open the writing assistant</value>
   </data>
+  <data name="Sharing.Custom" xml:space="preserve">
+    <value>Sends the custom action's instructions and the text it works on. Recipients and the sender are not sent.</value>
+  </data>
+  <data name="Custom.Label" xml:space="preserve">
+    <value>Custom action</value>
+  </data>
+  <data name="Reply.Label" xml:space="preserve">
+    <value>Choose a reply</value>
+  </data>
+  <data name="Reply.Choice" xml:space="preserve">
+    <value>Reply {0} ({1})</value>
+  </data>
+  <data name="Reply.Tone.Formal" xml:space="preserve">
+    <value>Formal</value>
+  </data>
+  <data name="Reply.Tone.Friendly" xml:space="preserve">
+    <value>Friendly</value>
+  </data>
+  <data name="Reply.Tone.Direct" xml:space="preserve">
+    <value>Direct</value>
+  </data>
+  <data name="Menu.Custom" xml:space="preserve">
+    <value>Custom actions</value>
+  </data>
 </root>

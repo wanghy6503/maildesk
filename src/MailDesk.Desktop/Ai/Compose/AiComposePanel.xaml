@@ -107,6 +107,15 @@
             </StackPanel>
           </StackPanel>
 
+          <!-- 自訂動作（從 AI 選單執行）：名稱 -->
+          <StackPanel Margin="0,8,0,0" Visibility="{Binding IsCustomMode, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+            <TextBlock Margin="0,0,0,4" Style="{DynamicResource Md.Text.BodySmall}" Text="{loc:Text {x:Type aicompose:AiComposeStrings}, Custom.Label}" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Compose.Assistant.Custom"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{Binding CustomAction.Name}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+
           <TextBlock Margin="0,8,0,0"
                      AutomationProperties.AutomationId="MailDesk.Compose.Assistant.Hint"
                      Foreground="{DynamicResource Md.Brush.Text.Secondary}"
@@ -168,6 +177,15 @@
           <StackPanel Margin="0,12,0,0"
                       AutomationProperties.AutomationId="MailDesk.Compose.Assistant.Suggestion"
                       Visibility="{Binding HasSuggestion, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+            <!-- 建議回覆輸出的自訂動作：選擇一則回覆，它成為要採用的建議 -->
+            <StackPanel Margin="0,0,0,8" Visibility="{Binding HasChoices, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+              <TextBlock Margin="0,0,0,4" Style="{DynamicResource Md.Text.BodySmall}" Text="{loc:Text {x:Type aicompose:AiComposeStrings}, Reply.Label}" />
+              <ComboBox AutomationProperties.AutomationId="MailDesk.Compose.Assistant.Choices"
+                        AutomationProperties.Name="{loc:Text {x:Type aicompose:AiComposeStrings}, Reply.Label}"
+                        DisplayMemberPath="Label"
+                        ItemsSource="{Binding Choices}"
+                        SelectedItem="{Binding SelectedChoice}" />
+            </StackPanel>
             <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding Suggestion.ScopeText}" TextWrapping="Wrap" />
             <Border Margin="0,4,0,0"
                     Padding="8"

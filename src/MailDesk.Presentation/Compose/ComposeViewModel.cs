@@ -155,7 +155,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         Recipients.Changed += OnRecipientsChanged;
         ShowSubjectCommand = new RelayCommand(ShowSubject);
         Reminder = new ComposeReminderOption(services.Time);
-        Assistant = services.Ai is { } ai ? new AiComposeAssistantViewModel(this, ai, services.Time, services.ReportFailure) : null;
+        Assistant = services.Ai is { } ai ? new AiComposeAssistantViewModel(this, ai, services.Time, services.Ui, services.ReportFailure) : null;
     }
 
     /// <summary>撰寫檢視要求把鍵盤焦點移到某個欄位（初始焦點、<c>compose.focusTo</c>、展開主旨）。</summary>
