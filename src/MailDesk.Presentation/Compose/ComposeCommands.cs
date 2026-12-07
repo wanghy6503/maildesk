@@ -184,13 +184,22 @@ public sealed class ComposeCommands
             return ComposeReason(commandId, format);
         }
 
-        if (commandId is CommandIds.ReplyAll or CommandIds.MessageReplyAll or CommandIds.MessageResend
+        if (StartKinds.ContainsKey(commandId)
             && target is { Items: [MessageTarget message, ..] }
             && FactsFor(message) is { } facts)
         {
-            return commandId == CommandIds.MessageResend
-                ? facts.SentByMe ? null : _text["Unavailable.NotSentByMe"]
-                : facts.CanReplyAll ? null : _text["Unavailable.NoOtherRecipients"];
+            // 本機封存沒有寄件身分，草稿不能屬於它
+            if (facts.IsLocalArchive)
+            {
+                return _text["Unavailable.LocalArchive"];
+            }
+
+            return commandId switch
+            {
+                CommandIds.MessageResend => facts.SentByMe ? null : _text["Unavailable.NotSentByMe"],
+                CommandIds.ReplyAll or CommandIds.MessageReplyAll => facts.CanReplyAll ? null : _text["Unavailable.NoOtherRecipients"],
+                _ => null,
+            };
         }
 
         return null;
@@ -235,8 +244,14 @@ public sealed class ComposeCommands
         }
 
         // 可用性在讀到郵件之前一律視為可用，所以執行時再檢查一次
-        if (kind is DraftKind.ReplyAll or DraftKind.Resend && await LoadFactsAsync(message).ConfigureAwait(true) is { } facts)
+        if (await LoadFactsAsync(message).ConfigureAwait(true) is { } facts)
         {
+            if (facts.IsLocalArchive)
+            {
+                ShowToast(_text["Unavailable.LocalArchive"]);
+                return;
+            }
+
             if (kind == DraftKind.ReplyAll && !facts.CanReplyAll)
             {
                 ShowToast(_text["Unavailable.NoOtherRecipients"]);
@@ -341,7 +356,7 @@ public sealed class ComposeCommands
 
         MyAddresses me = MyAddresses.From(await _identities.ListAsync().ConfigureAwait(true));
         var source = new SourceMessage(found.Id, thread.Id, thread.Account, found.MessageIdHeader, [], found.From, found.To, found.Cc, found.ReplyTo, thread.Subject, found.Date);
-        var facts = new MessageFacts(ReplyRecipients.CanReplyAll(source, me), me.IsMe(found.From));
+        var facts = new MessageFacts(ReplyRecipients.CanReplyAll(source, me), me.IsMe(found.From), thread.IsLocalArchive);
         if (_facts.Count >= FactsCapacity)
         {
             _facts.Clear();
@@ -373,5 +388,5 @@ public sealed class ComposeCommands
 #pragma warning restore CA1031
     }
 
-    private sealed record MessageFacts(bool CanReplyAll, bool SentByMe);
+    private sealed record MessageFacts(bool CanReplyAll, bool SentByMe, bool IsLocalArchive);
 }

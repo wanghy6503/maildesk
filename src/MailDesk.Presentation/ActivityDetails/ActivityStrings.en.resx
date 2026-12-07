@@ -117,6 +117,9 @@
   <data name="Action.EmptyFolder" xml:space="preserve">
     <value>empty the folder</value>
   </data>
+  <data name="Action.UploadToAccount" xml:space="preserve">
+    <value>upload to the account</value>
+  </data>
   <data name="Action.Unknown" xml:space="preserve">
     <value>change</value>
   </data>
@@ -203,6 +206,12 @@
   </data>
   <data name="Reason.NotSupported" xml:space="preserve">
     <value>The server lacks what is needed to make this change safely.</value>
+  </data>
+  <data name="Reason.ArchiveContentMissing" xml:space="preserve">
+    <value>The original content of this local archive message is no longer on this computer.</value>
+  </data>
+  <data name="Reason.UploadResultUnknown" xml:space="preserve">
+    <value>It is not known whether the server received this message, and it has no Message-ID to check; retrying may leave a duplicate on the server.</value>
   </data>
   <data name="ActionFailedTitle" xml:space="preserve">
     <value>A change could not be handled</value>

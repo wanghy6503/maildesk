@@ -25,7 +25,7 @@ public sealed class MailCommandAvailabilityTests
 
             string[] texts = [.. Enum.GetValues<MailActionUnavailableReason>().Select(reason => Text[MailCommandAvailability.ReasonKey(reason)])];
 
-            Assert.Equal(7, texts.Length);
+            Assert.Equal(8, texts.Length);
             Assert.Equal(texts.Length, texts.Distinct(StringComparer.Ordinal).Count());
             Assert.All(texts, text => Assert.False(string.IsNullOrWhiteSpace(text)));
         }

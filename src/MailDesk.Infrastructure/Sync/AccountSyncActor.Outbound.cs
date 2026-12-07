@@ -58,7 +58,7 @@ public sealed partial class AccountSyncActor
             return false;
         }
 
-        // 還原後的暫停中不上傳草稿、不核對與附加寄件副本：要求已經取走，所以不會反覆喚醒；解除時再喚醒
+        // 還原後的暫停中不上傳草稿、不核對與附加寄件副本、不把本機封存的郵件上傳到帳號：要求已經取走，所以不會反覆喚醒；解除時再喚醒
         if (_deps.RestoreHold?.IsHeld == true)
         {
             _outboundDueAt = null;

@@ -75,9 +75,11 @@ internal static class OperationProjectionReader
         string targetsSql)
     {
         var projected = new Dictionary<long, ProjectedMessage>();
+
+        // 本機封存的副本沒有世代與 UID，讀成 0：任何操作的目標都比對不到它，它仍然決定旗標與成員關係
         foreach ((long message, PlacementFacts copy) in query.Query(
             copiesSql,
-            r => (r.GetInt64(0), new PlacementFacts(r.GetInt64(1), r.GetString(2), r.GetInt64(3), r.GetInt64(4), r.GetInt64(5), PendingFrom: 0)),
+            r => (r.GetInt64(0), new PlacementFacts(r.GetInt64(1), r.GetString(2), r.GetInt64(3), r.Int64OrNull(4) ?? 0, r.Int64OrNull(5) ?? 0, PendingFrom: 0)),
             ids))
         {
             Of(projected, message).Copies.Add(copy);

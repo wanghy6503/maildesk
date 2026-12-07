@@ -165,6 +165,18 @@ public static class CommandIds
     /// <summary>以由我的身分寄出的郵件為底稿建立新的草稿。</summary>
     public const string MessageResend = "message.resend";
 
+    /// <summary>在獨立視窗中以純文字顯示這封郵件的完整原始內容（尚未下載時先下載）。</summary>
+    public const string MessageViewSource = "message.viewSource";
+
+    /// <summary>把這封郵件的完整原始內容存成一個 EML 檔。</summary>
+    public const string MessageExportEml = "message.exportEml";
+
+    /// <summary>把選取的本機封存郵件上傳到有伺服器的帳號的資料夾（已讀）；本機封存中的郵件保留。</summary>
+    public const string UploadToAccount = "mail.uploadToAccount";
+
+    /// <summary>以檔案對話框選擇電腦上的 EML 檔，以獨立閱讀視窗開啟（不寫入郵件資料庫）。</summary>
+    public const string OpenEmlFile = "mail.openEmlFile";
+
     // 撰寫作用域：作用在最近一次擁有焦點的撰寫檢視
     public const string ComposeSend = "compose.send";
     public const string ComposeSendLater = "compose.sendLater";
@@ -218,4 +230,10 @@ public static class CommandIds
 
     /// <summary>為資料夾指定或取消指定用途（寄件備份、草稿、封存、垃圾郵件、垃圾桶）。</summary>
     public const string FolderAssignRole = "folder.assignRole";
+
+    /// <summary>把資料夾或標籤中的郵件匯出成 EML 檔或一個 mbox 檔；尚未下載的先下載，無法下載的略過。</summary>
+    public const string FolderExport = "folder.export";
+
+    /// <summary>選擇 EML 檔匯入本機封存（作用對象是本機封存的資料夾時匯入到它；本機封存還不存在時建立它）。</summary>
+    public const string FolderImportEml = "folder.importEml";
 }

@@ -148,8 +148,9 @@ public sealed partial class MailStore
 
     /// <summary>
     /// 快取回收的資料庫部分：選出收信時間早於 <paramref name="receivedBefore"/>、已下載的內容（MIME 部分與完整原始內容）
-    /// 都在 <paramref name="fetchedBefore"/> 之前抓取、不是草稿的郵件（最多 <paramref name="limit"/> 封），
+    /// 都在 <paramref name="fetchedBefore"/> 之前抓取、不是草稿、不屬於本機封存的郵件（最多 <paramref name="limit"/> 封），
     /// 移除它們的 MIME 部分內容與完整原始內容的參照，並重新計算下載完整性。
+    /// 本機封存的原始內容是使用者的資料，沒有伺服器可以重新下載，所以永遠不回收。
     /// </summary>
     public ContentRelease EvictContent(IWriteTransaction transaction, DateTimeOffset receivedBefore, DateTimeOffset fetchedBefore, int limit)
     {
@@ -159,9 +160,10 @@ public sealed partial class MailStore
         // 草稿旗標要反映這個交易中的變動
         Recompute(transaction, state);
         List<MessageRow> evicted = transaction.Query(
-            """
+            $"""
             SELECT id, account_id, thread_id FROM message
             WHERE received_at < @receivedBefore AND is_draft = 0
+              AND account_id NOT IN (SELECT id FROM account WHERE kind = '{LocalArchiveKind}')
               AND (raw_content_hash IS NOT NULL
                    OR EXISTS (SELECT 1 FROM message_part p WHERE p.message_id = message.id AND p.content_hash IS NOT NULL))
               AND NOT EXISTS (SELECT 1 FROM message_part p WHERE p.message_id = message.id AND p.fetched_at >= @fetchedBefore)

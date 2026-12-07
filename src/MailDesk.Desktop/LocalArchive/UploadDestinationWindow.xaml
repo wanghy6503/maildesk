@@ -1,0 +1,79 @@
+<ui:FluentWindow x:Class="MailDesk.Desktop.LocalArchive.UploadDestinationWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+                 xmlns:localArchive="clr-namespace:MailDesk.Presentation.LocalArchive;assembly=MailDesk.Presentation"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=localArchive:UploadDestinationPickerViewModel}"
+                 AutomationProperties.AutomationId="MailDesk.UploadDestination"
+                 AutomationProperties.Name="{Binding Title}"
+                 Title="{Binding Title}"
+                 Width="460"
+                 Height="520"
+                 MinWidth="360"
+                 MinHeight="320"
+                 ShowInTaskbar="False"
+                 WindowStartupLocation="CenterOwner"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round">
+  <DockPanel>
+    <ui:TitleBar DockPanel.Dock="Top"
+                 Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                 Title="{Binding Title}"
+                 ShowMaximize="False"
+                 ShowMinimize="False" />
+
+    <TextBlock DockPanel.Dock="Top"
+               Margin="16,0,16,12"
+               Style="{DynamicResource Md.Text.Body}"
+               Text="{Binding Message}"
+               TextWrapping="Wrap" />
+
+    <StackPanel DockPanel.Dock="Bottom"
+                Margin="16,12,16,16"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal">
+      <controls:Button AutomationProperties.AutomationId="MailDesk.UploadDestination.Upload"
+                       Click="OnUploadClick"
+                       Content="{Binding UploadText}"
+                       IsDefault="True"
+                       IsEnabled="{Binding CanUpload}"
+                       Style="{DynamicResource Md.Button.Primary}" />
+      <controls:Button Margin="8,0,0,0"
+                       AutomationProperties.AutomationId="MailDesk.UploadDestination.Cancel"
+                       Click="OnCancelClick"
+                       Content="{Binding CancelText}"
+                       IsCancel="True"
+                       Style="{DynamicResource Md.Button.Standard}" />
+    </StackPanel>
+
+    <!-- 目的地：帳號與資料夾，按兩下直接上傳 -->
+    <ListBox x:Name="Destinations"
+             Margin="16,0,16,0"
+             AutomationProperties.AutomationId="MailDesk.UploadDestination.Folders"
+             AutomationProperties.Name="{Binding Title}"
+             ItemsSource="{Binding Destinations}"
+             SelectedItem="{Binding Selected}"
+             MouseDoubleClick="OnDestinationDoubleClick">
+      <ListBox.ItemTemplate>
+        <DataTemplate DataType="{x:Type localArchive:UploadDestination}">
+          <StackPanel AutomationProperties.Name="{Binding AccountName}">
+            <TextBlock Style="{DynamicResource Md.Text.Body}"
+                       Text="{Binding Name}"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                       Style="{DynamicResource Md.Text.Caption}"
+                       Text="{Binding AccountName}"
+                       TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</ui:FluentWindow>

@@ -29,6 +29,7 @@ using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Contacts;
 using MailDesk.Presentation.Drafts;
 using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.LocalArchive;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Outbox;
 using MailDesk.Presentation.Reading;
@@ -132,8 +133,10 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         IAiSettingsLauncher? aiSettings = null,
         AskMailboxViewModel? askMailbox = null,
         AiReadingShell? aiReading = null,
-        SmartTriageShell? smartTriage = null)
+        SmartTriageShell? smartTriage = null,
+        LocalArchiveCommands? localArchive = null)
     {
+        LocalArchive = localArchive;
         AskMailbox = askMailbox;
         AiReading = aiReading;
         SmartTriage = smartTriage;
@@ -259,6 +262,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>未回覆提醒的介面：命令的執行者與可用性、選擇器、需要處理與閱讀區的通知。</summary>
     public ReminderShell Reminders { get; }
 
+    /// <summary>本機封存、EML 檔與原始郵件的命令；外殼的組合沒有登錄介面時為 <see langword="null"/>。</summary>
+    public LocalArchiveCommands? LocalArchive { get; }
+
     /// <summary>待寄匣；以範例資料啟動、沒有寄送的服務時為 <see langword="null"/>。</summary>
     public OutboxViewModel? Outbox { get; }
 
@@ -369,6 +375,12 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         Snooze.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         Reminders.Start(Commands.Registry);
         Reminders.Changed += (_, _) => RaiseCommandAvailabilityChanged();
+        if (LocalArchive is not null)
+        {
+            _folderLoad.Watch(LocalArchive.StartAsync(Commands.Registry, Closing));
+            LocalArchive.Changed += (_, _) => RaiseCommandAvailabilityChanged();
+        }
+
         Workspace.Focus.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(FocusRegions.LastContentRegion))

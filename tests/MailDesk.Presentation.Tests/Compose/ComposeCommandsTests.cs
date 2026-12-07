@@ -113,6 +113,24 @@ public sealed class ComposeCommandsTests : IDisposable
     }
 
     [Fact]
+    public async Task Archived_mail_cannot_be_replied_to_forwarded_or_resent_and_starting_says_why()
+    {
+        using UiCultureScope culture = new("zh-TW");
+        _threads.LocalArchive = true;
+        _threads.Add(Message(Last, from: "alice@example.com", to: ["me@example.com", "bob@example.com"]));
+        var target = new CommandTarget(CommandTargetKind.SingleMessage, [new MessageTarget(ReplyThread, Last)]);
+
+        Commands.FindUnavailableReason(CommandIds.Reply, target);
+        await EventuallyAsync(() => Commands.FindUnavailableReason(CommandIds.Reply, target) is not null);
+
+        string reason = "本機封存的郵件不能回覆或轉寄；先上傳到帳號";
+        Assert.Equal(reason, Commands.FindUnavailableReason(CommandIds.Reply, target));
+        Assert.Equal(reason, Commands.FindUnavailableReason(CommandIds.MessageForward, target));
+        Assert.Equal(reason, Commands.FindUnavailableReason(CommandIds.ForwardAsAttachment, target));
+        Assert.Equal(reason, Commands.FindUnavailableReason(CommandIds.MessageResend, target));
+    }
+
+    [Fact]
     public async Task Reply_all_is_available_when_the_message_has_other_recipients()
     {
         _threads.Add(Message(Last, from: "alice@example.com", to: ["me@example.com", "bob@example.com"]));
@@ -224,12 +242,15 @@ public sealed class ComposeCommandsTests : IDisposable
 
         public int Reads { get; private set; }
 
+        /// <summary>討論串在本機封存中。</summary>
+        public bool LocalArchive { get; set; }
+
         public void Add(params ThreadMessage[] messages) => _messages.AddRange(messages);
 
         public ValueTask<ThreadContent?> GetThreadAsync(ThreadId thread, CancellationToken cancellationToken)
         {
             Reads++;
-            return ValueTask.FromResult<ThreadContent?>(thread == ReplyThread ? new ThreadContent(ReplyThread, Work, "Hello", [.. _messages]) : null);
+            return ValueTask.FromResult<ThreadContent?>(thread == ReplyThread ? new ThreadContent(ReplyThread, Work, "Hello", [.. _messages]) { IsLocalArchive = LocalArchive } : null);
         }
 
         public ValueTask<MessageBody?> GetBodyAsync(MessageId message, CancellationToken cancellationToken) => ValueTask.FromResult<MessageBody?>(null);

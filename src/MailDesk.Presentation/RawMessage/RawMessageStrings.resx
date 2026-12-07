@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>原始郵件：{0}</value>
+  </data>
+  <data name="TitleNoSubject" xml:space="preserve">
+    <value>原始郵件</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>正在取得完整原始內容…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>完整原始內容還沒有下載，而現在無法連線。以下是這台電腦上已有的標頭；連線之後再開啟一次就會顯示完整原始內容。</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>現在無法取得這封郵件的完整原始內容。以下是這台電腦上已有的標頭。</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>這封郵件已經不存在。</value>
+  </data>
+  <data name="Find" xml:space="preserve">
+    <value>尋找</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>下一個</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>上一個</value>
+  </data>
+  <data name="MatchPosition" xml:space="preserve">
+    <value>第 {0} 個，共 {1} 個</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>找不到</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>全部複製</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>已複製原始內容。</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>剪貼簿正被其他程式使用，請稍後再試。</value>
+  </data>
+</root>

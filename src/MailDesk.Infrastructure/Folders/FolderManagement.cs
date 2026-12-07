@@ -86,6 +86,13 @@ public sealed partial class FolderManagement : IFolderManagement
     /// <inheritdoc />
     public async ValueTask<FolderCommandResult> CreateAsync(AccountId account, FolderId? parent, string name, CancellationToken cancellationToken)
     {
+        // 本機封存沒有伺服器也沒有階層：資料夾在本機的最上層立即建立
+        bool local = await IsLocalArchiveAsync(account, cancellationToken).ConfigureAwait(false);
+        if (local)
+        {
+            parent = null;
+        }
+
         FolderNamingRules rules = await GetNamingRulesAsync(account, parent, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("The account or the parent collection does not exist.");
         if (FolderNames.Check(name, rules.Separator, rules.Siblings) is { } problem)
@@ -94,6 +101,17 @@ public sealed partial class FolderManagement : IFolderManagement
         }
 
         string trimmed = name.Trim();
+        if (local)
+        {
+            FolderId created = await _writer.ExecuteAsync(
+                WritePriority.Interactive,
+                ChangeOrigin.LocalAction,
+                transaction => _store.AddArchiveFolder(transaction, account, trimmed),
+                cancellationToken).ConfigureAwait(false);
+            CollectionCreated(_logger, account.Value, created.Value);
+            return FolderCommandResult.Success(created);
+        }
+
         return await RunAsync(
             FolderCommandKind.Create,
             account,
@@ -139,6 +157,17 @@ public sealed partial class FolderManagement : IFolderManagement
         }
 
         string trimmed = name.Trim();
+        if (details.IsLocalArchive)
+        {
+            await _writer.ExecuteAsync(
+                WritePriority.Interactive,
+                ChangeOrigin.LocalAction,
+                transaction => _store.RenameArchiveFolder(transaction, collection, trimmed),
+                cancellationToken).ConfigureAwait(false);
+            CollectionRenamed(_logger, details.Account.Value, collection.Value);
+            return FolderCommandResult.Success();
+        }
+
         return await RunAsync(
             FolderCommandKind.Rename,
             details.Account,
@@ -167,6 +196,17 @@ public sealed partial class FolderManagement : IFolderManagement
         if (FolderCommandAvailability.Evaluate(FolderCommandKind.Delete, facts with { IsConnected = true }) is { } reason)
         {
             throw new InvalidOperationException($"The collection cannot be deleted: {reason}.");
+        }
+
+        if (details.IsLocalArchive)
+        {
+            await _writer.ExecuteAsync(
+                WritePriority.Interactive,
+                ChangeOrigin.LocalAction,
+                transaction => _store.DeleteArchiveFolder(transaction, collection),
+                cancellationToken).ConfigureAwait(false);
+            CollectionDeleted(_logger, details.Account.Value, collection.Value);
+            return FolderCommandResult.Success();
         }
 
         return await RunAsync(
@@ -250,6 +290,9 @@ public sealed partial class FolderManagement : IFolderManagement
         CollectionDetails details = await DetailsAsync(target.Id!.Value, cancellationToken).ConfigureAwait(false);
         return new MailboxView(details.IsLabel ? MailboxViewKind.Label : MailboxViewKind.Folder, details.Account, target.Id);
     }
+
+    private async Task<bool> IsLocalArchiveAsync(AccountId account, CancellationToken cancellationToken) =>
+        await _reader.ReadAsync((connection, transaction) => FolderQueries.IsLocalArchive(connection, transaction, account), cancellationToken).ConfigureAwait(false);
 
     private bool IsConnected(AccountId account) =>
         _sync.StatusOf(account)?.State is AccountSyncState.Syncing or AccountSyncState.Synced;
@@ -348,4 +391,8 @@ public sealed partial class FolderManagement : IFolderManagement
 /// <param name="Role">用途。</param>
 /// <param name="IsLabel">是標籤而不是資料夾。</param>
 /// <param name="UsesLabels">帳號使用標籤。</param>
-internal sealed record CollectionDetails(AccountId Account, string Path, FolderId? Parent, FolderRole Role, bool IsLabel, bool UsesLabels);
+internal sealed record CollectionDetails(AccountId Account, string Path, FolderId? Parent, FolderRole Role, bool IsLabel, bool UsesLabels)
+{
+    /// <summary>集合是本機封存的資料夾：命令立即在本機完成。</summary>
+    public bool IsLocalArchive { get; init; }
+}
