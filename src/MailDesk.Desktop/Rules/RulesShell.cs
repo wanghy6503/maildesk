@@ -2,8 +2,10 @@ using System.Windows;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Rules;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Windows;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Rules;
+using MailDesk.Presentation.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -17,14 +19,16 @@ internal sealed partial class RulesShell : IRulesLauncher, IDisposable
 {
     private readonly RulesServices _services;
     private readonly ThemeService _theme;
+    private readonly SecondaryWindows _windows;
     private readonly ILogger<RulesShell> _logger;
     private RulesWindow? _window;
     private RulesViewModel? _rules;
 
-    public RulesShell(RulesServices services, ThemeService theme, ILogger<RulesShell> logger)
+    public RulesShell(RulesServices services, ThemeService theme, SecondaryWindows windows, ILogger<RulesShell> logger)
     {
         _services = services;
         _theme = theme;
+        _windows = windows;
         _logger = logger;
     }
 
@@ -62,6 +66,7 @@ internal sealed partial class RulesShell : IRulesLauncher, IDisposable
             _window = null;
             _rules = null;
         };
+        _windows.Attach(_window, WindowKinds.Rules);
         _window.Show();
         Watch(_rules.LoadAsync(account, rule));
     }
@@ -104,7 +109,7 @@ internal static class RulesInterfaceServiceCollectionExtensions
     /// <summary>
     /// 註冊 <see cref="IRulesLauncher"/>（單一實例）與規則停用的通知（「開啟規則」前往那條規則）。容器中必須另有
     /// <see cref="IMailRules"/> 與 <see cref="IRuleRunner"/>（基礎設施的 <c>AddRules</c>）、<see cref="IMailboxDirectory"/>、
-    /// <see cref="IThreadReader"/>、<see cref="TimeProvider"/>、主題服務、通知列與介面執行緒的同步內容。
+    /// <see cref="IThreadReader"/>、<see cref="TimeProvider"/>、主題服務、視窗的位置記憶（<c>AddSecondaryWindows</c>）、通知列與介面執行緒的同步內容。
     /// 以範例資料啟動時不要呼叫：沒有規則，「管理規則」說明不可用。
     /// </summary>
     public static IServiceCollection AddRulesInterface(this IServiceCollection services)
@@ -123,7 +128,7 @@ internal static class RulesInterfaceServiceCollectionExtensions
             {
                 ReportFailure = exception => RulesLog.WorkFailed(logger, exception),
             };
-            return new RulesShell(rules, provider.GetRequiredService<ThemeService>(), logger);
+            return new RulesShell(rules, provider.GetRequiredService<ThemeService>(), provider.GetRequiredService<SecondaryWindows>(), logger);
         });
         services.AddSingleton(provider => new RuleDisabledNotice(
             provider.GetRequiredService<IMailRules>(),

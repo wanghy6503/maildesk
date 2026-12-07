@@ -3,8 +3,10 @@ using System.Windows.Threading;
 using MailDesk.Core.Ai;
 using MailDesk.DesignSystem.Feedback;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Windows;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Startup;
+using MailDesk.Presentation.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -66,6 +68,7 @@ internal sealed partial class AiSettingsShell : IAiSettingsLauncher, IDisposable
             _window = null;
             _settings = null;
         };
+        _services.GetRequiredService<SecondaryWindows>().Attach(_window, WindowKinds.AiSettings);
         _window.Show();
         Watch(_settings.LoadAsync(page));
     }
@@ -191,7 +194,7 @@ internal static class AiInterfaceServiceCollectionExtensions
     /// </summary>
     /// <remarks>
     /// 容器中必須另有（不是範例資料時）<see cref="IAiSettingsService"/>、<see cref="IAiModelCatalog"/>、<see cref="IAiGateway"/>，
-    /// 以及 <see cref="TimeProvider"/>、介面執行緒的 <see cref="SynchronizationContext"/>、主題服務與日誌。
+    /// 以及 <see cref="TimeProvider"/>、介面執行緒的 <see cref="SynchronizationContext"/>、主題服務、視窗的位置記憶（<c>AddSecondaryWindows</c>）與日誌。
     /// </remarks>
     public static IServiceCollection AddAiInterface(this IServiceCollection services, StartupOptions options)
     {

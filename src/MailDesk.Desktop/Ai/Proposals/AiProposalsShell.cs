@@ -7,10 +7,12 @@ using MailDesk.Core.Operations;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Snooze;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Windows;
 using MailDesk.Presentation.Ai.Proposals;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Operations;
+using MailDesk.Presentation.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -25,16 +27,18 @@ internal sealed partial class AiProposalsShell : IAiProposalsLauncher, IDisposab
 {
     private readonly AiProposalListServices _services;
     private readonly ThemeService _theme;
+    private readonly SecondaryWindows _windows;
     private readonly ILogger<AiProposalsShell> _logger;
     private readonly AiProposalAutoApply _autoApply;
     private readonly AiProposalNotice _notice;
     private AiProposalsWindow? _window;
     private AiProposalListViewModel? _list;
 
-    public AiProposalsShell(AiProposalListServices services, AiProposalExecutor executor, NotificationBarService notifications, ThemeService theme, ILogger<AiProposalsShell> logger)
+    public AiProposalsShell(AiProposalListServices services, AiProposalExecutor executor, NotificationBarService notifications, ThemeService theme, SecondaryWindows windows, ILogger<AiProposalsShell> logger)
     {
         _services = services;
         _theme = theme;
+        _windows = windows;
         _logger = logger;
         _autoApply = new AiProposalAutoApply(services.Store, executor, services.Ui, exception => WorkFailed(logger, exception));
         _notice = new AiProposalNotice(
@@ -82,6 +86,7 @@ internal sealed partial class AiProposalsShell : IAiProposalsLauncher, IDisposab
             _window = null;
             _list = null;
         };
+        _windows.Attach(_window, WindowKinds.AiProposals);
         _window.Show();
         Watch(_list.LoadAsync(proposal));
     }
@@ -128,7 +133,7 @@ internal static class AiProposalsInterfaceServiceCollectionExtensions
     /// 容器中必須另有：<see cref="IAiProposalStore"/>（基礎設施的 <c>AddAiProposals</c>）、<see cref="IMailboxAccessPolicy"/>（<c>AddMailboxAccess</c>）、
     /// <see cref="IMailOperations"/> 與 <see cref="IUndoHistory"/>、<see cref="ISnoozeService"/>、<see cref="IDraftService"/>、<see cref="IComposeLauncher"/>、
     /// <see cref="IIdentityDirectory"/>、郵件操作的事實（<c>AddMailOperationsInterface</c>）、短暫通知、通知列、<see cref="ISettingsStore"/>、
-    /// <see cref="TimeProvider"/>、主題服務與介面執行緒的同步內容。以範例資料啟動時不要呼叫（沒有提案）。
+    /// <see cref="TimeProvider"/>、主題服務、視窗的位置記憶（<c>AddSecondaryWindows</c>）與介面執行緒的同步內容。以範例資料啟動時不要呼叫（沒有提案）。
     /// </para>
     /// <para>
     /// 外殼啟動時取用 <see cref="IAiProposalsLauncher"/> 綁定命令（<c>AiProposalCommands.Bind</c>），自動採用與通知即開始；
@@ -176,6 +181,7 @@ internal static class AiProposalsInterfaceServiceCollectionExtensions
                 provider.GetRequiredService<AiProposalExecutor>(),
                 provider.GetRequiredService<NotificationBarService>(),
                 provider.GetRequiredService<ThemeService>(),
+                provider.GetRequiredService<SecondaryWindows>(),
                 logger);
         });
         services.AddSingleton<IAiProposalsLauncher>(provider => provider.GetRequiredService<AiProposalsShell>());

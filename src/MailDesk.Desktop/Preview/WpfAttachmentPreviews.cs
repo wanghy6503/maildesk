@@ -1,12 +1,13 @@
 using MailDesk.Core.Reading;
 using MailDesk.DesignSystem.Theming;
-using MailDesk.Desktop.LocalArchive;
 using MailDesk.Desktop.Reading;
+using MailDesk.Desktop.Windows;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Preview;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
+using MailDesk.Presentation.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -14,7 +15,7 @@ using Microsoft.Extensions.Logging;
 namespace MailDesk.Desktop.Preview;
 
 /// <summary>
-/// 以 WPF 視窗顯示附件預覽：每次都是新的視窗，顯示之後才開始下載與讀取。主視窗關閉時一併關閉。
+/// 以 WPF 視窗顯示附件預覽：每次都是新的視窗，顯示之後才開始下載與讀取。所有預覽視窗共用一組位置，同時開著多個時錯開；主視窗關閉時一併關閉。
 /// </summary>
 /// <remarks>只能在介面執行緒上呼叫。</remarks>
 public sealed partial class WpfAttachmentPreviews : IAttachmentPreviews
@@ -25,6 +26,7 @@ public sealed partial class WpfAttachmentPreviews : IAttachmentPreviews
     private readonly ThemeService _theme;
     private readonly ReaderHost _readerHost;
     private readonly Func<ConfirmationService, LinkConfirmation> _createLinks;
+    private readonly SecondaryWindows _windows;
     private readonly ILogger<WpfAttachmentPreviews> _logger;
 
     /// <param name="files">暫存資料夾。</param>
@@ -33,6 +35,7 @@ public sealed partial class WpfAttachmentPreviews : IAttachmentPreviews
     /// <param name="theme">主題。</param>
     /// <param name="readerHost">閱讀主機（PDF 預覽使用它的瀏覽器環境）。</param>
     /// <param name="createLinks">以預覽視窗的確認服務建立連結確認。</param>
+    /// <param name="windows">視窗的位置記憶與焦點返回。</param>
     /// <param name="logger">只記錄種類。</param>
     public WpfAttachmentPreviews(
         IPreviewFiles files,
@@ -41,6 +44,7 @@ public sealed partial class WpfAttachmentPreviews : IAttachmentPreviews
         ThemeService theme,
         ReaderHost readerHost,
         Func<ConfirmationService, LinkConfirmation> createLinks,
+        SecondaryWindows windows,
         ILogger<WpfAttachmentPreviews> logger)
     {
         ArgumentNullException.ThrowIfNull(files);
@@ -49,6 +53,7 @@ public sealed partial class WpfAttachmentPreviews : IAttachmentPreviews
         ArgumentNullException.ThrowIfNull(theme);
         ArgumentNullException.ThrowIfNull(readerHost);
         ArgumentNullException.ThrowIfNull(createLinks);
+        ArgumentNullException.ThrowIfNull(windows);
         ArgumentNullException.ThrowIfNull(logger);
         _files = files;
         _images = images;
@@ -56,6 +61,7 @@ public sealed partial class WpfAttachmentPreviews : IAttachmentPreviews
         _theme = theme;
         _readerHost = readerHost;
         _createLinks = createLinks;
+        _windows = windows;
         _logger = logger;
     }
 
@@ -70,7 +76,7 @@ public sealed partial class WpfAttachmentPreviews : IAttachmentPreviews
             _readerHost.EnvironmentOptions,
             presenter => _createLinks(new ConfirmationService(presenter)),
             _logger);
-        AuxiliaryWindow.CloseWithMainWindow(window);
+        _windows.Attach(window, WindowKinds.Preview);
         window.Show();
         _ = LoadAsync(viewModel);
     }
@@ -103,7 +109,7 @@ public static class AttachmentPreviewServiceCollectionExtensions
     /// </summary>
     /// <remarks>
     /// 容器中必須另有 <see cref="ProfileLayout"/>、<see cref="IAttachmentTextReader"/>、<see cref="ThemeService"/>、
-    /// <see cref="ReaderHost"/> 與它註冊的連結確認相關服務，以及日誌。主視窗的閱讀窗格在建立時取得
+    /// <see cref="ReaderHost"/> 與它註冊的連結確認相關服務、<see cref="SecondaryWindows"/>，以及日誌。主視窗的閱讀窗格在建立時取得
     /// <see cref="IAttachmentPreviews"/>，暫存檔的清除因此在啟動時發生。
     /// </remarks>
     public static IServiceCollection AddAttachmentPreview(this IServiceCollection services)
@@ -125,6 +131,7 @@ public static class AttachmentPreviewServiceCollectionExtensions
                 provider.GetRequiredService<ITextClipboard>(),
                 provider.GetRequiredService<TrustedLinkDomains>(),
                 provider.GetRequiredService<IMailtoComposer>()),
+            provider.GetRequiredService<SecondaryWindows>(),
             provider.GetRequiredService<ILogger<WpfAttachmentPreviews>>()));
         return services;
     }

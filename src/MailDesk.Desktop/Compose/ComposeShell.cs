@@ -6,11 +6,13 @@ using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Windows;
 using MailDesk.Presentation.Ai.Compose;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Compose.Management;
 using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Windows;
 using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
@@ -68,6 +70,9 @@ internal sealed class ComposeShell : IComposeHost, IComposeFilePicker, IDisposab
 
     /// <summary>寄件身分、簽名與範本的管理介面；沒有提供時撰寫檢視的選單不顯示管理的項目。</summary>
     public IComposeManagementLauncher? Management { get; init; }
+
+    /// <summary>獨立撰寫視窗的位置記憶與焦點返回；沒有提供時視窗置中在螢幕上、不記憶位置。</summary>
+    public SecondaryWindows? SecondaryWindows { get; init; }
 
     /// <summary>命令系統；<see cref="Start"/> 之前為 <see langword="null"/>。</summary>
     public CommandDispatcher? Dispatcher { get; private set; }
@@ -183,6 +188,7 @@ internal sealed class ComposeShell : IComposeHost, IComposeFilePicker, IDisposab
         _views[compose] = view;
         _windows[compose] = window;
         window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        SecondaryWindows?.Attach(window, WindowKinds.Compose);
         window.Show();
     }
 

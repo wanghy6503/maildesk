@@ -4,8 +4,10 @@ using MailDesk.Core.Compose.Signatures;
 using MailDesk.Core.Compose.Templates;
 using MailDesk.Core.Mailbox;
 using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Windows;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Compose.Management;
+using MailDesk.Presentation.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -20,15 +22,17 @@ internal sealed partial class ComposeManagementShell : IComposeManagementLaunche
     private readonly ComposeManagementServices _services;
     private readonly ComposeEditorHost _editorHost;
     private readonly ThemeService _theme;
+    private readonly SecondaryWindows _windows;
     private readonly ILogger<ComposeManagementShell> _logger;
     private ComposeManagementWindow? _window;
     private ComposeManagementViewModel? _management;
 
-    public ComposeManagementShell(ComposeManagementServices services, ComposeEditorHost editorHost, ThemeService theme, ILogger<ComposeManagementShell> logger)
+    public ComposeManagementShell(ComposeManagementServices services, ComposeEditorHost editorHost, ThemeService theme, SecondaryWindows windows, ILogger<ComposeManagementShell> logger)
     {
         _services = services;
         _editorHost = editorHost;
         _theme = theme;
+        _windows = windows;
         _logger = logger;
     }
 
@@ -58,6 +62,7 @@ internal sealed partial class ComposeManagementShell : IComposeManagementLaunche
             };
             _management.Page = page;
             SetDraft(_management, draft);
+            _windows.Attach(_window, WindowKinds.ComposeManagement);
             _window.Show();
             Watch(LoadAsync(_management, account, createTemplateFromDraft && draft is not null));
             return;
@@ -133,7 +138,7 @@ internal static class ComposeManagementInterfaceServiceCollectionExtensions
     /// <summary>
     /// 註冊 <see cref="IComposeManagementLauncher"/>（單一實例）。容器中必須另有 <see cref="IIdentityManager"/>、<see cref="ISignatureLibrary"/>
     /// 與 <see cref="ITemplateLibrary"/>（基礎設施的 <c>AddIdentityManagement</c>、<c>AddSignatureLibrary</c>、<c>AddTemplateLibrary</c>），
-    /// 以及編輯器主機（<c>AddComposeEditorHost</c>）、主題服務與介面執行緒的同步內容。沒有註冊時撰寫檢視與帳號的選單不顯示管理的項目。
+    /// 以及編輯器主機（<c>AddComposeEditorHost</c>）、主題服務、視窗的位置記憶（<c>AddSecondaryWindows</c>）與介面執行緒的同步內容。沒有註冊時撰寫檢視與帳號的選單不顯示管理的項目。
     /// </summary>
     public static IServiceCollection AddComposeManagementInterface(this IServiceCollection services)
     {
@@ -149,7 +154,7 @@ internal static class ComposeManagementInterfaceServiceCollectionExtensions
             {
                 ReportFailure = exception => ComposeShellLog.ComposeWorkFailed(provider.GetRequiredService<ILogger<ComposeShell>>(), exception),
             };
-            return new ComposeManagementShell(management, provider.GetRequiredService<ComposeEditorHost>(), provider.GetRequiredService<ThemeService>(), logger);
+            return new ComposeManagementShell(management, provider.GetRequiredService<ComposeEditorHost>(), provider.GetRequiredService<ThemeService>(), provider.GetRequiredService<SecondaryWindows>(), logger);
         });
         return services;
     }

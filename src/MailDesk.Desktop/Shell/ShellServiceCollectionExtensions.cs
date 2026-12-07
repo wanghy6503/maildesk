@@ -37,6 +37,7 @@ using MailDesk.Desktop.Rules;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Sending;
 using MailDesk.Desktop.Snooze;
+using MailDesk.Desktop.Windows;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Ai.Access;
 using MailDesk.Infrastructure.Ai.Agent;
@@ -294,6 +295,9 @@ internal static class ShellServiceCollectionExtensions
         services.AddUnsubscribeInterface();
         services.AddComposeEditorHost();
         services.AddMessageRendering();
+
+        // 主視窗以外的視窗：依類型記憶位置、同類錯開、關閉時焦點返回，主視窗關閉時一併關閉
+        services.AddSecondaryWindows();
         services.AddStandaloneReader();
 
         // 列印與另存 PDF：不顯示的列印主機（閱讀區的瀏覽器環境）

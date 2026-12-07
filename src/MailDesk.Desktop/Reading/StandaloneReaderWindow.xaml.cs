@@ -14,7 +14,6 @@ using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
-using MailDesk.Presentation.Shell;
 using Microsoft.Extensions.Logging;
 using Button = MailDesk.DesignSystem.Controls.Button;
 
@@ -36,7 +35,6 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
     private ReadingFindViewModel? _find;
     private ShortcutService? _shortcuts;
     private ILogger? _logger;
-    private WindowPlacement? _placement;
     private string _appName = string.Empty;
     // 不是由命令系統驅動的動作（例如列印）：命令目前綁定的單鍵組合在這個視窗中執行它
     private readonly List<(string CommandId, Action Run)> _shortcutActions = [];
@@ -58,8 +56,6 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
     /// <inheritdoc/>
     public ThreadId Thread { get; private set; }
 
-    /// <inheritdoc/>
-    public WindowPlacement? Placement => _placement;
 
     /// <summary>
     /// 接上閱讀區與閱讀頁；顯示之前呼叫一次。<paramref name="createReading"/> 以這個視窗的確認服務建立閱讀區，
@@ -117,12 +113,6 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         Watch(_reading.CurrentLoad);
     }
 
-    /// <inheritdoc/>
-    public void Show(WindowPlacement? placement)
-    {
-        WindowPlacementStore.Apply(this, placement);
-        Show();
-    }
 
     /// <inheritdoc/>
     public void BringToFront() => WindowActivation.BringToFront(this);
@@ -170,14 +160,6 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         _shortcutActions.Add((commandId, run));
     }
 
-    protected override void OnClosing(CancelEventArgs e)
-    {
-        base.OnClosing(e);
-        if (!e.Cancel)
-        {
-            _placement = WindowPlacementStore.Capture(this);
-        }
-    }
 
     protected override void OnClosed(EventArgs e)
     {

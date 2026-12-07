@@ -3,8 +3,8 @@ using MailDesk.Core.LocalArchive;
 using MailDesk.Core.Mailbox;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.ActivityDetails;
-using MailDesk.Desktop.LocalArchive;
 using MailDesk.Desktop.Shell;
+using MailDesk.Desktop.Windows;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
@@ -12,6 +12,7 @@ using MailDesk.Presentation.RawMessage;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Files;
 using MailDesk.Presentation.Reading.Links;
+using MailDesk.Presentation.Windows;
 using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -22,7 +23,7 @@ namespace MailDesk.Desktop.Reading.Files;
 /// 以獨立閱讀視窗顯示開啟的郵件檔：視窗的組法與討論串的獨立閱讀視窗相同（同一個閱讀頁、瀏覽器政策與連結確認），
 /// 但討論串、內文、部分的內容與完整原始內容都取自記憶體中的檔案，所以不讀寫郵件資料庫、也不會因為檔案而連線。
 /// 檔案中的寄件者無法驗證，遠端內容的放行只在這個視窗內有效、不寫入設定；郵件不會被標為已讀。
-/// 視窗的標頭另有「匯入到本機封存」「另存」「檢視原始內容」。主視窗關閉時一併關閉。
+/// 視窗的標頭另有「匯入到本機封存」「另存」「檢視原始內容」。位置與獨立閱讀視窗共用一組；主視窗關閉時一併關閉。
 /// </summary>
 /// <remarks>只能在介面執行緒上呼叫。</remarks>
 internal sealed partial class WpfMessageFileWindows : IMessageFileWindows
@@ -99,8 +100,9 @@ internal sealed partial class WpfMessageFileWindows : IMessageFileWindows
         Printing.PrintingServiceCollectionExtensions.AttachPrinting(window, reading!, _services);
         Preview.AttachmentPreviewServiceCollectionExtensions.AttachPreview(reading!, _services);
 
-        AuxiliaryWindow.CloseWithMainWindow(window);
-        window.Show(placement: null);
+        // 郵件檔的視窗就是獨立閱讀視窗：同樣的版面與大小，所以與它們共用一組位置並一起錯開
+        _services.GetRequiredService<SecondaryWindows>().Attach(window, WindowKinds.Reader);
+        window.Show();
     }
 
     private static void Watch(Task work, ILogger logger) => _ = ObserveAsync(work, logger);

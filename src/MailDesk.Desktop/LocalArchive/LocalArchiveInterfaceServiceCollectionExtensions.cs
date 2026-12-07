@@ -5,6 +5,7 @@ using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.RawMessage;
 using MailDesk.Desktop.Reading.Files;
 using MailDesk.Desktop.Shell;
+using MailDesk.Desktop.Windows;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.LocalArchive;
 using MailDesk.Presentation.Mailbox;
@@ -27,7 +28,7 @@ internal static class LocalArchiveInterfaceServiceCollectionExtensions
     /// 本機封存的服務（<see cref="ILocalArchive"/>、<see cref="IMessageExport"/>、<see cref="IArchiveUpload"/>、
     /// <see cref="IMessageFiles"/>，由 <c>AddLocalArchive</c> 註冊）不在容器中時（以範例資料啟動），
     /// 上傳與檢視原始郵件說明不可用，其餘命令不做任何事，<see cref="IMessageFileViewer"/> 也解析為 <see langword="null"/>。
-    /// 容器中必須另有外殼的清單、回饋服務、閱讀主機與主題。
+    /// 容器中必須另有外殼的清單、回饋服務、閱讀主機、主題與視窗的位置記憶（<c>AddSecondaryWindows</c>）。
     /// 命令由外殼以 <see cref="LocalArchiveCommands.StartAsync"/> 綁到登錄表。
     /// </remarks>
     public static IServiceCollection AddLocalArchiveInterface(this IServiceCollection services)
@@ -35,6 +36,7 @@ internal static class LocalArchiveInterfaceServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<IRawMessageWindows>(provider => new WpfRawMessageWindows(
             provider.GetRequiredService<ThemeService>(),
+            provider.GetRequiredService<SecondaryWindows>(),
             provider.GetRequiredService<ILogger<WpfRawMessageWindows>>()));
         services.AddSingleton<IMessageFileWindows>(provider => new WpfMessageFileWindows(provider));
         services.AddSingleton<ILocalArchiveDialogs>(provider => new WpfLocalArchiveDialogs(provider.GetRequiredService<ThemeService>()));
