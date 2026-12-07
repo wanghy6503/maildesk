@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Backup.Title" xml:space="preserve">
+    <value>備份</value>
+  </data>
+  <data name="Backup.Scope.Label" xml:space="preserve">
+    <value>備份的範圍</value>
+  </data>
+  <data name="Backup.Scope.Description" xml:space="preserve">
+    <value>選擇只備份設定與無法重新下載的資料，或另外包含已下載郵件的完整快照。</value>
+  </data>
+  <data name="Backup.Scope.Keywords" xml:space="preserve">
+    <value>完整快照|範圍|已下載的郵件|匯出</value>
+  </data>
+  <data name="Backup.Scope.UserData" xml:space="preserve">
+    <value>設定與無法重新下載的資料（建議）</value>
+  </data>
+  <data name="Backup.Scope.UserData.Description" xml:space="preserve">
+    <value>設定、郵件資料庫的快照，以及草稿、待寄與本機封存的內容。</value>
+  </data>
+  <data name="Backup.Scope.FullSnapshot" xml:space="preserve">
+    <value>完整快照</value>
+  </data>
+  <data name="Backup.Scope.FullSnapshot.Description" xml:space="preserve">
+    <value>再加上所有已下載的郵件內文與附件，檔案會大得多。</value>
+  </data>
+  <data name="Backup.Scope.Size" xml:space="preserve">
+    <value>約 {0}，{1} 個內容檔案</value>
+  </data>
+  <data name="Backup.Estimating" xml:space="preserve">
+    <value>正在估計大小…</value>
+  </data>
+  <data name="Backup.EstimateFailed" xml:space="preserve">
+    <value>無法估計大小；仍然可以建立備份。</value>
+  </data>
+  <data name="Backup.Note.NotMailbox" xml:space="preserve">
+    <value>這不是伺服器上信箱的完整備份：只包含這台電腦上的資料。</value>
+  </data>
+  <data name="Backup.Note.Unencrypted" xml:space="preserve">
+    <value>備份檔沒有加密，包含郵件內容（草稿、待寄、本機封存；完整快照時包含所有已下載的郵件），請存放在安全的位置。</value>
+  </data>
+  <data name="Backup.Note.Excluded" xml:space="preserve">
+    <value>日誌、暫存檔、衍生內容與 AI 結果快取都不包含。</value>
+  </data>
+  <data name="Note.Secrets" xml:space="preserve">
+    <value>備份不含密碼、權杖與金鑰：還原後要重新登入所有帳號、重新輸入 AI 金鑰。</value>
+  </data>
+  <data name="Backup.Counts.Heading" xml:space="preserve">
+    <value>目前的資料</value>
+  </data>
+  <data name="Backup.Create.Title" xml:space="preserve">
+    <value>建立備份</value>
+  </data>
+  <data name="Backup.Create.Description" xml:space="preserve">
+    <value>選擇儲存的位置後開始；備份期間可以照常使用 MailDesk。</value>
+  </data>
+  <data name="Backup.Create.Keywords" xml:space="preserve">
+    <value>匯出|移轉|新電腦|mdbackup</value>
+  </data>
+  <data name="Backup.Create.Button" xml:space="preserve">
+    <value>建立備份…</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Backup.Progress.Snapshot" xml:space="preserve">
+    <value>正在取得郵件資料庫的快照…（{0}%）</value>
+  </data>
+  <data name="Backup.Progress.Writing" xml:space="preserve">
+    <value>正在寫入備份檔…（{0} / {1}）</value>
+  </data>
+  <data name="Backup.Progress.Verifying" xml:space="preserve">
+    <value>正在驗證備份檔…（{0}%）</value>
+  </data>
+  <data name="Backup.Done" xml:space="preserve">
+    <value>已建立備份：{0}（{1}）</value>
+  </data>
+  <data name="Backup.Done.Missing" xml:space="preserve">
+    <value>有 {0} 個內容檔案找不到或已經損毀，沒有包含在備份中。</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>已取消，沒有留下任何檔案。</value>
+  </data>
+  <data name="Backup.Failure.AccessDenied" xml:space="preserve">
+    <value>沒有寫入這個位置的權限，請選擇其他位置。</value>
+  </data>
+  <data name="Backup.Failure.DiskFull" xml:space="preserve">
+    <value>磁碟空間不足，備份沒有完成。</value>
+  </data>
+  <data name="Backup.Failure.VerificationFailed" xml:space="preserve">
+    <value>寫好的備份檔沒有通過驗證（可能是儲存裝置的問題），已經刪除。請換一個位置再試一次。</value>
+  </data>
+  <data name="Backup.Failure.Failed" xml:space="preserve">
+    <value>備份沒有完成，詳細的原因記錄在日誌中。</value>
+  </data>
+  <data name="Backup.Leave.Title" xml:space="preserve">
+    <value>要取消備份嗎？</value>
+  </data>
+  <data name="Backup.Leave.Message" xml:space="preserve">
+    <value>備份還在進行，離開這一頁會取消它，不會留下任何檔案。</value>
+  </data>
+  <data name="Backup.Leave.Primary" xml:space="preserve">
+    <value>取消備份並離開</value>
+  </data>
+  <data name="Backup.Leave.Stay" xml:space="preserve">
+    <value>繼續備份</value>
+  </data>
+  <data name="Count.Accounts" xml:space="preserve">
+    <value>帳號</value>
+  </data>
+  <data name="Count.Messages" xml:space="preserve">
+    <value>郵件</value>
+  </data>
+  <data name="Count.Drafts" xml:space="preserve">
+    <value>草稿</value>
+  </data>
+  <data name="Count.Outbox" xml:space="preserve">
+    <value>待寄</value>
+  </data>
+  <data name="Count.LocalSchedules" xml:space="preserve">
+    <value>本機排程</value>
+  </data>
+  <data name="Count.Rules" xml:space="preserve">
+    <value>規則</value>
+  </data>
+  <data name="Count.Templates" xml:space="preserve">
+    <value>範本</value>
+  </data>
+  <data name="Count.Contacts" xml:space="preserve">
+    <value>聯絡人</value>
+  </data>
+  <data name="Count.LocalArchive" xml:space="preserve">
+    <value>本機封存的郵件</value>
+  </data>
+  <data name="Count.MissingContent" xml:space="preserve">
+    <value>缺少的內容檔案</value>
+  </data>
+  <data name="Count.OutboxDetail" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Count.OutboxSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="Outbox.Scheduled" xml:space="preserve">
+    <value>排程中 {0}</value>
+  </data>
+  <data name="Outbox.Queued" xml:space="preserve">
+    <value>待送出 {0}</value>
+  </data>
+  <data name="Outbox.Submitting" xml:space="preserve">
+    <value>寄送中 {0}</value>
+  </data>
+  <data name="Outbox.OutcomeUnknown" xml:space="preserve">
+    <value>結果待確認 {0}</value>
+  </data>
+  <data name="Outbox.NeedsAttention" xml:space="preserve">
+    <value>需要處理 {0}</value>
+  </data>
+  <data name="Outbox.Accepted" xml:space="preserve">
+    <value>已寄出 {0}</value>
+  </data>
+  <data name="Restore.Title" xml:space="preserve">
+    <value>還原</value>
+  </data>
+  <data name="Restore.File.Title" xml:space="preserve">
+    <value>選擇備份檔</value>
+  </data>
+  <data name="Restore.File.Description" xml:space="preserve">
+    <value>先檢查備份檔，確認將還原的內容；這一步不會寫入任何東西。</value>
+  </data>
+  <data name="Restore.File.Keywords" xml:space="preserve">
+    <value>匯入|移轉|新電腦|mdbackup</value>
+  </data>
+  <data name="Restore.File.Button" xml:space="preserve">
+    <value>選擇備份檔…</value>
+  </data>
+  <data name="Restore.Progress.Verifying" xml:space="preserve">
+    <value>正在檢查備份檔…（{0}%）</value>
+  </data>
+  <data name="Restore.Progress.Extracting" xml:space="preserve">
+    <value>正在寫入還原的檔案…（{0} / {1}）</value>
+  </data>
+  <data name="Restore.Progress.Migrating" xml:space="preserve">
+    <value>正在更新郵件資料庫…</value>
+  </data>
+  <data name="Restore.Progress.Preparing" xml:space="preserve">
+    <value>正在檢查還原的資料…</value>
+  </data>
+  <data name="Restore.Inventory.Heading" xml:space="preserve">
+    <value>將還原的內容</value>
+  </data>
+  <data name="Restore.Inventory.Created" xml:space="preserve">
+    <value>建立於 {0}，MailDesk {1}</value>
+  </data>
+  <data name="Restore.Inventory.Scope.UserData" xml:space="preserve">
+    <value>範圍：設定與無法重新下載的資料</value>
+  </data>
+  <data name="Restore.Inventory.Scope.FullSnapshot" xml:space="preserve">
+    <value>範圍：完整快照</value>
+  </data>
+  <data name="Restore.Inventory.Account" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Restore.Inventory.Missing" xml:space="preserve">
+    <value>建立備份時有 {0} 個內容檔案找不到，沒有包含在備份中。</value>
+  </data>
+  <data name="Restore.Note.Hold" xml:space="preserve">
+    <value>還原的設定檔會先暫停：不同步、不執行規則、不寄出任何郵件，也不改動伺服器上的郵件，直到你核對之後恢復。未完成的寄送會改為需要處理。</value>
+  </data>
+  <data name="Restore.Target.Title" xml:space="preserve">
+    <value>還原的目標</value>
+  </data>
+  <data name="Restore.Target.Description" xml:space="preserve">
+    <value>還原永遠不覆寫有資料的設定檔。</value>
+  </data>
+  <data name="Restore.Target.Keywords" xml:space="preserve">
+    <value>新的資料夾|設定檔|新電腦</value>
+  </data>
+  <data name="Restore.Target.NewFolder" xml:space="preserve">
+    <value>新的資料夾（另一個設定檔）</value>
+  </data>
+  <data name="Restore.Target.NewFolder.Description" xml:space="preserve">
+    <value>還原之後以另一個 MailDesk 開啟它，可以與目前的設定檔同時使用。</value>
+  </data>
+  <data name="Restore.Target.Change" xml:space="preserve">
+    <value>變更…</value>
+  </data>
+  <data name="Restore.Target.Current" xml:space="preserve">
+    <value>目前的設定檔</value>
+  </data>
+  <data name="Restore.Target.Current.Description" xml:space="preserve">
+    <value>目前的設定檔還沒有任何帳號與郵件。MailDesk 會重新啟動並換入還原的資料，原有的檔案保留在設定檔中的 before-restore 資料夾。</value>
+  </data>
+  <data name="Restore.Target.Current.Unavailable" xml:space="preserve">
+    <value>目前的設定檔已經有帳號或郵件，只能還原到新的資料夾。</value>
+  </data>
+  <data name="Restore.Button" xml:space="preserve">
+    <value>還原</value>
+  </data>
+  <data name="Restore.Confirm.Title" xml:space="preserve">
+    <value>還原到目前的設定檔並重新啟動？</value>
+  </data>
+  <data name="Restore.Confirm.Message" xml:space="preserve">
+    <value>MailDesk 會重新啟動，以備份的資料取代目前的設定檔；目前的檔案會移到設定檔中的 before-restore 資料夾保留。</value>
+  </data>
+  <data name="Restore.Confirm.Primary" xml:space="preserve">
+    <value>還原並重新啟動</value>
+  </data>
+  <data name="Restore.NewFolder.Done" xml:space="preserve">
+    <value>已還原到「{0}」。開啟之後先核對待寄與未完成的郵件操作，再恢復同步。</value>
+  </data>
+  <data name="Restore.Open" xml:space="preserve">
+    <value>開啟還原的設定檔</value>
+  </data>
+  <data name="Restore.OpenFailed" xml:space="preserve">
+    <value>無法啟動另一個 MailDesk。</value>
+  </data>
+  <data name="Restore.Current.Restarting" xml:space="preserve">
+    <value>還原已準備好，MailDesk 正在重新啟動…</value>
+  </data>
+  <data name="Restore.Current.RestartManually" xml:space="preserve">
+    <value>還原已準備好。關閉 MailDesk 再重新開啟，就會換入還原的資料。</value>
+  </data>
+  <data name="Restore.Current.RestartFailed" xml:space="preserve">
+    <value>無法重新啟動 MailDesk，還原已取消；目前的設定檔沒有改變。</value>
+  </data>
+  <data name="Restore.InspectCancelled" xml:space="preserve">
+    <value>已取消檢查。</value>
+  </data>
+  <data name="Restore.Failure.NotABackup" xml:space="preserve">
+    <value>這個檔案不是 MailDesk 的備份檔，或檔案不完整。</value>
+  </data>
+  <data name="Restore.Failure.NewerFormat" xml:space="preserve">
+    <value>這個備份檔由較新版本的 MailDesk 建立，請先更新 MailDesk 再還原。</value>
+  </data>
+  <data name="Restore.Failure.NewerSchema" xml:space="preserve">
+    <value>備份中的郵件資料庫來自較新版本的 MailDesk，請先更新 MailDesk 再還原。</value>
+  </data>
+  <data name="Restore.Failure.Damaged" xml:space="preserve">
+    <value>備份檔已經損毀或被修改，無法還原。</value>
+  </data>
+  <data name="Restore.Failure.DamagedItem" xml:space="preserve">
+    <value>備份檔已經損毀或被修改（{0} 與清單不符），無法還原。</value>
+  </data>
+  <data name="Restore.Failure.Unreadable" xml:space="preserve">
+    <value>無法讀取這個檔案。請確認檔案存在、沒有被其他程式使用，而且你有讀取的權限。</value>
+  </data>
+  <data name="Restore.Failure.TargetNotEmpty" xml:space="preserve">
+    <value>目標資料夾已經有檔案，請選擇一個新的或空的資料夾。</value>
+  </data>
+  <data name="Restore.Failure.TargetInsideProfile" xml:space="preserve">
+    <value>目標資料夾不能在目前的設定檔之中。</value>
+  </data>
+  <data name="Restore.Failure.TargetInvalid" xml:space="preserve">
+    <value>目標資料夾的路徑不正確。</value>
+  </data>
+  <data name="Restore.Failure.CurrentProfileNotEmpty" xml:space="preserve">
+    <value>目前的設定檔已經有帳號或郵件，只能還原到新的資料夾。</value>
+  </data>
+  <data name="Restore.Failure.AccessDenied" xml:space="preserve">
+    <value>沒有寫入目標資料夾的權限。</value>
+  </data>
+  <data name="Restore.Failure.DiskFull" xml:space="preserve">
+    <value>磁碟空間不足，還原沒有完成；已移除寫入的檔案。</value>
+  </data>
+  <data name="Restore.Failure.MigrationFailed" xml:space="preserve">
+    <value>備份中的郵件資料庫無法更新到目前的版本，還原沒有完成；已移除寫入的檔案。</value>
+  </data>
+  <data name="Restore.Failure.Failed" xml:space="preserve">
+    <value>還原沒有完成，已移除寫入的檔案；詳細的原因記錄在日誌中。</value>
+  </data>
+  <data name="Restore.Leave.Title" xml:space="preserve">
+    <value>要取消還原嗎？</value>
+  </data>
+  <data name="Restore.Leave.Message" xml:space="preserve">
+    <value>檢查或還原還在進行，離開這一頁會取消它，並移除已經寫入的檔案。</value>
+  </data>
+  <data name="Restore.Leave.Primary" xml:space="preserve">
+    <value>取消並離開</value>
+  </data>
+  <data name="Restore.Leave.Stay" xml:space="preserve">
+    <value>繼續</value>
+  </data>  <data name="Swap.Applied.Title" xml:space="preserve">
+    <value>已還原備份</value>
+  </data>
+  <data name="Swap.Applied.Message" xml:space="preserve">
+    <value>這個設定檔已換成備份的資料，原有的檔案保留在設定檔中的「{0}」資料夾。</value>
+  </data>
+  <data name="Swap.RolledBack.Title" xml:space="preserve">
+    <value>無法換入還原的資料</value>
+  </data>
+  <data name="Swap.RolledBack.Message" xml:space="preserve">
+    <value>換入途中發生錯誤，已恢復原有的檔案，MailDesk 以原本的資料啟動。請再還原一次。</value>
+  </data>
+  <data name="Dialog.Filter" xml:space="preserve">
+    <value>MailDesk 備份檔 (*.mdbackup)|*.mdbackup|所有檔案 (*.*)|*.*</value>
+  </data>
+  <data name="Dialog.SaveTitle" xml:space="preserve">
+    <value>儲存備份</value>
+  </data>
+  <data name="Dialog.OpenTitle" xml:space="preserve">
+    <value>選擇要還原的備份檔</value>
+  </data>
+  <data name="Dialog.FolderTitle" xml:space="preserve">
+    <value>選擇還原的資料夾</value>
+  </data>
+</root>

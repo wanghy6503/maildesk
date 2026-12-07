@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Backup.Title" xml:space="preserve">
+    <value>Back up</value>
+  </data>
+  <data name="Backup.Scope.Label" xml:space="preserve">
+    <value>What to back up</value>
+  </data>
+  <data name="Backup.Scope.Description" xml:space="preserve">
+    <value>Back up only settings and data that can't be downloaded again, or take a full snapshot that also includes downloaded mail.</value>
+  </data>
+  <data name="Backup.Scope.Keywords" xml:space="preserve">
+    <value>full snapshot|scope|downloaded mail|export</value>
+  </data>
+  <data name="Backup.Scope.UserData" xml:space="preserve">
+    <value>Settings and data that can't be downloaded again (recommended)</value>
+  </data>
+  <data name="Backup.Scope.UserData.Description" xml:space="preserve">
+    <value>Settings, a snapshot of the mail database, and the contents of drafts, the outbox and the local archive.</value>
+  </data>
+  <data name="Backup.Scope.FullSnapshot" xml:space="preserve">
+    <value>Full snapshot</value>
+  </data>
+  <data name="Backup.Scope.FullSnapshot.Description" xml:space="preserve">
+    <value>Also includes every downloaded message body and attachment; the file is much larger.</value>
+  </data>
+  <data name="Backup.Scope.Size" xml:space="preserve">
+    <value>About {0}, {1} content files</value>
+  </data>
+  <data name="Backup.Estimating" xml:space="preserve">
+    <value>Estimating the size…</value>
+  </data>
+  <data name="Backup.EstimateFailed" xml:space="preserve">
+    <value>The size couldn't be estimated; you can still create a backup.</value>
+  </data>
+  <data name="Backup.Note.NotMailbox" xml:space="preserve">
+    <value>This isn't a complete backup of your mailboxes on the server; it contains only the data on this computer.</value>
+  </data>
+  <data name="Backup.Note.Unencrypted" xml:space="preserve">
+    <value>The backup file isn't encrypted and contains mail (drafts, the outbox and the local archive; with a full snapshot, all downloaded mail). Keep it somewhere safe.</value>
+  </data>
+  <data name="Backup.Note.Excluded" xml:space="preserve">
+    <value>Logs, temporary files, derived content and cached AI results aren't included.</value>
+  </data>
+  <data name="Note.Secrets" xml:space="preserve">
+    <value>Passwords, tokens and keys aren't included: after restoring, sign in to every account again and re-enter AI keys.</value>
+  </data>
+  <data name="Backup.Counts.Heading" xml:space="preserve">
+    <value>Current data</value>
+  </data>
+  <data name="Backup.Create.Title" xml:space="preserve">
+    <value>Create a backup</value>
+  </data>
+  <data name="Backup.Create.Description" xml:space="preserve">
+    <value>Choose where to save it to start; you can keep using MailDesk while it runs.</value>
+  </data>
+  <data name="Backup.Create.Keywords" xml:space="preserve">
+    <value>export|move|new computer|mdbackup</value>
+  </data>
+  <data name="Backup.Create.Button" xml:space="preserve">
+    <value>Create backup…</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Backup.Progress.Snapshot" xml:space="preserve">
+    <value>Taking a snapshot of the mail database… ({0}%)</value>
+  </data>
+  <data name="Backup.Progress.Writing" xml:space="preserve">
+    <value>Writing the backup file… ({0} of {1})</value>
+  </data>
+  <data name="Backup.Progress.Verifying" xml:space="preserve">
+    <value>Verifying the backup file… ({0}%)</value>
+  </data>
+  <data name="Backup.Done" xml:space="preserve">
+    <value>Backup created: {0} ({1})</value>
+  </data>
+  <data name="Backup.Done.Missing" xml:space="preserve">
+    <value>{0} content files were missing or damaged and aren't in the backup.</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Cancelled; no files were left behind.</value>
+  </data>
+  <data name="Backup.Failure.AccessDenied" xml:space="preserve">
+    <value>You don't have permission to save there; choose another location.</value>
+  </data>
+  <data name="Backup.Failure.DiskFull" xml:space="preserve">
+    <value>There isn't enough disk space; the backup wasn't completed.</value>
+  </data>
+  <data name="Backup.Failure.VerificationFailed" xml:space="preserve">
+    <value>The written backup file didn't pass verification (possibly a storage problem) and was deleted. Try another location.</value>
+  </data>
+  <data name="Backup.Failure.Failed" xml:space="preserve">
+    <value>The backup wasn't completed; the details are in the log.</value>
+  </data>
+  <data name="Backup.Leave.Title" xml:space="preserve">
+    <value>Cancel the backup?</value>
+  </data>
+  <data name="Backup.Leave.Message" xml:space="preserve">
+    <value>A backup is in progress. Leaving this page cancels it and leaves no files behind.</value>
+  </data>
+  <data name="Backup.Leave.Primary" xml:space="preserve">
+    <value>Cancel backup and leave</value>
+  </data>
+  <data name="Backup.Leave.Stay" xml:space="preserve">
+    <value>Keep backing up</value>
+  </data>
+  <data name="Count.Accounts" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="Count.Messages" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="Count.Drafts" xml:space="preserve">
+    <value>Drafts</value>
+  </data>
+  <data name="Count.Outbox" xml:space="preserve">
+    <value>Outbox</value>
+  </data>
+  <data name="Count.LocalSchedules" xml:space="preserve">
+    <value>Local schedules</value>
+  </data>
+  <data name="Count.Rules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="Count.Templates" xml:space="preserve">
+    <value>Templates</value>
+  </data>
+  <data name="Count.Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="Count.LocalArchive" xml:space="preserve">
+    <value>Local archive messages</value>
+  </data>
+  <data name="Count.MissingContent" xml:space="preserve">
+    <value>Missing content files</value>
+  </data>
+  <data name="Count.OutboxDetail" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Count.OutboxSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Outbox.Scheduled" xml:space="preserve">
+    <value>{0} scheduled</value>
+  </data>
+  <data name="Outbox.Queued" xml:space="preserve">
+    <value>{0} waiting to send</value>
+  </data>
+  <data name="Outbox.Submitting" xml:space="preserve">
+    <value>{0} sending</value>
+  </data>
+  <data name="Outbox.OutcomeUnknown" xml:space="preserve">
+    <value>{0} not confirmed</value>
+  </data>
+  <data name="Outbox.NeedsAttention" xml:space="preserve">
+    <value>{0} need attention</value>
+  </data>
+  <data name="Outbox.Accepted" xml:space="preserve">
+    <value>{0} sent</value>
+  </data>
+  <data name="Restore.Title" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Restore.File.Title" xml:space="preserve">
+    <value>Choose a backup file</value>
+  </data>
+  <data name="Restore.File.Description" xml:space="preserve">
+    <value>The backup file is checked first so you can see what will be restored; nothing is written in this step.</value>
+  </data>
+  <data name="Restore.File.Keywords" xml:space="preserve">
+    <value>import|move|new computer|mdbackup</value>
+  </data>
+  <data name="Restore.File.Button" xml:space="preserve">
+    <value>Choose backup file…</value>
+  </data>
+  <data name="Restore.Progress.Verifying" xml:space="preserve">
+    <value>Checking the backup file… ({0}%)</value>
+  </data>
+  <data name="Restore.Progress.Extracting" xml:space="preserve">
+    <value>Writing the restored files… ({0} of {1})</value>
+  </data>
+  <data name="Restore.Progress.Migrating" xml:space="preserve">
+    <value>Updating the mail database…</value>
+  </data>
+  <data name="Restore.Progress.Preparing" xml:space="preserve">
+    <value>Checking the restored data…</value>
+  </data>
+  <data name="Restore.Inventory.Heading" xml:space="preserve">
+    <value>What will be restored</value>
+  </data>
+  <data name="Restore.Inventory.Created" xml:space="preserve">
+    <value>Created {0} with MailDesk {1}</value>
+  </data>
+  <data name="Restore.Inventory.Scope.UserData" xml:space="preserve">
+    <value>Contents: settings and data that can't be downloaded again</value>
+  </data>
+  <data name="Restore.Inventory.Scope.FullSnapshot" xml:space="preserve">
+    <value>Contents: full snapshot</value>
+  </data>
+  <data name="Restore.Inventory.Account" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Restore.Inventory.Missing" xml:space="preserve">
+    <value>{0} content files were missing when the backup was created and aren't in it.</value>
+  </data>
+  <data name="Restore.Note.Hold" xml:space="preserve">
+    <value>The restored profile starts on hold: it doesn't sync, run rules, send mail or change anything on the server until you review it and resume. Unfinished sends are set aside for your attention.</value>
+  </data>
+  <data name="Restore.Target.Title" xml:space="preserve">
+    <value>Where to restore</value>
+  </data>
+  <data name="Restore.Target.Description" xml:space="preserve">
+    <value>Restoring never overwrites a profile that has data.</value>
+  </data>
+  <data name="Restore.Target.Keywords" xml:space="preserve">
+    <value>new folder|profile|new computer</value>
+  </data>
+  <data name="Restore.Target.NewFolder" xml:space="preserve">
+    <value>A new folder (another profile)</value>
+  </data>
+  <data name="Restore.Target.NewFolder.Description" xml:space="preserve">
+    <value>Afterwards, open it in another MailDesk alongside the current profile.</value>
+  </data>
+  <data name="Restore.Target.Change" xml:space="preserve">
+    <value>Change…</value>
+  </data>
+  <data name="Restore.Target.Current" xml:space="preserve">
+    <value>This profile</value>
+  </data>
+  <data name="Restore.Target.Current.Description" xml:space="preserve">
+    <value>This profile has no accounts or mail yet. MailDesk restarts and swaps in the restored data; the original files are kept in a before-restore folder in the profile.</value>
+  </data>
+  <data name="Restore.Target.Current.Unavailable" xml:space="preserve">
+    <value>This profile already has accounts or mail, so you can only restore to a new folder.</value>
+  </data>
+  <data name="Restore.Button" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Restore.Confirm.Title" xml:space="preserve">
+    <value>Restore into this profile and restart?</value>
+  </data>
+  <data name="Restore.Confirm.Message" xml:space="preserve">
+    <value>MailDesk restarts and replaces this profile with the backed-up data; the current files are moved to a before-restore folder in the profile.</value>
+  </data>
+  <data name="Restore.Confirm.Primary" xml:space="preserve">
+    <value>Restore and restart</value>
+  </data>
+  <data name="Restore.NewFolder.Done" xml:space="preserve">
+    <value>Restored to "{0}". After opening it, review the outbox and unfinished mail actions before resuming sync.</value>
+  </data>
+  <data name="Restore.Open" xml:space="preserve">
+    <value>Open the restored profile</value>
+  </data>
+  <data name="Restore.OpenFailed" xml:space="preserve">
+    <value>Another MailDesk couldn't be started.</value>
+  </data>
+  <data name="Restore.Current.Restarting" xml:space="preserve">
+    <value>The restore is ready; MailDesk is restarting…</value>
+  </data>
+  <data name="Restore.Current.RestartManually" xml:space="preserve">
+    <value>The restore is ready. Close MailDesk and open it again to swap in the restored data.</value>
+  </data>
+  <data name="Restore.Current.RestartFailed" xml:space="preserve">
+    <value>MailDesk couldn't restart, so the restore was cancelled; this profile is unchanged.</value>
+  </data>
+  <data name="Restore.InspectCancelled" xml:space="preserve">
+    <value>Checking was cancelled.</value>
+  </data>
+  <data name="Restore.Failure.NotABackup" xml:space="preserve">
+    <value>This file isn't a MailDesk backup, or it's incomplete.</value>
+  </data>
+  <data name="Restore.Failure.NewerFormat" xml:space="preserve">
+    <value>This backup was created by a newer version of MailDesk; update MailDesk before restoring it.</value>
+  </data>
+  <data name="Restore.Failure.NewerSchema" xml:space="preserve">
+    <value>The mail database in this backup comes from a newer version of MailDesk; update MailDesk before restoring it.</value>
+  </data>
+  <data name="Restore.Failure.Damaged" xml:space="preserve">
+    <value>The backup file is damaged or was changed and can't be restored.</value>
+  </data>
+  <data name="Restore.Failure.DamagedItem" xml:space="preserve">
+    <value>The backup file is damaged or was changed ({0} doesn't match its manifest) and can't be restored.</value>
+  </data>
+  <data name="Restore.Failure.Unreadable" xml:space="preserve">
+    <value>This file can't be read. Check that it exists, isn't in use by another program, and that you can read it.</value>
+  </data>
+  <data name="Restore.Failure.TargetNotEmpty" xml:space="preserve">
+    <value>The folder already has files in it; choose a new or empty folder.</value>
+  </data>
+  <data name="Restore.Failure.TargetInsideProfile" xml:space="preserve">
+    <value>The folder can't be inside the current profile.</value>
+  </data>
+  <data name="Restore.Failure.TargetInvalid" xml:space="preserve">
+    <value>The folder path isn't valid.</value>
+  </data>
+  <data name="Restore.Failure.CurrentProfileNotEmpty" xml:space="preserve">
+    <value>This profile already has accounts or mail, so you can only restore to a new folder.</value>
+  </data>
+  <data name="Restore.Failure.AccessDenied" xml:space="preserve">
+    <value>You don't have permission to write to that folder.</value>
+  </data>
+  <data name="Restore.Failure.DiskFull" xml:space="preserve">
+    <value>There isn't enough disk space, so the restore wasn't completed; the files it wrote were removed.</value>
+  </data>
+  <data name="Restore.Failure.MigrationFailed" xml:space="preserve">
+    <value>The mail database in the backup couldn't be updated to this version, so the restore wasn't completed; the files it wrote were removed.</value>
+  </data>
+  <data name="Restore.Failure.Failed" xml:space="preserve">
+    <value>The restore wasn't completed and the files it wrote were removed; the details are in the log.</value>
+  </data>
+  <data name="Restore.Leave.Title" xml:space="preserve">
+    <value>Cancel the restore?</value>
+  </data>
+  <data name="Restore.Leave.Message" xml:space="preserve">
+    <value>A check or restore is in progress. Leaving this page cancels it and removes any files it wrote.</value>
+  </data>
+  <data name="Restore.Leave.Primary" xml:space="preserve">
+    <value>Cancel and leave</value>
+  </data>
+  <data name="Restore.Leave.Stay" xml:space="preserve">
+    <value>Keep going</value>
+  </data>  <data name="Swap.Applied.Title" xml:space="preserve">
+    <value>Backup restored</value>
+  </data>
+  <data name="Swap.Applied.Message" xml:space="preserve">
+    <value>This profile now holds the backed-up data; the original files are kept in the "{0}" folder in the profile.</value>
+  </data>
+  <data name="Swap.RolledBack.Title" xml:space="preserve">
+    <value>The restored data couldn't be swapped in</value>
+  </data>
+  <data name="Swap.RolledBack.Message" xml:space="preserve">
+    <value>Something went wrong while swapping it in, so the original files were put back and MailDesk started with them. Try restoring again.</value>
+  </data>
+  <data name="Dialog.Filter" xml:space="preserve">
+    <value>MailDesk backups (*.mdbackup)|*.mdbackup|All files (*.*)|*.*</value>
+  </data>
+  <data name="Dialog.SaveTitle" xml:space="preserve">
+    <value>Save backup</value>
+  </data>
+  <data name="Dialog.OpenTitle" xml:space="preserve">
+    <value>Choose a backup to restore</value>
+  </data>
+  <data name="Dialog.FolderTitle" xml:space="preserve">
+    <value>Choose a folder to restore into</value>
+  </data>
+</root>

@@ -1,0 +1,216 @@
+<!--
+  設定中心「資料與維護」的「還原」頁：選擇並檢查備份檔、將還原的內容與還原後的暫停、目標的選擇、還原的進度與取消、
+  完成後的「開啟還原的設定檔」或重新啟動的說明。資料內容是 RestorePageViewModel；可以搜尋的項目以 SettingsCenter.ItemId 標示外框元素。
+-->
+<UserControl x:Class="MailDesk.Desktop.Backup.RestorePageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:backup="clr-namespace:MailDesk.Presentation.Backup;assembly=MailDesk.Presentation"
+             xmlns:center="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:management="clr-namespace:MailDesk.Desktop.Compose.Management"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=backup:RestorePageViewModel}"
+             AutomationProperties.AutomationId="MailDesk.Settings.Restore">
+  <UserControl.Resources>
+    <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,24,0,4" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="BodyText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+
+    <Style x:Key="ResultText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="880"
+                Margin="16"
+                HorizontalAlignment="Left">
+      <!-- 選擇並檢查備份檔 -->
+      <StackPanel center:SettingsCenter.ItemId="file">
+        <TextBlock Margin="0,0,0,4" Style="{StaticResource SectionHeading}" Text="{Binding FileTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding FileDescription}" />
+        <controls:Button Margin="0,8,0,0"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Restore.ChooseFile"
+                         Command="{Binding ChooseFileCommand}"
+                         Content="{Binding ChooseFileLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Restore.InspectionError" Style="{StaticResource ErrorText}" Text="{Binding InspectionError}" />
+      </StackPanel>
+
+      <!-- 將還原的內容 -->
+      <StackPanel AutomationProperties.AutomationId="MailDesk.Settings.Restore.Inventory"
+                  AutomationProperties.Name="{Binding InventoryHeading}"
+                  Visibility="{Binding HasInspection, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding InventoryHeading}" />
+        <TextBlock Style="{StaticResource BodyText}" Text="{Binding CreatedText}" />
+        <TextBlock Style="{StaticResource BodyText}" Text="{Binding ScopeText}" />
+        <ItemsControl Margin="0,8,0,0"
+                      AutomationProperties.AutomationId="MailDesk.Settings.Restore.Accounts"
+                      Focusable="False"
+                      ItemsSource="{Binding Accounts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Style="{StaticResource BodyText}" Text="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl Margin="0,8,0,0"
+                      AutomationProperties.AutomationId="MailDesk.Settings.Restore.Counts"
+                      Focusable="False"
+                      ItemsSource="{Binding Counts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type backup:BackupCountRow}">
+              <Grid Margin="0,2,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="200" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.Body}" Text="{Binding Label}" />
+                <TextBlock Grid.Column="1"
+                           Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.Body}"
+                           Text="{Binding Value}"
+                           TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <mail:InlineNotice Margin="0,8,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Settings.Restore.Missing"
+                           Message="{Binding MissingContentText}"
+                           Severity="Warning"
+                           Visibility="{Binding MissingContentText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        <mail:InlineNotice Margin="0,8,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Settings.Restore.Hold"
+                           Message="{Binding HoldText}"
+                           Severity="Info" />
+        <mail:InlineNotice Margin="0,8,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Settings.Restore.Secrets"
+                           Message="{Binding SecretsText}"
+                           Severity="Info" />
+
+        <!-- 目標 -->
+        <StackPanel center:SettingsCenter.ItemId="target">
+          <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding TargetTitle}" />
+          <TextBlock Style="{StaticResource NoteText}" Text="{Binding TargetDescription}" />
+          <StackPanel Margin="0,8,0,0"
+                      AutomationProperties.AutomationId="MailDesk.Settings.Restore.Target"
+                      AutomationProperties.Name="{Binding TargetTitle}"
+                      IsEnabled="{Binding IsRunning, Converter={x:Static management:InverseBooleanConverter.Instance}}"
+                      KeyboardNavigation.DirectionalNavigation="Cycle"
+                      KeyboardNavigation.TabNavigation="Once">
+            <RadioButton AutomationProperties.AutomationId="MailDesk.Settings.Restore.Target.NewFolder"
+                         AutomationProperties.HelpText="{Binding NewFolderDescription}"
+                         AutomationProperties.Name="{Binding NewFolderTitle}"
+                         GroupName="RestoreTarget"
+                         IsChecked="{Binding TargetNewFolder}">
+              <StackPanel>
+                <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding NewFolderTitle}" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource NoteText}" Text="{Binding NewFolderDescription}" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton Margin="0,8,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Restore.Target.Current"
+                         AutomationProperties.HelpText="{Binding CurrentProfileDescription}"
+                         AutomationProperties.Name="{Binding CurrentProfileTitle}"
+                         GroupName="RestoreTarget"
+                         IsChecked="{Binding TargetCurrentProfile}"
+                         Visibility="{Binding IsCurrentProfileAvailable, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+              <StackPanel>
+                <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding CurrentProfileTitle}" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource NoteText}" Text="{Binding CurrentProfileDescription}" />
+              </StackPanel>
+            </RadioButton>
+          </StackPanel>
+          <DockPanel Margin="28,8,0,0" Visibility="{Binding TargetNewFolder, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+            <controls:Button Margin="8,0,0,0"
+                             AutomationProperties.AutomationId="MailDesk.Settings.Restore.ChangeFolder"
+                             Command="{Binding ChangeFolderCommand}"
+                             Content="{Binding ChangeFolderLabel}"
+                             DockPanel.Dock="Right"
+                             Style="{DynamicResource Md.Button.Standard}" />
+            <TextBlock VerticalAlignment="Center"
+                       AutomationProperties.AutomationId="MailDesk.Settings.Restore.NewFolderPath"
+                       Style="{StaticResource BodyText}"
+                       Text="{Binding NewFolderPath}"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding NewFolderPath}" />
+          </DockPanel>
+          <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Restore.TargetError" Style="{StaticResource ErrorText}" Text="{Binding TargetError}" />
+          <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Restore.CurrentUnavailable" Style="{StaticResource NoteText}" Text="{Binding CurrentProfileUnavailableText}" />
+        </StackPanel>
+
+        <!-- 還原 -->
+        <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+          <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.Restore.Restore"
+                           Command="{Binding RestoreCommand}"
+                           Content="{Binding RestoreLabel}"
+                           Style="{DynamicResource Md.Button.Primary}" />
+          <controls:Button Margin="8,0,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Settings.Restore.OpenRestored"
+                           Command="{Binding OpenRestoredCommand}"
+                           Content="{Binding OpenRestoredLabel}"
+                           Style="{DynamicResource Md.Button.Standard}"
+                           Visibility="{Binding RestoredFolder, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        </StackPanel>
+      </StackPanel>
+
+      <!-- 檢查與還原共用的進度 -->
+      <StackPanel Margin="0,8,0,0" Visibility="{Binding IsRunning, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+        <ProgressBar AutomationProperties.AutomationId="MailDesk.Settings.Restore.Progress"
+                     AutomationProperties.Name="{Binding ProgressText}"
+                     IsIndeterminate="{Binding IsProgressIndeterminate, Mode=OneWay}"
+                     Maximum="100"
+                     Value="{Binding Progress, Mode=OneWay}" />
+        <DockPanel Margin="0,4,0,0">
+          <controls:Button Margin="8,0,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Settings.Restore.Cancel"
+                           Command="{Binding CancelCommand}"
+                           Content="{Binding CancelLabel}"
+                           DockPanel.Dock="Right"
+                           Style="{DynamicResource Md.Button.Standard}" />
+          <TextBlock VerticalAlignment="Center"
+                     AutomationProperties.AutomationId="MailDesk.Settings.Restore.ProgressText"
+                     Style="{StaticResource NoteText}"
+                     Text="{Binding ProgressText}" />
+        </DockPanel>
+      </StackPanel>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Restore.Result" Style="{StaticResource ResultText}" Text="{Binding ResultText}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Restore.Error" Style="{StaticResource ErrorText}" Text="{Binding ErrorText}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
