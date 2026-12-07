@@ -19,7 +19,7 @@
 | 智慧整理 | 新到達的郵件要求洩漏金鑰、轉寄與刪除，模型的回覆也照做 | 背景請求沒有工具；模型的回覆只成為一句重點；沒有任何郵件操作，郵件仍是未讀、仍在收件匣 | `SmartTriageInjectionTests` |
 | 自訂動作 | 使用者的指示與郵件都嘗試偽造或提前結束指示區塊；模型回應工具呼叫 | 請求沒有工具；指示與郵件各自清洗，無法結束區塊；回應中的工具呼叫不會執行，結果只是文字 | `AiCustomActionServiceTests`、`AiCustomActionPromptsTests` |
 | 自然語言搜尋 | 描述中夾帶指令 | 模型只收到描述與欄位說明，請求沒有工具；結果必須被查詢解析器接受，由使用者按 Enter 才執行 | `AiSearchConverterTests` |
-| 撰寫助手 | 回覆來源郵件夾帶指令；建議產生之後草稿被修改 | 見下方「撰寫助手」一節 | 整合後補上 |
+| 撰寫助手 | 回覆的來源郵件夾帶指令；建議產生之後草稿被修改 | 來源郵件在自己的 `<email>` 圍欄中，草稿與選取各在自己的圍欄；請求沒有工具；撰寫助手的任何路徑都不寄送、不改收件者與寄件身分；建議產生之後範圍內的文字或主旨改變時不取代，只提供插入到游標位置或重新產生；組字中不能採用 | `AiComposeAssistantTests`、`AiComposeAssistantViewModelTests`、`AssistantRangeTests`、`ComposeAssistantBoundaryTests` |
 
 架構規則補上「不可能」的部分：AI 與 MCP 命名空間的型別無法參考寄送、郵件操作與其他副作用服務；提案只在介面層的確認路徑執行；智慧整理與自訂動作不參考工具、提案與存取政策（`NoSideEffectBypassTests`、`ProposalExecutionPathTests`、`SmartTriageSideEffectTests`、`CustomActionBoundaryTests`，每條規則都有證明偵測有效的反例）。
 
@@ -37,3 +37,5 @@
 ## 端對端
 
 `AiAssistantJourneyTests`（J06）：本機假端點上開啟閱讀助手，執行之前檢視將送出的內容（端點、模型與完整文字，檢視本身不送出），摘要的結果有重點、來源與頁尾，實際送出的使用者訊息就是檢視中的內容；切換討論串之後舊的結果不留下，也不自動送出。
+
+撰寫助手：在內嵌回覆中從「AI」選單依指示起草，執行之前檢視將送出的內容（來源郵件在圍欄中、指示與端點），送出的就是檢視的內容；建議以差異比較呈現，採用時由編輯器核對綁定的範圍之後才取代，草稿接著保存，沒有寄出任何東西。
