@@ -1,0 +1,151 @@
+<!--
+  設定中心「資料與維護」的「還原核對」頁：不在暫停中時只有一句說明（不是由還原建立、已於何時恢復）；
+  暫停中依序是暫停的說明、還原的來源、還原前未寄出的郵件（每封四個動作）、還沒送到伺服器的郵件操作（捨棄或保留）與恢復。
+  資料內容是 RestoreReviewPageViewModel；每個可以搜尋的項目以 SettingsCenter.ItemId 標示。
+-->
+<UserControl x:Class="MailDesk.Desktop.Restore.RestoreReviewPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:center="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:restore="clr-namespace:MailDesk.Presentation.Restore;assembly=MailDesk.Presentation"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=restore:RestoreReviewPageViewModel}"
+             AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible" />
+
+    <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,24,0,4" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+
+    <Style x:Key="BodyText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="16">
+      <TextBlock AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.Status"
+                 AutomationProperties.LiveSetting="Polite"
+                 Style="{StaticResource BodyText}"
+                 Text="{Binding StatusText}"
+                 Visibility="{Binding StatusText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+      <TextBlock Margin="0,8,0,0"
+                 AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.Message"
+                 AutomationProperties.LiveSetting="Polite"
+                 Style="{StaticResource BodyText}"
+                 Text="{Binding Message}"
+                 Visibility="{Binding Message, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <StackPanel Visibility="{Binding IsHeld, Converter={StaticResource Visible}}">
+        <mail:InlineNotice AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.Hold" Message="{Binding HoldText}" Severity="Warning" />
+
+        <!-- 還原的來源 -->
+        <StackPanel center:SettingsCenter.ItemId="{x:Static restore:RestoreReviewPageViewModel.OriginItemId}">
+          <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding OriginTitle}" />
+          <TextBlock Style="{StaticResource NoteText}" Text="{Binding OriginDescription}" />
+          <TextBlock AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.Origin" Style="{StaticResource BodyText}" Text="{Binding OriginText}" />
+        </StackPanel>
+
+        <!-- 還原前未寄出的郵件 -->
+        <StackPanel center:SettingsCenter.ItemId="{x:Static restore:RestoreReviewPageViewModel.SubmissionsItemId}">
+          <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding SubmissionsTitle}" />
+          <TextBlock Style="{StaticResource NoteText}" Text="{Binding SubmissionsDescription}" />
+          <TextBlock AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.SubmissionsSummary" Style="{StaticResource BodyText}" Text="{Binding SubmissionsText}" />
+          <ItemsControl Margin="0,8,0,0"
+                        AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.Submissions"
+                        AutomationProperties.Name="{Binding SubmissionsTitle}"
+                        Focusable="False"
+                        ItemsSource="{Binding Submissions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type restore:RestoreReviewSubmissionViewModel}">
+                <Border Margin="0,0,0,8"
+                        Padding="12"
+                        BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource Md.Radius.Control}">
+                  <StackPanel>
+                    <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                               Style="{DynamicResource Md.Text.BodyStrong}"
+                               Text="{Binding Subject}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Style="{StaticResource NoteText}" Text="{Binding Recipients}" />
+                    <TextBlock Style="{StaticResource NoteText}" Text="{Binding FrozenText}" />
+                    <WrapPanel Margin="0,8,0,0">
+                      <controls:Button Margin="0,0,8,4"
+                                       AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.SendNow"
+                                       Command="{Binding SendNowCommand}"
+                                       Content="{Binding SendNowLabel}"
+                                       Style="{DynamicResource Md.Button.Standard}" />
+                      <controls:Button Margin="0,0,8,4"
+                                       AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.ChooseTime"
+                                       Command="{Binding ChooseTimeCommand}"
+                                       Content="{Binding ChooseTimeLabel}"
+                                       Style="{DynamicResource Md.Button.Standard}" />
+                      <controls:Button Margin="0,0,8,4"
+                                       AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.Open"
+                                       Command="{Binding OpenCommand}"
+                                       Content="{Binding OpenLabel}"
+                                       Style="{DynamicResource Md.Button.Standard}" />
+                      <controls:Button Margin="0,0,8,4"
+                                       AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.Delete"
+                                       Command="{Binding DeleteCommand}"
+                                       Content="{Binding DeleteLabel}"
+                                       Style="{DynamicResource Md.Button.Standard}" />
+                    </WrapPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- 還沒送到伺服器的郵件操作 -->
+        <StackPanel center:SettingsCenter.ItemId="{x:Static restore:RestoreReviewPageViewModel.OperationsItemId}">
+          <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding OperationsTitle}" />
+          <TextBlock Style="{StaticResource NoteText}" Text="{Binding OperationsDescription}" />
+          <TextBlock AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.OperationsSummary" Style="{StaticResource BodyText}" Text="{Binding OperationsText}" />
+          <StackPanel Margin="0,8,0,0" Visibility="{Binding HasUnfinishedOperations, Converter={StaticResource Visible}}">
+            <RadioButton Margin="0,0,0,4"
+                         AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.DiscardOperations"
+                         Content="{Binding DiscardOperationsLabel}"
+                         GroupName="RestoreOperations"
+                         IsChecked="{Binding DiscardOperations, Mode=TwoWay}" />
+            <RadioButton AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.KeepOperations"
+                         Content="{Binding KeepOperationsLabel}"
+                         GroupName="RestoreOperations"
+                         IsChecked="{Binding KeepOperations, Mode=TwoWay}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- 恢復 -->
+        <StackPanel center:SettingsCenter.ItemId="{x:Static restore:RestoreReviewPageViewModel.ResumeItemId}">
+          <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding ResumeTitle}" />
+          <TextBlock Style="{StaticResource NoteText}" Text="{Binding ResumeDescription}" />
+          <controls:Button Margin="0,12,0,0"
+                           HorizontalAlignment="Left"
+                           AutomationProperties.AutomationId="MailDesk.SettingsCenter.RestoreReview.Resume"
+                           Command="{Binding ResumeCommand}"
+                           Content="{Binding ResumeLabel}"
+                           Style="{DynamicResource Md.Button.Primary}" />
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

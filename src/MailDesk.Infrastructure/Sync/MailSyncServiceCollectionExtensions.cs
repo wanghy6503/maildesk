@@ -1,8 +1,10 @@
 using MailDesk.Core.Accounts;
+using MailDesk.Core.Restore;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.Protocols;
 using MailDesk.Infrastructure.Protocols.Imap;
+using MailDesk.Infrastructure.Restore;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Mail;
@@ -25,12 +27,14 @@ public static class MailSyncServiceCollectionExtensions
     /// </summary>
     /// <remarks>
     /// 容器中必須另有郵件儲存（<c>AddMailboxStorage</c>）、<see cref="IMailCredentialSource"/>（<c>AddOAuth</c>）與它需要的機密儲存，以及日誌。
-    /// 資料庫必須在啟動主機之前移轉到最新版本：監督者在主機啟動時讀取帳號。
+    /// 資料庫必須在啟動主機之前移轉到最新版本：監督者在主機啟動時讀取帳號。還原後的暫停（<see cref="RestoreServiceCollectionExtensions.AddRestoreHold"/>）
+    /// 一併登錄：暫停中監督者不啟動執行者，執行者也不送出郵件操作與寄出類工作。
     /// </remarks>
     public static IServiceCollection AddMailSync(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
+        services.AddRestoreHold();
         services.AddMailProtocols();
         services.TryAddSingleton<IAccountSettingsStore>(provider => new AccountSettingsStore(
             provider.GetRequiredService<IStorageWriter>(),
@@ -54,6 +58,7 @@ public static class MailSyncServiceCollectionExtensions
             Time = provider.GetRequiredService<TimeProvider>(),
             Loggers = provider.GetRequiredService<ILoggerFactory>(),
             Network = provider.GetRequiredService<INetworkAvailability>(),
+            RestoreHold = provider.GetRequiredService<IRestoreHold>(),
         });
         services.TryAddSingleton(provider =>
         {
@@ -63,7 +68,8 @@ public static class MailSyncServiceCollectionExtensions
                 (account, publish) => new AccountSyncActor(account, dependencies, publish),
                 dependencies.Network,
                 dependencies.Time,
-                provider.GetRequiredService<ILogger<MailSyncSupervisor>>());
+                provider.GetRequiredService<ILogger<MailSyncSupervisor>>(),
+                dependencies.RestoreHold);
         });
         services.TryAddSingleton<IMailSyncService>(provider => provider.GetRequiredService<MailSyncSupervisor>());
         services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<MailSyncSupervisor>());

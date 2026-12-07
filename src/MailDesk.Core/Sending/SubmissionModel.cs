@@ -61,6 +61,12 @@ public enum SubmissionAttentionReason
 
     /// <summary>應用程式沒有執行或電腦睡眠而錯過排程的時間；不自動補寄。</summary>
     ScheduleMissed,
+
+    /// <summary>
+    /// 設定檔由備份還原，這封郵件在備份時還沒有寄出（排程中、待送出或提交中）：原來的設定檔之後可能已經寄出，
+    /// 所以不自動寄送，由使用者逐筆決定立即寄送、重新選擇寄送時間、返回草稿或捨棄。
+    /// </summary>
+    Restored,
 }
 
 /// <summary>凍結時選擇的送出動作；排程到期時照樣執行。</summary>

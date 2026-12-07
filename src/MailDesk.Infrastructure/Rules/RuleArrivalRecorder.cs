@@ -13,6 +13,7 @@ namespace MailDesk.Infrastructure.Rules;
 /// 新到達的郵件是 <see cref="MailWriteLog.Arrived"/>：同步的新郵件步驟在初次同步已完成的資料夾寫入、這個交易建立的郵件。
 /// 其中只記錄在收件匣的（使用資料夾的帳號有收件匣的副本，使用標籤的帳號帶有收件匣標籤）、不是草稿、
 /// 寄件者不是帳號本身的位址或它的任何寄件身分，而且帳號有啟用的規則的郵件；同一封郵件只記一次。
+/// 由備份還原的設定檔在暫停中不記錄，解除之後只記錄伺服器在解除之後才收到（INTERNALDATE 不早於解除的時間）的郵件。
 /// </para>
 /// <para>
 /// 必須登錄在郵件儲存之後：草稿旗標與孤兒狀態讀取的是郵件儲存在提交前重算的結果。
@@ -20,6 +21,8 @@ namespace MailDesk.Infrastructure.Rules;
 /// </remarks>
 public sealed class RuleArrivalRecorder : ITransactionParticipant
 {
+    // 還原的設定檔：暫停中不記錄；解除之後只有伺服器在解除的時間之後才收到的郵件算新到達。恢復後的第一次同步帶進來的、
+    // 備份之後才到達的郵件，原來的設定檔可能已經以規則處理過
     private const string CandidatesSql =
         """
         SELECT m.id, m.account_id, m.addresses FROM message m
@@ -27,6 +30,7 @@ public sealed class RuleArrivalRecorder : ITransactionParticipant
           AND EXISTS (SELECT 1 FROM mail_rule r WHERE r.account_id = m.account_id AND r.enabled = 1)
           AND (EXISTS (SELECT 1 FROM placement p JOIN folder f ON f.id = p.folder_id WHERE p.message_id = m.id AND f.role = 'inbox')
                OR EXISTS (SELECT 1 FROM message_label l JOIN folder f ON f.id = l.label_id WHERE l.message_id = m.id AND f.role = 'inbox'))
+          AND NOT EXISTS (SELECT 1 FROM restore_hold h WHERE h.released_at IS NULL OR m.received_at < h.released_at)
         ORDER BY m.id
         """;
 

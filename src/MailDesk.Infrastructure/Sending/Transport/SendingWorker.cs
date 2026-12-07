@@ -1,5 +1,6 @@
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Restore;
 using MailDesk.Core.Sending;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Storage;
@@ -28,6 +29,7 @@ namespace MailDesk.Infrastructure.Sending.Transport;
 /// 關閉時不再開始新的提交；正在提交的寄送最多等 <see cref="ShutdownGrace"/>，仍未完成時中斷連線並結束，
 /// 那筆寄送留在提交中，下次啟動時成為結果待確認。
 /// </para>
+/// <para>設定檔由備份還原而在暫停中時不開始任何提交（待送出的寄送留在待送出），暫停解除時喚醒。</para>
 /// </remarks>
 public sealed partial class SendingWorker : IHostedService, IAsyncDisposable
 {
@@ -49,6 +51,7 @@ public sealed partial class SendingWorker : IHostedService, IAsyncDisposable
     private readonly Action<AccountId, MailError>? _reportAuthenticationFailure;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
+    private readonly IRestoreHold? _restoreHold;
 
     private readonly Lock _gate = new();
     private readonly Dictionary<AccountId, Lane> _lanes = [];
@@ -57,6 +60,7 @@ public sealed partial class SendingWorker : IHostedService, IAsyncDisposable
     private TaskCompletionSource _signal = NewSignal();
     private IDisposable? _accountSubscription;
     private IDisposable? _networkSubscription;
+    private IDisposable? _holdSubscription;
     private Task _loop = Task.CompletedTask;
     private int _state;
 
@@ -72,6 +76,7 @@ public sealed partial class SendingWorker : IHostedService, IAsyncDisposable
     /// </param>
     /// <param name="timeProvider">計時與現在時間。</param>
     /// <param name="logger">日誌。</param>
+    /// <param name="restoreHold">還原後的暫停；暫停中不開始任何提交。沒有時（不會由還原建立的環境）不檢查。</param>
     public SendingWorker(
         SubmissionService submissions,
         SubmissionChangeNotifier changes,
@@ -82,7 +87,8 @@ public sealed partial class SendingWorker : IHostedService, IAsyncDisposable
         IMailSyncService? accounts,
         Action<AccountId, MailError>? reportAuthenticationFailure,
         TimeProvider timeProvider,
-        ILogger<SendingWorker> logger)
+        ILogger<SendingWorker> logger,
+        IRestoreHold? restoreHold = null)
     {
         ArgumentNullException.ThrowIfNull(submissions);
         ArgumentNullException.ThrowIfNull(changes);
@@ -102,6 +108,7 @@ public sealed partial class SendingWorker : IHostedService, IAsyncDisposable
         _reportAuthenticationFailure = reportAuthenticationFailure;
         _time = timeProvider;
         _logger = logger;
+        _restoreHold = restoreHold;
     }
 
     private DateTimeOffset Now => _time.GetUtcNow();
@@ -126,6 +133,7 @@ public sealed partial class SendingWorker : IHostedService, IAsyncDisposable
         _changes.Changed += OnSubmissionsChanged;
         _accountSubscription = _accounts?.Subscribe(OnAccountStatus);
         _networkSubscription = _network.Subscribe(OnNetworkChanged);
+        _holdSubscription = _restoreHold?.Subscribe(_ => Wake());
         _loop = Task.Run(DispatchLoopAsync, CancellationToken.None);
     }
 
@@ -143,6 +151,7 @@ public sealed partial class SendingWorker : IHostedService, IAsyncDisposable
         _changes.Changed -= OnSubmissionsChanged;
         _accountSubscription?.Dispose();
         _networkSubscription?.Dispose();
+        _holdSubscription?.Dispose();
         await _stop.CancelAsync();
         await _loop;
 
@@ -225,6 +234,12 @@ public sealed partial class SendingWorker : IHostedService, IAsyncDisposable
     /// <summary>為每個有待送出寄送、而且現在可以提交的帳號開始一筆；傳回需要再看一次的最早時間。</summary>
     private async Task<DateTimeOffset?> DispatchAsync(CancellationToken stop)
     {
+        // 還原後的暫停中不開始任何提交；解除時的喚醒讓迴圈再看一次
+        if (_restoreHold?.IsHeld == true)
+        {
+            return null;
+        }
+
         List<AccountId> accounts = await _reader.ReadAsync(
             (connection, transaction) => SubmissionSql.Query(connection, transaction, QueuedAccountsSql, r => new AccountId(r.GetInt64(0))),
             stop);

@@ -30,6 +30,9 @@ internal static class SubmissionSql
 
     public const string ScheduleMissedReason = "schedule_missed";
 
+    /// <summary>設定檔由備份還原時還沒寄出的寄送。</summary>
+    public const string RestoredReason = "restored";
+
     public const string SchedulePending = "pending";
     public const string ScheduleMissed = "missed";
     public const string ScheduleCancelled = "cancelled";
@@ -100,6 +103,7 @@ internal static class SubmissionSql
         SubmissionAttentionReason.ServerRejected => "server_rejected",
         SubmissionAttentionReason.TooManyTemporaryFailures => "too_many_temporary_failures",
         SubmissionAttentionReason.ScheduleMissed => ScheduleMissedReason,
+        SubmissionAttentionReason.Restored => RestoredReason,
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null),
     };
 
@@ -116,6 +120,7 @@ internal static class SubmissionSql
         "server_rejected" => SubmissionAttentionReason.ServerRejected,
         "too_many_temporary_failures" => SubmissionAttentionReason.TooManyTemporaryFailures,
         ScheduleMissedReason => SubmissionAttentionReason.ScheduleMissed,
+        RestoredReason => SubmissionAttentionReason.Restored,
         _ => throw new InvalidOperationException($"Unknown attention reason '{name}'."),
     };
 

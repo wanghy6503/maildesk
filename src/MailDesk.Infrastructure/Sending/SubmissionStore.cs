@@ -145,7 +145,7 @@ public sealed partial class SubmissionStore
         return new SubmissionId(id);
     }
 
-    /// <summary>立即寄送：排程中（同一個交易取消它的排程）或排程已錯過的需要處理改為待送出。</summary>
+    /// <summary>立即寄送：排程中（同一個交易取消它的排程）或排程已錯過與還原的需要處理改為待送出。</summary>
     public SubmissionCommandResult SendNow(IWriteTransaction transaction, SubmissionId submission) =>
         Command(transaction, submission, SubmissionEvent.SendNow, (row, transition) =>
         {
@@ -172,7 +172,10 @@ public sealed partial class SubmissionStore
     public SubmissionCommandResult Discard(IWriteTransaction transaction, SubmissionId submission) =>
         Command(transaction, submission, SubmissionEvent.Discard, (row, transition) => Delete(transaction, row, transition));
 
-    /// <summary>變更延後寄送的時間：取消等待中的寄送排程，以新的時間建立一個。</summary>
+    /// <summary>
+    /// 變更延後寄送的時間：取消等待中的寄送排程，以新的時間建立一個。還原的需要處理以同樣的方式重新選擇寄送時間：
+    /// 改為排程中的延後寄送、嘗試次數歸零。
+    /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="sendAt"/> 不晚於現在。</exception>
     public SubmissionCommandResult Reschedule(IWriteTransaction transaction, SubmissionId submission, DateTimeOffset sendAt)
     {
@@ -181,6 +184,14 @@ public sealed partial class SubmissionStore
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(due, now, nameof(sendAt));
         return Command(transaction, submission, SubmissionEvent.Reschedule, (row, transition) =>
         {
+            if (row.State == SubmissionState.NeedsAttention)
+            {
+                UpdateWhere(
+                    transaction,
+                    row,
+                    $"state = '{SubmissionSql.Scheduled}', attention_reason = NULL, is_delayed = 1, attempts = 0, next_attempt_at = NULL");
+            }
+
             CancelSchedules(transaction, row.Id);
             InsertSchedule(transaction, row.Id, due, now);
             return Completed(transition);

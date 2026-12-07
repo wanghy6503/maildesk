@@ -34,6 +34,12 @@ public enum AccountSyncState
     /// 網路無法使用或連線失敗，等待重試（<see cref="AccountSyncStatus.NextAttemptAt"/>；沒有時等待網路恢復）。使用者可以立即重試。
     /// </summary>
     Offline,
+
+    /// <summary>
+    /// 設定檔由備份還原、使用者還沒有恢復同步與遠端寫入：同步執行者不啟動，沒有任何連線。重新登入不會離開這個狀態；
+    /// 使用者在還原核對中恢復之後，啟用的帳號開始同步。
+    /// </summary>
+    RestoreHeld,
 }
 
 /// <summary>同步執行者正在做的事的種類。</summary>

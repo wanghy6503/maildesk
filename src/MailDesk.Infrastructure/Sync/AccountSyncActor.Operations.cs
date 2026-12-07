@@ -46,6 +46,13 @@ public sealed partial class AccountSyncActor
             return false;
         }
 
+        // 還原後的暫停中不送出任何操作：要求已經取走，所以不會反覆喚醒；解除時再喚醒
+        if (_deps.RestoreHold?.IsHeld == true)
+        {
+            _operationsDueAt = null;
+            return false;
+        }
+
         var handled = new HashSet<long>();
         bool ran = false;
         while (!_stop.IsCancellationRequested)

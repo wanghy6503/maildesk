@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>還原核對</value>
+  </data>
+  <data name="Page.Keywords" xml:space="preserve">
+    <value>備份;還原;暫停;恢復</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>正在讀取…</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>無法讀取還原核對的資料。</value>
+  </data>
+  <data name="NotRestored" xml:space="preserve">
+    <value>這個設定檔不是由備份還原的。</value>
+  </data>
+  <data name="Released" xml:space="preserve">
+    <value>已於 {0} 恢復同步與遠端寫入。</value>
+  </data>
+  <data name="Held" xml:space="preserve">
+    <value>還原後暫停中：在你恢復之前，不會同步、不會執行規則與背景 AI、不會把郵件操作與草稿送到伺服器，也不會寄出任何郵件；MCP 伺服器不會啟動。稍後處理與提醒照常運作。</value>
+  </data>
+  <data name="Origin.Title" xml:space="preserve">
+    <value>還原的來源</value>
+  </data>
+  <data name="Origin.Description" xml:space="preserve">
+    <value>這個設定檔由哪一份備份還原：備份建立的時間、範圍與版本。</value>
+  </data>
+  <data name="Origin.Text" xml:space="preserve">
+    <value>{0} 建立的備份（{1}，MailDesk {2}），於 {3} 還原。</value>
+  </data>
+  <data name="Scope.UserData" xml:space="preserve">
+    <value>設定與無法重新下載的資料</value>
+  </data>
+  <data name="Scope.FullSnapshot" xml:space="preserve">
+    <value>完整快照</value>
+  </data>
+  <data name="Submissions.Title" xml:space="preserve">
+    <value>還原前未寄出的郵件</value>
+  </data>
+  <data name="Submissions.Description" xml:space="preserve">
+    <value>備份時還沒寄出的郵件不會自動寄出；原來的設定檔可能已經寄出它們，請逐筆確認後再決定。</value>
+  </data>
+  <data name="Submissions.None" xml:space="preserve">
+    <value>沒有還原前未寄出的郵件。</value>
+  </data>
+  <data name="Submissions.Count" xml:space="preserve">
+    <value>{0} 封郵件等待你決定。</value>
+  </data>
+  <data name="Item.NoSubject" xml:space="preserve">
+    <value>（沒有主旨）</value>
+  </data>
+  <data name="Item.NoRecipients" xml:space="preserve">
+    <value>沒有收件者</value>
+  </data>
+  <data name="Item.Frozen" xml:space="preserve">
+    <value>按下寄送的時間：{0}</value>
+  </data>
+  <data name="Item.Open" xml:space="preserve">
+    <value>返回草稿並開啟</value>
+  </data>
+  <data name="Item.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Item.SendNow" xml:space="preserve">
+    <value>立即寄送</value>
+  </data>
+  <data name="Item.ChooseTime" xml:space="preserve">
+    <value>選擇寄送時間</value>
+  </data>
+  <data name="Operations.Title" xml:space="preserve">
+    <value>還沒送到伺服器的郵件操作</value>
+  </data>
+  <data name="Operations.Description" xml:space="preserve">
+    <value>備份時還沒送到伺服器的變更（例如封存、搬移、標為已讀）。原來的設定檔可能已經送出它們，或伺服器上的郵件已經不同。</value>
+  </data>
+  <data name="Operations.None" xml:space="preserve">
+    <value>沒有還沒送到伺服器的郵件操作。</value>
+  </data>
+  <data name="Operations.Count" xml:space="preserve">
+    <value>{0} 個郵件操作還沒送到伺服器。</value>
+  </data>
+  <data name="Operations.Discard" xml:space="preserve">
+    <value>全部捨棄（建議）：本機的顯示回到伺服器的狀態</value>
+  </data>
+  <data name="Operations.Keep" xml:space="preserve">
+    <value>保留：恢復之後送到伺服器</value>
+  </data>
+  <data name="Resume.Title" xml:space="preserve">
+    <value>恢復同步與遠端寫入</value>
+  </data>
+  <data name="Resume.Description" xml:space="preserve">
+    <value>核對完成之後恢復：開始同步、執行規則，並依你的選擇處理郵件操作。恢復之後不能再回到暫停。</value>
+  </data>
+  <data name="Resume.Button" xml:space="preserve">
+    <value>恢復同步與遠端寫入</value>
+  </data>
+  <data name="Confirm.Resume.Title" xml:space="preserve">
+    <value>恢復同步與遠端寫入？</value>
+  </data>
+  <data name="Confirm.Resume.Message.Discard" xml:space="preserve">
+    <value>所有啟用的帳號會開始同步，規則與背景 AI 開始執行。還沒送到伺服器的 {0} 個郵件操作會捨棄。還原前未寄出的郵件不會自動寄出，仍要逐筆決定。恢復之後不能再回到暫停。</value>
+  </data>
+  <data name="Confirm.Resume.Message.Keep" xml:space="preserve">
+    <value>所有啟用的帳號會開始同步，規則與背景 AI 開始執行。還沒送到伺服器的 {0} 個郵件操作會送到伺服器。還原前未寄出的郵件不會自動寄出，仍要逐筆決定。恢復之後不能再回到暫停。</value>
+  </data>
+  <data name="Confirm.Resume.Primary" xml:space="preserve">
+    <value>恢復</value>
+  </data>
+  <data name="Confirm.Delete.Title" xml:space="preserve">
+    <value>刪除這封郵件？</value>
+  </data>
+  <data name="Confirm.Delete.Message" xml:space="preserve">
+    <value>這封還原前未寄出的郵件與它的草稿都會刪除，無法復原。</value>
+  </data>
+  <data name="Confirm.Delete.Primary" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Confirm.SendNow.Title" xml:space="preserve">
+    <value>立即寄送這封郵件？</value>
+  </data>
+  <data name="Confirm.SendNow.Message" xml:space="preserve">
+    <value>原來的設定檔可能已經寄出這封郵件；確認收件者還沒收到再寄送，以免重複。</value>
+  </data>
+  <data name="Confirm.SendNow.Message.Held" xml:space="preserve">
+    <value>原來的設定檔可能已經寄出這封郵件；確認收件者還沒收到再寄送，以免重複。恢復同步與遠端寫入之後才會寄出。</value>
+  </data>
+  <data name="Confirm.SendNow.Primary" xml:space="preserve">
+    <value>立即寄送</value>
+  </data>
+  <data name="Done.Open" xml:space="preserve">
+    <value>已返回草稿。</value>
+  </data>
+  <data name="Done.OpenNotOpened" xml:space="preserve">
+    <value>已返回草稿，但無法開啟它；可以在草稿中找到它。</value>
+  </data>
+  <data name="Done.Delete" xml:space="preserve">
+    <value>已刪除這封郵件。</value>
+  </data>
+  <data name="Done.SendNow" xml:space="preserve">
+    <value>已排入寄送。</value>
+  </data>
+  <data name="Done.SendNow.Held" xml:space="preserve">
+    <value>已排入寄送，恢復同步與遠端寫入之後寄出。</value>
+  </data>
+  <data name="Done.ChooseTime" xml:space="preserve">
+    <value>將於 {0} 寄出。</value>
+  </data>
+  <data name="Done.ChooseTime.Held" xml:space="preserve">
+    <value>將於 {0} 寄出；那時還沒恢復同步與遠端寫入的話，恢復之後才寄出。</value>
+  </data>
+  <data name="Done.Resumed" xml:space="preserve">
+    <value>已恢復同步與遠端寫入。</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>這封郵件的狀態已經改變，無法執行這個動作。</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>這封郵件已不在待寄匣。</value>
+  </data>
+  <data name="TimeNotInFuture" xml:space="preserve">
+    <value>選擇的時間已經過了，請重新選擇。</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>無法完成這個動作。</value>
+  </data>
+</root>

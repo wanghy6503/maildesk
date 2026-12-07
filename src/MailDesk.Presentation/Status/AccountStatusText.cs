@@ -52,7 +52,8 @@ public static class AccountStatusText
         AccountSyncState.Disabled => AccountStatusIcon.Disabled,
         AccountSyncState.NeedsSetup
             or AccountSyncState.NeedsReauthorization
-            or AccountSyncState.NeedsAttention => AccountStatusIcon.NeedsAttention,
+            or AccountSyncState.NeedsAttention
+            or AccountSyncState.RestoreHeld => AccountStatusIcon.NeedsAttention,
         AccountSyncState.Synced => AccountStatusIcon.None,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "The account state is not a defined value."),
     };

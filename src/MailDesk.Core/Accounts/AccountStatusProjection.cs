@@ -88,6 +88,9 @@ public static class AccountStatusProjection
             AccountSyncState.Connecting or AccountSyncState.Syncing => (string.Empty, None),
             AccountSyncState.Synced => (string.Empty, [AccountAction.SyncNow]),
             AccountSyncState.Offline => (OfflineDetail(error, status.NextAttemptAt), [AccountAction.Retry]),
+
+            // 還原後的暫停只能在還原核對中解除，帳號本身沒有可以執行的動作
+            AccountSyncState.RestoreHeld => (string.Empty, None),
             _ => throw new ArgumentOutOfRangeException(nameof(status), status.State, "The account state is not a defined value."),
         };
 

@@ -132,7 +132,7 @@ public readonly record struct SubmissionCommandResult(SubmissionCommandStatus St
 /// </summary>
 public interface ISubmissionCommands
 {
-    /// <summary>立即寄送：排程中（取消它的排程）或排程已錯過的需要處理改為待送出。</summary>
+    /// <summary>立即寄送：排程中（取消它的排程）或排程已錯過與還原的需要處理改為待送出。</summary>
     ValueTask<SubmissionCommandResult> SendNowAsync(SubmissionId submission, CancellationToken cancellationToken);
 
     /// <summary>
@@ -141,7 +141,10 @@ public interface ISubmissionCommands
     /// </summary>
     ValueTask<SubmissionCommandResult> ReturnToDraftAsync(SubmissionId submission, CancellationToken cancellationToken);
 
-    /// <summary>變更排程中的延後寄送的時間：取消原本的排程並建立新的排程。送出前倒數不能變更時間。</summary>
+    /// <summary>
+    /// 變更排程中的延後寄送的時間：取消原本的排程並建立新的排程。送出前倒數不能變更時間。
+    /// 還原的需要處理也以它重新選擇寄送時間，改為排程中的延後寄送。
+    /// </summary>
     /// <param name="submission">寄送。</param>
     /// <param name="sendAt">新的時間，必須晚於現在。</param>
     /// <param name="cancellationToken">寫入開始之前取消時不寫入。</param>

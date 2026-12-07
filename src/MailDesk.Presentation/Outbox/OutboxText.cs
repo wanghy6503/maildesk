@@ -215,7 +215,8 @@ internal static class OutboxText
     {
         SubmissionAttentionReason.SenderDeleted
             or SubmissionAttentionReason.AccountDisabled
-            or SubmissionAttentionReason.OutgoingSettingsChanged => Text["Detail.Help." + reason],
+            or SubmissionAttentionReason.OutgoingSettingsChanged
+            or SubmissionAttentionReason.Restored => Text["Detail.Help." + reason],
 
         // 錯過的排程在一段時間後被清理，屆時讀不到原本的時間
         SubmissionAttentionReason.ScheduleMissed => entry.Schedule is { } schedule

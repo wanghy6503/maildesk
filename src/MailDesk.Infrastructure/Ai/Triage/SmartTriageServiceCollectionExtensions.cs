@@ -3,9 +3,11 @@ using MailDesk.Core.Ai;
 using MailDesk.Core.Ai.Reading;
 using MailDesk.Core.Ai.Triage;
 using MailDesk.Core.Reading;
+using MailDesk.Core.Restore;
 using MailDesk.Core.Settings;
 using MailDesk.Infrastructure.Ai.Inputs;
 using MailDesk.Infrastructure.Ai.Reading;
+using MailDesk.Infrastructure.Restore;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Mail;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +45,9 @@ public static class SmartTriageServiceCollectionExtensions
         }
 
         services.AddAiReadingActions();
+
+        // 還原後的暫停：暫停中背景的處理不送出任何請求
+        services.AddRestoreHold();
         services.AddSingleton(provider => new SmartTriageStore(
             provider.GetRequiredService<IStorageWriter>(),
             provider.GetRequiredService<IStorageReader>(),
@@ -64,7 +69,8 @@ public static class SmartTriageServiceCollectionExtensions
             provider.GetRequiredService<AiReadingInputBuilder>(),
             InterfaceLanguage,
             provider.GetRequiredService<TimeProvider>(),
-            provider.GetRequiredService<ILogger<SmartTriageWorker>>()));
+            provider.GetRequiredService<ILogger<SmartTriageWorker>>(),
+            provider.GetRequiredService<IRestoreHold>()));
         services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<SmartTriageWorker>());
         services.AddSingleton<IDailyBriefing>(provider => new DailyBriefingService(
             provider.GetRequiredService<IAiGateway>(),
