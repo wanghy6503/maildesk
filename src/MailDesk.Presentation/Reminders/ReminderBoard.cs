@@ -1,6 +1,8 @@
 using System.Globalization;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reminders;
+using MailDesk.Presentation.Attention;
+using MailDesk.Presentation.Diagnostics;
 using MailDesk.Presentation.Feedback;
 
 namespace MailDesk.Presentation.Reminders;
@@ -20,8 +22,8 @@ public sealed class ReminderBoard : IDisposable
     private readonly Action<Exception> _onFailure;
     private readonly AttentionService? _attention;
     private readonly Func<ThreadId, Task>? _show;
+    private readonly TimeProvider _time;
     private Dictionary<ThreadId, ThreadReminder> _active = [];
-    private HashSet<ThreadId> _attentionItems = [];
     private int _generation;
     private bool _started;
     private bool _disposed;
@@ -30,13 +32,15 @@ public sealed class ReminderBoard : IDisposable
     /// <param name="uiContext">提醒的改變通知要轉送到的同步內容，通常是介面執行緒的同步內容。</param>
     /// <param name="onFailure">讀取失敗時呼叫。</param>
     /// <param name="attention">標題列的需要處理；沒有時不登記。</param>
-    /// <param name="show">前往一個已觸發的提醒的討論串；沒有時需要處理的項目沒有前往的動作。</param>
+    /// <param name="show">前往一個已觸發的提醒的討論串；沒有時需要處理的項目的動作不做任何事。</param>
+    /// <param name="time">需要處理的項目中期限的顯示（當地時區）；省略時使用系統時間。</param>
     public ReminderBoard(
         IReminderService service,
         SynchronizationContext uiContext,
         Action<Exception> onFailure,
         AttentionService? attention = null,
-        Func<ThreadId, Task>? show = null)
+        Func<ThreadId, Task>? show = null,
+        TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(service);
         ArgumentNullException.ThrowIfNull(uiContext);
@@ -46,6 +50,7 @@ public sealed class ReminderBoard : IDisposable
         _onFailure = onFailure;
         _attention = attention;
         _show = show;
+        _time = time ?? TimeProvider.System;
     }
 
     /// <summary>已知的有效提醒改變了；在介面執行緒上引發。</summary>
@@ -57,8 +62,11 @@ public sealed class ReminderBoard : IDisposable
     /// <summary>最近一次讀取；供呼叫端等待或觀察失敗。</summary>
     public Task CurrentLoad { get; private set; } = Task.CompletedTask;
 
-    /// <summary>需要處理的項目的識別碼：每個討論串一個。</summary>
-    public static string AttentionItem(ThreadId thread) => "reminder:" + thread.Value.ToString(CultureInfo.InvariantCulture);
+    /// <summary>需要處理的項目的種類；實體是討論串的識別碼。</summary>
+    public const string AttentionKind = "reminder";
+
+    /// <summary>需要處理的項目的鍵：每個討論串一個。</summary>
+    public static string AttentionItem(ThreadId thread) => Attention.AttentionItem.KeyOf(AttentionKind, thread.Value.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>討論串已知的有效提醒；沒有時為 <see langword="null"/>。</summary>
     public ThreadReminder? Find(ThreadId thread) => _active.GetValueOrDefault(thread);
@@ -122,22 +130,32 @@ public sealed class ReminderBoard : IDisposable
     private void Apply(IReadOnlyList<ThreadReminder> active)
     {
         _active = active.ToDictionary(reminder => reminder.Thread);
-        HashSet<ThreadId> wanted = [.. active.Where(reminder => reminder.NeedsAttention).Select(reminder => reminder.Thread)];
-        if (_attention is { } attention)
-        {
-            foreach (ThreadId gone in _attentionItems.Except(wanted))
-            {
-                attention.Remove(AttentionSource, AttentionItem(gone));
-            }
-
-            foreach (ThreadId added in wanted.Except(_attentionItems))
-            {
-                attention.Add(AttentionSource, AttentionItem(added), _show is { } show ? () => Observe(show(added)) : null);
-            }
-        }
-
-        _attentionItems = wanted;
+        _attention?.Replace(AttentionSource, [.. active.Where(reminder => reminder.NeedsAttention).Select(AttentionItemOf)]);
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// 已觸發而未看過的提醒：期限過了還沒有收到回覆，主要的動作開啟那個討論串（「已看過」在那裡）。
+    /// 期限錯過（關機或睡眠跨過期限）的提醒在啟動或恢復時立即觸發，同樣成為這個項目。
+    /// </summary>
+    private Attention.AttentionItem AttentionItemOf(ThreadReminder reminder)
+    {
+        ThreadId thread = reminder.Thread;
+        return new Attention.AttentionItem(
+            AttentionKind,
+            thread.Value.ToString(CultureInfo.InvariantCulture),
+            AttentionStrings.Get("Reminder.Title"),
+            AttentionStrings.Format("Reminder.Description", DiagnosticsText.LocalTime(reminder.DueAt, _time)),
+            reminder.FiredAt ?? reminder.DueAt,
+            AttentionSeverity.Warning,
+            AttentionPriority.Normal,
+            AttentionAction.Of(AttentionStrings.Get("Reminder.Action"), () =>
+            {
+                if (_show is { } show)
+                {
+                    Observe(show(thread));
+                }
+            }));
     }
 
     private void Observe(Task work) => _ = ObserveAsync(work);

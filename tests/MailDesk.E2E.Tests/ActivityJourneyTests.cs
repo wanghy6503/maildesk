@@ -167,14 +167,14 @@ public sealed class ActivityJourneyTests(AccountWizardDovecot dovecot) : IClassF
             AutomationElement attention = Wait.Until(() => session.TryFindElement(ShellIds.Attention, TimeSpan.FromMilliseconds(200)), ReconnectTimeout)
                 ?? throw new InvalidOperationException("The unsupported change did not raise attention.");
 
-            // 4. 從需要處理打開活動明細：失敗的一列說明原因；重試說明為什麼不能，放棄之後郵件回到資料夾
-            attention.Patterns.Invoke.Pattern.Invoke();
+            // 4. 從需要處理中心打開活動明細：失敗的一列說明原因；重試說明為什麼不能，放棄之後郵件回到資料夾
+            OpenActivityFromAttention(session, attention);
             AutomationElement batch = session.FindElement("MailDesk.Activity.Batch", Timeout);
             Assert.Contains("封存", batch.Name, StringComparison.Ordinal);
             Assert.Contains("伺服器沒有安全完成這個變更所需的功能", batch.Name, StringComparison.Ordinal);
             AutomationElement retry = Within(batch, "MailDesk.Activity.Retry");
             Assert.Equal("這個變更不能重試；放棄它，或在伺服器上處理之後重做一次。", retry.Properties.HelpText.ValueOrDefault);
-            shell.Capture("activity-panel-failed", "ActivityPanel", reopen: () => attention.Patterns.Invoke.Pattern.Invoke());
+            shell.Capture("activity-panel-failed", "ActivityPanel", reopen: () => OpenActivityFromAttention(session, attention));
             retry.Patterns.Invoke.Pattern.Invoke();
             OperationJourneyTests.AssertToast(session, "這個變更不能重試；放棄它，或在伺服器上處理之後重做一次。", withUndo: false);
 
@@ -241,6 +241,18 @@ public sealed class ActivityJourneyTests(AccountWizardDovecot dovecot) : IClassF
         {
             session.FindElement("StatusBar.Status").Patterns.Invoke.Pattern.Invoke();
         }
+    }
+
+    /// <summary>標題列的數量開啟需要處理中心；失敗的變更那一列的主要動作打開活動明細。</summary>
+    private static void OpenActivityFromAttention(AppSession session, AutomationElement attention)
+    {
+        attention.Patterns.Invoke.Pattern.Invoke();
+        AutomationElement list = session.FindElement("MailDesk.AttentionCenter.List", Timeout);
+        AutomationElement action = Wait.Until(
+            () => list.FindAllDescendants(condition => condition.ByAutomationId("MailDesk.AttentionCenter.Action"))
+                .FirstOrDefault(candidate => candidate.Name.StartsWith("開啟活動明細", StringComparison.Ordinal)),
+            Timeout) ?? throw new InvalidOperationException("The center does not list the failed change.");
+        action.Patterns.Invoke.Pattern.Invoke();
     }
 
     private async Task WaitForServerAsync(ImapTestAccount account, string folder, Func<FolderState, bool> condition, string step, TimeSpan timeout)

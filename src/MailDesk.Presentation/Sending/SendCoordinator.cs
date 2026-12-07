@@ -81,8 +81,14 @@ public sealed class SendCoordinator : IComposeSendHandler, IDisposable
     /// <summary>這次執行中送出、還在追蹤結果的寄送數（測試用）。</summary>
     public int TrackedCount => _tracked.Count;
 
-    /// <summary>需要處理的項目的識別碼。</summary>
-    public static string AttentionItem(SubmissionId submission) => "submission:" + submission.Value.ToString(CultureInfo.InvariantCulture);
+    /// <summary>寄送的需要處理項目的種類；待寄匣以同一個種類提供完整的項目。</summary>
+    public const string AttentionKind = "submission";
+
+    /// <summary>需要處理的項目的實體識別：寄送的識別碼。</summary>
+    public static string AttentionEntity(SubmissionId submission) => submission.Value.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>需要處理的項目的鍵。</summary>
+    public static string AttentionItem(SubmissionId submission) => Attention.AttentionItem.KeyOf(AttentionKind, AttentionEntity(submission));
 
     /// <inheritdoc/>
     public async Task<bool> SendAsync(ComposeViewModel compose, ComposeSendAction action, CancellationToken cancellationToken)

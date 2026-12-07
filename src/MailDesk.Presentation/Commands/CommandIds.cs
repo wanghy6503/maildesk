@@ -23,6 +23,9 @@ public static class CommandIds
     /// <summary>查看說明：供應者或組織的設定要由使用者在供應者那邊處理。</summary>
     public const string AccountShowHelp = "account.showHelp";
 
+    /// <summary>開啟需要處理中心（標題列的需要處理數量按下時開啟的清單）。</summary>
+    public const string AttentionOpen = "attention.open";
+
     /// <summary>開啟規則的管理介面（每個帳號的規則清單、編輯、模擬執行與重跑）。</summary>
     public const string ManageRules = "rules.manage";
 

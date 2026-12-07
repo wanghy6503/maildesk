@@ -22,6 +22,7 @@ using MailDesk.Desktop.ShortcutHelp;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Desktop.Tray;
 using MailDesk.Presentation.Accounts;
+using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
@@ -156,7 +157,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     public Task<ConfirmationResult> ShowAsync(ConfirmationDialog dialog) => DialogConfirmations.ShowAsync(Dialogs, dialog);
 
     /// <inheritdoc/>
-    public bool HasOpenPopup => Search.IsSuggestionListOpen || SettingsFlyout.IsOpen || StatusBar.IsActivityPanelOpen || ReadingPane.HasOpenAssistantDropDown;
+    public bool HasOpenPopup => Search.IsSuggestionListOpen || SettingsFlyout.IsOpen || AttentionFlyout.IsOpen || StatusBar.IsActivityPanelOpen || ReadingPane.HasOpenAssistantDropDown;
 
     /// <inheritdoc/>
     public bool HasModalOverlay => Dialogs.IsOpen || _overlay is not null;
@@ -192,6 +193,12 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         if (SettingsFlyout.IsOpen)
         {
             SettingsFlyout.IsOpen = false;
+            return;
+        }
+
+        if (AttentionFlyout.IsOpen)
+        {
+            AttentionFlyout.IsOpen = false;
             return;
         }
 
@@ -501,14 +508,26 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             ShellStatusBar.IsActivityPanelOpenProperty,
             new System.Windows.Data.Binding(nameof(context.Activity.ViewModel.IsOpen)) { Source = context.Activity.ViewModel, Mode = System.Windows.Data.BindingMode.TwoWay });
 
-        // 最早的需要處理項目有前往的動作時（例如待寄匣的一列）前往它，否則打開活動明細
-        Attention.Click += (_, _) =>
+        // 標題列的需要處理數量開啟需要處理中心；只登記了鍵、沒有前往動作的項目打開活動明細
+        context.Attention.DefaultAction = context.Activity.ViewModel.Open;
+        var center = new AttentionCenterViewModel(context.Attention, TimeProvider.System);
+        AttentionFlyout.DataContext = center;
+
+        // 飛出視窗與中心的開啟狀態互相同步。點擊數量本身關閉飛出視窗時，同一次點擊的開啟會被飛出視窗拒絕；
+        // 這時把被拒絕的結果寫回中心，兩者才不會不一致（之後的點擊與命令才有作用）
+        DependencyProperty isOpen = MailDesk.DesignSystem.Controls.Flyout.IsOpenProperty;
+        DependencyPropertyDescriptor.FromProperty(isOpen, typeof(MailDesk.DesignSystem.Controls.Flyout))
+            .AddValueChanged(AttentionFlyout, (_, _) => center.IsOpen = AttentionFlyout.IsOpen);
+        center.PropertyChanged += (_, e) =>
         {
-            if (!context.Attention.ShowOldest())
+            if (e.PropertyName == nameof(AttentionCenterViewModel.IsOpen) && AttentionFlyout.IsOpen != center.IsOpen)
             {
-                context.Activity.ViewModel.Open();
+                AttentionFlyout.SetCurrentValue(isOpen, center.IsOpen);
+                center.IsOpen = AttentionFlyout.IsOpen;
             }
         };
+        Attention.Click += (_, _) => center.IsOpen = !AttentionFlyout.IsOpen;
+        center.BindCommand(context.Commands.Registry);
     }
 
     private void UpdateNotifications()

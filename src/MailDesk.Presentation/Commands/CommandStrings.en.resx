@@ -60,6 +60,9 @@
   <data name="account.showHelp" xml:space="preserve">
     <value>Help with this account</value>
   </data>
+  <data name="attention.open" xml:space="preserve">
+    <value>Open needs attention</value>
+  </data>
   <data name="rules.manage" xml:space="preserve">
     <value>Manage rules</value>
   </data>
