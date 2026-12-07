@@ -29,6 +29,7 @@ using MailDesk.Presentation.Startup;
 using MailDesk.Presentation.Tray;
 using MailDesk.Presentation.Workspace;
 using MailDesk.WebView.Tests.ReaderHosting;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -76,6 +77,8 @@ public sealed class SingleCoordinatorTests : IDisposable
 
     public void Dispose()
     {
+        // 連線集區在連線關閉後仍握著資料庫檔案，先清掉才能刪除暫存的設定檔資料夾
+        SqliteConnection.ClearAllPools();
         if (Directory.Exists(_profileDirectory))
         {
             Directory.Delete(_profileDirectory, recursive: true);

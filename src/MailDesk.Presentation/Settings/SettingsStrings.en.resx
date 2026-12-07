@@ -571,7 +571,7 @@
     <value>Set up providers and models, features and budget, custom actions, smart triage, data sharing, mailbox access, MCP and the audit log in the AI management window.</value>
   </data>
   <data name="Ai.Management.Keywords" xml:space="preserve">
-    <value>MCP;smart triage;audit;custom actions;API key</value>
+    <value>MCP;smart triage;audit;custom actions;API key;translation;budget</value>
   </data>
   <data name="About.Page" xml:space="preserve">
     <value>About</value>

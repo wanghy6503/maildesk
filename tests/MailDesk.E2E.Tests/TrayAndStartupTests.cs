@@ -47,7 +47,10 @@ public sealed class TrayAndStartupTests
         Assert.True(
             Wait.UntilTrue(() => session.MainWindowIsVisible, AppSession.DefaultFindTimeout),
             "The hidden main window must be shown again by the second launch.");
-        Assert.Equal(0, session.Close());
+
+        // 關閉主視窗只會再縮到系統匣，行程照常執行；結束由工作階段的釋放終止
+        session.CloseMainWindow();
+        Assert.False(session.WaitForExit(StaysRunningAfterClose), "MailDesk must keep running when the main window is closed again.");
     }
 
     [Fact]

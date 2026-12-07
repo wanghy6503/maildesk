@@ -571,7 +571,7 @@
     <value>在 AI 管理視窗中設定供應者與模型、功能與預算、自訂動作、智慧整理、資料外傳、信箱存取、MCP 與稽核。</value>
   </data>
   <data name="Ai.Management.Keywords" xml:space="preserve">
-    <value>MCP;智慧整理;稽核;自訂動作;金鑰</value>
+    <value>MCP;智慧整理;稽核;自訂動作;金鑰;翻譯;預算</value>
   </data>
   <data name="About.Page" xml:space="preserve">
     <value>關於</value>

@@ -126,7 +126,9 @@ public sealed class ShellStartupTests
             // 通知列只在有通知時出現；它的關閉按鈕因此代表「通知列正在顯示」
             Assert.NotNull(session.FindElement(ShellIds.NotificationDismiss));
 
-            Assert.Equal(0, session.Close());
+            // 設定檔改用預設值，關閉主視窗的預設行為是縮到系統匣：行程照常執行，結束由工作階段的釋放終止
+            session.CloseMainWindow();
+            Assert.False(session.WaitForExit(TimeSpan.FromSeconds(3)), "With default settings, closing the main window keeps MailDesk running in the tray.");
         }
         catch
         {

@@ -222,10 +222,12 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 收尾準備（顧問建議）：交接文件寫入七份 Subagent 回報的差異、決定與限制，以及情境對照與功能矩陣狀態；F01 ～ F03 的明確執行理由（介面未接到外殼）已不成立，改為例行執行並通過 3 個；DesignSystem 單獨執行 1,161 個全部通過（`DialogHostTests` 的失敗只在與其他測試同時執行時出現）；J08 是「備份與還原」旅程（ADR-0013），以 P11-15 第 3 步在真實設定檔上走查。
 - **P11-15 第 3 步（不需在場的部分）與 J08 走查**（12-08 03:06 ～ 03:17，真實 Gmail 驗證設定檔，通知已關閉、登錄導到測試位置）：經設定中心建立備份（系統存檔對話框以 WM_SETTEXT 與 BM_CLICK 操作）；備份檔 7 個項目，沒有機密、日誌與瀏覽器資料；以系統開啟對話框選擇備份、還原到兩個新資料夾；兩個還原的設定檔啟動後日誌記錄維持暫停、沒有任何連線，寄送維持「已接受」不重新寄出；原設定檔 sync 加 verify 一致；診斷頁的完整健康檢查 7 項正常、儲存空間頁的用量正確。走查發現健康檢查結果、用量、備份與還原數量三種清單的自動化名稱是資料物件的型別文字 → `ItemContainerStyle` 設定可讀的名稱，實際程式確認，`SettingsCenterViewTests` 6 通過。細節在驗證資料夾的 `p11-15\summary.txt`。待使用者在場：重新登入其中一個還原的設定檔並核對。
 - **設定對照表逐項核對**（唯讀的 Subagent，約 8 分鐘）：153 項中 134 項一致、19 項不一致；沒有「保留的設定在設定中心找不到」的高嚴重度問題；捨棄與延後的項目沒有殘留的設定鍵。1 項中度：「不翻譯的語言」在 AI 管理視窗，設定中心的 AI 頁搜尋「翻譯」找不到 → 待完整檢查結束後在 `Ai.Management.Keywords`（兩個語言）加上「翻譯」。18 項是對照表文字過時（介面已在 Phase 11 做好、視窗位置的區段、徽章計數在「一般」的系統匣頁等）→ 對照表已更新；第 6、9 行重複的說明刪掉一行。
-| Question | Answer |
+- **文件同步**（`medium` 的 Subagent，約 12 分鐘，`3b6bad4`）：變更紀錄、功能矩陣、測試、供應者矩陣依交接文件更新；Main 審查後補正它指出的過時列（F14、F21、F22、O01 的系統通知、供應者矩陣仍寫寄信與草稿同步未以實帳驗證）（`1124818`）。規格：列印的命令與取消不通知、需要處理中心的連線錯誤起算與 `attention.open`、移除帳號的命令（`54ce7bd`）。
+- **Phase 結束層的完整檢查**（12-08 03:19 ～ 04:11，`check.ps1 -Check Build,Format,Test,Web,Integration,E2E`）：Build、Format、架構 76、Core 2,091、DesignSystem 1,161、Infrastructure 5,138（13 略過）、Presentation 3,351、Integration 510、vitest 584 通過；WebView 502 通過、12 失敗（11 個 WebRegion 像素測試，深夜螢幕狀態；`SingleCoordinatorTests` 的清理）；E2E 105 通過、2 失敗（`TrayAndStartupTests` 第二次啟動、`ShellStartupTests` 設定檔無法讀取：結尾以關閉主視窗等待結束，但縮到系統匣是它們的設定或預設）。修正三個測試（清理前清連線集區；兩個結尾改為斷言仍在系統匣中執行），並在 AI 頁的關鍵字加上「翻譯」「預算」；單獨重跑：`SingleCoordinatorTests` 4、兩個 E2E 類別 8、Presentation 設定 74 通過。
+- **Phase 11 完成（04:17）**：勾選 P11-13、P11-14、P11-15 與 Phase 驗收（分開寫已驗與未驗）；交接文件定稿；授權範圍用完，依使用者指示暫停。| Question | Answer |
 |----------|--------|
-| Where am I? | Phase 11 進行中（見 `task_plan.md` 的 Next Step） |
-| Where am I going? | Phase 11 完成後停止，請使用者在場做前景實測（含 Phase 10 留下的四個前景重跑） |
+| Where am I? | Phase 11 完成，暫停中（等待使用者在場與 Phase 12 的授權） |
+| Where am I going? | 使用者在場時依交接文件的在場清單實測；Phase 12 等使用者授權 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
 | What have I done? | 見各 Phase 的 Handoff 與 `archive/progress-phases-01-06.md` |
