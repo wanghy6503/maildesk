@@ -71,7 +71,7 @@ public sealed class DailyBriefingViewModelTests : IDisposable
     {
         await _view.PreviewCommand.ExecuteAsync(null);
         Assert.True(_view.IsPreviewOpen);
-        Assert.Contains("127.0.0.1/v1/chat/completions", _view.PreviewText, StringComparison.Ordinal);
+        Assert.Contains("http://127.0.0.1:11434/v1/chat/completions", _view.PreviewText, StringComparison.Ordinal);
         Assert.Contains("gist: Budget due", _view.PreviewText, StringComparison.Ordinal);
         Assert.Equal("隱藏將送出的內容", _view.PreviewLabel);
 

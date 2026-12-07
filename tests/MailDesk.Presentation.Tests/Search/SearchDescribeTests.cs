@@ -311,7 +311,7 @@ public sealed class SearchDescribeTests
         describe.Dialog.Description = "上週的會議紀錄";
         AiRequestPreview shown = describe.Dialog.Preview!;
         Assert.Null(describe.Dialog.PreviewProblem);
-        Assert.Equal("端點：api.example.com/v1/chat/completions（遠端）", describe.Dialog.PreviewEndpoint);
+        Assert.Equal("端點：https://api.example.com/v1/chat/completions（遠端）", describe.Dialog.PreviewEndpoint);
         Assert.Equal("模型：Example model（model-x）", describe.Dialog.PreviewModel);
         Assert.Equal($"大小：估計約 {shown.EstimatedInputTokens:N0} 個 token", describe.Dialog.PreviewSize);
         Assert.Equal(shown.Segments[0].Text, describe.Dialog.PreviewText);

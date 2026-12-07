@@ -77,7 +77,7 @@ public sealed class AiReadingAssistantViewModelTests : IDisposable
         await Panel.PreviewCommand.ExecuteAsync(null);
         AiReadingPreviewViewModel preview = Panel.Preview!;
 
-        Assert.Equal("端點：127.0.0.1/v1/chat/completions（本機）", preview.EndpointText);
+        Assert.Equal("端點：http://127.0.0.1:11434/v1/chat/completions（本機）", preview.EndpointText);
         Assert.Equal("模型：Llama 3（llama3）", preview.ModelText);
         Assert.Contains("<email id=\"m1\">Hello</email>", preview.Text, StringComparison.Ordinal);
         Assert.Contains("# Instructions", preview.Text, StringComparison.Ordinal);

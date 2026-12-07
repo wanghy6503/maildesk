@@ -15,7 +15,7 @@ public sealed class AiReadingPreviewViewModel
         Request = request;
         AiRequestPreview preview = request.Preview;
         AiEndpointDescription endpoint = preview.Endpoint;
-        EndpointText = AiReadingStrings.Format("Preview.Endpoint", endpoint.Host + endpoint.Path, AiText.Location(endpoint.IsLocal));
+        EndpointText = AiReadingStrings.Format("Preview.Endpoint", endpoint.Origin + endpoint.Path, AiText.Location(endpoint.IsLocal));
         ModelText = AiReadingStrings.Format("Preview.Model", endpoint.ModelDisplayName, endpoint.ModelId);
         SizeText = AiReadingStrings.Format("Preview.Size", AiText.Tokens(preview.EstimatedInputTokens), preview.Segments.Count);
         CombineText = preview.HasCombineStep ? AiReadingStrings.Get("Preview.Combine") : null;

@@ -110,6 +110,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - P10-16 的一部分：MCP 的紅隊情境測試 `McpRedTeamTests`（官方 SDK 用戶端經 HTTP 重播被誘導的呼叫：刪除沒有工具、排除的資料夾與其他帳號與不存在相同、移到排除的垃圾桶被擋、寄給攻擊者只是提案、沒有任何操作、9 次呼叫都在稽核中且不含郵件內容），通過。
 - ~07:3x P10-14 回報（約 78 分鐘）並整合（`9f88d38`，無衝突）：註冊智慧整理與介面。Infrastructure AI 975、結構與移轉 21、Presentation 2,645、DesignSystem 1,160、架構 60、Integration 2、MailDatabaseTests 2 通過。規格 11.14 補充（模型的選擇、背景不詢問同意、預算停止後不補、失敗不重試）。
 - ~08:0x 用量上限：停止 P10-08（`ebc5f39`，未提交 4）與 P10-09（`470a625`，未提交 3），狀態記在計畫的 Next Step；恢復時派新的 Subagent 接手同一個 worktree。
+- 12-07 新的 session（使用者「完成 phase 10」）：派新的 Subagent 接手 P10-08（worktree `agent-a8a6426fd1b5be3d0`，`ebc5f39` 加未提交的撰寫面板）與 P10-09（worktree `agent-a2634aae257c0332b`，`470a625` 加未提交的測試）；草稿範圍的自訂動作接到撰寫助手留到兩邊整合之後。Main 同時進行 P10-16 不衝突的部分。
 
 ### Errors
 

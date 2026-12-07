@@ -352,7 +352,7 @@ public sealed class DailyBriefingViewModel : ObservableObject, IDisposable
         var text = new StringBuilder();
         text.Append(SmartTriageStrings.Format(
                 "Briefing.PreviewSummary",
-                endpoint.Host + endpoint.Path,
+                endpoint.Origin + endpoint.Path,
                 AiText.Location(endpoint.IsLocal),
                 endpoint.ModelDisplayName,
                 request.Highlights,

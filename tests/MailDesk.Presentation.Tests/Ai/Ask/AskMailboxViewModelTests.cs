@@ -354,7 +354,7 @@ public sealed class AskMailboxViewModelTests : IDisposable
 
         Assert.True(_h.ViewModel.IsPreviewOpen);
         string text = _h.ViewModel.PreviewText;
-        Assert.Contains("端點：127.0.0.1/v1/chat/completions", text, StringComparison.Ordinal);
+        Assert.Contains("端點：http://127.0.0.1:11434/v1/chat/completions", text, StringComparison.Ordinal);
         Assert.Contains("模型：Qwen local（qwen3:8b）", text, StringComparison.Ordinal);
         Assert.Contains("估計約 1,234 個輸入 token", text, StringComparison.Ordinal);
         Assert.Contains("Fixed instructions for the mailbox assistant.", text, StringComparison.Ordinal);

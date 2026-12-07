@@ -207,7 +207,7 @@ public sealed class SearchDescribeViewModel : OverlayViewModel, IDisposable
 
     /// <summary>端點的主機與路徑，以及本機或遠端。</summary>
     public string PreviewEndpoint => Preview?.Endpoint is { } endpoint
-        ? _text.Format("Preview.Endpoint", endpoint.Host + endpoint.Path, AiText.Location(endpoint.IsLocal))
+        ? _text.Format("Preview.Endpoint", endpoint.Origin + endpoint.Path, AiText.Location(endpoint.IsLocal))
         : string.Empty;
 
     /// <summary>模型設定檔的名稱與送出的模型識別碼。</summary>

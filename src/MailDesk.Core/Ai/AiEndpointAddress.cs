@@ -65,7 +65,10 @@ public sealed class AiEndpointAddress : IEquatable<AiEndpointAddress>
     /// <summary>來源：scheme、主機與連接埠（預設的連接埠省略），例如 <c>https://api.example.com</c>；金鑰與同意都綁定它。</summary>
     public string Origin { get; }
 
-    /// <summary>主機（IPv6 含方括號）；檢視將送出的內容與同意的畫面顯示它。</summary>
+    /// <summary>
+    /// 主機（IPv6 含方括號）；同意的畫面與設定的清單顯示它。檢視將送出的內容顯示 <see cref="Origin"/> 加上請求的路徑，
+    /// 讓同一台電腦上不同連接埠或不同 scheme 的端點也分得出來。
+    /// </summary>
     public string Host { get; }
 
     /// <summary>基底的路徑，沒有結尾的斜線；沒有路徑時是空字串。</summary>

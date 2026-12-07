@@ -21,7 +21,7 @@ public static class AskMailboxPreviewText
         }
         else
         {
-            Line(text, AskMailboxStrings.Format("Preview.Endpoint", endpoint.Host, endpoint.Path));
+            Line(text, AskMailboxStrings.Format("Preview.Endpoint", endpoint.Origin, endpoint.Path));
             Line(text, AskMailboxStrings.Format("Preview.Model", endpoint.ModelDisplayName, endpoint.ModelId));
         }
 
