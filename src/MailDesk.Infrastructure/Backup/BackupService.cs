@@ -139,10 +139,11 @@ public sealed partial class BackupService : IBackupService
 
         long started = Stopwatch.GetTimestamp();
         string partial = destination + PartialSuffix;
-        string scratch = CreateScratchDirectory();
+        string? scratch = null;
         BackupStarted(_logger, scope);
         try
         {
+            scratch = CreateScratchDirectory();
             string database = Path.Combine(scratch, BackupArchive.DatabaseEntry);
             BackupDatabaseSnapshot.Create(
                 _connections,
@@ -191,7 +192,10 @@ public sealed partial class BackupService : IBackupService
         }
         finally
         {
-            TryDeleteDirectory(scratch);
+            if (scratch is not null)
+            {
+                TryDeleteDirectory(scratch);
+            }
         }
     }
 
