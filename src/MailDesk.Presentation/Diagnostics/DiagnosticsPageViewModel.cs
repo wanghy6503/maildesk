@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MailDesk.Core.Diagnostics;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Accounts.Settings;
 using MailDesk.Presentation.Settings.Center;
 
 namespace MailDesk.Presentation.Diagnostics;
@@ -398,13 +399,18 @@ public sealed class DiagnosticsPageViewModel : ObservableObject, ISettingsCenter
     private HealthCheckRow Row(HealthCheckItem item, HealthCheckDepth depth)
     {
         HealthActionTarget? target = HealthActionTargets.For(item.Action);
+
+        // 帳號的問題前往帳號頁時同時捲動到那個帳號
+        string? itemId = target is { PageId: AccountsSettingsPage.PageId } && item.Account is { } account
+            ? AccountsSettingsPage.ItemFor(account)
+            : target?.ItemId;
         return new HealthCheckRow(
             item.Status,
             DiagnosticsText.Status(item.Status),
             DiagnosticsText.Title(item, _accountNames),
             DiagnosticsText.Description(item, depth, _services.Time),
             target is null ? null : DiagnosticsText.ActionLabel(item.Action),
-            target is null ? null : new RelayCommand(() => _context.ShowPage(target.PageId, target.ItemId)));
+            target is null ? null : new RelayCommand(() => _context.ShowPage(target.PageId, itemId)));
     }
 
     private void RefreshVerbose()

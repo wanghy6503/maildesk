@@ -2,6 +2,7 @@ using System.Globalization;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Diagnostics;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Accounts.Settings;
 using MailDesk.Presentation.Diagnostics;
 using MailDesk.Presentation.Tests.Mailbox;
 
@@ -77,7 +78,7 @@ public sealed class DiagnosticsPageTests : IDisposable
         }
 
         Assert.Equal(
-            [("storage", "rebuildIndex"), ("accounts", null), ("restoreReview", null), ("storage", null)],
+            [("storage", "rebuildIndex"), ("accounts", AccountsSettingsPage.ItemFor(Mail.Personal)), ("restoreReview", null), ("storage", null)],
             _harness.Shown);
     }
 

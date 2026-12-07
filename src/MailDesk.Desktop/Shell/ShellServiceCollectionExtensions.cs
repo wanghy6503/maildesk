@@ -7,6 +7,7 @@ using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Web;
 using MailDesk.Desktop.Accounts;
+using MailDesk.Desktop.Accounts.Settings;
 using MailDesk.Desktop.ActivityDetails;
 using MailDesk.Desktop.Ai;
 using MailDesk.Desktop.Ai.Access;
@@ -358,6 +359,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 設定中心「資料與維護」的儲存空間頁、帳號右鍵選單的「移除帳號」與介面層的逐帳號設定清理者（以範例資料啟動時不登錄）
         services.AddMaintenanceInterface(options);
+
+        // 設定中心「帳號與寄件身分」的帳號頁：清單、順序、逐帳號的設定與重新登入、重新設定、檢視憑證、說明（要在移除帳號的流程之後；以範例資料啟動時不登錄）
+        services.AddAccountsSettings(options);
 
         // 需要處理中心：標題列的數量與飛出的清單，以及各來源（帳號、健康檢查、還原後的暫停、規則、智慧整理、全文索引、設定檔）的接線；
         // 來源在介面執行緒的同步內容裝上之後由程式進入點啟動
