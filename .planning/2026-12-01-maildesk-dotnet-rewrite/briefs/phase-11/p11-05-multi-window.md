@@ -15,6 +15,7 @@
 ## 已整合、要一併考慮的部分（Main 於派工前補充）
 
 - Phase 11 新增的獨立視窗也要接上：P11-07 的「檢視原始郵件」（`RawMessageWindow`）與郵件檔視窗（`WpfMessageFileWindows`，沿用獨立閱讀視窗；決定它與一般閱讀視窗是同一類還是另一類並說明理由）、P11-06 的附件預覽與列印相關的視窗（若有）。對話框性質的小視窗（例如 `UploadDestinationWindow`、確認對話框）以擁有者置中，不記憶位置；在回報中列出你把每個視窗歸在哪一類。
+- **P11-06 已整合**：附件預覽視窗 `AttachmentPreviewWindow`（`src/MailDesk.Desktop/Preview/`，建立處在 `WpfAttachmentPreviews.Show`，目前隨主視窗關閉、不記憶位置）要接上位置記憶（類型 `preview`）；列印主機是看不見的瀏覽器，不是視窗，不用處理。P11-06 在 `StandaloneReaderWindow` 加了 `AddShortcut` 與列印按鈕，獨立閱讀視窗與郵件檔視窗的建立處各多了一兩行（`AttachPrinting`、`AttachPreview`）；修改那些建立處時保留它們。
 - **主視窗可能縮在系統匣**（P11-03：`TrayShell` 讓關閉主視窗變成隱藏）：焦點返回時判斷主視窗是否隱藏要用 P11-03 既有的狀態或 `Window.IsVisible`，主視窗隱藏時不得把它叫出來；錯開與可見範圍檢查中的「主視窗所在的螢幕」在主視窗隱藏時改用主要螢幕。
 - 第 6 點的單一協調者也要涵蓋 Phase 11 新增的背景元件：新郵件通知（P11-02 的 notifier）、系統匣圖示與未讀徽章（P11-03）、診斷的背景健康檢查（P11-10）。
 
