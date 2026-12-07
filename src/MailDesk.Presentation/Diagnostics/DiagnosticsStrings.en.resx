@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="Health.Title" xml:space="preserve">
+    <value>Health check</value>
+  </data>
+  <data name="Health.Description" xml:space="preserve">
+    <value>Checks the browser component, the mail database, the search index, every account, disk space and the settings file. When you run it yourself it also checks the integrity of the mail database, which takes a while for a large database.</value>
+  </data>
+  <data name="Health.Keywords" xml:space="preserve">
+    <value>diagnostics|problem|troubleshoot|database|integrity|index|disk space|browser component|WebView2</value>
+  </data>
+  <data name="Health.Run" xml:space="preserve">
+    <value>Run health check</value>
+  </data>
+  <data name="Health.Running" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="Health.NeverRun" xml:space="preserve">
+    <value>No health check has run yet.</value>
+  </data>
+  <data name="Health.Last.Full" xml:space="preserve">
+    <value>Last check: {0} (full check), result: {1}</value>
+  </data>
+  <data name="Health.Last.Quick" xml:space="preserve">
+    <value>Last check: {0} (background check after startup, without the database integrity check), result: {1}</value>
+  </data>
+  <data name="Health.Failed" xml:space="preserve">
+    <value>The health check could not be completed.</value>
+  </data>
+  <data name="Status.Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Status.Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="Status.Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Area.BrowserRuntime" xml:space="preserve">
+    <value>Browser component</value>
+  </data>
+  <data name="Area.MailDatabase" xml:space="preserve">
+    <value>Mail database</value>
+  </data>
+  <data name="Area.SearchIndex" xml:space="preserve">
+    <value>Search index</value>
+  </data>
+  <data name="Area.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Area.Account.Named" xml:space="preserve">
+    <value>Account: {0}</value>
+  </data>
+  <data name="Area.Account.Numbered" xml:space="preserve">
+    <value>Account {0}</value>
+  </data>
+  <data name="Area.Disk" xml:space="preserve">
+    <value>Disk space</value>
+  </data>
+  <data name="Area.Settings" xml:space="preserve">
+    <value>Settings file</value>
+  </data>
+  <data name="Finding.BrowserRuntimeSupported" xml:space="preserve">
+    <value>WebView2 Runtime {0}.</value>
+  </data>
+  <data name="Finding.BrowserRuntimeOutdated" xml:space="preserve">
+    <value>WebView2 Runtime {0} is older than the minimum supported version {1}; messages may not display correctly. Update the Microsoft Edge WebView2 Runtime.</value>
+  </data>
+  <data name="Finding.BrowserRuntimeMissing" xml:space="preserve">
+    <value>The Microsoft Edge WebView2 Runtime was not found, so messages cannot be displayed or written. Install it.</value>
+  </data>
+  <data name="Finding.DatabaseHealthy.Full" xml:space="preserve">
+    <value>Schema version {0}; the integrity check passed.</value>
+  </data>
+  <data name="Finding.DatabaseHealthy.Quick" xml:space="preserve">
+    <value>Schema version {0}. The integrity check only runs when you start the check yourself.</value>
+  </data>
+  <data name="Finding.DatabaseSchemaMismatch" xml:space="preserve">
+    <value>The database schema version {0} differs from this version of MailDesk ({1}); another program may have changed the database.</value>
+  </data>
+  <data name="Finding.DatabaseIntegrityFailed" xml:space="preserve">
+    <value>The integrity check found {0} problem(s); the database may be damaged. Consider restoring from a backup, and give a diagnostics export to support.</value>
+  </data>
+  <data name="Finding.DatabaseUnavailable" xml:space="preserve">
+    <value>The mail database could not be read.</value>
+  </data>
+  <data name="Finding.SearchIndexCurrent" xml:space="preserve">
+    <value>All messages are indexed.</value>
+  </data>
+  <data name="Finding.SearchIndexUpdating" xml:space="preserve">
+    <value>Updating the index: {0} of {1} messages remain. Search keeps working, but these messages may not be found yet.</value>
+  </data>
+  <data name="Finding.SearchIndexNeedsRebuild" xml:space="preserve">
+    <value>{0} message(s) are not in the index, so search may not find them. Rebuild the index.</value>
+  </data>
+  <data name="Finding.AccountLocalArchive" xml:space="preserve">
+    <value>Local archive; no connection needed.</value>
+  </data>
+  <data name="Finding.AccountSynced" xml:space="preserve">
+    <value>Synced.</value>
+  </data>
+  <data name="Finding.AccountSyncing" xml:space="preserve">
+    <value>Syncing.</value>
+  </data>
+  <data name="Finding.AccountDisabled" xml:space="preserve">
+    <value>Disabled.</value>
+  </data>
+  <data name="Finding.AccountNotStarted" xml:space="preserve">
+    <value>Sync has not started yet.</value>
+  </data>
+  <data name="Finding.AccountOffline" xml:space="preserve">
+    <value>Offline; MailDesk retries automatically.</value>
+  </data>
+  <data name="Finding.AccountNeedsSetup" xml:space="preserve">
+    <value>The connection settings cannot be used and need to be set up again.</value>
+  </data>
+  <data name="Finding.AccountNeedsSignIn" xml:space="preserve">
+    <value>The password or authorization was rejected; sign in again.</value>
+  </data>
+  <data name="Finding.AccountNeedsAttention" xml:space="preserve">
+    <value>The account cannot sync and needs attention.</value>
+  </data>
+  <data name="Finding.AccountRestoreHeld" xml:space="preserve">
+    <value>Paused after restore: the account does not sync until you resume sync and remote changes in the restore review.</value>
+  </data>
+  <data name="Finding.DiskSpaceSufficient" xml:space="preserve">
+    <value>{0} free on the drive of the profile.</value>
+  </data>
+  <data name="Finding.DiskSpaceLow" xml:space="preserve">
+    <value>Only {0} free on the drive of the profile, less than 1 GB. Clear caches or free up disk space.</value>
+  </data>
+  <data name="Finding.DiskSpaceUnknown" xml:space="preserve">
+    <value>The free space at the location of the profile could not be determined.</value>
+  </data>
+  <data name="Finding.SettingsLoaded" xml:space="preserve">
+    <value>Read normally at startup.</value>
+  </data>
+  <data name="Finding.SettingsResetUnreadable" xml:space="preserve">
+    <value>The settings file could not be read at startup; the original file was kept as a backup and defaults are in use.</value>
+  </data>
+  <data name="Finding.SettingsResetNewerVersion" xml:space="preserve">
+    <value>The settings file was written by a newer version of MailDesk; the original file was kept as a backup and defaults are in use.</value>
+  </data>
+  <data name="Account.ErrorCategory" xml:space="preserve">
+    <value> Error category: {0}.</value>
+  </data>
+  <data name="Account.LastSynced" xml:space="preserve">
+    <value> Last full sync: {0}.</value>
+  </data>
+  <data name="ErrorCategory.Authentication" xml:space="preserve">
+    <value>authentication or certificate</value>
+  </data>
+  <data name="ErrorCategory.Network" xml:space="preserve">
+    <value>network</value>
+  </data>
+  <data name="ErrorCategory.Policy" xml:space="preserve">
+    <value>provider or organization policy</value>
+  </data>
+  <data name="ErrorCategory.Server" xml:space="preserve">
+    <value>server</value>
+  </data>
+  <data name="ErrorCategory.Protocol" xml:space="preserve">
+    <value>protocol</value>
+  </data>
+  <data name="ErrorCategory.Data" xml:space="preserve">
+    <value>data</value>
+  </data>
+  <data name="Action.RebuildSearchIndex" xml:space="preserve">
+    <value>Rebuild index</value>
+  </data>
+  <data name="Action.ReviewAccount" xml:space="preserve">
+    <value>Review account</value>
+  </data>
+  <data name="Action.SignInAgain" xml:space="preserve">
+    <value>Sign in again</value>
+  </data>
+  <data name="Action.ReviewRestore" xml:space="preserve">
+    <value>Go to restore review</value>
+  </data>
+  <data name="Action.RestoreFromBackup" xml:space="preserve">
+    <value>Restore from backup</value>
+  </data>
+  <data name="Action.FreeDiskSpace" xml:space="preserve">
+    <value>Clear caches</value>
+  </data>
+  <data name="Export.Title" xml:space="preserve">
+    <value>Export diagnostics</value>
+  </data>
+  <data name="Export.Description" xml:space="preserve">
+    <value>Writes the information needed for diagnosis to a ZIP file at a location you choose, so you can give it to support.</value>
+  </data>
+  <data name="Export.Keywords" xml:space="preserve">
+    <value>support|ZIP|log|logs|problem report</value>
+  </data>
+  <data name="Export.Included" xml:space="preserve">
+    <value>Included:</value>
+  </data>
+  <data name="Export.Part.Environment" xml:space="preserve">
+    <value>Environment: versions of the operating system, .NET, the browser component and MailDesk; number of screens and the DPI of each; interface language</value>
+  </data>
+  <data name="Export.Part.HealthCheck" xml:space="preserve">
+    <value>The result of the latest health check</value>
+  </data>
+  <data name="Export.Part.Logs" xml:space="preserve">
+    <value>Logs of the last 7 days ({0} file(s)), masked again before export</value>
+  </data>
+  <data name="Export.Part.Settings" xml:space="preserve">
+    <value>Settings file: lists of addresses, domains and protected terms only as counts; secret references, web addresses and AI custom action instructions left out</value>
+  </data>
+  <data name="Export.Part.DatabaseStatistics" xml:space="preserve">
+    <value>Database statistics: messages and folders per account, operations and outgoing messages per state, migration version</value>
+  </data>
+  <data name="Export.Excluded" xml:space="preserve">
+    <value>Not included: passwords, tokens and keys; message contents, subjects, addresses and file names; AI prompts and model responses.</value>
+  </data>
+  <data name="Export.Button" xml:space="preserve">
+    <value>Export…</value>
+  </data>
+  <data name="Export.Running" xml:space="preserve">
+    <value>Exporting…</value>
+  </data>
+  <data name="Export.Done" xml:space="preserve">
+    <value>Exported to {0} ({1}).</value>
+  </data>
+  <data name="Export.CannotWrite" xml:space="preserve">
+    <value>The chosen location cannot be written. Choose another folder, or check that you have write permission and enough space.</value>
+  </data>
+  <data name="Export.Failed" xml:space="preserve">
+    <value>The diagnostics could not be exported.</value>
+  </data>
+  <data name="Dialog.SaveTitle" xml:space="preserve">
+    <value>Export diagnostics</value>
+  </data>
+  <data name="Dialog.Filter" xml:space="preserve">
+    <value>ZIP file (*.zip)|*.zip</value>
+  </data>
+  <data name="Verbose.Title" xml:space="preserve">
+    <value>Verbose logging</value>
+  </data>
+  <data name="Verbose.Description" xml:space="preserve">
+    <value>For 30 minutes after you turn it on, debug messages are logged too (secrets and addresses are still masked); it turns off by itself when the time is up and stays on across a restart of MailDesk within that time.</value>
+  </data>
+  <data name="Verbose.Keywords" xml:space="preserve">
+    <value>debug|log|logs|logging</value>
+  </data>
+  <data name="Verbose.Toggle" xml:space="preserve">
+    <value>Log details</value>
+  </data>
+  <data name="Verbose.Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Verbose.Remaining" xml:space="preserve">
+    <value>{0} minute(s) left (ends at {1})</value>
+  </data>
+  <data name="Verbose.Failed" xml:space="preserve">
+    <value>The verbose logging setting could not be saved.</value>
+  </data>
+</root>
