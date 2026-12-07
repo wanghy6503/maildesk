@@ -1,6 +1,7 @@
 using Dapper;
 using MailDesk.Core.Ai.Access;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Maintenance;
 using MailDesk.Core.Settings;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Mail;
@@ -17,9 +18,12 @@ namespace MailDesk.Infrastructure.Ai.Access;
 /// 設定檔中缺少的用戶端、無法辨識的等級，或帳號與排除清單有任何不正確的值時，那種用戶端的授權一律視為
 /// <see cref="MailboxGrant.None"/>（不開放任何帳號），並記錄警告：無法確定的授權不放寬。
 /// </para>
-/// <para>可以從任何執行緒呼叫；<see cref="SetGrant"/> 以鎖保護「讀取整個區段、替換一種用戶端、寫回」的過程。</para>
+/// <para>
+/// 可以從任何執行緒呼叫；<see cref="SetGrant"/> 與 <see cref="RetainOnly"/> 以鎖保護「讀取整個區段、替換、寫回」的過程。
+/// 它同時是這個區段的逐帳號設定清理者。
+/// </para>
 /// </remarks>
-public sealed partial class MailboxAccessPolicy : IMailboxAccessPolicy, IMailboxGrantDefaults
+public sealed partial class MailboxAccessPolicy : IMailboxAccessPolicy, IMailboxGrantDefaults, IAccountSettingsCleaner
 {
     /// <summary>設定檔中的區段名稱。</summary>
     public const string SectionName = "aiAccess";
@@ -89,6 +93,27 @@ public sealed partial class MailboxAccessPolicy : IMailboxAccessPolicy, IMailbox
         }
     }
 
+    /// <summary>
+    /// 從兩種用戶端的授權中移除已不存在的帳號（帳號被移除之後與啟動後的清理）；等級與其他帳號的排除清單不變。
+    /// 沒有要移除的帳號時不寫入設定檔；無法解讀的授權保持原樣（它一律視為不開放任何帳號，改寫它反而會失去原本的內容）。
+    /// </summary>
+    public void RetainOnly(IReadOnlySet<AccountId> existingAccounts)
+    {
+        ArgumentNullException.ThrowIfNull(existingAccounts);
+        lock (_writeGate)
+        {
+            MailboxAccessSettings section = _settings.Read(SectionName, MailboxAccessSettings.Empty);
+            ClientGrantSettings? assistant = Retain(section.Assistant, existingAccounts);
+            ClientGrantSettings? mcp = Retain(section.Mcp, existingAccounts);
+            if (ReferenceEquals(assistant, section.Assistant) && ReferenceEquals(mcp, section.Mcp))
+            {
+                return;
+            }
+
+            _settings.Write(SectionName, section with { Assistant = assistant, Mcp = mcp });
+        }
+    }
+
     /// <inheritdoc/>
     public async ValueTask<MailboxAccessResult> CheckThreadsAsync(
         AiClientKind client,
@@ -139,6 +164,17 @@ public sealed partial class MailboxAccessPolicy : IMailboxAccessPolicy, IMailbox
                 transaction).Select(id => new FolderId(id)).ToList(),
             cancellationToken).ConfigureAwait(false);
         return new AccountGrant(account, excluded);
+    }
+
+    /// <summary>移除不存在的帳號之後的授權；沒有要移除的帳號或授權無法解讀時傳回原本的物件。</summary>
+    private static ClientGrantSettings? Retain(ClientGrantSettings? stored, IReadOnlySet<AccountId> existingAccounts)
+    {
+        if (stored?.ToGrant() is not { } grant || grant.Accounts.All(account => existingAccounts.Contains(account.Account)))
+        {
+            return stored;
+        }
+
+        return ClientGrantSettings.From(grant with { Accounts = [.. grant.Accounts.Where(account => existingAccounts.Contains(account.Account))] });
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The stored mailbox access grant for {Client} is not valid; no account is open to that client")]

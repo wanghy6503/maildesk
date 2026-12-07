@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Remove.Title" xml:space="preserve">
+    <value>移除帳號「{0}」？</value>
+  </data>
+  <data name="Remove.Message" xml:space="preserve">
+    <value>MailDesk 會從這台電腦移除這個帳號與它在這台電腦上的所有資料：郵件、資料夾、設定與登入資訊。伺服器上的郵件不受影響，之後可以再新增這個帳號。</value>
+  </data>
+  <data name="Remove.Message.LocalArchive" xml:space="preserve">
+    <value>本機封存的郵件只存在這台電腦，沒有伺服器可以重新下載：移除之後永久刪除，無法復原。</value>
+  </data>
+  <data name="Remove.Affected" xml:space="preserve">
+    <value>以下項目會一併移除：</value>
+  </data>
+  <data name="Remove.Nothing" xml:space="preserve">
+    <value>沒有草稿、待寄、本機排程、規則或 AI 設定會受影響。</value>
+  </data>
+  <data name="Remove.Item.Drafts" xml:space="preserve">
+    <value>編輯中的草稿：{0} 封</value>
+  </data>
+  <data name="Remove.Item.Outbox" xml:space="preserve">
+    <value>待寄：{0} 封</value>
+  </data>
+  <data name="Remove.Item.OutboxScheduled" xml:space="preserve">
+    <value>待寄：{0} 封（其中排程中 {1} 封）</value>
+  </data>
+  <data name="Remove.Item.LocalSchedules" xml:space="preserve">
+    <value>本機排程（延後寄送、稍後處理、未回覆提醒）：{0} 個</value>
+  </data>
+  <data name="Remove.Item.Rules" xml:space="preserve">
+    <value>規則：{0} 條</value>
+  </data>
+  <data name="Remove.Item.SmartTriage" xml:space="preserve">
+    <value>AI 智慧整理的設定</value>
+  </data>
+  <data name="Remove.Item.AssistantAccess" xml:space="preserve">
+    <value>AI 助手的信箱存取授權</value>
+  </data>
+  <data name="Remove.Item.McpAccess" xml:space="preserve">
+    <value>MCP 伺服器的信箱存取授權</value>
+  </data>
+  <data name="Remove.Item.LocalArchiveMessages" xml:space="preserve">
+    <value>本機封存的郵件：{0} 封（永久刪除）</value>
+  </data>
+  <data name="Remove.Primary" xml:space="preserve">
+    <value>移除帳號</value>
+  </data>
+  <data name="Remove.Done" xml:space="preserve">
+    <value>已移除帳號「{0}」。</value>
+  </data>
+  <data name="Remove.NotFound" xml:space="preserve">
+    <value>這個帳號已經不存在。</value>
+  </data>
+  <data name="Remove.Failed" xml:space="preserve">
+    <value>移除帳號時發生錯誤，請再試一次。</value>
+  </data>
+  <data name="Remove.NotAnAccount" xml:space="preserve">
+    <value>請在資料夾窗格中選擇要移除的帳號。</value>
+  </data>
+  <data name="Storage.Title" xml:space="preserve">
+    <value>儲存空間</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Usage.Label" xml:space="preserve">
+    <value>用量</value>
+  </data>
+  <data name="Usage.Description" xml:space="preserve">
+    <value>這個設定檔在這台電腦上使用的空間。全文索引與 AI 結果快取存在郵件資料庫中，已計入資料庫的大小。</value>
+  </data>
+  <data name="Usage.Keywords" xml:space="preserve">
+    <value>空間|磁碟|大小|快取|容量|資料庫</value>
+  </data>
+  <data name="Usage.Measuring" xml:space="preserve">
+    <value>正在計算用量…</value>
+  </data>
+  <data name="Usage.Failed" xml:space="preserve">
+    <value>無法計算用量。</value>
+  </data>
+  <data name="Usage.Refresh" xml:space="preserve">
+    <value>重新計算</value>
+  </data>
+  <data name="Usage.Database" xml:space="preserve">
+    <value>郵件資料庫</value>
+  </data>
+  <data name="Usage.SearchIndex" xml:space="preserve">
+    <value>其中全文索引</value>
+  </data>
+  <data name="Usage.SearchIndexMerged" xml:space="preserve">
+    <value>包含在郵件資料庫中</value>
+  </data>
+  <data name="Usage.AiResults" xml:space="preserve">
+    <value>其中 AI 結果快取</value>
+  </data>
+  <data name="Usage.DownloadedMail" xml:space="preserve">
+    <value>可重新下載的郵件內文與附件</value>
+  </data>
+  <data name="Usage.Derived" xml:space="preserve">
+    <value>衍生內容（台灣繁體顯示的轉換結果）</value>
+  </data>
+  <data name="Usage.UserData" xml:space="preserve">
+    <value>使用者資料（草稿、待寄、本機封存、簽名與範本；不可清除）</value>
+  </data>
+  <data name="Usage.Unreferenced" xml:space="preserve">
+    <value>等待清理（下次啟動時刪除）</value>
+  </data>
+  <data name="Usage.Total" xml:space="preserve">
+    <value>合計</value>
+  </data>
+  <data name="Usage.Files" xml:space="preserve">
+    <value>{0}（{1} 個檔案）</value>
+  </data>
+  <data name="Clear.Derived.Title" xml:space="preserve">
+    <value>清除衍生內容</value>
+  </data>
+  <data name="Clear.Derived.Description" xml:space="preserve">
+    <value>刪除台灣繁體顯示的轉換結果；之後開信時重新轉換。</value>
+  </data>
+  <data name="Clear.Derived.Keywords" xml:space="preserve">
+    <value>快取|清除|轉換|繁體|釋放空間</value>
+  </data>
+  <data name="Clear.Derived.Confirm" xml:space="preserve">
+    <value>之後開信時會重新轉換，第一次開啟可能稍慢。</value>
+  </data>
+  <data name="Clear.Ai.Title" xml:space="preserve">
+    <value>清除 AI 結果快取</value>
+  </data>
+  <data name="Clear.Ai.Description" xml:space="preserve">
+    <value>刪除先前的 AI 結果（摘要、翻譯與重點等）；不影響 AI 的設定與用量紀錄。</value>
+  </data>
+  <data name="Clear.Ai.Keywords" xml:space="preserve">
+    <value>快取|清除|摘要|翻譯|AI</value>
+  </data>
+  <data name="Clear.Ai.Confirm" xml:space="preserve">
+    <value>之後需要時會重新執行 AI，可能再次產生費用並把郵件內容送到 AI 供應者。</value>
+  </data>
+  <data name="Clear.Mail.Title" xml:space="preserve">
+    <value>清除已下載的郵件內容</value>
+  </data>
+  <data name="Clear.Mail.Description" xml:space="preserve">
+    <value>把已下載的郵件內文與附件標回未下載，之後開信時重新下載。草稿、待寄與本機封存不受影響。</value>
+  </data>
+  <data name="Clear.Mail.Keywords" xml:space="preserve">
+    <value>快取|清除|附件|內文|離線|釋放空間</value>
+  </data>
+  <data name="Clear.Mail.Confirm" xml:space="preserve">
+    <value>清除之後，離線時無法閱讀這些郵件或開啟它們的附件；開信時需要連線重新下載，近期的郵件也可能在同步時於背景重新下載。搜尋仍找得到已經索引的內文，但之後重建全文索引時，被清除的郵件只能以標頭搜尋。</value>
+  </data>
+  <data name="Clear.Confirm.Title" xml:space="preserve">
+    <value>{0}？</value>
+  </data>
+  <data name="Clear.Primary" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="Clear.Running" xml:space="preserve">
+    <value>正在清除…</value>
+  </data>
+  <data name="Clear.Done" xml:space="preserve">
+    <value>已清除 {0} 個項目，釋放 {1}。</value>
+  </data>
+  <data name="Clear.Done.Mail" xml:space="preserve">
+    <value>已把 {0} 封郵件標回未下載，釋放 {1}。本次執行中下載的內容在下次啟動時釋放。</value>
+  </data>
+  <data name="Clear.Failed" xml:space="preserve">
+    <value>清除時發生錯誤，請再試一次。</value>
+  </data>
+  <data name="Rebuild.Title" xml:space="preserve">
+    <value>重建全文索引</value>
+  </data>
+  <data name="Rebuild.Description" xml:space="preserve">
+    <value>重新建立搜尋使用的索引，在背景執行。期間搜尋照常可以使用，但還沒重建的郵件暫時搜尋不到；內文已被清除的郵件重建後只能以標頭搜尋。</value>
+  </data>
+  <data name="Rebuild.Keywords" xml:space="preserve">
+    <value>搜尋|索引|找不到|重建</value>
+  </data>
+  <data name="Rebuild.Start" xml:space="preserve">
+    <value>重建</value>
+  </data>
+  <data name="Rebuild.Confirm.Message" xml:space="preserve">
+    <value>重建期間搜尋照常可以使用，但還沒重建的郵件暫時搜尋不到。可以隨時取消；取消之後要再重建一次或重新啟動 MailDesk，索引才會完整。</value>
+  </data>
+  <data name="Rebuild.Progress" xml:space="preserve">
+    <value>已重建 {0} / {1} 封郵件</value>
+  </data>
+  <data name="Rebuild.Starting" xml:space="preserve">
+    <value>正在準備重建…</value>
+  </data>
+  <data name="Rebuild.Done" xml:space="preserve">
+    <value>全文索引已重建。</value>
+  </data>
+  <data name="Rebuild.NeedsRebuild" xml:space="preserve">
+    <value>重建沒有完成，索引只有一部分：請再重建一次，或重新啟動 MailDesk（啟動後會在背景補上）。</value>
+  </data>
+</root>

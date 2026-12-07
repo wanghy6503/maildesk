@@ -182,6 +182,8 @@ public sealed class FolderTreeViewModel : ObservableObject, IDisposable
             _folderNodes.Remove(gone);
         }
 
+        // 已移除的帳號也不再記得它的收合：否則下一次保存會把設定檔清理過的帳號寫回去
+        _collapsedAccounts.RemoveWhere(id => !accounts.Exists(node => node.Id.Value == id));
         foreach (AccountId gone in _accountNodes.Keys.Where(id => !accounts.Exists(node => node.Id == id)).ToList())
         {
             _accountNodes[gone].PropertyChanged -= OnAccountNodeChanged;

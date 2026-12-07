@@ -240,6 +240,24 @@ public sealed class FolderTreeViewModelTests : IDisposable
         Assert.False(settings.Writes.ContainsKey(FolderPanePreferences.SectionName));
     }
 
+    [Fact]
+    public async Task A_removed_account_is_forgotten_so_the_next_save_does_not_write_its_collapse_state_back()
+    {
+        var settings = new InMemorySettingsStore();
+        settings.Write(FolderPanePreferences.SectionName, new FolderPanePreferences { CollapsedAccounts = [Mail.Personal.Value, 99] });
+        _directory.Value = Mail.Directory(Mail.WorkAccount, Mail.PersonalAccount);
+        using var tree = new FolderTreeViewModel(_directory, _workspace, Mail.NoSync(), settings, new InlineSynchronizationContext());
+        await tree.ActivateAsync(_cancellationToken);
+
+        // 個人信箱被移除，設定檔中它的收合狀態已由清理移除
+        _directory.Change(Mail.Directory(Mail.WorkAccount));
+        await tree.CurrentLoad;
+        settings.Write(FolderPanePreferences.SectionName, new FolderPanePreferences());
+        tree.Accounts[0].IsExpanded = false;
+
+        Assert.Equal([Mail.Work.Value], settings.Read(FolderPanePreferences.SectionName, new FolderPanePreferences()).CollapsedAccounts);
+    }
+
     /// <summary>伺服器以自己的語言命名有角色的資料夾，例如 Gmail 的所有郵件在讀取契約中以封存呈現。</summary>
     private static MailboxDirectory ServerNamedDirectory() => new(
         [

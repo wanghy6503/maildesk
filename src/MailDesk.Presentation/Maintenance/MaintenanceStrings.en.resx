@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Remove.Title" xml:space="preserve">
+    <value>Remove the account &quot;{0}&quot;?</value>
+  </data>
+  <data name="Remove.Message" xml:space="preserve">
+    <value>MailDesk removes this account and all of its data on this computer: messages, folders, settings and sign-in information. The mail on the server is not affected, and you can add the account again later.</value>
+  </data>
+  <data name="Remove.Message.LocalArchive" xml:space="preserve">
+    <value>The messages in the local archive exist only on this computer and cannot be downloaded again from a server: removing it deletes them permanently.</value>
+  </data>
+  <data name="Remove.Affected" xml:space="preserve">
+    <value>These are removed with it:</value>
+  </data>
+  <data name="Remove.Nothing" xml:space="preserve">
+    <value>No drafts, outbox items, local schedules, rules or AI settings are affected.</value>
+  </data>
+  <data name="Remove.Item.Drafts" xml:space="preserve">
+    <value>Drafts being edited: {0}</value>
+  </data>
+  <data name="Remove.Item.Outbox" xml:space="preserve">
+    <value>Outbox: {0}</value>
+  </data>
+  <data name="Remove.Item.OutboxScheduled" xml:space="preserve">
+    <value>Outbox: {0} ({1} scheduled)</value>
+  </data>
+  <data name="Remove.Item.LocalSchedules" xml:space="preserve">
+    <value>Local schedules (send later, snoozes, reply reminders): {0}</value>
+  </data>
+  <data name="Remove.Item.Rules" xml:space="preserve">
+    <value>Rules: {0}</value>
+  </data>
+  <data name="Remove.Item.SmartTriage" xml:space="preserve">
+    <value>AI smart triage settings</value>
+  </data>
+  <data name="Remove.Item.AssistantAccess" xml:space="preserve">
+    <value>Mailbox access granted to the AI assistant</value>
+  </data>
+  <data name="Remove.Item.McpAccess" xml:space="preserve">
+    <value>Mailbox access granted to the MCP server</value>
+  </data>
+  <data name="Remove.Item.LocalArchiveMessages" xml:space="preserve">
+    <value>Local archive messages: {0} (deleted permanently)</value>
+  </data>
+  <data name="Remove.Primary" xml:space="preserve">
+    <value>Remove account</value>
+  </data>
+  <data name="Remove.Done" xml:space="preserve">
+    <value>The account &quot;{0}&quot; was removed.</value>
+  </data>
+  <data name="Remove.NotFound" xml:space="preserve">
+    <value>This account no longer exists.</value>
+  </data>
+  <data name="Remove.Failed" xml:space="preserve">
+    <value>Something went wrong while removing the account. Try again.</value>
+  </data>
+  <data name="Remove.NotAnAccount" xml:space="preserve">
+    <value>Choose the account to remove in the folder pane.</value>
+  </data>
+  <data name="Storage.Title" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Usage.Label" xml:space="preserve">
+    <value>Usage</value>
+  </data>
+  <data name="Usage.Description" xml:space="preserve">
+    <value>The space this profile uses on this computer. The search index and the AI result cache are stored in the mail database and are included in its size.</value>
+  </data>
+  <data name="Usage.Keywords" xml:space="preserve">
+    <value>space|disk|size|cache|capacity|database</value>
+  </data>
+  <data name="Usage.Measuring" xml:space="preserve">
+    <value>Calculating usage…</value>
+  </data>
+  <data name="Usage.Failed" xml:space="preserve">
+    <value>The usage could not be calculated.</value>
+  </data>
+  <data name="Usage.Refresh" xml:space="preserve">
+    <value>Recalculate</value>
+  </data>
+  <data name="Usage.Database" xml:space="preserve">
+    <value>Mail database</value>
+  </data>
+  <data name="Usage.SearchIndex" xml:space="preserve">
+    <value>Of which search index</value>
+  </data>
+  <data name="Usage.SearchIndexMerged" xml:space="preserve">
+    <value>Included in the mail database</value>
+  </data>
+  <data name="Usage.AiResults" xml:space="preserve">
+    <value>Of which AI result cache</value>
+  </data>
+  <data name="Usage.DownloadedMail" xml:space="preserve">
+    <value>Downloaded message bodies and attachments</value>
+  </data>
+  <data name="Usage.Derived" xml:space="preserve">
+    <value>Derived content (Taiwan Traditional Chinese conversions)</value>
+  </data>
+  <data name="Usage.UserData" xml:space="preserve">
+    <value>Your data (drafts, outbox, local archive, signatures and templates; cannot be cleared)</value>
+  </data>
+  <data name="Usage.Unreferenced" xml:space="preserve">
+    <value>Waiting for cleanup (deleted at the next start)</value>
+  </data>
+  <data name="Usage.Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Usage.Files" xml:space="preserve">
+    <value>{0} ({1} files)</value>
+  </data>
+  <data name="Clear.Derived.Title" xml:space="preserve">
+    <value>Clear derived content</value>
+  </data>
+  <data name="Clear.Derived.Description" xml:space="preserve">
+    <value>Deletes the Taiwan Traditional Chinese conversions; messages are converted again when you open them.</value>
+  </data>
+  <data name="Clear.Derived.Keywords" xml:space="preserve">
+    <value>cache|clear|conversion|traditional|free space</value>
+  </data>
+  <data name="Clear.Derived.Confirm" xml:space="preserve">
+    <value>Messages are converted again when you open them, so the first opening may be slower.</value>
+  </data>
+  <data name="Clear.Ai.Title" xml:space="preserve">
+    <value>Clear the AI result cache</value>
+  </data>
+  <data name="Clear.Ai.Description" xml:space="preserve">
+    <value>Deletes earlier AI results (summaries, translations, highlights and so on); AI settings and usage records are kept.</value>
+  </data>
+  <data name="Clear.Ai.Keywords" xml:space="preserve">
+    <value>cache|clear|summary|translation|AI</value>
+  </data>
+  <data name="Clear.Ai.Confirm" xml:space="preserve">
+    <value>AI runs again when needed, which may cost money again and send message content to the AI provider again.</value>
+  </data>
+  <data name="Clear.Mail.Title" xml:space="preserve">
+    <value>Clear downloaded message content</value>
+  </data>
+  <data name="Clear.Mail.Description" xml:space="preserve">
+    <value>Marks downloaded message bodies and attachments as not downloaded; they are downloaded again when you open the messages. Drafts, the outbox and the local archive are not affected.</value>
+  </data>
+  <data name="Clear.Mail.Keywords" xml:space="preserve">
+    <value>cache|clear|attachments|bodies|offline|free space</value>
+  </data>
+  <data name="Clear.Mail.Confirm" xml:space="preserve">
+    <value>Afterwards these messages and their attachments cannot be read offline; opening them downloads them again, and recent messages may also be downloaded again in the background while syncing. Search still finds the text already indexed, but if you rebuild the search index later, cleared messages can only be found by their headers.</value>
+  </data>
+  <data name="Clear.Confirm.Title" xml:space="preserve">
+    <value>{0}?</value>
+  </data>
+  <data name="Clear.Primary" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Clear.Running" xml:space="preserve">
+    <value>Clearing…</value>
+  </data>
+  <data name="Clear.Done" xml:space="preserve">
+    <value>Cleared {0} item(s) and freed {1}.</value>
+  </data>
+  <data name="Clear.Done.Mail" xml:space="preserve">
+    <value>Marked {0} message(s) as not downloaded and freed {1}. Content downloaded during this session is freed at the next start.</value>
+  </data>
+  <data name="Clear.Failed" xml:space="preserve">
+    <value>Something went wrong while clearing. Try again.</value>
+  </data>
+  <data name="Rebuild.Title" xml:space="preserve">
+    <value>Rebuild the search index</value>
+  </data>
+  <data name="Rebuild.Description" xml:space="preserve">
+    <value>Recreates the index that search uses, in the background. Search keeps working meanwhile, but messages not rebuilt yet cannot be found for a while; messages whose content was cleared can only be found by their headers afterwards.</value>
+  </data>
+  <data name="Rebuild.Keywords" xml:space="preserve">
+    <value>search|index|not found|rebuild</value>
+  </data>
+  <data name="Rebuild.Start" xml:space="preserve">
+    <value>Rebuild</value>
+  </data>
+  <data name="Rebuild.Confirm.Message" xml:space="preserve">
+    <value>Search keeps working during the rebuild, but messages not rebuilt yet cannot be found for a while. You can cancel at any time; after cancelling, rebuild again or restart MailDesk to complete the index.</value>
+  </data>
+  <data name="Rebuild.Progress" xml:space="preserve">
+    <value>Rebuilt {0} of {1} messages</value>
+  </data>
+  <data name="Rebuild.Starting" xml:space="preserve">
+    <value>Preparing the rebuild…</value>
+  </data>
+  <data name="Rebuild.Done" xml:space="preserve">
+    <value>The search index was rebuilt.</value>
+  </data>
+  <data name="Rebuild.NeedsRebuild" xml:space="preserve">
+    <value>The rebuild did not finish and the index is incomplete: rebuild again, or restart MailDesk to complete it in the background.</value>
+  </data>
+</root>

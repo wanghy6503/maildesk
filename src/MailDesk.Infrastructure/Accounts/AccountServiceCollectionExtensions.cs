@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using MailDesk.Core.Accounts;
+using MailDesk.Core.Restore;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Protocols;
@@ -57,6 +58,7 @@ public static class AccountServiceCollectionExtensions
             SignInCheck = provider.GetRequiredService<ISignInCheck>(),
             Sync = provider.GetRequiredService<IMailSyncService>(),
             Logger = provider.GetRequiredService<ILogger<AccountUseCases>>(),
+            RestoreHold = provider.GetService<IRestoreHold>(),
         }));
 
         services.AddSingleton<ISecretReferenceSource>(provider => new AccountSettingsSecretSource(provider.GetRequiredService<IStorageReader>()));

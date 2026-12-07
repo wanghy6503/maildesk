@@ -372,6 +372,9 @@
   <data name="folder.importEml" xml:space="preserve">
     <value>Import EML</value>
   </data>
+  <data name="folder.removeAccount" xml:space="preserve">
+    <value>Remove account</value>
+  </data>
   <data name="Category.Compose" xml:space="preserve">
     <value>Compose</value>
   </data>

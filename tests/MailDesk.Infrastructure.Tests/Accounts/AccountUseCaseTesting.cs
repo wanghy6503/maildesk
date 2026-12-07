@@ -2,6 +2,7 @@ using System.Text.Json;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Accounts.Providers;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Restore;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Accounts;
 using MailDesk.Infrastructure.OAuth;
@@ -151,7 +152,8 @@ internal sealed class AccountUseCaseHarness : IAsyncDisposable
     private readonly HashSet<SecretId> _baseline;
     private readonly string _contentRoot = Path.Combine(Path.GetTempPath(), "maildesk-tests", Guid.NewGuid().ToString("N"));
 
-    public AccountUseCaseHarness()
+    /// <param name="restoreHold">還原後的暫停；省略時沒有暫停。</param>
+    public AccountUseCaseHarness(IRestoreHold? restoreHold = null)
     {
         Check = new FakeSignInCheck(OAuth.Secrets);
         Settings = new AccountSettingsStore(Mail.Storage, Mail.Storage, OAuth.Log.For<AccountSettingsStore>());
@@ -171,6 +173,7 @@ internal sealed class AccountUseCaseHarness : IAsyncDisposable
             SignInCheck = Check,
             Sync = Sync,
             Logger = OAuth.Log.For<AccountUseCases>(),
+            RestoreHold = restoreHold,
         });
         _baseline = [.. Secrets.Values.Keys];
     }

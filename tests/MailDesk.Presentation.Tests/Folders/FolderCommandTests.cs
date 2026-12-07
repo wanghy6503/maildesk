@@ -201,7 +201,7 @@ public sealed class FolderCommandTests : IDisposable
     {
         { "projects", [CommandIds.FolderMarkAllRead, "-", CommandIds.FolderCreate, CommandIds.FolderRename, CommandIds.FolderDelete, "-", CommandIds.FolderEmpty, CommandIds.FolderAssignRole, "-", CommandIds.FolderExport] },
         { "label", [CommandIds.FolderMarkAllRead, "-", CommandIds.FolderCreate, CommandIds.FolderRename, CommandIds.FolderDelete, "-", CommandIds.FolderExport] },
-        { "account", [CommandIds.FolderCreate] },
+        { "account", [CommandIds.FolderCreate, "-", CommandIds.FolderRemoveAccount] },
         { "unified", [CommandIds.FolderMarkAllRead] },
     };
 
@@ -243,13 +243,14 @@ public sealed class FolderCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task The_menu_of_an_account_node_offers_only_a_new_folder_at_the_top_level()
+    public async Task The_menu_of_an_account_node_offers_a_new_folder_at_the_top_level_and_removing_the_account()
     {
         await _harness.LoadAsync();
         _harness.Harness.Workspace.Focus.NotifyFocused(FocusRegion.Navigation, null);
 
         IReadOnlyList<CommandMenuItem> items = await _harness.Menus.ExpandAsync(_harness.Harness.Account(Ops.Work), TestContext.Current.CancellationToken);
-        CommandMenuCommand create = Assert.IsType<CommandMenuCommand>(Assert.Single(items));
+        Assert.Equal([CommandIds.FolderCreate, CommandIds.FolderRemoveAccount], items.OfType<CommandMenuCommand>().Select(command => command.CommandId));
+        CommandMenuCommand create = items.OfType<CommandMenuCommand>().First();
         create.Execute();
         await _harness.Bindings.CurrentWork;
 

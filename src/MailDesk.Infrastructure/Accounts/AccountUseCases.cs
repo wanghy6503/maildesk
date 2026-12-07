@@ -2,6 +2,7 @@ using Dapper;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Accounts.Providers;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Restore;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
@@ -48,6 +49,9 @@ public sealed record AccountUseCaseDependencies
 
     /// <summary>日誌。</summary>
     public required ILogger<AccountUseCases> Logger { get; init; }
+
+    /// <summary>還原後的暫停；暫停期間移除帳號不撤銷 OAuth 授權（不連線）。沒有時視為沒有暫停。</summary>
+    public IRestoreHold? RestoreHold { get; init; }
 }
 
 /// <summary>
@@ -232,9 +236,10 @@ public sealed partial class AccountUseCases : IAccountUseCases
 
         await _deps.Sync.StopAccountAsync(account, AccountStopReason.Removed, CancellationToken.None);
 
+        // 還原後的暫停期間不得有任何遠端的副作用：撤銷是一個網路請求，略過它，移除只動本機資料
         OAuthRevocationResult? revocation = null;
         AccountSettingsReadResult settings = await _deps.Settings.ReadAsync(account, CancellationToken.None);
-        if (settings.IsLoaded && settings.Settings.OAuthClient is { } client)
+        if (_deps.RestoreHold?.IsHeld != true && settings.IsLoaded && settings.Settings.OAuthClient is { } client)
         {
             ServerSettings server = settings.Settings.Incoming.Authentication == AuthenticationMethod.OAuth2 ? settings.Settings.Incoming : settings.Settings.Outgoing;
             revocation = await _deps.OAuth.RevokeAsync(client, server.Secret, CancellationToken.None);
