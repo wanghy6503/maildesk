@@ -15,6 +15,8 @@ namespace MailDesk.Infrastructure.Mcp;
 /// <remarks>
 /// 啟動、停止與改變連接埠一次只進行一個，都在執行緒集區上完成；呼叫端（例如介面）只等待結果，不在自己的執行緒上做網路的工作。
 /// 設定檔由備份還原而在暫停中時不開始監聽（狀態是已停止），暫停解除時再依保存的設定開始。
+/// 機密不在備份中，所以還原的設定檔參照的權杖不存在：這時不自動產生新的權杖，伺服器以「權杖無法讀取」保持關閉，
+/// 直到使用者重新產生權杖。
 /// </remarks>
 public sealed partial class McpServerControl : IMcpServerControl, IHostedService, IDisposable
 {
@@ -49,7 +51,9 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
     /// <param name="executable">MailDesk 執行檔的完整路徑（外部用戶端的命令列）。</param>
     /// <param name="logs">日誌。</param>
     /// <param name="limits">伺服器的上限；<see langword="null"/> 時使用 <see cref="McpHttpLimits.Default"/>。</param>
-    /// <param name="restoreHold">還原後的暫停；暫停中不開始監聽。沒有時（不會由還原建立的環境）不檢查。</param>
+    /// <param name="restoreHold">
+    /// 還原後的暫停；暫停中不開始監聽，還原的設定檔缺少的權杖不自動產生。沒有時（不會由還原建立的環境）不檢查。
+    /// </param>
     public McpServerControl(
         ISettingsStore settings,
         ISecretStore secrets,
@@ -184,6 +188,11 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
                         return found.Value;
                     case SecretUndecryptable:
                         TokenUnreadable(_logger, id.LogPrefix);
+                        return null;
+
+                    // 由備份還原的設定檔帶著原來的參照，但機密不在備份中：不自動產生，伺服器保持關閉，直到使用者重新產生權杖
+                    case SecretMissing when _restoreHold?.State.RestoredAt is not null:
+                        TokenNotRestored(_logger, id.LogPrefix);
                         return null;
                 }
             }
@@ -384,6 +393,9 @@ public sealed partial class McpServerControl : IMcpServerControl, IHostedService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The MCP token secret {SecretPrefix} cannot be decrypted; it must be regenerated")]
     private static partial void TokenUnreadable(ILogger logger, string secretPrefix);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The MCP token secret {SecretPrefix} was not restored with the backup; the server stays closed until the token is regenerated")]
+    private static partial void TokenNotRestored(ILogger logger, string secretPrefix);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The MCP token was regenerated")]
     private static partial void TokenRegenerated(ILogger logger);

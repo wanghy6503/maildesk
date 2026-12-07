@@ -10,6 +10,7 @@ namespace MailDesk.Infrastructure.Tests.Restore;
 
 /// <summary>
 /// MCP 伺服器的閘門：還原後的暫停中，保存為啟用的伺服器（以及暫停中才啟用的）不監聽；解除時依保存的設定開始監聽。
+/// 還原的設定檔參照的權杖不在機密儲存時不自動產生，伺服器保持關閉，直到使用者重新產生權杖。
 /// </summary>
 public sealed class McpServerRestoreGateTests : IDisposable
 {
@@ -67,6 +68,35 @@ public sealed class McpServerRestoreGateTests : IDisposable
         Assert.Equal(new McpServerSettings(true, port), control.Settings);
         Assert.Equal(McpServerState.Stopped, control.Status.State);
         Assert.False(await McpHttp.AcceptsConnectionsAsync(port));
+        await control.StopAsync(Token);
+    }
+
+    [Fact]
+    public async Task A_restored_token_that_was_not_in_the_backup_keeps_the_server_closed_after_the_release_until_it_is_regenerated()
+    {
+        // 原來的設定檔啟用伺服器並產生權杖；機密不在備份中，所以還原的設定檔只有它的參照
+        int port = McpHttp.FreePort();
+        var original = new McpServerControl(_settings, new InMemorySecretStore(), _tools, Profile, Executable, NullLoggerFactory.Instance);
+        _controls.Add(original);
+        await original.ApplyAsync(new McpServerSettings(true, port), Token);
+        original.Dispose();
+        var hold = new TestRestoreHold();
+        McpServerControl control = Control(hold);
+        await control.StartAsync(Token);
+
+        hold.Release(DateTimeOffset.UtcNow);
+        await WaitUntilAsync(() => control.Status.State == McpServerState.Failed);
+
+        Assert.Equal(McpServerFailure.TokenUnavailable, control.Status.Failure);
+        Assert.Null(control.GetToken());
+        Assert.False(await McpHttp.AcceptsConnectionsAsync(port));
+
+        string token = control.RegenerateToken();
+        await control.ApplyAsync(control.Settings, Token);
+
+        Assert.Equal(McpServerState.Running, control.Status.State);
+        Assert.Equal(token, control.GetToken());
+        Assert.True(await McpHttp.AcceptsConnectionsAsync(port));
         await control.StopAsync(Token);
     }
 
