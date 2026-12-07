@@ -89,6 +89,7 @@ internal static class StandaloneReaderServiceCollectionExtensions
                 services.GetRequiredService<ILoggerFactory>(),
                 normalizer is null ? null : text => normalizer.QueryValues(text));
             Printing.PrintingServiceCollectionExtensions.AttachPrinting(window, reading!, services);
+            Preview.AttachmentPreviewServiceCollectionExtensions.AttachPreview(reading!, services);
             if (fullContent is { } message)
             {
                 window.ShowFullContent(message);

@@ -1,0 +1,147 @@
+<ui:FluentWindow x:Class="MailDesk.Desktop.Preview.AttachmentPreviewWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+                 xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
+                 xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+                 xmlns:preview="clr-namespace:MailDesk.Presentation.Preview;assembly=MailDesk.Presentation"
+                 xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=preview:AttachmentPreviewViewModel}"
+                 AutomationProperties.AutomationId="MailDesk.AttachmentPreview"
+                 AutomationProperties.Name="{Binding Title}"
+                 Title="{Binding Title}"
+                 Width="900"
+                 Height="720"
+                 MinWidth="420"
+                 MinHeight="320"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round">
+  <feedback:DialogHost x:Name="Dialogs">
+    <DockPanel>
+      <ui:TitleBar DockPanel.Dock="Top"
+                   Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                   Title="{Binding Title}"
+                   ShowMaximize="True"
+                   ShowMinimize="True" />
+
+      <!-- 檔名、位置與切換：左右鍵與這兩個按鈕在同一封郵件的附件之間切換 -->
+      <Grid DockPanel.Dock="Top"
+            Margin="{DynamicResource Md.Inset.12}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock VerticalAlignment="Center"
+                   AutomationProperties.AutomationId="MailDesk.AttachmentPreview.FileName"
+                   Style="{DynamicResource Md.Text.Subtitle}"
+                   Text="{Binding Title}"
+                   TextTrimming="CharacterEllipsis" />
+
+        <TextBlock Grid.Column="1"
+                   Margin="12,0,0,0"
+                   VerticalAlignment="Center"
+                   AutomationProperties.AutomationId="MailDesk.AttachmentPreview.Position"
+                   Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                   Style="{DynamicResource Md.Text.Caption}"
+                   Text="{Binding Position}" />
+
+        <controls:Button x:Name="PreviousButton"
+                         Grid.Column="2"
+                         Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AttachmentPreview.Previous"
+                         Click="OnPreviousClick"
+                         IsEnabled="{Binding CanGoPrevious}"
+                         Style="{DynamicResource Md.Button.Icon}">
+          <ui:SymbolIcon Symbol="ArrowLeft24" />
+        </controls:Button>
+
+        <controls:Button x:Name="NextButton"
+                         Grid.Column="3"
+                         Margin="4,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AttachmentPreview.Next"
+                         Click="OnNextClick"
+                         IsEnabled="{Binding CanGoNext}"
+                         Style="{DynamicResource Md.Button.Icon}">
+          <ui:SymbolIcon Symbol="ArrowRight24" />
+        </controls:Button>
+
+        <controls:Button x:Name="OpenButton"
+                         Grid.Column="4"
+                         Margin="12,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.AttachmentPreview.OpenExternally"
+                         Click="OnOpenClick"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </Grid>
+
+      <!-- 說明：不預覽的原因、文字被截斷或 HTML 以原始碼顯示。放在網頁區之外：瀏覽器是自己的子視窗，疊在它上面的元素會被蓋住 -->
+      <mail:InlineNotice DockPanel.Dock="Top"
+                         Margin="12,0,12,12"
+                         AutomationProperties.AutomationId="MailDesk.AttachmentPreview.Notice"
+                         Message="{Binding Notice}"
+                         Visibility="{Binding Notice, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+      <Grid>
+        <!-- 下載與讀取中 -->
+        <StackPanel x:Name="Loading"
+                    MaxWidth="320"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+          <TextBlock x:Name="LoadingText"
+                     HorizontalAlignment="Center"
+                     Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                     Style="{DynamicResource Md.Text.Body}" />
+          <ProgressBar x:Name="LoadingProgress"
+                       Margin="0,12,0,0"
+                       AutomationProperties.AutomationId="MailDesk.AttachmentPreview.Progress"
+                       Maximum="100" />
+        </StackPanel>
+
+        <!-- 圖片：應用程式內的解碼器解碼，比視窗大時縮小到視窗內，不放大 -->
+        <ScrollViewer x:Name="ImageArea"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      Visibility="Collapsed">
+          <Image x:Name="ImageView"
+                 Margin="12"
+                 AutomationProperties.AutomationId="MailDesk.AttachmentPreview.Image"
+                 AutomationProperties.Name="{Binding Title}"
+                 Source="{Binding Image}"
+                 Stretch="Uniform"
+                 StretchDirection="DownOnly" />
+        </ScrollViewer>
+
+        <!-- PDF：第一次需要時才建立網頁區 -->
+        <Border x:Name="PdfArea"
+                Visibility="Collapsed" />
+
+        <!-- 文字與 HTML 的原始碼：唯讀、等寬、永不轉譯 -->
+        <TextBox x:Name="TextView"
+                 Margin="12,0,12,12"
+                 AutomationProperties.AutomationId="MailDesk.AttachmentPreview.Text"
+                 AutomationProperties.Name="{Binding Title}"
+                 AcceptsReturn="True"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 FontFamily="{DynamicResource Md.Font.Family.Mono}"
+                 Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                 HorizontalScrollBarVisibility="Auto"
+                 IsReadOnly="True"
+                 IsReadOnlyCaretVisible="True"
+                 Text="{Binding Text, Mode=OneWay}"
+                 TextWrapping="NoWrap"
+                 VerticalScrollBarVisibility="Auto"
+                 Visibility="Collapsed" />
+      </Grid>
+    </DockPanel>
+  </feedback:DialogHost>
+</ui:FluentWindow>

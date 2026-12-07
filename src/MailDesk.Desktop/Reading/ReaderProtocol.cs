@@ -134,7 +134,7 @@ public static class ReaderProtocol
         "PageTitle", "CardList", "ShowHidden", "Draft", "HasAttachments", "DetailsLabel", "MessageContent", "Loading",
         "QuotedText", "Attachments", "OpenAttachment", "SaveAttachment", "CancelDownload", "SaveAllAttachments",
         "NotDownloaded", "Downloading", "Downloaded", "DownloadFailed", "NoticeInfo", "NoticeWarning",
-        "MessageActions", "Reply", "ReplyAll", "Forward", "MoreActions", "ContinueDraft", "DiscardDraft", "Unsubscribe",
+        "MessageActions", "Reply", "ReplyAll", "Forward", "MoreActions", "ContinueDraft", "DiscardDraft", "Unsubscribe", "PreviewAttachment",
     ];
 
     /// <summary>字串表在頁面上的鍵；順序與 <see cref="StringKeys"/> 相同。</summary>
@@ -143,7 +143,7 @@ public static class ReaderProtocol
         "pageTitle", "cardList", "showHidden", "draft", "hasAttachments", "detailsLabel", "messageContent", "loading",
         "quotedText", "attachments", "openAttachment", "saveAttachment", "cancelDownload", "saveAllAttachments",
         "notDownloaded", "downloading", "downloaded", "downloadFailed", "noticeInfo", "noticeWarning",
-        "messageActions", "reply", "replyAll", "forward", "moreActions", "continueDraft", "discardDraft", "unsubscribe",
+        "messageActions", "reply", "replyAll", "forward", "moreActions", "continueDraft", "discardDraft", "unsubscribe", "previewAttachment",
     ];
 
     /// <summary>卡片除了識別碼以外的欄位，依頁面定義的順序。</summary>
@@ -175,7 +175,7 @@ public static class ReaderProtocol
 
     private static readonly string[] AttachmentStates = ["notDownloaded", "downloading", "downloaded", "failed"];
 
-    private static readonly string[] AttachmentActions = ["open", "save", "cancel"];
+    private static readonly string[] AttachmentActions = ["open", "save", "cancel", "preview"];
 
     private static readonly string[] ColorModes = ["theme", "originalOnPaper", "mailAdapts"];
 

@@ -52,7 +52,7 @@ public static class ReaderPageActions
 {
     private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem", "converted"];
 
-    private static readonly string[] AttachmentActions = ["open", "save", "cancel"];
+    private static readonly string[] AttachmentActions = ["open", "save", "cancel", "preview"];
 
     /// <summary>讀取一則頁面訊息；欄位不合規時傳回 <see langword="false"/>（呼叫端記錄並忽略）。</summary>
     public static bool TryRead(ReaderMessage message, [NotNullWhen(true)] out ReaderPageAction? action)

@@ -701,10 +701,10 @@ button {
 .attachment {
   display: grid;
   grid-template-areas:
-    "open action"
-    "meta action"
-    "progress progress";
-  grid-template-columns: minmax(0, 1fr) auto;
+    "open preview action"
+    "meta preview action"
+    "progress progress progress";
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   column-gap: var(--md-space-4);
   padding: var(--md-space-4);
@@ -774,6 +774,10 @@ button {
   border-radius: var(--md-radius-control);
   background: transparent;
   color: var(--md-text-secondary);
+}
+
+.icon-button.attachment-preview {
+  grid-area: preview;
 }
 
 .save-all {

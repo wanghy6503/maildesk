@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Position" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>{0}：目前是第幾個；{1}：附件的數量</comment>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>上一個附件</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>下一個附件</value>
+  </data>
+  <data name="OpenExternally" xml:space="preserve">
+    <value>以預設程式開啟</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>正在載入附件…</value>
+  </data>
+  <data name="HtmlSource" xml:space="preserve">
+    <value>HTML 附件以原始碼顯示，不會轉譯。</value>
+  </data>
+  <data name="TextTruncated" xml:space="preserve">
+    <value>檔案超過 2 MB，只顯示前面的部分。</value>
+  </data>
+  <data name="Unavailable.Unsupported" xml:space="preserve">
+    <value>這個類型的檔案無法預覽，可以用預設程式開啟。</value>
+  </data>
+  <data name="Unavailable.ImageTooLarge" xml:space="preserve">
+    <value>圖片超過 6,400 萬像素，無法預覽。</value>
+  </data>
+  <data name="Unavailable.ImageUnreadable" xml:space="preserve">
+    <value>無法讀取這張圖片：格式不支援或檔案已損壞。</value>
+  </data>
+  <data name="Unavailable.NotPdf" xml:space="preserve">
+    <value>這個檔案不是有效的 PDF，無法預覽。</value>
+  </data>
+  <data name="Unavailable.Offline" xml:space="preserve">
+    <value>目前無法連線，附件還沒有下載。</value>
+  </data>
+  <data name="Unavailable.DownloadFailed" xml:space="preserve">
+    <value>無法取得附件的內容。</value>
+  </data>
+</root>

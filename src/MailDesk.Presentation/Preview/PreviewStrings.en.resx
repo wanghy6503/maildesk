@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Position" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>{0}: the current attachment; {1}: the number of attachments</comment>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Previous attachment</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next attachment</value>
+  </data>
+  <data name="OpenExternally" xml:space="preserve">
+    <value>Open with default app</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading the attachment…</value>
+  </data>
+  <data name="HtmlSource" xml:space="preserve">
+    <value>HTML attachments are shown as source code and are never rendered.</value>
+  </data>
+  <data name="TextTruncated" xml:space="preserve">
+    <value>The file is larger than 2 MB; only the beginning is shown.</value>
+  </data>
+  <data name="Unavailable.Unsupported" xml:space="preserve">
+    <value>This kind of file cannot be previewed. You can open it with the default app.</value>
+  </data>
+  <data name="Unavailable.ImageTooLarge" xml:space="preserve">
+    <value>The image is larger than 64 million pixels and cannot be previewed.</value>
+  </data>
+  <data name="Unavailable.ImageUnreadable" xml:space="preserve">
+    <value>The image cannot be read: the format is not supported or the file is damaged.</value>
+  </data>
+  <data name="Unavailable.NotPdf" xml:space="preserve">
+    <value>This file is not a valid PDF and cannot be previewed.</value>
+  </data>
+  <data name="Unavailable.Offline" xml:space="preserve">
+    <value>You are offline and the attachment has not been downloaded yet.</value>
+  </data>
+  <data name="Unavailable.DownloadFailed" xml:space="preserve">
+    <value>The attachment content could not be retrieved.</value>
+  </data>
+</root>

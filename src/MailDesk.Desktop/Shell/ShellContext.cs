@@ -32,6 +32,7 @@ using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.LocalArchive;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Outbox;
+using MailDesk.Presentation.Preview;
 using MailDesk.Presentation.Printing;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
@@ -61,6 +62,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private readonly ILoggerFactory _loggerFactory;
     private readonly ReadingCommandBindings _readingCommands;
     private readonly ReadingPrinting? _printing;
+    private readonly IAttachmentPreviews? _previews;
     private readonly StandaloneReaderWindows _readerWindows;
     private readonly ILogger<ShellContext> _logger;
     private readonly CancellationTokenSource _closing = new();
@@ -137,10 +139,12 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         AiReadingShell? aiReading = null,
         SmartTriageShell? smartTriage = null,
         LocalArchiveCommands? localArchive = null,
-        ReadingPrinting? printing = null)
+        ReadingPrinting? printing = null,
+        IAttachmentPreviews? previews = null)
     {
         LocalArchive = localArchive;
         _printing = printing;
+        _previews = previews;
         AskMailbox = askMailbox;
         AiReading = aiReading;
         SmartTriage = smartTriage;
@@ -480,6 +484,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private void AttachReadingCards()
     {
         Reading.MessageCommands = new ReadingMessageCommands(Commands, Workspace, () => Shortcuts.Keymap, ShowUnavailableReason, () => _readingRegion);
+        Reading.AttachmentPreviews = _previews;
         CommandAvailabilityChanged += (_, _) => Reading.RefreshCardActions();
         if (_drafts is null)
         {

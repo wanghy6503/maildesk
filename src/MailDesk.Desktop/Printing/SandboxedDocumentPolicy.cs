@@ -83,6 +83,12 @@ internal sealed partial class SandboxedDocumentPolicy
     /// <summary>允許的框架導覽（網址）；預設一律不允許。</summary>
     public Func<string, bool> AllowsFrame { get; init; } = _ => false;
 
+    /// <summary>
+    /// 文件之後的頂層導覽與新視窗要求一律視為使用者按下連結（取消後交給連結處理）。給瀏覽器元件內建的 PDF 檢視器用：
+    /// 檢視器以自己的指令碼前往連結，瀏覽器回報的導覽不標為使用者引發；連結處理一律先請使用者確認，所以不會自動開啟任何網址。
+    /// </summary>
+    public bool ReportsNavigationsAsLinks { get; init; }
+
     /// <summary>載入主機的內容；只有這一次頂層導覽會被允許。</summary>
     public void Navigate(string uri)
     {
@@ -119,7 +125,7 @@ internal sealed partial class SandboxedDocumentPolicy
         }
 
         args.Cancel = true;
-        if (args.IsUserInitiated)
+        if (args.IsUserInitiated || ReportsNavigationsAsLinks)
         {
             LinkActivated?.Invoke(this, new ReaderLink(args.Uri, IsUserInitiated: true, LinkText: null));
         }
@@ -151,7 +157,7 @@ internal sealed partial class SandboxedDocumentPolicy
     {
         // 標為已處理而不指定新視窗：視窗不會建立
         args.Handled = true;
-        if (args.IsUserInitiated)
+        if (args.IsUserInitiated || ReportsNavigationsAsLinks)
         {
             LinkActivated?.Invoke(this, new ReaderLink(args.Uri, IsUserInitiated: true, LinkText: null));
         }

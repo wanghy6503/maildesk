@@ -30,6 +30,9 @@ public enum ReadingAttachmentAction
     Open,
     Save,
     Cancel,
+
+    /// <summary>在預覽視窗中預覽（同一封郵件的附件之間可以切換）。</summary>
+    Preview,
 }
 
 /// <summary>與一張卡片有關的事件。</summary>
@@ -570,6 +573,9 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
                 break;
             case ReadingAttachmentAction.Open:
                 await OpenAsync(state, section, cancellationToken);
+                break;
+            case ReadingAttachmentAction.Preview:
+                Preview(state, section);
                 break;
             default:
                 break;

@@ -147,6 +147,8 @@ describe('ThreadView text', () => {
     expect(byFocusKey(card, 'save-all').textContent).toBe(strings.saveAllAttachments);
     expect(byFocusKey(card, 'attachment:3:cancel').getAttribute('aria-label')).toBe(strings.cancelDownload);
     expect(byFocusKey(card, 'attachment:2:save').getAttribute('aria-label')).toBe(strings.saveAttachment);
+    expect(byFocusKey(card, 'attachment:2:preview').getAttribute('aria-label')).toBe(strings.previewAttachment);
+    expect(byFocusKey(card, 'attachment:3:preview').getAttribute('aria-label')).toBe(strings.previewAttachment);
     expect(card.textContent).toContain(strings.downloadFailed);
     expect(card.textContent).toContain(strings.noticeWarning);
     expect(frameOf(list, '1003')?.title).toBe(strings.messageContent);
@@ -367,6 +369,7 @@ describe('ThreadView interaction', () => {
     byFocusKey(card, 'attachment:2:open').click();
     byFocusKey(card, 'attachment:2:save').click();
     byFocusKey(card, 'attachment:3:cancel').click();
+    byFocusKey(card, 'attachment:2:preview').click();
     byFocusKey(card, 'save-all').click();
     byFocusKey(card, 'recipients').click();
     list.children[1]?.children[0]?.click();
@@ -376,6 +379,7 @@ describe('ThreadView interaction', () => {
       { type: 'attachmentAction', messageId: '1003', attachmentId: '2', action: 'open' },
       { type: 'attachmentAction', messageId: '1003', attachmentId: '2', action: 'save' },
       { type: 'attachmentAction', messageId: '1003', attachmentId: '3', action: 'cancel' },
+      { type: 'attachmentAction', messageId: '1003', attachmentId: '2', action: 'preview' },
       { type: 'saveAllAttachments', messageId: '1003' },
       { type: 'detailsToggled', messageId: '1003', open: true },
       { type: 'expandGroup', threadId: '88', groupId: 'older-1' },

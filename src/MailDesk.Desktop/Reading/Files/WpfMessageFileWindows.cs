@@ -97,6 +97,7 @@ internal sealed partial class WpfMessageFileWindows : IMessageFileWindows
         window.AddAction("messageFile.saveAs", "Save24", actions.SaveAsLabel, () => Watch(actions.SaveAsAsync(), logger));
         window.AddAction("messageFile.viewRaw", "Code24", actions.ViewRawLabel, actions.ViewRaw);
         Printing.PrintingServiceCollectionExtensions.AttachPrinting(window, reading!, _services);
+        Preview.AttachmentPreviewServiceCollectionExtensions.AttachPreview(reading!, _services);
 
         AuxiliaryWindow.CloseWithMainWindow(window);
         window.Show(placement: null);

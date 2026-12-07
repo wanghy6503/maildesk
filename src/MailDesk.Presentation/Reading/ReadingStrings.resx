@@ -310,4 +310,7 @@
   <data name="CommandNotProvided" xml:space="preserve">
     <value>這個功能尚未提供</value>
   </data>
+  <data name="PreviewAttachment" xml:space="preserve">
+    <value>預覽</value>
+  </data>
 </root>

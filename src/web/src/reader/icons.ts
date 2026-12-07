@@ -26,6 +26,7 @@ export const iconShapes = {
   forward: { stroke: 'M9.5 4l3.75 3.75L9.5 11.5 M13 7.75H7a4 4 0 0 0-4 4v1' },
   save: { stroke: 'M8 2.5v8 M4.75 7.5 8 10.75l3.25-3.25 M3 13.5h10' },
   cancel: { stroke: 'M4.5 4.5l7 7 M11.5 4.5l-7 7' },
+  preview: { stroke: `M1.5 8s2.5-4.75 6.5-4.75S14.5 8 14.5 8s-2.5 4.75-6.5 4.75S1.5 8 1.5 8Z ${dot(8, 8, 2)}` },
   file: { stroke: pageOutline },
   image: { stroke: `M2.75 3.25h10.5v9.5H2.75Z M2.75 11.5 6 8.25l2.5 2.5L10 9.25l3.25 3.25 ${dot(10.25, 5.75, 1)}` },
   audio: { stroke: `M6 12.25V4.5l6.25-1.5v7.5 ${dot(4.5, 12.25, 1.5)} ${dot(10.75, 10.5, 1.5)}` },

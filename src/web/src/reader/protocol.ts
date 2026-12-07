@@ -58,7 +58,7 @@ export const attachmentIcons = [
   'calendar',
   'executable',
 ] as const;
-export const attachmentActions = ['open', 'save', 'cancel'] as const;
+export const attachmentActions = ['open', 'save', 'cancel', 'preview'] as const;
 /**
  * 卡片上的動作。一般郵件的卡片是退訂（有退訂方式時）、回覆、全部回覆、轉寄與「更多」（逐封命令的選單由主機以原生選單呈現）；
  * 草稿卡片是繼續編輯與捨棄。按鈕的文字來自字串表，頁面只決定呈現的位置。
