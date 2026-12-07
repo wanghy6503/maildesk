@@ -73,13 +73,20 @@ internal static class BackupContent
                 continue;
             }
 
-            foreach (FileInfo file in prefix.EnumerateFiles())
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (ContentHash.TryParse(file.Name, out ContentHash hash) && file.Name.StartsWith(prefix.Name, StringComparison.Ordinal))
+                foreach (FileInfo file in prefix.EnumerateFiles())
                 {
-                    sizes[hash] = file.Length;
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (ContentHash.TryParse(file.Name, out ContentHash hash) && file.Name.StartsWith(prefix.Name, StringComparison.Ordinal))
+                    {
+                        sizes[hash] = file.Length;
+                    }
                 }
+            }
+            catch (DirectoryNotFoundException)
+            {
+                // 內容檔案區的清理剛好移除了空的前置資料夾：裡面沒有檔案
             }
         }
 

@@ -21,6 +21,23 @@ public sealed partial class RestoreService : IRestoreService
     /// <summary>還原到新資料夾時，資料庫與設定檔在準備完成之前使用的名稱後綴。</summary>
     private const string PendingSuffix = ".restoring";
 
+    /// <summary>還原在目標資料夾中可能寫入的項目（含資料庫的日誌檔與移轉前的備份）。</summary>
+    private static readonly string[] WrittenItems =
+    [
+        "mail.db",
+        "mail.db-wal",
+        "mail.db-shm",
+        "mail.db-journal",
+        "mail.db" + PendingSuffix,
+        "mail.db" + PendingSuffix + "-wal",
+        "mail.db" + PendingSuffix + "-shm",
+        "mail.db" + PendingSuffix + "-journal",
+        "settings.json",
+        "settings.json" + PendingSuffix,
+        "content",
+        "backups",
+    ];
+
     private readonly ProfileLayout _profile;
     private readonly IStorageReader _reader;
     private readonly ILocalArchiveMessageCounter? _localArchive;
@@ -330,7 +347,10 @@ public sealed partial class RestoreService : IRestoreService
         }
     }
 
-    /// <summary>移除還原寫入的檔案：由還原建立的資料夾整個移除，原本就存在的空資料夾只清空。</summary>
+    /// <summary>
+    /// 移除還原寫入的檔案：由還原建立的資料夾整個移除；原本就存在的空資料夾只移除還原寫入的項目，
+    /// 不碰其他程式在這段期間放進去的東西，資料夾本身留下（回到還原之前的樣子）。
+    /// </summary>
     private void RemoveTarget(string target, string? created)
     {
         try
@@ -345,21 +365,16 @@ public sealed partial class RestoreService : IRestoreService
                 return;
             }
 
-            var folder = new DirectoryInfo(target);
-            if (!folder.Exists)
+            foreach (string item in WrittenItems)
             {
-                return;
-            }
-
-            foreach (FileSystemInfo entry in folder.EnumerateFileSystemInfos())
-            {
-                if (entry is DirectoryInfo directory)
+                string path = Path.Combine(target, item);
+                if (Directory.Exists(path))
                 {
-                    directory.Delete(recursive: true);
+                    Directory.Delete(path, recursive: true);
                 }
-                else
+                else if (File.Exists(path))
                 {
-                    entry.Delete();
+                    File.Delete(path);
                 }
             }
         }

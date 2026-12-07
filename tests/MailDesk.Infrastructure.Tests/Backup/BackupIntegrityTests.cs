@@ -256,16 +256,21 @@ public sealed class BackupIntegrityTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_failed_restore_into_an_existing_empty_folder_leaves_the_folder_empty()
+    public async Task A_failed_restore_into_an_existing_empty_folder_removes_only_what_it_wrote()
     {
-        string backup = await _profile.CreateBackupAsync(BackupScope.UserData);
+        string backup = await _profile.CreateBackupAsync(BackupScope.FullSnapshot);
         string target = Directory.CreateDirectory(_profile.PathIn("empty")).FullName;
+        string other = Path.Combine(target, "other.txt");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _profile.Restore((_, _, _) => throw new InvalidOperationException("The preparation failed."))
-            .RestoreToNewFolderAsync(backup, target, cancellationToken: TestContext.Current.CancellationToken));
+        // 還原途中另一個程式在資料夾中放了檔案：失敗時只移除還原寫入的項目
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _profile.Restore((_, _, _) =>
+        {
+            File.WriteAllText(other, "not from the restore");
+            throw new InvalidOperationException("The preparation failed.");
+        }).RestoreToNewFolderAsync(backup, target, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.True(Directory.Exists(target));
-        Assert.Empty(Directory.EnumerateFileSystemEntries(target));
+        Assert.Equal(["other.txt"], Directory.EnumerateFileSystemEntries(target).Select(Path.GetFileName));
     }
 
     [Fact]
