@@ -122,71 +122,71 @@
                            AutomationProperties.AutomationId="MailDesk.Settings.Restore.Secrets"
                            Message="{Binding SecretsText}"
                            Severity="Info" />
+      </StackPanel>
 
-        <!-- 目標 -->
-        <StackPanel center:SettingsCenter.ItemId="target">
-          <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding TargetTitle}" />
-          <TextBlock Style="{StaticResource NoteText}" Text="{Binding TargetDescription}" />
-          <StackPanel Margin="0,8,0,0"
-                      AutomationProperties.AutomationId="MailDesk.Settings.Restore.Target"
-                      AutomationProperties.Name="{Binding TargetTitle}"
-                      IsEnabled="{Binding IsRunning, Converter={x:Static management:InverseBooleanConverter.Instance}}"
-                      KeyboardNavigation.DirectionalNavigation="Cycle"
-                      KeyboardNavigation.TabNavigation="Once">
-            <RadioButton AutomationProperties.AutomationId="MailDesk.Settings.Restore.Target.NewFolder"
-                         AutomationProperties.HelpText="{Binding NewFolderDescription}"
-                         AutomationProperties.Name="{Binding NewFolderTitle}"
-                         GroupName="RestoreTarget"
-                         IsChecked="{Binding TargetNewFolder}">
-              <StackPanel>
-                <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding NewFolderTitle}" TextWrapping="Wrap" />
-                <TextBlock Style="{StaticResource NoteText}" Text="{Binding NewFolderDescription}" />
-              </StackPanel>
-            </RadioButton>
-            <RadioButton Margin="0,8,0,0"
-                         AutomationProperties.AutomationId="MailDesk.Settings.Restore.Target.Current"
-                         AutomationProperties.HelpText="{Binding CurrentProfileDescription}"
-                         AutomationProperties.Name="{Binding CurrentProfileTitle}"
-                         GroupName="RestoreTarget"
-                         IsChecked="{Binding TargetCurrentProfile}"
-                         Visibility="{Binding IsCurrentProfileAvailable, Converter={StaticResource MailDesk.BooleanToVisibility}}">
-              <StackPanel>
-                <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding CurrentProfileTitle}" TextWrapping="Wrap" />
-                <TextBlock Style="{StaticResource NoteText}" Text="{Binding CurrentProfileDescription}" />
-              </StackPanel>
-            </RadioButton>
-          </StackPanel>
-          <DockPanel Margin="28,8,0,0" Visibility="{Binding TargetNewFolder, Converter={StaticResource MailDesk.BooleanToVisibility}}">
-            <controls:Button Margin="8,0,0,0"
-                             AutomationProperties.AutomationId="MailDesk.Settings.Restore.ChangeFolder"
-                             Command="{Binding ChangeFolderCommand}"
-                             Content="{Binding ChangeFolderLabel}"
-                             DockPanel.Dock="Right"
-                             Style="{DynamicResource Md.Button.Standard}" />
-            <TextBlock VerticalAlignment="Center"
-                       AutomationProperties.AutomationId="MailDesk.Settings.Restore.NewFolderPath"
-                       Style="{StaticResource BodyText}"
-                       Text="{Binding NewFolderPath}"
-                       TextTrimming="CharacterEllipsis"
-                       ToolTip="{Binding NewFolderPath}" />
-          </DockPanel>
-          <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Restore.TargetError" Style="{StaticResource ErrorText}" Text="{Binding TargetError}" />
-          <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Restore.CurrentUnavailable" Style="{StaticResource NoteText}" Text="{Binding CurrentProfileUnavailableText}" />
+      <!-- 目標 -->
+      <StackPanel center:SettingsCenter.ItemId="target">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding TargetTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding TargetDescription}" />
+        <StackPanel Margin="0,8,0,0"
+                    AutomationProperties.AutomationId="MailDesk.Settings.Restore.Target"
+                    AutomationProperties.Name="{Binding TargetTitle}"
+                    IsEnabled="{Binding IsRunning, Converter={x:Static management:InverseBooleanConverter.Instance}}"
+                    KeyboardNavigation.DirectionalNavigation="Cycle"
+                    KeyboardNavigation.TabNavigation="Once">
+          <RadioButton AutomationProperties.AutomationId="MailDesk.Settings.Restore.Target.NewFolder"
+                       AutomationProperties.HelpText="{Binding NewFolderDescription}"
+                       AutomationProperties.Name="{Binding NewFolderTitle}"
+                       GroupName="RestoreTarget"
+                       IsChecked="{Binding TargetNewFolder}">
+            <StackPanel>
+              <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding NewFolderTitle}" TextWrapping="Wrap" />
+              <TextBlock Style="{StaticResource NoteText}" Text="{Binding NewFolderDescription}" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Margin="0,8,0,0"
+                       AutomationProperties.AutomationId="MailDesk.Settings.Restore.Target.Current"
+                       AutomationProperties.HelpText="{Binding CurrentProfileDescription}"
+                       AutomationProperties.Name="{Binding CurrentProfileTitle}"
+                       GroupName="RestoreTarget"
+                       IsChecked="{Binding TargetCurrentProfile}"
+                       Visibility="{Binding IsCurrentProfileAvailable, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+            <StackPanel>
+              <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding CurrentProfileTitle}" TextWrapping="Wrap" />
+              <TextBlock Style="{StaticResource NoteText}" Text="{Binding CurrentProfileDescription}" />
+            </StackPanel>
+          </RadioButton>
         </StackPanel>
-
-        <!-- 還原 -->
-        <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
-          <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.Restore.Restore"
-                           Command="{Binding RestoreCommand}"
-                           Content="{Binding RestoreLabel}"
-                           Style="{DynamicResource Md.Button.Primary}" />
+        <DockPanel Margin="28,8,0,0" Visibility="{Binding TargetNewFolder, Converter={StaticResource MailDesk.BooleanToVisibility}}">
           <controls:Button Margin="8,0,0,0"
-                           AutomationProperties.AutomationId="MailDesk.Settings.Restore.OpenRestored"
-                           Command="{Binding OpenRestoredCommand}"
-                           Content="{Binding OpenRestoredLabel}"
-                           Style="{DynamicResource Md.Button.Standard}"
-                           Visibility="{Binding RestoredFolder, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-        </StackPanel>
+                           AutomationProperties.AutomationId="MailDesk.Settings.Restore.ChangeFolder"
+                           Command="{Binding ChangeFolderCommand}"
+                           Content="{Binding ChangeFolderLabel}"
+                           DockPanel.Dock="Right"
+                           Style="{DynamicResource Md.Button.Standard}" />
+          <TextBlock VerticalAlignment="Center"
+                     AutomationProperties.AutomationId="MailDesk.Settings.Restore.NewFolderPath"
+                     Style="{StaticResource BodyText}"
+                     Text="{Binding NewFolderPath}"
+                     TextTrimming="CharacterEllipsis"
+                     ToolTip="{Binding NewFolderPath}" />
+        </DockPanel>
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Restore.TargetError" Style="{StaticResource ErrorText}" Text="{Binding TargetError}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Restore.CurrentUnavailable" Style="{StaticResource NoteText}" Text="{Binding CurrentProfileUnavailableText}" />
+      </StackPanel>
+
+      <!-- 還原 -->
+      <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+        <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.Restore.Restore"
+                         Command="{Binding RestoreCommand}"
+                         Content="{Binding RestoreLabel}"
+                         Style="{DynamicResource Md.Button.Primary}" />
+        <controls:Button Margin="8,0,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Restore.OpenRestored"
+                         Command="{Binding OpenRestoredCommand}"
+                         Content="{Binding OpenRestoredLabel}"
+                         Style="{DynamicResource Md.Button.Standard}"
+                         Visibility="{Binding RestoredFolder, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
       </StackPanel>
 
       <!-- 檢查與還原共用的進度 -->
