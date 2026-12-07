@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>Restore review</value>
+  </data>
+  <data name="Page.Keywords" xml:space="preserve">
+    <value>backup;restore;pause;hold;resume</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>The restore review couldn't be loaded.</value>
+  </data>
+  <data name="NotRestored" xml:space="preserve">
+    <value>This profile wasn't restored from a backup.</value>
+  </data>
+  <data name="Released" xml:space="preserve">
+    <value>Sync and remote changes resumed on {0}.</value>
+  </data>
+  <data name="Held" xml:space="preserve">
+    <value>Paused after restore: until you resume, MailDesk doesn't sync, run rules or background AI, send mail changes or drafts to the server, or send any mail, and the MCP server doesn't start. Snoozes and reminders keep working.</value>
+  </data>
+  <data name="Origin.Title" xml:space="preserve">
+    <value>Restored from</value>
+  </data>
+  <data name="Origin.Description" xml:space="preserve">
+    <value>The backup this profile was restored from: when it was made, what it contains and which version made it.</value>
+  </data>
+  <data name="Origin.Text" xml:space="preserve">
+    <value>Backup made on {0} ({1}, MailDesk {2}), restored on {3}.</value>
+  </data>
+  <data name="Scope.UserData" xml:space="preserve">
+    <value>settings and data that can't be downloaded again</value>
+  </data>
+  <data name="Scope.FullSnapshot" xml:space="preserve">
+    <value>full snapshot</value>
+  </data>
+  <data name="Submissions.Title" xml:space="preserve">
+    <value>Unsent mail from before the restore</value>
+  </data>
+  <data name="Submissions.Description" xml:space="preserve">
+    <value>Mail that hadn't been sent when the backup was made isn't sent automatically. The original profile may have sent it already, so check each message before you decide.</value>
+  </data>
+  <data name="Submissions.None" xml:space="preserve">
+    <value>There's no unsent mail from before the restore.</value>
+  </data>
+  <data name="Submissions.Count" xml:space="preserve">
+    <value>{0} message(s) need your decision.</value>
+  </data>
+  <data name="Item.NoSubject" xml:space="preserve">
+    <value>(No subject)</value>
+  </data>
+  <data name="Item.NoRecipients" xml:space="preserve">
+    <value>No recipients</value>
+  </data>
+  <data name="Item.Frozen" xml:space="preserve">
+    <value>Send was pressed on {0}</value>
+  </data>
+  <data name="Item.Open" xml:space="preserve">
+    <value>Return to draft and open</value>
+  </data>
+  <data name="Item.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Item.SendNow" xml:space="preserve">
+    <value>Send now</value>
+  </data>
+  <data name="Item.ChooseTime" xml:space="preserve">
+    <value>Choose a send time</value>
+  </data>
+  <data name="Operations.Title" xml:space="preserve">
+    <value>Mail changes not yet sent to the server</value>
+  </data>
+  <data name="Operations.Description" xml:space="preserve">
+    <value>Changes that hadn't reached the server when the backup was made (for example archiving, moving or marking as read). The original profile may have sent them already, or the mail on the server may have changed.</value>
+  </data>
+  <data name="Operations.None" xml:space="preserve">
+    <value>There are no mail changes waiting to be sent to the server.</value>
+  </data>
+  <data name="Operations.Count" xml:space="preserve">
+    <value>{0} mail change(s) haven't been sent to the server.</value>
+  </data>
+  <data name="Operations.Discard" xml:space="preserve">
+    <value>Discard all (recommended): show what's on the server again</value>
+  </data>
+  <data name="Operations.Keep" xml:space="preserve">
+    <value>Keep: send them to the server after resuming</value>
+  </data>
+  <data name="Resume.Title" xml:space="preserve">
+    <value>Resume sync and remote changes</value>
+  </data>
+  <data name="Resume.Description" xml:space="preserve">
+    <value>Resume when you're done reviewing: sync starts, rules run and mail changes are handled as you chose. You can't pause again after resuming.</value>
+  </data>
+  <data name="Resume.Button" xml:space="preserve">
+    <value>Resume sync and remote changes</value>
+  </data>
+  <data name="Confirm.Resume.Title" xml:space="preserve">
+    <value>Resume sync and remote changes?</value>
+  </data>
+  <data name="Confirm.Resume.Message.Discard" xml:space="preserve">
+    <value>All enabled accounts start syncing, and rules and background AI start running. The {0} mail change(s) not yet sent to the server will be discarded. Unsent mail from before the restore isn't sent automatically; you still decide on each message. You can't pause again after resuming.</value>
+  </data>
+  <data name="Confirm.Resume.Message.Keep" xml:space="preserve">
+    <value>All enabled accounts start syncing, and rules and background AI start running. The {0} mail change(s) not yet sent to the server will be sent. Unsent mail from before the restore isn't sent automatically; you still decide on each message. You can't pause again after resuming.</value>
+  </data>
+  <data name="Confirm.Resume.Primary" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Confirm.Delete.Title" xml:space="preserve">
+    <value>Delete this message?</value>
+  </data>
+  <data name="Confirm.Delete.Message" xml:space="preserve">
+    <value>This unsent message from before the restore and its draft will be deleted. This can't be undone.</value>
+  </data>
+  <data name="Confirm.Delete.Primary" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Confirm.SendNow.Title" xml:space="preserve">
+    <value>Send this message now?</value>
+  </data>
+  <data name="Confirm.SendNow.Message" xml:space="preserve">
+    <value>The original profile may have sent this message already. Make sure the recipients didn't get it, so they don't receive it twice.</value>
+  </data>
+  <data name="Confirm.SendNow.Message.Held" xml:space="preserve">
+    <value>The original profile may have sent this message already. Make sure the recipients didn't get it, so they don't receive it twice. It's sent after you resume sync and remote changes.</value>
+  </data>
+  <data name="Confirm.SendNow.Primary" xml:space="preserve">
+    <value>Send now</value>
+  </data>
+  <data name="Done.Open" xml:space="preserve">
+    <value>Returned to draft.</value>
+  </data>
+  <data name="Done.OpenNotOpened" xml:space="preserve">
+    <value>Returned to draft, but it couldn't be opened; you can find it in your drafts.</value>
+  </data>
+  <data name="Done.Delete" xml:space="preserve">
+    <value>The message was deleted.</value>
+  </data>
+  <data name="Done.SendNow" xml:space="preserve">
+    <value>Queued for sending.</value>
+  </data>
+  <data name="Done.SendNow.Held" xml:space="preserve">
+    <value>Queued for sending; it's sent after you resume sync and remote changes.</value>
+  </data>
+  <data name="Done.ChooseTime" xml:space="preserve">
+    <value>It will be sent on {0}.</value>
+  </data>
+  <data name="Done.ChooseTime.Held" xml:space="preserve">
+    <value>It will be sent on {0}, or after you resume sync and remote changes if that's later.</value>
+  </data>
+  <data name="Done.Resumed" xml:space="preserve">
+    <value>Sync and remote changes resumed.</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>The message changed and this action is no longer possible.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>The message is no longer in the outbox.</value>
+  </data>
+  <data name="TimeNotInFuture" xml:space="preserve">
+    <value>The time you chose has passed. Choose another time.</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>This action couldn't be completed.</value>
+  </data>
+</root>
