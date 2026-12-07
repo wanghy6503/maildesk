@@ -29,6 +29,9 @@ public enum OperationSource
 
     /// <summary>來信規則的動作；不加入復原堆疊，活動明細以規則的名稱說明。</summary>
     Rule,
+
+    /// <summary>新郵件通知上的動作；與使用者在視窗中下的命令一樣可以復原。</summary>
+    Notification,
 }
 
 /// <summary>執行一個動作的結果。</summary>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="NewMail" xml:space="preserve">
+    <value>New mail</value>
+  </data>
+  <data name="NoSubject" xml:space="preserve">
+    <value>(no subject)</value>
+  </data>
+  <data name="UnknownSender" xml:space="preserve">
+    <value>Unknown sender</value>
+  </data>
+  <data name="Action.MarkRead" xml:space="preserve">
+    <value>Mark as read</value>
+  </data>
+  <data name="Action.Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Merged.Title" xml:space="preserve">
+    <value>{0} new messages</value>
+  </data>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="EnabledItemTitle" xml:space="preserve">
+    <value>New mail notifications</value>
+  </data>
+  <data name="EnabledItemDescription" xml:space="preserve">
+    <value>Announce new mail with a Windows notification. Each account has its own switch in its account settings.</value>
+  </data>
+  <data name="EnabledItemKeywords" xml:space="preserve">
+    <value>notification;alert;toast;new mail</value>
+  </data>
+  <data name="Enabled" xml:space="preserve">
+    <value>Show new mail notifications</value>
+  </data>
+  <data name="PrivacyItemTitle" xml:space="preserve">
+    <value>What notifications show</value>
+  </data>
+  <data name="PrivacyItemDescription" xml:space="preserve">
+    <value>How much of a message a notification shows.</value>
+  </data>
+  <data name="PrivacyItemKeywords" xml:space="preserve">
+    <value>privacy;preview;subject;summary</value>
+  </data>
+  <data name="Privacy.SenderSubjectAndSummary" xml:space="preserve">
+    <value>Sender, subject and summary</value>
+  </data>
+  <data name="Privacy.SenderOnly" xml:space="preserve">
+    <value>Sender only</value>
+  </data>
+  <data name="Privacy.AccountOnly" xml:space="preserve">
+    <value>Only "New mail" and the account name</value>
+  </data>
+  <data name="SoundItemTitle" xml:space="preserve">
+    <value>Notification sound</value>
+  </data>
+  <data name="SoundItemDescription" xml:space="preserve">
+    <value>Play the default Windows notification sound. Notifications are silent when this is off.</value>
+  </data>
+  <data name="SoundItemKeywords" xml:space="preserve">
+    <value>sound;audio;silent</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Play a sound with notifications</value>
+  </data>
+  <data name="SystemItemTitle" xml:space="preserve">
+    <value>Windows notification settings</value>
+  </data>
+  <data name="SystemItemDescription" xml:space="preserve">
+    <value>When Windows has turned MailDesk's notifications off, this says so and opens the system notification settings.</value>
+  </data>
+  <data name="SystemItemKeywords" xml:space="preserve">
+    <value>system settings;do not disturb;focus;turned off</value>
+  </data>
+  <data name="SystemDisabled" xml:space="preserve">
+    <value>Windows has turned MailDesk's notifications off.</value>
+  </data>
+  <data name="OpenSystemSettings" xml:space="preserve">
+    <value>Open the Windows notification settings</value>
+  </data>
+  <data name="SystemSettingsFailed" xml:space="preserve">
+    <value>The Windows notification settings could not be opened.</value>
+  </data>
+</root>

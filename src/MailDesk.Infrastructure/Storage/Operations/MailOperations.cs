@@ -136,7 +136,7 @@ public sealed class MailOperations : IMailOperations
             written.Add(_log.Append(transaction, batch, operation, dependsOn));
         }
 
-        bool reversible = source == OperationSource.User
+        bool reversible = source is OperationSource.User or OperationSource.Notification
             && !plan.Operations.Any(o => o.Intent is ExpungeIntent or EmptyFolderIntent);
         return new OperationOutcome(batch, plan.Changed, plan.Unchanged, plan.Skipped, reversible) { Action = resolved };
     }
@@ -191,7 +191,7 @@ public sealed class MailOperations : IMailOperations
         }
 
         bool reversible = batch is not null
-            && source == OperationSource.User
+            && source is OperationSource.User or OperationSource.Notification
             && (onServers.Batch is null || onServers.CanUndo)
             && !onArchive.Deleted;
         return new OperationOutcome(

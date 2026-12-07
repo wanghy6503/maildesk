@@ -129,10 +129,11 @@ internal static class OperationSql
     /// <summary>
     /// 批次的來源欄位的值。規則的批次寫成 <c>automatic</c> 加上規則的名稱（<c>rule_name</c>）：來源欄位的檢查條件
     /// 不重建資料表就無法放寬，而重建被操作參照的資料表會串聯刪除操作，所以以名稱欄位區分。
+    /// 新郵件通知上的動作寫成 <c>user</c>：它就是使用者下的命令，只是從通知按下的。
     /// </summary>
     public static string Name(OperationSource source) => source switch
     {
-        OperationSource.User => "user",
+        OperationSource.User or OperationSource.Notification => "user",
         OperationSource.Automatic or OperationSource.Rule => "automatic",
         OperationSource.Undo => "undo",
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
