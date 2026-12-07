@@ -109,6 +109,7 @@ internal static class Program
         using Serilog.Core.Logger fileLogger = FileLogging.Create(profile);
         try
         {
+            Backup.RestoreStagingStartup.Apply(profile, options, fileLogger);
             return Run(options, profile, identity, instance, fileLogger, systemUiCulture);
         }
         catch (Exception exception)

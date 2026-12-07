@@ -1,0 +1,160 @@
+<!--
+  設定中心「資料與維護」的「備份」頁：範圍的選擇與估計的大小、建立前的說明、目前的資料、建立備份的進度與取消、結果或失敗的原因。
+  資料內容是 BackupPageViewModel；可以搜尋的項目以 SettingsCenter.ItemId 標示外框元素。
+-->
+<UserControl x:Class="MailDesk.Desktop.Backup.BackupPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:backup="clr-namespace:MailDesk.Presentation.Backup;assembly=MailDesk.Presentation"
+             xmlns:center="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:management="clr-namespace:MailDesk.Desktop.Compose.Management"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=backup:BackupPageViewModel}"
+             AutomationProperties.AutomationId="MailDesk.Settings.Backup">
+  <UserControl.Resources>
+    <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodyStrong}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="Margin" Value="0,24,0,4" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
+    <Style x:Key="NoteText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="ResultText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+
+    <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+      <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="880"
+                Margin="16"
+                HorizontalAlignment="Left">
+      <!-- 範圍 -->
+      <StackPanel center:SettingsCenter.ItemId="scope">
+        <TextBlock Margin="0,0,0,4" Style="{StaticResource SectionHeading}" Text="{Binding ScopeLabel}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding ScopeDescription}" />
+        <StackPanel Margin="0,8,0,0"
+                    AutomationProperties.AutomationId="MailDesk.Settings.Backup.Scope"
+                    AutomationProperties.Name="{Binding ScopeLabel}"
+                    IsEnabled="{Binding IsRunning, Converter={x:Static management:InverseBooleanConverter.Instance}}"
+                    KeyboardNavigation.DirectionalNavigation="Cycle"
+                    KeyboardNavigation.TabNavigation="Once">
+          <RadioButton AutomationProperties.AutomationId="MailDesk.Settings.Backup.Scope.UserData"
+                       AutomationProperties.HelpText="{Binding UserDataDescription}"
+                       AutomationProperties.Name="{Binding UserDataTitle}"
+                       GroupName="BackupScope"
+                       IsChecked="{Binding IsUserData}">
+            <StackPanel>
+              <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding UserDataTitle}" TextWrapping="Wrap" />
+              <TextBlock Style="{StaticResource NoteText}" Text="{Binding UserDataDescription}" />
+              <TextBlock Style="{StaticResource NoteText}" Text="{Binding UserDataSize}" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Margin="0,8,0,0"
+                       AutomationProperties.AutomationId="MailDesk.Settings.Backup.Scope.FullSnapshot"
+                       AutomationProperties.HelpText="{Binding FullSnapshotDescription}"
+                       AutomationProperties.Name="{Binding FullSnapshotTitle}"
+                       GroupName="BackupScope"
+                       IsChecked="{Binding IsFullSnapshot}">
+            <StackPanel>
+              <TextBlock Style="{DynamicResource Md.Text.Body}" Text="{Binding FullSnapshotTitle}" TextWrapping="Wrap" />
+              <TextBlock Style="{StaticResource NoteText}" Text="{Binding FullSnapshotDescription}" />
+              <TextBlock Style="{StaticResource NoteText}" Text="{Binding FullSnapshotSize}" />
+            </StackPanel>
+          </RadioButton>
+        </StackPanel>
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Backup.EstimateStatus" Style="{StaticResource NoteText}" Text="{Binding EstimateStatusText}" />
+      </StackPanel>
+
+      <!-- 建立前的說明 -->
+      <mail:InlineNotice Margin="0,16,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Backup.NotMailbox"
+                         Message="{Binding NotMailboxText}"
+                         Severity="Info" />
+      <mail:InlineNotice Margin="0,8,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Backup.Unencrypted"
+                         Message="{Binding UnencryptedText}"
+                         Severity="Warning" />
+      <mail:InlineNotice Margin="0,8,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Settings.Backup.Secrets"
+                         Message="{Binding SecretsText}"
+                         Severity="Info" />
+      <TextBlock Margin="0,8,0,0" Style="{StaticResource NoteText}" Text="{Binding ExcludedText}" />
+
+      <!-- 目前的資料 -->
+      <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding CountsHeading}" />
+      <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.Backup.Counts"
+                    AutomationProperties.Name="{Binding CountsHeading}"
+                    Focusable="False"
+                    ItemsSource="{Binding Counts}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type backup:BackupCountRow}">
+            <Grid Margin="0,2,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.Body}" Text="{Binding Label}" />
+              <TextBlock Grid.Column="1"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding Value}"
+                         TextWrapping="Wrap" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- 建立備份 -->
+      <StackPanel center:SettingsCenter.ItemId="create">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{Binding CreateTitle}" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{Binding CreateDescription}" />
+        <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+          <controls:Button AutomationProperties.AutomationId="MailDesk.Settings.Backup.Create"
+                           Command="{Binding CreateCommand}"
+                           Content="{Binding CreateLabel}"
+                           Style="{DynamicResource Md.Button.Primary}" />
+          <controls:Button Margin="8,0,0,0"
+                           AutomationProperties.AutomationId="MailDesk.Settings.Backup.Cancel"
+                           Command="{Binding CancelCommand}"
+                           Content="{Binding CancelLabel}"
+                           Style="{DynamicResource Md.Button.Standard}"
+                           Visibility="{Binding IsRunning, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+        </StackPanel>
+        <ProgressBar Margin="0,8,0,0"
+                     AutomationProperties.AutomationId="MailDesk.Settings.Backup.Progress"
+                     AutomationProperties.Name="{Binding ProgressText}"
+                     Maximum="100"
+                     Value="{Binding Progress, Mode=OneWay}"
+                     Visibility="{Binding IsRunning, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Backup.ProgressText" Style="{StaticResource NoteText}" Text="{Binding ProgressText}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Backup.Result" Style="{StaticResource ResultText}" Text="{Binding ResultText}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Backup.Missing" Style="{StaticResource NoteText}" Text="{Binding MissingText}" />
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Backup.Error" Style="{StaticResource ErrorText}" Text="{Binding ErrorText}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
