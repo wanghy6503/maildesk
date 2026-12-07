@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace MailDesk.Desktop.Conversion;
 
 /// <summary>
-/// 台灣繁體顯示的介面：設定飛出視窗中的「閱讀與中文顯示」、帳號節點選單中的帳號覆寫、第一次的詢問（通知列），
+/// 台灣繁體顯示的介面：設定中心「閱讀與中文顯示」的中文顯示頁、帳號節點選單中的帳號覆寫、第一次的詢問（通知列），
 /// 以及引擎無法使用時狀態列的說明。
 /// </summary>
 /// <remarks>以範例資料啟動時沒有郵件資料庫：不提供帳號覆寫，也不詢問第一次的選擇（範例帳號不是使用者加入的帳號）。</remarks>
@@ -39,7 +39,7 @@ internal sealed class ChineseDisplayShell : IDisposable
         _notice = new ConversionUnavailableNotice(display, converter, statusBar, uiContext);
     }
 
-    /// <summary>設定飛出視窗中的「閱讀與中文顯示」，也提供帳號覆寫的選項。</summary>
+    /// <summary>設定中心的中文顯示頁承載的設定，也提供帳號覆寫的選項；整個應用程式共用一個，由這裡釋放。</summary>
     public ChineseDisplaySettingsViewModel Settings { get; }
 
     /// <summary>開始觀察引擎的狀態，並在需要時詢問第一次的選擇。只呼叫一次，在介面執行緒上。</summary>

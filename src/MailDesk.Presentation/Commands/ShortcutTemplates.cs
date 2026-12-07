@@ -20,6 +20,9 @@ public static class ShortcutTemplates
     [
         Bind(CommandIds.CommandPalette, "Ctrl+Shift+P"),
         Bind(CommandIds.ShowShortcuts, "Ctrl+/"),
+
+        // 閱讀區擁有焦點時 Ctrl+, 是上一個討論串（內層作用域遮蔽外層），其他區域開啟設定中心
+        Bind(CommandIds.Settings, "Ctrl+,"),
         Bind(CommandIds.ToggleFolderPane, "Alt+F1"),
         Bind(CommandIds.FocusSearch, "Ctrl+E"),
         Bind(CommandIds.FocusNextRegion, "F6"),

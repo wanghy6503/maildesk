@@ -1,0 +1,16 @@
+<!--
+  設定中心「閱讀與中文顯示」的「中文顯示」頁：直接承載既有的台灣繁體顯示設定檢視（模式、保護詞與轉換引擎）。
+  資料內容是 ChineseDisplayPage；承載的檢視繫結它共用的 Settings。
+-->
+<UserControl x:Class="MailDesk.Desktop.SettingsCenter.ChineseDisplayPageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:conversion="clr-namespace:MailDesk.Desktop.Conversion"
+             xmlns:pages="clr-namespace:MailDesk.Presentation.Settings.Pages;assembly=MailDesk.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=pages:ChineseDisplayPage}">
+  <conversion:ChineseDisplaySettingsView Margin="16,0,16,16" DataContext="{Binding Settings}" />
+</UserControl>

@@ -76,6 +76,19 @@ public sealed class ComposeBuiltEditorTests
         },
         assets: ComposeWindow.BuiltEditor);
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task The_spelling_check_preference_reaches_the_editor(bool spellcheck) => ComposeWindow.RunAsync(
+        async w =>
+        {
+            string attribute = (await w.EvaluateJsonAsync("document.querySelector('.ProseMirror').getAttribute('spellcheck')")).GetString()!;
+
+            Assert.Equal(spellcheck ? "true" : "false", attribute);
+        },
+        assets: ComposeWindow.BuiltEditor,
+        spellcheck: spellcheck);
+
     [Fact]
     public Task Inline_images_are_shown_from_the_image_host() => ComposeWindow.RunAsync(
         async w =>

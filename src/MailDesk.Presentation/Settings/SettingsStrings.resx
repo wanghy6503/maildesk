@@ -1,0 +1,636 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Center.Title" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Center.Search.Name" xml:space="preserve">
+    <value>搜尋設定</value>
+  </data>
+  <data name="Center.Search.Placeholder" xml:space="preserve">
+    <value>搜尋設定</value>
+  </data>
+  <data name="Center.Categories.Name" xml:space="preserve">
+    <value>設定的分類</value>
+  </data>
+  <data name="Center.Pages.Name" xml:space="preserve">
+    <value>這個分類的頁面</value>
+  </data>
+  <data name="Center.Results.Name" xml:space="preserve">
+    <value>搜尋結果</value>
+  </data>
+  <data name="Search.ResultName" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="Search.Location" xml:space="preserve">
+    <value>{0} › {1}</value>
+  </data>
+  <data name="Search.NoResults" xml:space="preserve">
+    <value>找不到符合「{0}」的設定。</value>
+  </data>
+  <data name="Category.Empty" xml:space="preserve">
+    <value>這個分類目前沒有可以調整的設定。</value>
+  </data>
+  <data name="Category.General" xml:space="preserve">
+    <value>一般</value>
+  </data>
+  <data name="Category.AccountsAndIdentities" xml:space="preserve">
+    <value>帳號與寄件身分</value>
+  </data>
+  <data name="Category.AppearanceAndLayout" xml:space="preserve">
+    <value>外觀與版面</value>
+  </data>
+  <data name="Category.ReadingAndChineseDisplay" xml:space="preserve">
+    <value>閱讀與中文顯示</value>
+  </data>
+  <data name="Category.ComposeAndSending" xml:space="preserve">
+    <value>撰寫與寄送</value>
+  </data>
+  <data name="Category.NotificationsAndReminders" xml:space="preserve">
+    <value>通知與提醒</value>
+  </data>
+  <data name="Category.Shortcuts" xml:space="preserve">
+    <value>快捷鍵</value>
+  </data>
+  <data name="Category.Rules" xml:space="preserve">
+    <value>規則</value>
+  </data>
+  <data name="Category.Ai" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="Category.DataAndMaintenance" xml:space="preserve">
+    <value>資料與維護</value>
+  </data>
+  <data name="Category.About" xml:space="preserve">
+    <value>關於</value>
+  </data>
+  <data name="SampleDataUnavailable" xml:space="preserve">
+    <value>範例資料中不可用。</value>
+  </data>
+  <data name="Page.Failed" xml:space="preserve">
+    <value>無法完成這個動作，請再試一次。</value>
+  </data>
+  <data name="Language.Page" xml:space="preserve">
+    <value>語言</value>
+  </data>
+  <data name="Language.Interface.Title" xml:space="preserve">
+    <value>介面語言</value>
+  </data>
+  <data name="Language.Interface.Description" xml:space="preserve">
+    <value>選單、按鈕與訊息使用的語言；重新啟動 MailDesk 之後生效。</value>
+  </data>
+  <data name="Language.Interface.Keywords" xml:space="preserve">
+    <value>語系;中文;英文;繁體;Language;Locale</value>
+  </data>
+  <data name="Language.System" xml:space="preserve">
+    <value>跟隨 Windows</value>
+  </data>
+  <data name="Language.TraditionalChinese" xml:space="preserve">
+    <value>台灣繁體中文</value>
+  </data>
+  <data name="Language.English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language.RestartNote" xml:space="preserve">
+    <value>重新啟動 MailDesk 之後才會使用新的語言。</value>
+  </data>
+  <data name="Language.RestartNow" xml:space="preserve">
+    <value>立即重新啟動</value>
+  </data>
+  <data name="Language.RestartFailed" xml:space="preserve">
+    <value>無法重新啟動 MailDesk，請自行關閉後再開啟。</value>
+  </data>
+  <data name="Appearance.Page" xml:space="preserve">
+    <value>外觀</value>
+  </data>
+  <data name="Appearance.Theme.Title" xml:space="preserve">
+    <value>主題</value>
+  </data>
+  <data name="Appearance.Theme.Description" xml:space="preserve">
+    <value>淺色、深色，或與 Windows 的設定相同。</value>
+  </data>
+  <data name="Appearance.Theme.Keywords" xml:space="preserve">
+    <value>深色;淺色;暗色;外觀;Dark;Light</value>
+  </data>
+  <data name="Appearance.Theme.System" xml:space="preserve">
+    <value>跟隨 Windows</value>
+  </data>
+  <data name="Appearance.Theme.Light" xml:space="preserve">
+    <value>淺色</value>
+  </data>
+  <data name="Appearance.Theme.Dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="Appearance.Theme.Override" xml:space="preserve">
+    <value>這次啟動以啟動參數指定了外觀；選擇主題之後改用你的選擇。</value>
+  </data>
+  <data name="Appearance.Accent.Title" xml:space="preserve">
+    <value>強調色</value>
+  </data>
+  <data name="Appearance.Accent.Description" xml:space="preserve">
+    <value>按鈕、選取的項目與連結使用的顏色。</value>
+  </data>
+  <data name="Appearance.Accent.Keywords" xml:space="preserve">
+    <value>顏色;色彩;Accent</value>
+  </data>
+  <data name="Appearance.Accent.MailDeskBlue" xml:space="preserve">
+    <value>MailDesk 藍</value>
+  </data>
+  <data name="Appearance.Accent.System" xml:space="preserve">
+    <value>Windows 的強調色</value>
+  </data>
+  <data name="Appearance.Density.Title" xml:space="preserve">
+    <value>密度</value>
+  </data>
+  <data name="Appearance.Density.Description" xml:space="preserve">
+    <value>清單與窗格中項目之間的間距。</value>
+  </data>
+  <data name="Appearance.Density.Keywords" xml:space="preserve">
+    <value>緊密;間距;Compact</value>
+  </data>
+  <data name="Appearance.Density.Standard" xml:space="preserve">
+    <value>標準</value>
+  </data>
+  <data name="Appearance.Density.Compact" xml:space="preserve">
+    <value>緊密</value>
+  </data>
+  <data name="Appearance.TextSize.Title" xml:space="preserve">
+    <value>字級</value>
+  </data>
+  <data name="Appearance.TextSize.Description" xml:space="preserve">
+    <value>介面文字的大小；郵件內文以同樣的比例縮放。</value>
+  </data>
+  <data name="Appearance.TextSize.Keywords" xml:space="preserve">
+    <value>字型;字體;放大;縮小;縮放;Zoom</value>
+  </data>
+  <data name="Appearance.TextSize.Small" xml:space="preserve">
+    <value>小</value>
+  </data>
+  <data name="Appearance.TextSize.Standard" xml:space="preserve">
+    <value>標準</value>
+  </data>
+  <data name="Appearance.TextSize.Large" xml:space="preserve">
+    <value>大</value>
+  </data>
+  <data name="Appearance.TextSize.ExtraLarge" xml:space="preserve">
+    <value>特大</value>
+  </data>
+  <data name="Appearance.TextSize.Largest" xml:space="preserve">
+    <value>最大</value>
+  </data>
+  <data name="Appearance.ReadingPane.Title" xml:space="preserve">
+    <value>閱讀窗格</value>
+  </data>
+  <data name="Appearance.ReadingPane.Description" xml:space="preserve">
+    <value>郵件顯示在清單的右側或下方，或關閉閱讀窗格。</value>
+  </data>
+  <data name="Appearance.ReadingPane.Keywords" xml:space="preserve">
+    <value>版面;預覽;版面配置;Layout</value>
+  </data>
+  <data name="Appearance.ReadingPane.Right" xml:space="preserve">
+    <value>右側</value>
+  </data>
+  <data name="Appearance.ReadingPane.Bottom" xml:space="preserve">
+    <value>下方</value>
+  </data>
+  <data name="Appearance.ReadingPane.Off" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="Appearance.FolderPane.Title" xml:space="preserve">
+    <value>資料夾窗格</value>
+  </data>
+  <data name="Appearance.FolderPane.Description" xml:space="preserve">
+    <value>顯示左側的資料夾窗格；視窗太窄時仍會自動收起。</value>
+  </data>
+  <data name="Appearance.FolderPane.Keywords" xml:space="preserve">
+    <value>側欄;導覽;資料夾</value>
+  </data>
+  <data name="Appearance.FolderPane.Show" xml:space="preserve">
+    <value>顯示資料夾窗格</value>
+  </data>
+  <data name="Appearance.QuickActions.Title" xml:space="preserve">
+    <value>快速動作</value>
+  </data>
+  <data name="Appearance.QuickActions.Description" xml:space="preserve">
+    <value>滑鼠停在郵件列上時顯示的按鈕，依序最多四個。</value>
+  </data>
+  <data name="Appearance.QuickActions.Keywords" xml:space="preserve">
+    <value>按鈕;懸停;封存;刪除</value>
+  </data>
+  <data name="Reading.Page" xml:space="preserve">
+    <value>閱讀</value>
+  </data>
+  <data name="Reading.AutoMarkRead.Title" xml:space="preserve">
+    <value>自動標為已讀</value>
+  </data>
+  <data name="Reading.AutoMarkRead.Description" xml:space="preserve">
+    <value>討論串顯示多久之後標為已讀，或只在你自己標示時。</value>
+  </data>
+  <data name="Reading.AutoMarkRead.Keywords" xml:space="preserve">
+    <value>已讀;未讀;延遲</value>
+  </data>
+  <data name="Reading.RemoteContent.Title" xml:space="preserve">
+    <value>一律顯示遠端內容的寄件者</value>
+  </data>
+  <data name="Reading.RemoteContent.Description" xml:space="preserve">
+    <value>你選擇一律顯示遠端內容的寄件者；移除之後，他們的郵件會再次擋下遠端圖片。</value>
+  </data>
+  <data name="Reading.RemoteContent.Keywords" xml:space="preserve">
+    <value>圖片;外部圖片;追蹤;放行;隱私</value>
+  </data>
+  <data name="Reading.RemoteContent.Empty" xml:space="preserve">
+    <value>沒有一律顯示遠端內容的寄件者。</value>
+  </data>
+  <data name="Reading.TrustedLinks.Title" xml:space="preserve">
+    <value>不再詢問的連結網域</value>
+  </data>
+  <data name="Reading.TrustedLinks.Description" xml:space="preserve">
+    <value>開啟這些網域的連結時不再確認；移除之後會再次詢問。</value>
+  </data>
+  <data name="Reading.TrustedLinks.Keywords" xml:space="preserve">
+    <value>連結;網址;網域;確認</value>
+  </data>
+  <data name="Reading.TrustedLinks.Empty" xml:space="preserve">
+    <value>沒有不再詢問的網域。</value>
+  </data>
+  <data name="Reading.Remove" xml:space="preserve">
+    <value>移除 {0}</value>
+  </data>
+  <data name="Reading.RemoveButton" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="ChineseDisplay.Page" xml:space="preserve">
+    <value>中文顯示</value>
+  </data>
+  <data name="ChineseDisplay.Mode.Title" xml:space="preserve">
+    <value>台灣繁體顯示</value>
+  </data>
+  <data name="ChineseDisplay.Mode.Description" xml:space="preserve">
+    <value>把簡體字或大陸用語的郵件以台灣繁體顯示；帳號可以在資料夾窗格中另外設定。</value>
+  </data>
+  <data name="ChineseDisplay.Mode.Keywords" xml:space="preserve">
+    <value>簡體;繁體;轉換;用語;OpenCC</value>
+  </data>
+  <data name="ChineseDisplay.Terms.Title" xml:space="preserve">
+    <value>保護詞</value>
+  </data>
+  <data name="ChineseDisplay.Terms.Description" xml:space="preserve">
+    <value>不轉換的詞，例如人名與品牌。</value>
+  </data>
+  <data name="ChineseDisplay.Terms.Keywords" xml:space="preserve">
+    <value>例外;不轉換;人名</value>
+  </data>
+  <data name="Compose.Page" xml:space="preserve">
+    <value>撰寫與寄送</value>
+  </data>
+  <data name="Compose.ReplyInNewWindow.Title" xml:space="preserve">
+    <value>在新視窗中回覆與轉寄</value>
+  </data>
+  <data name="Compose.ReplyInNewWindow.Description" xml:space="preserve">
+    <value>回覆與轉寄開在獨立的視窗，而不是閱讀區的下方；新郵件一律開在獨立的視窗。</value>
+  </data>
+  <data name="Compose.ReplyInNewWindow.Keywords" xml:space="preserve">
+    <value>內嵌;視窗;回覆;轉寄</value>
+  </data>
+  <data name="Compose.ReplyInNewWindow.Label" xml:space="preserve">
+    <value>在新視窗中回覆與轉寄</value>
+  </data>
+  <data name="Compose.Format.Title" xml:space="preserve">
+    <value>撰寫格式</value>
+  </data>
+  <data name="Compose.Format.Description" xml:space="preserve">
+    <value>新的草稿使用 HTML（可以加上格式）或純文字。</value>
+  </data>
+  <data name="Compose.Format.Keywords" xml:space="preserve">
+    <value>HTML;純文字;格式;富文字</value>
+  </data>
+  <data name="Compose.Format.Html" xml:space="preserve">
+    <value>HTML</value>
+  </data>
+  <data name="Compose.Format.Plain" xml:space="preserve">
+    <value>純文字</value>
+  </data>
+  <data name="Compose.DefaultIdentity.Title" xml:space="preserve">
+    <value>預設寄件身分</value>
+  </data>
+  <data name="Compose.DefaultIdentity.Description" xml:space="preserve">
+    <value>在包含多個帳號的檢視中寫新郵件時使用；不指定時，寄送前要先選擇寄件者。</value>
+  </data>
+  <data name="Compose.DefaultIdentity.Keywords" xml:space="preserve">
+    <value>寄件者;帳號;別名;From</value>
+  </data>
+  <data name="Compose.DefaultIdentity.None" xml:space="preserve">
+    <value>不指定（寄送前選擇）</value>
+  </data>
+  <data name="Compose.DefaultIdentity.Option" xml:space="preserve">
+    <value>{0} &lt;{1}&gt;</value>
+  </data>
+  <data name="Compose.Spellcheck.Title" xml:space="preserve">
+    <value>拼字檢查</value>
+  </data>
+  <data name="Compose.Spellcheck.Description" xml:space="preserve">
+    <value>撰寫時標示可能拼錯的字；之後開啟的撰寫視窗才會套用。</value>
+  </data>
+  <data name="Compose.Spellcheck.Keywords" xml:space="preserve">
+    <value>拼字;錯字;Spell</value>
+  </data>
+  <data name="Compose.Spellcheck.Label" xml:space="preserve">
+    <value>撰寫時檢查拼字</value>
+  </data>
+  <data name="Compose.UndoSend.Title" xml:space="preserve">
+    <value>送出前倒數</value>
+  </data>
+  <data name="Compose.UndoSend.Description" xml:space="preserve">
+    <value>按下寄送之後等待幾秒才送出，倒數期間可以取消。</value>
+  </data>
+  <data name="Compose.UndoSend.Keywords" xml:space="preserve">
+    <value>復原寄送;取消寄送;延遲;倒數</value>
+  </data>
+  <data name="Compose.UndoSend.Off" xml:space="preserve">
+    <value>不倒數</value>
+  </data>
+  <data name="Compose.UndoSend.Seconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="Compose.Management.Title" xml:space="preserve">
+    <value>寄件身分、簽名與範本</value>
+  </data>
+  <data name="Compose.Management.Description" xml:space="preserve">
+    <value>在另一個視窗中管理寄件身分、簽名與範本。</value>
+  </data>
+  <data name="Compose.Management.Keywords" xml:space="preserve">
+    <value>簽名;範本;別名;寄件者</value>
+  </data>
+  <data name="Compose.Management.Identities" xml:space="preserve">
+    <value>管理寄件身分</value>
+  </data>
+  <data name="Compose.Management.Signatures" xml:space="preserve">
+    <value>管理簽名</value>
+  </data>
+  <data name="Compose.Management.Templates" xml:space="preserve">
+    <value>管理範本</value>
+  </data>
+  <data name="Snooze.Page" xml:space="preserve">
+    <value>稍後處理</value>
+  </data>
+  <data name="Snooze.WakeOnReply.Title" xml:space="preserve">
+    <value>收到回覆時提早喚回</value>
+  </data>
+  <data name="Snooze.WakeOnReply.Description" xml:space="preserve">
+    <value>稍後處理期間收到別人的新郵件時，討論串提早回到收件匣；這個設定只存在這台電腦。</value>
+  </data>
+  <data name="Snooze.WakeOnReply.Keywords" xml:space="preserve">
+    <value>稍後處理;喚回;回覆</value>
+  </data>
+  <data name="Snooze.WakeOnReply.Label" xml:space="preserve">
+    <value>收到別人的新郵件時提早喚回</value>
+  </data>
+  <data name="Shortcuts.Page" xml:space="preserve">
+    <value>快捷鍵</value>
+  </data>
+  <data name="Shortcuts.Template.Title" xml:space="preserve">
+    <value>快捷鍵範本</value>
+  </data>
+  <data name="Shortcuts.Template.Description" xml:space="preserve">
+    <value>Outlook 風格，或 Gmail 風格（包含 Outlook 風格的所有按鍵，再加上單鍵快捷鍵）。</value>
+  </data>
+  <data name="Shortcuts.Template.Keywords" xml:space="preserve">
+    <value>鍵盤;Outlook;Gmail</value>
+  </data>
+  <data name="Shortcuts.Template.Outlook" xml:space="preserve">
+    <value>Outlook 風格</value>
+  </data>
+  <data name="Shortcuts.Template.Gmail" xml:space="preserve">
+    <value>Gmail 風格</value>
+  </data>
+  <data name="Shortcuts.Template.Conflict" xml:space="preserve">
+    <value>這個範本的按鍵與你自訂的快捷鍵衝突，範本沒有改變；先恢復衝突的快捷鍵。</value>
+  </data>
+  <data name="Shortcuts.SingleKey.Title" xml:space="preserve">
+    <value>單鍵快捷鍵</value>
+  </data>
+  <data name="Shortcuts.SingleKey.Description" xml:space="preserve">
+    <value>不必按 Ctrl 或 Alt 的快捷鍵，例如 J 與 K；在文字欄位中不會作用。</value>
+  </data>
+  <data name="Shortcuts.SingleKey.Keywords" xml:space="preserve">
+    <value>單鍵;鍵盤</value>
+  </data>
+  <data name="Shortcuts.SingleKey.Label" xml:space="preserve">
+    <value>使用單鍵快捷鍵</value>
+  </data>
+  <data name="Shortcuts.Custom.Title" xml:space="preserve">
+    <value>自訂快捷鍵</value>
+  </data>
+  <data name="Shortcuts.Custom.Description" xml:space="preserve">
+    <value>為命令指定自己的按鍵，取代範本的按鍵；與其他命令衝突的按鍵不會保存。</value>
+  </data>
+  <data name="Shortcuts.Custom.Keywords" xml:space="preserve">
+    <value>按鍵;綁定;錄製;重新指派;鍵盤配置</value>
+  </data>
+  <data name="Shortcuts.Search.Name" xml:space="preserve">
+    <value>搜尋命令或按鍵</value>
+  </data>
+  <data name="Shortcuts.NoMatch" xml:space="preserve">
+    <value>沒有符合的命令。</value>
+  </data>
+  <data name="Shortcuts.RestoreAll" xml:space="preserve">
+    <value>全部恢復預設</value>
+  </data>
+  <data name="Shortcuts.KeySeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="Shortcuts.NoKeys" xml:space="preserve">
+    <value>沒有快捷鍵</value>
+  </data>
+  <data name="Shortcuts.Customized" xml:space="preserve">
+    <value>已自訂</value>
+  </data>
+  <data name="Shortcuts.Record" xml:space="preserve">
+    <value>錄製</value>
+  </data>
+  <data name="Shortcuts.Recording" xml:space="preserve">
+    <value>請按下按鍵…（Esc 取消）</value>
+  </data>
+  <data name="Shortcuts.RecordName" xml:space="preserve">
+    <value>為「{0}」錄製快捷鍵</value>
+  </data>
+  <data name="Shortcuts.Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="Shortcuts.ClearName" xml:space="preserve">
+    <value>清除「{0}」的快捷鍵</value>
+  </data>
+  <data name="Shortcuts.Restore" xml:space="preserve">
+    <value>恢復預設</value>
+  </data>
+  <data name="Shortcuts.RestoreName" xml:space="preserve">
+    <value>恢復「{0}」的預設快捷鍵</value>
+  </data>
+  <data name="Shortcuts.RowName" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="Shortcuts.Conflict.Same" xml:space="preserve">
+    <value>{0} 已經是「{1}」的快捷鍵，沒有保存。</value>
+  </data>
+  <data name="Shortcuts.Conflict.Sequence" xml:space="preserve">
+    <value>{0} 與「{1}」的 {2} 開頭相同，沒有保存。</value>
+  </data>
+  <data name="Shortcuts.Shadowed" xml:space="preserve">
+    <value>在「{1}」中，{0} 改為執行「{2}」。</value>
+  </data>
+  <data name="Shortcuts.Scope.Application" xml:space="preserve">
+    <value>全域</value>
+  </data>
+  <data name="Shortcuts.Scope.Window" xml:space="preserve">
+    <value>主視窗</value>
+  </data>
+  <data name="Shortcuts.Scope.Navigation" xml:space="preserve">
+    <value>資料夾窗格</value>
+  </data>
+  <data name="Shortcuts.Scope.List" xml:space="preserve">
+    <value>郵件清單</value>
+  </data>
+  <data name="Shortcuts.Scope.Reading" xml:space="preserve">
+    <value>閱讀區</value>
+  </data>
+  <data name="Shortcuts.Scope.Assistant" xml:space="preserve">
+    <value>助手</value>
+  </data>
+  <data name="Shortcuts.Scope.Compose" xml:space="preserve">
+    <value>撰寫</value>
+  </data>
+  <data name="Rules.Page" xml:space="preserve">
+    <value>規則</value>
+  </data>
+  <data name="Rules.Summary.Title" xml:space="preserve">
+    <value>規則</value>
+  </data>
+  <data name="Rules.Summary.Description" xml:space="preserve">
+    <value>依序套用在新到達郵件的規則，每個帳號一份；在規則視窗中新增、編輯與試算。</value>
+  </data>
+  <data name="Rules.Summary.Keywords" xml:space="preserve">
+    <value>篩選;過濾;自動;停用的規則</value>
+  </data>
+  <data name="Rules.Open" xml:space="preserve">
+    <value>管理規則</value>
+  </data>
+  <data name="Rules.OpenAccount" xml:space="preserve">
+    <value>管理「{0}」的規則</value>
+  </data>
+  <data name="Rules.Count" xml:space="preserve">
+    <value>{0} 條規則，{1} 條停用</value>
+  </data>
+  <data name="Rules.Disabled" xml:space="preserve">
+    <value>停用：{0}</value>
+  </data>
+  <data name="Rules.NameSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="Rules.NoAccounts" xml:space="preserve">
+    <value>還沒有可以設定規則的帳號。</value>
+  </data>
+  <data name="Ai.Page" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="Ai.Status.Title" xml:space="preserve">
+    <value>AI 的狀態</value>
+  </data>
+  <data name="Ai.Status.Description" xml:space="preserve">
+    <value>是否已設定 AI、預設模型，以及今天與本月的用量。</value>
+  </data>
+  <data name="Ai.Status.Keywords" xml:space="preserve">
+    <value>模型;供應者;費用;用量;預算</value>
+  </data>
+  <data name="Ai.Status.Configured" xml:space="preserve">
+    <value>已設定，預設模型是「{0}」。</value>
+  </data>
+  <data name="Ai.Status.NotConfigured" xml:space="preserve">
+    <value>尚未設定 AI。</value>
+  </data>
+  <data name="Ai.Status.Unavailable" xml:space="preserve">
+    <value>範例資料中不可用。</value>
+  </data>
+  <data name="Ai.Usage" xml:space="preserve">
+    <value>今天 {0} 美元（{2} 次呼叫），本月 {1} 美元（{3} 次呼叫）。</value>
+  </data>
+  <data name="Ai.Management.Title" xml:space="preserve">
+    <value>AI 管理</value>
+  </data>
+  <data name="Ai.Management.Description" xml:space="preserve">
+    <value>在 AI 管理視窗中設定供應者與模型、功能與預算、自訂動作、智慧整理、資料外傳、信箱存取、MCP 與稽核。</value>
+  </data>
+  <data name="Ai.Management.Keywords" xml:space="preserve">
+    <value>MCP;智慧整理;稽核;自訂動作;金鑰</value>
+  </data>
+  <data name="About.Page" xml:space="preserve">
+    <value>關於</value>
+  </data>
+  <data name="About.Version.Title" xml:space="preserve">
+    <value>版本</value>
+  </data>
+  <data name="About.Version.Description" xml:space="preserve">
+    <value>這個 MailDesk 的版本。</value>
+  </data>
+  <data name="About.Version.Keywords" xml:space="preserve">
+    <value>版本號;組建</value>
+  </data>
+  <data name="About.License.Title" xml:space="preserve">
+    <value>授權</value>
+  </data>
+  <data name="About.License.Description" xml:space="preserve">
+    <value>MailDesk 是自由軟體，以 GNU 通用公眾授權條款第 3 版或之後的版本（GPL-3.0-or-later）授權。</value>
+  </data>
+  <data name="About.License.Keywords" xml:space="preserve">
+    <value>GPL;授權條款;開放原始碼</value>
+  </data>
+  <data name="About.License.Open" xml:space="preserve">
+    <value>開啟授權條款</value>
+  </data>
+  <data name="About.ThirdParty.Title" xml:space="preserve">
+    <value>第三方聲明</value>
+  </data>
+  <data name="About.ThirdParty.Description" xml:space="preserve">
+    <value>MailDesk 使用的開放原始碼元件與它們的授權。</value>
+  </data>
+  <data name="About.ThirdParty.Keywords" xml:space="preserve">
+    <value>第三方;開放原始碼;套件</value>
+  </data>
+  <data name="About.ThirdParty.Open" xml:space="preserve">
+    <value>開啟第三方聲明</value>
+  </data>
+  <data name="About.Profile.Title" xml:space="preserve">
+    <value>設定檔目錄</value>
+  </data>
+  <data name="About.Profile.Description" xml:space="preserve">
+    <value>設定、郵件資料庫與日誌所在的資料夾。</value>
+  </data>
+  <data name="About.Profile.Keywords" xml:space="preserve">
+    <value>資料夾;路徑;日誌;設定檔</value>
+  </data>
+  <data name="About.Profile.Open" xml:space="preserve">
+    <value>開啟資料夾</value>
+  </data>
+  <data name="About.FileMissing" xml:space="preserve">
+    <value>找不到這個檔案。</value>
+  </data>
+  <data name="About.OpenFailed" xml:space="preserve">
+    <value>無法開啟。</value>
+  </data>
+  <data name="QuickSettings.Title" xml:space="preserve">
+    <value>快速設定</value>
+  </data>
+  <data name="QuickSettings.AllSettings" xml:space="preserve">
+    <value>所有設定</value>
+  </data>
+</root>

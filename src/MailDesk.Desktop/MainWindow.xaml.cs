@@ -74,6 +74,9 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     {
         InitializeComponent();
         _titleBarClickable = new TitleBarClickableArea(this, Search, Attention);
+
+        // 快速設定的「所有設定」開啟設定中心；飛出視窗先收起
+        Settings.AllSettingsRequested += (_, _) => SettingsFlyout.IsOpen = false;
         _splitterCommit = new DispatcherTimer { Interval = SplitterCommitDelay };
         _splitterCommit.Tick += (_, _) =>
         {

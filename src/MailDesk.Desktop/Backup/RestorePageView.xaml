@@ -192,7 +192,7 @@
       <!-- 檢查與還原共用的進度 -->
       <StackPanel Margin="0,8,0,0" Visibility="{Binding IsRunning, Converter={StaticResource MailDesk.BooleanToVisibility}}">
         <ProgressBar AutomationProperties.AutomationId="MailDesk.Settings.Restore.Progress"
-                     AutomationProperties.Name="{Binding ProgressText}"
+                     AutomationProperties.Name="{Binding ProgressText, TargetNullValue=''}"
                      IsIndeterminate="{Binding IsProgressIndeterminate, Mode=OneWay}"
                      Maximum="100"
                      Value="{Binding Progress, Mode=OneWay}" />

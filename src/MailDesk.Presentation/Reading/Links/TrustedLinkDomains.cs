@@ -9,10 +9,19 @@ public sealed record LinkSettings
     public IReadOnlyList<string> TrustedDomains { get; init; } = [];
 }
 
-/// <summary>「這個網域不再詢問」的保存。每次都從設定讀取，設定在其他地方被修改（例如設定頁移除一個網域）時立即生效。</summary>
+/// <summary>
+/// 「這個網域不再詢問」的保存：連結確認加入，設定中心列出與移除。每次都從設定讀取，設定在其他地方被修改時立即生效。
+/// </summary>
+/// <remarks>整個程序一個實例時，<see cref="Changed"/> 讓閱讀區加入的網域立即出現在開著的設定中心。</remarks>
 public sealed class TrustedLinkDomains(ISettingsStore store)
 {
     public const string SectionName = "links";
+
+    /// <summary>經由這個實例加入或移除網域之後引發，在呼叫的執行緒上。</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>目前設為不再詢問的網域，依加入的順序。</summary>
+    public IReadOnlyList<string> Domains => store.Read(SectionName, new LinkSettings()).TrustedDomains;
 
     /// <summary>網域已設為不再詢問。</summary>
     /// <param name="asciiDomain">punycode、小寫的主機名稱（<see cref="LinkTarget.AsciiDomain"/>）。</param>
@@ -33,5 +42,22 @@ public sealed class TrustedLinkDomains(ISettingsStore store)
         }
 
         store.Write(SectionName, settings with { TrustedDomains = [.. settings.TrustedDomains, asciiDomain] });
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>移除網域：之後開啟這個網域的連結會再詢問。</summary>
+    /// <returns>網域原本在清單中（有寫入）。</returns>
+    public bool Remove(string asciiDomain)
+    {
+        ArgumentNullException.ThrowIfNull(asciiDomain);
+        LinkSettings settings = store.Read(SectionName, new LinkSettings());
+        if (!settings.TrustedDomains.Contains(asciiDomain, StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        store.Write(SectionName, settings with { TrustedDomains = [.. settings.TrustedDomains.Where(domain => !string.Equals(domain, asciiDomain, StringComparison.Ordinal))] });
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 }

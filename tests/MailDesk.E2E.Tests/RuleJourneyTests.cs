@@ -43,13 +43,14 @@ public sealed class RuleJourneyTests(AccountWizardDovecot dovecot) : IClassFixtu
             MailAccountSetup.Add(session, account, "規則", dovecot.Server.Port, smtp);
             OperationJourneyTests.WaitForRows(shell, ["電子報 第 1 期", OperationJourneyTests.Subject("工作", 1)]);
 
-            // 從設定開啟規則視窗：說明規則只存在這台電腦
-            shell.OpenSettingsFlyout();
+            // 從設定中心的「規則」開啟規則視窗：說明規則只存在這台電腦
+            shell.OpenSettingsCenter();
+            shell.ShowSettingsCategory("Rules");
             session.FindElement("MailDesk.Settings.ManageRules").Patterns.Invoke.Pattern.Invoke();
             AutomationElement window = session.FindElement("MailDesk.Rules", Timeout);
 
-            // 設定的飛出視窗在主視窗不再是作用中時才會自己收起，測試不搶前景，所以明確收起它
-            shell.CloseSettingsFlyout();
+            // 設定中心是另一個視窗，規則視窗開啟之後就不再需要它
+            shell.CloseSettingsCenter();
             Assert.NotNull(session.TryFindElement("MailDesk.Rules.LocalOnly", Timeout));
 
             // 新規則：預設一個「寄件者包含」條件與一個「標為已讀」動作，填入名稱與寄件者就能儲存

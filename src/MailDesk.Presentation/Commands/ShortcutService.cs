@@ -101,6 +101,10 @@ public sealed class ShortcutService
         return TryApply(Settings with { CustomBindings = custom });
     }
 
+    /// <summary>移除所有自訂綁定，每個命令都回到範本的預設；範本本身沒有錯誤等級的衝突，所以一定成功。</summary>
+    public void RestoreAllDefaults() =>
+        Apply(Settings with { CustomBindings = System.Collections.Immutable.ImmutableDictionary<string, IReadOnlyList<string>>.Empty });
+
     private List<ShortcutConflict> TryApply(ShortcutSettings next)
     {
         List<ShortcutConflict> errors = [.. ShortcutConflicts.Find(Compose(next, null)).Where(conflict => conflict.IsError)];

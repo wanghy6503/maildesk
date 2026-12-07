@@ -1,0 +1,104 @@
+<!--
+  設定中心「外觀與版面」的「外觀」頁：主題、強調色、密度、字級、閱讀窗格的位置、資料夾窗格與四個快速動作。資料內容是 AppearancePage。
+  與快速設定同時開著也不會混淆：外觀的控制項以 MailDesk.Settings.Appearance. 開頭；快速動作的位置沿用之前飛出視窗的 MailDesk.Settings.QuickAction1 ～ 4。
+-->
+<UserControl x:Class="MailDesk.Desktop.SettingsCenter.AppearancePageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:pages="clr-namespace:MailDesk.Presentation.Settings.Pages;assembly=MailDesk.Presentation"
+             xmlns:settings="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:strings="clr-namespace:MailDesk.Presentation.Settings;assembly=MailDesk.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=pages:AppearancePage}"
+             AutomationProperties.AutomationId="MailDesk.Settings.Appearance">
+  <UserControl.Resources>
+    <ResourceDictionary Source="SettingsPageStyles.xaml" />
+  </UserControl.Resources>
+  <StackPanel Margin="16">
+    <StackPanel settings:SettingsCenter.ItemId="theme" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="ThemeTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Theme.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Theme.Description}" />
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.Theme"
+                AutomationProperties.LabeledBy="{Binding ElementName=ThemeTitle}"
+                ItemsSource="{Binding Themes}"
+                SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
+                Style="{StaticResource SettingsChoice}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Appearance.ThemeOverride" Style="{StaticResource SettingsNote}" Text="{Binding ThemeOverrideNote}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="accentColor" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="AccentTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Accent.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Accent.Description}" />
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.Accent"
+                AutomationProperties.LabeledBy="{Binding ElementName=AccentTitle}"
+                ItemsSource="{Binding Accents}"
+                SelectedItem="{Binding SelectedAccent, Mode=TwoWay}"
+                Style="{StaticResource SettingsChoice}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="density" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="DensityTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Density.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.Density.Description}" />
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.Density"
+                AutomationProperties.LabeledBy="{Binding ElementName=DensityTitle}"
+                ItemsSource="{Binding Densities}"
+                SelectedItem="{Binding SelectedDensity, Mode=TwoWay}"
+                Style="{StaticResource SettingsChoice}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="textSize" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="TextSizeTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.TextSize.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.TextSize.Description}" />
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.TextSize"
+                AutomationProperties.LabeledBy="{Binding ElementName=TextSizeTitle}"
+                ItemsSource="{Binding TextSizes}"
+                SelectedItem="{Binding SelectedTextSize, Mode=TwoWay}"
+                Style="{StaticResource SettingsChoice}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="readingPane" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="ReadingPaneTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.ReadingPane.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.ReadingPane.Description}" />
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.ReadingPane"
+                AutomationProperties.LabeledBy="{Binding ElementName=ReadingPaneTitle}"
+                ItemsSource="{Binding ReadingPanes}"
+                SelectedItem="{Binding SelectedReadingPane, Mode=TwoWay}"
+                Style="{StaticResource SettingsChoice}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="folderPane" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.FolderPane.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.FolderPane.Description}" />
+      <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Appearance.FolderPane"
+                Content="{loc:Text {x:Type strings:SettingsStrings}, Appearance.FolderPane.Show}"
+                IsChecked="{Binding IsFolderPaneExpanded, Mode=TwoWay}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="quickActions" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.QuickActions.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.QuickActions.Description}" />
+      <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.QuickActions"
+                    Focusable="False"
+                    IsEnabled="{Binding QuickActionsAvailable}"
+                    ItemsSource="{Binding QuickActionSlots}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <ComboBox Margin="0,0,0,4"
+                      AutomationProperties.AutomationId="{Binding AutomationId}"
+                      AutomationProperties.Name="{Binding Name}"
+                      ItemsSource="{Binding Options}"
+                      SelectedItem="{Binding Selected, Mode=TwoWay}"
+                      Style="{StaticResource SettingsChoice}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.QuickActions.Note" Style="{StaticResource SettingsNote}" Text="{Binding QuickActionsNote}" />
+    </StackPanel>
+
+    <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Appearance.Message" Style="{StaticResource SettingsError}" Text="{Binding Message}" />
+  </StackPanel>
+</UserControl>

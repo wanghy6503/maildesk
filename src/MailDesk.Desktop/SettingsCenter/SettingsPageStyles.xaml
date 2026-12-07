@@ -1,0 +1,53 @@
+<!--
+  設定中心內建頁面共用的樣式：每個可以搜尋的項目是一個外框（以 SettingsCenter.ItemId 標示），內含標題、一句說明與控制項；
+  說明與就地訊息的文字樣式。只有設定中心的頁面合併這個字典。
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="clr-namespace:MailDesk.Desktop.Shell">
+  <BooleanToVisibilityConverter x:Key="SettingsVisibleWhenTrue" />
+
+  <Style x:Key="SettingsItem" TargetType="StackPanel">
+    <Setter Property="Margin" Value="0,0,0,24" />
+  </Style>
+
+  <Style x:Key="SettingsItemTitle" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Subtitle}">
+    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+  </Style>
+
+  <Style x:Key="SettingsItemDescription" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+    <Setter Property="Margin" Value="0,0,0,8" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- 就地的說明（範例資料中不可用、需要重新啟動等）；沒有文字時不佔空間 -->
+  <Style x:Key="SettingsNote" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Body}">
+    <Setter Property="Margin" Value="0,4,0,0" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+    <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+  </Style>
+
+  <Style x:Key="SettingsError" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
+    <Setter Property="Margin" Value="0,4,0,0" />
+    <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+    <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+  </Style>
+
+  <Style x:Key="SettingsChoice" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+    <Setter Property="MinWidth" Value="220" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="DisplayMemberPath" Value="Text" />
+  </Style>
+
+  <Style x:Key="SettingsAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Margin" Value="0,0,8,0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+</ResourceDictionary>

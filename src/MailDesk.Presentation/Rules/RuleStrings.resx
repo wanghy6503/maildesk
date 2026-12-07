@@ -465,13 +465,4 @@
   <data name="Close.Rerun.Primary" xml:space="preserve">
     <value>停止並關閉</value>
   </data>
-  <data name="Settings.Header" xml:space="preserve">
-    <value>規則</value>
-  </data>
-  <data name="Settings.Description" xml:space="preserve">
-    <value>依寄件者、主旨等條件自動整理新到達的郵件。規則只存在這台電腦。</value>
-  </data>
-  <data name="Settings.Manage" xml:space="preserve">
-    <value>管理規則…</value>
-  </data>
 </root>

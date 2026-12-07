@@ -37,6 +37,7 @@ using MailDesk.Desktop.Restore;
 using MailDesk.Desktop.Rules;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Sending;
+using MailDesk.Desktop.SettingsCenter;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Desktop.Windows;
 using MailDesk.Infrastructure.Accounts;
@@ -398,6 +399,9 @@ internal static class ShellServiceCollectionExtensions
         {
             services.AddNewMailNotifications(options);
         }
+
+        // 設定中心：「設定」命令、飛出視窗的「所有設定」與各功能的深連結開啟它；內建的頁面與其他功能登錄的頁面
+        services.AddSettingsCenter(options);
 
         services.AddSingleton<ShellContext>();
         return services;

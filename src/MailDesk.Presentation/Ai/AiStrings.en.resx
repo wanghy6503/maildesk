@@ -27,15 +27,6 @@
   <data name="Settings.Unavailable" xml:space="preserve">
     <value>AI settings are not available when MailDesk runs with sample data.</value>
   </data>
-  <data name="Settings.Header" xml:space="preserve">
-    <value>AI</value>
-  </data>
-  <data name="Settings.Description" xml:space="preserve">
-    <value>Providers and models, features and budget, and data sharing. Everything else works without AI.</value>
-  </data>
-  <data name="Settings.Open" xml:space="preserve">
-    <value>Open AI settings</value>
-  </data>
   <data name="Gone" xml:space="preserve">
     <value>This item no longer exists. The list has been refreshed.</value>
   </data>

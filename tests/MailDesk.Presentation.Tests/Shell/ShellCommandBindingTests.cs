@@ -18,6 +18,7 @@ using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Rules;
 using MailDesk.Presentation.Search;
 using MailDesk.Presentation.Settings;
+using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.ShortcutHelp;
 using MailDesk.Presentation.Status;
@@ -135,6 +136,7 @@ public sealed class ShellCommandBindingTests : IDisposable
         ContactsCommands.Bind(_registry, null, _ => { });
         RulesCommands.Bind(_registry, null, () => null, _ => { });
         AiCommands.Bind(_registry, null, _ => { });
+        SettingsCenterCommands.Bind(_registry, null);
         AiProposalCommands.Bind(_registry, null, _ => { });
         AskMailboxCommands.Bind(_registry, null, _ => { });
         AiReadingAssistantCommands.Bind(_registry, null, _ => { });

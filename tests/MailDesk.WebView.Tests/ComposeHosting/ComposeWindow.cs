@@ -32,14 +32,14 @@ internal sealed class ComposeWindow
     private readonly ConcurrentDictionary<int, DateTime> _processes = new();
     private readonly List<(CoreWebView2Environment Environment, Task Exited)> _environments = [];
 
-    private ComposeWindow(string root, string assets, RemoteServer remote, ThemeService? theme, CultureInfo language)
+    private ComposeWindow(string root, string assets, RemoteServer remote, ThemeService? theme, CultureInfo language, bool spellcheck)
     {
         Root = root;
         Remote = remote;
         Theme = theme;
         BlackHole = new LoopbackBlackHole();
         Host = new ComposeEditorHost(
-            new ComposeEditorHostOptions(Path.Combine(root, "profile", "webview", "compose"), assets, language, BlackHole.Port),
+            new ComposeEditorHostOptions(Path.Combine(root, "profile", "webview", "compose"), assets, language, BlackHole.Port) { Spellcheck = () => spellcheck },
             theme,
             TimeProvider.System,
             Logger);
@@ -123,13 +123,14 @@ internal sealed class ComposeWindow
     /// <param name="assets">建立資產資料夾並傳回它；<see langword="null"/> 時使用測試用的編輯器頁面。</param>
     /// <param name="useTheme">把測試環境的主題服務交給主機（編輯器的外觀依它）。</param>
     /// <param name="format">第一份草稿的格式。</param>
-    public static Task RunAsync(Func<ComposeWindow, Task> test, Func<string, string>? assets = null, bool useTheme = false, ComposeEditorFormat format = ComposeEditorFormat.Html) =>
+    /// <param name="spellcheck">使用者的撰寫偏好中的拼字檢查。</param>
+    public static Task RunAsync(Func<ComposeWindow, Task> test, Func<string, string>? assets = null, bool useTheme = false, ComposeEditorFormat format = ComposeEditorFormat.Html, bool spellcheck = true) =>
         RegionApp.InvokeAsync(async theme =>
         {
             string root = Path.Combine(Path.GetTempPath(), "MailDesk.WebView.Tests", $"compose-host-{Environment.ProcessId}-{Guid.NewGuid():N}");
             Directory.CreateDirectory(root);
             await using var remote = new RemoteServer();
-            var window = new ComposeWindow(root, (assets ?? TestComposePage.Write)(root), remote, useTheme ? theme : null, CultureInfo.GetCultureInfo("zh-TW"));
+            var window = new ComposeWindow(root, (assets ?? TestComposePage.Write)(root), remote, useTheme ? theme : null, CultureInfo.GetCultureInfo("zh-TW"), spellcheck);
             IReadOnlyList<string> problems;
             try
             {

@@ -69,15 +69,6 @@
   <data name="ThemeDark" xml:space="preserve">
     <value>深色</value>
   </data>
-  <data name="AccentLabel" xml:space="preserve">
-    <value>強調色</value>
-  </data>
-  <data name="AccentMailDesk" xml:space="preserve">
-    <value>MailDesk 藍</value>
-  </data>
-  <data name="AccentSystem" xml:space="preserve">
-    <value>系統</value>
-  </data>
   <data name="DensityLabel" xml:space="preserve">
     <value>密度</value>
   </data>
@@ -117,26 +108,8 @@
   <data name="ReadingPaneOff" xml:space="preserve">
     <value>關閉</value>
   </data>
-  <data name="ShortcutTemplateLabel" xml:space="preserve">
-    <value>快捷鍵範本</value>
-  </data>
-  <data name="ShortcutTemplateOutlook" xml:space="preserve">
-    <value>Outlook</value>
-  </data>
-  <data name="ShortcutTemplateGmail" xml:space="preserve">
-    <value>Gmail</value>
-  </data>
-  <data name="SingleKeyShortcutsLabel" xml:space="preserve">
-    <value>單鍵快捷鍵</value>
-  </data>
-  <data name="SingleKeyShortcutsDescription" xml:space="preserve">
-    <value>關閉後，不含 Ctrl 或 Alt 的按鍵一律留給輸入。</value>
-  </data>
   <data name="ShortcutConflictTitle" xml:space="preserve">
     <value>快捷鍵衝突</value>
-  </data>
-  <data name="ShortcutConflictMessage" xml:space="preserve">
-    <value>這個範本與目前的自訂綁定衝突，設定未變更。</value>
   </data>
   <data name="StatusSampleData" xml:space="preserve">
     <value>範例資料</value>
@@ -209,17 +182,5 @@
   </data>
   <data name="MessageCommands" xml:space="preserve">
     <value>這封郵件</value>
-  </data>
-  <data name="AutoMarkReadLabel" xml:space="preserve">
-    <value>自動標為已讀</value>
-  </data>
-  <data name="AutoMarkReadDescription" xml:space="preserve">
-    <value>閱讀區顯示一個討論串多久之後把它標為已讀。</value>
-  </data>
-  <data name="QuickActionsLabel" xml:space="preserve">
-    <value>清單列的快速動作</value>
-  </data>
-  <data name="QuickActionsDescription" xml:space="preserve">
-    <value>滑過清單列或在前導項目上顯示的按鈕，依序最多四個。</value>
   </data>
 </root>

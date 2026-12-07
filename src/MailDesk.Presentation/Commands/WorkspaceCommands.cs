@@ -30,6 +30,7 @@ public static class WorkspaceCommands
         [
             Define(CommandIds.CommandPalette, general, CommandScope.Application, "AppsList24"),
             Define(CommandIds.ShowShortcuts, general, CommandScope.Application, "Keyboard24"),
+            Define(CommandIds.Settings, general, CommandScope.Application, "Settings24"),
             Define(CommandIds.AddAccount, general, CommandScope.Application, "PersonAdd24"),
             Define(CommandIds.AccountEnable, general, CommandScope.Application, "PlugConnected24"),
             Define(CommandIds.AccountReconfigure, general, CommandScope.Application, "Settings24"),

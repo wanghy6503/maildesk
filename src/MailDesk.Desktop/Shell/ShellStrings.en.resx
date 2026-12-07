@@ -69,15 +69,6 @@
   <data name="ThemeDark" xml:space="preserve">
     <value>Dark</value>
   </data>
-  <data name="AccentLabel" xml:space="preserve">
-    <value>Accent color</value>
-  </data>
-  <data name="AccentMailDesk" xml:space="preserve">
-    <value>MailDesk blue</value>
-  </data>
-  <data name="AccentSystem" xml:space="preserve">
-    <value>System</value>
-  </data>
   <data name="DensityLabel" xml:space="preserve">
     <value>Density</value>
   </data>
@@ -117,26 +108,8 @@
   <data name="ReadingPaneOff" xml:space="preserve">
     <value>Off</value>
   </data>
-  <data name="ShortcutTemplateLabel" xml:space="preserve">
-    <value>Shortcut template</value>
-  </data>
-  <data name="ShortcutTemplateOutlook" xml:space="preserve">
-    <value>Outlook</value>
-  </data>
-  <data name="ShortcutTemplateGmail" xml:space="preserve">
-    <value>Gmail</value>
-  </data>
-  <data name="SingleKeyShortcutsLabel" xml:space="preserve">
-    <value>Single-key shortcuts</value>
-  </data>
-  <data name="SingleKeyShortcutsDescription" xml:space="preserve">
-    <value>When off, keys without Ctrl or Alt are always left to typing.</value>
-  </data>
   <data name="ShortcutConflictTitle" xml:space="preserve">
     <value>Shortcut conflict</value>
-  </data>
-  <data name="ShortcutConflictMessage" xml:space="preserve">
-    <value>This template conflicts with the current custom bindings, so nothing was changed.</value>
   </data>
   <data name="StatusSampleData" xml:space="preserve">
     <value>Sample data</value>
@@ -209,17 +182,5 @@
   </data>
   <data name="MessageCommands" xml:space="preserve">
     <value>This message</value>
-  </data>
-  <data name="AutoMarkReadLabel" xml:space="preserve">
-    <value>Mark as read automatically</value>
-  </data>
-  <data name="AutoMarkReadDescription" xml:space="preserve">
-    <value>How long a conversation stays in the reading pane before it is marked as read.</value>
-  </data>
-  <data name="QuickActionsLabel" xml:space="preserve">
-    <value>Quick actions on list rows</value>
-  </data>
-  <data name="QuickActionsDescription" xml:space="preserve">
-    <value>Buttons shown on a row under the pointer or on the lead row, up to four in this order.</value>
   </data>
 </root>

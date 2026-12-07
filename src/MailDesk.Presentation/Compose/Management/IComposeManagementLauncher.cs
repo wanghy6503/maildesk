@@ -3,7 +3,7 @@ using MailDesk.Core.Mailbox;
 namespace MailDesk.Presentation.Compose.Management;
 
 /// <summary>
-/// 開啟寄件身分、簽名與範本的管理介面（設定中心之前是一個獨立視窗），由桌面程式實作。整個程序同時最多一個管理介面；
+/// 開啟寄件身分、簽名與範本的管理介面（一個獨立視窗；設定中心、帳號的選單與撰寫檢視都經由它開啟），由桌面程式實作。整個程序同時最多一個管理介面；
 /// 已開啟時啟用它並切到要求的頁。只能在介面執行緒上呼叫。
 /// </summary>
 public interface IComposeManagementLauncher

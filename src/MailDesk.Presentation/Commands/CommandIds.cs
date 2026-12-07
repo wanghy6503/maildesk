@@ -6,6 +6,9 @@ public static class CommandIds
     public const string CommandPalette = "app.commandPalette";
     public const string ShowShortcuts = "app.showShortcuts";
 
+    /// <summary>開啟設定中心（已開啟時啟用它）。</summary>
+    public const string Settings = "app.settings";
+
     public const string AddAccount = "account.add";
 
     /// <summary>重新啟用停用中的帳號。</summary>

@@ -1,0 +1,187 @@
+<!--
+  設定中心：左側是搜尋與固定的 11 個分類；右側是目前分類的頁面清單（兩個以上時）與目前的頁面，有搜尋文字時改為搜尋結果。
+  資料內容是 SettingsCenterViewModel；頁面的檢視由程式碼依登錄建立並放進 PageHost，確認對話框顯示在這個視窗上。
+  分類與頁面清單的選取只是要求：頁面不允許離開時，選取回到原本的位置。
+-->
+<ui:FluentWindow x:Class="MailDesk.Desktop.SettingsCenter.SettingsCenterWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:center="clr-namespace:MailDesk.Presentation.Settings.Center;assembly=MailDesk.Presentation"
+                 xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
+                 xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+                 xmlns:settings="clr-namespace:MailDesk.Presentation.Settings;assembly=MailDesk.Presentation"
+                 xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=center:SettingsCenterViewModel}"
+                 AutomationProperties.AutomationId="MailDesk.SettingsCenter"
+                 AutomationProperties.Name="{Binding Title}"
+                 Title="{Binding Title}"
+                 Width="1000"
+                 Height="720"
+                 MinWidth="720"
+                 MinHeight="480"
+                 Background="{DynamicResource Md.Brush.Surface.Content}"
+                 FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round">
+  <ui:FluentWindow.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <!-- 清單項目的輔助名稱與自動化識別碼取自項目本身，螢幕助讀程式不會念出資料物件的型別 -->
+    <Style x:Key="CategoryItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+      <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+
+    <Style x:Key="PageItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+      <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+    </Style>
+  </ui:FluentWindow.Resources>
+
+  <feedback:DialogHost x:Name="Dialogs">
+    <DockPanel>
+      <ui:TitleBar DockPanel.Dock="Top"
+                   Height="{DynamicResource Md.Layout.TitleBarHeight}"
+                   Title="{Binding Title}" />
+
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="260" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 左側：搜尋與分類 -->
+        <DockPanel Grid.Column="0" Margin="12,4,8,12">
+          <ui:TextBox x:Name="SearchBox"
+                      Margin="0,0,0,8"
+                      DockPanel.Dock="Top"
+                      AutomationProperties.AutomationId="MailDesk.SettingsCenter.Search"
+                      AutomationProperties.Name="{loc:Text {x:Type settings:SettingsStrings}, Center.Search.Name}"
+                      PlaceholderText="{loc:Text {x:Type settings:SettingsStrings}, Center.Search.Placeholder}"
+                      Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+          <ListBox x:Name="CategoryList"
+                   AutomationProperties.AutomationId="MailDesk.SettingsCenter.Categories"
+                   AutomationProperties.Name="{loc:Text {x:Type settings:SettingsStrings}, Center.Categories.Name}"
+                   DisplayMemberPath="Title"
+                   ItemContainerStyle="{StaticResource CategoryItem}"
+                   ItemsSource="{Binding Categories}"
+                   SelectedItem="{Binding SelectedCategory, Mode=OneWay}"
+                   SelectionChanged="OnCategorySelectionChanged" />
+        </DockPanel>
+
+        <!-- 右側：頁面或搜尋結果 -->
+        <DockPanel Grid.Column="1" Margin="8,4,12,12">
+          <TextBlock Margin="16,0,16,4"
+                     AutomationProperties.HeadingLevel="Level1"
+                     DockPanel.Dock="Top"
+                     Style="{DynamicResource Md.Text.Subtitle}"
+                     Text="{Binding SelectedCategory.Title}"
+                     Visibility="{Binding IsShowingPage, Converter={StaticResource VisibleWhenTrue}}" />
+          <ListBox x:Name="PageList"
+                   Margin="12,0,12,4"
+                   DockPanel.Dock="Top"
+                   AutomationProperties.AutomationId="MailDesk.SettingsCenter.Pages"
+                   AutomationProperties.Name="{loc:Text {x:Type settings:SettingsStrings}, Center.Pages.Name}"
+                   DisplayMemberPath="Title"
+                   ItemContainerStyle="{StaticResource PageItem}"
+                   ItemsSource="{Binding SelectedCategory.Pages}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   SelectedItem="{Binding SelectedPage, Mode=OneWay}"
+                   SelectionChanged="OnPageSelectionChanged">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.Style>
+              <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                      <Condition Binding="{Binding SelectedCategory.HasSeveralPages}" Value="True" />
+                      <Condition Binding="{Binding IsSearching}" Value="False" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible" />
+                  </MultiDataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ListBox.Style>
+          </ListBox>
+
+          <Grid>
+            <!-- 目前的頁面；分類沒有頁面時顯示說明 -->
+            <ScrollViewer x:Name="PageScroller"
+                          AutomationProperties.AutomationId="MailDesk.SettingsCenter.Content"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding IsShowingPage, Converter={StaticResource VisibleWhenTrue}}">
+              <Grid>
+                <ContentControl x:Name="PageHost" Focusable="False" />
+                <TextBlock x:Name="EmptyCategory"
+                           Margin="16"
+                           AutomationProperties.AutomationId="MailDesk.SettingsCenter.EmptyCategory"
+                           Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Body}"
+                           Text="{loc:Text {x:Type settings:SettingsStrings}, Category.Empty}"
+                           TextWrapping="Wrap"
+                           Visibility="Collapsed" />
+              </Grid>
+            </ScrollViewer>
+
+            <!-- 搜尋結果：每筆是一個按鈕（Enter、空白鍵或叫用即前往），上下方向鍵在結果之間移動 -->
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding IsSearching, Converter={StaticResource VisibleWhenTrue}}">
+              <StackPanel Margin="16,0">
+                <TextBlock AutomationProperties.AutomationId="MailDesk.SettingsCenter.NoResults"
+                           AutomationProperties.LiveSetting="Polite"
+                           Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Body}"
+                           Text="{Binding NoResultsText}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding NoResultsText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                <ItemsControl AutomationProperties.AutomationId="MailDesk.SettingsCenter.Results"
+                              AutomationProperties.Name="{loc:Text {x:Type settings:SettingsStrings}, Center.Results.Name}"
+                              Focusable="False"
+                              ItemsSource="{Binding SearchResults}"
+                              KeyboardNavigation.DirectionalNavigation="Contained">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type center:SettingsSearchResult}">
+                      <Button Margin="0,0,0,4"
+                              Padding="12,8"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Left"
+                              AutomationProperties.AutomationId="{Binding AutomationId}"
+                              AutomationProperties.HelpText="{Binding Description}"
+                              AutomationProperties.Name="{Binding AutomationName}"
+                              Click="OnResultClick">
+                        <StackPanel>
+                          <TextBlock Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding Title}" TextWrapping="Wrap" />
+                          <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                     Style="{DynamicResource Md.Text.BodySmall}"
+                                     Text="{Binding Location}"
+                                     TextWrapping="Wrap" />
+                          <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                     Style="{DynamicResource Md.Text.BodySmall}"
+                                     Text="{Binding Description}"
+                                     TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </DockPanel>
+      </Grid>
+    </DockPanel>
+  </feedback:DialogHost>
+</ui:FluentWindow>

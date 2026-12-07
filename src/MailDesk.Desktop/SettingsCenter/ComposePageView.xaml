@@ -1,0 +1,93 @@
+<!--
+  設定中心「撰寫與寄送」的頁面：回覆在新視窗、撰寫格式、預設寄件身分、拼字檢查、送出前倒數，以及開啟寄件身分、簽名與範本的管理視窗。
+  資料內容是 ComposePage。
+-->
+<UserControl x:Class="MailDesk.Desktop.SettingsCenter.ComposePageView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
+             xmlns:pages="clr-namespace:MailDesk.Presentation.Settings.Pages;assembly=MailDesk.Presentation"
+             xmlns:settings="clr-namespace:MailDesk.Desktop.SettingsCenter"
+             xmlns:strings="clr-namespace:MailDesk.Presentation.Settings;assembly=MailDesk.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=pages:ComposePage}"
+             AutomationProperties.AutomationId="MailDesk.Settings.Compose">
+  <UserControl.Resources>
+    <ResourceDictionary Source="SettingsPageStyles.xaml" />
+  </UserControl.Resources>
+  <StackPanel Margin="16">
+    <StackPanel settings:SettingsCenter.ItemId="replyInNewWindow" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.ReplyInNewWindow.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.ReplyInNewWindow.Description}" />
+      <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Compose.ReplyInNewWindow"
+                Content="{loc:Text {x:Type strings:SettingsStrings}, Compose.ReplyInNewWindow.Label}"
+                IsChecked="{Binding ReplyInNewWindow, Mode=TwoWay}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="format" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="FormatTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.Format.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.Format.Description}" />
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Compose.Format"
+                AutomationProperties.LabeledBy="{Binding ElementName=FormatTitle}"
+                ItemsSource="{Binding Formats}"
+                SelectedItem="{Binding SelectedFormat, Mode=TwoWay}"
+                Style="{StaticResource SettingsChoice}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="defaultIdentity" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="IdentityTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.DefaultIdentity.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.DefaultIdentity.Description}" />
+      <ComboBox MinWidth="320"
+                AutomationProperties.AutomationId="MailDesk.Settings.Compose.DefaultIdentity"
+                AutomationProperties.LabeledBy="{Binding ElementName=IdentityTitle}"
+                IsEnabled="{Binding IdentitiesAvailable}"
+                ItemsSource="{Binding IdentityChoices}"
+                SelectedItem="{Binding SelectedIdentity, Mode=TwoWay}"
+                Style="{StaticResource SettingsChoice}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Compose.DefaultIdentity.Note" Style="{StaticResource SettingsNote}" Text="{Binding SampleDataNote}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="spellcheck" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.Spellcheck.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.Spellcheck.Description}" />
+      <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Compose.Spellcheck"
+                Content="{loc:Text {x:Type strings:SettingsStrings}, Compose.Spellcheck.Label}"
+                IsChecked="{Binding Spellcheck, Mode=TwoWay}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="undoSend" Style="{StaticResource SettingsItem}">
+      <TextBlock x:Name="UndoTitle" Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.UndoSend.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.UndoSend.Description}" />
+      <ComboBox AutomationProperties.AutomationId="MailDesk.Settings.Compose.UndoSend"
+                AutomationProperties.LabeledBy="{Binding ElementName=UndoTitle}"
+                ItemsSource="{Binding UndoChoices}"
+                SelectedItem="{Binding SelectedUndo, Mode=TwoWay}"
+                Style="{StaticResource SettingsChoice}" />
+    </StackPanel>
+
+    <StackPanel settings:SettingsCenter.ItemId="identities" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.Management.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Compose.Management.Description}" />
+      <WrapPanel>
+        <Button Margin="0,0,8,4"
+                AutomationProperties.AutomationId="MailDesk.Settings.Compose.ManageIdentities"
+                Command="{Binding ManageIdentitiesCommand}"
+                Content="{loc:Text {x:Type strings:SettingsStrings}, Compose.Management.Identities}" />
+        <Button Margin="0,0,8,4"
+                AutomationProperties.AutomationId="MailDesk.Settings.Compose.ManageSignatures"
+                Command="{Binding ManageSignaturesCommand}"
+                Content="{loc:Text {x:Type strings:SettingsStrings}, Compose.Management.Signatures}" />
+        <Button Margin="0,0,8,4"
+                AutomationProperties.AutomationId="MailDesk.Settings.Compose.ManageTemplates"
+                Command="{Binding ManageTemplatesCommand}"
+                Content="{loc:Text {x:Type strings:SettingsStrings}, Compose.Management.Templates}" />
+      </WrapPanel>
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Compose.Management.Note" Style="{StaticResource SettingsNote}" Text="{Binding SampleDataNote}" />
+    </StackPanel>
+
+    <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.Compose.Message" Style="{StaticResource SettingsError}" Text="{Binding Message}" />
+  </StackPanel>
+</UserControl>

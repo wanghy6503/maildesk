@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.IO;
+using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Reading;
+using MailDesk.Presentation.Compose;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -14,7 +16,7 @@ public static class ComposeEditorHostServiceCollectionExtensions
 {
     /// <summary>
     /// 註冊 <see cref="ComposeEditorHost"/>（使用者資料資料夾 <c>&lt;設定檔&gt;/webview/compose</c>、輸出目錄的 <c>web\editor</c>、目前的介面語言、
-    /// 容器中的主題服務），以及它的本機黑洞（<see cref="LoopbackBlackHole"/>，與閱讀主機共用，與容器同生命週期）。已註冊的實作保留。
+    /// 容器中的主題服務、撰寫偏好中的拼字檢查），以及它的本機黑洞（<see cref="LoopbackBlackHole"/>，與閱讀主機共用，與容器同生命週期）。已註冊的實作保留。
     /// </summary>
     /// <remarks>
     /// 容器中必須另有 <see cref="ProfileLayout"/> 與日誌；<see cref="ThemeService"/> 與 <see cref="TimeProvider"/> 沒有註冊時，
@@ -29,7 +31,10 @@ public static class ComposeEditorHostServiceCollectionExtensions
                 Path.Combine(provider.GetRequiredService<ProfileLayout>().WebViewDirectory, "compose"),
                 Path.Combine(AppContext.BaseDirectory, "web", "editor"),
                 CultureInfo.CurrentUICulture,
-                provider.GetRequiredService<LoopbackBlackHole>().Port),
+                provider.GetRequiredService<LoopbackBlackHole>().Port)
+            {
+                Spellcheck = provider.GetService<ISettingsStore>() is { } settings ? () => ComposePreferences.Read(settings).Spellcheck : null,
+            },
             provider.GetService<ThemeService>(),
             provider.GetService<TimeProvider>() ?? TimeProvider.System,
             provider.GetRequiredService<ILogger<ComposeEditorHost>>()));
