@@ -31,7 +31,7 @@
 | F08 | 新郵件、回覆、全部回覆、轉寄 | 保留 | 欄位推導、引文格式與 Legacy 規則一致；References 使用完整鏈；保留原信內嵌圖片 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)（以 Dovecot、可編寫行為的 SMTP 伺服器與 Gmail 重播驗證）；真實 Gmail 的寄送待環境驗證 |
 | F09 | 寄件別名與簽名 | 保留 | 每帳號多個寄件身分；每身分預設簽名；不自動改用其他帳號寄送 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
 | F10 | HTML 與純文字編輯 | 重設計 | 新編輯器；以文件模型為真實來源；格式轉換有提示 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)；真實的注音、倉頡輸入與 Excel 貼上待環境驗證（只有模擬的組字與剪貼簿樣本） |
-| F11 | 草稿自動儲存與同步 | 重設計 | 本機即時復原；同步到伺服器草稿資料夾；衝突保留副本 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)（同步以 Dovecot 與 Gmail 重播驗證）；真實 Gmail 的草稿同步待環境驗證 |
+| F11 | 草稿自動儲存與同步 | 重設計 | 本機即時復原；同步到伺服器草稿資料夾；衝突保留副本 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)（同步以 Dovecot 與 Gmail 重播驗證；真實 Gmail 的草稿同步在 [Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md) 驗證） |
 | F12 | 附件、內嵌圖片、拖放與貼上 | 保留 | Unicode 檔名、多檔、內嵌圖片；原始位元組不被改動；按需下載 | 5、7 | 完成：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md)（閱讀端）、[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)（撰寫端） |
 | F13 | 郵件範本 | 保留 | 主旨與內容、變數填值；與 AI 提示詞範本分開 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md) |
 | F14 | 撤銷寄送 | 重設計 | 送出前倒數，由本機排程執行；提交開始後不宣稱可召回 | 7 | 完成：[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)；倒數秒數目前只能在設定檔修改，設定介面在 Phase 11 |

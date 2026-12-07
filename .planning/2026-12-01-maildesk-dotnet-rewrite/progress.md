@@ -118,6 +118,8 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 文件同步的 Subagent 回報（約 3 分鐘）並整合（`1366287`）：變更紀錄 10 條、功能矩陣 F27、F38 ～ F41、測試文件的假端點與本機模型命令；供應者矩陣只有郵件供應者，不改。Main 補上變更紀錄的開發基礎、F37 更正為 Phase 8 完成（`5aa2cac`）。
 - 草稿範圍自訂動作的接線 Subagent 回報（約 21 分鐘）並整合（`c9dbc86`，無衝突）：`RunCustomAsync`、`AiComposeMode.Custom`、建議回覆的選擇、AI 選單的「自訂動作」子選單。Build、Format、架構 72、Presentation（AI、撰寫）595、E2E（J06 兩個旅程）2 通過。
 - 08:54 完整檢查開始（`-Check Build,Format,Test,Web,Integration,E2E`，沒有 Subagent）。
+- 09:32 完整檢查結束：架構 72、Core 2,043、DesignSystem 1,160、Infrastructure 4,871（13 略過）、Presentation 2,712、Integration 499、E2E 92（11 略過）通過；Web 的 WebView 有 2 個時序相依的失敗（撰寫主機卸載前頁面已回覆；閱讀頁主機自己的圖示請求），單獨執行通過，分析後修正測試（`7e9d715`），重跑 `-Check Build,Format,Web` 通過（vitest 584、WebView 447）。
+- 09:45 **Phase 10 完成**：Handoff 填入驗收與完成時間；計畫中的 Phase 10 收合，完整內容搬到 `archive/task_plan-phase-10.md`；P10-18 的結果回填 Phase 7 的 Handoff、`docs/TESTING.md` 的 M12 與功能矩陣 F11。授權範圍（到 Phase 10）結束，停止並向使用者提出需要前景的實測與彙整的事項。
 
 ### Errors
 
@@ -129,8 +131,8 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 10 進行中（授權範圍到 Phase 10 完成） |
-| Where am I going? | Phase 10 完成後停止，提示使用者進行需要螢幕與前景的實測 |
+| Where am I? | Phase 10 完成；授權範圍結束，等待使用者 |
+| Where am I going? | 使用者在場時進行需要螢幕與前景的實測；Phase 11 等待授權 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
 | What have I done? | 見各 Phase 的 Handoff 與 `archive/progress-phases-01-06.md` |

@@ -2,7 +2,7 @@
 
 - 分支：`feat/maildesk-rewrite`（未推送、未開 PR）
 - 開始：2026-12-06 23:30
-- 完成：（完整檢查之後填入）
+- 完成：2026-12-07 09:45（耗時約 10 小時；含一次用量上限的暫停，P10-08 與 P10-09 由新 session 的 Subagent 接手）
 
 ## 結論
 
@@ -42,19 +42,17 @@ MailDesk 現在有一套以「使用者確認」為核心的 AI：
 | P10-14 智慧整理 | 逐帳號啟用與上限、背景處理、結構化標記優先、清單與卡片、每日簡報；移轉 `0020` | Subagent | `9f88d38` |
 | P10-15 MCP 伺服器 | 官方 SDK 2.4.1 的 Streamable HTTP、`--mcp-stdio`、三個管理分頁 | Subagent | `6563e4e` |
 | P10-16 情境與紅隊驗收 | 本機模型煙霧（整合後重跑通過）、MCP 紅隊、閱讀助手與智慧整理的紅隊、J06 與撰寫助手的端對端旅程、A01 ～ A08 的對照、紅隊驗證紀錄 | Main | `bb75b30`、`b88b93b`、`1ba87b2`、`6d6b3ed`、`520cdd9`、`da51967` |
-| P10-17 Phase 驗收與交接 | 本文件；完整檢查；文件同步（變更紀錄、功能矩陣，Subagent 依本文件更新、Main 審查） | Main、Subagent | `1366287`、`5aa2cac`、（完成時填入） |
+| P10-17 Phase 驗收與交接 | 本文件；完整檢查與兩個時序相依測試的修正；文件同步（變更紀錄、功能矩陣，Subagent 依本文件更新、Main 審查） | Main、Subagent | `1366287`、`5aa2cac`、`7e9d715` |
 | P10-18 延後的 Gmail 寫入驗證 | 草稿同步、寄一封給自己、寄件備份恰好一份（12-07 00:03 通過）；收件者輸入的無障礙缺口修正 | Main | `b6ae53d` |
 
 ## 驗收
 
-（完整檢查之後填入。）
-
 | 條件 | 證據 | 結果 |
 |------|------|------|
-| `check.ps1 -Check Build,Format,Test,Web,Integration,E2E` 通過 | | |
+| `check.ps1 -Check Build,Format,Test,Web,Integration,E2E` 通過 | 12-07 08:54 ～ 09:32，沒有 Subagent 在建置：架構 72、Core 2,043、DesignSystem 1,160、Infrastructure 4,871（13 個明確執行的略過）、Presentation 2,712、Integration 499、E2E 92（11 個需要前景的明確執行略過）全部通過；Web 中 vitest 584 通過，WebView 有 2 個時序相依的測試失敗（撰寫主機卸載前頁面已回覆；瀏覽器對閱讀頁主機自己的圖示請求），單獨執行通過，分析後修正測試（`7e9d715`，產品行為不變），再跑 `-Check Build,Format,Web`：vitest 584、WebView 447（5 個明確執行的略過）通過。需要前景的明確執行測試（`--explicit only`）留到使用者在場時 | 通過 |
 | A01 ～ A08 已驗證並對應到測試；紅隊情境全數通過；MCP 用戶端互通實測完成 | `docs/TESTING.md` 的 A01 ～ A08 全部通過；紅隊驗證紀錄：零未確認的副作用、零越權讀取；MCP：官方 SDK 用戶端經 HTTP 與標準輸入輸出模式連線、搜尋、讀信、建立草稿（`McpClientTests`、`McpStdioModeTests`、`McpRedTeamTests`） | 通過 |
 | J06 可完整操作；每次外傳前都能檢視實際送出的內容、端點與模型 | `AiAssistantJourneyTests`：閱讀助手與撰寫助手的整段路徑，送出的就是檢視的內容；其他功能的預覽由各自的 ViewModel 測試驗證 | 通過 |
-| 所有背景式智慧功能預設關閉，啟用路徑有清楚的資料外傳說明 | 智慧整理預設關閉、逐帳號啟用時說明送到哪裡（本機或遠端）與送出什麼；未啟用時沒有任何背景外傳（`SmartTriageArrivalTests`、`SmartTriagePageTests`）；MCP 預設關閉 | 通過 |
+| 所有背景式智慧功能預設關閉，啟用路徑有清楚的資料外傳說明 | 智慧整理預設關閉、逐帳號啟用時說明送到哪裡（本機或遠端）與送出什麼，未啟用時沒有任何背景外傳（`An_account_that_has_not_enabled_smart_triage_gets_no_task_and_sends_nothing`、`Every_account_starts_turned_off_with_the_default_limit_of_two_hundred_emails`）；MCP 預設關閉且不建立權杖（`By_default_the_server_is_off_and_no_token_is_created`） | 通過 |
 
 ## 設計原因
 
@@ -113,7 +111,7 @@ MailDesk 現在有一套以「使用者確認」為核心的 AI：
 | 以帳號識別碼保存的 AI 設定（智慧整理、授權） | 資料庫重建而設定檔保留時可能沿用舊識別碼 | Phase 11 的備份還原與帳號移除一併處理 |
 | 撰寫助手：預覽顯示中每次修改參數都重新讀取選取，編輯器只記住 32 個範圍 | 超過時採用會顯示「草稿已改變」（安全但不必要） | 預覽加上延遲合併 |
 | 回覆在閱讀區載入中按下時沒有開啟撰寫區（端對端出現一次） | 未確認是產品的競態 | 使用者在場時以滑鼠確認 |
-| `Rendering.PerformanceTests` 在平行建置下失敗 | Phase 10 沒有修改渲染；判斷是 CPU 競爭 | 完整檢查（沒有 Subagent 時）確認 |
+| `Rendering.PerformanceTests` 在平行建置下失敗 | 完整檢查（沒有 Subagent 時）通過，確認是 CPU 競爭 | — |
 
 ## 給後續 Phase 的操作須知
 
