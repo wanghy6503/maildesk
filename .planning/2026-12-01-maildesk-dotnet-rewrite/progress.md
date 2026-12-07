@@ -127,12 +127,29 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 |-----------|-------|---------|------------|
 | 12-06 23:55 | P10-18 的驅動腳本對收件者輸入呼叫 ValuePattern：Unsupported Pattern | 1 | 收件者輸入沒有暴露給 UI Automation；改走回覆寄給自己的郵件並加上收件者的安全檢查 |
 
+## Session: 2026-12-07 使用者在場的實測
+
+### Actions Taken
+
+- 午前（使用者在場）：載入專案狀態；在背景建置。審查 Phase 7 ～ 10 的 18 張截圖，使用者決定修正三項（預覽左右對齊、摘要卡片的「先前的結果」、矮視窗中撰寫助手面板太矮），細節在 findings 的「使用者在場的實測」。
+- 10:01 ～ 10:10 明確執行的前景測試（使用者讓出前景、輸入法切到英文）：WebView 按鍵 1 通過；E2E 11 個中 7 通過、3 失敗（資料夾管理與 C03 是 Phase 7 ～ 10 加入項目後的過時預期；J01 是測試在 F6 之後太快送出按鍵）、J03 鍵盤搜尋因無法取得前景而未驗證。
+- 修正三項截圖問題與兩個過時預期（`a1e80c9`）：WPF-UI 的文字框依 HorizontalContentAlignment=Stretch 左右對齊，入口字典以 `DefaultTextBoxStyle` 為基礎明確靠左（量測字元位置的測試，沒有修正時失敗）；摘要卡片在面板剛完成時只稱「AI 摘要」；內嵌撰寫區在撰寫助手開啟時放大、關閉時恢復。Build、Format、DesignSystem 1,161、Presentation 閱讀助手 38、E2E（AI 旅程 2、啟動、資料庫）通過，重拍的截圖確認。
+- 手動實測（合成資料 2,000 封的隔離設定檔 `artifacts/profiles/manual-1207`）：注音、倉頡、Excel 貼上、回覆的競態、J01 鍵盤路徑都正常；頂端搜尋欄無法用滑鼠點選。
+- 搜尋欄：以 `WM_NCHITTEST` 確認滑鼠在搜尋欄上回答 HTCAPTION；WPF 的訊息攔截不論何時加入都收不到（WPF-UI 在視窗程序層級回答），改以第一次繪製之後的 `SetWindowSubclass`（`7f924f2`）。新增 `TitleBarHitTestTests`（不需要前景，修正前失敗）。Build、Format、E2E（啟動、主機、資料庫、外殼啟動、搜尋旅程、點擊測試）24 通過；使用者以滑鼠與注音、倉頡確認。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
+| 12-07 10:3x | 靠左的樣式放在 `TextInputs.xaml` 並以 `{x:Type TextBox}` 為基礎，文字框失去 WPF-UI 的內距 | 1 | 改放在入口字典，以 WPF-UI 的具名樣式 `DefaultTextBoxStyle` 為基礎；測試加上內距的檢查 |
+| 12-07 10:4x | 以 `HwndSource.AddHook` 讓搜尋欄回答一般區域沒有作用（委派被回收、加入的時機都試過） | 3 | 沙盒重現後確認 WPF-UI 在視窗程序層級回答；改用 `SetWindowSubclass` |
+
 ## 5-Question Reboot Check
 
 | Question | Answer |
 |----------|--------|
-| Where am I? | Phase 10 完成；授權範圍結束，等待使用者 |
-| Where am I going? | 使用者在場時進行需要螢幕與前景的實測；Phase 11 等待授權 |
+| Where am I? | Phase 10 完成；使用者在場的實測已完成（剩下三個失敗的明確執行測試與 J03 鍵盤搜尋的前景重跑）；等待使用者 |
+| Where am I going? | Phase 11 等待授權；使用者讓出前景時重跑明確執行測試 |
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
 | What have I done? | 見各 Phase 的 Handoff 與 `archive/progress-phases-01-06.md` |

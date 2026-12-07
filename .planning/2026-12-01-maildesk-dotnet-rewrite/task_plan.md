@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 10 完成（2026-12-07 09:45）；授權範圍（到 Phase 10 為止）結束，停止並等待使用者。** 結果見 `handoffs/phase-10-ai.md`。下一步：提示使用者進行需要螢幕與前景的實測——Phase 7 ～ 10 累積的截圖審查（助手畫面的三項待判斷見 Handoff）、注音、倉頡與 Excel 貼上、明確執行的端對端（`--explicit only`：C03、草稿卡片 J01、J02、J03 的鍵盤路徑、外殼與操作的鍵盤滑鼠測試）、回覆在閱讀區載入中按下的競態確認；彙整 Phase 10 中自行決定的事項；Phase 11 要等使用者重新授權。
+**Phase 10 完成（2026-12-07 09:45）；使用者在場的實測已於 12-07 完成**（截圖審查、注音、倉頡、Excel 貼上、回覆的競態、J01 鍵盤路徑；修正 `a1e80c9`、`7f924f2`，結果見 findings 的「使用者在場的實測」）。下一步：等待使用者授權 Phase 11。使用者下次讓出前景時，以 `--explicit only` 重跑資料夾管理、C03、草稿卡片 J01（先改為 F6 之後等焦點穩定）與 J03 的鍵盤搜尋。
 Gmail 驗證用的設定檔（含登入權杖與真實郵件）保留在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。
 
 ## Current Phase
