@@ -264,6 +264,10 @@ internal static class Program
         }
 
         int exitCode = application.Run();
+
+        // 訊息迴圈一結束就停止新郵件通知並移除通知中心裡的通知：主機停止時同步的最後寫入不該再觸發通知，
+        // 按下留在通知中心的通知也不該在結束途中執行動作（例外結束時由上面的 using 釋放）
+        notifier?.Dispose();
         if (resumed is not null)
         {
             SystemEvents.PowerModeChanged -= resumed;

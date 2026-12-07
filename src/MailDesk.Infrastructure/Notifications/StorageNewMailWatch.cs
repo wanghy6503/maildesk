@@ -45,23 +45,49 @@ public sealed class StorageNewMailWatch : ITransactionParticipant, INewMailWatch
     private const string LocalArchiveKind = "local_archive";
 
     private readonly IStorageReader _reader;
-    private readonly IDisposable _changes;
+    private readonly Func<IChangeSetFeed> _feed;
+    private readonly Lock _gate = new();
+    private IDisposable? _changes;
+    private EventHandler? _changed;
+    private bool _disposed;
 
     /// <param name="reader">唯讀連線；事實在要判斷的那一刻由它讀取。</param>
-    /// <param name="changes">變更集；郵件或討論串變動時引發 <see cref="Changed"/>。</param>
-    public StorageNewMailWatch(IStorageReader reader, IChangeSetFeed changes)
+    /// <param name="changes">
+    /// 取得變更集；郵件或討論串變動時引發 <see cref="Changed"/>。第一次有人訂閱 <see cref="Changed"/> 時才取得並訂閱：
+    /// 這個物件同時是寫入者的交易參與者，建構時寫入者本身還沒建好，變更集正是寫入者。
+    /// </param>
+    public StorageNewMailWatch(IStorageReader reader, Func<IChangeSetFeed> changes)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(changes);
         _reader = reader;
-        _changes = changes.Subscribe(OnChanges);
+        _feed = changes;
     }
 
     /// <inheritdoc/>
     public event EventHandler<NewMailArrivedEventArgs>? Arrived;
 
     /// <inheritdoc/>
-    public event EventHandler? Changed;
+    public event EventHandler? Changed
+    {
+        add
+        {
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _changes ??= _feed().Subscribe(OnChanges);
+                _changed += value;
+            }
+        }
+
+        remove
+        {
+            lock (_gate)
+            {
+                _changed -= value;
+            }
+        }
+    }
 
     /// <inheritdoc/>
     public void BeforeCommit(IWriteTransaction transaction)
@@ -93,7 +119,16 @@ public sealed class StorageNewMailWatch : ITransactionParticipant, INewMailWatch
     }
 
     /// <summary>取消變更集的訂閱。</summary>
-    public void Dispose() => _changes.Dispose();
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _disposed = true;
+            _changes?.Dispose();
+            _changes = null;
+            _changed = null;
+        }
+    }
 
     private static Dictionary<MessageId, NewMailFacts> Read(SqliteConnection connection, SqliteTransaction transaction, string ids)
     {
@@ -167,7 +202,13 @@ public sealed class StorageNewMailWatch : ITransactionParticipant, INewMailWatch
     {
         if (changes.Messages.Count > 0 || changes.Threads.Count > 0)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            EventHandler? changed;
+            lock (_gate)
+            {
+                changed = _changed;
+            }
+
+            changed?.Invoke(this, EventArgs.Empty);
         }
     }
 

@@ -25,7 +25,7 @@ public sealed class StorageNewMailWatchTests : IDisposable
     public StorageNewMailWatchTests()
     {
         _rules = new RuleFixture(null, _participant);
-        _watch = new StorageNewMailWatch(_rules.Storage, _rules.Storage);
+        _watch = new StorageNewMailWatch(_rules.Storage, () => _rules.Storage);
         _participant.Target = _watch;
         _watch.Arrived += (_, e) => _arrivals.Add(e.Messages);
         _watch.Changed += (_, _) => _changes++;

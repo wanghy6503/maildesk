@@ -26,7 +26,7 @@ public static class NotificationsServiceCollectionExtensions
 
         services.TryAddSingleton(provider => new StorageNewMailWatch(
             provider.GetRequiredService<IStorageReader>(),
-            provider.GetRequiredService<IChangeSetFeed>()));
+            () => provider.GetRequiredService<IChangeSetFeed>()));
         services.AddSingleton<ITransactionParticipant>(provider => provider.GetRequiredService<StorageNewMailWatch>());
         services.TryAddSingleton<INewMailWatch>(provider => provider.GetRequiredService<StorageNewMailWatch>());
         return services;

@@ -190,10 +190,13 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 把主分支（`a4e0787`）併入 P11-03 的工作分支（`b509ad7`，無衝突），派新的 Subagent（`high`）在該 worktree 接手 P11-03；Main 決定 `ApplicationHostTests` 的損毀設定檔測試改為斷言關閉主視窗後程序仍在執行。
 - P11-03 的接手者完成（約 30 分鐘，`cb60ea8`、`a2eb5e1`、`4da85dc`）：先補上 `IApplicationShutdown` 的註冊；`AddTrayAndStartup()`、`TrayShell`（主視窗關閉交給系統匣）、`TrayIconHost`、設定頁的檢視、`UnreadBadge`、`JumpListSetup`；`MainWindow` 縮到系統匣、`Program` 的 `OnExplicitShutdown`、`--background`、`application.Run()`；`LaunchRouting` 改由容器建立；`ApplicationRestart` 改為 public 並可注入啟動新程序；端對端的設定檔預設「關閉主視窗時結束」。它回報 Build、Format、架構 72、Presentation Tray 26、WebView 登錄與重新啟動 28 通過。整合 `32a3d49`（無衝突；註解沒有文件引用；登錄的寫入都經過可指定根位置的介面）。驗證：架構 72、Presentation 2,984、WebView 28、E2E（啟動、資料庫、主機）17、系統匣的端對端 2（縮到系統匣仍執行、`--background` 不顯示主視窗）通過；第二次啟動帶回主視窗的端對端會搶前景，留到使用者在場。規格 13.6、13.7 補上關閉圖示時叫回主視窗與徽章說明文字的位置。睡眠喚醒經判讀沒有缺口（`SystemEvents` 與視窗可見性無關），未實機驗證。
 - P11-02 的 worktree 快轉到 `c1f0c79`（前任的新檔仍未追蹤），派新的 Subagent（`high`）接手；這次由它自己接上外殼（`AddShell`、notifier 的啟動與結束時移除、`INotificationNavigation`），並排除本機封存與還原後暫停期間的通知。
+- P11-02 的接手者完成（約 32 分鐘，`b6ea6aa`、`9e79bd6`；它自己接上 `AddShell` 與 `Program`）。整合（無衝突；註解沒有文件引用）。Main 的兩個修正：（1）`Program` 中 notifier 的 `using` 要到方法結束（主機停止與釋放儲存之後）才釋放，改為訊息迴圈結束就 `Dispose()`；（2）**啟動失敗**：`StorageNewMailWatch` 同時是寫入者的交易參與者，建構時又取得 `IChangeSetFeed`（就是寫入者），形成循環相依，應用程式啟動即以結束代碼 1 離開（E2E 17 個中 11 個失敗）；改為傳入取得變更集的委派，第一次訂閱 `Changed` 時才訂閱。驗證：架構 72、Core 2,091、Presentation 3,039、Infrastructure（Notifications、Operations、LocalArchive）229、WebView 登錄 31、E2E（啟動、資料庫、主機）17 通過。三個設計決定記在計畫的 Decisions。
+- 使用者指示「P11-02 完成整合後，暫停」：沒有執行中的 Subagent，Phase 11 暫停；繼續時的步驟寫在計畫的 Next Step。
 ### Errors
 
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|
+| 12-07 21:0x | P11-02 整合後應用程式啟動即結束：`StorageWriter` 的循環相依（交易參與者在建構時取得變更集） | 1 | 變更集改為第一次訂閱時才以委派取得 |
 
 ## 5-Question Reboot Check
 
