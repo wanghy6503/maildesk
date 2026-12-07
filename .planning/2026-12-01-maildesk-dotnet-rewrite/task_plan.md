@@ -8,12 +8,12 @@
 
 ## Next Step
 
-**Phase 11 進行中（12-07 新的 session 繼續）。** P11-01、P11-04 完成；P11-11a、P11-11b 已整合（M18 以真正的還原管線補上整合測試）。P11-07 由新的 Subagent（`max`）在原 worktree `.claude/worktrees/agent-a00b93181f9fa542d` 接手中（不重設；接手步驟見 `handoffs/pause-2026-12-07.md`）；它回報後整合（`0021_local_archive.sql` 取代 P11-11b 的佔位檔、`ILocalArchiveMessageCounter`、上傳工作套用還原後暫停的閘門、`ShellContext` 與命令可用性的接點）。目前派 P11-02、P11-03；空出位置時依序派 P11-10、P11-06、P11-05、P11-09，P11-12 等 P11-07 整合之後（它修改內容檔案區與下載狀態，與 P11-07 改過的檔案重疊；本機封存的內容是不可回收的來源，清除已下載的內容自然排除），最後 P11-08a、P11-08b（設定中心與帳號頁，依 `research/settings-inventory.md` 的盤點）；任務說明都在 `briefs/phase-11/`。Phase 10 留下的前景重跑（資料夾管理、C03、草稿卡片 J01（先改為 F6 之後等焦點穩定）、J03 的鍵盤搜尋）併入 Phase 11 結束時的前景實測。
+**Phase 11 進行中（12-07 新的 session 繼續）。** P11-01、P11-04 完成；P11-11a、P11-11b 已整合（M18 以真正的還原管線補上整合測試）。P11-07 由新的 Subagent（`max`）在原 worktree `.claude/worktrees/agent-a00b93181f9fa542d` 接手中（不重設；接手步驟見 `handoffs/pause-2026-12-07.md`）；它回報後整合（`0021_local_archive.sql` 取代 P11-11b 的佔位檔、`ILocalArchiveMessageCounter`、上傳工作套用還原後暫停的閘門、`ShellContext` 與命令可用性的接點）。P11-02、P11-03 依使用者指示（用量快到上限）存檔後暫停，狀態與接手步驟見 `handoffs/pause-2026-12-07.md`，之後派新的 Subagent 接手它們的 worktree；使用者指示一次只跑一個以節省用量：順序 P11-07 → 整合 → P11-03 → 整合 → P11-02 → 整合，之後再依下列順序派工（同樣一次一個，除非使用者另有指示）。空出位置時依序派 P11-10、P11-06、P11-05、P11-09，P11-12 等 P11-07 整合之後（它修改內容檔案區與下載狀態，與 P11-07 改過的檔案重疊；本機封存的內容是不可回收的來源，清除已下載的內容自然排除），最後 P11-08a、P11-08b（設定中心與帳號頁，依 `research/settings-inventory.md` 的盤點）；任務說明都在 `briefs/phase-11/`。Phase 10 留下的前景重跑（資料夾管理、C03、草稿卡片 J01（先改為 F6 之後等焦點穩定）、J03 的鍵盤搜尋）併入 Phase 11 結束時的前景實測。
 Gmail 驗證用的設定檔（含登入權杖與真實郵件）保留在存放庫外的 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`，驅動腳本在同一資料夾；絕不複製進存放庫或 Planning Files。
 
 ## Current Phase
 
-Phase 11 進行中：P11-11a、P11-11b 已整合；P11-07 由 Subagent 接手中；派 P11-02、P11-03。
+Phase 11 進行中：P11-11a、P11-11b 已整合；P11-07 由 Subagent 接手中；P11-02、P11-03 存檔後暫停（見 `handoffs/pause-2026-12-07.md`）。
 
 ## 計畫讀法
 

@@ -184,6 +184,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - MCP：還原的設定檔缺少權杖時的失敗原因改為獨立的 `McpServerFailure.TokenNotRestored`，設定頁說明「由備份還原，權杖是機密不在備份中」（原本與「可能由另一位 Windows 使用者建立」共用）；重新產生後同樣重新啟動。Infrastructure（Mcp、Restore）105、Presentation（Ai.Access）35、架構 72 通過。
 - 使用者指示「5 小時用量快到了，P11-03、P11-02 儲存狀態後先暫停，P11-07 繼續」：通知 P11-02、P11-03 能建置的段落以 `wip` 提交、其餘保持未提交，回報狀態後結束；回報保存在 `handoffs/pause-2026-12-07.md`。P11-07 照常進行，回報後整合。暫停期間不派新的 Subagent。
 - P11-02 停下（約 19 分鐘，沒有提交：建置差 4 個錯誤，新檔未追蹤）、P11-03 停下（約 22 分鐘，`6550736` 的 wip、工作樹乾淨；`IApplicationShutdown` 尚未註冊，啟動會失敗）。兩個 worktree 都 `git worktree lock`；狀態與接手步驟寫進暫停交接檔。P11-07 繼續。
+- P11-07 的接手者在最後驗證時遇到用量上限（Infrastructure 2,743 已通過，正要跑 Integration 的相關命名空間）。使用者指示「繼續，避免太快消耗用量，三個未完成的工作自行判斷順序依序執行」：順序 P11-07（以 SendMessage 喚醒原 Subagent，沿用它的上下文）→ 整合 → P11-03（共用的結束流程與 `Program`、`MainWindow` 是 P11-02 移除通知的基礎）→ 整合 → P11-02 → 整合；一次只跑一個 Subagent。
 ### Errors
 
 | Timestamp | Error | Attempt | Resolution |
