@@ -61,9 +61,22 @@
              ItemsSource="{Binding Destinations}"
              SelectedItem="{Binding Selected}"
              MouseDoubleClick="OnDestinationDoubleClick">
+      <!-- 清單項目的自動化名稱：資料夾與帳號的名稱；沒有設定時螢幕助讀程式念出的是資料物件的型別文字 -->
+      <ListBox.ItemContainerStyle>
+        <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+          <Setter Property="AutomationProperties.Name">
+            <Setter.Value>
+              <MultiBinding StringFormat="{}{0}, {1}">
+                <Binding Path="Name" />
+                <Binding Path="AccountName" />
+              </MultiBinding>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ListBox.ItemContainerStyle>
       <ListBox.ItemTemplate>
         <DataTemplate DataType="{x:Type localArchive:UploadDestination}">
-          <StackPanel AutomationProperties.Name="{Binding AccountName}">
+          <StackPanel>
             <TextBlock Style="{DynamicResource Md.Text.Body}"
                        Text="{Binding Name}"
                        TextTrimming="CharacterEllipsis" />
