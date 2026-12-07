@@ -42,9 +42,13 @@ public sealed class LocalArchiveCommandsTests : IDisposable
     private readonly RecordingConfirmationPresenter _confirmations = new();
     private readonly CommandRegistry _registry = new(WorkspaceCommands.Create());
     private readonly LocalArchiveCommands _commands;
+    private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
 
     public LocalArchiveCommandsTests()
     {
+        // 進度的回報經 Progress<T> 轉回建立它的那個執行緒的同步內容；這個執行緒沒有同步內容時會轉到執行緒集區，
+        // 進度與結果的先後就不固定。裝上同步執行的同步內容，順序才與在介面執行緒上執行時一致
+        SynchronizationContext.SetSynchronizationContext(new InlineSynchronizationContext());
         _directory.Value = new MailboxDirectory(
             [
                 new AccountFolders(Mail.WorkAccount, [
@@ -78,6 +82,7 @@ public sealed class LocalArchiveCommandsTests : IDisposable
     {
         _commands.Dispose();
         _culture.Dispose();
+        SynchronizationContext.SetSynchronizationContext(_previousContext);
     }
 
     [Fact]
