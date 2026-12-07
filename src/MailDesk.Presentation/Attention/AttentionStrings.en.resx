@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Generic.Title" xml:space="preserve">
+    <value>Item that needs attention</value>
+  </data>
+  <data name="Generic.Description" xml:space="preserve">
+    <value>This item needs your attention.</value>
+  </data>
+  <data name="Generic.Action" xml:space="preserve">
+    <value>Go to item</value>
+  </data>
+  <data name="Center.Title" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="Center.List" xml:space="preserve">
+    <value>Items that need attention</value>
+  </data>
+  <data name="Center.Empty" xml:space="preserve">
+    <value>Nothing needs your attention right now.</value>
+  </data>
+  <data name="Center.ShowOldest" xml:space="preserve">
+    <value>Go to oldest item</value>
+  </data>
+  <data name="Row.Name" xml:space="preserve">
+    <value>{0}. {1}. {2}</value>
+  </data>
+  <data name="Row.ActionName" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Row.Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Row.DismissName" xml:space="preserve">
+    <value>Dismiss: {0}</value>
+  </data>
+  <data name="Account.Offline" xml:space="preserve">
+    <value>Couldn&apos;t connect for more than 30 minutes. {0}</value>
+  </data>
+  <data name="Account.Unknown" xml:space="preserve">
+    <value>Removed account</value>
+  </data>
+  <data name="Health.Action" xml:space="preserve">
+    <value>Open diagnostics</value>
+  </data>
+  <data name="Index.Title" xml:space="preserve">
+    <value>Search index needs rebuilding</value>
+  </data>
+  <data name="Index.Description" xml:space="preserve">
+    <value>Some messages aren&apos;t in the search index, so search might not find them.</value>
+  </data>
+  <data name="Restore.Title" xml:space="preserve">
+    <value>On hold after restore</value>
+  </data>
+  <data name="Restore.Description" xml:space="preserve">
+    <value>This profile was restored from a backup created {0}. Syncing, rules, sending and server changes are on hold until you review it.</value>
+  </data>
+  <data name="Restore.DescriptionUnknown" xml:space="preserve">
+    <value>This profile was restored from a backup. Syncing, rules, sending and server changes are on hold until you review it.</value>
+  </data>
+  <data name="Restore.Action" xml:space="preserve">
+    <value>Open restore review</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Settings were reset to defaults</value>
+  </data>
+  <data name="Settings.Description.Unreadable" xml:space="preserve">
+    <value>The settings file couldn&apos;t be read at startup, so defaults are in use. Your previous settings were saved as {0}.</value>
+  </data>
+  <data name="Settings.Description.NewerVersion" xml:space="preserve">
+    <value>The settings file was written by a newer version of MailDesk, so defaults are in use. Your previous settings were saved as {0}.</value>
+  </data>
+  <data name="Triage.Title" xml:space="preserve">
+    <value>Smart triage: {0}</value>
+  </data>
+  <data name="Triage.Description" xml:space="preserve">
+    <value>{0} messages couldn&apos;t be processed today.</value>
+  </data>
+  <data name="Triage.Action" xml:space="preserve">
+    <value>Open smart triage settings</value>
+  </data>
+  <data name="Outbox.Description" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Outbox.Action" xml:space="preserve">
+    <value>Open outbox</value>
+  </data>
+  <data name="Operations.Description" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Operations.Action" xml:space="preserve">
+    <value>Open activity details</value>
+  </data>
+  <data name="Reminder.Title" xml:space="preserve">
+    <value>No reply yet</value>
+  </data>
+  <data name="Reminder.Description" xml:space="preserve">
+    <value>The reminder was due {0} and there&apos;s no reply yet.</value>
+  </data>
+  <data name="Reminder.Action" xml:space="preserve">
+    <value>Open message</value>
+  </data>
+  <data name="SettingsCenter.Unavailable" xml:space="preserve">
+    <value>Settings can&apos;t be opened right now.</value>
+  </data>
+</root>

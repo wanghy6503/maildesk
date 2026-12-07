@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Generic.Title" xml:space="preserve">
+    <value>需要處理的項目</value>
+  </data>
+  <data name="Generic.Description" xml:space="preserve">
+    <value>這個項目需要你處理。</value>
+  </data>
+  <data name="Generic.Action" xml:space="preserve">
+    <value>前往</value>
+  </data>
+  <data name="Center.Title" xml:space="preserve">
+    <value>需要處理</value>
+  </data>
+  <data name="Center.List" xml:space="preserve">
+    <value>需要處理的項目</value>
+  </data>
+  <data name="Center.Empty" xml:space="preserve">
+    <value>目前沒有需要處理的項目。</value>
+  </data>
+  <data name="Center.ShowOldest" xml:space="preserve">
+    <value>處理最早的項目</value>
+  </data>
+  <data name="Row.Name" xml:space="preserve">
+    <value>{0}。{1}。{2}</value>
+  </data>
+  <data name="Row.ActionName" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Row.Dismiss" xml:space="preserve">
+    <value>略過</value>
+  </data>
+  <data name="Row.DismissName" xml:space="preserve">
+    <value>略過：{0}</value>
+  </data>
+  <data name="Account.Offline" xml:space="preserve">
+    <value>已經超過 30 分鐘無法連線。{0}</value>
+  </data>
+  <data name="Account.Unknown" xml:space="preserve">
+    <value>已移除的帳號</value>
+  </data>
+  <data name="Health.Action" xml:space="preserve">
+    <value>開啟診斷</value>
+  </data>
+  <data name="Index.Title" xml:space="preserve">
+    <value>全文索引需要重建</value>
+  </data>
+  <data name="Index.Description" xml:space="preserve">
+    <value>有郵件不在全文索引中，搜尋可能找不到它們。</value>
+  </data>
+  <data name="Restore.Title" xml:space="preserve">
+    <value>還原後暫停中</value>
+  </data>
+  <data name="Restore.Description" xml:space="preserve">
+    <value>這個設定檔由 {0} 建立的備份還原。同步、規則、寄送與伺服器上的變更都暫停，核對之後才恢復。</value>
+  </data>
+  <data name="Restore.DescriptionUnknown" xml:space="preserve">
+    <value>這個設定檔由備份還原。同步、規則、寄送與伺服器上的變更都暫停，核對之後才恢復。</value>
+  </data>
+  <data name="Restore.Action" xml:space="preserve">
+    <value>開啟還原核對</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>設定已改用預設值</value>
+  </data>
+  <data name="Settings.Description.Unreadable" xml:space="preserve">
+    <value>啟動時無法讀取設定檔，已改用預設值。原本的設定另存為 {0}。</value>
+  </data>
+  <data name="Settings.Description.NewerVersion" xml:space="preserve">
+    <value>設定檔由較新版本的 MailDesk 寫入，已改用預設值。原本的設定另存為 {0}。</value>
+  </data>
+  <data name="Triage.Title" xml:space="preserve">
+    <value>智慧整理：{0}</value>
+  </data>
+  <data name="Triage.Description" xml:space="preserve">
+    <value>今天有 {0} 封郵件處理失敗。</value>
+  </data>
+  <data name="Triage.Action" xml:space="preserve">
+    <value>開啟智慧整理設定</value>
+  </data>
+  <data name="Outbox.Description" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Outbox.Action" xml:space="preserve">
+    <value>開啟待寄匣</value>
+  </data>
+  <data name="Operations.Description" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Operations.Action" xml:space="preserve">
+    <value>開啟活動明細</value>
+  </data>
+  <data name="Reminder.Title" xml:space="preserve">
+    <value>沒有收到回覆</value>
+  </data>
+  <data name="Reminder.Description" xml:space="preserve">
+    <value>期限 {0} 已過，還沒有收到回覆。</value>
+  </data>
+  <data name="Reminder.Action" xml:space="preserve">
+    <value>開啟郵件</value>
+  </data>
+  <data name="SettingsCenter.Unavailable" xml:space="preserve">
+    <value>設定中心目前無法開啟。</value>
+  </data>
+</root>

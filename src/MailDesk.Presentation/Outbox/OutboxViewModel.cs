@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sending;
+using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Sending;
@@ -79,7 +80,6 @@ public sealed class OutboxViewModel : ObservableObject, IDisposable
 
     private readonly OutboxServices _services;
     private readonly Dictionary<SubmissionId, OutboxRowViewModel> _rowsById = [];
-    private readonly HashSet<SubmissionId> _registered = [];
     private Dictionary<AccountId, string> _accountNames = [];
     private HashSet<AccountId> _paused = [];
     private CancellationToken _cancellation = CancellationToken.None;
@@ -270,12 +270,7 @@ public sealed class OutboxViewModel : ObservableObject, IDisposable
         _services.Workspace.PropertyChanged -= OnWorkspaceChanged;
         _ticker?.Dispose();
         _ticker = null;
-        foreach (SubmissionId id in _registered)
-        {
-            _services.Attention.Remove(AttentionSource, SendCoordinator.AttentionItem(id));
-        }
-
-        _registered.Clear();
+        _services.Attention.Withdraw(AttentionSource);
     }
 
     private async Task RunAsync(OutboxEntry entry, SubmissionAction action)
@@ -625,21 +620,28 @@ public sealed class OutboxViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>需要處理的每一列一個項目，前往的動作是開啟待寄匣並選取那一列。</summary>
-    private void UpdateAttention()
-    {
-        HashSet<SubmissionId> wanted = [.. Rows.Where(row => row.NeedsAttention).Select(row => row.Id)];
-        foreach (SubmissionId gone in _registered.Except(wanted).ToList())
-        {
-            _services.Attention.Remove(AttentionSource, SendCoordinator.AttentionItem(gone));
-            _registered.Remove(gone);
-        }
+    /// <summary>
+    /// 需要處理的每一列一個項目（結果待確認、需要處理、寄件副本失敗）：標題是主旨，說明是狀態文字，主要的動作是開啟待寄匣並選取那一列。
+    /// 結果待確認與還原前未寄出的郵件可能重複寄送，排在最前面。
+    /// </summary>
+    private void UpdateAttention() => _services.Attention.Replace(
+        AttentionSource,
+        [.. Rows.Where(row => row.NeedsAttention).Select(AttentionItemOf)]);
 
-        foreach (SubmissionId added in wanted.Except(_registered).ToList())
-        {
-            _services.Attention.Add(AttentionSource, SendCoordinator.AttentionItem(added), () => Open(added, focusList: true));
-            _registered.Add(added);
-        }
+    private AttentionItem AttentionItemOf(OutboxRowViewModel row)
+    {
+        OutboxEntry entry = row.Entry;
+        SubmissionId id = row.Id;
+        bool risky = entry.State == SubmissionState.OutcomeUnknown || entry.AttentionReason == SubmissionAttentionReason.Restored;
+        return new AttentionItem(
+            SendCoordinator.AttentionKind,
+            SendCoordinator.AttentionEntity(id),
+            row.Subject,
+            AttentionStrings.Format("Outbox.Description", row.Status, row.Account),
+            entry.AcceptedAt ?? entry.CreatedAt,
+            AttentionSeverity.Error,
+            risky ? AttentionPriority.DataAtRisk : AttentionPriority.Normal,
+            AttentionAction.Of(AttentionStrings.Get("Outbox.Action"), () => Open(id, focusList: true)));
     }
 
     /// <summary>有送出前倒數的列時每秒更新一次狀態文字；沒有時停止計時。</summary>

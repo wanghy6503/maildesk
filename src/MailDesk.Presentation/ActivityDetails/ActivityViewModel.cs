@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Operations;
 using MailDesk.Core.Sync;
+using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Status;
 
@@ -23,8 +24,11 @@ namespace MailDesk.Presentation.ActivityDetails;
 /// </remarks>
 public sealed class ActivityViewModel : ObservableObject, IDisposable
 {
-    /// <summary>需要處理的來源名稱；項目識別碼是 <c>operations.batch.</c> 加上批次識別碼。</summary>
+    /// <summary>需要處理的來源名稱。</summary>
     public const string AttentionSource = "operations";
+
+    /// <summary>失敗的批次的需要處理項目的種類；實體是批次識別碼。</summary>
+    public const string AttentionKind = "operations.batch";
 
     private readonly IOperationActivity? _activity;
     private readonly IMailboxDirectory _directory;
@@ -34,7 +38,6 @@ public sealed class ActivityViewModel : ObservableObject, IDisposable
     private readonly TimeProvider _time;
     private readonly SynchronizationContext _ui;
     private readonly Action<Exception> _onFailure;
-    private readonly HashSet<string> _registered = new(StringComparer.Ordinal);
     private Dictionary<AccountId, AccountSyncState?> _states = [];
     private CancellationToken _cancellation = CancellationToken.None;
     private bool _running;
@@ -202,18 +205,13 @@ public sealed class ActivityViewModel : ObservableObject, IDisposable
             _activity.Changed -= OnSourceChanged;
         }
 
-        foreach (string item in _registered)
-        {
-            _attention.Remove(AttentionSource, item);
-        }
-
-        _registered.Clear();
+        _attention.Withdraw(AttentionSource);
         _statusBar.PendingChanges = null;
     }
 
-    /// <summary>需要處理的項目識別碼。</summary>
+    /// <summary>需要處理的項目的鍵。</summary>
     public static string AttentionItem(long batch) =>
-        AttentionSource + ".batch." + batch.ToString(CultureInfo.InvariantCulture);
+        Attention.AttentionItem.KeyOf(AttentionKind, batch.ToString(CultureInfo.InvariantCulture));
 
     private void OnSourceChanged(object? sender, EventArgs e) => _ui.Post(_ => Refresh(), null);
 
@@ -292,8 +290,9 @@ public sealed class ActivityViewModel : ObservableObject, IDisposable
         }
 
         Batches = batches;
-        RebuildGroups(directory.Accounts.ToDictionary(entry => entry.Account.Id, entry => entry.Account.Name));
-        UpdateAttention();
+        Dictionary<AccountId, string> names = directory.Accounts.ToDictionary(entry => entry.Account.Id, entry => entry.Account.Name);
+        RebuildGroups(names);
+        UpdateAttention(names);
         _statusBar.PendingChanges = waiting > 0 ? ActivityText.PendingChanges(waiting) : null;
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -313,27 +312,30 @@ public sealed class ActivityViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasItems));
     }
 
-    /// <summary>每個失敗的批次一個需要處理的項目；只在停用的帳號中失敗的批次不計入，停用是使用者的選擇。</summary>
-    private void UpdateAttention()
-    {
-        HashSet<string> wanted =
+    /// <summary>
+    /// 每個失敗的批次一個需要處理的項目（跨帳號的批次只算一次）：標題是動作與討論串數，說明是失敗的原因與帳號，
+    /// 主要的動作打開活動明細（重試與放棄在那裡）。只在停用的帳號中失敗的批次不計入，停用是使用者的選擇。
+    /// </summary>
+    private void UpdateAttention(Dictionary<AccountId, string> names) => _attention.Replace(
+        AttentionSource,
         [
             .. Batches
                 .Where(batch => batch.State == ActivityBatchState.Failed && !IsDisabled(batch.Account))
-                .Select(batch => AttentionItem(batch.Batch)),
-        ];
-        foreach (string gone in _registered.Except(wanted).ToArray())
-        {
-            _attention.Remove(AttentionSource, gone);
-            _registered.Remove(gone);
-        }
+                .GroupBy(batch => batch.Batch)
+                .Select(group => AttentionItemOf(group.First(), names)),
+        ]);
 
-        foreach (string added in wanted.Except(_registered).ToArray())
-        {
-            _attention.Add(AttentionSource, added);
-            _registered.Add(added);
-        }
-    }
+    private Attention.AttentionItem AttentionItemOf(ActivityBatch batch, Dictionary<AccountId, string> names) => new(
+        AttentionKind,
+        batch.Batch.ToString(CultureInfo.InvariantCulture),
+        ActivityText.Batch(batch),
+        names.GetValueOrDefault(batch.Account) is { Length: > 0 } account
+            ? AttentionStrings.Format("Operations.Description", ActivityText.Reason(batch.LastError) ?? ActivityText.State(batch.State), account)
+            : ActivityText.Reason(batch.LastError) ?? ActivityText.State(batch.State),
+        batch.CreatedAt,
+        AttentionSeverity.Error,
+        AttentionPriority.Normal,
+        AttentionAction.Of(AttentionStrings.Get("Operations.Action"), Open));
 
     /// <summary>
     /// 狀態列只計算不是同步中或已同步的帳號：同步中或已同步的帳號正在把變更送出，狀態列顯示同步的進度就夠了。

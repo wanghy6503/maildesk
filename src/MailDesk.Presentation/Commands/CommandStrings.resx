@@ -60,6 +60,9 @@
   <data name="account.showHelp" xml:space="preserve">
     <value>帳號問題的說明</value>
   </data>
+  <data name="attention.open" xml:space="preserve">
+    <value>開啟需要處理中心</value>
+  </data>
   <data name="rules.manage" xml:space="preserve">
     <value>管理規則</value>
   </data>

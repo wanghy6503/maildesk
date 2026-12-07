@@ -1,0 +1,114 @@
+<!--
+  需要處理中心：標題與「處理最早的項目」、沒有項目時的說明，以及項目的清單。每一列是圖示（警告或錯誤）、標題、說明、
+  發生的時間、主要的動作與（可以略過時）「略過」。資料內容是 AttentionCenterViewModel，放在標題列數量旁的飛出視窗中。
+-->
+<UserControl x:Class="MailDesk.Desktop.Attention.AttentionCenterView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:attention="clr-namespace:MailDesk.Presentation.Attention;assembly=MailDesk.Presentation"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=attention:AttentionCenterViewModel}"
+             AutomationProperties.AutomationId="MailDesk.AttentionCenter"
+             AutomationProperties.Name="{Binding Title}"
+             Width="440"
+             MaxHeight="560">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <!-- 每一列的輔助名稱是標題、說明與時間；沒有它時螢幕助讀程式會念出資料物件的型別 -->
+    <Style x:Key="Row" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+      <Setter Property="AutomationProperties.AutomationId" Value="MailDesk.AttentionCenter.Row" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel Margin="{StaticResource Md.Inset.16}">
+    <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
+      <controls:Button x:Name="ShowOldest"
+                       DockPanel.Dock="Right"
+                       AutomationProperties.AutomationId="MailDesk.AttentionCenter.ShowOldest"
+                       Command="{Binding ShowOldestCommand}"
+                       Content="{Binding ShowOldestLabel}"
+                       Style="{DynamicResource Md.Button.Subtle}" />
+      <TextBlock VerticalAlignment="Center"
+                 Style="{DynamicResource Md.Text.Subtitle}"
+                 Text="{Binding Title}" />
+    </DockPanel>
+
+    <TextBlock x:Name="Empty"
+               DockPanel.Dock="Top"
+               AutomationProperties.AutomationId="MailDesk.AttentionCenter.Empty"
+               Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+               Style="{DynamicResource Md.Text.Body}"
+               Text="{Binding EmptyText}"
+               TextWrapping="Wrap"
+               Visibility="{Binding IsEmpty, Converter={StaticResource VisibleWhenTrue}}" />
+
+    <!-- 方向鍵在列之間移動，Enter 執行選取的列的主要動作；Tab 進入列中的按鈕 -->
+    <ListBox x:Name="List"
+             AutomationProperties.AutomationId="MailDesk.AttentionCenter.List"
+             AutomationProperties.Name="{Binding ListName}"
+             ItemContainerStyle="{StaticResource Row}"
+             ItemsSource="{Binding Rows}"
+             KeyboardNavigation.TabNavigation="Continue"
+             KeyDown="OnListKeyDown"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemTemplate>
+        <DataTemplate DataType="{x:Type attention:AttentionRowViewModel}">
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ui:SymbolIcon x:Name="Icon"
+                           VerticalAlignment="Top"
+                           Foreground="{DynamicResource Md.Brush.Status.Warning.Text}"
+                           Symbol="Warning24" />
+            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+              <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.BodyStrong}"
+                         Text="{Binding Title}"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding Description}"
+                         TextWrapping="Wrap" />
+              <TextBlock Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding Time}" />
+              <WrapPanel Margin="0,4,0,0">
+                <controls:Button Margin="0,0,8,0"
+                                 AutomationProperties.AutomationId="MailDesk.AttentionCenter.Action"
+                                 AutomationProperties.Name="{Binding ActionName}"
+                                 Command="{Binding InvokeCommand}"
+                                 Content="{Binding ActionLabel}"
+                                 Style="{DynamicResource Md.Button.Standard}" />
+                <controls:Button x:Name="Dismiss"
+                                 AutomationProperties.AutomationId="MailDesk.AttentionCenter.Dismiss"
+                                 AutomationProperties.Name="{Binding DismissName}"
+                                 Command="{Binding DismissCommand}"
+                                 Content="{Binding DismissLabel}"
+                                 Style="{DynamicResource Md.Button.Subtle}" />
+              </WrapPanel>
+            </StackPanel>
+          </Grid>
+          <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding CanDismiss}" Value="False">
+              <Setter TargetName="Dismiss" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsError}" Value="True">
+              <Setter TargetName="Icon" Property="Symbol" Value="ErrorCircle24" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+            </DataTrigger>
+          </DataTemplate.Triggers>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

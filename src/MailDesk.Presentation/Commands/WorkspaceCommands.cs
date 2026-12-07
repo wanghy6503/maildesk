@@ -36,6 +36,7 @@ public static class WorkspaceCommands
             Define(CommandIds.AccountSignInAgain, general, CommandScope.Application, "Key24"),
             Define(CommandIds.AccountViewCertificate, general, CommandScope.Application, "Certificate24"),
             Define(CommandIds.AccountShowHelp, general, CommandScope.Application, "QuestionCircle24"),
+            Define(CommandIds.AttentionOpen, general, CommandScope.Application, "Alert24"),
             Define(CommandIds.ManageRules, general, CommandScope.Application, "Filter24"),
             Define(CommandIds.AiProposalsOpen, general, CommandScope.Application, "TaskListLtr24"),
             Define(CommandIds.AiSettings, general, CommandScope.Application, "Sparkle24"),
