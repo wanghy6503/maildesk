@@ -32,6 +32,8 @@ using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.LocalArchive;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Outbox;
+using MailDesk.Presentation.Preview;
+using MailDesk.Presentation.Printing;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Rules;
@@ -59,6 +61,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private readonly LinkConfirmation _links;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ReadingCommandBindings _readingCommands;
+    private readonly ReadingPrinting? _printing;
+    private readonly IAttachmentPreviews? _previews;
     private readonly StandaloneReaderWindows _readerWindows;
     private readonly ILogger<ShellContext> _logger;
     private readonly CancellationTokenSource _closing = new();
@@ -134,9 +138,13 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         AskMailboxViewModel? askMailbox = null,
         AiReadingShell? aiReading = null,
         SmartTriageShell? smartTriage = null,
-        LocalArchiveCommands? localArchive = null)
+        LocalArchiveCommands? localArchive = null,
+        ReadingPrinting? printing = null,
+        IAttachmentPreviews? previews = null)
     {
         LocalArchive = localArchive;
+        _printing = printing;
+        _previews = previews;
         AskMailbox = askMailbox;
         AiReading = aiReading;
         SmartTriage = smartTriage;
@@ -357,6 +365,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         AskMailbox?.Activate();
         Sync.CommandRequested += (_, commandId) => Execute(commandId);
         _readingCommands.Bind(Commands.Registry);
+        ReadingPrinting.Bind(Commands.Registry, Reading, _printing, ShowUnavailableReason, ReportLoadFailure);
         _readingCommands.OpenInNewWindow = thread => _readerWindows.Open(thread);
         Reading.OpenThread = thread => _readerWindows.Open(thread);
         Reading.OpenFullContent = (thread, message) => _readerWindows.Open(thread, message);
@@ -475,6 +484,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     private void AttachReadingCards()
     {
         Reading.MessageCommands = new ReadingMessageCommands(Commands, Workspace, () => Shortcuts.Keymap, ShowUnavailableReason, () => _readingRegion);
+        Reading.AttachmentPreviews = _previews;
         CommandAvailabilityChanged += (_, _) => Reading.RefreshCardActions();
         if (_drafts is null)
         {

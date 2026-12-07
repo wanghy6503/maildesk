@@ -107,6 +107,18 @@ public static class CommandIds
     /// <summary>在閱讀區顯示的討論串中尋找文字（開啟尋找列）。</summary>
     public const string ReadingFind = "reading.find";
 
+    /// <summary>列印：有取得焦點的郵件卡片時只印那一封，否則印討論串中已展開並載入內文的郵件。</summary>
+    public const string ReadingPrint = "reading.print";
+
+    /// <summary>列印討論串中已展開並載入內文的郵件（閱讀區的命令列）。</summary>
+    public const string ReadingPrintThread = "reading.printThread";
+
+    /// <summary>把討論串中已展開並載入內文的郵件另存為 PDF（使用者選擇檔案之後直接輸出）。</summary>
+    public const string ReadingSavePdf = "reading.savePdf";
+
+    /// <summary>列印這一封郵件（郵件卡片的選單）；不需要郵件帳號，所以不是郵件操作。</summary>
+    public const string ReadingPrintMessage = "reading.printMessage";
+
     /// <summary>復原最近一個可以復原的批次。</summary>
     public const string Undo = "edit.undo";
 

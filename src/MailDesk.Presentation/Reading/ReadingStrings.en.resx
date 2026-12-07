@@ -309,4 +309,7 @@
   <data name="CommandNotProvided" xml:space="preserve">
     <value>This feature isn't available yet</value>
   </data>
+  <data name="PreviewAttachment" xml:space="preserve">
+    <value>Preview</value>
+  </data>
 </root>

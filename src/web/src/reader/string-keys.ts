@@ -30,6 +30,7 @@ export const stringKeys = [
   'continueDraft',
   'discardDraft',
   'unsubscribe',
+  'previewAttachment',
 ] as const;
 
 export type StringKey = (typeof stringKeys)[number];

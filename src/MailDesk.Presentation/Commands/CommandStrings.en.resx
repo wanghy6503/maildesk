@@ -498,4 +498,16 @@
   <data name="mail.markReminderSeen" xml:space="preserve">
     <value>Mark reminder as seen</value>
   </data>
+  <data name="reading.print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="reading.printThread" xml:space="preserve">
+    <value>Print conversation</value>
+  </data>
+  <data name="reading.savePdf" xml:space="preserve">
+    <value>Save as PDF</value>
+  </data>
+  <data name="reading.printMessage" xml:space="preserve">
+    <value>Print this message</value>
+  </data>
 </root>

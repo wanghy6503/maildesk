@@ -33,7 +33,7 @@ public static class ReadingMessageCommandIds
 
     /// <summary>
     /// 「更多」選單的項目，依序排列：將這封標為未讀、加上或移除這封的星號、刪除這封、以附件轉寄、再次寄送、
-    /// 檢視原始郵件、匯出為 EML、上傳到帳號。沒有登錄的命令由呼叫端略過；再次寄送是否可用（由我的身分寄出時）、
+    /// 列印這封郵件、檢視原始郵件、匯出為 EML、上傳到帳號。沒有登錄的命令由呼叫端略過；再次寄送是否可用（由我的身分寄出時）、
     /// 上傳是否可用（本機封存中的郵件）由命令自己的可用性決定。
     /// </summary>
     public static IReadOnlyList<string> Menu { get; } =
@@ -43,6 +43,7 @@ public static class ReadingMessageCommandIds
         CommandIds.MessageDelete,
         ForwardAsAttachment,
         Resend,
+        CommandIds.ReadingPrintMessage,
         CommandIds.MessageViewSource,
         CommandIds.MessageExportEml,
         CommandIds.UploadToAccount,

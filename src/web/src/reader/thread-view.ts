@@ -869,7 +869,19 @@ class CardView implements ItemView {
       this.owner.post({ type: 'attachmentAction', messageId, attachmentId: attachment.id, action: downloading ? 'cancel' : 'save' });
     });
 
-    item.append(open, meta);
+    // 預覽在主機的預覽視窗中進行（尚未下載時由主機先下載）；不能預覽的類型由那裡提供以預設程式開啟
+    const preview = this.create('button', 'icon-button attachment-preview');
+    preview.type = 'button';
+    preview.dataset.focusKey = `attachment:${attachment.id}:preview`;
+    preview.title = strings.previewAttachment;
+    preview.setAttribute('aria-label', preview.title);
+    preview.setAttribute('aria-describedby', nameId);
+    preview.append(this.icon('preview'));
+    preview.addEventListener('click', () => {
+      this.owner.post({ type: 'attachmentAction', messageId, attachmentId: attachment.id, action: 'preview' });
+    });
+
+    item.append(open, meta, preview);
     if (downloading) {
       const progress = this.create('progress', 'attachment-progress');
       progress.max = 100;

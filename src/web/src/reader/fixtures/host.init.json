@@ -30,7 +30,8 @@
     "moreActions": "其他動作",
     "continueDraft": "繼續編輯",
     "discardDraft": "捨棄",
-    "unsubscribe": "退訂"
+    "unsubscribe": "退訂",
+    "previewAttachment": "預覽"
   },
   "language": "zh-Hant-TW",
   "reducedMotion": false

@@ -51,9 +51,10 @@ internal static class StandaloneReaderServiceCollectionExtensions
 
             // 信內尋找同時尋找原文與簡繁通用的正規化值；沒有簡繁通用（以範例資料啟動）時只尋找原文
             ISearchTextNormalizer? normalizer = services.GetService<ISearchTextNormalizer>();
+            ReadingViewModel? reading = null;
             window.Attach(
                 thread,
-                confirmations => new ReadingViewModel(
+                confirmations => reading = new ReadingViewModel(
                     services.GetRequiredService<WorkspaceContext>(),
                     services.GetRequiredService<ThreadListViewModel>(),
                     services.GetRequiredService<IThreadReader>(),
@@ -87,6 +88,8 @@ internal static class StandaloneReaderServiceCollectionExtensions
                 ShellStrings.Table["AppName"],
                 services.GetRequiredService<ILoggerFactory>(),
                 normalizer is null ? null : text => normalizer.QueryValues(text));
+            Printing.PrintingServiceCollectionExtensions.AttachPrinting(window, reading!, services);
+            Preview.AttachmentPreviewServiceCollectionExtensions.AttachPreview(reading!, services);
             if (fullContent is { } message)
             {
                 window.ShowFullContent(message);
