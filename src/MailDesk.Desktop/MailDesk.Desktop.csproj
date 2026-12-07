@@ -25,6 +25,9 @@
   <ItemGroup>
     <!-- 通知中心的應用程式識別要以檔案路徑指定圖示，所以同一個圖示也放在執行檔旁 -->
     <None Update="Assets\MailDesk.ico" CopyToOutputDirectory="PreserveNewest" Link="MailDesk.ico" />
+    <!-- 設定中心的「關於」以預設程式開啟授權與第三方聲明，所以兩個檔案放在執行檔旁 -->
+    <None Include="..\..\LICENSE" CopyToOutputDirectory="PreserveNewest" Link="LICENSE" />
+    <None Include="..\..\THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" Link="THIRD_PARTY_NOTICES.md" />
   </ItemGroup>
 
   <ItemGroup>
