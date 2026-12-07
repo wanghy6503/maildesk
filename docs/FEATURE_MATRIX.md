@@ -47,7 +47,7 @@
 | F24 | Windows 整合 | 保留 | 系統匣、通知、`mailto:`、開機啟動、未讀徽章、檔案拖放 | 11 | 未開始 |
 | F25 | 收件者自動完成與本機聯絡人 | 保留 | 依往來頻率排名；本機編輯；基本 vCard 匯入匯出 | 7、9 | 收件者自動完成完成（[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）；本機聯絡人的編輯與 vCard 完成（Phase 9） |
 | F26 | 簡體轉台灣繁體顯示（OpenCC） | 新增 | 全域、帳號、單封三層設定；原件不變；簡繁皆可搜尋 | 8 | 完成：[Phase 8 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-08-search-opencc.md) |
-| F27 | 自選模型的 AI 助手 | 新增／AI 取代 | 多供應者與模型；摘要、翻譯、待辦擷取、回覆草稿、潤稿、自訂動作 | 10 | 未開始 |
+| F27 | 自選模型的 AI 助手 | 新增／AI 取代 | 多供應者與模型；摘要、翻譯、待辦擷取、回覆草稿、潤稿、自訂動作 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md)；OpenAI 相容以本機測試模型驗證，Claude（Anthropic）以本機假端點驗證、真實端點待環境驗證 |
 | F28 | 同步與寄件診斷 | 新增 | 需要處理的項目集中呈現，可針對單項處理 | 6、7、11 | 郵件操作的部分（活動明細、需要處理、行內通知，[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md)）與寄件的部分（待寄匣、寄送與寄件副本的需要處理，[Phase 7 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-07-compose-send.md)）完成；診斷待 Phase 11 |
 | F29 | 備份、還原、快取管理 | 新增 | 保存不可重建的資料；還原後暫停遠端寫入與寄件 | 11 | 未開始 |
 | F30 | 一般操作的復原 | 保留 | 多層復原；反向意圖；不可逆與結果不明的操作不承諾可復原 | 6 | 完成：[Phase 6 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-06-mail-operations.md) |
@@ -58,10 +58,10 @@
 | F35 | 退訂 | 保留 | 一鍵退訂優先，其次郵件，其次網頁 | 9 | 完成（Phase 9） |
 | F36 | 可疑郵件提示 | 重設計 | 回覆地址網域不符、連結文字與網址不符 | 9 | 提前於 Phase 5 完成（規格 5.11 第 4 點）：[Phase 5 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-05-workspace-reading.md) |
 | F37 | 信內尋找 | 保留 | 在目前討論串內尋找文字 | 8 | 未開始 |
-| F38 | 「詢問信箱」助手 | 新增 | 本機代理迴圈與唯讀工具；寫入只以提案呈現並需確認 | 10 | 未開始 |
-| F39 | 自然語言搜尋 | 新增 | 把描述轉成查詢條件，執行前可檢視與修改 | 10 | 未開始 |
-| F40 | 智慧整理（選用） | 新增 | 預設關閉；逐帳號啟用並設定預算；不自動搬動郵件 | 10 | 未開始 |
-| F41 | MCP 伺服器 | 重設計 | 預設關閉；本機連線與權杖；寫入只產生待確認的提案 | 10 | 未開始 |
+| F38 | 「詢問信箱」助手 | 新增 | 本機代理迴圈與唯讀工具；寫入只以提案呈現並需確認 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md) |
+| F39 | 自然語言搜尋 | 新增 | 把描述轉成查詢條件，執行前可檢視與修改 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md) |
+| F40 | 智慧整理（選用） | 新增 | 預設關閉；逐帳號啟用並設定預算；不自動搬動郵件 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md) |
+| F41 | MCP 伺服器 | 重設計 | 預設關閉；本機連線與權杖；寫入只產生待確認的提案 | 10 | 完成：[Phase 10 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-10-ai.md)（官方 SDK 的用戶端經 HTTP 與標準輸入輸出模式實測） |
 | F42 | 設定中心 | 重設計 | 所有設定集中並分類，取代分散的設定視窗 | 11 | 未開始 |
 | F43 | 安裝與更新 | 重設計 | 每使用者安裝；升級前備份；更新機制於 Phase 12 定案 | 12 | 未開始 |
 

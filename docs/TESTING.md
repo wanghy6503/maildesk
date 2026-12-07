@@ -14,7 +14,7 @@
 | `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器（Dovecot）、重播伺服器（Gmail 與伺服器特例）、可編寫行為的 SMTP 伺服器與 TLS 測試中繼驗證協定行為；IMAP 配接器、同步執行者、MIME 樣本、內容下載、帳號用例與命令列診斷的端到端行為 | Docker（Linux 容器） | `Integration` |
 | `tests/MailDesk.WebView.Tests` | 在真實 WebView2 內驗證閱讀沙箱、閱讀主機的政策（主閱讀區與獨立閱讀視窗）、閱讀頁與編輯器；明確執行的量測（郵件框架的程序配置、捲動、已快取的開信時間） | WebView2 Runtime、已建置的網頁資產 | `Web` |
 | `tests/MailDesk.E2E.Tests` | 啟動真正的執行檔，以 UI Automation 操作並截圖；包含在 Dovecot 上新增帳號並閱讀的旅程 | 互動式桌面工作階段；精靈與讀信旅程另需 Docker | `E2E` |
-| `tests/MailDesk.ProtocolTesting` | 協定測試共用的基礎設施（不是測試專案） | — | — |
+| `tests/MailDesk.ProtocolTesting` | 協定測試共用的基礎設施，包含只綁回送位址的假 OpenAI 相容與 Anthropic 端點（不是測試專案） | — | — |
 | `tests/MailDesk.StorageCrashHost` | 當機一致性測試的子程序：以產品的儲存程式碼寫入，停在指定位置等待被強制終止（不是測試專案） | — | — |
 
 `tools/` 下的驗證工具：
@@ -51,6 +51,9 @@ dotnet test --project tests/MailDesk.E2E.Tests -- --filter-class "*ShellKeyboard
 
 # 已快取郵件的開信時間（明確執行；一萬封的資料庫、60 個討論串，結果寫在建置輸出的 evidence/reading-open-time.jsonl）
 dotnet test --project tests/MailDesk.WebView.Tests -- --filter-class "*OpenTimeTests" --explicit only
+
+# 真實的本機模型（明確執行；端點資訊在存放庫外的 %LOCALAPPDATA%\MailDesk.Verification\ai\endpoint.json，沒有時略過）
+dotnet test --project tests/MailDesk.Infrastructure.Tests -- --filter-class "*LocalModelSmokeTests" --explicit only
 ```
 
 端對端測試的視窗不取得焦點，使用者可以照常使用電腦；但飛出面板與選單在視窗失去作用中狀態時會自行收起（與一般 Windows 應用程式相同），桌面上其他程式頻繁啟動時，開啟彈出層的測試可能需要重試。測試輔助在找不到彈出層時會重新開啟，最多三次；仍然失敗時單獨重跑該測試，或在使用者讓出前景時執行。
