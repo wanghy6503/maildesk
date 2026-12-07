@@ -179,6 +179,8 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 規格依兩份回報更新：14.7 第 3 點（`manifest.sha256`、清單中的盤點資料）、14.8 第 1、2、5、6、7 點（目標位置、空資料夾失敗時只移除寫入的項目、`secrets/` 也移走、換入前再確認、換入結果的通知列、提交中可能已寄出、刪除等待評估的規則紀錄、暫停期間「沒有在同步」、開啟是返回草稿、全部捨棄含暫停期間的操作、智慧整理不過濾）。決定記在計畫的 Decisions。
 - 驗證：Build、Format 通過；架構 72、Core（Sending、Accounts、Restore、Backup）245、Presentation 2,910、Infrastructure（Backup、Restore、Mcp）160 中 159（`McpHttpHostTests` 的過大本文測試收到連線重設，`McpHttpHost` 這次沒有改動，單獨重跑 36 個全部通過：伺服器拒絕後關閉連線與客戶端仍在送出的競態）、移轉與 schema 75、Integration（Restore）3、SyncCli 11、E2E（`AppLaunchTests`、`MailDatabaseTests`）4（第一次 1 個失敗：等不存在的視窗 3 秒時診斷要求真正的主視窗已出現，P11-07 的接手者同時建置與測試；單獨重跑與再一次的完整執行都通過）。
 
+- 派 P11-02、P11-03（基準 `b03307a`，各自的 worktree）；與 P11-07 的接手者合計 3 個。
+- 待寄匣對還原的項目按「立即寄送」先確認可能重複寄送（比照還原核對頁；排程中的立即寄送不確認）。Presentation 待寄匣 88、架構 72 通過。
 ### Errors
 
 | Timestamp | Error | Attempt | Resolution |

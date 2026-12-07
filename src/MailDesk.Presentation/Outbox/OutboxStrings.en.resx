@@ -252,6 +252,15 @@
   <data name="Action.RetryCopy" xml:space="preserve">
     <value>Retry copy</value>
   </data>
+  <data name="SendRestored.Title" xml:space="preserve">
+    <value>Send this message now?</value>
+  </data>
+  <data name="SendRestored.Message" xml:space="preserve">
+    <value>This message hadn't been sent when the backup was made, and the original profile may have sent it since. Make sure the recipients didn't get it, so they don't receive it twice.</value>
+  </data>
+  <data name="SendRestored.Primary" xml:space="preserve">
+    <value>Send now</value>
+  </data>
   <data name="Resend.Title" xml:space="preserve">
     <value>Send this message again?</value>
   </data>

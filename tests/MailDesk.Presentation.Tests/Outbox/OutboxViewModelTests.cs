@@ -360,6 +360,38 @@ public sealed class OutboxViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Sending_a_restored_message_now_first_warns_that_the_original_profile_may_have_sent_it()
+    {
+        await _harness.StartAsync(Entry(1, SubmissionState.NeedsAttention, SubmissionAttentionReason.Restored));
+
+        Task cancelled = Outbox.ExecuteAsync(new SubmissionId(1), SubmissionAction.SendNow);
+        (ConfirmationDialog dialog, TaskCompletionSource<ConfirmationResult> result) = Assert.Single(_harness.Dialogs.Shown);
+        Assert.Equal("立即寄送", dialog.PrimaryText);
+        Assert.Contains("原來的設定檔", dialog.Message, StringComparison.Ordinal);
+        result.SetResult(ConfirmationResult.Cancelled);
+        await cancelled;
+        Assert.Empty(_harness.Commands.Calls);
+
+        Task confirmed = Outbox.ExecuteAsync(new SubmissionId(1), SubmissionAction.SendNow);
+        _harness.Dialogs.Shown[1].Result.SetResult(new ConfirmationResult(ConfirmationChoice.Primary, false));
+        await confirmed;
+
+        Assert.Equal(["SendNow 1"], _harness.Commands.Calls);
+        Assert.Equal("已排入寄送", _harness.Toast);
+    }
+
+    [Fact]
+    public async Task Sending_a_scheduled_message_now_does_not_ask_for_confirmation()
+    {
+        await _harness.StartAsync(Entry(1, SubmissionState.Scheduled, schedule: Delayed()));
+
+        await Outbox.ExecuteAsync(new SubmissionId(1), SubmissionAction.SendNow);
+
+        Assert.Empty(_harness.Dialogs.Shown);
+        Assert.Equal(["SendNow 1"], _harness.Commands.Calls);
+    }
+
+    [Fact]
     public async Task Returning_an_outcome_unknown_message_to_a_draft_warns_about_sending_twice_first()
     {
         await _harness.StartAsync(Entry(1, SubmissionState.OutcomeUnknown));
