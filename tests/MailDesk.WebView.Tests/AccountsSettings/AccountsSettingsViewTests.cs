@@ -27,6 +27,7 @@ public sealed class AccountsSettingsViewTests
 {
     private static readonly AccountId Work = new(1);
     private static readonly AccountId Archive = new(2);
+    private static readonly AccountId Personal = new(3);
 
     [Fact]
     public async Task The_page_lists_the_accounts_with_readable_names_and_deep_link_targets()
@@ -42,10 +43,11 @@ public sealed class AccountsSettingsViewTests
             Layout(view, 900);
 
             ListBoxItem[] rows = [.. Descendants(view).OfType<ListBoxItem>()];
-            Assert.Equal(2, rows.Length);
+            Assert.Equal(3, rows.Length);
             Assert.Equal("工作，me@example.com，等待連線", AutomationProperties.GetName(rows[0]));
             Assert.Equal("account-1", SettingsCenter.GetItemId(rows[0]));
-            Assert.Equal("account-2", SettingsCenter.GetItemId(rows[1]));
+            Assert.Equal("account-3", SettingsCenter.GetItemId(rows[1]));
+            Assert.Equal("account-2", SettingsCenter.GetItemId(rows[2]));
 
             string[] items = [.. Descendants(view).Select(SettingsCenter.GetItemId).OfType<string>()];
             foreach (string item in new[] { "accountList", "addAccount", "name", "color", "notifications", "folders", "identities", "enabled", "connection", "remove" })
@@ -74,8 +76,38 @@ public sealed class AccountsSettingsViewTests
             await Dispatcher.Yield(DispatcherPriority.ContextIdle);
             await page.CurrentWork;
 
-            Assert.Equal([Archive, Work], accounts.LastOrder);
-            Assert.Equal([Archive, Work], page.Accounts.Select(row => row.Id));
+            Assert.Equal([Personal, Work, Archive], accounts.LastOrder);
+            Assert.Equal([Personal, Work, Archive], page.Accounts.Select(row => row.Id));
+        });
+    }
+
+    [Fact]
+    public async Task The_password_field_follows_the_selected_account_and_does_not_carry_a_password_over()
+    {
+        await InChineseAsync(async () =>
+        {
+            using var page = new AccountsSettingsPage(Services(new StubAccounts()), Context());
+            await page.LoadAsync();
+
+            FrameworkElement view = Create("MailDesk.Desktop.Accounts.Settings.AccountsSettingsPageView");
+            view.DataContext = page;
+            Layout(view, 900);
+
+            AccountSignInViewModel first = page.Detail!.SignIn;
+            Assert.Same(view, first.PasswordInput);
+            PasswordBox password = Descendants(view).OfType<PasswordBox>().Single();
+            password.Password = "fictional-password";
+            Assert.True(first.HasPassword);
+
+            page.Selected = page.Accounts[1];
+            Layout(view, 900);
+            await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+
+            Assert.Null(first.PasswordInput);
+            Assert.Same(view, page.Detail!.SignIn.PasswordInput);
+            Assert.Same(password, Descendants(view).OfType<PasswordBox>().Single());
+            Assert.Equal(string.Empty, password.Password);
+            Assert.False(page.Detail.SignIn.HasPassword);
         });
     }
 
@@ -139,6 +171,7 @@ public sealed class AccountsSettingsViewTests
         private List<AccountProfile> _profiles =
         [
             new(Work, "工作", "me@example.com", 1, IsLocalArchive: false, Enabled: true, SendingPaused: false),
+            new(Personal, "個人", "me@example.org", 2, IsLocalArchive: false, Enabled: true, SendingPaused: false),
             new(Archive, "本機封存", string.Empty, 4, IsLocalArchive: true, Enabled: true, SendingPaused: false),
         ];
 

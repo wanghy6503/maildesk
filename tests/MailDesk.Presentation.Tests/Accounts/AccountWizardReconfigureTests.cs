@@ -89,6 +89,46 @@ public sealed class AccountWizardReconfigureTests : IDisposable
     }
 
     [Fact]
+    public async Task Importing_another_client_while_reconfiguring_cannot_go_back_to_the_address()
+    {
+        var settings = new AccountConnectionSettings(
+            new ServerSettings("imap.example.net", 993, ConnectionSecurity.SslOnConnect, "me@example.org", AuthenticationMethod.OAuth2, SecretId.New()),
+            new ServerSettings("smtp.example.net", 465, ConnectionSecurity.SslOnConnect, "me@example.org", AuthenticationMethod.OAuth2, SecretId.New()),
+            FakeOAuthClientRegistry.Google);
+        _harness.Accounts.RespondToOAuth(new AccountSetupResult(AccountSetupOutcome.OAuthClientUnavailable));
+        _harness.Wizard.OpenForReconfigure(new AccountReconfiguration(Work, "me@example.org", string.Empty, settings));
+
+        _harness.Wizard.ChangeClientCommand.Execute(null);
+        Assert.Equal(AccountWizardStep.OAuthClientImport, _harness.Wizard.Step);
+        Assert.False(_harness.Wizard.BackCommand.CanExecute(null));
+
+        await _harness.Wizard.ImportClientFileCommand.ExecuteAsync(null);
+        await _harness.Wizard.SignInCommand.ExecuteAsync(null);
+
+        Assert.Equal(AccountWizardStep.OAuthClientImport, _harness.Wizard.Step);
+        Assert.False(_harness.Wizard.BackCommand.CanExecute(null));
+        _harness.Wizard.BackCommand.Execute(null);
+        Assert.Equal(AccountWizardStep.OAuthClientImport, _harness.Wizard.Step);
+        Assert.Equal("me@example.org", _harness.Wizard.EmailAddress);
+    }
+
+    [Fact]
+    public async Task An_account_removed_while_it_is_being_reconfigured_is_explained()
+    {
+        _harness.Accounts.RespondToPassword(_ => Task.FromException<AccountSetupResult>(new InvalidOperationException("The account to reconfigure does not exist.")));
+        _harness.Wizard.OpenForReconfigure(new AccountReconfiguration(Work, "me@example.com", "工作", FakeConnectionSettings.Password("me@example.com")));
+        _harness.TypePassword();
+
+        await _harness.Wizard.SubmitCommand.ExecuteAsync(null);
+
+        Assert.True(_harness.Wizard.IsOpen);
+        Assert.Equal(AccountWizardStep.ManualSettings, _harness.Wizard.Step);
+        Assert.Equal("這個帳號已經不存在。", _harness.Wizard.ErrorText);
+        Assert.False(_harness.Wizard.IsBusy);
+        Assert.Empty(_harness.Added);
+    }
+
+    [Fact]
     public void Opening_the_wizard_normally_afterwards_is_not_a_reconfiguration()
     {
         _harness.Wizard.OpenForReconfigure(new AccountReconfiguration(Work, "me@example.com", "工作", Current: null));

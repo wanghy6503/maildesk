@@ -323,10 +323,14 @@ public sealed class AccountsSettingsPageTests : IDisposable
         Assert.Equal(["匯入"], detail.ArchiveFolders);
         Assert.Equal("只在這台電腦上", detail.Address);
 
+        Assert.False(detail.RemoveCommand.CanExecute(null));
+
         detail.Enabled = false;
+        detail.SelectedColor = detail.ColorChoices[0];
         detail.Focus(AccountSettingsFocus.SignIn);
 
         Assert.True(detail.Enabled);
+        Assert.Equal(5, detail.SelectedColor.Index);
         Assert.False(detail.IsSignInOpen);
         Assert.Empty(World.Calls);
     }

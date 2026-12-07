@@ -94,7 +94,7 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         OutgoingCheck = new ServerCheckViewModel(MailService.Outgoing, Outgoing.Title, time.LocalTimeZone, TrustAsync, () => !IsBusy);
 
         NextCommand = Track(new AsyncRelayCommand(NextAsync, () => !IsBusy && _emailAddress.Trim().Length > 0));
-        BackCommand = Track(new RelayCommand(Back, () => !IsBusy && _step is not (AccountWizardStep.Address or AccountWizardStep.OAuthWaiting or AccountWizardStep.Checking) && !(IsReconfiguring && _step == SettingsStep)));
+        BackCommand = Track(new RelayCommand(Back, () => !IsBusy && _step is not (AccountWizardStep.Address or AccountWizardStep.OAuthWaiting or AccountWizardStep.Checking) && !(IsReconfiguring && _step is AccountWizardStep.OAuthClientImport or AccountWizardStep.OAuthSignIn or AccountWizardStep.AppPassword or AccountWizardStep.ManualSettings)));
         ImportClientFileCommand = Track(new AsyncRelayCommand(ImportClientFileAsync, () => !IsBusy));
         ImportMicrosoftClientCommand = Track(new AsyncRelayCommand(ImportMicrosoftClientAsync, () => !IsBusy && _microsoftClientId.Trim().Length > 0));
         OpenConsoleCommand = Track(new RelayCommand(OpenConsole));
@@ -124,7 +124,7 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
     }
 
     /// <summary>
-    /// 精靈正在重新設定一個既有的帳號（<see cref="OpenForReconfigure"/>）：位址不能改變，設定步驟不能回到位址步驟，
+    /// 精靈正在重新設定一個既有的帳號（<see cref="OpenForReconfigure"/>）：位址不能改變，設定與匯入用戶端的步驟不能回到位址步驟，
     /// 完成時取代那個帳號的設定。
     /// </summary>
     public bool IsReconfiguring => _reconfiguring is not null;
@@ -570,7 +570,7 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
             case AccountWizardStep.CheckResult:
                 GoTo(SettingsStep);
                 break;
-            case AccountWizardStep.OAuthClientImport or AccountWizardStep.OAuthSignIn or AccountWizardStep.AppPassword or AccountWizardStep.ManualSettings:
+            case AccountWizardStep.OAuthClientImport or AccountWizardStep.OAuthSignIn or AccountWizardStep.AppPassword or AccountWizardStep.ManualSettings when !IsReconfiguring:
                 GoTo(AccountWizardStep.Address);
                 break;
         }
@@ -668,6 +668,7 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         };
 
         AccountSetupResult? result = null;
+        bool accountGone = false;
         IsBusy = true;
         try
         {
@@ -676,6 +677,11 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         catch (IOException)
         {
             // 無法寫入新的機密（磁碟錯誤）；這時沒有建立任何東西
+        }
+        catch (InvalidOperationException) when (IsReconfiguring)
+        {
+            // 重新設定中的帳號在精靈開著的期間被移除了
+            accountGone = true;
         }
         finally
         {
@@ -689,6 +695,12 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
             {
                 SetAuthorization(null, browserOpened: false);
             }
+        }
+
+        if (accountGone)
+        {
+            ShowAccountGone(session);
+            return;
         }
 
         Handle(session, result, address);
@@ -778,6 +790,13 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
         catch (IOException)
         {
             // 無法寫入密碼的機密（磁碟錯誤）；這時沒有建立任何東西
+        }
+        catch (InvalidOperationException) when (IsReconfiguring)
+        {
+            // 重新設定中的帳號在精靈開著的期間被移除了；剛建立的機密已由用例刪除
+            EndWork(session);
+            ShowAccountGone(session);
+            return;
         }
         finally
         {
@@ -888,6 +907,20 @@ public sealed class AccountWizardViewModel : OverlayViewModel, IDisposable
                 GoTo(SettingsStep);
                 break;
         }
+    }
+
+    /// <summary>重新設定中的帳號已經不存在：回到設定步驟並說明，沒有寫入任何東西。</summary>
+    private void ShowAccountGone(CancellationTokenSource session)
+    {
+        if (!IsCurrent(session))
+        {
+            return;
+        }
+
+        IncomingCheck.Reset();
+        OutgoingCheck.Reset();
+        GoTo(SettingsStep);
+        ShowError(AccountsSettingsStrings.Get("Account.NotFound"), null);
     }
 
     private void ShowSignInFailure(OAuthSignInResult signIn)

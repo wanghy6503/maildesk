@@ -152,8 +152,8 @@
               </DockPanel>
             </StackPanel>
 
-            <!-- 識別色 -->
-            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="color">
+            <!-- 識別色（本機封存只有名稱與資料夾） -->
+            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="color" Visibility="{Binding IsServerAccount, Converter={StaticResource Visible}}">
               <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Color.Title}" />
               <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Color.Description}" />
               <ComboBox HorizontalAlignment="Left"
@@ -312,7 +312,7 @@
                   <StackPanel DataContext="{Binding SignIn}">
                     <TextBlock Style="{StaticResource Description}" Text="{Binding Intro}" />
                     <StackPanel Visibility="{Binding IsPassword, Converter={StaticResource Visible}}">
-                      <PasswordBox Loaded="OnPasswordLoaded"
+                      <PasswordBox DataContextChanged="OnPasswordContextChanged"
                                    Margin="0,0,0,8"
                                    AutomationProperties.AutomationId="MailDesk.Settings.Accounts.SignIn.Password"
                                    AutomationProperties.Name="{loc:Text {x:Type page:AccountsSettingsStrings}, SignIn.PasswordLabel}"
@@ -390,8 +390,8 @@
               </StackPanel>
             </StackPanel>
 
-            <!-- 移除 -->
-            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="remove">
+            <!-- 移除（本機封存在資料夾窗格的右鍵選單移除） -->
+            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="remove" Visibility="{Binding IsServerAccount, Converter={StaticResource Visible}}">
               <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Remove.Title}" />
               <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Remove.Description}" />
               <Button HorizontalAlignment="Left"
