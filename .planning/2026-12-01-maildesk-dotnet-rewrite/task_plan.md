@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 完成（`ac6c637`）；W1（P13-02、P13-03、P13-06）執行中，worktree 在 `.claude/worktrees/p13-0N`（分支 `wt/p13-0N`）；接著依相依關係派 P13-03a、P13-07、P13-08，再派 W3。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01、P13-02、P13-03、P13-06 完成並整合（`67e6a01`）；P13-03a、P13-07、P13-08 執行中（worktree `.claude/worktrees/<項目>`、分支 `wt/<項目>`）；空出位置時依序派 P13-06a（可以 SendMessage 喚醒 P13-06 的 Subagent，給新的 worktree）、P13-04、P13-05、P13-09、P13-10。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 13 in_progress（開始 2026-12-08 19:17）。
