@@ -22,6 +22,25 @@ internal static class StartupDialogs
             MessageBoxButton.OK,
             MessageBoxImage.Error);
 
+    /// <summary>
+    /// 前置檢查沒有通過，應用程式不啟動。缺少瀏覽器元件時一併提供官方下載頁的網址，
+    /// 使用者可以直接複製；這時還不能開啟瀏覽器，因為缺的正是它。
+    /// </summary>
+    /// <param name="failure">沒有通過的項目。</param>
+    /// <param name="profileRoot">設定檔目錄；設定檔位置有問題時說明中要指出是哪一個。</param>
+    public static void ShowStartupCheckFailed(Installation.StartupCheckFailure failure, string profileRoot) =>
+        MessageBox.Show(
+            failure switch
+            {
+                Installation.StartupCheckFailure.BrowserRuntimeMissing =>
+                    StartupText.BrowserRuntimeMissingMessage(Installation.StartupChecks.BrowserRuntimeDownloadUri),
+                Installation.StartupCheckFailure.DatabaseEngineUnavailable => StartupText.DatabaseEngineUnavailableMessage,
+                _ => StartupText.ProfileInsideInstallRootMessage(profileRoot),
+            },
+            StartupText.StartupRejectedTitle,
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
+
     public static void ShowUnhandledError(string logsDirectory) =>
         MessageBox.Show(StartupText.UnhandledErrorMessage(logsDirectory), StartupText.UnhandledErrorTitle, MessageBoxButton.OK, MessageBoxImage.Error);
 }

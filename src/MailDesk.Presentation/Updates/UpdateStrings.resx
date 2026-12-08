@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Notice.Title" xml:space="preserve">
+    <value>有新版本可以更新</value>
+  </data>
+  <data name="Notice.Description" xml:space="preserve">
+    <value>MailDesk {0} 已經發布，目前使用的是 {1}。下載完成後需要重新啟動才會套用。</value>
+  </data>
+  <data name="Notice.Action" xml:space="preserve">
+    <value>下載並重新啟動</value>
+  </data>
+  <data name="Status.Idle" xml:space="preserve">
+    <value>尚未檢查更新。</value>
+  </data>
+  <data name="Status.Checking" xml:space="preserve">
+    <value>正在檢查更新……</value>
+  </data>
+  <data name="Status.UpToDate" xml:space="preserve">
+    <value>已經是最新版本。</value>
+  </data>
+  <data name="Status.UpdateAvailable" xml:space="preserve">
+    <value>有新版本 {0} 可以更新。</value>
+  </data>
+  <data name="Status.Downloading" xml:space="preserve">
+    <value>正在下載 {0}（{1}%）。</value>
+  </data>
+  <data name="Status.ReadyToApply" xml:space="preserve">
+    <value>{0} 已下載完成，重新啟動後套用。</value>
+  </data>
+  <data name="Status.Failed" xml:space="preserve">
+    <value>這次檢查沒有完成，稍後再試一次。詳細原因記在日誌。</value>
+  </data>
+  <data name="LastChecked" xml:space="preserve">
+    <value>上次檢查：{0}</value>
+  </data>
+  <data name="LastCheckedNever" xml:space="preserve">
+    <value>上次檢查：尚未檢查過</value>
+  </data>
+</root>

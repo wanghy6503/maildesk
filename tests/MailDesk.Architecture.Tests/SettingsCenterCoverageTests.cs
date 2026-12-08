@@ -3,6 +3,7 @@ using MailDesk.Core.Ai;
 using MailDesk.Core.Conversion;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Snooze;
+using MailDesk.Core.Updates;
 using MailDesk.Presentation.Compose;
 using MailDesk.Presentation.Diagnostics;
 using MailDesk.Presentation.Notifications;
@@ -49,6 +50,7 @@ public sealed class SettingsCenterCoverageTests : IDisposable
         ["layout"] = typeof(LayoutPreferences),
         ["shortcuts"] = typeof(MailDesk.Presentation.Commands.ShortcutSettings),
         ["tray"] = typeof(TrayPreferences),
+        ["updates"] = typeof(UpdateSettings),
     };
 
     /// <summary>不放進設定中心的區段：自動保存的視窗位置、資料夾窗格的收合狀態與需要處理中心略過的項目。</summary>
@@ -100,6 +102,7 @@ public sealed class SettingsCenterCoverageTests : IDisposable
         ["tray.ShowIcon"] = (TrayAndStartupPage.PageId, TrayAndStartupPage.IconItemId),
         ["tray.CloseMainWindow"] = (TrayAndStartupPage.PageId, TrayAndStartupPage.CloseItemId),
         ["tray.BadgeCount"] = (TrayAndStartupPage.PageId, TrayAndStartupPage.BadgeItemId),
+        ["updates.AutomaticCheck"] = (AboutPage.PageId, AboutPage.UpdatesItem),
     };
 
     /// <summary>不放進設定中心的屬性：內部狀態與自動保存的窗格尺寸。</summary>

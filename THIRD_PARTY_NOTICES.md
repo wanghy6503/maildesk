@@ -11,27 +11,57 @@ MCP 伺服器以 ASP.NET Core 共用框架（.NET 的一部分，MIT）提供本
 | 元件 | 版本 | 來源 | 授權 |
 |------|------|------|------|
 | AngleSharp | 1.11.0 | <https://github.com/AngleSharp/AngleSharp> | MIT |
-| AngleSharp.Css（由 HtmlSanitizer 帶入） | 1.6.0 | <https://github.com/AngleSharp/AngleSharp.Css> | MIT |
-| Anthropic（官方 C# SDK） | 13.17.0 | <https://github.com/anthropics/anthropic-sdk-csharp> | Apache-2.0 |
+| AngleSharp.Css | 1.6.0 | <https://github.com/AngleSharp/AngleSharp.Css> | MIT |
+| Anthropic | 13.17.0 | <https://www.github.com/anthropics/anthropic-sdk-csharp> | Apache-2.0 |
 | CommunityToolkit.Mvvm | 8.4.2 | <https://github.com/CommunityToolkit/dotnet> | MIT |
 | Dapper | 2.1.100 | <https://github.com/DapperLib/Dapper> | Apache-2.0 |
-| H.NotifyIcon.Wpf（連同它帶入的 H.NotifyIcon 與 H.GeneratedIcons.System.Drawing） | 2.4.1 | <https://github.com/HavenDV/H.NotifyIcon> | MIT |
-| HtmlSanitizer | 11.0.74 | <https://github.com/mganss/HtmlSanitizer> | MIT |
+| H.GeneratedIcons.System.Drawing | 2.4.1 | <https://github.com/HavenDV/H.NotifyIcon> | MIT |
+| H.NotifyIcon | 2.4.1 | <https://github.com/HavenDV/H.NotifyIcon> | MIT |
+| H.NotifyIcon.Wpf | 2.4.1 | <https://github.com/HavenDV/H.NotifyIcon> | MIT |
+| HtmlSanitizer | 11.0.74 | <git://github.com/mganss/HtmlSanitizer> | MIT |
 | Ical.Net | 5.2.4 | <https://github.com/ical-org/ical.net> | MIT |
 | MailKit | 5.0.0 | <https://github.com/jstedfast/MailKit> | MIT |
 | Microsoft.Data.Sqlite | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
-| Microsoft.Extensions.AI.Abstractions（由 Anthropic 與 ModelContextProtocol 帶入） | 10.11.0 | <https://github.com/dotnet/extensions> | MIT |
-| ModelContextProtocol.AspNetCore（官方 C# SDK，連同它帶入的 ModelContextProtocol 與 ModelContextProtocol.Core） | 2.4.1 | <https://github.com/modelcontextprotocol/csharp-sdk> | Apache-2.0 |
+| Microsoft.Data.Sqlite.Core | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.AI.Abstractions | 10.11.0 | <https://github.com/dotnet/extensions> | MIT |
+| Microsoft.Extensions.Configuration | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Configuration.Binder | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Configuration.CommandLine | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Configuration.EnvironmentVariables | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Configuration.FileExtensions | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Configuration.Json | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Configuration.UserSecrets | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.DependencyInjection | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Diagnostics | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.FileProviders.Physical | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.FileSystemGlobbing | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
 | Microsoft.Extensions.Hosting | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
-| NodaTime（由 Ical.Net 帶入） | 3.3.7 | <https://github.com/nodatime/nodatime> | Apache-2.0 |
-| MimeKit.Core（由 MailKit 帶入） | 5.0.0 | <https://github.com/jstedfast/MimeKit> | MIT |
+| Microsoft.Extensions.Logging | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Logging.Configuration | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Logging.Console | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Logging.Debug | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Logging.EventLog | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Logging.EventSource | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Extensions.Options.ConfigurationExtensions | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Microsoft.Web.WebView2 | 1.0.4370.26 | <https://aka.ms/webview> | BSD-3-Clause |
+| MimeKit.Core | 5.0.0 | <https://github.com/jstedfast/MimeKit> | MIT |
+| ModelContextProtocol | 2.4.1 | <https://github.com/modelcontextprotocol/csharp-sdk> | Apache-2.0 |
+| ModelContextProtocol.AspNetCore | 2.4.1 | <https://github.com/modelcontextprotocol/csharp-sdk> | Apache-2.0 |
+| ModelContextProtocol.Core | 2.4.1 | <https://github.com/modelcontextprotocol/csharp-sdk> | Apache-2.0 |
+| NodaTime | 3.3.7 | <https://github.com/nodatime/nodatime> | Apache-2.0 |
 | Serilog | 4.4.1 | <https://github.com/serilog/serilog> | Apache-2.0 |
 | Serilog.Extensions.Hosting | 11.0.0 | <https://github.com/serilog/serilog-extensions-hosting> | Apache-2.0 |
+| Serilog.Extensions.Logging | 11.0.0 | <https://github.com/serilog/serilog-extensions-logging> | Apache-2.0 |
 | Serilog.Sinks.File | 7.0.0 | <https://github.com/serilog/serilog-sinks-file> | Apache-2.0 |
-| SQLitePCLRaw.bundle_e_sqlite3（由 Microsoft.Data.Sqlite 帶入） | 3.0.5 | <https://github.com/ericsink/SQLitePCL.raw> | Apache-2.0 |
-| SQLite 原生程式庫（由 SQLitePCLRaw 帶入的預先建置檔） | 3.53.4 | <https://sqlite.org/> | 公有領域 |
+| SQLite | 3.53.4 | <https://sqlite.org/> | 公有領域 |
+| SQLitePCLRaw.bundle_e_sqlite3 | 3.0.5 | <https://github.com/ericsink/SQLitePCL.raw> | Apache-2.0 |
+| SQLitePCLRaw.config.e_sqlite3 | 3.0.5 | <https://github.com/ericsink/SQLitePCL.raw> | Apache-2.0 |
+| SQLitePCLRaw.core | 3.0.5 | <https://github.com/ericsink/SQLitePCL.raw> | Apache-2.0 |
+| SQLitePCLRaw.provider.e_sqlite3 | 3.0.5 | <https://github.com/ericsink/SQLitePCL.raw> | Apache-2.0 |
 | System.Security.Cryptography.ProtectedData | 11.0.0 | <https://github.com/dotnet/dotnet> | MIT |
+| Velopack | 1.2.161 | <https://github.com/velopack/velopack> | MIT |
 | WPF-UI | 4.3.0 | <https://github.com/lepoco/wpfui> | MIT |
+| WPF-UI.Abstractions | 4.3.0 | <https://github.com/lepoco/wpfui> | MIT |
 
 ### 打包進網頁資產的元件
 
@@ -39,9 +69,26 @@ MCP 伺服器以 ASP.NET Core 共用框架（.NET 的一部分，MIT）提供本
 
 | 元件 | 版本 | 來源 | 授權 |
 |------|------|------|------|
-| Tiptap：`@tiptap/core`、`@tiptap/pm`、`@tiptap/extensions`，以及 blockquote、bold、document、hard-break、italic、link、list、paragraph、text 擴充套件 | 3.35.1 | <https://github.com/ueberdosis/tiptap> | MIT |
-| ProseMirror 各套件（由 `@tiptap/pm` 帶入） | 由 Tiptap 鎖定 | <https://github.com/ProseMirror> | MIT |
-| linkifyjs（由 Tiptap 的連結擴充套件帶入） | 4.4.0 | <https://github.com/nfrasser/linkifyjs> | MIT |
+| @tiptap/core | 3.35.1 | <https://www.npmjs.com/package/@tiptap/core> | MIT |
+| @tiptap/extension-list | 3.35.1 | <https://www.npmjs.com/package/@tiptap/extension-list> | MIT |
+| @tiptap/extensions | 3.35.1 | <https://www.npmjs.com/package/@tiptap/extensions> | MIT |
+| @tiptap/pm | 3.35.1 | <https://www.npmjs.com/package/@tiptap/pm> | MIT |
+| orderedmap | 2.1.1 | <https://www.npmjs.com/package/orderedmap> | MIT |
+| prosemirror-changeset | 2.4.6 | <https://www.npmjs.com/package/prosemirror-changeset> | MIT |
+| prosemirror-commands | 1.7.2 | <https://www.npmjs.com/package/prosemirror-commands> | MIT |
+| prosemirror-dropcursor | 1.8.4 | <https://www.npmjs.com/package/prosemirror-dropcursor> | MIT |
+| prosemirror-gapcursor | 1.4.1 | <https://www.npmjs.com/package/prosemirror-gapcursor> | MIT |
+| prosemirror-history | 1.5.2 | <https://www.npmjs.com/package/prosemirror-history> | MIT |
+| prosemirror-inputrules | 1.7.0 | <https://www.npmjs.com/package/prosemirror-inputrules> | MIT |
+| prosemirror-keymap | 1.2.3 | <https://www.npmjs.com/package/prosemirror-keymap> | MIT |
+| prosemirror-model | 1.25.13 | <https://www.npmjs.com/package/prosemirror-model> | MIT |
+| prosemirror-schema-list | 1.6.1 | <https://www.npmjs.com/package/prosemirror-schema-list> | MIT |
+| prosemirror-state | 1.4.4 | <https://www.npmjs.com/package/prosemirror-state> | MIT |
+| prosemirror-tables | 1.8.5 | <https://www.npmjs.com/package/prosemirror-tables> | MIT |
+| prosemirror-transform | 1.12.7 | <https://www.npmjs.com/package/prosemirror-transform> | MIT |
+| prosemirror-view | 1.44.0 | <https://www.npmjs.com/package/prosemirror-view> | MIT |
+| rope-sequence | 1.3.4 | <https://www.npmjs.com/package/rope-sequence> | MIT |
+| w3c-keyname | 2.2.8 | <https://www.npmjs.com/package/w3c-keyname> | MIT |
 
 ## 僅用於開發與測試的元件
 
