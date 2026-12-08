@@ -1,3 +1,4 @@
+using System.Text;
 using Ical.Net;
 using Ical.Net.CalendarComponents;
 using IcalCalendar = Ical.Net.Calendar;
@@ -22,7 +23,7 @@ internal static class IcalText
     {
         ArgumentNullException.ThrowIfNull(text);
         List<ComponentFacts> facts = Scan(text);
-        if (IcalCalendar.Load(text) is not { } calendar)
+        if (IcalCalendar.Load(SingleValuedDates(text)) is not { } calendar)
         {
             return null;
         }
@@ -55,6 +56,119 @@ internal static class IcalText
         }
 
         return calendar;
+    }
+
+    /// <summary>
+    /// 給 Ical.Net 載入的文字：多值的 <c>EXDATE</c> 與 <c>RDATE</c> 行（任何元件中，包括時區的觀測）拆成每行一個值，其他行照原樣；
+    /// 沒有需要拆的行時就是原文。只用於判斷與解析，逐行的編輯寫出的內容仍取自原文。
+    /// </summary>
+    /// <remarks>
+    /// Ical.Net 載入一行時把每個值與同一行已讀到的值逐一比對是否重複，時間是值的數量的平方；原文來自伺服器與郵件，
+    /// 一行數千個值就要數秒、接近大小上限時要數分鐘。同名的屬性可以重複出現，拆開之後意義不變。
+    /// 名稱與參數照原樣（參數的引號中的逗號在值之前，不會被當作分隔）；值以不在引號中的逗號分開。有空的值的行不拆：
+    /// 程式庫無法讀取這種行，拆開去掉空的值會讓原本無法解讀的原文變成可以解讀。
+    /// 拆開的行換行統一為 CRLF、不再摺行。
+    /// </remarks>
+    public static string SingleValuedDates(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var output = new StringBuilder(text.Length + 64);
+        bool split = false;
+        List<string> physical = [];
+        foreach (string line in Lines(text))
+        {
+            if (line.Length > 0 && line[0] is ' ' or '\t' && physical.Count > 0)
+            {
+                physical.Add(line);
+                continue;
+            }
+
+            split |= Write(physical, output);
+            physical.Clear();
+            physical.Add(line);
+        }
+
+        split |= Write(physical, output);
+        return split ? output.ToString() : text;
+    }
+
+    /// <summary>寫出一個邏輯行（<paramref name="physical"/> 是它的實體行）；拆成多行時傳回 <see langword="true"/>。</summary>
+    private static bool Write(List<string> physical, StringBuilder output)
+    {
+        if (physical.Count == 0)
+        {
+            return false;
+        }
+
+        string logical = physical.Count == 1 ? physical[0] : physical[0] + string.Concat(physical.Skip(1).Select(line => line[1..]));
+        int end = logical.IndexOfAny([';', ':']);
+        ReadOnlySpan<char> name = end < 0 ? [] : logical.AsSpan(0, end).Trim();
+        int colon = (name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase) || name.Equals("RDATE", StringComparison.OrdinalIgnoreCase)) ? ValueStart(logical) : -1;
+        List<string>? values = colon < 0 ? null : Values(logical[(colon + 1)..]);
+        if (values is null || values.Count <= 1)
+        {
+            foreach (string line in physical)
+            {
+                output.Append(line).Append("\r\n");
+            }
+
+            return false;
+        }
+
+        foreach (string value in values)
+        {
+            output.Append(logical, 0, colon + 1).Append(value).Append("\r\n");
+        }
+
+        return true;
+    }
+
+    /// <summary>第一個不在引號中的冒號的位置（參數的值可以用引號括住冒號）；沒有時為 -1。</summary>
+    private static int ValueStart(string line)
+    {
+        bool quoted = false;
+        for (int index = 0; index < line.Length; index++)
+        {
+            if (line[index] == '"')
+            {
+                quoted = !quoted;
+            }
+            else if (line[index] == ':' && !quoted)
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>以不在引號中的逗號分開的值，去掉前後空白；有空的值時為 <see langword="null"/>。</summary>
+    private static List<string>? Values(string value)
+    {
+        List<string> values = [];
+        bool quoted = false;
+        int start = 0;
+        for (int index = 0; index <= value.Length; index++)
+        {
+            if (index < value.Length && value[index] == '"')
+            {
+                quoted = !quoted;
+            }
+            else if (index == value.Length || (value[index] == ',' && !quoted))
+            {
+                string item = value[start..index].Trim();
+                if (item.Length == 0)
+                {
+                    return null;
+                }
+
+                values.Add(item);
+
+                start = index + 1;
+            }
+        }
+
+        return values;
     }
 
     /// <summary>
