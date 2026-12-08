@@ -12,8 +12,8 @@ namespace MailDesk.Desktop.Performance;
 /// 在行程內量互動的耗時，量測工具經控制通道讀取，不必從外面反覆查詢輔助技術的樹
 /// （那些查詢由介面執行緒回答，查詢本身就會拖慢、甚至造成要量的停頓）：
 /// <list type="bullet">
-///   <item><c>open</c>：選取改變到閱讀區顯示選取的討論串（閱讀模型載入完成、標頭與卡片送給閱讀頁），
-///   再等介面執行緒做完這一輪的版面配置與繪製。閱讀頁內郵件框架的載入不在其中。</item>
+///   <item><c>open</c>：選取改變到閱讀區載入完選取的討論串（標頭、卡片與展開郵件的內文都已送給閱讀頁），
+///   再等介面執行緒做完這一輪的版面配置與繪製。閱讀頁內郵件框架的排版與繪製在瀏覽器元件中非同步進行，不在其中。</item>
 ///   <item><c>search</c>：切換到搜尋的檢視到清單載入結果的第一頁，再等這一輪的版面配置與繪製。</item>
 ///   <item><c>view</c>：任何檢視的切換（包含搜尋）到清單載入第一頁並繪製；量測工具以它等待回到一般檢視，不必查詢輔助技術的樹。</item>
 /// </list>
@@ -27,16 +27,17 @@ internal sealed class InteractionTimings : IDisposable
     public const string Search = "search";
     public const string View = "view";
 
-    private const int MaxSamples = 500;
+    /// <summary>主視窗還沒顯示時再等輸入優先的工作的次數上限：以背景啟動而主視窗一直不顯示時不無止境地重排。</summary>
+    private const int MaxInputReadyRetries = 1000;
 
     private readonly WorkspaceContext _workspace;
     private readonly ReadingViewModel _reading;
     private readonly ThreadListViewModel _list;
     private readonly Dispatcher _dispatcher;
     private readonly Lock _gate = new();
-    private readonly List<double> _opens = [];
-    private readonly List<double> _searches = [];
-    private readonly List<double> _views = [];
+    private readonly Series _opens = new();
+    private readonly Series _searches = new();
+    private readonly Series _views = new();
     private long? _openStarted;
     private long? _viewStarted;
     private bool _viewIsSearch;
@@ -45,6 +46,7 @@ internal sealed class InteractionTimings : IDisposable
     private double _inputReady = -1;
     private double _firstPage = -1;
     private bool _firstPageScheduled;
+    private int _inputReadyRetries;
 
     public InteractionTimings(WorkspaceContext workspace, ReadingViewModel reading, ThreadListViewModel list, Dispatcher dispatcher)
     {
@@ -54,7 +56,7 @@ internal sealed class InteractionTimings : IDisposable
         _dispatcher = dispatcher;
         _workspace.SelectionChanged += OnSelectionChanged;
         _workspace.ViewChanged += OnViewChanged;
-        _reading.ThreadShown += OnThreadShown;
+        _reading.PropertyChanged += OnReadingChanged;
         _list.PropertyChanged += OnListChanged;
         using (Process process = Process.GetCurrentProcess())
         {
@@ -76,22 +78,21 @@ internal sealed class InteractionTimings : IDisposable
     /// <summary><c>ok count=… lastMs=…</c>：至今量到幾次與最後一次的毫秒數；不認得的種類回傳錯誤。</summary>
     public string Report(string kind)
     {
-        List<double>? samples = kind switch
+        Series? series = kind switch
         {
             Open => _opens,
             Search => _searches,
             View => _views,
             _ => null,
         };
-        if (samples is null)
+        if (series is null)
         {
             return "error unknown timing";
         }
 
         lock (_gate)
         {
-            double last = samples.Count == 0 ? -1 : samples[^1];
-            return string.Create(CultureInfo.InvariantCulture, $"ok count={samples.Count} lastMs={last:0.0}");
+            return string.Create(CultureInfo.InvariantCulture, $"ok count={series.Count} lastMs={series.Last:0.0}");
         }
     }
 
@@ -99,16 +100,17 @@ internal sealed class InteractionTimings : IDisposable
     {
         _workspace.SelectionChanged -= OnSelectionChanged;
         _workspace.ViewChanged -= OnViewChanged;
-        _reading.ThreadShown -= OnThreadShown;
+        _reading.PropertyChanged -= OnReadingChanged;
         _list.PropertyChanged -= OnListChanged;
     }
 
     private void OnSelectionChanged(object? sender, EventArgs e) => _openStarted = Stopwatch.GetTimestamp();
 
-    private void OnThreadShown(object? sender, EventArgs e)
+    private void OnReadingChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // 閱讀區顯示的必須是選取的那個討論串：重新整理卡片也會再顯示一次，那不算一次開信
-        if (_openStarted is not { } started || _reading.Thread is not { } thread || _workspace.ReadingTarget.Thread != thread)
+        // 載入結束而且閱讀區顯示的是選取的那個討論串：切換途中被取消的舊討論串不算
+        if (e.PropertyName != nameof(ReadingViewModel.IsLoading) || _reading.IsLoading
+            || _openStarted is not { } started || _reading.Thread is not { } thread || _workspace.ReadingTarget.Thread != thread)
         {
             return;
         }
@@ -167,7 +169,11 @@ internal sealed class InteractionTimings : IDisposable
     {
         if (System.Windows.Application.Current?.MainWindow is not { IsVisible: true })
         {
-            _dispatcher.BeginInvoke(DispatcherPriority.Input, WhenInputReady);
+            if (++_inputReadyRetries < MaxInputReadyRetries)
+            {
+                _dispatcher.BeginInvoke(DispatcherPriority.Input, WhenInputReady);
+            }
+
             return;
         }
 
@@ -184,20 +190,24 @@ internal sealed class InteractionTimings : IDisposable
     }
 
     /// <summary>以比繪製低的優先序排入：執行時這一輪的版面配置與繪製已經做完，記下從開始到這時的毫秒數。</summary>
-    private void AfterRender(long started, List<double> samples) =>
+    private void AfterRender(long started, Series series) =>
         _dispatcher.InvokeAsync(
             () =>
             {
                 double elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
                 lock (_gate)
                 {
-                    if (samples.Count == MaxSamples)
-                    {
-                        samples.RemoveAt(0);
-                    }
-
-                    samples.Add(elapsed);
+                    series.Count++;
+                    series.Last = elapsed;
                 }
             },
             DispatcherPriority.Loaded);
+
+    /// <summary>一種互動至今量到的次數（只增不減）與最後一次的毫秒數；量測工具以次數的增加判斷新的一次完成了。</summary>
+    private sealed class Series
+    {
+        public int Count { get; set; }
+
+        public double Last { get; set; } = -1;
+    }
 }

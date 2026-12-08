@@ -39,9 +39,11 @@ internal static class PerformanceServiceCollectionExtensions
             provider.GetService<IMailSyncService>(),
             provider.GetService<ILocalScheduler>(),
             provider.GetService<IChangeSetFeed>(),
-            provider.GetService<WorkspaceContext>(),
-            provider.GetService<ReadingViewModel>(),
-            provider.GetService<ThreadListViewModel>()));
+            dispatcher => provider.GetService<WorkspaceContext>() is { } workspace
+                && provider.GetService<ReadingViewModel>() is { } reading
+                && provider.GetService<ThreadListViewModel>() is { } list
+                    ? new InteractionTimings(workspace, reading, list, dispatcher)
+                    : null));
         return services;
     }
 

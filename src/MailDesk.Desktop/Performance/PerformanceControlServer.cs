@@ -5,9 +5,6 @@ using System.Windows.Threading;
 using MailDesk.Core.Scheduling;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Storage;
-using MailDesk.Presentation.Mailbox;
-using MailDesk.Presentation.Reading;
-using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -33,9 +30,7 @@ internal sealed class PerformanceControlServer(
     IMailSyncService? sync = null,
     ILocalScheduler? scheduler = null,
     IChangeSetFeed? changes = null,
-    WorkspaceContext? workspace = null,
-    ReadingViewModel? reading = null,
-    ThreadListViewModel? list = null) : IHostedService, IDisposable
+    Func<Dispatcher, InteractionTimings?>? createTimings = null) : IHostedService, IDisposable
 {
     private static readonly TimeSpan DispatcherTimeout = TimeSpan.FromSeconds(5);
 
@@ -52,10 +47,12 @@ internal sealed class PerformanceControlServer(
 
         Dispatcher dispatcher = System.Windows.Application.Current?.Dispatcher
             ?? throw new InvalidOperationException("The measurement control channel needs the application's dispatcher, which does not exist yet.");
-        // 在介面執行緒上訂閱，事件也都在介面執行緒上送達
-        if (workspace is not null && reading is not null && list is not null)
+        // 行程內計時要訂閱外殼的工作區、閱讀區與清單。主機服務啟動時外殼還沒建立，介面執行緒的同步內容也還沒裝上：
+        // 這時取用它們會提早建立整組外殼物件，讓它們擷取到錯誤的同步內容。所以排到訊息迴圈開始之後才建立；
+        // 同一優先序依排入的順序執行，因此早於外殼第一次載入清單的接續動作，啟動的時間點不會漏掉
+        if (createTimings is not null)
         {
-            _timings = new InteractionTimings(workspace, reading, list, dispatcher);
+            dispatcher.BeginInvoke(DispatcherPriority.Normal, () => Volatile.Write(ref _timings, createTimings(dispatcher)));
         }
 
         PerformanceLog.ControlStarted(logger);
@@ -144,10 +141,10 @@ internal sealed class PerformanceControlServer(
                 return await StatsAsync(dispatcher, cancellationToken);
 
             case "timing":
-                return _timings?.Report(argument) ?? "error timings unavailable";
+                return Volatile.Read(ref _timings)?.Report(argument) ?? "error timings unavailable";
 
             case "startup":
-                return _timings?.StartupReport() ?? "error timings unavailable";
+                return Volatile.Read(ref _timings)?.StartupReport() ?? "error timings unavailable";
 
             default:
                 return "error unknown command";

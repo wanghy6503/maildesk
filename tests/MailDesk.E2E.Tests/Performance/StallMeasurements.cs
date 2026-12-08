@@ -42,7 +42,10 @@ public sealed class StallMeasurements
             // 兩種捲動分開量：輔助技術的捲動要求本身會讓應用程式建立並維護整個樹的自動化對等項，
             // 滾輪訊息則完全不碰輔助技術，兩者相減就是量測自己造成的負擔
             System.Drawing.Rectangle listBounds = rows.BoundingRectangle;
+            // 捲動位置在標記的範圍之外讀取：確認滾輪訊息真的捲動了清單，否則這個對照沒有意義
+            double wheelStart = rows.Patterns.Scroll.Pattern.VerticalScrollPercent.Value;
             scenarios.Add(Run(app, "list-scroll-wheel", () => ScrollWithWheel(app, listBounds)));
+            double wheelEnd = rows.Patterns.Scroll.Pattern.VerticalScrollPercent.Value;
             scenarios.Add(Run(app, "list-scroll", () => ScrollToEnd(rows)));
             load.Observe();
 
@@ -55,9 +58,11 @@ public sealed class StallMeasurements
                 corpus = new { messages = PerfCorpus.MessageCount, accounts = PerfCorpus.AccountCount },
                 thresholdMilliseconds = ThresholdMilliseconds,
                 scenarios,
+                wheelScrollPercent = new { before = Math.Round(wheelStart, 1), after = Math.Round(wheelEnd, 1) },
                 allStalls = stalls.Select(stall => new { milliseconds = stall.Milliseconds, activity = stall.Activity }),
             });
 
+            Assert.True(wheelEnd > wheelStart, string.Create(CultureInfo.InvariantCulture, $"The wheel messages did not scroll the list ({wheelStart:0.0} % to {wheelEnd:0.0} %)."));
             (long Milliseconds, string Activity)[] measured = [.. stalls.Where(stall => stall.Activity != UiActivityUnlabelled)];
             string detail = string.Join(", ", measured.Select(stall => string.Create(CultureInfo.InvariantCulture, $"{stall.Activity} {stall.Milliseconds} ms")));
             Assert.True(

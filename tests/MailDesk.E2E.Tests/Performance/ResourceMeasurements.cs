@@ -43,7 +43,7 @@ public sealed class ResourceMeasurements
             PerfStats idleStats = app.Control.Stats();
 
             app.Control.Activity("open-fifty");
-            OpenThreads(app, rows);
+            int opened = OpenThreads(app, rows);
             ProcessTreeSample afterOpens = ProcessTreeSample.Of(app.Session.ProcessId);
             PerfStats afterOpenStats = app.Control.Stats();
 
@@ -73,11 +73,12 @@ public sealed class ResourceMeasurements
                     seconds = Math.Round(idleWatch.Elapsed.TotalSeconds, 1),
                     processorPercentOfOneCore = Math.Round(idlePercent, 2),
                 },
-                afterOpeningFifty = new { tree = afterOpens.ToRecord(), inProcess = afterOpenStats.ToRecord() },
+                afterOpeningFifty = new { opened, tree = afterOpens.ToRecord(), inProcess = afterOpenStats.ToRecord() },
                 afterSearching = new { tree = afterSearch.ToRecord(), inProcess = afterSearchStats.ToRecord() },
                 stalls = PerfUi.Stalls(app.ReadLog()).Select(stall => new { milliseconds = stall.Milliseconds, activity = stall.Activity }),
             });
 
+            Assert.Equal(Opens, opened);
             Assert.True(
                 idlePercent <= IdleProcessorPercent,
                 string.Create(CultureInfo.InvariantCulture, $"The idle process tree used {idlePercent:0.00} % of one core; the budget is {IdleProcessorPercent:0} %."));
@@ -90,9 +91,7 @@ public sealed class ResourceMeasurements
         }
     }
 
-    private static void OpenThreads(PerfLaunch app, AutomationElement rows)
-    {
-        List<double> opened = OpenMailMeasurements.OpenDistinctThreads(app, rows, Opens, Timeout, TimeSpan.FromMilliseconds(150), out int _);
-        Assert.Equal(Opens, opened.Count);
-    }
+    /// <summary>開五十個不同的討論串，回傳完成的數量（逾時的不算）；斷言留到證據寫下之後。</summary>
+    private static int OpenThreads(PerfLaunch app, AutomationElement rows) =>
+        OpenMailMeasurements.OpenDistinctThreads(app, rows, Opens, Timeout, TimeSpan.FromMilliseconds(150), out int _).Count;
 }

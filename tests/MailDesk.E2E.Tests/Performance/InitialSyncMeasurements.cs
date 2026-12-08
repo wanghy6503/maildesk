@@ -17,7 +17,7 @@ namespace MailDesk.E2E.Tests.Performance;
 [Collection(PerfSerial.Name)]
 public sealed class InitialSyncMeasurements(AccountWizardDovecot dovecot) : IClassFixture<AccountWizardDovecot>
 {
-    private const int Messages = 3000;
+    private const int Messages = 10_000;
     private const int ThresholdMilliseconds = 100;
     private const string Evidence = "initial-sync.jsonl";
 
