@@ -205,13 +205,13 @@
     </Grid.ColumnDefinitions>
 
     <!-- 左側窗格：迷你月曆與行事曆清單 -->
-    <Border x:Name="Sidebar"
-            Grid.Column="0"
-            AutomationProperties.AutomationId="MailDesk.Calendar.Sidebar"
-            AutomationProperties.Name="{Binding SidebarName}"
-            Background="{DynamicResource Md.Brush.Surface.Subtle}"
-            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
-            BorderThickness="0,0,1,0">
+    <shell:AutomationGroup x:Name="Sidebar"
+                           Grid.Column="0"
+                           AutomationProperties.AutomationId="MailDesk.Calendar.Sidebar"
+                           AutomationProperties.Name="{Binding SidebarName}">
+      <Border Background="{DynamicResource Md.Brush.Surface.Subtle}"
+              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="0,0,1,0">
       <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="12">
           <Grid AutomationProperties.AutomationId="MailDesk.Calendar.MiniMonth" AutomationProperties.Name="{Binding MiniMonthName}">
@@ -364,16 +364,17 @@
           </calendar:CalendarItemsControl>
         </StackPanel>
       </ScrollViewer>
-    </Border>
+      </Border>
+    </shell:AutomationGroup>
 
     <DockPanel Grid.Column="1">
       <!-- 工具列：今天、上一段、下一段、期間、同步狀態、檢視的切換與重新整理 -->
+      <shell:AutomationGroup AutomationProperties.AutomationId="MailDesk.Calendar.Toolbar"
+                             AutomationProperties.Name="{Binding ToolbarName}"
+                             DockPanel.Dock="Top">
       <Border Padding="12,8"
-              AutomationProperties.AutomationId="MailDesk.Calendar.Toolbar"
-              AutomationProperties.Name="{Binding ToolbarName}"
               BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
-              BorderThickness="0,0,0,1"
-              DockPanel.Dock="Top">
+              BorderThickness="0,0,0,1">
         <DockPanel>
           <controls:Button x:Name="TodayButton"
                            Margin="0,0,8,0"
@@ -436,6 +437,7 @@
                      ToolTip="{Binding PeriodTitle}" />
         </DockPanel>
       </Border>
+      </shell:AutomationGroup>
 
       <ProgressBar Height="2"
                    AutomationProperties.AutomationId="MailDesk.Calendar.Loading"
@@ -743,13 +745,12 @@
     </DockPanel>
 
     <!-- 詳情（唯讀） -->
-    <Border x:Name="DetailsPane"
-            Grid.Column="2"
-            AutomationProperties.AutomationId="MailDesk.Calendar.Details"
-            AutomationProperties.Name="{Binding DetailsName}"
-            BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
-            BorderThickness="1,0,0,0"
-            Visibility="Collapsed">
+    <shell:AutomationGroup x:Name="DetailsPane"
+                           Grid.Column="2"
+                           AutomationProperties.AutomationId="MailDesk.Calendar.Details"
+                           AutomationProperties.Name="{Binding DetailsName}"
+                           Visibility="Collapsed">
+      <Border BorderBrush="{DynamicResource Md.Brush.Border.Subtle}" BorderThickness="1,0,0,0">
       <DockPanel>
         <DockPanel Margin="16,12,8,0" DockPanel.Dock="Top">
           <controls:Button x:Name="CloseDetails"
@@ -872,6 +873,7 @@
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
-    </Border>
+      </Border>
+    </shell:AutomationGroup>
   </Grid>
 </UserControl>
