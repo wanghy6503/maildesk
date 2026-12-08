@@ -9,10 +9,13 @@ using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Attention;
+using MailDesk.Desktop.Diagnostics;
+using MailDesk.Desktop.Installation;
 using MailDesk.Desktop.Integration;
 using MailDesk.Desktop.Shell;
 using MailDesk.Desktop.Startup;
 using MailDesk.Desktop.Tray;
+using MailDesk.Desktop.Updates;
 using MailDesk.Infrastructure.Logging;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Profiles;
@@ -48,6 +51,14 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // 安裝、更新與解除安裝都以掛鉤的參數啟動這個執行檔：這一步必須在所有其他事情之前，
+        // 它處理完就直接結束程序，不會走到下面的啟動流程
+        Installation.VelopackStartup.Run(args);
+
+        // 掛鉤的參數不是 MailDesk 的啟動參數；上面那一步正常會結束程序，但萬一沒有，
+        // 這些參數也不該讓應用程式以「無法辨識的參數」拒絕啟動
+        args = VelopackArguments.Strip(args);
+
         // 在任何文字解碼與郵件用戶端建立之前：登錄字碼頁（郵件常用 Big5、GB18030 等舊式編碼，.NET 預設不內建），
         // 並放寬 MimeKit 的單一標頭長度上限（超過預設值的長 References 會整段靜默消失，歸入討論串因此失效）
         MimeStartup.Configure();
@@ -90,6 +101,18 @@ internal static class Program
         if (options.McpStdio)
         {
             return McpStdioMode.Run(profile);
+        }
+
+        // 缺少的元件與危險的安裝組合在這裡就擋下來：還沒有建立任何視窗、任何目錄，也還沒有碰到使用者的資料。
+        // 解除安裝與 MCP 的模式在上面已經分流，不受這些檢查影響
+        StartupCheckFailure failure = StartupChecks.Run(
+            InstallationLayout.ForCurrentProcess(),
+            profile.Root,
+            () => StartupChecks.IsBrowserRuntimeInstalled(new WebView2RuntimeProbe()),
+            StartupChecks.IsDatabaseEngineAvailable);
+        if (failure != StartupCheckFailure.None)
+        {
+            return RejectStartupCheck(failure, profile.Root, unattended);
         }
 
         // 工作列、跳躍清單與通知歸屬的應用程式識別，必須在建立任何視窗之前設定
@@ -158,6 +181,7 @@ internal static class Program
         builder.Services.AddShell(options);
         builder.Services.AddWindowsIntegration(identity);
         builder.Services.AddTrayAndStartup();
+        builder.Services.AddUpdates();
 
         using IHost host = builder.Build();
         Microsoft.Extensions.Logging.ILogger logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("MailDesk.Startup");
@@ -371,6 +395,21 @@ internal static class Program
         }
 
         return ExitCodes.InvalidArguments;
+    }
+
+    /// <summary>
+    /// 前置檢查發現缺少的元件或危險的安裝組合：寫到標準錯誤，並在有人操作時說明該怎麼處理。
+    /// 這時還沒有建立任何目錄或日誌，所以自動化流程只看得到標準錯誤與結束代碼。
+    /// </summary>
+    private static int RejectStartupCheck(StartupCheckFailure failure, string profileRoot, bool unattended)
+    {
+        Console.Error.WriteLine(StartupText.StartupCheckLogLine(failure.ToString()));
+        if (!unattended)
+        {
+            StartupDialogs.ShowStartupCheckFailed(failure, profileRoot);
+        }
+
+        return ExitCodes.UnhandledError;
     }
 
 

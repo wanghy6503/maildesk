@@ -61,7 +61,7 @@
 Start MailDesk again to continue. If this keeps happening, share the log from this folder to help find the cause.</value>
   </data>
   <data name="MailDatabaseNewerMessage" xml:space="preserve">
-    <value>The mail database was created by a newer version of MailDesk and this version can't open it. MailDesk didn't start, and the mail database wasn't changed. Use a newer version of MailDesk.
+    <value>The mail database was created by a newer version of MailDesk and this version can't open it. MailDesk didn't start, and the mail database wasn't changed. Install the newer version, or restore a backup into a different profile folder and open that instead.
 
 Details were written to the log in this folder:
 
@@ -75,5 +75,27 @@ Details were written to the log in this folder:
 {0}
 
 If this keeps happening, share the log from this folder to help find the cause.</value>
+  </data>
+  <data name="BrowserRuntimeMissingMessage" xml:space="preserve">
+    <value>The Microsoft Edge WebView2 runtime was not found on this computer. MailDesk uses it to show message content and the editor, so it can't run without it and didn't start.
+
+Install the Evergreen runtime from this address and then start MailDesk again:
+
+{0}</value>
+  </data>
+  <data name="DatabaseEngineUnavailableMessage" xml:space="preserve">
+    <value>MailDesk couldn't load its database component, so the mail database can't be opened. MailDesk didn't start, and no data was changed.
+
+The installation may be incomplete. Reinstall MailDesk.</value>
+  </data>
+  <data name="ProfileInsideInstallRootMessage" xml:space="preserve">
+    <value>The profile folder is inside the MailDesk installation folder. Uninstalling deletes the whole installation folder, which would take your mail, drafts and outbox with it, so MailDesk didn't start and created no files there.
+
+Use a profile folder outside the installation folder instead:
+
+{0}</value>
+  </data>
+  <data name="StartupCheckLogLine" xml:space="preserve">
+    <value>MailDesk: a startup check did not pass ({0}).</value>
   </data>
 </root>

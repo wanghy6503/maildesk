@@ -5,12 +5,15 @@ using MailDesk.Core.Restore;
 using MailDesk.Core.Rules;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
+using MailDesk.Core.Updates;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Rules;
 using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Status;
+using MailDesk.Presentation.Tray;
+using MailDesk.Presentation.Updates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -135,6 +138,14 @@ internal sealed partial class AttentionShell : IDisposable
         if (provider.GetService<ISearchIndexRebuildSignal>() is { } index)
         {
             shell.Add(new SearchIndexAttentionSource(attention, index, OpenSettings, time, ui), source => source.Start);
+        }
+
+        // 更新來源未設定的建置沒有這個來源：服務仍然在容器中，但不會檢查，也不會登記任何項目
+        if (provider.GetService<IUpdateService>() is { IsAvailable: true } updates)
+        {
+            shell.Add(
+                new UpdateNotice(attention, updates, settings, provider.GetRequiredService<IApplicationShutdown>(), time, ui),
+                source => source.Start);
         }
 
         return shell;

@@ -621,6 +621,27 @@
   <data name="About.Profile.Open" xml:space="preserve">
     <value>Open the folder</value>
   </data>
+  <data name="About.Updates.Title" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="About.Updates.Description" xml:space="preserve">
+    <value>Check whether a newer version of MailDesk is available, and choose whether to check automatically.</value>
+  </data>
+  <data name="About.Updates.Keywords" xml:space="preserve">
+    <value>update;upgrade;new version;version check;automatic update</value>
+  </data>
+  <data name="About.Updates.Automatic" xml:space="preserve">
+    <value>Check once at startup and once a day</value>
+  </data>
+  <data name="About.Updates.Check" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="About.Updates.Download" xml:space="preserve">
+    <value>Download and restart</value>
+  </data>
+  <data name="About.Updates.Unavailable" xml:space="preserve">
+    <value>This build has no update source, so it never checks for updates and never connects to the internet for them.</value>
+  </data>
   <data name="About.FileMissing" xml:space="preserve">
     <value>This file could not be found.</value>
   </data>

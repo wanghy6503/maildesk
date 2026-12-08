@@ -37,21 +37,29 @@ internal sealed class TestClock : TimeProvider
 
     private sealed class TestTimer(TestClock clock, TimerCallback callback, object? state) : ITimer
     {
+        private TimeSpan _period = Timeout.InfiniteTimeSpan;
+
         public DateTimeOffset? DueAt { get; private set; }
 
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {
+            _period = period;
             DueAt = dueTime == Timeout.InfiniteTimeSpan ? null : clock.Now + dueTime;
             return true;
         }
 
         public void Fire()
         {
-            DueAt = null;
+            // 週期性的計時器觸發之後排下一次；一次性的（週期是無限）不再觸發
+            DueAt = _period == Timeout.InfiniteTimeSpan ? null : clock.Now + _period;
             callback(state);
         }
 
-        public void Dispose() => DueAt = null;
+        public void Dispose()
+        {
+            DueAt = null;
+            _period = Timeout.InfiniteTimeSpan;
+        }
 
         public ValueTask DisposeAsync()
         {
