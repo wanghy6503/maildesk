@@ -30,13 +30,21 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $migrationsDirectory = Join-Path $root 'src/MailDesk.Infrastructure/Storage/Migrations'
-$extraMigration = Join-Path $migrationsDirectory '0023_portable_update_check.sql'
 
-if (Test-Path $extraMigration) {
+$leftover = @(Get-ChildItem $migrationsDirectory -Filter '*_portable_update_check.sql' -File)
+if ($leftover.Count -gt 0) {
     # 上一次執行被強制終止、沒有走到移除的步驟：這個移轉不屬於產品，先刪掉它再重新執行，
     # 避免它被一般的建置或發行一起帶出去
-    throw "A verification migration from an interrupted run is still in the product: $extraMigration. Delete it and run again."
+    throw "A verification migration from an interrupted run is still in the product: $($leftover[0].FullName). Delete it and run again."
 }
+
+# 產品目前的資料庫版本是最後一個移轉的編號；驗證用的移轉接在它後面，產品新增移轉時不必改這份指令稿
+$currentSchemaVersion = (Get-ChildItem $migrationsDirectory -Filter '*.sql' -File |
+    Where-Object { $_.Name -match '^\d{4}_' } |
+    ForEach-Object { [int]$_.Name.Substring(0, 4) } |
+    Measure-Object -Maximum).Maximum
+$nextSchemaVersion = $currentSchemaVersion + 1
+$extraMigration = Join-Path $migrationsDirectory ('{0:D4}_portable_update_check.sql' -f $nextSchemaVersion)
 
 # 額外的移轉只放在這份工作目錄中：在共用的工作目錄執行時，不要同時提交或發行
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("MailDesk.PortableUpdate." + [guid]::NewGuid().ToString('N'))
@@ -203,7 +211,7 @@ CREATE TABLE portable_update_check (
 
     Write-Step "Create data with $OldVersion"
     New-Item -ItemType Directory -Force $profileDirectory | Out-Null
-    Start-MailDesk -Executable $executable -ExpectedVersion 22
+    Start-MailDesk -Executable $executable -ExpectedVersion $currentSchemaVersion
 
     $database = Join-Path $profileDirectory 'mail.db'
     Invoke-Sqlite -Database $database -Script @'
@@ -250,7 +258,7 @@ console.log(db.prepare("PRAGMA user_version").get().user_version);
     }
 
     Write-Step "Open the profile with $NewVersion"
-    Start-MailDesk -Executable $executable -ExpectedVersion 23
+    Start-MailDesk -Executable $executable -ExpectedVersion $nextSchemaVersion
 
     Write-Step 'Check the result'
     $newVersionNumber = (Invoke-Sqlite -Database $database -Script @'
