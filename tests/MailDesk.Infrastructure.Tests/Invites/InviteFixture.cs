@@ -4,6 +4,7 @@ using MailDesk.Core.Compose;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sending;
 using MailDesk.Infrastructure.Invites;
+using MailDesk.Infrastructure.Invites.Calendar;
 using MailDesk.Infrastructure.Storage.Identities;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Tests.Compose;
@@ -23,7 +24,7 @@ internal sealed class InviteFixture : IAsyncDisposable
     private byte _random = 50;
     private long _uid;
 
-    private InviteFixture(FreezeFixture freeze, ComposeAccount account)
+    private InviteFixture(FreezeFixture freeze, ComposeAccount account, Func<TimeProvider, InviteCalendarPlanner>? calendar)
     {
         Freeze = freeze;
         Account = account;
@@ -37,7 +38,8 @@ internal sealed class InviteFixture : IAsyncDisposable
             Compose.Content,
             Compose.Time,
             Fill,
-            NullLogger<StorageMessageInvites>.Instance);
+            NullLogger<StorageMessageInvites>.Instance,
+            calendar?.Invoke(Compose.Time));
     }
 
     public FreezeFixture Freeze { get; }
@@ -50,11 +52,12 @@ internal sealed class InviteFixture : IAsyncDisposable
 
     public static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public static async Task<InviteFixture> CreateAsync()
+    /// <param name="calendar">建立行事曆的部分（以測試環境的時間）；沒有時邀請服務沒有行事曆的部分。</param>
+    public static async Task<InviteFixture> CreateAsync(Func<TimeProvider, InviteCalendarPlanner>? calendar = null)
     {
         var freeze = new FreezeFixture();
         ComposeAccount account = await freeze.Compose.AccountAsync("me@example.com", "林雨晴");
-        return new InviteFixture(freeze, account);
+        return new InviteFixture(freeze, account, calendar);
     }
 
     /// <summary>
@@ -125,7 +128,11 @@ internal sealed class InviteFixture : IAsyncDisposable
             "SELECT response, uid, sequence, submission_id FROM invite_response WHERE message_id = @id",
             new { id = message.Value }).Cast<(string, string, long, long?)?>().SingleOrDefault();
 
-    public async ValueTask DisposeAsync() => await Freeze.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        Invites.Dispose();
+        await Freeze.DisposeAsync();
+    }
 
     private void Fill(Span<byte> buffer)
     {

@@ -17,6 +17,7 @@ using MailDesk.Infrastructure.Calendar.Writes;
 using MailDesk.Infrastructure.Contacts.CardDav;
 using MailDesk.Infrastructure.Contacts.Sync;
 using MailDesk.Infrastructure.Dav;
+using MailDesk.Infrastructure.Invites.Calendar;
 using MailDesk.Infrastructure.OAuth;
 using MailDesk.Presentation.Compose;
 
@@ -113,7 +114,10 @@ internal static class SideEffectRules
                 nameof(IReminderService.MarkSeenAsync),
                 nameof(IReminderService.ClearOrderAsync),
             ]),
-        new(typeof(IMessageInvites), [nameof(IMessageInvites.ReplyAsync)]),
+        new(typeof(IMessageInvites), [nameof(IMessageInvites.ReplyAsync), nameof(IMessageInvites.AddToCalendarAsync)]),
+
+        // 邀請卡片在回覆之後新增行事曆的寫入意圖（加入行事曆、寫回回覆狀態）
+        new(typeof(InviteCalendarPlanner), [nameof(InviteCalendarPlanner.RecordAnswerAsync), nameof(InviteCalendarPlanner.AddToDefaultAsync)]),
         new(
             typeof(IMailRules),
             [nameof(IMailRules.CreateAsync), nameof(IMailRules.UpdateAsync), nameof(IMailRules.DeleteAsync), nameof(IMailRules.ReorderAsync)]),

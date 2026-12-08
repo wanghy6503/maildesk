@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Dapper;
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Compose;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Compose.Identities;
@@ -8,6 +9,7 @@ using MailDesk.Core.Content;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sending.Freezing;
+using MailDesk.Infrastructure.Invites.Calendar;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
@@ -25,9 +27,13 @@ namespace MailDesk.Infrastructure.Invites;
 /// 立即以凍結交給寄送的管線；凍結失敗時刪除這份草稿。未修改的草稿不會上傳到伺服器的草稿資料夾，
 /// 所以回覆在凍結之前不會出現在其他地方。凍結之後與一般寄出的郵件相同：待寄匣、寄件副本、返回草稿都照常。
 /// </para>
+/// <para>
+/// 有 <see cref="InviteCalendarPlanner"/> 時另有行事曆的部分：卡片的副本、衝突與可以加入的行事曆，以及回覆之後的寫入意圖。
+/// 回覆在凍結並記錄答案之後才新增意圖，而且不因行事曆的錯誤或取消而改變回覆的結果：回覆的郵件照舊寄出。
+/// </para>
 /// <para>日誌只記錄郵件與寄送的識別碼與結果，不記錄位址、主旨與行事曆的內容。</para>
 /// </remarks>
-public sealed partial class StorageMessageInvites : IMessageInvites
+public sealed partial class StorageMessageInvites : IMessageInvites, IDisposable
 {
     /// <summary>行事曆檔大於這個大小（伺服器提供的估計）時不下載也不解析。</summary>
     public const long MaxCalendarBytes = 1_000_000;
@@ -99,6 +105,7 @@ public sealed partial class StorageMessageInvites : IMessageInvites
     private readonly TimeProvider _time;
     private readonly RandomFill _random;
     private readonly ILogger<StorageMessageInvites> _logger;
+    private readonly InviteCalendarPlanner? _calendar;
 
     /// <param name="reader">唯讀的資料庫讀取。</param>
     /// <param name="writer">寫入者（回覆的草稿與答案）。</param>
@@ -110,6 +117,7 @@ public sealed partial class StorageMessageInvites : IMessageInvites
     /// <param name="timeProvider">現在的時間（回覆的 <c>DTSTAMP</c>、答案的時間）與本機時區（浮動時間與重複期限的日期）。</param>
     /// <param name="random">回覆的 Message-ID 的亂數來源；正式環境是密碼學等級的亂數。</param>
     /// <param name="logger">日誌。</param>
+    /// <param name="calendar">行事曆的部分；沒有時（沒有行事曆同步的組態）卡片只有郵件中的邀請。由這個物件擁有並釋放。</param>
     public StorageMessageInvites(
         IStorageReader reader,
         IStorageWriter writer,
@@ -120,7 +128,8 @@ public sealed partial class StorageMessageInvites : IMessageInvites
         ContentStore store,
         TimeProvider timeProvider,
         RandomFill random,
-        ILogger<StorageMessageInvites> logger)
+        ILogger<StorageMessageInvites> logger,
+        InviteCalendarPlanner? calendar = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(writer);
@@ -142,6 +151,27 @@ public sealed partial class StorageMessageInvites : IMessageInvites
         _time = timeProvider;
         _random = random;
         _logger = logger;
+        _calendar = calendar;
+    }
+
+    /// <inheritdoc/>
+    public event EventHandler? CalendarChanged
+    {
+        add
+        {
+            if (_calendar is not null)
+            {
+                _calendar.Changed += value;
+            }
+        }
+
+        remove
+        {
+            if (_calendar is not null)
+            {
+                _calendar.Changed -= value;
+            }
+        }
     }
 
     /// <inheritdoc/>
@@ -156,8 +186,32 @@ public sealed partial class StorageMessageInvites : IMessageInvites
         InviteNewerVersion? newer = loaded.Invite.Invite.Method is InviteMethod.Request or InviteMethod.Cancel
             ? await NewerAsync(loaded, cancellationToken).ConfigureAwait(false)
             : null;
-        return loaded.Invite with { Newer = newer };
+        return loaded.Invite with { Newer = newer, Calendar = await DescribeCalendarAsync(loaded, cancellationToken).ConfigureAwait(false) };
     }
+
+    /// <inheritdoc/>
+    public async Task<InviteCalendar?> GetCalendarAsync(MessageId message, CancellationToken cancellationToken = default)
+    {
+        if (_calendar is null || await LoadAsync(message, cancellationToken).ConfigureAwait(false) is not { } loaded)
+        {
+            return null;
+        }
+
+        return await DescribeCalendarAsync(loaded, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<CalendarWriteResult?> AddToCalendarAsync(MessageId message, CancellationToken cancellationToken = default)
+    {
+        if (_calendar is null || await LoadAsync(message, cancellationToken).ConfigureAwait(false) is not { } loaded)
+        {
+            return null;
+        }
+
+        return await _calendar.AddToDefaultAsync(loaded.Facts.Account, loaded.Text, message, loaded.Invite.Answer, cancellationToken).ConfigureAwait(false);
+    }
+
+    public void Dispose() => _calendar?.Dispose();
 
     /// <inheritdoc/>
     public async Task<InviteReplyResult> ReplyAsync(InviteReplyRequest request, CancellationToken cancellationToken = default)
@@ -218,7 +272,8 @@ public sealed partial class StorageMessageInvites : IMessageInvites
                 t.Transaction),
             CancellationToken.None).ConfigureAwait(false);
         LogReplyQueued(request.Message.Value, submission.Value);
-        return new InviteReplyResult(InviteReplyStatus.Queued, submission);
+        CalendarWriteResult? calendarWrite = await WriteCalendarAsync(loaded, request).ConfigureAwait(false);
+        return new InviteReplyResult(InviteReplyStatus.Queued, submission) { Calendar = calendarWrite };
     }
 
     /// <inheritdoc/>
@@ -371,6 +426,55 @@ public sealed partial class StorageMessageInvites : IMessageInvites
         };
     }
 
+    /// <summary>卡片的行事曆部分；讀取失敗時當作沒有（卡片仍然顯示郵件中的邀請），只有取消會傳出。</summary>
+    private async Task<InviteCalendar?> DescribeCalendarAsync(Loaded loaded, CancellationToken cancellationToken)
+    {
+        if (_calendar is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _calendar.DescribeAsync(loaded.Facts.Account, loaded.Text, loaded.Invite, loaded.MyAddresses, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // 行事曆的部分是附加的資訊：讀不到時卡片照常顯示邀請
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            LogCalendarUnavailable(loaded.Facts.Id.Value, exception);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 回覆已經凍結之後的行事曆寫入：不再因取消而中斷，任何錯誤都只記錄，回覆的結果不變。
+    /// </summary>
+    private async Task<CalendarWriteResult?> WriteCalendarAsync(Loaded loaded, InviteReplyRequest request)
+    {
+        if (_calendar is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _calendar.RecordAnswerAsync(loaded.Facts.Account, loaded.Text, request.Message, request.Answer, request.AddToCalendar, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // 行事曆的寫入失敗不影響已經交給寄送的回覆
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            LogCalendarWriteFailed(request.Message.Value, exception);
+            return null;
+        }
+    }
+
     private InviteReplyResult Rejected(MessageId message, InviteReplyStatus status)
     {
         LogReplyNotQueued(message.Value, status);
@@ -408,7 +512,8 @@ public sealed partial class StorageMessageInvites : IMessageInvites
             ReplyTarget = target,
             ReplyBlock = block,
         };
-        return new Loaded(facts.ToFacts(), parsed.Bytes, parsed.Text, invite, identity);
+        string[] addresses = [.. identities.Where(item => item.Account == account).Select(item => item.Address)];
+        return new Loaded(facts.ToFacts(), parsed.Bytes, parsed.Text, invite, identity, addresses);
     }
 
     /// <summary>檔案中我的與會者（帳號的任何身分）的答覆狀態。</summary>
@@ -511,11 +616,17 @@ public sealed partial class StorageMessageInvites : IMessageInvites
     [LoggerMessage(Level = LogLevel.Debug, Message = "A calendar part of message {MessageId} could not be parsed")]
     private partial void LogPartNotParsed(long messageId);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The calendar state of the invite in message {MessageId} could not be read")]
+    private partial void LogCalendarUnavailable(long messageId, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The calendar write after the invite reply for message {MessageId} failed; the reply is still sent")]
+    private partial void LogCalendarWriteFailed(long messageId, Exception exception);
+
     /// <summary>郵件的事實：回覆的帳號、討論串與 References 需要它們。</summary>
     private sealed record Facts(MessageId Id, AccountId Account, ThreadId Thread, string? MessageIdHeader, IReadOnlyList<string> References);
 
-    /// <summary>讀到的邀請：行事曆檔的位元組與文字、介面的模型與回覆的寄件身分。</summary>
-    private sealed record Loaded(Facts Facts, byte[] Bytes, string Text, MessageInvite Invite, SendingIdentity? Identity);
+    /// <summary>讀到的邀請：行事曆檔的位元組與文字、介面的模型、回覆的寄件身分與帳號的所有身分的位址。</summary>
+    private sealed record Loaded(Facts Facts, byte[] Bytes, string Text, MessageInvite Invite, SendingIdentity? Identity, IReadOnlyList<string> MyAddresses);
 
     private sealed record ParsedPart(byte[] Bytes, string Text, CalendarInvite Invite);
 

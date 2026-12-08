@@ -574,6 +574,75 @@ button {
   cursor: default;
 }
 
+/* 行事曆：已在行事曆中、時間衝突、同時加入行事曆 */
+.invite-calendar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-space-8);
+  margin: 0;
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+.invite-calendar-status {
+  color: var(--md-text-secondary);
+}
+
+.invite-conflicts {
+  color: var(--md-status-warning-text);
+  font-size: var(--md-font-body-small-size);
+  line-height: var(--md-font-body-small-line-height);
+}
+
+.invite-conflicts p {
+  margin: 0;
+}
+
+.invite-conflicts ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-space-4);
+  margin: var(--md-space-4) 0 0;
+  padding-inline-start: var(--md-space-16);
+}
+
+.invite-conflicts li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-space-8);
+}
+
+.invite-conflict-time {
+  color: var(--md-text-secondary);
+}
+
+.invite-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--md-space-8);
+}
+
+.invite-add-check {
+  display: flex;
+  align-items: center;
+  gap: var(--md-space-4);
+}
+
+.invite-add-calendar {
+  min-height: var(--md-density-control-height);
+  max-width: 16em;
+  border: var(--md-stroke-hairline) solid var(--md-border-default);
+  border-radius: var(--md-radius-control);
+  background-color: var(--md-surface-subtle);
+  color: inherit;
+  font: inherit;
+}
+
+.invite-add-calendar:disabled {
+  opacity: 0.6;
+}
+
 .button {
   min-height: var(--md-density-control-height);
   padding: 0 var(--md-space-12);

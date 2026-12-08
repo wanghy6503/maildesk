@@ -148,6 +148,20 @@ internal sealed partial class AttentionShell : IDisposable
                 source => source.Start);
         }
 
+        // 行事曆的寫入（加入行事曆、寫回回覆狀態）被放棄或暫停時：再試一次、放棄，或副本已刪除時以邀請郵件重新加入
+        if (provider.GetService<Core.Calendar.ICalendarWrites>() is { } calendarWrites)
+        {
+            shell.Add(
+                new CalendarWriteAttentionSource(
+                    attention,
+                    calendarWrites,
+                    provider.GetService<Core.Invites.IMessageInvites>(),
+                    provider.GetRequiredService<ConfirmationService>(),
+                    ui,
+                    failed),
+                source => source.Start);
+        }
+
         return shell;
     }
 

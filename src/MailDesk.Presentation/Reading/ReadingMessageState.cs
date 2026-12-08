@@ -104,6 +104,15 @@ internal sealed class ReadingMessageState(ThreadMessage message)
     /// <summary>上一次回覆或匯出的結果說明（已在地化）；沒有時為 <see langword="null"/>。</summary>
     public string? InviteNote { get; set; }
 
+    /// <summary>邀請卡片上「同時加入行事曆」勾選中（預設勾選）。</summary>
+    public bool InviteAddToCalendar { get; set; } = true;
+
+    /// <summary>邀請卡片上選擇的行事曆；沒有選擇過時為 <see langword="null"/>（使用預設）。</summary>
+    public Core.Calendar.CalendarId? InviteCalendarChoice { get; set; }
+
+    /// <summary>上一次回覆時行事曆寫入的結果說明（已在地化）；沒有時為 <see langword="null"/>。</summary>
+    public string? InviteCalendarNote { get; set; }
+
     public AttachmentState AttachmentFor(string section)
     {
         if (!Attachments.TryGetValue(section, out AttachmentState? state))

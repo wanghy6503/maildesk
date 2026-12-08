@@ -4,7 +4,24 @@
 
 import { frameDocument, type FrameTokens } from './frame';
 import { createIcon, type IconName } from './icons';
-import type { Attachment, Card, CardAction, CardActionId, CardChanges, CardWarning, ColorMode, HostMessage, Invite, InviteActionId, Notice, NoticeKind, PageMessage, ThreadItem } from './protocol';
+import type {
+  Attachment,
+  Card,
+  CardAction,
+  CardActionId,
+  CardChanges,
+  CardWarning,
+  ColorMode,
+  HostMessage,
+  Invite,
+  InviteActionId,
+  InviteAddition,
+  InviteCalendar,
+  Notice,
+  NoticeKind,
+  PageMessage,
+  ThreadItem,
+} from './protocol';
 import { stringKeys, type StringKey, type StringTable } from './string-keys';
 
 type ShowThread = Extract<HostMessage, { type: 'showThread' }>;
@@ -662,8 +679,9 @@ class CardView implements ItemView {
   }
 
   /**
-   * 郵件中的會議邀請，在內文上方：種類、標題、資料列、說明、較新版本的提示、回覆與匯出。
-   * 按鈕只送出動作的名稱；地點的網址與回覆的內容都由主機依它自己的資料決定。
+   * 郵件中的會議邀請，在內文上方：種類、標題、資料列、說明、較新版本的提示、行事曆（已在行事曆中、時間衝突）、
+   * 回覆（旁邊是「同時加入行事曆」與行事曆的選擇）與匯出。
+   * 按鈕只送出動作的名稱或清單中的位置；地點的網址、行事曆中的事件與回覆的內容都由主機依它自己的資料決定。
    */
   private renderInvite(): void {
     const { card } = this;
@@ -693,6 +711,9 @@ class CardView implements ItemView {
       }
       parts.push(newer);
     }
+    if (invite.calendar !== null) {
+      parts.push(...this.renderInviteCalendar(invite.calendar));
+    }
     const actions = this.create('div', 'invite-actions');
     if (invite.answers.length > 0) {
       const answers = this.create('div', 'invite-answers');
@@ -707,10 +728,80 @@ class CardView implements ItemView {
         answers.append(button);
       }
       actions.append(answers);
+      if (invite.calendar?.add) {
+        actions.append(this.renderInviteAddition(invite.calendar.add, invite.busy));
+      }
     }
     actions.append(this.inviteButton('button invite-export', invite.exportLabel, 'export'));
     parts.push(actions);
     this.invite.replaceChildren(...parts);
+  }
+
+  /** 已在行事曆中（含「尚未同步」與副本較舊的說明）與時間衝突的清單；按下衝突的標題在行事曆中檢視它。 */
+  private renderInviteCalendar(calendar: InviteCalendar): HTMLElement[] {
+    const parts: HTMLElement[] = [];
+    if (calendar.copy !== null) {
+      const copy = this.create('p', 'invite-calendar');
+      copy.append(this.create('span', undefined, calendar.copy.text));
+      if (calendar.copy.status !== null) {
+        copy.append(this.create('span', 'invite-calendar-status', calendar.copy.status));
+      }
+      if (calendar.copy.actionLabel !== null) {
+        copy.append(this.inviteButton('link-button', calendar.copy.actionLabel, 'showInCalendar'));
+      }
+      parts.push(copy);
+      if (calendar.copy.outdated !== null) {
+        parts.push(this.create('p', 'invite-note', calendar.copy.outdated));
+      }
+    }
+    if (calendar.conflicts !== null) {
+      const conflicts = this.create('div', 'invite-conflicts');
+      conflicts.append(this.create('p', undefined, calendar.conflicts.text));
+      const items = this.create('ul');
+      calendar.conflicts.items.forEach((item, index) => {
+        const entry = this.create('li');
+        const button = this.create('button', 'link-button', item.title);
+        button.type = 'button';
+        button.dataset.focusKey = `invite:conflict:${String(index)}`;
+        button.addEventListener('click', () => {
+          this.owner.post({ type: 'inviteConflict', messageId: this.card.messageId, index });
+        });
+        entry.append(button, this.create('span', 'invite-conflict-time', item.time));
+        items.append(entry);
+      });
+      conflicts.append(items);
+      parts.push(conflicts);
+    }
+    return parts;
+  }
+
+  /** 「同時加入行事曆」的核取方塊與行事曆的選擇：任一個改變時送出兩者目前的值，主機重新產生卡片。 */
+  private renderInviteAddition(add: InviteAddition, busy: boolean): HTMLElement {
+    const box = this.create('div', 'invite-add');
+    const label = this.create('label', 'invite-add-check');
+    const check = this.create('input');
+    check.type = 'checkbox';
+    check.checked = add.checked;
+    check.disabled = busy;
+    check.dataset.focusKey = 'invite:add';
+    label.append(check, this.create('span', undefined, add.label));
+    const select = this.create('select', 'invite-add-calendar');
+    select.setAttribute('aria-label', add.calendarLabel);
+    select.dataset.focusKey = 'invite:calendar';
+    select.disabled = busy || !add.checked;
+    for (const calendar of add.calendars) {
+      const option = this.create('option', undefined, calendar.name);
+      option.value = calendar.id;
+      option.selected = calendar.selected;
+      select.append(option);
+    }
+    const post = (): void => {
+      this.owner.post({ type: 'inviteCalendar', messageId: this.card.messageId, add: check.checked, calendarId: select.value });
+    };
+    check.addEventListener('change', post);
+    select.addEventListener('change', post);
+    box.append(label, select);
+    return box;
   }
 
   private renderInviteRows(invite: Invite): HTMLElement {

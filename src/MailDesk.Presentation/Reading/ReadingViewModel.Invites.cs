@@ -1,18 +1,26 @@
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
+using MailDesk.Presentation.Calendar;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
 
 namespace MailDesk.Presentation.Reading;
 
-/// <summary>閱讀區的會議邀請卡片：讀取每封郵件的邀請、回覆、匯出、地點的連結與前往較新的版本。</summary>
+/// <summary>
+/// 閱讀區的會議邀請卡片：讀取每封郵件的邀請、回覆、匯出、地點的連結與前往較新的版本；帳號開啟了行事曆同步時另有
+/// 在行事曆中、時間衝突與「同時加入行事曆」，行事曆改變時只重新讀取卡片的行事曆部分。
+/// </summary>
 public sealed partial class ReadingViewModel
 {
     private readonly StringTable _inviteText = InviteStrings.Table;
     private readonly IMessageInvites? _invites;
+    private readonly ICalendarOccurrenceNavigator? _calendarNavigator;
     private ReadingInviteCardBuilder? _inviteCardBuilder;
     private Action<ThreadId>? _openThread;
+    private bool _inviteCalendarRefreshing;
+    private bool _inviteCalendarDirty;
 
     /// <summary>較新的版本在同一個討論串時，要求閱讀頁捲到那張卡片（卡片已展開）。</summary>
     public event EventHandler<ReadingCardEventArgs>? ScrollToCardRequested;
@@ -34,7 +42,41 @@ public sealed partial class ReadingViewModel
         }
     }
 
+    /// <summary>最近一次因行事曆改變而重新讀取卡片的行事曆部分；供呼叫端等待，這個工作本身不會失敗。</summary>
+    public Task InviteCalendarRefresh { get; private set; } = Task.CompletedTask;
+
     private ReadingInviteCardBuilder InviteCards => _inviteCardBuilder ??= new ReadingInviteCardBuilder(_timeProvider);
+
+    /// <summary>在行事曆中檢視與邀請衝突的第 <paramref name="index"/> 個事件（卡片上列出的順序，從 0 起算）。沒有這個衝突或沒有導覽時不做任何事。</summary>
+    public void ShowInviteConflict(MessageId message, int index)
+    {
+        if (_calendarNavigator is null || Find(message)?.Invite?.Calendar is not { } calendar || index < 0 || index >= calendar.Conflicts.Count)
+        {
+            return;
+        }
+
+        CalendarOccurrence conflict = calendar.Conflicts[index];
+        _calendarNavigator.ShowOccurrence(new CalendarOccurrenceTarget(conflict.Calendar, conflict.Resource, conflict.RecurrenceId, conflict.StartsAt));
+    }
+
+    /// <summary>
+    /// 卡片上「同時加入行事曆」的勾選與行事曆的選擇改變；不在可以加入的行事曆中的選擇不採用。回覆送出中、郵件沒有邀請時不做任何事。
+    /// </summary>
+    public void SetInviteCalendarChoice(MessageId message, bool add, CalendarId? calendar)
+    {
+        if (Find(message) is not { Invite.Calendar: { } choices } state || state.InviteBusy)
+        {
+            return;
+        }
+
+        state.InviteAddToCalendar = add;
+        if (calendar is { } id && choices.Calendars.Any(item => item.Id == id))
+        {
+            state.InviteCalendarChoice = id;
+        }
+
+        UpdateInviteCard(state);
+    }
 
     /// <summary>
     /// 一封郵件的邀請地點的網址（地點整段是 <c>http</c> 或 <c>https</c> 的網址時）；沒有時為 <see langword="null"/>。
@@ -73,6 +115,13 @@ public sealed partial class ReadingViewModel
             case ReadingInviteAction.ShowNewer when invite.Newer is { } newer:
                 await ShowNewerAsync(newer, cancellationToken);
                 break;
+            case ReadingInviteAction.ShowInCalendar when _calendarNavigator is not null && invite.Calendar is { Copy: { } copy } calendar:
+                _calendarNavigator.ShowOccurrence(new CalendarOccurrenceTarget(
+                    copy.Calendar,
+                    copy.Resource,
+                    calendar.Occurrence?.RecurrenceId,
+                    calendar.Occurrence?.StartsAt ?? invite.Invite.Time.Start));
+                break;
             default:
                 break;
         }
@@ -106,9 +155,71 @@ public sealed partial class ReadingViewModel
     private void UpdateInviteCard(ReadingMessageState state)
     {
         state.InviteCard = state.Invite is { } invite
-            ? InviteCards.Build(invite, new ReadingInviteContext(_thread, _openThread is not null, state.InviteBusy, state.InviteNote))
+            ? InviteCards.Build(
+                invite,
+                new ReadingInviteContext(_thread, _openThread is not null, state.InviteBusy, state.InviteNote)
+                {
+                    AddToCalendar = state.InviteAddToCalendar,
+                    ChosenCalendar = state.InviteCalendarChoice,
+                    CanShowInCalendar = _calendarNavigator is not null,
+                    CalendarNote = state.InviteCalendarNote,
+                })
             : null;
         RaiseCardChanged(state);
+    }
+
+    /// <summary>行事曆改變：在介面執行緒上重新讀取顯示中的邀請卡片的行事曆部分；讀取進行中時再改變的合併成之後的一輪。</summary>
+    private void OnInviteCalendarChanged(object? sender, EventArgs e) => _ui.Post(_ => RefreshInviteCalendars(), null);
+
+    private void RefreshInviteCalendars()
+    {
+        if (_disposed || _invites is null)
+        {
+            return;
+        }
+
+        if (_inviteCalendarRefreshing)
+        {
+            _inviteCalendarDirty = true;
+            return;
+        }
+
+        _inviteCalendarRefreshing = true;
+        InviteCalendarRefresh = RefreshInviteCalendarsAsync(_loadCancellation.Token);
+    }
+
+    private async Task RefreshInviteCalendarsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            do
+            {
+                _inviteCalendarDirty = false;
+                foreach (MessageId message in Displayed().Where(state => state.Invite is not null).Select(state => state.Id).ToList())
+                {
+                    InviteCalendar? calendar = await _invites!.GetCalendarAsync(message, cancellationToken);
+                    if (!_disposed && Find(message) is { Invite: { } current, InviteBusy: false } state)
+                    {
+                        state.Invite = current with { Calendar = calendar };
+                        UpdateInviteCard(state);
+                    }
+                }
+            }
+            while (_inviteCalendarDirty && !_disposed);
+        }
+        catch (OperationCanceledException)
+        {
+            // 換了討論串或閱讀區已關閉：新的討論串會重新讀取邀請
+        }
+#pragma warning disable CA1031 // 讀不到時卡片維持上一次的內容，下一次改變再試
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+        }
+        finally
+        {
+            _inviteCalendarRefreshing = false;
+        }
     }
 
     private async Task ReplyToInviteAsync(ReadingMessageState state, MessageInvite invite, InviteAnswer answer, CancellationToken cancellationToken)
@@ -122,9 +233,17 @@ public sealed partial class ReadingViewModel
         string who = invite.Invite.Attendees
             .FirstOrDefault(attendee => string.Equals(attendee.Person.Address, target.IdentityAddress, StringComparison.OrdinalIgnoreCase))?.Person.Name
             ?? target.IdentityAddress;
-        var request = new InviteReplyRequest(state.Id, answer, InviteCards.Subject(answer, invite.Invite), InviteCards.Body(answer, who, invite.Invite));
+        // 勾選「同時加入行事曆」時，接受與暫定在回覆之後加入選擇的行事曆；拒絕不加入
+        CalendarId? addTo = answer != InviteAnswer.Declined && state.InviteAddToCalendar && invite.Calendar is { Copy: null } calendar
+            ? ReadingInviteCardBuilder.ChosenCalendar(calendar, state.InviteCalendarChoice)
+            : null;
+        var request = new InviteReplyRequest(state.Id, answer, InviteCards.Subject(answer, invite.Invite), InviteCards.Body(answer, who, invite.Invite))
+        {
+            AddToCalendar = addTo,
+        };
         state.InviteBusy = true;
         state.InviteNote = null;
+        state.InviteCalendarNote = null;
         UpdateInviteCard(state);
         try
         {
@@ -136,6 +255,7 @@ public sealed partial class ReadingViewModel
                 InviteReplyStatus.NoInvite => _inviteText["NoteReplyNoInvite"],
                 _ => _inviteText["NoteReplyFailed"],
             };
+            state.InviteCalendarNote = result.Calendar is { } written && !IsBenign(written.Outcome) ? _inviteText["NoteCalendarNotWritten"] : null;
             if (result.Status == InviteReplyStatus.Queued && await _invites.GetAsync(state.Id, cancellationToken) is { } updated)
             {
                 state.Invite = updated;
@@ -147,6 +267,10 @@ public sealed partial class ReadingViewModel
             UpdateInviteCard(state);
         }
     }
+
+    /// <summary>不需要告訴使用者的行事曆寫入結果：已排入、已經在那個行事曆中、主辦人是自己、同步剛好被關閉。</summary>
+    private static bool IsBenign(CalendarWriteOutcome outcome) =>
+        outcome is CalendarWriteOutcome.Queued or CalendarWriteOutcome.AlreadyInCalendar or CalendarWriteOutcome.OrganizerIsMe or CalendarWriteOutcome.NotSyncing;
 
     /// <summary>寄出之前一律確認：說明以哪個位址把什麼答案寄給誰；不是與會者時另外說明。預設是取消。</summary>
     private async Task<bool> ConfirmReplyAsync(InviteReplyTarget target, InviteAnswer answer)

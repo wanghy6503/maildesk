@@ -770,6 +770,61 @@ describe('ThreadView invites', () => {
     expect(posted).toEqual([{ type: 'inviteAction', messageId: '1005', action: 'export' }]);
   });
 
+  it('shows where the invite is in the calendar, its conflicts and the calendar to add it to', () => {
+    const { list, view } = setup();
+    showFixture(view);
+    const card = cardElement(list, '1005');
+    const text = inviteOf(card)?.textContent ?? '';
+    for (const expected of ['已在「工作」中', '尚未同步', '行事曆中的副本較舊', '與 4 個事件的時間衝突，以下是前 3 個：', '設計審查', '面試', '上午 9:30 – 上午 10:30', '同時加入行事曆']) {
+      expect(text).toContain(expected);
+    }
+    expect(byFocusKey(card, 'invite:showInCalendar').textContent).toBe('在行事曆中檢視');
+    expect(byFocusKey(card, 'invite:conflict:0').textContent).toBe('設計審查');
+    const check = byFocusKey(card, 'invite:add') as FakeElement & { checked: boolean };
+    const select = byFocusKey(card, 'invite:calendar');
+    expect(check.checked).toBe(true);
+    expect(select.getAttribute('aria-label')).toBe('加入的行事曆');
+    const options = select.children as (FakeElement & { selected: boolean })[];
+    expect(options.map((option) => [option.textContent, option.selected])).toEqual([
+      ['工作', false],
+      ['家庭', true],
+    ]);
+    // 核取方塊與行事曆的選擇在回覆的按鈕旁邊
+    const actions = inviteOf(card)?.children.find((child) => child.classList.contains('invite-actions'));
+    expect(actions?.children.map((child) => child.className)).toEqual(['invite-answers', 'invite-add', 'button invite-export']);
+  });
+
+  it('reports the calendar view, a conflict and the calendar choice to the host without any calendar data', () => {
+    const { list, view, posted } = setup();
+    showFixture(view);
+    const card = cardElement(list, '1005');
+    byFocusKey(card, 'invite:showInCalendar').click();
+    byFocusKey(card, 'invite:conflict:2').click();
+    const check = byFocusKey(card, 'invite:add') as FakeElement & { checked: boolean };
+    const select = byFocusKey(card, 'invite:calendar') as unknown as Omit<FakeElement, 'value'> & { value: string };
+    select.value = '13';
+    check.checked = false;
+    check.dispatchEvent(new FakeEvent('change'));
+    select.value = '12';
+    select.dispatchEvent(new FakeEvent('change'));
+    expect(posted).toEqual([
+      { type: 'inviteAction', messageId: '1005', action: 'showInCalendar' },
+      { type: 'inviteConflict', messageId: '1005', index: 2 },
+      { type: 'inviteCalendar', messageId: '1005', add: false, calendarId: '13' },
+      { type: 'inviteCalendar', messageId: '1005', add: false, calendarId: '12' },
+    ]);
+  });
+
+  it('shows the invite as before when the host sends no calendar section', () => {
+    const { list, view } = setup();
+    showFixture(view, (message) => {
+      (((message.items as Record<string, unknown>[])[4] as Record<string, unknown>).invite as Record<string, unknown>).calendar = null;
+    });
+    const card = cardElement(list, '1005');
+    expect(card.descendants().filter((element) => ['invite-calendar', 'invite-conflicts', 'invite-add'].some((name) => element.classList.contains(name)))).toEqual([]);
+    expect(card.descendants().some((element) => element.dataset.focusKey === 'invite:showInCalendar')).toBe(false);
+  });
+
   it('removes the invite when the card collapses, and has no answers or go button when the host offers none', () => {
     const { list, view } = setup();
     showFixture(view, (message) => {

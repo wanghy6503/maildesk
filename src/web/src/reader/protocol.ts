@@ -39,6 +39,9 @@ export const limits = {
   inviteRows: 8,
   inviteNotes: 6,
   inviteAnswers: 3,
+  /** 邀請卡片列出的時間衝突，與「同時加入行事曆」可以選擇的行事曆。 */
+  inviteConflicts: 3,
+  inviteCalendars: 50,
 } as const;
 
 export const noticeKinds = ['suspicious', 'remoteContent', 'truncated', 'bodyUnavailable', 'dataProblem', 'converted'] as const;
@@ -83,8 +86,8 @@ export const inviteMethods = ['request', 'update', 'cancel', 'reply', 'other'] a
 /** 邀請卡片資料列的種類；地點是網址時可以按下（主機經連結的確認開啟）。 */
 export const inviteRowKinds = ['time', 'originalTime', 'recurrence', 'location', 'organizer', 'attendees'] as const;
 export const inviteAnswerIds = ['accept', 'tentative', 'decline'] as const;
-/** 邀請卡片上的動作：三種回覆、匯出行事曆檔、開啟地點的連結、前往較新的版本。 */
-export const inviteActionIds = ['accept', 'tentative', 'decline', 'export', 'openLocation', 'showNewer'] as const;
+/** 邀請卡片上的動作：三種回覆、匯出行事曆檔、開啟地點的連結、前往較新的版本、在行事曆中檢視我的副本。 */
+export const inviteActionIds = ['accept', 'tentative', 'decline', 'export', 'openLocation', 'showNewer', 'showInCalendar'] as const;
 
 export type InviteMethod = (typeof inviteMethods)[number];
 export type InviteRowKind = (typeof inviteRowKinds)[number];
@@ -106,6 +109,35 @@ export interface InviteAnswer {
   readonly selected: boolean;
 }
 
+/** 邀請已在我的行事曆中。status 是「尚未同步」、outdated 是副本較舊的說明；actionLabel 為 null 時沒有「在行事曆中檢視」。 */
+export interface InviteCopy {
+  readonly text: string;
+  readonly status: string | null;
+  readonly outdated: string | null;
+  readonly actionLabel: string | null;
+}
+
+/** 與邀請的時段衝突的事件（最多三個）；按下標題時頁面只送出它在清單中的位置。 */
+export interface InviteConflicts {
+  readonly text: string;
+  readonly items: readonly { readonly title: string; readonly time: string }[];
+}
+
+/** 「同時加入行事曆」的核取方塊與行事曆的選擇；恰好一個行事曆是選擇中的。 */
+export interface InviteAddition {
+  readonly label: string;
+  readonly checked: boolean;
+  readonly calendarLabel: string;
+  readonly calendars: readonly { readonly id: string; readonly name: string; readonly selected: boolean }[];
+}
+
+/** 邀請卡片的行事曆區塊；帳號沒有開啟行事曆同步時整個是 null。 */
+export interface InviteCalendar {
+  readonly copy: InviteCopy | null;
+  readonly conflicts: InviteConflicts | null;
+  readonly add: InviteAddition | null;
+}
+
 /** 郵件中的會議邀請，呈現在郵件卡片的內文上方。所有文字由主機產生並已在地化。 */
 export interface Invite {
   readonly method: InviteMethod;
@@ -125,6 +157,7 @@ export interface Invite {
   /** 較新版本的提示；actionLabel 為 null 時沒有「前往」。 */
   readonly newer: { readonly text: string; readonly actionLabel: string | null } | null;
   readonly exportLabel: string;
+  readonly calendar: InviteCalendar | null;
 }
 
 export interface DetailRow {
@@ -290,7 +323,11 @@ export type PageMessage =
    * generation 是這個結果所屬的查詢世代；結果隨內文載入與使用者移動目前的命中而更新，每次都送出完整的值。
    */
   | { readonly type: 'findResult'; readonly generation: number; readonly total: number; readonly current: number | null; readonly limitReached: boolean }
-  | { readonly type: 'inviteAction'; readonly messageId: string; readonly action: InviteActionId };
+  | { readonly type: 'inviteAction'; readonly messageId: string; readonly action: InviteActionId }
+  /** 按下邀請卡片上列出的第 index 個時間衝突（從 0 起算）。 */
+  | { readonly type: 'inviteConflict'; readonly messageId: string; readonly index: number }
+  /** 「同時加入行事曆」的勾選或行事曆的選擇改變：送出兩者目前的值。 */
+  | { readonly type: 'inviteCalendar'; readonly messageId: string; readonly add: boolean; readonly calendarId: string };
 
 const hostTypes: ReadonlySet<string> = new Set([
   'init',
@@ -319,6 +356,8 @@ const pageTypes: ReadonlySet<string> = new Set([
   'cardAction',
   'findResult',
   'inviteAction',
+  'inviteConflict',
+  'inviteCalendar',
 ]);
 const rejectReasons: readonly RejectReason[] = ['malformed', 'unknown-type', 'wrong-session', 'stale-revision', 'invalid-payload', 'composing'];
 
@@ -428,7 +467,7 @@ function readInvite(value: unknown): Invite | null {
   if (value === null) {
     return null;
   }
-  const invite = object(value, ['method', 'methodText', 'title', 'cancelled', 'label', 'rows', 'notes', 'answersLabel', 'answers', 'busy', 'newer', 'exportLabel']);
+  const invite = object(value, ['method', 'methodText', 'title', 'cancelled', 'label', 'rows', 'notes', 'answersLabel', 'answers', 'busy', 'newer', 'exportLabel', 'calendar']);
   const rows = list(required(invite, 'rows'), limits.inviteRows, (item) => {
     const row = object(item, ['kind', 'label', 'value', 'link']);
     return {
@@ -469,7 +508,62 @@ function readInvite(value: unknown): Invite | null {
     busy: bool(required(invite, 'busy')),
     newer: readNewer,
     exportLabel: nonEmptyText(required(invite, 'exportLabel'), limits.shortText),
+    calendar: readInviteCalendar(required(invite, 'calendar')),
   };
+}
+
+function nullableText(value: unknown, max: number): string | null {
+  return value === null ? null : nonEmptyText(value, max);
+}
+
+function readInviteCalendar(value: unknown): InviteCalendar | null {
+  if (value === null) {
+    return null;
+  }
+  const calendar = object(value, ['copy', 'conflicts', 'add']);
+  const copyValue = required(calendar, 'copy');
+  let copy: InviteCopy | null = null;
+  if (copyValue !== null) {
+    const source = object(copyValue, ['text', 'status', 'outdated', 'actionLabel']);
+    copy = {
+      text: nonEmptyText(required(source, 'text'), limits.text),
+      status: nullableText(required(source, 'status'), limits.shortText),
+      outdated: nullableText(required(source, 'outdated'), limits.text),
+      actionLabel: nullableText(required(source, 'actionLabel'), limits.shortText),
+    };
+  }
+  const conflictsValue = required(calendar, 'conflicts');
+  let conflicts: InviteConflicts | null = null;
+  if (conflictsValue !== null) {
+    const source = object(conflictsValue, ['text', 'items']);
+    const items = list(required(source, 'items'), limits.inviteConflicts, (item) => {
+      const conflict = object(item, ['title', 'time']);
+      return { title: nonEmptyText(required(conflict, 'title'), limits.text), time: nonEmptyText(required(conflict, 'time'), limits.shortText) };
+    });
+    if (items.length === 0) {
+      fail();
+    }
+    conflicts = { text: nonEmptyText(required(source, 'text'), limits.text), items };
+  }
+  const addValue = required(calendar, 'add');
+  let add: InviteAddition | null = null;
+  if (addValue !== null) {
+    const source = object(addValue, ['label', 'checked', 'calendarLabel', 'calendars']);
+    const calendars = list(required(source, 'calendars'), limits.inviteCalendars, (item) => {
+      const choice = object(item, ['id', 'name', 'selected']);
+      return { id: identifier(required(choice, 'id')), name: nonEmptyText(required(choice, 'name'), limits.text), selected: bool(required(choice, 'selected')) };
+    });
+    if (calendars.filter((choice) => choice.selected).length !== 1) {
+      fail();
+    }
+    add = {
+      label: nonEmptyText(required(source, 'label'), limits.shortText),
+      checked: bool(required(source, 'checked')),
+      calendarLabel: nonEmptyText(required(source, 'calendarLabel'), limits.shortText),
+      calendars: unique(calendars, (choice) => choice.id),
+    };
+  }
+  return { copy, conflicts, add };
 }
 
 function readBody(value: unknown): Body | null {
@@ -739,6 +833,22 @@ function readPagePayload(message: JsonObject & { type: string }): void {
       const action = object(message, [...base, 'messageId', 'action']);
       identifier(required(action, 'messageId'));
       oneOf(required(action, 'action'), inviteActionIds);
+      return;
+    }
+    case 'inviteConflict': {
+      const conflict = object(message, [...base, 'messageId', 'index']);
+      identifier(required(conflict, 'messageId'));
+      const index = required(conflict, 'index');
+      if (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0 || index >= limits.inviteConflicts) {
+        fail();
+      }
+      return;
+    }
+    case 'inviteCalendar': {
+      const choice = object(message, [...base, 'messageId', 'add', 'calendarId']);
+      identifier(required(choice, 'messageId'));
+      bool(required(choice, 'add'));
+      identifier(required(choice, 'calendarId'));
       return;
     }
     default:

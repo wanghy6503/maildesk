@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Desktop.Reading;
@@ -28,7 +29,7 @@ public sealed class ReadingProtocolContractTests
     {
         string[] all = [.. Directory.GetFiles(Fixtures, "*.json").Select(Path.GetFileName).OfType<string>()];
 
-        Assert.Equal(26, all.Length);
+        Assert.Equal(28, all.Length);
         Assert.Equal([.. all.Order(StringComparer.Ordinal)], [.. Names("host.*.json").Concat(Names("page.*.json")).Order(StringComparer.Ordinal)]);
     }
 
@@ -167,7 +168,7 @@ public sealed class ReadingProtocolContractTests
         Assert.True(ReaderPageActions.TryRead(new ReaderMessage(type, 2, fields), out ReaderPageAction? action));
         Assert.Equal((new MessageId(1005), ReadingInviteAction.Accept), (action!.Message, action.InviteAction));
 
-        foreach (string name in new[] { "tentative", "decline", "export", "openLocation", "showNewer" })
+        foreach (string name in new[] { "tentative", "decline", "export", "openLocation", "showNewer", "showInCalendar" })
         {
             JsonObject edited = fields.DeepClone().AsObject();
             edited["action"] = name;
@@ -186,8 +187,33 @@ public sealed class ReadingProtocolContractTests
             ReadingInviteAction.Export => "export",
             ReadingInviteAction.OpenLocation => "openLocation",
             ReadingInviteAction.ShowNewer => "showNewer",
+            ReadingInviteAction.ShowInCalendar => "showInCalendar",
             _ => "accept",
         };
+    }
+
+    /// <summary>衝突與行事曆選擇的範例讀出郵件與值；超出列出範圍的衝突與不是識別碼的行事曆被拒絕。</summary>
+    [Fact]
+    public void The_host_reads_the_conflict_and_calendar_choice_examples_and_rejects_values_out_of_range()
+    {
+        (string conflictType, JsonObject conflict) = Read("page.inviteConflict.json");
+        Assert.True(ReaderPageActions.TryRead(new ReaderMessage(conflictType, 2, conflict), out ReaderPageAction? shown));
+        Assert.Equal((new MessageId(1005), 2), (shown!.Message, shown.ConflictIndex));
+
+        (string calendarType, JsonObject calendar) = Read("page.inviteCalendar.json");
+        Assert.True(ReaderPageActions.TryRead(new ReaderMessage(calendarType, 2, calendar), out ReaderPageAction? chosen));
+        Assert.Equal((new MessageId(1005), false, new CalendarId(13)), (chosen!.Message, chosen.AddToCalendar, chosen.Calendar));
+
+        foreach (int index in new[] { -1, ReaderLimits.InviteConflicts })
+        {
+            JsonObject edited = conflict.DeepClone().AsObject();
+            edited["index"] = index;
+            Assert.False(ReaderPageActions.TryRead(new ReaderMessage(conflictType, 2, edited), out _), index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        JsonObject named = calendar.DeepClone().AsObject();
+        named["calendarId"] = "work";
+        Assert.False(ReaderPageActions.TryRead(new ReaderMessage(calendarType, 2, named), out _));
     }
 
     /// <summary>主機端對邀請卡片的驗證和頁面相同。</summary>
@@ -212,6 +238,18 @@ public sealed class ReadingProtocolContractTests
         Rejects(invite => invite["answers"]!.AsArray()[1]!["id"] = "accept");
         Rejects(invite => invite["newer"] = new JsonObject { ["text"] = "x" });
         Rejects(invite => invite.Remove("exportLabel"));
+        Rejects(invite => invite.Remove("calendar"));
+        Rejects(invite => invite["calendar"]!["free"] = true);
+        Rejects(invite => invite["calendar"]!.AsObject().Remove("copy"));
+        Rejects(invite => invite["calendar"]!["copy"]!.AsObject().Remove("status"));
+        Rejects(invite => invite["calendar"]!["copy"]!["href"] = "https://example.com/cal/");
+        Rejects(invite => invite["calendar"]!["conflicts"]!["items"] = new JsonArray());
+        Rejects(invite => invite["calendar"]!["conflicts"]!["items"] = new JsonArray([.. Enumerable.Range(0, ReaderLimits.InviteConflicts + 1).Select(_ => (JsonNode)new JsonObject { ["title"] = "a", ["time"] = "b" })]));
+        Rejects(invite => invite["calendar"]!["add"]!["calendars"]!.AsArray()[0]!["id"] = "\"><b>");
+        Rejects(invite => invite["calendar"]!["add"]!["calendars"]!.AsArray()[1]!["id"] = "12");
+        Rejects(invite => invite["calendar"]!["add"]!["calendars"]!.AsArray()[1]!["selected"] = false);
+        Rejects(invite => invite["calendar"]!["add"]!["calendars"]!.AsArray()[0]!["selected"] = true);
+        Rejects(invite => invite["calendar"]!["add"]!["checked"] = "yes");
 
         JsonObject withoutInvite = show.DeepClone().AsObject();
         withoutInvite["items"]!.AsArray()[0]!.AsObject().Remove("invite");
@@ -457,6 +495,37 @@ public sealed class ReadingProtocolContractTests
             Busy = (bool)invite["busy"]!,
             Newer = newer is null ? null : new ReadingInviteNewer((string)newer["text"]!, (string?)newer["actionLabel"]),
             ExportLabel = (string)invite["exportLabel"]!,
+            Calendar = ReadInviteCalendar(invite["calendar"]),
+        };
+    }
+
+    private static ReadingInviteCalendar? ReadInviteCalendar(JsonNode? node)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        JsonNode? copy = node["copy"];
+        JsonNode? conflicts = node["conflicts"];
+        JsonNode? add = node["add"];
+        return new ReadingInviteCalendar
+        {
+            Copy = copy is null
+                ? null
+                : new ReadingInviteCopy((string)copy["text"]!, (string?)copy["status"], (string?)copy["outdated"], (string?)copy["actionLabel"]),
+            Conflicts = conflicts is null
+                ? null
+                : new ReadingInviteConflicts(
+                    (string)conflicts["text"]!,
+                    [.. conflicts["items"]!.AsArray().Select(item => new ReadingInviteConflict((string)item!["title"]!, (string)item["time"]!))]),
+            Add = add is null
+                ? null
+                : new ReadingInviteAddition(
+                    (string)add["label"]!,
+                    (bool)add["checked"]!,
+                    (string)add["calendarLabel"]!,
+                    [.. add["calendars"]!.AsArray().Select(item => new ReadingInviteCalendarChoice((string)item!["id"]!, (string)item["name"]!, (bool)item["selected"]!))]),
         };
     }
 

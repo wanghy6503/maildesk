@@ -330,6 +330,12 @@ public sealed class ReadingPaneHost : IDisposable
             case ReaderPageMessages.InviteAction:
                 await _reading.InviteActionAsync(action.Message, action.InviteAction, token);
                 break;
+            case ReaderPageMessages.InviteConflict:
+                _reading.ShowInviteConflict(action.Message, action.ConflictIndex);
+                break;
+            case ReaderPageMessages.InviteCalendar:
+                _reading.SetInviteCalendarChoice(action.Message, action.AddToCalendar, action.Calendar);
+                break;
             default:
                 // detailsToggled 只是告知：詳細標頭的開合只在頁面內
                 break;

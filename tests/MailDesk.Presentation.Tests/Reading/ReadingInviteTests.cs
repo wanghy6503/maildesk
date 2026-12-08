@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text;
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Compose;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Calendar;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
@@ -15,7 +17,8 @@ namespace MailDesk.Presentation.Tests.Reading;
 
 /// <summary>
 /// 閱讀區的會議邀請卡片：時間轉為本機時區並另外顯示不同的原時區、全天只有日期、重複的摘要、與會者的前幾位與總數、
-/// 方法與我的答案；回覆先確認寄給誰、主旨依介面語言、送出中按鈕暫停、結果與新的答案；匯出、地點的連結與前往較新的版本。
+/// 方法與我的答案；回覆先確認寄給誰、主旨依介面語言、送出中按鈕暫停、結果與新的答案；匯出、地點的連結與前往較新的版本；
+/// 帳號同步行事曆時的在行事曆中、時間衝突、同時加入行事曆（預設、選擇、拒絕不加入）、寫入失敗的說明與行事曆改變時的更新。
 /// </summary>
 public sealed class ReadingInviteTests : IDisposable
 {
@@ -34,6 +37,7 @@ public sealed class ReadingInviteTests : IDisposable
     private readonly RecordingConfirmationPresenter _confirmations = new();
     private readonly FakeInvites _invites = new();
     private readonly ManualTimeProvider _time = new(FixedTimeProvider.Thursday);
+    private readonly RecordingNavigator _navigator = new();
     private long _threads = 10;
 
     public void Dispose() => _culture.Dispose();
@@ -340,6 +344,188 @@ public sealed class ReadingInviteTests : IDisposable
         Assert.NotNull(Card(opened, 11).Invite);
     }
 
+    [Fact]
+    public async Task Without_calendar_sync_the_card_has_no_calendar_section()
+    {
+        ReadingInvite invite = await BuildAsync(Replyable(Invite()));
+
+        Assert.Null(invite.Calendar);
+    }
+
+    [Fact]
+    public async Task A_copy_in_my_calendar_is_shown_with_its_sync_state_and_opens_that_occurrence_in_the_calendar()
+    {
+        Thread(1, [Message(11)]);
+        var occurrence = new InviteOccurrence(CalendarTime.At(Slot), Slot, Slot.AddHours(1), IsAllDay: false);
+        _invites.Add(11, Replyable(Invite()) with
+        {
+            Calendar = new InviteCalendar
+            {
+                Copy = new CalendarCopy(new CalendarResourceId(5), new CalendarId(2), "工作", IsOutdated: true, HasUnsyncedChange: true),
+                Occurrence = occurrence,
+                Calendars = [Calendar(3, "家庭")],
+                DefaultCalendar = new CalendarId(3),
+            },
+        });
+        using Opened opened = await OpenAsync(1);
+
+        ReadingInviteCalendar calendar = Assert.IsType<ReadingInviteCalendar>(InviteOf(opened, 11).Calendar);
+        Assert.Equal(new ReadingInviteCopy("已在「工作」中", "尚未同步", "行事曆中的副本較舊：這張卡片顯示的是邀請的版本，回覆時會以它更新行事曆", "在行事曆中檢視"), calendar.Copy);
+        Assert.Null(calendar.Conflicts);
+
+        // 已有副本時不提供加入，回覆會寫回副本
+        Assert.Null(calendar.Add);
+
+        await opened.Reading.InviteActionAsync(new MessageId(11), ReadingInviteAction.ShowInCalendar, _cancellationToken);
+
+        Assert.Equal(new CalendarOccurrenceTarget(new CalendarId(2), new CalendarResourceId(5), CalendarTime.At(Slot), Slot), Assert.Single(_navigator.Shown));
+    }
+
+    [Fact]
+    public async Task Without_a_calendar_view_there_is_no_way_to_open_the_copy()
+    {
+        Thread(1, [Message(11)]);
+        _invites.Add(11, Replyable(Invite()) with
+        {
+            Calendar = new InviteCalendar { Copy = new CalendarCopy(new CalendarResourceId(5), new CalendarId(2), "工作", IsOutdated: false, HasUnsyncedChange: false) },
+        });
+        using Opened opened = await OpenAsync(1, navigator: false);
+
+        Assert.Equal(new ReadingInviteCopy("已在「工作」中", null, null, null), InviteOf(opened, 11).Calendar?.Copy);
+    }
+
+    [Fact]
+    public async Task Conflicts_list_the_first_three_with_the_total_and_each_title_opens_that_event_in_the_calendar()
+    {
+        Thread(1, [Message(11), Message(12)]);
+        CalendarOccurrence[] conflicts = [Conflict(21, "設計審查", 0), Conflict(22, "", 15), Conflict(23, "面試", 30)];
+        _invites.Add(11, Replyable(Invite()) with { Calendar = new InviteCalendar { Conflicts = conflicts, ConflictCount = 4 } });
+        _invites.Add(12, Replyable(Invite()) with { Calendar = new InviteCalendar { Conflicts = [conflicts[0]], ConflictCount = 1 } });
+        using Opened opened = await OpenAsync(1, expandAll: true);
+
+        CultureInfo zh = CultureInfo.GetCultureInfo("zh-TW");
+        ReadingInviteConflicts many = InviteOf(opened, 11).Calendar!.Conflicts!;
+        Assert.Equal("與 4 個事件的時間衝突，以下是前 3 個：", many.Text);
+        Assert.Equal(["設計審查", "（沒有標題）", "面試"], many.Items.Select(item => item.Title));
+        Assert.Equal($"{new DateTime(2026, 12, 10, 9, 30, 0).ToString("f", zh)} – {new DateTime(2026, 12, 10, 10, 0, 0).ToString("t", zh)}", many.Items[2].Time);
+        Assert.Equal("與這個事件的時間衝突：", InviteOf(opened, 12).Calendar!.Conflicts!.Text);
+
+        opened.Reading.ShowInviteConflict(new MessageId(11), 2);
+        opened.Reading.ShowInviteConflict(new MessageId(11), 3);
+
+        CalendarOccurrence third = conflicts[2];
+        Assert.Equal(new CalendarOccurrenceTarget(third.Calendar, third.Resource, third.RecurrenceId, third.StartsAt), Assert.Single(_navigator.Shown));
+    }
+
+    [Fact]
+    public async Task Adding_to_the_calendar_is_offered_checked_with_the_default_calendar_and_sends_the_chosen_one_with_accept()
+    {
+        Thread(1, [Message(11)]);
+        _invites.Add(11, Replyable(Invite()) with
+        {
+            Calendar = new InviteCalendar { Calendars = [Calendar(3, "工作"), Calendar(4, "家庭")], DefaultCalendar = new CalendarId(4) },
+        });
+        using Opened opened = await OpenAsync(1);
+
+        ReadingInviteAddition offered = InviteOf(opened, 11).Calendar!.Add!;
+        Assert.Equal(("同時加入行事曆", true, "加入的行事曆"), (offered.Label, offered.Checked, offered.CalendarLabel));
+        Assert.Equal([new ReadingInviteCalendarChoice("3", "工作", false), new ReadingInviteCalendarChoice("4", "家庭", true)], offered.Calendars);
+
+        // 不在清單中的選擇不採用；改選工作
+        opened.Reading.SetInviteCalendarChoice(new MessageId(11), add: true, new CalendarId(99));
+        Assert.Equal([false, true], InviteOf(opened, 11).Calendar!.Add!.Calendars.Select(item => item.Selected));
+        opened.Reading.SetInviteCalendarChoice(new MessageId(11), add: true, new CalendarId(3));
+        Assert.Equal([true, false], InviteOf(opened, 11).Calendar!.Add!.Calendars.Select(item => item.Selected));
+
+        await ReplyAsync(opened, 11, ReadingInviteAction.Accept);
+
+        Assert.Equal(new CalendarId(3), Assert.Single(_invites.Replies).AddToCalendar);
+    }
+
+    [Fact]
+    public async Task Declining_or_unchecking_adds_nothing_to_the_calendar()
+    {
+        Thread(1, [Message(11)]);
+        _invites.Add(11, Replyable(Invite()) with
+        {
+            Calendar = new InviteCalendar { Calendars = [Calendar(3, "工作")], DefaultCalendar = new CalendarId(3) },
+        });
+        using Opened opened = await OpenAsync(1);
+
+        await ReplyAsync(opened, 11, ReadingInviteAction.Decline);
+        opened.Reading.SetInviteCalendarChoice(new MessageId(11), add: false, new CalendarId(3));
+        Assert.False(InviteOf(opened, 11).Calendar!.Add!.Checked);
+        await ReplyAsync(opened, 11, ReadingInviteAction.Tentative);
+
+        Assert.Equal([null, null], _invites.Replies.Select(reply => reply.AddToCalendar));
+        Assert.Equal([InviteAnswer.Declined, InviteAnswer.Tentative], _invites.Replies.Select(reply => reply.Answer));
+    }
+
+    [Fact]
+    public async Task A_calendar_write_that_was_not_queued_is_explained_while_the_reply_still_counts_as_sent()
+    {
+        Thread(1, [Message(11)]);
+        _invites.Add(11, Replyable(Invite()) with
+        {
+            Calendar = new InviteCalendar { Calendars = [Calendar(3, "工作")], DefaultCalendar = new CalendarId(3) },
+        });
+        _invites.NextResult = new InviteReplyResult(InviteReplyStatus.Queued, new Core.Sending.SubmissionId(7))
+        {
+            Calendar = new CalendarWriteResult(CalendarWriteOutcome.UnsafeContent, new CalendarChangeId(1)),
+        };
+        using Opened opened = await OpenAsync(1);
+
+        await ReplyAsync(opened, 11, ReadingInviteAction.Accept);
+
+        Assert.Equal(["給 organizer@example.org 的回覆已交給待寄匣寄出；你的答案只記錄在這台電腦", "回覆已寄出，但沒有寫入行事曆"], InviteOf(opened, 11).Notes);
+        Assert.Equal([true, false, false], InviteOf(opened, 11).Answers.Select(item => item.Selected));
+    }
+
+    [Fact]
+    public async Task When_the_calendar_changes_only_the_calendar_part_of_the_cards_is_read_again()
+    {
+        Thread(1, [Message(11)]);
+        var unsynced = new CalendarCopy(new CalendarResourceId(5), new CalendarId(2), "工作", IsOutdated: false, HasUnsyncedChange: true);
+        _invites.Add(11, Replyable(Invite()) with { Calendar = new InviteCalendar { Copy = unsynced } });
+        using Opened opened = await OpenAsync(1);
+        Assert.Equal("尚未同步", InviteOf(opened, 11).Calendar?.Copy?.Status);
+        int requested = _invites.Requested.Count;
+
+        _invites.Calendars[new MessageId(11)] = new InviteCalendar { Copy = unsynced with { HasUnsyncedChange = false } };
+        _invites.RaiseCalendarChanged();
+        await opened.Reading.InviteCalendarRefresh;
+
+        Assert.Null(InviteOf(opened, 11).Calendar?.Copy?.Status);
+        Assert.Equal(requested, _invites.Requested.Count);
+        Assert.Equal([new MessageId(11)], _invites.CalendarRequests);
+    }
+
+    private static readonly DateTimeOffset Slot = new(2026, 12, 10, 9, 0, 0, TimeSpan.FromHours(8));
+
+    private static CalendarInfo Calendar(long id, string name) => new(new CalendarId(id), new AccountId(1), name, null, IsHidden: false, IsReadOnly: false, CalendarOwnership.Mine);
+
+    private static CalendarOccurrence Conflict(long resource, string summary, int minutes) => new()
+    {
+        Resource = new CalendarResourceId(resource),
+        Calendar = new CalendarId(2),
+        Uid = $"other-{resource}@example.org",
+        RecurrenceId = minutes == 0 ? null : CalendarTime.At(Slot.AddMinutes(minutes)),
+        Start = CalendarTime.At(Slot.AddMinutes(minutes)),
+        End = CalendarTime.At(Slot.AddMinutes(minutes + 30)),
+        StartsAt = Slot.AddMinutes(minutes),
+        EndsAt = Slot.AddMinutes(minutes + 30),
+        Summary = summary,
+    };
+
+    /// <summary>以確認對話框的「寄出」回覆並等它完成。</summary>
+    private async Task ReplyAsync(Opened opened, long message, ReadingInviteAction action)
+    {
+        int shown = _confirmations.Shown.Count;
+        Task reply = opened.Reading.InviteActionAsync(new MessageId(message), action, _cancellationToken);
+        _confirmations.Shown[shown].Result.SetResult(new ConfirmationResult(ConfirmationChoice.Primary, false));
+        await reply;
+    }
+
     private static CalendarInvite Invite() => new()
     {
         Method = InviteMethod.Request,
@@ -401,7 +587,7 @@ public sealed class ReadingInviteTests : IDisposable
         }
     }
 
-    private async Task<Opened> OpenAsync(long thread, Action<ReadingCard>? changedCard = null, bool expandAll = false)
+    private async Task<Opened> OpenAsync(long thread, Action<ReadingCard>? changedCard = null, bool expandAll = false, bool navigator = true)
     {
         _source.Data = _ => Mail.Threads(20);
         var list = new ThreadListViewModel(_workspace, _source, _directory, Mail.NoSync(), _time, new InlineSynchronizationContext());
@@ -419,7 +605,8 @@ public sealed class ReadingInviteTests : IDisposable
             _files,
             _time,
             new InlineSynchronizationContext(),
-            invites: _invites);
+            invites: _invites,
+            calendarNavigator: navigator ? _navigator : null);
         if (changedCard is not null)
         {
             reading.CardChanged += (_, e) =>
@@ -464,9 +651,35 @@ public sealed class ReadingInviteTests : IDisposable
         }
     }
 
+    /// <summary>記下被要求顯示的發生。</summary>
+    private sealed class RecordingNavigator : ICalendarOccurrenceNavigator
+    {
+        public List<CalendarOccurrenceTarget> Shown { get; } = [];
+
+        public void ShowOccurrence(CalendarOccurrenceTarget target) => Shown.Add(target);
+    }
+
     /// <summary>由測試控制的邀請：記得被詢問的郵件與回覆的要求；回覆排入後答案改為送出的答案。</summary>
     private sealed class FakeInvites : IMessageInvites
     {
+        public event EventHandler? CalendarChanged;
+
+        /// <summary>只重新讀取行事曆部分時傳回的值；沒有時沿用邀請原本的行事曆部分。</summary>
+        public Dictionary<MessageId, InviteCalendar?> Calendars { get; } = [];
+
+        public List<MessageId> CalendarRequests { get; } = [];
+
+        public void RaiseCalendarChanged() => CalendarChanged?.Invoke(this, EventArgs.Empty);
+
+        public Task<InviteCalendar?> GetCalendarAsync(MessageId message, CancellationToken cancellationToken = default)
+        {
+            CalendarRequests.Add(message);
+            return Task.FromResult(Calendars.TryGetValue(message, out InviteCalendar? calendar) ? calendar : _invites.GetValueOrDefault(message)?.Calendar);
+        }
+
+        public Task<CalendarWriteResult?> AddToCalendarAsync(MessageId message, CancellationToken cancellationToken = default) =>
+            Task.FromResult<CalendarWriteResult?>(null);
+
         public static readonly byte[] CalendarBytes = Encoding.UTF8.GetBytes("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n");
 
         private readonly Dictionary<MessageId, MessageInvite> _invites = [];

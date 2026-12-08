@@ -1,8 +1,11 @@
 using System.Security.Cryptography;
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Content;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Sending.Freezing;
+using MailDesk.Core.Settings;
+using MailDesk.Infrastructure.Invites.Calendar;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Content;
 using MailDesk.Infrastructure.Storage.Drafts;
@@ -22,6 +25,8 @@ public static class InvitesServiceCollectionExtensions
     /// <remarks>
     /// 容器中必須另有郵件儲存（<c>AddMailboxStorage</c>）、內容的下載（<c>AddContentDownloads</c>）、寄件身分（<c>AddIdentityDirectory</c>）、
     /// 草稿（<c>AddCompose</c> 或 <c>AddDraftStorage</c>）、MIME 組裝（<c>AddMessageAssembly</c>）、寄送（<c>AddSending</c>）與凍結（<c>AddSendFreezing</c>）。
+    /// 容器中另有行事曆的同步、寫入與發生的查詢（<c>AddCalendarSync</c>、<c>AddCalendarExpansion</c>）與設定時，卡片另有行事曆的部分
+    /// （<see cref="InviteCalendarPlanner"/>）；註冊的順序不拘，建立時才取用。
     /// </remarks>
     public static IServiceCollection AddInvites(this IServiceCollection services)
     {
@@ -37,7 +42,22 @@ public static class InvitesServiceCollectionExtensions
             provider.GetRequiredService<ContentStore>(),
             provider.GetRequiredService<TimeProvider>(),
             RandomNumberGenerator.Fill,
-            provider.GetRequiredService<ILogger<StorageMessageInvites>>()));
+            provider.GetRequiredService<ILogger<StorageMessageInvites>>(),
+            CalendarPlanner(provider)));
         return services;
     }
+
+    private static InviteCalendarPlanner? CalendarPlanner(IServiceProvider provider) =>
+        provider.GetService<ICalendarSync>() is { } sync
+        && provider.GetService<ICalendarWrites>() is { } writes
+        && provider.GetService<ICalendarOccurrenceQuery>() is { } occurrences
+        && provider.GetService<ISettingsStore>() is { } settings
+            ? new InviteCalendarPlanner(
+                sync,
+                writes,
+                occurrences,
+                settings,
+                provider.GetRequiredService<TimeProvider>(),
+                provider.GetRequiredService<ILogger<InviteCalendarPlanner>>())
+            : null;
 }

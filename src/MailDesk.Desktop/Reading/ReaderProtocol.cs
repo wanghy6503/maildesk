@@ -60,6 +60,12 @@ public static class ReaderLimits
 
     /// <summary>邀請卡片的回覆按鈕。</summary>
     public const int InviteAnswers = 3;
+
+    /// <summary>邀請卡片列出的時間衝突。</summary>
+    public const int InviteConflicts = 3;
+
+    /// <summary>邀請卡片「同時加入行事曆」可以選擇的行事曆。</summary>
+    public const int InviteCalendars = 50;
 }
 
 /// <summary>主機送給閱讀頁的訊息型別。</summary>
@@ -108,8 +114,14 @@ public static class ReaderPageMessages
     /// <summary>信內尋找的結果：查詢世代、總數、目前是第幾個、是否超過上限。</summary>
     public const string FindResult = "findResult";
 
-    /// <summary>按下邀請卡片上的動作（接受、暫定、拒絕、匯出、開啟地點、前往較新的版本）。</summary>
+    /// <summary>按下邀請卡片上的動作（接受、暫定、拒絕、匯出、開啟地點、前往較新的版本、在行事曆中檢視）。</summary>
     public const string InviteAction = "inviteAction";
+
+    /// <summary>按下邀請卡片上列出的一個時間衝突（卡片上的順序，從 0 起算）：在行事曆中檢視它。</summary>
+    public const string InviteConflict = "inviteConflict";
+
+    /// <summary>邀請卡片上「同時加入行事曆」的勾選或行事曆的選擇改變：送出兩者目前的值。</summary>
+    public const string InviteCalendar = "inviteCalendar";
 }
 
 /// <summary>協定不符時擲出；主機端的錯誤，不應該送出去。</summary>
@@ -163,7 +175,7 @@ public static class ReaderProtocol
     private static readonly string[] InviteAnswerIds = ["accept", "tentative", "decline"];
 
     /// <summary>邀請卡片的動作在頁面上的名稱，依 <see cref="ReadingInviteAction"/> 的順序。</summary>
-    private static readonly string[] InviteActionNames = ["accept", "tentative", "decline", "export", "openLocation", "showNewer"];
+    private static readonly string[] InviteActionNames = ["accept", "tentative", "decline", "export", "openLocation", "showNewer", "showInCalendar"];
 
     /// <summary>卡片動作在頁面上的名稱，依 <see cref="ReadingCardAction"/> 的順序。</summary>
     private static readonly string[] CardActionNames = ["reply", "replyAll", "forward", "more", "continueDraft", "discardDraft", "unsubscribe"];
@@ -200,6 +212,8 @@ public static class ReaderProtocol
         [ReaderPageMessages.CardAction] = ["messageId", "action"],
         [ReaderPageMessages.FindResult] = ["generation", "total", "current", "limitReached"],
         [ReaderPageMessages.InviteAction] = ["messageId", "action"],
+        [ReaderPageMessages.InviteConflict] = ["messageId", "index"],
+        [ReaderPageMessages.InviteCalendar] = ["messageId", "add", "calendarId"],
     };
 
     /// <summary>邀請卡片的動作在頁面上的名稱對應的動作；名稱不認得時傳回 <see langword="false"/>。</summary>
@@ -421,6 +435,35 @@ public static class ReaderProtocol
         ["busy"] = invite.Busy,
         ["newer"] = invite.Newer is { } newer ? new JsonObject { ["text"] = newer.Text, ["actionLabel"] = newer.ActionLabel } : null,
         ["exportLabel"] = invite.ExportLabel,
+        ["calendar"] = InviteCalendar(invite.Calendar),
+    };
+
+    private static JsonObject? InviteCalendar(ReadingInviteCalendar? calendar) => calendar is null ? null : new JsonObject
+    {
+        ["copy"] = calendar.Copy is { } copy
+            ? new JsonObject { ["text"] = copy.Text, ["status"] = copy.Status, ["outdated"] = copy.Outdated, ["actionLabel"] = copy.ActionLabel }
+            : null,
+        ["conflicts"] = calendar.Conflicts is { } conflicts
+            ? new JsonObject
+            {
+                ["text"] = conflicts.Text,
+                ["items"] = new JsonArray([.. conflicts.Items.Select(item => (JsonNode)new JsonObject { ["title"] = item.Title, ["time"] = item.Time })]),
+            }
+            : null,
+        ["add"] = calendar.Add is { } add
+            ? new JsonObject
+            {
+                ["label"] = add.Label,
+                ["checked"] = add.Checked,
+                ["calendarLabel"] = add.CalendarLabel,
+                ["calendars"] = new JsonArray([.. add.Calendars.Select(item => (JsonNode)new JsonObject
+                {
+                    ["id"] = item.Id,
+                    ["name"] = item.Name,
+                    ["selected"] = item.Selected,
+                })]),
+            }
+            : null,
     };
 
     private static JsonNode Attachment(ReadingAttachment attachment) => new JsonObject
@@ -713,7 +756,7 @@ public static class ReaderProtocol
         }
 
         JsonObject invite = node as JsonObject ?? throw new ReaderProtocolException("The invite must be an object or null.");
-        Keys(invite, "invite", ["method", "methodText", "title", "cancelled", "label", "rows", "notes", "answersLabel", "answers", "busy", "newer", "exportLabel"]);
+        Keys(invite, "invite", ["method", "methodText", "title", "cancelled", "label", "rows", "notes", "answersLabel", "answers", "busy", "newer", "exportLabel", "calendar"]);
         OneOf(invite, "method", InviteMethods);
         NonEmpty(invite, "methodText", ReaderLimits.ShortText);
         NonEmpty(invite, "title", ReaderLimits.Text);
@@ -772,6 +815,107 @@ public static class ReaderProtocol
         }
 
         NonEmpty(invite, "exportLabel", ReaderLimits.ShortText);
+        ValidateInviteCalendar(invite);
+    }
+
+    /// <summary>
+    /// 邀請卡片的行事曆區塊是物件或 null；三個部分各自是物件或 null。衝突至少列出一個；可以選擇的行事曆至少一個、識別不重複，
+    /// 而且恰好一個是選擇中的。
+    /// </summary>
+    private static void ValidateInviteCalendar(JsonObject invite)
+    {
+        if (!invite.ContainsKey("calendar"))
+        {
+            throw new ReaderProtocolException("An invite must have 'calendar'.");
+        }
+
+        if (invite["calendar"] is not { } node)
+        {
+            return;
+        }
+
+        JsonObject calendar = node as JsonObject ?? throw new ReaderProtocolException("'calendar' must be an object or null.");
+        Keys(calendar, "calendar", ["copy", "conflicts", "add"]);
+        foreach (string part in new[] { "copy", "conflicts", "add" })
+        {
+            if (!calendar.ContainsKey(part))
+            {
+                throw new ReaderProtocolException($"'calendar' must have '{part}'.");
+            }
+
+            if (calendar[part] is not null and not JsonObject)
+            {
+                throw new ReaderProtocolException($"'{part}' must be an object or null.");
+            }
+        }
+
+        if (calendar["copy"] is JsonObject copy)
+        {
+            Keys(copy, "copy", ["text", "status", "outdated", "actionLabel"]);
+            NonEmpty(copy, "text", ReaderLimits.Text);
+            OptionalText(copy, "status", ReaderLimits.ShortText);
+            OptionalText(copy, "outdated", ReaderLimits.Text);
+            OptionalText(copy, "actionLabel", ReaderLimits.ShortText);
+        }
+
+        if (calendar["conflicts"] is JsonObject conflicts)
+        {
+            Keys(conflicts, "conflicts", ["text", "items"]);
+            NonEmpty(conflicts, "text", ReaderLimits.Text);
+            JsonArray items = Array(conflicts, "items", ReaderLimits.InviteConflicts);
+            if (items.Count == 0)
+            {
+                throw new ReaderProtocolException("'items' must not be empty.");
+            }
+
+            foreach (JsonNode? item in items)
+            {
+                JsonObject conflict = item as JsonObject ?? throw new ReaderProtocolException("Every conflict must be an object.");
+                Keys(conflict, "conflict", ["title", "time"]);
+                NonEmpty(conflict, "title", ReaderLimits.Text);
+                NonEmpty(conflict, "time", ReaderLimits.ShortText);
+            }
+        }
+
+        if (calendar["add"] is JsonObject add)
+        {
+            Keys(add, "add", ["label", "checked", "calendarLabel", "calendars"]);
+            NonEmpty(add, "label", ReaderLimits.ShortText);
+            Bool(add, "checked");
+            NonEmpty(add, "calendarLabel", ReaderLimits.ShortText);
+            JsonArray calendars = Array(add, "calendars", ReaderLimits.InviteCalendars);
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            int selected = 0;
+            foreach (JsonNode? item in calendars)
+            {
+                JsonObject choice = item as JsonObject ?? throw new ReaderProtocolException("Every calendar choice must be an object.");
+                Keys(choice, "calendar choice", ["id", "name", "selected"]);
+                Identifier(choice, "id");
+                Unique(ids, (string)choice["id"]!);
+                NonEmpty(choice, "name", ReaderLimits.Text);
+                Bool(choice, "selected");
+                selected += (bool)choice["selected"]! ? 1 : 0;
+            }
+
+            if (selected != 1)
+            {
+                throw new ReaderProtocolException("Exactly one calendar choice must be selected.");
+            }
+        }
+    }
+
+    /// <summary>欄位必須存在，值是 null 或不是空白的文字。</summary>
+    private static void OptionalText(JsonObject value, string key, int max)
+    {
+        if (!value.ContainsKey(key))
+        {
+            throw new ReaderProtocolException($"'{key}' must be present.");
+        }
+
+        if (value[key] is not null)
+        {
+            NonEmpty(value, key, max);
+        }
     }
 
     private static void ValidateBody(JsonNode? body)

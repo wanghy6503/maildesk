@@ -206,6 +206,21 @@ describe('readHostMessage', () => {
     ['a newer hint without its action label field', 'host.showThread', 'items.4.invite.newer', { text: '有較新的版本' }],
     ['a newer hint with an empty text', 'host.showThread', 'items.4.invite.newer', { text: '', actionLabel: null }],
     ['an invite without its export label', 'host.showThread', 'items.4.invite.exportLabel', undefined],
+    ['an invite without its calendar field', 'host.showThread', 'items.4.invite.calendar', undefined],
+    ['a calendar with an extra field', 'host.showThread', 'items.4.invite.calendar.free', true],
+    ['a calendar without its copy field', 'host.showThread', 'items.4.invite.calendar.copy', undefined],
+    ['a copy without its status field', 'host.showThread', 'items.4.invite.calendar.copy.status', undefined],
+    ['a copy with a blank text', 'host.showThread', 'items.4.invite.calendar.copy.text', ' '],
+    ['a copy that carries a calendar address', 'host.showThread', 'items.4.invite.calendar.copy.href', 'https://example.com/cal/'],
+    ['conflicts without items', 'host.showThread', 'items.4.invite.calendar.conflicts.items', []],
+    ['too many conflicts', 'host.showThread', 'items.4.invite.calendar.conflicts.items', Array.from({ length: limits.inviteConflicts + 1 }, () => ({ title: 'a', time: 'b' }))],
+    ['a conflict with an event identifier', 'host.showThread', 'items.4.invite.calendar.conflicts.items.0.uid', 'x@example.com'],
+    ['a calendar choice with markup in its id', 'host.showThread', 'items.4.invite.calendar.add.calendars.0.id', '"><b>'],
+    ['two calendar choices with the same id', 'host.showThread', 'items.4.invite.calendar.add.calendars.1.id', '12'],
+    ['no selected calendar choice', 'host.showThread', 'items.4.invite.calendar.add.calendars.1.selected', false],
+    ['two selected calendar choices', 'host.showThread', 'items.4.invite.calendar.add.calendars.0.selected', true],
+    ['too many calendar choices', 'host.showThread', 'items.4.invite.calendar.add.calendars', Array.from({ length: limits.inviteCalendars + 1 }, (_, i) => ({ id: String(i), name: 'x', selected: i === 0 }))],
+    ['an addition that is not a flag', 'host.showThread', 'items.4.invite.calendar.add.checked', 'yes'],
   ])('rejects %s', (_, name, path, value) => {
     const message = value === undefined ? without(name, path) : withValue(name, path, value);
     expect(hostReason(message)).toBe('invalid-payload');
@@ -233,6 +248,12 @@ describe('readHostMessage', () => {
     invite[key] = null;
     expect(hostReason(plain)).toBeUndefined();
     expect(hostReason(withValue('host.showThread', 'items.4.invite.newer', { text: '有較新的版本', actionLabel: null }))).toBeUndefined();
+  });
+
+  it('accepts an invite without a calendar section, and a calendar section with only some of its parts', () => {
+    expect(hostReason(withValue('host.showThread', 'items.4.invite.calendar', null))).toBeUndefined();
+    expect(hostReason(withValue('host.showThread', 'items.4.invite.calendar', { copy: null, conflicts: null, add: null }))).toBeUndefined();
+    expect(hostReason(withValue('host.showThread', 'items.4.invite.calendar.copy', { text: '已在「工作」中', status: null, outdated: null, actionLabel: null }))).toBeUndefined();
   });
 
   it('rejects a card update without any change', () => {
@@ -281,6 +302,8 @@ describe('page message fixtures', () => {
         'expandGroup',
         'findResult',
         'inviteAction',
+        'inviteCalendar',
+        'inviteConflict',
         'noticeAction',
         'ready',
         'rejected',
@@ -327,6 +350,10 @@ describe('page message fixtures', () => {
     ['an unknown card action', { type: 'cardAction', session, revision: 1, messageId: '1', action: 'openWindow' }, 'invalid-payload'],
     ['an unknown invite action', { type: 'inviteAction', session, revision: 1, messageId: '1', action: 'counter' }, 'invalid-payload'],
     ['an invite action that carries an address', { type: 'inviteAction', session, revision: 1, messageId: '1', action: 'openLocation', url: 'https://example.com' }, 'invalid-payload'],
+    ['a conflict past the listed ones', { type: 'inviteConflict', session, revision: 1, messageId: '1', index: 3 }, 'invalid-payload'],
+    ['a negative conflict', { type: 'inviteConflict', session, revision: 1, messageId: '1', index: -1 }, 'invalid-payload'],
+    ['a fractional conflict', { type: 'inviteConflict', session, revision: 1, messageId: '1', index: 0.5 }, 'invalid-payload'],
+    ['a calendar choice with markup in its id', { type: 'inviteCalendar', session, revision: 1, messageId: '1', add: true, calendarId: '"><b>' }, 'invalid-payload'],
     ['a focused card with markup in its id', { type: 'cardFocused', session, revision: 1, messageId: '"><b>' }, 'invalid-payload'],
     ['a find result over the match limit', { type: 'findResult', session, revision: 1, generation: 1, total: 1000, current: null, limitReached: true }, 'invalid-payload'],
     ['a find result whose current match is past the total', { type: 'findResult', session, revision: 1, generation: 1, total: 3, current: 4, limitReached: false }, 'invalid-payload'],
