@@ -6,16 +6,19 @@
 
 | 專案 | 內容 | 需要的環境 | 品質關卡的範圍 |
 |------|------|------------|----------------|
-| `tests/MailDesk.Core.Tests` | 讀取契約的模型：檢視描述的相等語意、識別碼；郵件識別碼的配置、識別鍵、參照取樣；機密識別碼與帳號連線設定；供應者描述與自動帶入、錯誤分類、同步的契約與規劃器（含模型伺服器的隨機變異測試）、帳號狀態的投影 | 無 | `Test` |
-| `tests/MailDesk.Presentation.Tests` | 不需要視窗的邏輯：啟動參數、在地化與偏好、命令系統與快捷鍵、工作脈絡（選取、開啟、焦點區域）、清單與閱讀區的 ViewModel；需要處理中心（`Attention`）、多視窗的位置與焦點返回（`Windows`）、系統匣（`Tray`）、列印與附件預覽（`Printing`、`Preview`）、備份、還原與維護的頁面（`Backup`、`Restore`、`Maintenance`） | 無 | `Test` |
-| `tests/MailDesk.Infrastructure.Tests` | 設定檔目錄、日誌遮罩、單一執行個體、設定儲存、範例資料、SQLite 的能力與搜尋正確性；儲存核心、郵件儲存（含與從頭計算比對的隨機操作測試）、內容檔案區、機密與帳號設定、強制終止寫入程序的當機一致性；OAuth（假的授權伺服器）、資料夾分類、MIME 建模與解碼、收件者歷史、同步執行者的規則與監督者、內容的下載與預抓、帳號的用例與機密清理、服務的組合；診斷與健康檢查（`Diagnostics`）、快取清除與帳號移除的清理（`Maintenance`）、備份與還原（`Backup`、`Restore`）、本機封存（`LocalArchive`） | 無（使用暫存檔、本機具名管道、本機回送位址與子程序） | `Test` |
-| `tests/MailDesk.DesignSystem.Tests` | 設計 tokens 的產生物與來源一致、色彩對比、系統強調色的調整、主題服務、WPF 元件的行為 | 無（WPF 的測試在同一條 STA 執行緒上執行，不顯示視窗） | `Test` |
-| `tests/MailDesk.Architecture.Tests` | 產品專案的相依方向；介面文字都經過資源檔且每個資源檔都有完整的英文版本 | 無 | `Test` |
-| `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器（Dovecot）、重播伺服器（Gmail 與伺服器特例）、可編寫行為的 SMTP 伺服器與 TLS 測試中繼驗證協定行為；IMAP 配接器、同步執行者、MIME 樣本、內容下載、帳號用例與命令列診斷的端到端行為；本機封存與上傳（`LocalArchive`）、還原後的暫停與重複還原（`Restore`） | Docker（Linux 容器） | `Integration` |
-| `tests/MailDesk.WebView.Tests` | 在真實 WebView2 內驗證閱讀沙箱、閱讀主機的政策（主閱讀區與獨立閱讀視窗）、閱讀頁與編輯器；列印主機與附件預覽的沙箱（`Printing`、`Preview`）、設定中心與帳號頁的實際視窗（`SettingsCenterHosting`、`AccountsSettings`）、多視窗只有單一協調者（`Windows`）；明確執行的量測（郵件框架的程序配置、捲動、已快取的開信時間）與需要使用者在場的系統驗證（真正的通知、預設郵件程式的註冊、系統列印對話框） | WebView2 Runtime、已建置的網頁資產 | `Web` |
-| `tests/MailDesk.E2E.Tests` | 啟動真正的執行檔，以 UI Automation 操作並截圖；包含在 Dovecot 上新增帳號並閱讀的旅程；設定中心、需要處理中心、多視窗、系統匣與開機啟動、開啟郵件檔的旅程（`SettingsCenter`、`Attention`、`Windows`） | 互動式桌面工作階段；精靈與讀信旅程另需 Docker | `E2E` |
+| `tests/MailDesk.Core.Tests` | 不依賴外部能力的領域規則：檢視描述與識別碼、郵件識別鍵與參照（`Mail`、`Mailbox`）；帳號連線設定、供應者描述與自動帶入、錯誤分類（`Accounts`）；同步的契約與規劃器（`Sync`，含模型伺服器的隨機變異測試）；郵件操作的動作規劃（`Operations`）；撰寫、`mailto:` 與送出前檢查（`Compose`）、提交的狀態機（`Sending`）；搜尋的查詢語言（`Search`）；規則、稍後處理、提醒、聯絡人（`Rules`、`Snooze`、`Reminders`、`Contacts`）；閱讀的安全判斷（`Reading`）；中文保護（`Conversion`）；AI 的提案與輸出規則（`Ai`）；本機封存與匯出檔名（`LocalArchive`）；偏好（`Settings`）；更新的狀態機（`Updates`） | 無 | `Test` |
+| `tests/MailDesk.Presentation.Tests` | 不需要視窗的邏輯：啟動參數與啟動路由（`Startup`、`Launch`、`Security`）、在地化與偏好、命令系統與快捷鍵、工作脈絡（選取、開啟、焦點區域）、清單、閱讀區與搜尋的 ViewModel；撰寫、草稿、待寄、郵件操作與活動；規則、稍後處理、提醒、聯絡人；AI 的介面；設定中心與各頁（`Settings`）、需要處理中心（`Attention`）、多視窗（`Windows`）、系統匣（`Tray`）、通知（`Notifications`）、列印與附件預覽（`Printing`、`Preview`）、原始郵件與本機封存（`RawMessage`、`LocalArchive`）、診斷、備份、還原與維護的頁面（`Diagnostics`、`Backup`、`Restore`、`Maintenance`）、更新的告知與「關於」頁（`Updates`） | 無 | `Test` |
+| `tests/MailDesk.Infrastructure.Tests` | 設定檔目錄、日誌遮罩、單一執行個體、設定儲存、範例資料；儲存核心、郵件儲存（含與從頭計算比對的隨機操作測試）、內容檔案區、機密與帳號設定、強制終止寫入程序的當機一致性（`Storage`）；OAuth（假的授權伺服器）、資料夾分類、MIME 建模、解碼與組裝、同步執行者的規則與監督者、內容的下載與預抓；操作日誌、草稿同步、寄送與寄件副本、本機排程（`Sending`、`Scheduling`）；全文搜尋與遠端搜尋的規劃（`Storage/Search`、`RemoteSearch`）；規則、稍後處理、提醒、聯絡人、會議邀請；內容的消毒與閱讀頁的產生（`Rendering`）；台灣繁體顯示與 OpenCC（`Conversion`）；AI 閘道、信箱存取工具與 MCP 伺服器（`Ai`、`Mcp`）；新郵件的偵測（`Notifications`）；診斷與健康檢查（`Diagnostics`）、快取清除與帳號移除的清理（`Maintenance`）、備份與還原（`Backup`、`Restore`）、本機封存與匯出（`LocalArchive`、`Export`） | 無（使用暫存檔、本機具名管道、本機回送位址與子程序） | `Test` |
+| `tests/MailDesk.DesignSystem.Tests` | 設計 tokens 的產生物與來源一致、色彩對比、系統強調色的調整、主題服務、WPF 元件的行為（控制項、回饋、覆蓋介面、郵件專用元件、Markdown） | 無（WPF 的測試在同一條 STA 執行緒上執行，不顯示視窗） | `Test` |
+| `tests/MailDesk.Architecture.Tests` | 產品專案的相依方向；介面文字都經過資源檔且每個資源檔都有完整的英文版本；AI 的邊界（配接器隔離、撰寫助手與自訂動作不能直接產生副作用、提案只經由確認執行、智慧整理沒有伺服器的副作用、沒有繞過副作用檢查的路徑）；每個使用者可以調整的設定都在設定中心；文字縮放的一致性；第三方聲明的完整性 | 無 | `Test` |
+| `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器（Dovecot）、重播伺服器（Gmail 與伺服器特例）、可編寫行為的 SMTP 伺服器與 TLS 測試中繼驗證協定行為；IMAP 配接器、同步執行者、MIME 樣本、內容下載、帳號用例與命令列診斷的端到端行為；郵件操作與當機（`Operations`）、草稿同步（`Drafts`）、寄送、寄件副本與當機（`Sending`）、遠端搜尋（`RemoteSearch`）、規則（`Rules`）、邀請回覆（`Invites`）、智慧整理與同步（`Ai`）、詳細記錄（`Diagnostics`）、快取清除（`Maintenance`）、本機封存與上傳（`LocalArchive`）、還原後的暫停與重複還原（`Restore`） | Docker（Linux 容器） | `Integration` |
+| `tests/MailDesk.WebView.Tests` | 在真實 WebView2 內驗證閱讀沙箱、閱讀主機的政策（主閱讀區與獨立閱讀視窗）、閱讀頁與編輯器、撰寫的承載；AI 的閱讀、設定與智慧整理的實際視窗；列印主機與附件預覽的沙箱（`Printing`、`Preview`）、設定中心與帳號頁的實際視窗（`SettingsCenterHosting`、`AccountsSettings`）、多視窗只有單一協調者（`Windows`）；Windows 整合與安裝（`Integration`：預設郵件程式、開機啟動與通知識別的登錄以測試自己的位置驗證、重新啟動、啟動前置檢查、解除安裝的清除、掛鉤參數、更新來源與更新請求）；行程內的無障礙自動化稽核（`Accessibility`）；明確執行的量測（郵件框架的程序配置、捲動、已快取的開信時間）與需要使用者在場的系統驗證（真正的通知、預設郵件程式的註冊、系統列印對話框） | WebView2 Runtime、已建置的網頁資產 | `Web` |
+| `tests/MailDesk.E2E.Tests` | 啟動真正的執行檔，以 UI Automation 操作並截圖；包含在 Dovecot 上新增帳號並閱讀的旅程；撰寫、草稿、寄送、待寄、郵件操作、搜尋、規則、AI 助手的旅程；設定中心、需要處理中心、多視窗、系統匣與開機啟動、啟動路由、開啟郵件檔、MCP 的標準輸入輸出模式（`SettingsCenter`、`Attention`、`Windows`）；明確執行的純鍵盤旅程 J01 ～ J08（`Accessibility/KeyboardJourneyTests`）與效能量測（`Performance`） | 互動式桌面工作階段；精靈與讀信旅程另需 Docker | `E2E` |
+| `src/web` 的單元測試 | 閱讀頁、編輯器與信內尋找的 TypeScript 單元測試（Vitest），由 `npm run check` 執行 | Node.js／npm | `Web` |
 | `tests/MailDesk.ProtocolTesting` | 協定測試共用的基礎設施，包含只綁回送位址的假 OpenAI 相容與 Anthropic 端點（不是測試專案） | — | — |
 | `tests/MailDesk.StorageCrashHost` | 當機一致性測試的子程序：以產品的儲存程式碼寫入，停在指定位置等待被強制終止（不是測試專案） | — | — |
+| `tests/MailDesk.OperationCrashHost` | 郵件操作、草稿上傳與寄件副本的當機測試的子程序：以產品的同步執行者對 Dovecot 送出命令，停在指定位置等待被強制終止（不是測試專案） | — | — |
+| `tests/MailDesk.SubmissionCrashHost` | 提交的當機測試的子程序：以產品的寄送狀態機凍結一筆寄送並開始提交，停在指定位置等待被強制終止；不連線任何伺服器（不是測試專案） | — | — |
 
 `tools/` 下的驗證工具：
 
@@ -25,7 +28,11 @@
 | `tools/MailDesk.Gallery` | 逐一展示設計系統的元件與狀態，並批次輸出截圖供審查，見 [Gallery](notes/gallery.md) |
 | `tools/MailDesk.TokenGenerator` | 由 `tokens.json` 產生 WPF 資源字典與 CSS 變數；修改 tokens 之後執行 |
 | `tools/MailDesk.SyncCli` | 命令列診斷：以與應用程式相同的元件新增帳號、同步，並以唯讀的方式比對伺服器與資料庫（規格 4.17）；開發、Phase 驗收與實帳驗證使用 |
+| `tools/MailDesk.SyntheticMail` | 以固定種子產生大量的合成郵件到一個設定檔目錄，供效能量測與介面檢查使用，見 [開發指南](DEVELOPMENT.md#合成資料) |
 | `tools/MailDesk.UiProbe` | 介面技術堆疊的驗證；升級 .NET、WPF-UI 或 WebView2 時重新執行，見 [介面技術堆疊驗證紀錄](notes/ui-stack-verification.md) |
+| `tools/opencc` | OpenCC 原生元件與字典的建置指令稿（釘選的原始碼），產物放在 `third_party/opencc`；只在升級 OpenCC 時執行 |
+
+發行與封裝的驗證指令稿在 `scripts/`，見 [操作手冊](OPERATIONS.md#發行)：`Test-PortableUpdate.ps1` 只在暫存目錄安裝與更新、不碰系統（執行期間會在存放庫中暫時放一個驗證用的移轉檔，不要同時提交或發行）；`Test-SetupInstall.ps1` 會真的在這台電腦安裝與解除安裝，只在乾淨的環境或使用者在場時執行。
 
 ## 執行
 
@@ -66,6 +73,18 @@ dotnet test --project tests/MailDesk.WebView.Tests -- --filter-method "*The_syst
 
 # 以 Ctrl+, 開啟設定中心、搜尋「主題」並改為深色（明確執行，需要前景與模擬按鍵，規則同鍵盤走訪）
 dotnet test --project tests/MailDesk.E2E.Tests -- --filter-class "*SettingsCenterJourneyTests" --explicit only
+
+# 行程內的無障礙自動化稽核（品質關卡的 Web 範圍也會執行）
+dotnet test --project tests/MailDesk.WebView.Tests -- --filter-namespace "*Accessibility*"
+
+# J01 ～ J08 的純鍵盤旅程（明確執行，需要前景與模擬按鍵，規則同鍵盤走訪）
+dotnet test --project tests/MailDesk.E2E.Tests -- --filter-class "*KeyboardJourneyTests" --explicit only
+
+# 效能量測（明確執行；啟動真正的執行檔量測，執行期間不要使用這台電腦）
+dotnet test --project tests/MailDesk.E2E.Tests -- --filter-namespace "*Performance*" --explicit only
+
+# 更新的完整流程：在暫存目錄以可攜版從舊版更新到新版、降級時拒絕（不碰系統；需要 dotnet tool restore）
+pwsh scripts/Test-PortableUpdate.ps1
 ```
 
 端對端測試的視窗不取得焦點，使用者可以照常使用電腦；但飛出面板與選單在視窗失去作用中狀態時會自行收起（與一般 Windows 應用程式相同），桌面上其他程式頻繁啟動時，開啟彈出層的測試可能需要重試。測試輔助在找不到彈出層時會重新開啟，最多三次；仍然失敗時單獨重跑該測試，或在使用者讓出前景時執行。
