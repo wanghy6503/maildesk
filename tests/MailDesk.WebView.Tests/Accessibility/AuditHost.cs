@@ -1,0 +1,239 @@
+using System.Reflection;
+using System.Windows;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Threading;
+using MailDesk.Core.Settings;
+using MailDesk.DesignSystem.Theming;
+using MailDesk.Desktop.Integration;
+using MailDesk.Infrastructure.Profiles;
+using MailDesk.Presentation.Commands;
+using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Settings.Center;
+using MailDesk.Presentation.Startup;
+using MailDesk.WebView.Tests.ReaderHosting;
+using Microsoft.Extensions.DependencyInjection;
+using DesktopSettingsCenter = MailDesk.Desktop.SettingsCenter.SettingsCenter;
+
+namespace MailDesk.WebView.Tests.Accessibility;
+
+/// <summary>
+/// 稽核用的桌面程式組合根：與啟動流程相同的註冊，但不顯示任何視窗、不取得前景。
+/// 視窗一律建立在畫面之外且不啟用，只為了讓樣板與自動化對等項真正產生。
+/// </summary>
+internal sealed class AuditHost : IAsyncDisposable
+{
+    /// <summary>視窗建立在使用者看不到的位置；稽核只讀取自動化對等項，不需要任何像素。</summary>
+    private const double OffScreen = -20_000;
+
+    private readonly string _profileDirectory = Path.Combine(Path.GetTempPath(), "MailDesk.Tests", Guid.NewGuid().ToString("N"));
+    private readonly List<Window> _windows = [];
+    private readonly List<IDisposable> _disposables = [];
+    private ServiceProvider? _provider;
+
+    public ServiceProvider Provider => _provider ?? throw new InvalidOperationException("The host has not been built yet.");
+
+    public static async Task<AuditHost> CreateAsync(ThemeService theme, bool sampleData)
+    {
+        var host = new AuditHost();
+        host.Build(theme, sampleData);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        return host;
+    }
+
+    /// <summary>容器中登錄的設定中心頁面。</summary>
+    public IReadOnlyList<PageRegistration> SettingsPages()
+    {
+        Type type = DesktopType("MailDesk.Desktop.SettingsCenter.SettingsCenterPageRegistration");
+        return
+        [
+            .. Provider.GetServices(type).Select(registration => new PageRegistration(
+                (SettingsCenterPageDescriptor)type.GetProperty("Descriptor")!.GetValue(registration)!,
+                (Type)type.GetProperty("View")!.GetValue(registration)!,
+                (Func<IServiceProvider, SettingsCenterPageContext, ISettingsCenterPage>)type.GetProperty("Create")!.GetValue(registration)!)),
+        ];
+    }
+
+    /// <summary>建立並載入一個設定中心頁面的檢視，排版之後交給呼叫端稽核。</summary>
+    public async Task<FrameworkElement> SettingsPageViewAsync(PageRegistration registration, TimeSpan loadTimeout)
+    {
+        ISettingsCenterPage page = registration.Create(Provider, new SettingsCenterPageContext(() => null, (_, _) => { }, CancellationToken.None));
+        _disposables.Add(page);
+        await page.LoadAsync().WaitAsync(loadTimeout);
+        var view = (FrameworkElement)Activator.CreateInstance(registration.View)!;
+        view.DataContext = page;
+        await LayoutAsync(view);
+        return view;
+    }
+
+    /// <summary>把一個檢視放進畫面之外、不啟用的視窗中，讓樣板與自動化對等項與真正執行時相同。</summary>
+    public async Task<Window> HostAsync(FrameworkElement content, string automationId)
+    {
+        EnsureApplicationResources();
+        var window = new Window
+        {
+            Content = content,
+            Width = 1280,
+            Height = 900,
+            ShowActivated = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = OffScreen,
+            Top = OffScreen,
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(window, automationId);
+        return await ShowAsync(window);
+    }
+
+    /// <summary>顯示一個已經建立好的視窗：位置在畫面之外、不啟用、不進工作列，因此不會取得前景。</summary>
+    public async Task<Window> ShowAsync(Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        EnsureApplicationResources();
+        window.ShowActivated = false;
+        window.ShowInTaskbar = false;
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = OffScreen;
+        window.Top = OffScreen;
+        _windows.Add(window);
+        window.Show();
+        await SettleAsync();
+        return window;
+    }
+
+    public static async Task LayoutAsync(FrameworkElement view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        EnsureApplicationResources();
+        view.Measure(new Size(1280, 2000));
+        view.Arrange(new Rect(0, 0, 1280, 2000));
+        view.UpdateLayout();
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        view.UpdateLayout();
+    }
+
+    public static async Task SettleAsync()
+    {
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+    }
+
+    public static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
+            yield return child;
+            foreach (DependencyObject descendant in Descendants(child))
+            {
+                yield return descendant;
+            }
+        }
+    }
+
+    public static Type DesktopType(string name) => typeof(DesktopSettingsCenter).Assembly.GetType(name, throwOnError: true)!;
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (Window window in _windows)
+        {
+            try
+            {
+                window.Close();
+            }
+            catch (InvalidOperationException)
+            {
+                // 視窗已經關閉
+            }
+        }
+
+        _windows.Clear();
+        await SettleAsync();
+        foreach (IDisposable disposable in _disposables)
+        {
+            disposable.Dispose();
+        }
+
+        _disposables.Clear();
+        if (_provider is not null)
+        {
+            await _provider.DisposeAsync();
+            _provider = null;
+        }
+
+        if (Directory.Exists(_profileDirectory))
+        {
+            try
+            {
+                Directory.Delete(_profileDirectory, recursive: true);
+            }
+            catch (IOException)
+            {
+                // 設定檔目錄留給作業系統清理，不讓它讓測試失敗
+            }
+        }
+    }
+
+    /// <summary>與應用程式物件相同的資源：設計系統的入口字典（測試環境已合併）再加上外殼自己的轉換器。</summary>
+    private static void EnsureApplicationResources()
+    {
+        ResourceDictionary resources = Application.Current.Resources;
+        if (!resources.Contains("MailDesk.BooleanToVisibility"))
+        {
+            resources.Add("MailDesk.BooleanToVisibility", new BooleanToVisibilityConverter());
+        }
+    }
+
+    /// <summary>與啟動流程相同的註冊；回饋的呈現改用不顯示任何東西的替身，避免建立真正的主視窗。</summary>
+    private void Build(ThemeService theme, bool sampleData)
+    {
+        string directory = Path.Combine(_profileDirectory, sampleData ? "sample" : "mail");
+        Directory.CreateDirectory(directory);
+        var options = new StartupOptions { ProfileDirectory = directory, Unattended = true, SampleData = sampleData };
+        ProfileLayout profile = ProfileLayout.Resolve(directory);
+        profile.EnsureCreated();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(new Serilog.Core.LoggingLevelSwitch());
+        services.AddSingleton(options);
+        services.AddSingleton(profile);
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(theme);
+        services.AddSingleton<ISettingsStore>(new InMemorySettingsStore());
+        Invoke("MailDesk.Desktop.Shell.ShellServiceCollectionExtensions", "AddShell", services, options);
+        Invoke("MailDesk.Desktop.Integration.IntegrationServiceCollectionExtensions", "AddWindowsIntegration", services, AppIdentity.ForCurrentProcess(profile));
+        Invoke("MailDesk.Desktop.Tray.TrayServiceCollectionExtensions", "AddTrayAndStartup", services);
+        var silent = new SilentAuditPresenter();
+        services.AddSingleton<IAnnouncer>(silent);
+        services.AddSingleton<IOverlayPresenter>(silent);
+        services.AddSingleton<IConfirmationPresenter>(new RecordingConfirmationPresenter());
+        _provider = services.BuildServiceProvider();
+        if (!sampleData)
+        {
+            _provider.GetRequiredService<MailDesk.Infrastructure.Storage.MigrationRunner>().Migrate();
+        }
+    }
+
+    private static void Invoke(string type, string method, params object[] arguments)
+    {
+        MethodInfo add = DesktopType(type).GetMethod(method, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new InvalidOperationException($"{type}.{method} was not found.");
+        add.Invoke(null, arguments);
+    }
+
+    internal sealed record PageRegistration(
+        SettingsCenterPageDescriptor Descriptor,
+        Type View,
+        Func<IServiceProvider, SettingsCenterPageContext, ISettingsCenterPage> Create);
+
+    private sealed class SilentAuditPresenter : IAnnouncer, IOverlayPresenter
+    {
+        public void Announce(string text)
+        {
+        }
+
+        public void Show(OverlayViewModel overlay)
+        {
+        }
+    }
+}

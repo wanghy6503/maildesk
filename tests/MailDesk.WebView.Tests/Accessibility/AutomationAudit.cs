@@ -1,0 +1,236 @@
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls.Primitives;
+
+namespace MailDesk.WebView.Tests.Accessibility;
+
+/// <summary>
+/// 在行程內走訪一個畫面的自動化樹，找出螢幕助讀程式與自動化操作會遇到的問題。
+/// 只讀取自動化對等項，不顯示視窗、不取得前景、不送出任何輸入。
+/// </summary>
+internal static class AutomationAudit
+{
+    /// <summary>可互動、因此一定要有名稱才念得出來的控制項類型。</summary>
+    private static readonly HashSet<AutomationControlType> NeedsName =
+    [
+        AutomationControlType.Button,
+        AutomationControlType.CheckBox,
+        AutomationControlType.ComboBox,
+        AutomationControlType.Edit,
+        AutomationControlType.Hyperlink,
+        AutomationControlType.List,
+        AutomationControlType.ListItem,
+        AutomationControlType.MenuItem,
+        AutomationControlType.RadioButton,
+        AutomationControlType.Slider,
+        AutomationControlType.SplitButton,
+        AutomationControlType.Tab,
+        AutomationControlType.TabItem,
+        AutomationControlType.Tree,
+        AutomationControlType.TreeItem,
+    ];
+
+    /// <summary>可能只有裝飾作用的類型；有名稱或有可操作的模式時才是真正的內容。</summary>
+    private static readonly HashSet<AutomationControlType> MayBeDecoration =
+    [
+        AutomationControlType.Custom,
+        AutomationControlType.Image,
+        AutomationControlType.Text,
+    ];
+
+    /// <summary>瀏覽器自己的視窗由網頁內容負責，不在本稽核的範圍內。</summary>
+    private const string BrowserClassNamePrefix = "Chrome_";
+
+    /// <summary>走訪 <paramref name="root"/> 的自動化樹並回報所有問題。必須在建立元素的執行緒上呼叫，且元素已經排版過。</summary>
+    public static IReadOnlyList<AutomationFinding> Inspect(string screen, DependencyObject root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        List<AutomationFinding> findings = [];
+        AutomationPeer? peer = root switch
+        {
+            UIElement element => UIElementAutomationPeer.CreatePeerForElement(element),
+            _ => null,
+        };
+
+        if (peer is null)
+        {
+            return findings;
+        }
+
+        // 對等項會快取子項；畫面剛排版完，先讓它重新取得目前的子項
+        peer.ResetChildrenCache();
+        Visit(screen, peer, parentPath: string.Empty, findings);
+        return findings;
+    }
+
+    private static void Visit(string screen, AutomationPeer peer, string parentPath, List<AutomationFinding> findings)
+    {
+        string className = Safe(peer.GetClassName);
+        if (className.StartsWith(BrowserClassNamePrefix, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        // 捲軸的組成部件由 WPF 自己提供，輔助技術以捲動模式操作它們，不需要各自的名稱
+        if (Owner(peer) is ScrollBar)
+        {
+            return;
+        }
+
+        string name = Safe(peer.GetName);
+        AutomationControlType type = peer.GetAutomationControlType();
+        string path = parentPath.Length == 0
+            ? Describe(className, type, name)
+            : $"{parentPath} > {Describe(className, type, name)}";
+
+        if (peer.IsControlElement())
+        {
+            Check(screen, peer, type, name, path, findings);
+        }
+
+        foreach (AutomationPeer child in Children(peer))
+        {
+            Visit(screen, child, path, findings);
+        }
+    }
+
+    private static void Check(
+        string screen,
+        AutomationPeer peer,
+        AutomationControlType type,
+        string name,
+        string path,
+        List<AutomationFinding> findings)
+    {
+        // 離開畫面之外或被收合的元素不是問題：它們在使用者看到它們之前會重新建立
+        if (Safe(() => peer.IsOffscreen() ? "offscreen" : string.Empty) == "offscreen")
+        {
+            return;
+        }
+
+        bool named = !string.IsNullOrWhiteSpace(name);
+        if (named && LooksLikeObjectText(name))
+        {
+            findings.Add(new AutomationFinding(
+                screen, AuditRule.ObjectName, path, $"the name is the data object's text: '{Trim(name)}'"));
+        }
+        else if (!named && NeedsName.Contains(type))
+        {
+            findings.Add(new AutomationFinding(
+                screen, AuditRule.MissingName, path, $"an interactive {type} has no name"));
+        }
+
+        PatternInterface[] expected = ExpectedPatterns(type, Owner(peer));
+        if (expected.Length > 0 && !expected.Any(pattern => HasPattern(peer, pattern)))
+        {
+            findings.Add(new AutomationFinding(
+                screen,
+                AuditRule.MissingPattern,
+                path,
+                $"a {type} exposes none of the patterns {string.Join(", ", expected)}"));
+        }
+
+        if (!named && MayBeDecoration.Contains(type) && IsDecoration(peer))
+        {
+            findings.Add(new AutomationFinding(
+                screen,
+                AuditRule.DecorationInControlView,
+                path,
+                $"an unnamed {type} with no content and no pattern is in the control view"));
+        }
+    }
+
+    /// <summary>沒有名稱、沒有說明、沒有模式，而且在控制項檢視中沒有任何子項：輔助技術停在這裡得不到任何資訊。</summary>
+    private static bool IsDecoration(AutomationPeer peer) =>
+        string.IsNullOrWhiteSpace(Safe(peer.GetHelpText))
+        && !HasAnyPattern(peer)
+        && !HasControlDescendant(peer);
+
+    private static bool HasControlDescendant(AutomationPeer peer) =>
+        Children(peer).Any(child => child.IsControlElement() || HasControlDescendant(child));
+
+    private static bool HasAnyPattern(AutomationPeer peer) =>
+        Enum.GetValues<PatternInterface>().Any(pattern => HasPattern(peer, pattern));
+
+    private static bool HasPattern(AutomationPeer peer, PatternInterface pattern)
+    {
+        try
+        {
+            return peer.GetPattern(pattern) is not null;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private static PatternInterface[] ExpectedPatterns(AutomationControlType type, UIElement? owner) => type switch
+    {
+        AutomationControlType.Button =>
+            [PatternInterface.Invoke, PatternInterface.Toggle, PatternInterface.ExpandCollapse, PatternInterface.SelectionItem],
+        AutomationControlType.SplitButton => [PatternInterface.Invoke, PatternInterface.ExpandCollapse],
+        AutomationControlType.CheckBox => [PatternInterface.Toggle],
+        AutomationControlType.RadioButton => [PatternInterface.SelectionItem, PatternInterface.Toggle],
+        AutomationControlType.ListItem => [PatternInterface.SelectionItem, PatternInterface.Invoke],
+
+        // 只用來排版的清單沒有選取的概念；可以選取的清單才要讓輔助技術讀出與改變選取
+        AutomationControlType.List => owner is Selector ? [PatternInterface.Selection] : [],
+        AutomationControlType.Edit => [PatternInterface.Value, PatternInterface.Text],
+        AutomationControlType.ComboBox => [PatternInterface.ExpandCollapse, PatternInterface.Selection, PatternInterface.Value],
+        AutomationControlType.Slider => [PatternInterface.RangeValue],
+        AutomationControlType.TreeItem => [PatternInterface.ExpandCollapse, PatternInterface.SelectionItem],
+        AutomationControlType.Tab => [PatternInterface.Selection],
+        AutomationControlType.TabItem => [PatternInterface.SelectionItem],
+        AutomationControlType.MenuItem => [PatternInterface.Invoke, PatternInterface.Toggle, PatternInterface.ExpandCollapse],
+        _ => [],
+    };
+
+    /// <summary>
+    /// 名稱看起來是物件的文字而不是給人看的句子：記錄型別的 <c>Type { Member = value }</c>、
+    /// 或是把命名空間一起念出來的完整型別名稱。
+    /// </summary>
+    internal static bool LooksLikeObjectText(string name) =>
+        name.Contains('{', StringComparison.Ordinal)
+        || name.Contains('}', StringComparison.Ordinal)
+        || name.StartsWith("MailDesk.", StringComparison.Ordinal)
+        || name.StartsWith("System.", StringComparison.Ordinal)
+        || name.StartsWith("Wpf.Ui.", StringComparison.Ordinal);
+
+    private static UIElement? Owner(AutomationPeer peer) => (peer as UIElementAutomationPeer)?.Owner;
+
+    private static List<AutomationPeer> Children(AutomationPeer peer)
+    {
+        try
+        {
+            return peer.GetChildren() ?? [];
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or NullReferenceException)
+        {
+            return [];
+        }
+    }
+
+    private static string Describe(string className, AutomationControlType type, string name)
+    {
+        string label = className.Length > 0 ? className : type.ToString();
+        return name.Length > 0 ? $"{label}('{Trim(name)}')" : label;
+    }
+
+    private static string Trim(string value)
+    {
+        string single = value.ReplaceLineEndings(" ").Trim();
+        return single.Length <= 60 ? single : single[..60] + "…";
+    }
+
+    private static string Safe(Func<string> read)
+    {
+        try
+        {
+            return read() ?? string.Empty;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or NullReferenceException)
+        {
+            return string.Empty;
+        }
+    }
+}
