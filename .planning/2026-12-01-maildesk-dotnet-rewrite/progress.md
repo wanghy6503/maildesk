@@ -240,6 +240,9 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - 08:1x 使用者指示：以 planning-with-files 載入狀態、繼續下一個 phase；刪除舊的 Subagent worktree；提交 `CLAUDE.md`；還原的兩個設定檔之後還要用先保留；使用者在場才能做的事等 Phase 12 完成並提交後再提示。
 - 08:1x 移除 14 個 Subagent worktree 與其分支（逐一確認沒有未提交的變更、分支都已併入 `feat/maildesk-rewrite`；另刪一個未登記的空資料夾，約 21 GB）；提交 `CLAUDE.md`（`8ab344b`）。驗證資料夾不動。
 - 08:2x 設計定稿：ADR-0022（Velopack 每使用者安裝、套件識別碼 `MailDesk.App` 與設定檔目錄分開、自足式發行、前置檢查、更新檢查不帶識別、不簽章）；`briefs/phase-12/` 的共同規則與 P12-04、P12-02、P12-01；計畫的 Phase 13、14 驗收第一條恢復為未勾選（Phase 11 收尾時被誤改）。這台電腦沒有 Windows 沙箱（啟用屬於系統設定），P12-07 的乾淨環境待使用者決定。
+- 08:3x 派 Wave 1：P12-04、P12-02、P12-01（基準 `420f9d1`）；後續任務的說明 P12-05、P12-03、P12-06（`4ee970b`）。
+- 08:5x 三個 Subagent 都因 5 小時用量上限中斷（P12-01 停在 `47508ba` 之後、P12-04 停在 `819bcc3` 之後、P12-02 尚未提交）；09:01 用量重設後以 SendMessage 讓三者從停下的地方繼續。
+- 09:02 使用者「subagent 執行完後，儲存狀態，暫停」：不再派新的 Subagent；建立 `handoffs/pause-2026-12-08.md`，三個 Subagent 完成時把回報保存在那裡、分支不整合、worktree 鎖定；計畫的 Next Step 加上暫停說明。
 
 ### Errors
 
