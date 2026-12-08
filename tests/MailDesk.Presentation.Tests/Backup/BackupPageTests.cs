@@ -23,7 +23,7 @@ public sealed class BackupPageTests : IDisposable
         Assert.Equal("這不是伺服器上信箱的完整備份：只包含這台電腦上的資料。", page.NotMailboxText);
         Assert.Equal("備份檔沒有加密，包含郵件內容（草稿、待寄、本機封存；完整快照時包含所有已下載的郵件），請存放在安全的位置。", page.UnencryptedText);
         Assert.Equal("備份不含密碼、權杖與金鑰：還原後要重新登入所有帳號、重新輸入 AI 金鑰。", page.SecretsText);
-        Assert.Equal("日誌、暫存檔、衍生內容與 AI 結果快取都不包含。", page.ExcludedText);
+        Assert.Equal("日誌、暫存檔、衍生內容與 AI 結果快取都不包含。帳號同步的通訊錄（伺服器上已有）與還沒送出的聯絡人修改也不包含：還原並重新登入後，通訊錄會重新同步。", page.ExcludedText);
         Assert.Equal("設定、郵件資料庫的快照，以及草稿、待寄與本機封存的內容。", page.UserDataDescription);
         Assert.Equal("約 4 MB，9 個內容檔案", page.UserDataSize);
         Assert.Equal("約 504 MB，129 個內容檔案", page.FullSnapshotSize);
