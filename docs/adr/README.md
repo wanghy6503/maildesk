@@ -37,6 +37,8 @@
 | [0020](0020-windows-integration-and-local-archive.md) | Windows 整合、多視窗與本機封存 | 已採納 |
 | [0021](0021-settings-diagnostics-backup-restore.md) | 設定中心、診斷與備份還原 | 已採納 |
 | [0022](0022-packaging-installation-and-updates.md) | 封裝、安裝與更新 | 已採納 |
+| [0023](0023-contacts-address-books-and-sync.md) | 聯絡人、通訊錄來源與同步 | 已採納 |
+| [0024](0024-calendar-model-time-zones-and-sync.md) | 行事曆的資料模型、時區、重複事件與同步 | 已採納 |
 
 ## 撰寫格式
 

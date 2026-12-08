@@ -287,3 +287,15 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|
 | 12-08 16:4x | 截字測試的第一版修正替換了應用程式層級的設計系統字典，WebView 24 個測試失敗 | 1 | 撤回，改在受測視窗自己的資源合併字典 |
+
+## Session: 2026-12-08 19:17 Phase 13（使用者「開始 phase 13 實作，phase 13 完成後暫停」）
+
+### Actions Taken
+
+- 19:17 使用者指示：以 planning-with-files 載入狀態、開始 Phase 13、完成後暫停；在場清單延到 Phase 13 完成後提示；驗證資料夾中含權杖與真實郵件的副本不刪、全部 Phase 完成後再提示。授權範圍寫入計畫（真實帳號寫入與額外授權範圍的 OAuth 同意不在範圍內），Phase 13 設為 in_progress、重新 attest。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|- 19:2x ～ 19:4x 設計調查與小型驗證（顧問建議先實測再定 ADR）：Ical.Net 5.2.4（往返保留未知屬性；自訂時區擲出例外；`THISANDFUTURE` 當單次；高頻規則卡住）與 Radicale 3.9.3（`sync-collection`、條件寫入、多集合都可用），結果在 findings。決定不引入新套件（Google 與 Microsoft 以 `HttpClient`；vCard 擴充自己的讀寫器）。
+- 19:4x ADR-0023（聯絡人、通訊錄來源與同步）、ADR-0024（行事曆的資料模型、時區、重複事件與同步）。
