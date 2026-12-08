@@ -16,6 +16,8 @@
 - P13-08 的我的副本查詢、行事曆清單（可寫入、擁有者）、新增意圖的服務（加入行事曆、寫回回覆狀態）、「這個資源有尚未同步的變更」。
 - P13-09 的「前往某個行事曆事件的某一次發生」。
 - P13-06 的資源解析（從邀請的原文取得系列與單次的識別、序號、時間戳記、來賓看得到的內容）。
+- **P13-08 的實際介面**（`src/MailDesk.Core/Calendar/CalendarSyncContracts.cs`）：`ICalendarWrites`：`FindMyCopyAsync(account, invitation)`（我的副本與「副本較舊」的判斷）、`GetWritableCalendarsAsync`、`AddToCalendarAsync(CalendarAddRequest)`、`WriteBackAnswerAsync(CalendarAnswerRequest)`、`HasUnsyncedChangesAsync`、需要處理的寫入 `GetProblemsAsync`、`RetryAsync`、`DiscardAsync`；`ICalendarSync.CalendarMailArrived(account)`（收到含行事曆部分的新郵件時觸發同步）。`ICalendarDirectory`（行事曆清單）在 Core 的 `CalendarContracts.cs`。
+- **需要處理中心的行事曆寫入**：比照 `src/MailDesk.Presentation/Attention/` 的既有來源與 `src/MailDesk.Desktop/Attention/AttentionShell.cs` 的接法，新增 `CalendarWriteAttentionSource`（`GetProblemsAsync` 的項目與再試、捨棄；404 的副本提供「加入行事曆」）。這兩個位置也在你的範圍（`AttentionShell.cs` 只在最後加一段）。行事曆同步狀態的需要處理由 P13-05 負責。
 
 ## 獨佔的範圍
 
