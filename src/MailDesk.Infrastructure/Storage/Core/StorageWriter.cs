@@ -97,6 +97,18 @@ public sealed partial class StorageWriter : IStorageWriter, IChangeSetFeed, IDis
         return request.Task;
     }
 
+    /// <summary>目前仍然有效的訂閱數；長時間執行的量測以它確認訂閱沒有持續累積。</summary>
+    public int SubscriptionCount
+    {
+        get
+        {
+            lock (_subscriptionGate)
+            {
+                return _subscriptions.Length;
+            }
+        }
+    }
+
     public IDisposable Subscribe(Action<ChangeSet> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);

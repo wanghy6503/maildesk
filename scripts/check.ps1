@@ -131,6 +131,14 @@ function Invoke-Scope {
             }
             # 效能量測固定用 Release；建置範圍可能是 Debug，因此不加 --no-build，交給增量建置判斷
             Invoke-Native dotnet @('run', '--project', $project, '-c', 'Release')
+            # 應用程式層級的量測：啟動真正的執行檔（隔離的設定檔），冷啟動、開信、搜尋、停頓、記憶體與處理器、
+            # AI 串流、初次同步與長時間執行（後兩者需要 Docker）。全部是明確執行的測試，結果寫進建置輸出的 e2e/perf。
+            # 長時間執行預設三十分鐘，以 MAILDESK_PERF_ENDURANCE_MINUTES 縮短。自足式發行的比較不在這裡：
+            # 以執行階段識別碼還原會改寫各專案的鎖定檔，要單獨執行並在之後還原鎖定檔
+            $measurements = 'ColdStartMeasurements', 'OpenMailMeasurements', 'SearchMeasurements', 'StallMeasurements',
+                'AiStreamMeasurements', 'ResourceMeasurements', 'InitialSyncMeasurements', 'EnduranceMeasurements'
+            $filters = $measurements | ForEach-Object { '--filter-class', "MailDesk.E2E.Tests.Performance.$_" }
+            Invoke-Native dotnet (@('test', '--project', (Get-TestProject 'MailDesk.E2E.Tests'), '-c', 'Release', '--explicit', 'only') + $filters)
         }
     }
 }

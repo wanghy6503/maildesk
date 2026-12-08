@@ -29,6 +29,7 @@ using MailDesk.Desktop.Maintenance;
 using MailDesk.Desktop.Notifications;
 using MailDesk.Desktop.Operations;
 using MailDesk.Desktop.Outbox;
+using MailDesk.Desktop.Performance;
 using MailDesk.Desktop.Preview;
 using MailDesk.Desktop.Printing;
 using MailDesk.Desktop.Reading;
@@ -402,6 +403,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 設定中心：「設定」命令、飛出視窗的「所有設定」與各功能的深連結開啟它；內建的頁面與其他功能登錄的頁面
         services.AddSettingsCenter(options);
+
+        // 量測：介面執行緒的停頓監測與量測工具的控制通道，兩者都由環境變數開啟，預設不做任何事
+        services.AddPerformanceMonitoring();
 
         services.AddSingleton<ShellContext>();
         return services;
