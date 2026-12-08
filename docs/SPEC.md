@@ -3381,7 +3381,7 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 4. **自動檢查**：設定 `updates` 區段的 `AutomaticCheck`，預設開啟。開啟時在啟動後檢查一次，之後每天一次；關閉時只有「關於」頁的「檢查更新」會檢查。這個設定在啟動時讀取，執行期間的變更在下次啟動時生效。還原後的暫停（14.8 第 5 點）不影響更新的檢查。
 5. **狀態**：尚未檢查、檢查中、已是最新版本、有新版本、下載中（百分比）、已下載待重新啟動、失敗。「關於」頁顯示目前的版本、狀態與上次檢查的時間。下載中與已下載待重新啟動時不接受新的檢查。檢查或下載失敗不擲出例外，轉為失敗並記錄原因；介面上只說明這次檢查沒有完成，不顯示網址或例外內容，之後可以再檢查。
 6. **告知**：有新版本或已下載待重新啟動時，需要處理中心列出一個項目（種類 `update.available`、實體是整個應用程式），動作是「下載並重新啟動」（已下載時直接重新啟動）。項目可以略過；略過的版本不再出現，之後釋出的版本會再列出。檢查中、已是最新與失敗只在「關於」頁呈現。
-7. **套用**：只在下載完成之後；走應用程式共同的結束流程（草稿、待寄與背景工作照常收尾），由封裝框架在程序結束後、不顯示它自己的進度視窗套用更新並重新啟動。啟動時不自動套用已下載的更新。重新啟動不帶任何參數，因此開啟的是預設的設定檔目錄。
+7. **套用**：只在下載完成之後；走應用程式共同的結束流程（草稿、待寄與背景工作照常收尾），由封裝框架在程序結束後、不顯示它自己的進度視窗套用更新並重新啟動。啟動時不自動套用已下載的更新。重新啟動回到同一個設定檔：預設的設定檔不帶任何參數，其他設定檔帶 `--profile <設定檔目錄>`（與註冊的命令列、跳躍清單、開機啟動附加的設定檔參數相同）。
 
 ### 15.5 升級與降級的資料
 
@@ -3412,7 +3412,7 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 | 15.3 第 2 點 掛鉤參數 | WebView 的 `Integration/VelopackArgumentTests` |
 | 15.3 第 4、5 點 解除安裝的清除 | WebView 的 `Integration/UninstallCleanupTests`（測試自己的登錄位置：註冊移除、其他設定檔的開機啟動與通知的應用程式識別一併移除、同一個鍵中其他程式的項目保留、重複清除無害、設定檔目錄不變） |
 | 15.4 第 1 ～ 3 點 更新來源與請求 | WebView 的 `Integration/UpdateFeedSourceTests`、`UpdateFeedRequestTests`（本機的假伺服器：一個請求、沒有識別碼與 Cookie、安裝過的程式只多產品名稱與版本、沒有來源時不連線） |
-| 15.4 第 4 ～ 7 點 檢查、狀態、告知與套用 | Core 的 `Updates/UpdateServiceTests`；Presentation 的 `Updates/UpdateNoticeTests`、`AboutPageUpdateTests` |
+| 15.4 第 4 ～ 7 點 檢查、狀態、告知與套用 | Core 的 `Updates/UpdateServiceTests`；Presentation 的 `Updates/UpdateNoticeTests`、`AboutPageUpdateTests`；WebView 的 `Integration/UpdateRestartArgumentTests`（重新啟動回到同一個設定檔） |
 | 15.5 升級與降級 | Infrastructure 的 `Storage/Core/MigrationRunnerTests`；`scripts/Test-PortableUpdate.ps1`（在暫存目錄以可攜版：舊版建立資料、更新到含新移轉的版本、資料保留且移轉前的備份存在；降級時結束代碼 1、資料庫沒有被修改；登錄與開始功能表沒有變化） |
 | 15.3 第 1 點 安裝程式 | `scripts/Test-SetupInstall.ps1`：真的在這台電腦安裝與解除安裝，只在乾淨的環境或使用者在場時執行（U05） |
 | 15.6 第 5 點 第三方聲明 | Architecture 的 `ThirdPartyNoticesTests` |

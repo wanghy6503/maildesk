@@ -27,8 +27,12 @@ public sealed class VelopackUpdateBackend : IUpdateBackend
     /// <param name="feedUrl">更新來源；未設定時更新功能關閉。</param>
     /// <param name="locator">安裝位置的來源；測試傳入自己的位置。<see langword="null"/> 時使用目前程序的位置。</param>
     /// <param name="currentVersion">目前的版本；<see langword="null"/> 時取自安裝資訊或組件。</param>
-    public VelopackUpdateBackend(string? feedUrl, IVelopackLocator? locator = null, string? currentVersion = null)
+    /// <param name="restartArguments">
+    /// 套用更新後重新啟動時附加的參數，讓重新啟動的程式回到同一個設定檔；<see langword="null"/> 時不附加（預設的設定檔）。
+    /// </param>
+    public VelopackUpdateBackend(string? feedUrl, IVelopackLocator? locator = null, string? currentVersion = null, IReadOnlyList<string>? restartArguments = null)
     {
+        RestartArguments = restartArguments is null ? [] : [.. restartArguments];
         _manager = string.IsNullOrWhiteSpace(feedUrl) ? null : Create(feedUrl, locator);
         _currentVersion = currentVersion
             ?? _manager?.CurrentVersion?.ToString()
@@ -39,6 +43,9 @@ public sealed class VelopackUpdateBackend : IUpdateBackend
     public bool IsAvailable => _manager is { IsInstalled: true };
 
     public string CurrentVersion => _currentVersion;
+
+    /// <summary>套用更新後重新啟動時附加的參數；預設的設定檔是空的清單，其他設定檔是 <c>--profile</c> 與設定檔目錄。</summary>
+    public IReadOnlyList<string> RestartArguments { get; }
 
     public async Task<string?> CheckAsync(CancellationToken cancellationToken)
     {
@@ -71,8 +78,8 @@ public sealed class VelopackUpdateBackend : IUpdateBackend
             return;
         }
 
-        // 不顯示框架自己的進度視窗，套用完成後重新啟動；這個呼叫只是交代工作，結束由應用程式自己的流程完成
-        manager.WaitExitThenApplyUpdates(info.TargetFullRelease, silent: true, restart: true, restartArgs: []);
+        // 不顯示框架自己的進度視窗，套用完成後以同一個設定檔重新啟動；這個呼叫只是交代工作，結束由應用程式自己的流程完成
+        manager.WaitExitThenApplyUpdates(info.TargetFullRelease, silent: true, restart: true, restartArgs: [.. RestartArguments]);
     }
 
     private static UpdateManager Create(string feedUrl, IVelopackLocator? locator) =>
