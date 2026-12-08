@@ -32,6 +32,9 @@ public sealed class PublishStartMeasurements
                 string executable = Path.Combine(output, "MailDesk.exe");
                 Assert.True(File.Exists(executable), "The publish output has no MailDesk.exe: " + output);
 
+                // 剛發行完的第一次啟動要把新的檔案讀進系統快取，比之後的每一次都慢很多；先啟動一次不計入，兩個變體才公平
+                ColdStartProbe.Measure(executable, profile);
+
                 var window = new List<double>();
                 var interactive = new List<double>();
                 var started = new List<double>();

@@ -108,14 +108,15 @@ public sealed class EnduranceMeasurements(AccountWizardDovecot dovecot) : IClass
 
             Assert.True(measured.Length >= 2, $"The run was too short to compare: {samples.Count} cycle(s) with {WarmUpCycles} warm-up cycle(s).");
 
-            // 不連續的數量直接比：最後一輪不得超過暖身後第一輪起前幾輪的最大值。控制代碼與記憶體會隨快取起伏，
-            // 只在證據中以前後的差與斜率呈現，由報告判讀
-            EnduranceSample[] baseline = [.. measured.Take(Math.Min(3, measured.Length))];
-            EnduranceSample last = measured[^1];
-            AssertNotAbove("change-set subscriptions", last.Stats.ChangeSetSubscriptions, baseline.Max(sample => sample.Stats.ChangeSetSubscriptions));
-            AssertNotAbove("windows", last.Stats.Windows, baseline.Max(sample => sample.Stats.Windows));
-            AssertNotAbove("processes in the tree", last.Tree.Processes, baseline.Max(sample => sample.Tree.Processes));
-            AssertNotAbove("server connections", last.Connections, baseline.Max(sample => sample.Connections));
+            // 不連續的數量直接比：最後幾輪的最小值不得超過暖身後前幾輪的最大值。瀏覽器元件的子程序數與連線數會在相鄰的兩個值之間起伏，
+            // 取最後幾輪的最小值才不會把一次起伏當成增加。控制代碼與記憶體會隨快取起伏，只在證據中以前後的差與斜率呈現，由報告判讀
+            int window = Math.Min(3, measured.Length);
+            EnduranceSample[] baseline = [.. measured.Take(window)];
+            EnduranceSample[] end = [.. measured.TakeLast(window)];
+            AssertNotAbove("change-set subscriptions", end.Min(sample => sample.Stats.ChangeSetSubscriptions), baseline.Max(sample => sample.Stats.ChangeSetSubscriptions));
+            AssertNotAbove("windows", end.Min(sample => sample.Stats.Windows), baseline.Max(sample => sample.Stats.Windows));
+            AssertNotAbove("processes in the tree", end.Min(sample => sample.Tree.Processes), baseline.Max(sample => sample.Tree.Processes));
+            AssertNotAbove("server connections", end.Min(sample => sample.Connections), baseline.Max(sample => sample.Connections));
             Assert.Equal(0, app.Session.Close());
         }
         catch
@@ -136,7 +137,7 @@ public sealed class EnduranceMeasurements(AccountWizardDovecot dovecot) : IClass
     private static void AssertNotAbove(string name, long last, long baseline) =>
         Assert.True(
             last <= baseline,
-            string.Create(CultureInfo.InvariantCulture, $"The {name} grew over the run: {last} at the end, at most {baseline} after warming up."));
+            string.Create(CultureInfo.InvariantCulture, $"The {name} grew over the run: at least {last} over the last cycles, at most {baseline} after warming up."));
 
     /// <summary>每一項的暖身後第一輪、最後一輪、差與最小平方法的斜率（每十分鐘）。</summary>
     private static object Trends(EnduranceSample[] samples)
