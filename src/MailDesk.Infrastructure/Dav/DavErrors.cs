@@ -28,6 +28,9 @@ internal static class DavErrors
     public static DavException ServiceNotFound(string what) =>
         new(DavFailure.ServiceNotFound, new MailError(MailErrorReason.ProtocolDisabled, what));
 
+    public static DavException HostConfirmationRequired(string host) =>
+        new(DavFailure.HostConfirmationRequired, new MailError(MailErrorReason.AccessBlocked, "host-confirmation")) { Host = host };
+
     public static DavException CertificateUntrusted(ServerCertificateInfo certificate, Exception innerException) =>
         new(DavFailure.CertificateUntrusted, new MailError(MailErrorReason.CertificateUntrusted) { Certificate = certificate }, innerException);
 

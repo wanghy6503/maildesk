@@ -155,7 +155,11 @@ public sealed record ContactDetails(
 /// <param name="Updated">以位址合併到既有手動聯絡人、而且補上了內容的卡片數。</param>
 /// <param name="Unchanged">合併到既有手動聯絡人、但沒有任何新內容的卡片數（例如再次匯入同一個檔案）。</param>
 /// <param name="Skipped">沒有任何合法電子郵件位址而略過的卡片數。</param>
-public sealed record ContactImportResult(int Cards, int Created, int Updated, int Unchanged, int Skipped);
+public sealed record ContactImportResult(int Cards, int Created, int Updated, int Unchanged, int Skipped)
+{
+    /// <summary>超過通訊錄的欄位數量上限、或是通訊錄不支援的欄位而略過的值的數量。</summary>
+    public int DroppedValues { get; init; }
+}
 
 /// <summary>匯出 vCard 的結果。</summary>
 /// <param name="Content">vCard 3.0 的檔案內容（UTF-8、不含 BOM、CRLF 換行）。</param>

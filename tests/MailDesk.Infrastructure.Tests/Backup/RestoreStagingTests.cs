@@ -35,7 +35,7 @@ public sealed class RestoreStagingTests : IAsyncLifetime
         {
             connection.Open();
             connection.Execute(
-                "INSERT INTO contact (display_name, emails, phones, company, job_title, note, created_at, modified_at) VALUES (@name, '[\"old@example.com\"]', '[]', '', '', '', 0, 0)",
+                "INSERT INTO contact (address_book_id, fields, display_name, emails, created_at, modified_at) VALUES (1, '{}', @name, '[\"old@example.com\"]', 0, 0)",
                 new { name = OriginalContact });
         }
 

@@ -43,6 +43,12 @@ public enum DavFailure
 
     /// <summary>探索找不到這種服務：沒有主體或首頁集合。</summary>
     ServiceNotFound,
+
+    /// <summary>
+    /// DNS 服務紀錄指向的主機與電子郵件不屬於同一個可註冊網域（DNS 的回應沒有驗證，可能被竄改）：送出任何帳密之前停下，
+    /// 由使用者確認那台主機（<see cref="DavException.Host"/>），確認後帶著它重新探索。
+    /// </summary>
+    HostConfirmationRequired,
 }
 
 /// <summary>
@@ -67,4 +73,7 @@ public sealed class DavException : Exception
 
     /// <summary>伺服器以 <c>Retry-After</c> 要求的等待時間；沒有時為 <see langword="null"/>。上限由呼叫端決定。</summary>
     public TimeSpan? RetryAfter { get; init; }
+
+    /// <summary>需要使用者確認的主機（<see cref="DavFailure.HostConfirmationRequired"/>，ASCII 形式）；其他情形為 <see langword="null"/>。</summary>
+    public string? Host { get; init; }
 }

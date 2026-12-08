@@ -203,8 +203,8 @@ internal sealed class BackupTestProfile : IDisposable
 
             connection.Execute(
                 """
-                INSERT INTO contact (display_name, emails, phones, company, job_title, note, created_at, modified_at)
-                VALUES ('王小明', '["ming@example.net"]', '[]', '範例公司', '', '', @now, @now)
+                INSERT INTO contact (address_book_id, fields, display_name, emails, created_at, modified_at)
+                VALUES (1, '{"displayName":"王小明","emails":[{"address":"ming@example.net","kind":"other"}],"organization":"範例公司"}', '王小明', '["ming@example.net"]', @now, @now)
                 """,
                 new { now },
                 transaction);
