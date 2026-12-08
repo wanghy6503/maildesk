@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using MailDesk.Core.Contacts;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Integration;
@@ -12,6 +13,7 @@ using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose.Management;
+using MailDesk.Presentation.Contacts;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Rules;
@@ -203,6 +205,67 @@ public sealed partial class TruncationTests : IDisposable
 
             AssertFits(culture, report, []);
         });
+    }
+
+    /// <summary>
+    /// 聯絡人的三欄放入聯絡人與群組之後的詳情、新增的表單與合併重複的面板：英文與台灣繁體中文都沒有截斷
+    /// （資料本身不是資源檔的文字，所以不以假語系檢查）。
+    /// </summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("zh-TW")]
+    public async Task The_contacts_view_with_contacts_a_form_and_a_panel_shows_its_text_without_truncation(string culture)
+    {
+        await InCulture(culture, async theme =>
+        {
+            await using ServiceProvider provider = Build(theme, culture);
+            EnsureApplicationResources();
+            CancellationToken cancellation = TestContext.Current.CancellationToken;
+            IAddressBookContacts books = provider.GetRequiredService<IAddressBookContacts>();
+            // 資料的語言與介面相同：英文介面的檢查要求畫面上沒有中文
+            bool chinese = culture == "zh-TW";
+            ContactEntry first = await books.CreateContactAsync(AddressBookId.ThisComputer, Card(chinese ? "王小明" : "Ming Wang", "ming@example.com"), cancellation);
+            ContactEntry second = await books.CreateContactAsync(AddressBookId.ThisComputer, Card(chinese ? "王曉明" : "Xiaoming Wang", "xiaoming@example.org"), cancellation);
+            ContactGroup group = await books.CreateGroupAsync(AddressBookId.ThisComputer, chinese ? "家人" : "Family", cancellation);
+            await books.AddToGroupAsync(group.Id, [first.Id, second.Id], cancellation);
+
+            ContactsViewModel contacts = provider.GetRequiredService<ContactsViewModel>();
+            provider.GetRequiredService<MailDesk.Presentation.Workspace.WorkspaceContext>().ShowContacts();
+            await contacts.ActivateAsync(cancellation);
+            await contacts.CurrentLoad;
+            var view = (FrameworkElement)Activator.CreateInstance(DesktopType("MailDesk.Desktop.Contacts.ContactsView"))!;
+            view.DataContext = contacts;
+            (double width, double height) = SizeOf(view.GetType());
+            Window window = TextFit.Host(view, width, height);
+            var report = new TextFitReport();
+            await ShowAsync(window, async () =>
+            {
+                Assert.True(await contacts.ChangeSelectionAsync(contacts.Rows[0]));
+                await contacts.CurrentDetailLoad;
+                await TextFit.SettleAsync();
+                report.Add(TextFit.Inspect(window, "contacts/detail"));
+
+                await contacts.ExecuteAsync(ContactsAction.New);
+                await TextFit.SettleAsync();
+                report.Add(TextFit.Inspect(window, "contacts/editor"));
+                await contacts.CancelEditAsync();
+
+                Assert.True(await contacts.ChangeSourceAsync(contacts.Sources.Single(source => source.Book?.Id.IsThisComputer == true && !source.IsGroup)));
+                await contacts.CurrentLoad;
+                await contacts.ExecuteAsync(ContactsAction.MergeDuplicates);
+                await TextFit.SettleAsync();
+                report.Add(TextFit.Inspect(window, "contacts/merge"));
+            });
+
+            AssertFits(culture, report, []);
+        });
+
+        static ContactCard Card(string name, string address) => new()
+        {
+            DisplayName = name,
+            Emails = [new ContactEmail(address)],
+            Phones = [new ContactPhone("0912-345-678", ContactPhoneKind.Mobile)],
+        };
     }
 
     /// <summary>

@@ -19,7 +19,7 @@
     <value>Search contacts</value>
   </data>
   <data name="Search.Placeholder" xml:space="preserve">
-    <value>Search name, address, phone or company</value>
+    <value>Search contacts</value>
   </data>
   <data name="ShowHidden" xml:space="preserve">
     <value>Show hidden addresses</value>
@@ -761,5 +761,8 @@
   </data>
   <data name="SyncFailure.AccountUnusable" xml:space="preserve">
     <value>the account's settings can't be used and need to be set up again</value>
+  </data>
+  <data name="Detail.Fields" xml:space="preserve">
+    <value>Contact information</value>
   </data>
 </root>

@@ -75,6 +75,8 @@ public sealed class ContactsActionViewModel : ObservableObject
 
     public IAsyncRelayCommand Command { get; }
 
+    public override string ToString() => Label;
+
     internal void Update(bool offered, string? reason)
     {
         IsOffered = offered;

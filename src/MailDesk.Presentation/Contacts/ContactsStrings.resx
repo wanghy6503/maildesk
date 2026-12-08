@@ -762,4 +762,7 @@
   <data name="SyncFailure.AccountUnusable" xml:space="preserve">
     <value>帳號的設定無法使用，需要重新設定</value>
   </data>
+  <data name="Detail.Fields" xml:space="preserve">
+    <value>聯絡資訊</value>
+  </data>
 </root>

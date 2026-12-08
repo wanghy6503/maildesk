@@ -224,6 +224,8 @@ public sealed class ContactThreadViewModel
 
     /// <summary>開啟這個討論串；外殼沒有提供開啟的方式時不可用。</summary>
     public IRelayCommand OpenCommand { get; }
+
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>詳情中的一個欄位：名稱與值（值可以有多行）。</summary>
@@ -233,6 +235,8 @@ public sealed record ContactFieldRow(string Label, string Value)
 {
     /// <summary>輔助名稱：名稱與值。</summary>
     public string AutomationName => ContactsStrings.Format("Detail.FieldName", Label, Value);
+
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>選取一個項目時的詳情：欄位、來源、唯讀與尚未同步的說明、群組、往來與近期往來的討論串。每次讀取建立新的實例。</summary>
@@ -330,6 +334,8 @@ public sealed class ContactDetailViewModel
     public IReadOnlyList<string> Interactions { get; }
 
     public IReadOnlyList<ContactThreadViewModel> Threads { get; }
+
+    public string FieldsTitle { get; } = ContactsStrings.Get("Detail.Fields");
 
     public string GroupsTitle { get; } = ContactsStrings.Get("Detail.Groups");
 

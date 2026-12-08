@@ -401,6 +401,7 @@
               </ItemsControl>
 
               <ItemsControl AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Fields"
+                            AutomationProperties.Name="{Binding FieldsTitle}"
                             Focusable="False"
                             ItemsSource="{Binding Fields}">
                 <ItemsControl.ItemTemplate>
@@ -442,6 +443,7 @@
                          Style="{DynamicResource Md.Text.Caption}"
                          Text="{Binding InteractionsTitle}" />
               <ItemsControl AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Interactions"
+                            AutomationProperties.Name="{Binding InteractionsTitle}"
                             Focusable="False"
                             ItemsSource="{Binding Interactions}">
                 <ItemsControl.ItemTemplate>
@@ -466,6 +468,7 @@
                          Style="{DynamicResource Md.Text.Caption}"
                          Text="{Binding ThreadsTitle}" />
               <ItemsControl AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Threads"
+                            AutomationProperties.Name="{Binding ThreadsTitle}"
                             Focusable="False"
                             ItemsSource="{Binding Threads}">
                 <ItemsControl.ItemTemplate>
