@@ -1,5 +1,7 @@
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Ai.Triage;
+using MailDesk.Core.Calendar;
+using MailDesk.Core.Contacts;
 using MailDesk.Core.Conversion;
 using MailDesk.Core.LocalArchive;
 using MailDesk.Core.Mailbox;
@@ -19,6 +21,7 @@ using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Startup;
 using MailDesk.Presentation.Status;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Desktop.Accounts.Settings;
@@ -36,7 +39,7 @@ internal static class AccountsSettingsServiceCollectionExtensions
     /// 不登錄任何主機服務：短暫通知與確認在建立時擷取介面執行緒的同步內容，所以都在按下或頁面建立時才取得。
     /// 容器中必須另有（不是範例資料時）：帳號的用例、帳號設定資料與連線設定的讀取、帳號目錄、同步狀態、移除帳號的流程、
     /// 帳號新增精靈、主視窗的操作（<see cref="ILaunchShell"/>）、資料夾管理的介面、介面執行緒的同步內容、<see cref="TimeProvider"/> 與日誌；
-    /// 新郵件通知、中文顯示、智慧整理、寄件暫停、本機封存、寄件身分與 AI 管理視窗是選用的。設定中心（<see cref="ISettingsCenterLauncher"/>）
+    /// 新郵件通知、中文顯示、智慧整理、寄件暫停、本機封存、寄件身分、AI 管理視窗與通訊錄、行事曆的同步是選用的。設定中心（<see cref="ISettingsCenterLauncher"/>）
     /// 在深連結時才取得，還沒有時以主視窗的短暫通知說明。
     /// </remarks>
     public static IServiceCollection AddAccountsSettings(this IServiceCollection services, StartupOptions options)
@@ -49,6 +52,9 @@ internal static class AccountsSettingsServiceCollectionExtensions
         }
 
         services.AddSingleton<IAccountSettingsNavigation>(provider => new DesktopAccountSettingsNavigation(provider));
+
+        // 漸進同意的服務還沒有時，按下「在瀏覽器中授權」說明需要更新的版本；之後以真正的服務取代這個登錄
+        services.TryAddSingleton<ISyncAuthorization, UnavailableSyncAuthorization>();
         services.AddSingleton(provider => new AccountSettingsLink(
             () => provider.GetService<ISettingsCenterLauncher>(),
             () => provider.GetRequiredService<ToastService>().Show(new Toast(AccountsSettingsStrings.Get("SettingsCenter.Unavailable")))));
@@ -78,6 +84,9 @@ internal static class AccountsSettingsServiceCollectionExtensions
                     SendingReader = provider.GetService<ISubmissionReader>(),
                     LocalArchive = provider.GetService<ILocalArchive>(),
                     Platform = provider.GetService<IAccountWizardPlatform>(),
+                    ContactSync = provider.GetService<IContactSync>(),
+                    CalendarSync = provider.GetService<ICalendarSync>(),
+                    SyncAuthorization = provider.GetService<ISyncAuthorization>(),
                     ReportFailure = Reporter(provider),
                 },
                 context));
@@ -134,6 +143,13 @@ internal sealed class DesktopAccountSettingsNavigation(IServiceProvider provider
 
     public void OpenSmartTriageSettings() =>
         provider.GetService<IAiSettingsLauncher>()?.Open(AiSettingsPageIds.SmartTriage);
+}
+
+/// <summary>還沒有漸進同意的服務時的授權：一律回報這個版本還不能取得授權，不開啟瀏覽器。</summary>
+internal sealed class UnavailableSyncAuthorization : ISyncAuthorization
+{
+    public Task<SyncAuthorizationOutcome> RequestAsync(AccountId account, SyncAuthorizationScope scope, CancellationToken cancellationToken) =>
+        Task.FromResult(SyncAuthorizationOutcome.NotAvailable);
 }
 
 internal static partial class AccountsSettingsLog

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Contacts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
@@ -11,14 +12,16 @@ using MailDesk.Presentation.Workspace;
 namespace MailDesk.Presentation.Contacts;
 
 /// <summary>聯絡人需要的服務。</summary>
-/// <param name="Book">本機聯絡人：清單、詳情、寫入、匯入與匯出都只經由它。</param>
+/// <param name="AddressBooks">通訊錄、群組與聯絡人：清單、詳情、寫入、合併、匯入與匯出。</param>
+/// <param name="Book">往來擷取的位址：清單、詳情、隱藏與匯出（「往來擷取」項目）。</param>
 /// <param name="Files">匯入與匯出的檔案對話框與讀寫。</param>
 /// <param name="Workspace">工作脈絡：聯絡人取代清單與閱讀區的顯示、搜尋往來的郵件。</param>
-/// <param name="Confirmations">未儲存的變更、捨棄與刪除的確認對話框。</param>
+/// <param name="Confirmations">未儲存的變更、捨棄、刪除與合併的確認對話框。</param>
 /// <param name="Toasts">動作結果的短暫通知。</param>
-/// <param name="Time">本機時區：往來與討論串的日期。</param>
-/// <param name="Ui">介面執行緒的同步內容；聯絡人的變更通知轉到這裡。</param>
+/// <param name="Time">本機時區：往來、討論串與同步的時間。</param>
+/// <param name="Ui">介面執行緒的同步內容；聯絡人與同步狀態的變更通知轉到這裡。</param>
 public sealed record ContactsServices(
+    IAddressBookContacts AddressBooks,
     IContactBook Book,
     IContactFiles Files,
     WorkspaceContext Workspace,
@@ -32,32 +35,49 @@ public sealed record ContactsServices(
 
     /// <summary>開啟近期往來的一個討論串（例如在獨立的閱讀視窗）；沒有時討論串的列不能開啟。</summary>
     public Action<ThreadId>? OpenThread { get; init; }
+
+    /// <summary>通訊錄的同步：狀態、立即同步與開啟檢視時的同步；沒有時沒有同步的狀態與「立即同步」。</summary>
+    public IContactSync? Sync { get; init; }
+
+    /// <summary>帳號的名稱（通訊錄的帳號）；沒有時不顯示帳號。</summary>
+    public IAccountProfiles? Accounts { get; init; }
 }
 
 /// <summary>
-/// 聯絡人：工作區的一種模式（導覽軌的「聯絡人」，取代清單與閱讀區）。左側是可以搜尋的清單（手動聯絡人與往來擷取的位址，
-/// 以位址去重），右側是選取的那一位的詳情或新增、編輯的表單；另有匯入與匯出 vCard。
+/// 聯絡人：工作區的一種模式（導覽軌的「聯絡人」，取代清單與閱讀區），三欄：通訊錄與群組窗格（「所有聯絡人」、「往來擷取」、
+/// 每本通訊錄與它的群組與同步狀態）、清單（依顯示的名稱，可以搜尋與多選）、詳情（欄位、來源、往來）或新增與編輯的表單。
+/// 動作依通訊錄的能力描述提供：唯讀的通訊錄沒有新增、編輯、刪除、群組與合併的入口。
 /// </summary>
 /// <remarks>
 /// <para>
-/// 清單在每次進入聯絡人時重新讀取（往來擷取隨收信改變），聯絡人改變時也重新讀取；讀取進行中的要求合併成讀取結束後的再一次。
-/// 表單有未儲存的變更時，改選其他聯絡人、新增與匯入都先詢問（儲存、不要儲存、取消），取消表單時詢問是否捨棄；
-/// 離開聯絡人模式（前往任何檢視或搜尋）不詢問也不捨棄，回來時表單仍在。
+/// 清單在每次進入聯絡人時重新讀取，聯絡人或同步改變時也重新讀取；讀取進行中的要求合併成讀取結束後的再一次。
+/// 表單有未儲存的變更時，改選其他聯絡人或其他項目、新增與匯入都先詢問（儲存、不要儲存、取消），取消表單時詢問是否捨棄；
+/// 離開聯絡人模式不詢問也不捨棄，回來時表單仍在。
 /// </para>
 /// <para>只能在介面執行緒上使用。</para>
 /// </remarks>
 public sealed class ContactsViewModel : ObservableObject, IDisposable
 {
     private readonly ContactsServices _services;
+    private readonly Dictionary<(ContactSourceKind, long, long), ContactSourceViewModel> _sourcesByIdentity = [];
     private readonly Dictionary<ContactKey, ContactRowViewModel> _rowsByKey = [];
+    private readonly Dictionary<ContactsAction, ContactsActionViewModel> _actions = [];
     private CancellationToken _cancellation = CancellationToken.None;
+    private IReadOnlyList<AddressBook> _books = [];
+    private IReadOnlyList<ContactGroup> _groups = [];
+    private Dictionary<AccountId, string> _accountNames = [];
     private string _searchText = string.Empty;
     private bool _showHidden;
+    private ContactSourceViewModel? _selectedSource;
     private ContactRowViewModel? _selectedRow;
-    private IReadOnlyList<ContactKey> _selection = [];
+    private IReadOnlyList<ContactRowViewModel> _selection = [];
     private ContactDetailViewModel? _detail;
     private ContactEditorViewModel? _editor;
+    private ContactPanelViewModel? _panel;
     private ContactKey? _pendingSelection;
+    private (ContactSourceKind, long, long)? _pendingSource;
+    private AddressBookId _lastAddressBook = AddressBookId.ThisComputer;
+    private IDisposable? _syncSubscription;
     private int _detailVersion;
     private bool _hasRows;
     private bool _syncing;
@@ -71,24 +91,50 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
     {
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
-        NewCommand = new AsyncRelayCommand(NewAsync);
-        EditCommand = new AsyncRelayCommand(EditAsync, () => Detail is { IsManual: true });
-        DeleteCommand = new AsyncRelayCommand(DeleteAsync, () => Detail is { IsManual: true });
-        HideCommand = new AsyncRelayCommand(HideAsync, () => Detail is { IsManual: false, IsHidden: false });
-        UnhideCommand = new AsyncRelayCommand(UnhideAsync, () => Detail is { IsManual: false, IsHidden: true });
-        ShowAllMailCommand = new RelayCommand(ShowAllMail, () => Detail is not null);
-        ImportCommand = new AsyncRelayCommand(ImportAsync);
-        ExportAllCommand = new AsyncRelayCommand(() => ExportAsync(selectedOnly: false));
-        ExportSelectedCommand = new AsyncRelayCommand(() => ExportAsync(selectedOnly: true), () => _selection.Count > 0);
+        Define(ContactsAction.New, "Action.New", NewAsync);
+        Define(ContactsAction.Edit, "Action.Edit", EditAsync);
+        Define(ContactsAction.Delete, "Action.Delete", DeleteAsync);
+        Define(ContactsAction.AddToGroup, "Action.AddToGroup", AddToGroupAsync);
+        Define(ContactsAction.RemoveFromGroup, "Action.RemoveFromGroup", RemoveFromGroupAsync);
+        Define(ContactsAction.NewGroup, "Action.NewGroup", NewGroupAsync);
+        Define(ContactsAction.RenameGroup, "Action.RenameGroup", RenameGroupAsync);
+        Define(ContactsAction.DeleteGroup, "Action.DeleteGroup", DeleteGroupAsync);
+        Define(ContactsAction.MergeDuplicates, "Action.MergeDuplicates", MergeDuplicatesAsync);
+        Define(ContactsAction.Import, "Action.Import", ImportAsync);
+        Define(ContactsAction.ExportAll, "Action.ExportAll", () => ExportAsync(selectedOnly: false));
+        Define(ContactsAction.ExportSelected, "Action.ExportSelected", () => ExportAsync(selectedOnly: true));
+        Define(ContactsAction.SyncNow, "Action.SyncNow", () =>
+        {
+            SyncNow();
+            return Task.CompletedTask;
+        });
+        Define(ContactsAction.CopyToThisComputer, "Action.CopyToThisComputer", CopyToThisComputerAsync);
+        Define(ContactsAction.AddToContacts, "Action.AddToContacts", AddToContactsAsync);
+        Define(ContactsAction.Hide, "Action.Hide", HideAsync);
+        Define(ContactsAction.Unhide, "Action.Unhide", UnhideAsync);
+        Define(ContactsAction.ShowAllMail, "Action.ShowAllMail", () =>
+        {
+            ShowAllMail();
+            return Task.CompletedTask;
+        });
         SaveCommand = new AsyncRelayCommand(async () => await SaveAsync());
         CancelEditCommand = new AsyncRelayCommand(CancelEditAsync);
+        ClosePanelCommand = new RelayCommand(() => Panel = null);
+        ToolbarActions = Pick(ContactsAction.New, ContactsAction.Import, ContactsAction.ExportAll, ContactsAction.ExportSelected, ContactsAction.SyncNow,
+            ContactsAction.MergeDuplicates, ContactsAction.NewGroup, ContactsAction.RenameGroup, ContactsAction.DeleteGroup);
+        ContactActions = Pick(ContactsAction.Edit, ContactsAction.Delete, ContactsAction.AddToGroup, ContactsAction.RemoveFromGroup, ContactsAction.CopyToThisComputer,
+            ContactsAction.AddToContacts, ContactsAction.Hide, ContactsAction.Unhide, ContactsAction.ShowAllMail);
+        RowMenuActions = Pick(ContactsAction.Edit, ContactsAction.Delete, ContactsAction.AddToGroup, ContactsAction.RemoveFromGroup, ContactsAction.CopyToThisComputer,
+            ContactsAction.AddToContacts, ContactsAction.Hide, ContactsAction.Unhide, ContactsAction.ShowAllMail, ContactsAction.ExportSelected);
+        SourceMenuActions = Pick(ContactsAction.New, ContactsAction.NewGroup, ContactsAction.RenameGroup, ContactsAction.DeleteGroup, ContactsAction.MergeDuplicates,
+            ContactsAction.Import, ContactsAction.ExportAll, ContactsAction.SyncNow);
+        UpdateActions();
     }
 
     /// <summary>「聯絡人」。</summary>
     public string Title { get; } = ContactsStrings.Get("Title");
 
-    /// <summary>聯絡人只存在這台電腦、不與其他通訊錄同步的說明。</summary>
-    public string LocalOnlyNotice { get; } = ContactsStrings.Get("LocalOnly");
+    public string SourcesName { get; } = ContactsStrings.Get("Sources.Name");
 
     public string SearchName { get; } = ContactsStrings.Get("Search.Name");
 
@@ -102,28 +148,44 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
 
     public string NoSelectionText { get; } = ContactsStrings.Get("NoSelection");
 
-    public string NewLabel { get; } = ContactsStrings.Get("Action.New");
+    public string ToolbarName { get; } = ContactsStrings.Get("Toolbar.Name");
 
-    public string ImportLabel { get; } = ContactsStrings.Get("Action.Import");
-
-    public string ExportAllLabel { get; } = ContactsStrings.Get("Action.ExportAll");
-
-    public string ExportSelectedLabel { get; } = ContactsStrings.Get("Action.ExportSelected");
-
-    public string EditLabel { get; } = ContactsStrings.Get("Action.Edit");
-
-    public string DeleteLabel { get; } = ContactsStrings.Get("Action.Delete");
-
-    public string HideLabel { get; } = ContactsStrings.Get("Action.Hide");
-
-    public string UnhideLabel { get; } = ContactsStrings.Get("Action.Unhide");
-
-    public string ShowAllMailLabel { get; } = ContactsStrings.Get("Action.ShowAllMail");
+    public string ContactActionsName { get; } = ContactsStrings.Get("ContactActions.Name");
 
     /// <summary>聯絡人正顯示在工作區中：導覽軌的項目是目前所在的項目。</summary>
     public bool IsCurrent => _services.Workspace.IsContactsShown;
 
-    /// <summary>搜尋文字（名稱與位址的子字串）；改變時重新讀取清單。</summary>
+    /// <summary>通訊錄與群組窗格：「所有聯絡人」、「往來擷取」，再依通訊錄的排列列出每本通訊錄與它的群組。</summary>
+    public ObservableCollection<ContactSourceViewModel> Sources { get; } = [];
+
+    /// <summary>選取的項目；清單列出它的聯絡人。表單有未儲存的變更時，改選先詢問，取消時選取不變。</summary>
+    public ContactSourceViewModel? SelectedSource
+    {
+        get => _selectedSource;
+        set
+        {
+            if (!_syncing && value is not null && !ReferenceEquals(value, _selectedSource))
+            {
+                _ = ChangeSourceAsync(value);
+            }
+        }
+    }
+
+    /// <summary>選取的項目的說明：只存在這台電腦、會寫回伺服器，或往來擷取是唯讀的。</summary>
+    public string? SourceNotice => _selectedSource?.Kind switch
+    {
+        ContactSourceKind.Harvested => ContactsStrings.Get("Notice.Harvested"),
+        ContactSourceKind.AddressBook or ContactSourceKind.Group when _selectedSource.Book is { } book => book.Id.IsThisComputer
+            ? ContactsStrings.Get("Notice.ThisComputer")
+            : book.IsReadOnly ? ContactsStrings.Get(book.ReadOnly == AddressBookReadOnlyReason.AccountDisabled ? "Detail.AccountDisabled" : "Detail.ReadOnlyBook")
+            : ContactsStrings.Get("Notice.Synced"),
+        _ => ContactsStrings.Get("Notice.All"),
+    };
+
+    /// <summary>「往來擷取」選取中：可以顯示隱藏的位址。</summary>
+    public bool IsHarvestedSource => _selectedSource?.Kind == ContactSourceKind.Harvested;
+
+    /// <summary>搜尋文字（名稱、位址、電話、公司的子字串）；改變時重新讀取清單。</summary>
     public string SearchText
     {
         get => _searchText;
@@ -137,7 +199,7 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>也列出隱藏的往來擷取位址（供取消隱藏）；改變時重新讀取清單。</summary>
+    /// <summary>「往來擷取」也列出隱藏的位址（供取消隱藏）；改變時重新讀取清單。</summary>
     public bool ShowHidden
     {
         get => _showHidden;
@@ -150,11 +212,11 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>清單的列，依名稱排列。</summary>
+    /// <summary>清單的列，依顯示的名稱。</summary>
     public ObservableCollection<ContactRowViewModel> Rows { get; } = [];
 
-    /// <summary>清單是空的時的說明：沒有任何聯絡人，或沒有符合搜尋的聯絡人；清單有列時為 <see langword="null"/>。</summary>
-    public string? EmptyText => _hasRows ? null : ContactsStrings.Get(SearchText.Trim().Length > 0 || ShowHidden ? "NoMatch" : "Empty");
+    /// <summary>清單是空的時的說明；清單有列時為 <see langword="null"/>。</summary>
+    public string? EmptyText => _hasRows ? null : ContactsStrings.Get(SearchText.Trim().Length > 0 || ShowHidden ? "NoMatch" : IsHarvestedSource ? "EmptyHarvested" : "Empty");
 
     /// <summary>
     /// 選取的列（清單控制項的目前項目）。表單有未儲存的變更時，改選先詢問；詢問期間與取消時選取不變，
@@ -172,7 +234,10 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>選取了不只一位聯絡人（例如為了匯出）：詳情改為說明選取的數量。</summary>
+    /// <summary>選取的所有列（依清單順序）。</summary>
+    public IReadOnlyList<ContactRowViewModel> Selection => _selection;
+
+    /// <summary>選取了不只一位聯絡人：詳情改為說明選取的數量。</summary>
     public bool IsMultipleSelection => _selection.Count > 1;
 
     /// <summary>選取了不只一位時的說明；否則為 <see langword="null"/>。</summary>
@@ -186,11 +251,7 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         {
             if (SetProperty(ref _detail, value))
             {
-                EditCommand.NotifyCanExecuteChanged();
-                DeleteCommand.NotifyCanExecuteChanged();
-                HideCommand.NotifyCanExecuteChanged();
-                UnhideCommand.NotifyCanExecuteChanged();
-                ShowAllMailCommand.NotifyCanExecuteChanged();
+                UpdateActions();
             }
         }
     }
@@ -204,33 +265,49 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
             if (SetProperty(ref _editor, value))
             {
                 OnPropertyChanged(nameof(IsEditing));
+                UpdateActions();
             }
         }
     }
 
     public bool IsEditing => Editor is not null;
 
-    public IAsyncRelayCommand NewCommand { get; }
+    /// <summary>暫時取代詳情的面板（匯入的目的地、加入群組、群組的名稱、合併重複）；沒有時為 <see langword="null"/>。</summary>
+    public ContactPanelViewModel? Panel
+    {
+        get => _panel;
+        private set => SetProperty(ref _panel, value);
+    }
 
-    public IAsyncRelayCommand EditCommand { get; }
+    /// <summary>命令列：新增、匯入、匯出、立即同步、合併重複與群組。</summary>
+    public IReadOnlyList<ContactsActionViewModel> ToolbarActions { get; }
 
-    public IAsyncRelayCommand DeleteCommand { get; }
+    /// <summary>詳情上方作用於選取的聯絡人的動作。</summary>
+    public IReadOnlyList<ContactsActionViewModel> ContactActions { get; }
 
-    public IAsyncRelayCommand HideCommand { get; }
+    /// <summary>清單的右鍵選單。</summary>
+    public IReadOnlyList<ContactsActionViewModel> RowMenuActions { get; }
 
-    public IAsyncRelayCommand UnhideCommand { get; }
+    /// <summary>通訊錄與群組窗格的右鍵選單。</summary>
+    public IReadOnlyList<ContactsActionViewModel> SourceMenuActions { get; }
 
-    public IRelayCommand ShowAllMailCommand { get; }
+    public IAsyncRelayCommand NewCommand => _actions[ContactsAction.New].Command;
 
-    public IAsyncRelayCommand ImportCommand { get; }
+    public IAsyncRelayCommand EditCommand => _actions[ContactsAction.Edit].Command;
 
-    public IAsyncRelayCommand ExportAllCommand { get; }
+    public IAsyncRelayCommand DeleteCommand => _actions[ContactsAction.Delete].Command;
 
-    public IAsyncRelayCommand ExportSelectedCommand { get; }
+    public IAsyncRelayCommand ImportCommand => _actions[ContactsAction.Import].Command;
+
+    public IAsyncRelayCommand ExportAllCommand => _actions[ContactsAction.ExportAll].Command;
+
+    public IAsyncRelayCommand ExportSelectedCommand => _actions[ContactsAction.ExportSelected].Command;
 
     public IAsyncRelayCommand SaveCommand { get; }
 
     public IAsyncRelayCommand CancelEditCommand { get; }
+
+    public IRelayCommand ClosePanelCommand { get; }
 
     /// <summary>最近一次清單的讀取；供呼叫端等待。失敗交給 <see cref="ContactsServices.ReportFailure"/>，這個工作本身不會失敗。</summary>
     public Task CurrentLoad { get; private set; } = Task.CompletedTask;
@@ -238,7 +315,28 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
     /// <summary>最近一次詳情的讀取；供呼叫端等待，這個工作本身不會失敗。</summary>
     public Task CurrentDetailLoad { get; private set; } = Task.CompletedTask;
 
-    /// <summary>開始追蹤工作區的模式與聯絡人的改變；聯絡人已在顯示時立即讀取。只呼叫一次。</summary>
+    /// <summary>最近一次動作；供呼叫端等待，這個工作本身不會失敗。</summary>
+    public Task CurrentAction { get; private set; } = Task.CompletedTask;
+
+    /// <summary>一個動作的狀態。</summary>
+    public ContactsActionViewModel ActionOf(ContactsAction action) => _actions[action];
+
+    /// <summary>動作不能執行的原因（命令面板用）；可以執行時為 <see langword="null"/>。</summary>
+    public string? UnavailableReason(ContactsAction action) =>
+        IsCurrent ? _actions[action].Reason : ContactsStrings.Get("Reason.NotShown");
+
+    /// <summary>執行一個動作（命令面板與快捷鍵）；不能執行時不做任何事。</summary>
+    public Task ExecuteAsync(ContactsAction action)
+    {
+        if (UnavailableReason(action) is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _actions[action].Command.ExecuteAsync(null);
+    }
+
+    /// <summary>開始追蹤工作區的模式、聯絡人與同步狀態的改變；聯絡人已在顯示時立即讀取。只呼叫一次。</summary>
     public Task ActivateAsync(CancellationToken cancellationToken)
     {
         if (_activated)
@@ -249,7 +347,14 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         _activated = true;
         _cancellation = cancellationToken;
         _services.Workspace.PropertyChanged += OnWorkspaceChanged;
-        _services.Book.Changed += OnBookChanged;
+        _services.Book.Changed += OnContactsChanged;
+        _services.AddressBooks.Changed += OnContactsChanged;
+        _syncSubscription = _services.Sync?.Subscribe(_ => _services.Ui.Post(_ => OnSyncStatusChanged(), null));
+        if (_services.Workspace.IsContactsShown)
+        {
+            _services.Sync?.ContactsViewOpened();
+        }
+
         Refresh();
         return CurrentLoad;
     }
@@ -266,14 +371,36 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         _services.Workspace.ShowContacts();
     }
 
-    /// <summary>清單控制項回報目前選取的所有列（依清單順序）；匯出選取的項目以它為準。</summary>
+    /// <summary>清單控制項回報目前選取的所有列（依清單順序）；匯出、加入與移出群組以它為準。</summary>
     public void SetSelection(IReadOnlyList<ContactRowViewModel> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        _selection = [.. rows.Select(row => row.Key)];
+        _selection = [.. rows];
+        OnPropertyChanged(nameof(Selection));
         OnPropertyChanged(nameof(IsMultipleSelection));
         OnPropertyChanged(nameof(MultipleSelectionText));
-        ExportSelectedCommand.NotifyCanExecuteChanged();
+        UpdateActions();
+    }
+
+    /// <summary>改選通訊錄與群組窗格的項目；表單有未儲存的變更時先詢問，使用者取消時選取不變。</summary>
+    /// <returns>選取已經改變（或本來就是它）。</returns>
+    public async Task<bool> ChangeSourceAsync(ContactSourceViewModel source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (ReferenceEquals(source, _selectedSource))
+        {
+            return true;
+        }
+
+        if (!await LeaveEditorAsync())
+        {
+            OnPropertyChanged(nameof(SelectedSource));
+            return false;
+        }
+
+        SelectSource(source);
+        Refresh();
+        return true;
     }
 
     /// <summary>改選一列；表單有未儲存的變更時先詢問，使用者取消時選取不變。</summary>
@@ -293,32 +420,13 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         }
 
         _pendingSelection = null;
+        Panel = null;
         Select(row);
         return true;
     }
 
-    /// <summary>開啟新增的表單；正在編輯而有未儲存的變更時先詢問。</summary>
-    public async Task NewAsync()
-    {
-        if (await LeaveEditorAsync())
-        {
-            Editor = CreateEditor(null, new ContactFields());
-        }
-    }
-
-    /// <summary>以選取的手動聯絡人開啟編輯的表單；往來擷取的位址不能編輯。</summary>
-    public async Task EditAsync()
-    {
-        if (Detail?.Details.Contact is not { } contact || !await LeaveEditorAsync())
-        {
-            return;
-        }
-
-        Editor = CreateEditor(contact.Id, contact.Fields);
-    }
-
     /// <summary>
-    /// 儲存表單：先以 <see cref="ContactValidation.Validate"/> 檢查，不能保存時在表單上列出原因；位址已屬於另一位聯絡人時同樣列出。
+    /// 儲存表單：先在表單上檢查（數量上限、生日，「這台電腦」另外檢查電子郵件位址），不能保存時在表單上列出原因；
     /// 成功時關閉表單、選取儲存的聯絡人並以短暫通知說明。
     /// </summary>
     /// <returns>已儲存；不能保存或失敗時為 <see langword="false"/>（表單保持開啟）。</returns>
@@ -329,28 +437,37 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
             return true;
         }
 
-        ContactFields fields = editor.Fields;
-        IReadOnlyList<ContactProblem> problems = ContactValidation.Validate(fields);
-        if (problems.Count > 0)
+        if (editor.Validate() is not { } card)
         {
-            editor.ShowProblems(problems);
             return false;
         }
 
         try
         {
-            Contact saved = editor.Contact is { } id
-                ? await _services.Book.UpdateAsync(id, fields, _cancellation)
-                : await _services.Book.CreateAsync(fields, _cancellation);
+            AddressBookId book = editor.AddressBook.Id;
+            ContactEntry saved = editor.Contact is { } id
+                ? await _services.AddressBooks.UpdateContactAsync(id, card, _cancellation)
+                : await _services.AddressBooks.CreateContactAsync(book, card, _cancellation);
             Editor = null;
+            _lastAddressBook = book;
             _pendingSelection = ContactKey.Manual(saved.Id);
-            ShowToast(ContactsStrings.Format("Done.Saved", NameOf(saved.Fields)));
+            if (!Shows(book))
+            {
+                _pendingSource = (ContactSourceKind.AddressBook, book.Value, 0);
+            }
+
+            ShowToast(ContactsStrings.Format("Done.Saved", ContactText.TitleOf(saved)));
             Refresh();
             return true;
         }
         catch (ContactValidationException exception)
         {
             editor.ShowProblems(exception.Problems);
+            return false;
+        }
+        catch (ContactWriteException exception)
+        {
+            editor.ShowProblem(RejectionText(exception.Reason));
             return false;
         }
         catch (KeyNotFoundException)
@@ -390,55 +507,353 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         Editor = null;
     }
 
-    /// <summary>刪除選取的手動聯絡人（先確認）。</summary>
-    public Task DeleteAsync() => RunAsync(async () =>
+    public void Dispose()
     {
-        if (Detail?.Details.Contact is not { } contact
-            || !await ConfirmAsync("Delete.Title", ContactsStrings.Format("Delete.Message", Detail.Title), "Delete.Primary", destructive: true))
+        if (_disposed)
         {
             return;
         }
 
-        bool deleted = await _services.Book.DeleteAsync(contact.Id, _cancellation);
-        ShowToast(deleted ? ContactsStrings.Format("Done.Deleted", NameOf(contact.Fields)) : ContactsStrings.Get("Gone"));
+        _disposed = true;
+        if (_activated)
+        {
+            _services.Workspace.PropertyChanged -= OnWorkspaceChanged;
+            _services.Book.Changed -= OnContactsChanged;
+            _services.AddressBooks.Changed -= OnContactsChanged;
+            _syncSubscription?.Dispose();
+        }
+    }
+
+    internal static string ImportText(ContactImportResult result)
+    {
+        if (result.Cards == 0)
+        {
+            return ContactsStrings.Get("Import.Empty");
+        }
+
+        string text = ContactsStrings.Format("Import.Done", result.Cards, result.Created, result.Updated, result.Unchanged);
+        if (result.Skipped > 0)
+        {
+            text += " " + ContactsStrings.Format("Import.Skipped", result.Skipped);
+        }
+
+        if (result.DroppedValues > 0)
+        {
+            text += " " + ContactsStrings.Format("Import.Dropped", result.DroppedValues);
+        }
+
+        return text;
+    }
+
+    internal static string RejectionText(ContactWriteRejection reason) => ContactsStrings.Get("Rejected." + reason);
+
+    // ---- 動作 ----
+
+    private Task NewAsync() => RunAsync(async () =>
+    {
+        if (!await LeaveEditorAsync())
+        {
+            return;
+        }
+
+        List<AddressBookChoice> choices = WritableChoices();
+        AddressBookId preferred = _selectedSource?.Book is { IsReadOnly: false } selected ? selected.Id : _lastAddressBook;
+        AddressBookChoice book = choices.FirstOrDefault(choice => choice.Id == preferred) ?? choices[0];
+        Panel = null;
+        Editor = new ContactEditorViewModel(null, ContactCard.Empty, book, choices, SaveCommand, CancelEditCommand);
+    });
+
+    /// <summary>往來擷取的位址加入聯絡人：預設加入「這台電腦」，有可寫入的同步通訊錄時可以選擇。</summary>
+    private Task AddToContactsAsync() => RunAsync(async () =>
+    {
+        if (Detail?.Harvested is not { } summary || !await LeaveEditorAsync())
+        {
+            return;
+        }
+
+        List<AddressBookChoice> choices = WritableChoices();
+        AddressBookChoice book = choices.FirstOrDefault(choice => choice.Id.IsThisComputer) ?? choices[0];
+        var card = new ContactCard { DisplayName = summary.DisplayName, Emails = [.. summary.Addresses.Select(address => new ContactEmail(address))] };
+        Panel = null;
+        Editor = new ContactEditorViewModel(null, card, book, choices, SaveCommand, CancelEditCommand);
+    });
+
+    private Task EditAsync() => RunAsync(async () =>
+    {
+        if (Detail is not { Entry: { } entry, Book: { } book } || !await LeaveEditorAsync())
+        {
+            return;
+        }
+
+        var choice = new AddressBookChoice(book, ContactText.NameOf(book));
+        Panel = null;
+        Editor = new ContactEditorViewModel(entry.Id, entry.Card, choice, [choice], SaveCommand, CancelEditCommand);
+    });
+
+    /// <summary>刪除選取的聯絡人（先確認；同步的通訊錄也會刪除伺服器上的）。</summary>
+    private Task DeleteAsync() => RunAsync(async () =>
+    {
+        if (Detail is not { Entry: { } entry, Book: { } book } detail)
+        {
+            return;
+        }
+
+        string message = book.Id.IsThisComputer
+            ? ContactsStrings.Format("Delete.Message", detail.Title)
+            : ContactsStrings.Format("Delete.SyncedMessage", detail.Title, ContactText.NameOf(book));
+        if (!await ConfirmAsync("Delete.Title", message, "Delete.Primary", destructive: true))
+        {
+            return;
+        }
+
+        try
+        {
+            bool deleted = await _services.AddressBooks.DeleteContactAsync(entry.Id, _cancellation);
+            ShowToast(deleted ? ContactsStrings.Format("Done.Deleted", detail.Title) : ContactsStrings.Get("Gone"));
+        }
+        catch (ContactWriteException exception)
+        {
+            ShowToast(RejectionText(exception.Reason));
+        }
+
         Refresh();
     });
 
-    /// <summary>隱藏選取的往來擷取位址；短暫通知提供「復原」。</summary>
-    public Task HideAsync() => RunAsync(async () =>
+    private Task AddToGroupAsync() => RunAsync(async () =>
     {
-        if (Detail is not { IsManual: false, IsHidden: false } detail || detail.Key.Address is not { } address)
+        if (SelectedEntries() is not { Count: > 0 } entries || BookOf(entries[0].AddressBook) is not { } book || !await LeaveEditorAsync())
         {
             return;
         }
 
-        await _services.Book.HideAsync(address, _cancellation);
-        _services.Toasts.Show(new Toast(
-            ContactsStrings.Format("Done.Hidden", address),
-            new FeedbackAction(ContactsStrings.Get("Undo"), () => _services.Book.UnhideAsync(address, _cancellation), Fail)));
+        IReadOnlyList<ContactGroup> groups = [.. _groups.Where(group => group.AddressBook == book.Id && group.Id != _selectedSource?.GroupId)];
+        Panel = new ContactGroupChoicePanelViewModel(
+            ContactsStrings.Format("Group.AddHeading", entries.Count),
+            groups,
+            group => RunAsync(async () =>
+            {
+                try
+                {
+                    await _services.AddressBooks.AddToGroupAsync(group.Id, [.. entries.Select(entry => entry.Id)], _cancellation);
+                    Panel = null;
+                    ShowToast(ContactsStrings.Format("Done.AddedToGroup", entries.Count, group.Name));
+                }
+                catch (ContactWriteException exception)
+                {
+                    if (Panel is { } panel)
+                    {
+                        panel.Problem = RejectionText(exception.Reason);
+                    }
+                }
+                catch (KeyNotFoundException)
+                {
+                    Panel = null;
+                    ShowToast(ContactsStrings.Get("Gone"));
+                }
+
+                Refresh();
+            }),
+            ClosePanelCommand);
+    });
+
+    private Task RemoveFromGroupAsync() => RunAsync(async () =>
+    {
+        if (_selectedSource?.Group is not { } group || SelectedEntries() is not { Count: > 0 } entries)
+        {
+            return;
+        }
+
+        try
+        {
+            await _services.AddressBooks.RemoveFromGroupAsync(group.Id, [.. entries.Select(entry => entry.Id)], _cancellation);
+            ShowToast(ContactsStrings.Format("Done.RemovedFromGroup", entries.Count, group.Name));
+        }
+        catch (ContactWriteException exception)
+        {
+            ShowToast(RejectionText(exception.Reason));
+        }
+        catch (KeyNotFoundException)
+        {
+            ShowToast(ContactsStrings.Get("Gone"));
+        }
+
         Refresh();
     });
 
-    /// <summary>取消隱藏選取的往來擷取位址。</summary>
-    public Task UnhideAsync() => RunAsync(async () =>
+    private Task NewGroupAsync() => RunAsync(async () =>
     {
-        if (Detail is not { IsManual: false, IsHidden: true } detail || detail.Key.Address is not { } address)
+        if (_selectedSource?.Book is not { } book || !await LeaveEditorAsync())
         {
             return;
         }
 
-        await _services.Book.UnhideAsync(address, _cancellation);
-        ShowToast(ContactsStrings.Format("Done.Unhidden", address));
+        Panel = new ContactGroupNamePanelViewModel(
+            ContactsStrings.Format("Group.NewHeading", ContactText.NameOf(book)),
+            string.Empty,
+            name => SaveGroupAsync(() => _services.AddressBooks.CreateGroupAsync(book.Id, name, _cancellation), "Done.GroupCreated"),
+            ClosePanelCommand);
+    });
+
+    private Task RenameGroupAsync() => RunAsync(async () =>
+    {
+        if (_selectedSource?.Group is not { } group || !await LeaveEditorAsync())
+        {
+            return;
+        }
+
+        Panel = new ContactGroupNamePanelViewModel(
+            ContactsStrings.Format("Group.RenameHeading", group.Name),
+            group.Name,
+            name => SaveGroupAsync(() => _services.AddressBooks.RenameGroupAsync(group.Id, name, _cancellation), "Done.GroupRenamed"),
+            ClosePanelCommand);
+    });
+
+    private Task SaveGroupAsync(Func<Task<ContactGroup>> save, string doneKey) => RunAsync(async () =>
+    {
+        try
+        {
+            ContactGroup saved = await save();
+            Panel = null;
+            _pendingSource = (ContactSourceKind.Group, saved.AddressBook.Value, saved.Id.Value);
+            ShowToast(ContactsStrings.Format(doneKey, saved.Name));
+        }
+        catch (ContactWriteException exception)
+        {
+            if (Panel is { } panel)
+            {
+                panel.Problem = RejectionText(exception.Reason);
+            }
+        }
+        catch (KeyNotFoundException)
+        {
+            Panel = null;
+            ShowToast(ContactsStrings.Get("Gone"));
+        }
+
+        Refresh();
+    });
+
+    private Task DeleteGroupAsync() => RunAsync(async () =>
+    {
+        if (_selectedSource?.Group is not { } group
+            || !await ConfirmAsync("DeleteGroup.Title", ContactsStrings.Format("DeleteGroup.Message", group.Name), "DeleteGroup.Primary", destructive: true))
+        {
+            return;
+        }
+
+        try
+        {
+            bool deleted = await _services.AddressBooks.DeleteGroupAsync(group.Id, _cancellation);
+            ShowToast(deleted ? ContactsStrings.Format("Done.GroupDeleted", group.Name) : ContactsStrings.Get("GroupGone"));
+            _pendingSource = (ContactSourceKind.AddressBook, group.AddressBook.Value, 0);
+        }
+        catch (ContactWriteException exception)
+        {
+            ShowToast(RejectionText(exception.Reason));
+        }
+
+        Refresh();
+    });
+
+    /// <summary>合併重複：列出選取的通訊錄中可能重複的組，每組選擇保留哪一位，確認後合併。</summary>
+    private Task MergeDuplicatesAsync() => RunAsync(async () =>
+    {
+        if (_selectedSource?.Book is not { } book || !await LeaveEditorAsync())
+        {
+            return;
+        }
+
+        IReadOnlyList<IReadOnlyList<ContactId>> found = await _services.AddressBooks.FindDuplicatesAsync(book.Id, _cancellation);
+        List<DuplicateSetViewModel> sets = [];
+        foreach (IReadOnlyList<ContactId> ids in found)
+        {
+            List<DuplicateCandidate> candidates = [];
+            foreach (ContactId id in ids)
+            {
+                if (await _services.AddressBooks.GetContactAsync(id, _cancellation) is { } entry)
+                {
+                    string detail = string.Join(
+                        ContactsStrings.Get("Separator"),
+                        entry.Card.Emails.Select(email => email.Address).Concat(entry.Card.Phones.Select(phone => phone.Number)).Where(value => value.Trim().Length > 0));
+                    candidates.Add(new DuplicateCandidate(entry.Id, ContactText.TitleOf(entry), detail));
+                }
+            }
+
+            if (candidates.Count > 1)
+            {
+                sets.Add(new DuplicateSetViewModel(sets.Count + 1, candidates, MergeAsync));
+            }
+        }
+
+        Panel = new ContactMergePanelViewModel(ContactText.NameOf(book), sets, ClosePanelCommand);
+    });
+
+    private Task MergeAsync(DuplicateSetViewModel set) => RunAsync(async () =>
+    {
+        DuplicateCandidate keep = set.Keep;
+        ContactId[] others = [.. set.Candidates.Where(candidate => candidate.Id != keep.Id).Select(candidate => candidate.Id)];
+        if (!await ConfirmAsync("Merge.Title", ContactsStrings.Format("Merge.Message", set.Candidates.Count, keep.Title), "Merge.Primary", destructive: true))
+        {
+            return;
+        }
+
+        try
+        {
+            ContactEntry merged = await _services.AddressBooks.MergeContactsAsync(keep.Id, others, _cancellation);
+            if (Panel is ContactMergePanelViewModel panel)
+            {
+                panel.Sets.Remove(set);
+            }
+
+            ShowToast(ContactsStrings.Format("Done.Merged", set.Candidates.Count, ContactText.TitleOf(merged)));
+        }
+        catch (ContactWriteException exception)
+        {
+            if (Panel is { } panel)
+            {
+                panel.Problem = RejectionText(exception.Reason);
+            }
+        }
+        catch (KeyNotFoundException)
+        {
+            if (Panel is { } panel)
+            {
+                panel.Problem = ContactsStrings.Get("Gone");
+            }
+        }
+
         Refresh();
     });
 
     /// <summary>
-    /// 匯入 vCard：選擇檔案、讀取、匯入，結果以短暫通知說明（讀到的卡片數、新增、更新、沒有變更與略過的數量）。
+    /// 匯入 vCard：可寫入的通訊錄不只一本時先選擇目的地（預設是選取的或上次使用的），再選擇檔案；結果以短暫通知說明。
     /// 正在編輯而有未儲存的變更時先詢問。
     /// </summary>
-    public Task ImportAsync() => RunAsync(async () =>
+    private Task ImportAsync() => RunAsync(async () =>
     {
-        if (!await LeaveEditorAsync() || _services.Files.ChooseImportFile() is not { } path)
+        if (!await LeaveEditorAsync())
+        {
+            return;
+        }
+
+        List<AddressBookChoice> choices = WritableChoices();
+        if (choices.Count == 1)
+        {
+            await ImportIntoAsync(choices[0]);
+            return;
+        }
+
+        AddressBookId preferred = _selectedSource?.Book is { IsReadOnly: false } selected ? selected.Id : _lastAddressBook;
+        Panel = new ContactImportPanelViewModel(
+            choices,
+            choices.FirstOrDefault(choice => choice.Id == preferred) ?? choices[0],
+            book => RunAsync(() => ImportIntoAsync(book)),
+            ClosePanelCommand);
+    });
+
+    private async Task ImportIntoAsync(AddressBookChoice book)
+    {
+        if (_services.Files.ChooseImportFile() is not { } path)
         {
             return;
         }
@@ -454,23 +869,52 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        ContactImportResult result = await _services.Book.ImportVCardAsync(content, _cancellation);
-        ShowToast(ImportText(result));
-        Refresh();
-    });
-
-    /// <summary>
-    /// 匯出 vCard：全部（清單中不含隱藏的位址）或選取的項目；沒有可以匯出的項目時說明而不開啟對話框。結果以短暫通知說明。
-    /// </summary>
-    public Task ExportAsync(bool selectedOnly) => RunAsync(async () =>
-    {
-        IReadOnlyCollection<ContactKey>? keys = selectedOnly ? _selection : null;
-        if (keys is { Count: 0 })
+        try
         {
-            return;
+            ContactImportResult result = await _services.AddressBooks.ImportAsync(book.Id, content, _cancellation);
+            Panel = null;
+            _lastAddressBook = book.Id;
+            ShowToast(ImportText(result));
+        }
+        catch (ContactWriteException exception)
+        {
+            ShowToast(RejectionText(exception.Reason));
         }
 
-        ContactExport export = await _services.Book.ExportVCardAsync(keys, _cancellation);
+        Refresh();
+    }
+
+    /// <summary>
+    /// 匯出 vCard：清單中的全部（一本通訊錄、群組、所有通訊錄或往來擷取）或選取的項目；沒有可以匯出的項目時說明而不開啟對話框。
+    /// </summary>
+    private Task ExportAsync(bool selectedOnly) => RunAsync(async () =>
+    {
+        ContactExport export;
+        if (IsHarvestedSource)
+        {
+            IReadOnlyCollection<ContactKey> keys = [.. (selectedOnly ? _selection : Rows).Select(row => row.Key)];
+            if (selectedOnly && keys.Count == 0)
+            {
+                return;
+            }
+
+            export = await _services.Book.ExportVCardAsync(keys, _cancellation);
+        }
+        else if (selectedOnly || _selectedSource?.Kind == ContactSourceKind.Group)
+        {
+            ContactId[] ids = [.. (selectedOnly ? _selection : Rows).Where(row => row.Key.Contact is not null).Select(row => row.Key.Contact!.Value)];
+            if (selectedOnly && ids.Length == 0)
+            {
+                return;
+            }
+
+            export = await _services.AddressBooks.ExportAsync(ids, _cancellation);
+        }
+        else
+        {
+            export = await _services.AddressBooks.ExportAsync(_selectedSource?.AddressBookId, _cancellation);
+        }
+
         if (export.Count == 0)
         {
             ShowToast(ContactsStrings.Get("Export.Nothing"));
@@ -495,17 +939,88 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         ShowToast(ContactsStrings.Format("Export.Done", export.Count, Path.GetFileName(path)));
     });
 
-    /// <summary>
-    /// 以所有郵件為範圍搜尋寄件者或收件者是選取的那一位的任何位址的郵件；工作區因此回到清單（搜尋結果）。
-    /// </summary>
-    public void ShowAllMail()
+    /// <summary>立即同步選取的通訊錄的帳號；「所有聯絡人」時是所有開啟同步的帳號。</summary>
+    private void SyncNow()
     {
-        if (Detail is not { } detail)
+        if (_services.Sync is not { } sync)
         {
             return;
         }
 
-        SearchNode query = SearchOr.Combine(detail.Details.Summary.Addresses.SelectMany(address => (SearchNode[])
+        AccountId[] accounts = _selectedSource?.Book?.Account is { } account
+            ? [account]
+            : [.. _books.Where(book => book.Account is not null).Select(book => book.Account!.Value).Distinct()];
+        foreach (AccountId id in accounts)
+        {
+            sync.SyncNow(id);
+        }
+
+        ShowToast(ContactsStrings.Get("Done.SyncStarted"));
+    }
+
+    private Task CopyToThisComputerAsync() => RunAsync(async () =>
+    {
+        if (Detail is not { Entry: { } entry })
+        {
+            return;
+        }
+
+        try
+        {
+            ContactEntry copy = await _services.AddressBooks.CopyToThisComputerAsync(entry.Id, _cancellation);
+            ShowToast(ContactsStrings.Format("Done.Copied", ContactText.TitleOf(copy)));
+        }
+        catch (ContactValidationException)
+        {
+            ShowToast(ContactsStrings.Get("Copy.NoAddress"));
+        }
+        catch (KeyNotFoundException)
+        {
+            ShowToast(ContactsStrings.Get("Gone"));
+        }
+
+        Refresh();
+    });
+
+    /// <summary>隱藏選取的往來擷取位址；短暫通知提供「復原」。</summary>
+    private Task HideAsync() => RunAsync(async () =>
+    {
+        if (Detail is not { IsHarvested: true, IsHidden: false } detail || detail.Key.Address is not { } address)
+        {
+            return;
+        }
+
+        await _services.Book.HideAsync(address, _cancellation);
+        _services.Toasts.Show(new Toast(
+            ContactsStrings.Format("Done.Hidden", address),
+            new FeedbackAction(ContactsStrings.Get("Undo"), () => _services.Book.UnhideAsync(address, _cancellation), Fail)));
+        Refresh();
+    });
+
+    /// <summary>取消隱藏選取的往來擷取位址。</summary>
+    private Task UnhideAsync() => RunAsync(async () =>
+    {
+        if (Detail is not { IsHarvested: true, IsHidden: true } detail || detail.Key.Address is not { } address)
+        {
+            return;
+        }
+
+        await _services.Book.UnhideAsync(address, _cancellation);
+        ShowToast(ContactsStrings.Format("Done.Unhidden", address));
+        Refresh();
+    });
+
+    /// <summary>
+    /// 以所有郵件為範圍搜尋寄件者或收件者是選取的那一位的任何位址的郵件；工作區因此回到清單（搜尋結果）。
+    /// </summary>
+    private void ShowAllMail()
+    {
+        if (Detail is not { Addresses.Count: > 0 } detail)
+        {
+            return;
+        }
+
+        SearchNode query = SearchOr.Combine(detail.Addresses.SelectMany(address => (SearchNode[])
         [
             new SearchTerm(SearchField.From, address, isPhrase: true),
             new SearchTerm(SearchField.To, address, isPhrase: true),
@@ -513,36 +1028,206 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         _services.Workspace.Search(new MailboxView(MailboxViewKind.AllMail) { SearchText = query.ToQueryText() });
     }
 
-    public void Dispose()
+    // ---- 可用性 ----
+
+    private void Define(ContactsAction action, string labelKey, Func<Task> execute) =>
+        _actions[action] = new ContactsActionViewModel(action, ContactsStrings.Get(labelKey), () => CurrentAction = execute());
+
+    private IReadOnlyList<ContactsActionViewModel> Pick(params ContactsAction[] actions) => [.. actions.Select(action => _actions[action])];
+
+    /// <summary>依選取的項目、選取的聯絡人、詳情與表單重新決定每個動作是否提供與能否執行。</summary>
+    private void UpdateActions()
     {
-        if (_disposed)
+        foreach (ContactsActionViewModel action in _actions.Values)
         {
-            return;
+            (bool offered, string? reason) = Evaluate(action.Action);
+            action.Update(offered, reason);
         }
 
-        _disposed = true;
-        if (_activated)
+        _actions[ContactsAction.ExportAll].Label = ContactsStrings.Get(_selectedSource?.Kind switch
         {
-            _services.Workspace.PropertyChanged -= OnWorkspaceChanged;
-            _services.Book.Changed -= OnBookChanged;
+            ContactSourceKind.AddressBook => "Action.ExportAddressBook",
+            ContactSourceKind.Group => "Action.ExportGroup",
+            _ => "Action.ExportAll",
+        });
+    }
+
+    private (bool Offered, string? Reason) Evaluate(ContactsAction action)
+    {
+        ContactSourceViewModel? source = _selectedSource;
+        AddressBook? sourceBook = source?.Book;
+        ContactDetailViewModel? detail = IsMultipleSelection ? null : Detail;
+        string selectContact = ContactsStrings.Get("Reason.SelectContact");
+        switch (action)
+        {
+            case ContactsAction.New:
+                return (true, null);
+            case ContactsAction.Import:
+                return (true, null);
+            case ContactsAction.Edit:
+            case ContactsAction.Delete:
+                if (detail is null || detail.IsHarvested)
+                {
+                    return (detail is null, selectContact);
+                }
+
+                if (detail.Book!.IsReadOnly)
+                {
+                    return (false, ContactsStrings.Get("Detail.ReadOnlyBook"));
+                }
+
+                return action == ContactsAction.Edit && detail.Entry!.ReadOnly != ContactReadOnlyReason.None
+                    ? (false, detail.ReadOnlyNotice)
+                    : (true, null);
+            case ContactsAction.AddToGroup:
+                {
+                    IReadOnlyList<ContactEntry> entries = SelectedEntries();
+                    if (entries.Count == 0)
+                    {
+                        return (!IsHarvestedSource, selectContact);
+                    }
+
+                    if (entries.Select(entry => entry.AddressBook).Distinct().Count() > 1)
+                    {
+                        return (true, ContactsStrings.Get("Reason.DifferentBooks"));
+                    }
+
+                    AddressBook? book = BookOf(entries[0].AddressBook);
+                    if (book is null || book.IsReadOnly)
+                    {
+                        return (false, ContactsStrings.Get("Detail.ReadOnlyBook"));
+                    }
+
+                    if (book.Capabilities.Groups == ContactGroupForm.None)
+                    {
+                        return (false, ContactsStrings.Get("Reason.NoGroups"));
+                    }
+
+                    return _groups.Any(group => group.AddressBook == book.Id && group.Id != source?.GroupId)
+                        ? (true, null)
+                        : (true, ContactsStrings.Get("Reason.NoGroupYet"));
+                }
+
+            case ContactsAction.RemoveFromGroup:
+                if (source?.Group is null)
+                {
+                    return (false, ContactsStrings.Get("Reason.SelectGroup"));
+                }
+
+                if (sourceBook!.IsReadOnly)
+                {
+                    return (false, ContactsStrings.Get("Detail.ReadOnlyBook"));
+                }
+
+                return SelectedEntries().Count == 0 ? (true, selectContact) : (true, null);
+            case ContactsAction.NewGroup:
+            case ContactsAction.MergeDuplicates:
+                if (sourceBook is null)
+                {
+                    return (false, ContactsStrings.Get("Reason.SelectAddressBook"));
+                }
+
+                if (sourceBook.IsReadOnly)
+                {
+                    return (false, ContactsStrings.Get("Detail.ReadOnlyBook"));
+                }
+
+                return action == ContactsAction.NewGroup && sourceBook.Capabilities.Groups == ContactGroupForm.None
+                    ? (false, ContactsStrings.Get("Reason.NoGroups"))
+                    : (true, null);
+            case ContactsAction.RenameGroup:
+            case ContactsAction.DeleteGroup:
+                if (source?.Group is null)
+                {
+                    return (false, ContactsStrings.Get("Reason.SelectGroup"));
+                }
+
+                return sourceBook!.IsReadOnly ? (false, ContactsStrings.Get("Detail.ReadOnlyBook")) : (true, null);
+            case ContactsAction.ExportAll:
+                return (true, null);
+            case ContactsAction.ExportSelected:
+                return _selection.Count == 0 ? (true, selectContact) : (true, null);
+            case ContactsAction.SyncNow:
+                if (_services.Sync is null || IsHarvestedSource)
+                {
+                    return (false, ContactsStrings.Get("Reason.NoSync"));
+                }
+
+                if (sourceBook is not null)
+                {
+                    return sourceBook.Account is null ? (false, ContactsStrings.Get("Reason.ThisComputerDoesNotSync")) : (true, null);
+                }
+
+                return _books.Any(book => book.Account is not null) ? (true, null) : (false, ContactsStrings.Get("Reason.NoSync"));
+            case ContactsAction.CopyToThisComputer:
+                if (detail is null || detail.IsHarvested)
+                {
+                    return (false, selectContact);
+                }
+
+                return detail.Book!.Id.IsThisComputer ? (false, ContactsStrings.Get("Reason.AlreadyThisComputer")) : (true, null);
+            case ContactsAction.AddToContacts:
+            case ContactsAction.Hide:
+                return detail is { IsHarvested: true, IsHidden: false } ? (true, null) : (false, ContactsStrings.Get("Reason.SelectHarvested"));
+            case ContactsAction.Unhide:
+                return detail is { IsHarvested: true, IsHidden: true } ? (true, null) : (false, ContactsStrings.Get("Reason.SelectHidden"));
+            case ContactsAction.ShowAllMail:
+                return detail is { Addresses.Count: > 0 } ? (true, null) : (detail is null, selectContact);
+            default:
+                return (false, null);
         }
     }
 
-    internal static string ImportText(ContactImportResult result)
+    // ---- 讀取 ----
+
+    private List<AddressBookChoice> WritableChoices()
     {
-        if (result.Cards == 0)
+        List<AddressBookChoice> choices = [.. _books.Where(book => !book.IsReadOnly).Select(book => new AddressBookChoice(book, ChoiceName(book)))];
+        if (choices.Count == 0)
         {
-            return ContactsStrings.Get("Import.Empty");
+            // 通訊錄還沒讀到：「這台電腦」一定存在而且可以寫入
+            var thisComputer = new AddressBook(AddressBookId.ThisComputer, null, AddressBookSource.ThisComputer, string.Empty, string.Empty, AddressBookCapabilities.ThisComputer, null);
+            choices.Add(new AddressBookChoice(thisComputer, ContactText.NameOf(thisComputer)));
         }
 
-        string text = ContactsStrings.Format("Import.Done", result.Cards, result.Created, result.Updated, result.Unchanged);
-        return result.Skipped == 0 ? text : text + " " + ContactsStrings.Format("Import.Skipped", result.Skipped);
+        return choices;
     }
 
-    private static string NameOf(ContactFields fields) =>
-        fields.DisplayName.Trim().Length > 0 ? fields.DisplayName.Trim() : fields.EmailAddresses.Count > 0 ? fields.EmailAddresses[0].Trim() : string.Empty;
+    private string ChoiceName(AddressBook book) =>
+        book.Account is { } account && _accountNames.TryGetValue(account, out string? name)
+            ? ContactsStrings.Format("Book.WithAccount", ContactText.NameOf(book), name)
+            : ContactText.NameOf(book);
 
-    private ContactEditorViewModel CreateEditor(ContactId? contact, ContactFields fields) => new(contact, fields, SaveCommand, CancelEditCommand);
+    private AddressBook? BookOf(AddressBookId id) => _books.FirstOrDefault(book => book.Id == id);
+
+    private IReadOnlyList<ContactEntry> SelectedEntries()
+    {
+        IEnumerable<ContactRowViewModel> rows = _selection.Count > 0 ? _selection : _selectedRow is { } row ? [row] : [];
+        return [.. rows.Select(selected => selected.Entry).OfType<ContactEntry>()];
+    }
+
+    /// <summary>目前的項目會列出這本通訊錄的聯絡人。</summary>
+    private bool Shows(AddressBookId book) => _selectedSource?.Kind switch
+    {
+        ContactSourceKind.All => true,
+        ContactSourceKind.AddressBook => _selectedSource.AddressBookId == book,
+        _ => false,
+    };
+
+    private void SelectSource(ContactSourceViewModel source)
+    {
+        _selectedSource = source;
+        OnPropertyChanged(nameof(SelectedSource));
+        OnPropertyChanged(nameof(SourceNotice));
+        OnPropertyChanged(nameof(IsHarvestedSource));
+        Panel = null;
+        _selection = [];
+        OnPropertyChanged(nameof(Selection));
+        OnPropertyChanged(nameof(IsMultipleSelection));
+        OnPropertyChanged(nameof(MultipleSelectionText));
+        Select(null);
+        UpdateActions();
+    }
 
     /// <summary>
     /// 離開表單之前的詢問：沒有表單或沒有未儲存的變更時直接關閉表單；否則詢問儲存、不要儲存或取消。
@@ -632,11 +1317,20 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsCurrent));
         if (_services.Workspace.IsContactsShown)
         {
+            _services.Sync?.ContactsViewOpened();
             Refresh();
         }
     }
 
-    private void OnBookChanged(object? sender, EventArgs e) => _services.Ui.Post(_ => Refresh(), null);
+    private void OnContactsChanged(object? sender, EventArgs e) => _services.Ui.Post(_ => Refresh(), null);
+
+    private void OnSyncStatusChanged()
+    {
+        if (!_disposed)
+        {
+            DescribeSources();
+        }
+    }
 
     /// <summary>聯絡人顯示中時重新讀取一次；已經在讀取時只記下要再讀一次，要求因此合併。</summary>
     private void Refresh()
@@ -663,10 +1357,38 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
             do
             {
                 _again = false;
-                IReadOnlyList<ContactSummary> summaries = await _services.Book.ListAsync(SearchText, ShowHidden, _cancellation);
-                if (!_disposed)
+                IReadOnlyList<AddressBook> books = await _services.AddressBooks.ListAddressBooksAsync(_cancellation);
+                IReadOnlyList<ContactGroup> groups = await _services.AddressBooks.ListGroupsAsync(null, _cancellation);
+                if (_services.Accounts is { } accounts)
                 {
-                    Apply(summaries);
+                    IReadOnlyList<AccountProfile> profiles = await accounts.ListAsync(_cancellation);
+                    _accountNames = profiles.ToDictionary(profile => profile.Id, profile => string.IsNullOrWhiteSpace(profile.DisplayName) ? profile.Address : profile.DisplayName);
+                }
+
+                if (_disposed)
+                {
+                    return;
+                }
+
+                ApplySources(books, groups);
+                ContactSourceViewModel source = _selectedSource!;
+                if (source.Kind == ContactSourceKind.Harvested)
+                {
+                    IReadOnlyList<ContactSummary> summaries = await _services.Book.ListAsync(SearchText, ShowHidden, _cancellation);
+                    if (!_disposed && ReferenceEquals(source, _selectedSource))
+                    {
+                        ApplyRows([.. summaries.Where(summary => !summary.Key.IsManual).Select(summary => (summary.Key, (Action<ContactRowViewModel>)(row => row.Update(summary))))]);
+                    }
+                }
+                else
+                {
+                    var query = new ContactQuery { AddressBook = source.AddressBookId, Group = source.GroupId, Search = SearchText };
+                    IReadOnlyList<ContactEntry> entries = await _services.AddressBooks.ListContactsAsync(query, _cancellation);
+                    bool all = source.Kind == ContactSourceKind.All;
+                    if (!_disposed && ReferenceEquals(source, _selectedSource))
+                    {
+                        ApplyRows([.. entries.Select(entry => (ContactKey.Manual(entry.Id), (Action<ContactRowViewModel>)(row => row.Update(entry, all ? BookName(entry.AddressBook) : null))))]);
+                    }
                 }
             }
             while (_again && !_disposed);
@@ -687,23 +1409,147 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void Apply(IReadOnlyList<ContactSummary> summaries)
+    private string? BookName(AddressBookId id) => BookOf(id) is { } book ? ContactText.NameOf(book) : null;
+
+    private void ApplySources(IReadOnlyList<AddressBook> books, IReadOnlyList<ContactGroup> groups)
     {
-        var desired = new List<ContactRowViewModel>(summaries.Count);
-        var seen = new HashSet<ContactKey>();
-        foreach (ContactSummary summary in summaries)
+        _books = books;
+        _groups = groups;
+        List<ContactSourceViewModel> desired = [Source(ContactSourceKind.All, null, null), Source(ContactSourceKind.Harvested, null, null)];
+        foreach (AddressBook book in books)
         {
-            if (!_rowsByKey.TryGetValue(summary.Key, out ContactRowViewModel? row))
+            ContactSourceViewModel node = Source(ContactSourceKind.AddressBook, book.Id, null);
+            node.Book = book;
+            desired.Add(node);
+            foreach (ContactGroup group in groups.Where(group => group.AddressBook == book.Id))
             {
-                row = new ContactRowViewModel(summary);
-                _rowsByKey[summary.Key] = row;
+                ContactSourceViewModel child = Source(ContactSourceKind.Group, book.Id, group.Id);
+                child.Book = book;
+                child.Group = group;
+                desired.Add(child);
             }
-            else
+        }
+
+        HashSet<(ContactSourceKind, long, long)> seen = [.. desired.Select(source => source.Identity)];
+        foreach ((ContactSourceKind, long, long) gone in _sourcesByIdentity.Keys.Where(identity => !seen.Contains(identity)).ToList())
+        {
+            _sourcesByIdentity.Remove(gone);
+        }
+
+        if (!Sources.SequenceEqual(desired))
+        {
+            _syncing = true;
+            try
             {
-                row.Update(summary);
+                Sources.Clear();
+                foreach (ContactSourceViewModel source in desired)
+                {
+                    Sources.Add(source);
+                }
+            }
+            finally
+            {
+                _syncing = false;
+            }
+        }
+
+        DescribeSources();
+        ContactSourceViewModel selected =
+            _pendingSource is { } pending && _sourcesByIdentity.TryGetValue(pending, out ContactSourceViewModel? wanted) ? wanted
+            : _selectedSource is { } current && _sourcesByIdentity.TryGetValue(current.Identity, out ContactSourceViewModel? kept) ? kept
+            : desired[0];
+        _pendingSource = null;
+        if (!ReferenceEquals(selected, _selectedSource))
+        {
+            SelectSource(selected);
+        }
+        else
+        {
+            // 通訊錄的能力或群組可能已經改變
+            OnPropertyChanged(nameof(SelectedSource));
+            OnPropertyChanged(nameof(SourceNotice));
+            UpdateActions();
+        }
+    }
+
+    private ContactSourceViewModel Source(ContactSourceKind kind, AddressBookId? book, ContactGroupId? group)
+    {
+        var identity = (kind, book?.Value ?? 0, group?.Value ?? 0);
+        if (!_sourcesByIdentity.TryGetValue(identity, out ContactSourceViewModel? source))
+        {
+            source = new ContactSourceViewModel(kind, book, group);
+            _sourcesByIdentity[identity] = source;
+        }
+
+        return source;
+    }
+
+    /// <summary>每個項目的名稱與說明：通訊錄的帳號與同步狀態（或唯讀）、群組的成員數。</summary>
+    private void DescribeSources()
+    {
+        TimeZoneInfo zone = _services.Time.LocalTimeZone;
+        foreach (ContactSourceViewModel source in Sources)
+        {
+            switch (source.Kind)
+            {
+                case ContactSourceKind.All:
+                    source.Describe(ContactsStrings.Get("Source.All"), null);
+                    break;
+                case ContactSourceKind.Harvested:
+                    source.Describe(ContactsStrings.Get("Source.Harvested"), null);
+                    break;
+                case ContactSourceKind.AddressBook when source.Book is { } book:
+                    List<string> parts = [];
+                    if (book.Account is { } account)
+                    {
+                        if (_accountNames.TryGetValue(account, out string? name))
+                        {
+                            parts.Add(name);
+                        }
+
+                        if (ContactSyncText.Status(_services.Sync?.StatusOf(account), book.LastSyncedAt, zone) is { } status)
+                        {
+                            parts.Add(status);
+                        }
+                    }
+                    else
+                    {
+                        parts.Add(ContactsStrings.Get("Source.LocalOnly"));
+                    }
+
+                    if (book.IsReadOnly)
+                    {
+                        parts.Add(ContactsStrings.Get("Source.ReadOnly"));
+                    }
+
+                    source.Describe(ContactText.NameOf(book), string.Join(ContactsStrings.Get("Separator"), parts));
+                    break;
+                case ContactSourceKind.Group when source.Group is { } group:
+                    string members = ContactsStrings.Format("Source.Members", group.MemberCount);
+                    source.Describe(group.Name, group.HasPendingChanges ? members + ContactsStrings.Get("Separator") + ContactsStrings.Get("Row.Pending") : members);
+                    break;
+            }
+        }
+    }
+
+    private void ApplyRows(IReadOnlyList<(ContactKey Key, Action<ContactRowViewModel> Update)> items)
+    {
+        var desired = new List<ContactRowViewModel>(items.Count);
+        var seen = new HashSet<ContactKey>();
+        foreach ((ContactKey key, Action<ContactRowViewModel> update) in items)
+        {
+            if (!seen.Add(key))
+            {
+                continue;
             }
 
-            seen.Add(summary.Key);
+            if (!_rowsByKey.TryGetValue(key, out ContactRowViewModel? row))
+            {
+                row = new ContactRowViewModel(key);
+                _rowsByKey[key] = row;
+            }
+
+            update(row);
             desired.Add(row);
         }
 
@@ -741,10 +1587,11 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         {
             _pendingSelection = null;
         }
-        _selection = [.. _selection.Where(_rowsByKey.ContainsKey)];
+
+        _selection = [.. _selection.Where(row => _rowsByKey.ContainsKey(row.Key)).Select(row => _rowsByKey[row.Key])];
+        OnPropertyChanged(nameof(Selection));
         OnPropertyChanged(nameof(IsMultipleSelection));
         OnPropertyChanged(nameof(MultipleSelectionText));
-        ExportSelectedCommand.NotifyCanExecuteChanged();
 
         // 同一列也重新讀取詳情：聯絡人的欄位、往來與討論串可能已經改變
         Select(selection);
@@ -764,6 +1611,7 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
             _detailVersion++;
             Detail = null;
             CurrentDetailLoad = Task.CompletedTask;
+            UpdateActions();
             return;
         }
 
@@ -772,6 +1620,7 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
             Detail = null;
         }
 
+        UpdateActions();
         CurrentDetailLoad = LoadDetailAsync(row.Key);
     }
 
@@ -780,10 +1629,27 @@ public sealed class ContactsViewModel : ObservableObject, IDisposable
         int version = ++_detailVersion;
         try
         {
-            ContactDetails? details = await _services.Book.GetDetailsAsync(key, _cancellation);
+            ContactDetailViewModel? detail = null;
+            TimeZoneInfo zone = _services.Time.LocalTimeZone;
+            if (key.Contact is { } id)
+            {
+                if (await _services.AddressBooks.GetContactAsync(id, _cancellation) is { } entry && BookOf(entry.AddressBook) is { } book)
+                {
+                    IReadOnlyList<string> addresses = [.. entry.Card.Emails.Select(email => email.Address).Where(address => address.Trim().Length > 0)];
+                    ContactActivity activity = addresses.Count == 0 ? new ContactActivity([], []) : await _services.AddressBooks.GetActivityAsync(addresses, _cancellation);
+                    string? account = book.Account is { } accountId && _accountNames.TryGetValue(accountId, out string? name) ? name : null;
+                    IReadOnlyList<string> groups = [.. _groups.Where(group => entry.Groups.Contains(group.Id)).Select(group => group.Name)];
+                    detail = new ContactDetailViewModel(entry, book, ContactText.NameOf(book), account, groups, activity, zone, _services.OpenThread);
+                }
+            }
+            else if (await _services.Book.GetDetailsAsync(key, _cancellation) is { } details)
+            {
+                detail = new ContactDetailViewModel(details, zone, _services.OpenThread);
+            }
+
             if (version == _detailVersion && !_disposed)
             {
-                Detail = details is null ? null : new ContactDetailViewModel(details, _services.Time.LocalTimeZone, _services.OpenThread);
+                Detail = detail;
             }
         }
         catch (OperationCanceledException)

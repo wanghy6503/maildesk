@@ -516,4 +516,46 @@
   <data name="reading.printMessage" xml:space="preserve">
     <value>列印這封郵件</value>
   </data>
+  <data name="Category.Contacts" xml:space="preserve">
+    <value>聯絡人</value>
+  </data>
+  <data name="contacts.new" xml:space="preserve">
+    <value>新增聯絡人</value>
+  </data>
+  <data name="contacts.edit" xml:space="preserve">
+    <value>編輯聯絡人</value>
+  </data>
+  <data name="contacts.delete" xml:space="preserve">
+    <value>刪除聯絡人</value>
+  </data>
+  <data name="contacts.addToGroup" xml:space="preserve">
+    <value>加入群組</value>
+  </data>
+  <data name="contacts.removeFromGroup" xml:space="preserve">
+    <value>移出群組</value>
+  </data>
+  <data name="contacts.newGroup" xml:space="preserve">
+    <value>新增群組</value>
+  </data>
+  <data name="contacts.renameGroup" xml:space="preserve">
+    <value>群組改名</value>
+  </data>
+  <data name="contacts.deleteGroup" xml:space="preserve">
+    <value>刪除群組</value>
+  </data>
+  <data name="contacts.mergeDuplicates" xml:space="preserve">
+    <value>合併重複的聯絡人</value>
+  </data>
+  <data name="contacts.import" xml:space="preserve">
+    <value>匯入 vCard</value>
+  </data>
+  <data name="contacts.export" xml:space="preserve">
+    <value>匯出 vCard</value>
+  </data>
+  <data name="contacts.syncNow" xml:space="preserve">
+    <value>立即同步通訊錄</value>
+  </data>
+  <data name="contacts.copyToThisComputer" xml:space="preserve">
+    <value>複製到「這台電腦」</value>
+  </data>
 </root>

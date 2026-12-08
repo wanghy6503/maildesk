@@ -18,6 +18,7 @@ public static class WorkspaceCommands
         string mail = text["Category.Mail"];
         string compose = text["Category.Compose"];
         string format = text["Category.Format"];
+        string contacts = text["Category.Contacts"];
 
         // 標題的資源索引鍵就是命令的識別字
         CommandDefinition Define(string id, string category, CommandScope scope, string? icon = null, CommandTargetKind target = CommandTargetKind.None) =>
@@ -73,6 +74,20 @@ public static class WorkspaceCommands
             Define(CommandIds.GoToSent, navigation, CommandScope.Window, "Send24"),
             Define(CommandIds.GoToContacts, navigation, CommandScope.Window, "People24"),
             Define(CommandIds.AiAskOpen, navigation, CommandScope.Window, "BotSparkle24"),
+
+            Define(CommandIds.ContactsNew, contacts, CommandScope.Window, "PersonAdd24"),
+            Define(CommandIds.ContactsEdit, contacts, CommandScope.Window, "Edit24"),
+            Define(CommandIds.ContactsDelete, contacts, CommandScope.Window, "Delete24"),
+            Define(CommandIds.ContactsAddToGroup, contacts, CommandScope.Window, "PeopleAdd24"),
+            Define(CommandIds.ContactsRemoveFromGroup, contacts, CommandScope.Window, "PersonDelete24"),
+            Define(CommandIds.ContactsNewGroup, contacts, CommandScope.Window, "PeopleTeamAdd24"),
+            Define(CommandIds.ContactsRenameGroup, contacts, CommandScope.Window, "Rename24"),
+            Define(CommandIds.ContactsDeleteGroup, contacts, CommandScope.Window, "PeopleTeamDelete24"),
+            Define(CommandIds.ContactsMergeDuplicates, contacts, CommandScope.Window, "Merge24"),
+            Define(CommandIds.ContactsImport, contacts, CommandScope.Window, "ArrowImport24"),
+            Define(CommandIds.ContactsExport, contacts, CommandScope.Window, "ArrowExport24"),
+            Define(CommandIds.ContactsSyncNow, contacts, CommandScope.Window, "ArrowSync24"),
+            Define(CommandIds.ContactsCopyToThisComputer, contacts, CommandScope.Window, "Copy24"),
 
             Define(CommandIds.ListSelectNext, list, CommandScope.List),
             Define(CommandIds.ListSelectPrevious, list, CommandScope.List),

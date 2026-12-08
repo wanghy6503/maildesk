@@ -16,50 +16,241 @@
              Focusable="False"
              IsTabStop="False">
   <!--
-    聯絡人：取代清單與閱讀區。上方是標題、只存在這台電腦的說明與匯入匯出；左側是可以搜尋的清單（可多選，供匯出選取的項目），
-    右側是選取的那一位的詳情，或新增、編輯的表單
+    聯絡人：取代清單與閱讀區。上方是標題、選取的通訊錄的說明與命令列；下方三欄：通訊錄與群組、清單（可多選）、
+    詳情（或新增與編輯的表單、匯入與群組與合併的面板）。三欄各是一個焦點區域（導覽、清單、閱讀），F6 依序經過它們
   -->
+  <UserControl.Resources>
+    <!-- 命令列與詳情上方的動作：能力不允許的動作不顯示，其他不能執行的動作停用並以提示說明原因 -->
+    <DataTemplate x:Key="ActionButtonTemplate" DataType="{x:Type contacts:ContactsActionViewModel}">
+      <controls:Button Margin="0,0,8,8"
+                       AutomationProperties.AutomationId="{Binding AutomationId}"
+                       AutomationProperties.HelpText="{Binding Reason}"
+                       Command="{Binding Command}"
+                       Content="{Binding Label}"
+                       Style="{DynamicResource Md.Button.Standard}"
+                       ToolTip="{Binding Reason}"
+                       ToolTipService.ShowOnDisabled="True"
+                       Visibility="{Binding IsOffered, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+    </DataTemplate>
+
+    <Style x:Key="ActionMenuItemStyle" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+      <Setter Property="Header" Value="{Binding Label}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+      <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding Reason}" />
+      <Setter Property="Visibility" Value="{Binding IsOffered, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+    </Style>
+
+    <!-- 匯入的目的地 -->
+    <DataTemplate DataType="{x:Type contacts:ContactImportPanelViewModel}">
+      <StackPanel>
+        <TextBlock Margin="0,0,0,8" Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding ChoicesName}" TextWrapping="Wrap" />
+        <ListBox AutomationProperties.AutomationId="MailDesk.Contacts.Import.Destination"
+                 AutomationProperties.Name="{Binding ChoicesName}"
+                 ItemsSource="{Binding Choices}"
+                 SelectedItem="{Binding Selected, Mode=TwoWay}">
+          <ListBox.ItemContainerStyle>
+            <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+              <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Margin="4,6" Text="{Binding Name}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <WrapPanel Margin="0,12,0,0">
+          <controls:Button Margin="0,0,8,0"
+                           AutomationProperties.AutomationId="MailDesk.Contacts.Import.ChooseFile"
+                           Command="{Binding ChooseFileCommand}"
+                           Content="{Binding ChooseFileLabel}"
+                           Style="{DynamicResource Md.Button.Primary}" />
+          <controls:Button AutomationProperties.AutomationId="MailDesk.Contacts.Panel.Close"
+                           Command="{Binding CloseCommand}"
+                           Content="{Binding CloseLabel}"
+                           Style="{DynamicResource Md.Button.Standard}" />
+        </WrapPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- 加入群組 -->
+    <DataTemplate DataType="{x:Type contacts:ContactGroupChoicePanelViewModel}">
+      <StackPanel>
+        <ListBox AutomationProperties.AutomationId="MailDesk.Contacts.Group.Choices"
+                 AutomationProperties.Name="{Binding GroupsName}"
+                 DisplayMemberPath="Name"
+                 ItemsSource="{Binding Groups}"
+                 SelectedItem="{Binding Selected, Mode=TwoWay}">
+          <ListBox.ItemContainerStyle>
+            <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+              <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            </Style>
+          </ListBox.ItemContainerStyle>
+        </ListBox>
+        <WrapPanel Margin="0,12,0,0">
+          <controls:Button Margin="0,0,8,0"
+                           AutomationProperties.AutomationId="MailDesk.Contacts.Group.Add"
+                           Command="{Binding AddCommand}"
+                           Content="{Binding AddLabel}"
+                           Style="{DynamicResource Md.Button.Primary}" />
+          <controls:Button AutomationProperties.AutomationId="MailDesk.Contacts.Panel.Close"
+                           Command="{Binding CloseCommand}"
+                           Content="{Binding CloseLabel}"
+                           Style="{DynamicResource Md.Button.Standard}" />
+        </WrapPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- 群組的名稱 -->
+    <DataTemplate DataType="{x:Type contacts:ContactGroupNamePanelViewModel}">
+      <StackPanel>
+        <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding NameLabel}" />
+        <ui:TextBox AutomationProperties.AutomationId="MailDesk.Contacts.Group.Name"
+                    AutomationProperties.Name="{Binding NameLabel}"
+                    Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        <WrapPanel Margin="0,12,0,0">
+          <controls:Button Margin="0,0,8,0"
+                           AutomationProperties.AutomationId="MailDesk.Contacts.Group.Save"
+                           Command="{Binding SaveCommand}"
+                           Content="{Binding SaveLabel}"
+                           IsDefault="True"
+                           Style="{DynamicResource Md.Button.Primary}" />
+          <controls:Button AutomationProperties.AutomationId="MailDesk.Contacts.Panel.Close"
+                           Command="{Binding CloseCommand}"
+                           Content="{Binding CloseLabel}"
+                           Style="{DynamicResource Md.Button.Standard}" />
+        </WrapPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- 合併重複 -->
+    <DataTemplate DataType="{x:Type contacts:ContactMergePanelViewModel}">
+      <StackPanel>
+        <TextBlock Margin="0,0,0,8" Style="{DynamicResource Md.Text.Body}" Text="{Binding Explanation}" TextWrapping="Wrap" />
+        <ItemsControl Focusable="False" ItemsSource="{Binding Sets}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type contacts:DuplicateSetViewModel}">
+              <StackPanel Margin="0,0,0,16">
+                <ListBox AutomationProperties.AutomationId="MailDesk.Contacts.Merge.Keep"
+                         AutomationProperties.Name="{Binding Name}"
+                         ItemsSource="{Binding Candidates}"
+                         SelectedItem="{Binding Keep, Mode=TwoWay}">
+                  <ListBox.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                      <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                    </Style>
+                  </ListBox.ItemContainerStyle>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Margin="4,4">
+                        <TextBlock Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.Caption}" Text="{Binding Detail}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <controls:Button Margin="0,8,0,0"
+                                 HorizontalAlignment="Left"
+                                 AutomationProperties.AutomationId="MailDesk.Contacts.Merge.Merge"
+                                 AutomationProperties.Name="{Binding MergeLabel}"
+                                 Command="{Binding MergeCommand}"
+                                 Content="{Binding MergeLabel}"
+                                 Style="{DynamicResource Md.Button.Standard}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <controls:Button HorizontalAlignment="Left"
+                         AutomationProperties.AutomationId="MailDesk.Contacts.Panel.Close"
+                         Command="{Binding CloseCommand}"
+                         Content="{Binding CloseLabel}"
+                         Style="{DynamicResource Md.Button.Standard}" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <DockPanel>
-    <StackPanel Margin="16,12,16,8" DockPanel.Dock="Top">
+    <StackPanel Margin="16,12,16,0" DockPanel.Dock="Top">
       <TextBlock AutomationProperties.HeadingLevel="Level1"
                  Foreground="{DynamicResource Md.Brush.Text.Primary}"
                  Style="{DynamicResource Md.Text.Subtitle}"
                  Text="{Binding Title}" />
       <mail:InlineNotice Margin="0,8,0,0"
-                         AutomationProperties.AutomationId="MailDesk.Contacts.LocalOnly"
-                         Message="{Binding LocalOnlyNotice}"
-                         Severity="Info" />
-      <WrapPanel Margin="0,8,0,0">
-        <controls:Button Margin="0,0,8,0"
-                         AutomationProperties.AutomationId="MailDesk.Contacts.New"
-                         Command="{Binding NewCommand}"
-                         Content="{Binding NewLabel}"
-                         Style="{DynamicResource Md.Button.Primary}" />
-        <controls:Button Margin="0,0,8,0"
-                         AutomationProperties.AutomationId="MailDesk.Contacts.Import"
-                         Command="{Binding ImportCommand}"
-                         Content="{Binding ImportLabel}"
-                         Style="{DynamicResource Md.Button.Standard}" />
-        <controls:Button Margin="0,0,8,0"
-                         AutomationProperties.AutomationId="MailDesk.Contacts.ExportAll"
-                         Command="{Binding ExportAllCommand}"
-                         Content="{Binding ExportAllLabel}"
-                         Style="{DynamicResource Md.Button.Standard}" />
-        <controls:Button AutomationProperties.AutomationId="MailDesk.Contacts.ExportSelected"
-                         Command="{Binding ExportSelectedCommand}"
-                         Content="{Binding ExportSelectedLabel}"
-                         Style="{DynamicResource Md.Button.Standard}" />
-      </WrapPanel>
+                         AutomationProperties.AutomationId="MailDesk.Contacts.SourceNotice"
+                         Message="{Binding SourceNotice}"
+                         Severity="Info"
+                         Visibility="{Binding SourceNotice, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+      <ItemsControl Margin="0,8,0,0"
+                    AutomationProperties.AutomationId="MailDesk.Contacts.Toolbar"
+                    AutomationProperties.Name="{Binding ToolbarName}"
+                    Focusable="False"
+                    ItemTemplate="{StaticResource ActionButtonTemplate}"
+                    ItemsSource="{Binding ToolbarActions}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
     </StackPanel>
 
     <Grid>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="2*" MinWidth="260" />
-        <ColumnDefinition Width="3*" MinWidth="320" />
+        <ColumnDefinition Width="1*" MinWidth="180" />
+        <ColumnDefinition Width="2*" MinWidth="220" />
+        <ColumnDefinition Width="3*" MinWidth="300" />
       </Grid.ColumnDefinitions>
 
-      <DockPanel Grid.Column="0">
-        <StackPanel Margin="12,0,12,8" DockPanel.Dock="Top">
+      <!-- 通訊錄與群組 -->
+      <Border x:Name="SourcesPane"
+              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="0,0,1,0">
+        <ListBox x:Name="SourceList"
+                 AutomationProperties.AutomationId="MailDesk.Contacts.Sources"
+                 AutomationProperties.Name="{Binding SourcesName}"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 ItemsSource="{Binding Sources}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 SelectedItem="{Binding SelectedSource, Mode=TwoWay}">
+          <ListBox.ContextMenu>
+            <ContextMenu ItemContainerStyle="{StaticResource ActionMenuItemStyle}"
+                         ItemsSource="{Binding PlacementTarget.DataContext.SourceMenuActions, RelativeSource={RelativeSource Self}}" />
+          </ListBox.ContextMenu>
+          <ListBox.ItemContainerStyle>
+            <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+              <Setter Property="AutomationProperties.AutomationId" Value="MailDesk.Contacts.Source" />
+              <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type contacts:ContactSourceViewModel}">
+              <StackPanel x:Name="Row" Margin="4,6">
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.BodyStrong}"
+                           Text="{Binding Title}"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Title}" />
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                           Style="{DynamicResource Md.Text.Caption}"
+                           Text="{Binding Caption}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding Caption, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              </StackPanel>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                  <Setter TargetName="Row" Property="Margin" Value="20,6,4,6" />
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+
+      <!-- 清單 -->
+      <DockPanel x:Name="ListArea" Grid.Column="1">
+        <StackPanel Margin="12,8,12,8" DockPanel.Dock="Top">
           <ui:TextBox x:Name="SearchBox"
                       AutomationProperties.AutomationId="MailDesk.Contacts.Search"
                       AutomationProperties.Name="{Binding SearchName}"
@@ -68,7 +259,8 @@
           <CheckBox Margin="0,6,0,0"
                     AutomationProperties.AutomationId="MailDesk.Contacts.ShowHidden"
                     Content="{Binding ShowHiddenLabel}"
-                    IsChecked="{Binding ShowHidden}" />
+                    IsChecked="{Binding ShowHidden}"
+                    Visibility="{Binding IsHarvestedSource, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
         </StackPanel>
 
         <Grid>
@@ -82,6 +274,10 @@
                    SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                    SelectionMode="Extended"
                    VirtualizingPanel.IsVirtualizing="True">
+            <ListBox.ContextMenu>
+              <ContextMenu ItemContainerStyle="{StaticResource ActionMenuItemStyle}"
+                           ItemsSource="{Binding PlacementTarget.DataContext.RowMenuActions, RelativeSource={RelativeSource Self}}" />
+            </ListBox.ContextMenu>
             <ListBox.ItemContainerStyle>
               <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
                 <Setter Property="AutomationProperties.AutomationId" Value="MailDesk.Contacts.Row" />
@@ -102,19 +298,24 @@
                   <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
                              Style="{DynamicResource Md.Text.BodyStrong}"
                              Text="{Binding Title}"
-                             TextTrimming="CharacterEllipsis" />
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip="{Binding Title}" />
                   <TextBlock Grid.Column="1"
+                             MaxWidth="160"
                              Margin="8,0,0,0"
                              Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
                              Style="{DynamicResource Md.Text.Caption}"
                              Text="{Binding Badge}"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip="{Binding Badge}"
                              Visibility="{Binding Badge, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
                   <TextBlock Grid.Row="1"
                              Grid.ColumnSpan="2"
                              Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                              Style="{DynamicResource Md.Text.Caption}"
                              Text="{Binding Subtitle}"
-                             TextTrimming="CharacterEllipsis" />
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip="{Binding Subtitle}" />
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -130,7 +331,9 @@
         </Grid>
       </DockPanel>
 
-      <Border Grid.Column="1"
+      <!-- 詳情、表單與面板 -->
+      <Border x:Name="DetailArea"
+              Grid.Column="2"
               BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
               BorderThickness="1,0,0,0">
         <Grid>
@@ -157,124 +360,78 @@
                         Focusable="False"
                         HorizontalScrollBarVisibility="Disabled"
                         VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="16,4,16,16" DataContext="{Binding Detail}">
+            <StackPanel Margin="16,8,16,16" DataContext="{Binding Detail}">
               <TextBlock AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Title"
                          AutomationProperties.HeadingLevel="Level2"
                          Foreground="{DynamicResource Md.Brush.Text.Primary}"
                          Style="{DynamicResource Md.Text.Subtitle}"
                          Text="{Binding Title}"
                          TextWrapping="Wrap" />
-              <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Source"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                          Style="{DynamicResource Md.Text.Caption}"
-                         Text="{Binding SourceText}" />
+                         Text="{Binding SourceText}"
+                         TextWrapping="Wrap" />
+              <mail:InlineNotice Margin="0,8,0,0"
+                                 AutomationProperties.AutomationId="MailDesk.Contacts.Detail.ReadOnly"
+                                 Message="{Binding ReadOnlyNotice}"
+                                 Severity="Info"
+                                 Visibility="{Binding ReadOnlyNotice, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              <mail:InlineNotice Margin="0,8,0,0"
+                                 AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Pending"
+                                 Message="{Binding PendingNotice}"
+                                 Severity="Info"
+                                 Visibility="{Binding PendingNotice, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
               <mail:InlineNotice Margin="0,8,0,0"
                                  Message="{Binding HiddenNotice}"
                                  Severity="Info"
                                  Visibility="{Binding HiddenNotice, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
 
-              <WrapPanel Margin="0,12,0,0" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                <controls:Button Margin="0,0,8,8"
-                                 AutomationProperties.AutomationId="MailDesk.Contacts.Edit"
-                                 Command="{Binding EditCommand}"
-                                 Content="{Binding EditLabel}"
-                                 Style="{DynamicResource Md.Button.Standard}"
-                                 Visibility="{Binding Detail.IsManual, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
-                <controls:Button Margin="0,0,8,8"
-                                 AutomationProperties.AutomationId="MailDesk.Contacts.Delete"
-                                 Command="{Binding DeleteCommand}"
-                                 Content="{Binding DeleteLabel}"
-                                 Style="{DynamicResource Md.Button.Danger}"
-                                 Visibility="{Binding Detail.IsManual, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
-                <controls:Button Margin="0,0,8,8"
-                                 AutomationProperties.AutomationId="MailDesk.Contacts.Hide"
-                                 Command="{Binding HideCommand}"
-                                 Content="{Binding HideLabel}"
-                                 Style="{DynamicResource Md.Button.Standard}"
-                                 Visibility="{Binding Detail.CanHide, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
-                <controls:Button Margin="0,0,8,8"
-                                 AutomationProperties.AutomationId="MailDesk.Contacts.Unhide"
-                                 Command="{Binding UnhideCommand}"
-                                 Content="{Binding UnhideLabel}"
-                                 Style="{DynamicResource Md.Button.Standard}"
-                                 Visibility="{Binding Detail.IsHidden, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
-                <controls:Button Margin="0,0,8,8"
-                                 AutomationProperties.AutomationId="MailDesk.Contacts.ShowAllMail"
-                                 Command="{Binding ShowAllMailCommand}"
-                                 Content="{Binding ShowAllMailLabel}"
-                                 Style="{DynamicResource Md.Button.Subtle}" />
-              </WrapPanel>
-
-              <TextBlock Margin="0,12,0,0"
-                         AutomationProperties.HeadingLevel="Level3"
-                         Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
-                         Style="{DynamicResource Md.Text.Caption}"
-                         Text="{Binding AddressesTitle}" />
-              <ItemsControl AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Addresses"
+              <ItemsControl Margin="0,12,0,0"
+                            AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Actions"
+                            AutomationProperties.Name="{Binding DataContext.ContactActionsName, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             Focusable="False"
-                            ItemsSource="{Binding Addresses}">
+                            ItemTemplate="{StaticResource ActionButtonTemplate}"
+                            ItemsSource="{Binding DataContext.ContactActions, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+
+              <ItemsControl AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Fields"
+                            Focusable="False"
+                            ItemsSource="{Binding Fields}">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <TextBox Background="Transparent"
-                             BorderThickness="0"
-                             Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                             IsReadOnly="True"
-                             Text="{Binding Mode=OneWay}" />
+                  <DataTemplate DataType="{x:Type contacts:ContactFieldRow}">
+                    <StackPanel Margin="0,8,0,0">
+                      <TextBlock Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
+                                 Style="{DynamicResource Md.Text.Caption}"
+                                 Text="{Binding Label}"
+                                 TextWrapping="Wrap" />
+                      <TextBox Background="Transparent"
+                               AutomationProperties.Name="{Binding AutomationName}"
+                               BorderThickness="0"
+                               Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                               IsReadOnly="True"
+                               Text="{Binding Value, Mode=OneWay}"
+                               TextWrapping="Wrap" />
+                    </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
 
-              <StackPanel Visibility="{Binding Phones.Count, Converter={x:Static shell:HasItemsVisibilityConverter.Instance}}">
+              <StackPanel Visibility="{Binding GroupsText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
                 <TextBlock Margin="0,12,0,0"
                            AutomationProperties.HeadingLevel="Level3"
                            Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
                            Style="{DynamicResource Md.Text.Caption}"
-                           Text="{Binding PhonesTitle}" />
-                <ItemsControl Focusable="False" ItemsSource="{Binding Phones}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <TextBox Background="Transparent"
-                               BorderThickness="0"
-                               Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                               IsReadOnly="True"
-                               Text="{Binding Mode=OneWay}" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-
-              <StackPanel Visibility="{Binding Company, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
-                <TextBlock Margin="0,12,0,0"
-                           AutomationProperties.HeadingLevel="Level3"
-                           Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
-                           Style="{DynamicResource Md.Text.Caption}"
-                           Text="{Binding CompanyTitle}" />
-                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Text="{Binding GroupsTitle}" />
+                <TextBlock AutomationProperties.AutomationId="MailDesk.Contacts.Detail.Groups"
+                           Foreground="{DynamicResource Md.Brush.Text.Primary}"
                            Style="{DynamicResource Md.Text.Body}"
-                           Text="{Binding Company}"
-                           TextWrapping="Wrap" />
-              </StackPanel>
-
-              <StackPanel Visibility="{Binding JobTitle, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
-                <TextBlock Margin="0,12,0,0"
-                           AutomationProperties.HeadingLevel="Level3"
-                           Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
-                           Style="{DynamicResource Md.Text.Caption}"
-                           Text="{Binding JobTitleTitle}" />
-                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                           Style="{DynamicResource Md.Text.Body}"
-                           Text="{Binding JobTitle}"
-                           TextWrapping="Wrap" />
-              </StackPanel>
-
-              <StackPanel Visibility="{Binding Note, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
-                <TextBlock Margin="0,12,0,0"
-                           AutomationProperties.HeadingLevel="Level3"
-                           Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
-                           Style="{DynamicResource Md.Text.Caption}"
-                           Text="{Binding NoteTitle}" />
-                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                           Style="{DynamicResource Md.Text.Body}"
-                           Text="{Binding Note}"
+                           Text="{Binding GroupsText}"
                            TextWrapping="Wrap" />
               </StackPanel>
 
@@ -325,7 +482,7 @@
                           <ColumnDefinition Width="*" />
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Subject}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Subject}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Subject}" />
                         <TextBlock Grid.Column="1"
                                    Margin="12,0,0,0"
                                    Foreground="{DynamicResource Md.Brush.Text.Secondary}"
@@ -344,6 +501,32 @@
             </StackPanel>
           </ScrollViewer>
 
+          <!-- 匯入、群組與合併的面板 -->
+          <ScrollViewer x:Name="PanelHost"
+                        AutomationProperties.AutomationId="MailDesk.Contacts.Panel"
+                        AutomationProperties.Name="{Binding Panel.Heading}"
+                        Focusable="False"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="16,8,16,16">
+              <TextBlock AutomationProperties.HeadingLevel="Level2"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Subtitle}"
+                         Text="{Binding Panel.Heading}"
+                         TextWrapping="Wrap" />
+              <mail:InlineNotice Margin="0,8,0,0"
+                                 AutomationProperties.AutomationId="MailDesk.Contacts.Panel.Problem"
+                                 Message="{Binding Panel.Problem}"
+                                 Severity="Error"
+                                 Visibility="{Binding Panel.Problem, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              <ContentControl x:Name="PanelContent"
+                              Margin="0,12,0,0"
+                              Content="{Binding Panel}"
+                              Focusable="False"
+                              IsTabStop="False" />
+            </StackPanel>
+          </ScrollViewer>
+
           <!-- 新增或編輯的表單 -->
           <ScrollViewer x:Name="Editor"
                         AutomationProperties.AutomationId="MailDesk.Contacts.Editor"
@@ -351,7 +534,7 @@
                         Focusable="False"
                         HorizontalScrollBarVisibility="Disabled"
                         VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="16,4,16,16" DataContext="{Binding Editor}">
+            <StackPanel Margin="16,8,16,16" DataContext="{Binding Editor}">
               <TextBlock AutomationProperties.HeadingLevel="Level2"
                          Foreground="{DynamicResource Md.Brush.Text.Primary}"
                          Style="{DynamicResource Md.Text.Subtitle}"
@@ -362,45 +545,211 @@
                                  Severity="Error"
                                  Visibility="{Binding ProblemText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
 
-              <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" Text="{Binding DisplayNameLabel}" />
+              <StackPanel Visibility="{Binding CanChooseAddressBook, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding AddressBookLabel}" />
+                <ComboBox x:Name="AddressBookBox"
+                          HorizontalAlignment="Stretch"
+                          AutomationProperties.AutomationId="MailDesk.Contacts.Editor.AddressBook"
+                          AutomationProperties.Name="{Binding AddressBookLabel}"
+                          DisplayMemberPath="Name"
+                          ItemsSource="{Binding AddressBookChoices}"
+                          SelectedItem="{Binding AddressBook, Mode=TwoWay}" />
+              </StackPanel>
+              <TextBlock Margin="0,8,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Destination"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding DestinationNotice}"
+                         TextWrapping="Wrap" />
+
+              <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding DisplayNameLabel}" />
               <ui:TextBox x:Name="DisplayNameBox"
                           AutomationProperties.AutomationId="MailDesk.Contacts.Editor.DisplayName"
                           AutomationProperties.Name="{Binding DisplayNameLabel}"
                           Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Margin="0,4,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Contacts.Editor.DerivedName"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding DerivedNameText}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding DerivedNameText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
 
-              <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" Text="{Binding AddressesLabel}" />
-              <ui:TextBox MinHeight="64"
-                          AcceptsReturn="True"
-                          AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Addresses"
-                          AutomationProperties.Name="{Binding AddressesLabel}"
-                          Text="{Binding EmailAddresses, UpdateSourceTrigger=PropertyChanged}"
-                          TextWrapping="Wrap" />
+              <!-- 姓名 -->
+              <StackPanel Visibility="{Binding ShowsName, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,16,0,0" AutomationProperties.HeadingLevel="Level3" Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding NameTitle}" />
+                <UniformGrid Columns="2">
+                  <StackPanel Margin="0,0,8,0">
+                    <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding FamilyLabel}" />
+                    <ui:TextBox AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Family" AutomationProperties.Name="{Binding FamilyLabel}" Text="{Binding Family, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding GivenLabel}" />
+                    <ui:TextBox AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Given" AutomationProperties.Name="{Binding GivenLabel}" Text="{Binding Given, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                  <StackPanel Margin="0,0,8,0">
+                    <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding MiddleLabel}" />
+                    <ui:TextBox AutomationProperties.Name="{Binding MiddleLabel}" Text="{Binding Middle, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding PrefixLabel}" />
+                    <ui:TextBox AutomationProperties.Name="{Binding PrefixLabel}" Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                  <StackPanel Margin="0,0,8,0">
+                    <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding SuffixLabel}" />
+                    <ui:TextBox AutomationProperties.Name="{Binding SuffixLabel}" Text="{Binding Suffix, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                </UniformGrid>
+              </StackPanel>
 
-              <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" Text="{Binding PhonesLabel}" />
-              <ui:TextBox MinHeight="48"
-                          AcceptsReturn="True"
-                          AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Phones"
-                          AutomationProperties.Name="{Binding PhonesLabel}"
-                          Text="{Binding PhoneNumbers, UpdateSourceTrigger=PropertyChanged}"
-                          TextWrapping="Wrap" />
+              <StackPanel Visibility="{Binding ShowsNickname, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding NicknameLabel}" />
+                <ui:TextBox AutomationProperties.Name="{Binding NicknameLabel}" Text="{Binding Nickname, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
 
-              <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" Text="{Binding CompanyLabel}" />
-              <ui:TextBox AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Company"
-                          AutomationProperties.Name="{Binding CompanyLabel}"
-                          Text="{Binding Company, UpdateSourceTrigger=PropertyChanged}" />
+              <!-- 電子郵件 -->
+              <StackPanel Visibility="{Binding ShowsEmails, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,16,0,0" AutomationProperties.HeadingLevel="Level3" Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding EmailsLabel}" />
+                <ItemsControl Focusable="False" ItemsSource="{Binding Emails}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type contacts:ContactValueRow}">
+                      <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Email" AutomationProperties.Name="{Binding Name}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Grid.Column="1" MinWidth="88" Margin="8,0,0,0" AutomationProperties.Name="{Binding KindName}" DisplayMemberPath="Label" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind, Mode=TwoWay}" />
+                        <controls:Button Grid.Column="2" Margin="8,0,0,0" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding RemoveCommand}" Content="{Binding RemoveLabel}" Style="{DynamicResource Md.Button.Subtle}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <controls:Button Margin="0,6,0,0" HorizontalAlignment="Left" AutomationProperties.AutomationId="MailDesk.Contacts.Editor.AddEmail" Command="{Binding AddEmailCommand}" Content="{Binding AddEmailLabel}" Style="{DynamicResource Md.Button.Subtle}" />
+              </StackPanel>
 
-              <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" Text="{Binding JobTitleLabel}" />
-              <ui:TextBox AutomationProperties.AutomationId="MailDesk.Contacts.Editor.JobTitle"
-                          AutomationProperties.Name="{Binding JobTitleLabel}"
-                          Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}" />
+              <!-- 電話 -->
+              <StackPanel Visibility="{Binding ShowsPhones, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,16,0,0" AutomationProperties.HeadingLevel="Level3" Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding PhonesLabel}" />
+                <ItemsControl Focusable="False" ItemsSource="{Binding Phones}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type contacts:ContactValueRow}">
+                      <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Phone" AutomationProperties.Name="{Binding Name}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Grid.Column="1" MinWidth="88" Margin="8,0,0,0" AutomationProperties.Name="{Binding KindName}" DisplayMemberPath="Label" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind, Mode=TwoWay}" />
+                        <controls:Button Grid.Column="2" Margin="8,0,0,0" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding RemoveCommand}" Content="{Binding RemoveLabel}" Style="{DynamicResource Md.Button.Subtle}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <controls:Button Margin="0,6,0,0" HorizontalAlignment="Left" AutomationProperties.AutomationId="MailDesk.Contacts.Editor.AddPhone" Command="{Binding AddPhoneCommand}" Content="{Binding AddPhoneLabel}" Style="{DynamicResource Md.Button.Subtle}" />
+              </StackPanel>
 
-              <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" Text="{Binding NoteLabel}" />
-              <ui:TextBox MinHeight="64"
-                          AcceptsReturn="True"
-                          AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Note"
-                          AutomationProperties.Name="{Binding NoteLabel}"
-                          Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"
-                          TextWrapping="Wrap" />
+              <!-- 地址 -->
+              <StackPanel Visibility="{Binding ShowsAddresses, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,16,0,0" AutomationProperties.HeadingLevel="Level3" Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding AddressesLabel}" />
+                <ItemsControl Focusable="False" ItemsSource="{Binding Addresses}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type contacts:ContactPostalRow}">
+                      <StackPanel Margin="0,6,0,8">
+                        <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding StreetLabel}" />
+                        <ui:TextBox AcceptsReturn="True" AutomationProperties.Name="{Binding StreetLabel}" Text="{Binding Street, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
+                        <UniformGrid Columns="2">
+                          <StackPanel Margin="0,0,8,0">
+                            <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding CityLabel}" />
+                            <ui:TextBox AutomationProperties.Name="{Binding CityLabel}" Text="{Binding City, UpdateSourceTrigger=PropertyChanged}" />
+                          </StackPanel>
+                          <StackPanel>
+                            <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding RegionLabel}" />
+                            <ui:TextBox AutomationProperties.Name="{Binding RegionLabel}" Text="{Binding Region, UpdateSourceTrigger=PropertyChanged}" />
+                          </StackPanel>
+                          <StackPanel Margin="0,0,8,0">
+                            <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding PostalCodeLabel}" />
+                            <ui:TextBox AutomationProperties.Name="{Binding PostalCodeLabel}" Text="{Binding PostalCode, UpdateSourceTrigger=PropertyChanged}" />
+                          </StackPanel>
+                          <StackPanel>
+                            <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding CountryLabel}" />
+                            <ui:TextBox AutomationProperties.Name="{Binding CountryLabel}" Text="{Binding Country, UpdateSourceTrigger=PropertyChanged}" />
+                          </StackPanel>
+                        </UniformGrid>
+                        <WrapPanel Margin="0,6,0,0">
+                          <ComboBox MinWidth="88" AutomationProperties.Name="{Binding KindName}" DisplayMemberPath="Label" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind, Mode=TwoWay}" />
+                          <controls:Button Margin="8,0,0,0" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding RemoveCommand}" Content="{Binding RemoveLabel}" Style="{DynamicResource Md.Button.Subtle}" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <controls:Button Margin="0,6,0,0" HorizontalAlignment="Left" AutomationProperties.AutomationId="MailDesk.Contacts.Editor.AddAddress" Command="{Binding AddAddressCommand}" Content="{Binding AddAddressLabel}" Style="{DynamicResource Md.Button.Subtle}" />
+              </StackPanel>
+
+              <!-- 網址 -->
+              <StackPanel Visibility="{Binding ShowsUrls, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,16,0,0" AutomationProperties.HeadingLevel="Level3" Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding UrlsLabel}" />
+                <ItemsControl Focusable="False" ItemsSource="{Binding Urls}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type contacts:ContactValueRow}">
+                      <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox AutomationProperties.Name="{Binding Name}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                        <controls:Button Grid.Column="1" Margin="8,0,0,0" AutomationProperties.Name="{Binding RemoveName}" Command="{Binding RemoveCommand}" Content="{Binding RemoveLabel}" Style="{DynamicResource Md.Button.Subtle}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <controls:Button Margin="0,6,0,0" HorizontalAlignment="Left" AutomationProperties.AutomationId="MailDesk.Contacts.Editor.AddUrl" Command="{Binding AddUrlCommand}" Content="{Binding AddUrlLabel}" Style="{DynamicResource Md.Button.Subtle}" />
+              </StackPanel>
+
+              <StackPanel Visibility="{Binding ShowsOrganization, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding OrganizationLabel}" />
+                <ui:TextBox AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Company" AutomationProperties.Name="{Binding OrganizationLabel}" Text="{Binding Organization, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Visibility="{Binding ShowsDepartment, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding DepartmentLabel}" />
+                <ui:TextBox AutomationProperties.Name="{Binding DepartmentLabel}" Text="{Binding Department, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Visibility="{Binding ShowsJobTitle, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding JobTitleLabel}" />
+                <ui:TextBox AutomationProperties.AutomationId="MailDesk.Contacts.Editor.JobTitle" AutomationProperties.Name="{Binding JobTitleLabel}" Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+
+              <!-- 生日 -->
+              <StackPanel Visibility="{Binding ShowsBirthday, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,16,0,0" AutomationProperties.HeadingLevel="Level3" Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding BirthdayTitle}" />
+                <UniformGrid Columns="3">
+                  <StackPanel Margin="0,0,8,0">
+                    <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding BirthdayYearLabel}" />
+                    <ui:TextBox AutomationProperties.Name="{Binding BirthdayYearLabel}" Text="{Binding BirthdayYear, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                  <StackPanel Margin="0,0,8,0">
+                    <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding BirthdayMonthLabel}" />
+                    <ui:TextBox AutomationProperties.Name="{Binding BirthdayMonthLabel}" Text="{Binding BirthdayMonth, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding BirthdayDayLabel}" />
+                    <ui:TextBox AutomationProperties.Name="{Binding BirthdayDayLabel}" Text="{Binding BirthdayDay, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                </UniformGrid>
+              </StackPanel>
+
+              <StackPanel Visibility="{Binding ShowsNote, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+                <TextBlock Margin="0,12,0,4" Style="{DynamicResource Md.Text.Caption}" TextWrapping="Wrap" Text="{Binding NoteLabel}" />
+                <ui:TextBox MinHeight="64"
+                            AcceptsReturn="True"
+                            AutomationProperties.AutomationId="MailDesk.Contacts.Editor.Note"
+                            AutomationProperties.Name="{Binding NoteLabel}"
+                            Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"
+                            TextWrapping="Wrap" />
+              </StackPanel>
 
               <WrapPanel Margin="0,16,0,0">
                 <controls:Button Margin="0,0,8,0"

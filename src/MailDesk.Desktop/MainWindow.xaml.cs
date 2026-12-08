@@ -111,6 +111,9 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             (StatusBar, FocusRegion.StatusBar),
         ]);
 
+        // 聯絡人的三欄各是一個區域：通訊錄與群組是導覽、詳情是閱讀（清單沿用上面的聯絡人窗格），要先於整個窗格比對
+        _regions.InsertRange(0, [(ContactsPane.SourcesArea, FocusRegion.Navigation), (ContactsPane.DetailPane, FocusRegion.Reading)]);
+
         _commandBar = new CommandBarBuilder(CommandBar, context);
         CommandBar.OverflowChanged += (_, _) => _commandBar.Refresh();
 
@@ -813,6 +816,12 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             return;
         }
 
+        // 聯絡人顯示時，導覽、清單與閱讀區域是聯絡人的三欄（資料夾窗格仍可以用滑鼠或 Tab 到達）
+        if (Context.Workspace.IsContactsShown && ContactsPane.IsVisible && ContactsPane.MoveFocusTo(target))
+        {
+            return;
+        }
+
         if (target.Element is UIElement { IsVisible: true } element && element.Focus())
         {
             return;
@@ -924,6 +933,11 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             context.Workspace.Focus.SetAvailable(FocusRegion.Reading, !replaced && ReadingPane.Visibility == Visibility.Visible);
             context.Workspace.Focus.SetAvailable(FocusRegion.List, replaced || ListPane.Visibility == Visibility.Visible);
             context.Workspace.Focus.SetAvailable(FocusRegion.Assistant, ReadingPane.IsAssistantOpen && !replaced && ReadingPane.Visibility == Visibility.Visible);
+            if (contacts)
+            {
+                // 聯絡人的詳情是閱讀區域
+                context.Workspace.Focus.SetAvailable(FocusRegion.Reading, true);
+            }
         }
         finally
         {

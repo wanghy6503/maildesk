@@ -40,6 +40,73 @@
     <Style x:Key="Section" TargetType="StackPanel">
       <Setter Property="Margin" Value="0,0,0,24" />
     </Style>
+    <!-- 通訊錄與行事曆的同步區段：開關、OAuth 的同意說明、主機的確認、授權、輸入網址、狀態與立即同步 -->
+    <DataTemplate x:Key="SyncSection" DataType="{x:Type page:SyncSectionViewModel}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource Title}" Text="{Binding Heading}" />
+        <TextBlock AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.NotSupported}"
+                   Style="{StaticResource Description}"
+                   Text="{Binding NotSupportedText}"
+                   Visibility="{Binding NotSupportedText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        <StackPanel Visibility="{Binding IsSupported, Converter={StaticResource Visible}}">
+          <TextBlock Style="{StaticResource Description}"
+                     Text="{Binding ConsentNotice}"
+                     Visibility="{Binding ConsentNotice, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+          <CheckBox AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.Enabled}"
+                    Content="{Binding SwitchLabel}"
+                    IsChecked="{Binding Enabled}" />
+          <TextBlock AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.Status}"
+                     Style="{StaticResource Note}"
+                     Text="{Binding StatusText}" />
+
+          <!-- 服務在其他網域的主機：確認之後才送出帳密 -->
+          <StackPanel Visibility="{Binding HostConfirmationText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}">
+            <TextBlock AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.Host}" Style="{StaticResource Note}" Text="{Binding HostConfirmationText}" />
+            <WrapPanel Margin="0,8,0,0">
+              <Button Margin="0,0,8,0"
+                      AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.ConfirmHost}"
+                      Command="{Binding ConfirmHostCommand}"
+                      Content="{Binding ConfirmHostLabel}" />
+              <Button AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.CancelHost}"
+                      Command="{Binding CancelHostCommand}"
+                      Content="{Binding CancelHostLabel}" />
+            </WrapPanel>
+          </StackPanel>
+
+          <!-- OAuth 帳號還沒有授權範圍 -->
+          <StackPanel Visibility="{Binding NeedsAuthorization, Converter={StaticResource Visible}}">
+            <TextBlock AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.Authorization}" Style="{StaticResource Note}" Text="{Binding AuthorizationText}" />
+            <Button Margin="0,8,0,0"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.Authorize}"
+                    Command="{Binding AuthorizeCommand}"
+                    Content="{Binding AuthorizeLabel}" />
+          </StackPanel>
+
+          <!-- 找不到服務：輸入 https 網址 -->
+          <StackPanel Margin="0,8,0,0" Visibility="{Binding ShowsUrlEntry, Converter={StaticResource Visible}}">
+            <TextBlock Style="{StaticResource Description}" Text="{Binding UrlLabel}" />
+            <TextBox AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.Url}"
+                     AutomationProperties.Name="{Binding UrlLabel}"
+                     Text="{Binding UrlText, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Margin="0,8,0,0"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.UseUrl}"
+                    Command="{Binding UseUrlCommand}"
+                    Content="{Binding UseUrlLabel}" />
+          </StackPanel>
+
+          <Button Margin="0,8,0,0"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.SyncNow}"
+                  Command="{Binding SyncNowCommand}"
+                  Content="{Binding SyncNowLabel}"
+                  Visibility="{Binding Enabled, Converter={StaticResource Visible}}" />
+          <TextBlock AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.Message}" Style="{StaticResource Note}" Text="{Binding Message}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+
     <Style x:Key="Value" TargetType="TextBox">
       <Setter Property="IsReadOnly" Value="True" />
       <Setter Property="BorderThickness" Value="0" />
@@ -389,6 +456,20 @@
                            Visibility="{Binding IsHelpOpen, Converter={StaticResource Visible}}" />
               </StackPanel>
             </StackPanel>
+
+            <!-- 通訊錄與行事曆的同步（有伺服器的帳號，而且容器中有同步的服務時） -->
+            <ContentControl Margin="0,0,0,24"
+                            Content="{Binding ContactSync}"
+                            ContentTemplate="{StaticResource SyncSection}"
+                            Focusable="False"
+                            IsTabStop="False"
+                            Visibility="{Binding ContactSync, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            <ContentControl Margin="0,0,0,24"
+                            Content="{Binding CalendarSync}"
+                            ContentTemplate="{StaticResource SyncSection}"
+                            Focusable="False"
+                            IsTabStop="False"
+                            Visibility="{Binding CalendarSync, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
 
             <!-- 移除（本機封存在資料夾窗格的右鍵選單移除） -->
             <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="remove" Visibility="{Binding IsServerAccount, Converter={StaticResource Visible}}">

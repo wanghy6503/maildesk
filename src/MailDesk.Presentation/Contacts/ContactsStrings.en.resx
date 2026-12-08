@@ -15,14 +15,11 @@
   <data name="Title" xml:space="preserve">
     <value>Contacts</value>
   </data>
-  <data name="LocalOnly" xml:space="preserve">
-    <value>Contacts are stored only on this computer. They are not synced with Google, Microsoft or any other address book.</value>
-  </data>
   <data name="Search.Name" xml:space="preserve">
     <value>Search contacts</value>
   </data>
   <data name="Search.Placeholder" xml:space="preserve">
-    <value>Search names or addresses</value>
+    <value>Search name, address, phone or company</value>
   </data>
   <data name="ShowHidden" xml:space="preserve">
     <value>Show hidden addresses</value>
@@ -31,7 +28,7 @@
     <value>Contact list</value>
   </data>
   <data name="Empty" xml:space="preserve">
-    <value>No contacts yet. Addresses you exchange mail with appear here automatically, and you can add or import contacts.</value>
+    <value>No contacts here yet. You can add or import contacts.</value>
   </data>
   <data name="NoMatch" xml:space="preserve">
     <value>No contacts match.</value>
@@ -77,9 +74,6 @@
   </data>
   <data name="Detail.Name" xml:space="preserve">
     <value>Contact details</value>
-  </data>
-  <data name="Detail.Manual" xml:space="preserve">
-    <value>Contact you created</value>
   </data>
   <data name="Detail.Harvested" xml:space="preserve">
     <value>Collected from your mail, read-only</value>
@@ -134,21 +128,6 @@
   </data>
   <data name="Editor.DisplayName" xml:space="preserve">
     <value>Display name</value>
-  </data>
-  <data name="Editor.Addresses" xml:space="preserve">
-    <value>Email addresses (one per line; the first is the primary one)</value>
-  </data>
-  <data name="Editor.Phones" xml:space="preserve">
-    <value>Phone numbers (one per line)</value>
-  </data>
-  <data name="Editor.Company" xml:space="preserve">
-    <value>Company</value>
-  </data>
-  <data name="Editor.JobTitle" xml:space="preserve">
-    <value>Job title</value>
-  </data>
-  <data name="Editor.Note" xml:space="preserve">
-    <value>Notes</value>
   </data>
   <data name="Editor.Save" xml:space="preserve">
     <value>Save</value>
@@ -254,5 +233,533 @@
   </data>
   <data name="Unavailable" xml:space="preserve">
     <value>Contacts aren't available with sample data.</value>
+  </data>
+  <data name="EmptyHarvested" xml:space="preserve">
+    <value>No collected addresses yet. Addresses you exchange mail with appear here automatically.</value>
+  </data>
+  <data name="Sources.Name" xml:space="preserve">
+    <value>Address books and groups</value>
+  </data>
+  <data name="Source.All" xml:space="preserve">
+    <value>All contacts</value>
+  </data>
+  <data name="Source.Harvested" xml:space="preserve">
+    <value>Collected addresses</value>
+  </data>
+  <data name="Source.LocalOnly" xml:space="preserve">
+    <value>Only on this computer</value>
+  </data>
+  <data name="Source.ReadOnly" xml:space="preserve">
+    <value>Read-only</value>
+  </data>
+  <data name="Source.Members" xml:space="preserve">
+    <value>{0} members</value>
+  </data>
+  <data name="Source.Name" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Separator" xml:space="preserve">
+    <value> · </value>
+  </data>
+  <data name="Book.ThisComputer" xml:space="preserve">
+    <value>This computer</value>
+  </data>
+  <data name="Book.Unnamed" xml:space="preserve">
+    <value>(Unnamed address book)</value>
+  </data>
+  <data name="Book.WithAccount" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Notice.All" xml:space="preserve">
+    <value>Contacts from every address book; a person in several address books is listed once for each.</value>
+  </data>
+  <data name="Notice.Harvested" xml:space="preserve">
+    <value>Addresses collected from your mail. They are read-only; you can hide them or add them to contacts.</value>
+  </data>
+  <data name="Notice.ThisComputer" xml:space="preserve">
+    <value>Contacts in This computer stay on this computer and are not synced to any server.</value>
+  </data>
+  <data name="Notice.Synced" xml:space="preserve">
+    <value>This address book syncs with its server: your changes are written back to the server.</value>
+  </data>
+  <data name="Toolbar.Name" xml:space="preserve">
+    <value>Contacts commands</value>
+  </data>
+  <data name="ContactActions.Name" xml:space="preserve">
+    <value>Contact actions</value>
+  </data>
+  <data name="Action.AddToGroup" xml:space="preserve">
+    <value>Add to group…</value>
+  </data>
+  <data name="Action.RemoveFromGroup" xml:space="preserve">
+    <value>Remove from group</value>
+  </data>
+  <data name="Action.NewGroup" xml:space="preserve">
+    <value>New group…</value>
+  </data>
+  <data name="Action.RenameGroup" xml:space="preserve">
+    <value>Rename group…</value>
+  </data>
+  <data name="Action.DeleteGroup" xml:space="preserve">
+    <value>Delete group</value>
+  </data>
+  <data name="Action.MergeDuplicates" xml:space="preserve">
+    <value>Merge duplicates…</value>
+  </data>
+  <data name="Action.ExportAddressBook" xml:space="preserve">
+    <value>Export address book…</value>
+  </data>
+  <data name="Action.ExportGroup" xml:space="preserve">
+    <value>Export group…</value>
+  </data>
+  <data name="Action.SyncNow" xml:space="preserve">
+    <value>Sync now</value>
+  </data>
+  <data name="Action.CopyToThisComputer" xml:space="preserve">
+    <value>Copy to This computer</value>
+  </data>
+  <data name="Action.AddToContacts" xml:space="preserve">
+    <value>Add to contacts…</value>
+  </data>
+  <data name="Row.NoName" xml:space="preserve">
+    <value>(No name)</value>
+  </data>
+  <data name="Row.Pending" xml:space="preserve">
+    <value>Not synced yet</value>
+  </data>
+  <data name="Row.Unreadable" xml:space="preserve">
+    <value>Unreadable</value>
+  </data>
+  <data name="Detail.Source" xml:space="preserve">
+    <value>Address book: {0}</value>
+  </data>
+  <data name="Detail.SourceWithAccount" xml:space="preserve">
+    <value>Address book: {0} ({1})</value>
+  </data>
+  <data name="Detail.ReadOnlyBook" xml:space="preserve">
+    <value>This address book is read-only.</value>
+  </data>
+  <data name="Detail.AccountDisabled" xml:space="preserve">
+    <value>The account is disabled, so this address book is read-only and does not sync.</value>
+  </data>
+  <data name="Detail.Unreadable" xml:space="preserve">
+    <value>This contact's data can't be read, so only its name is shown. You can delete it.</value>
+  </data>
+  <data name="Detail.UnsupportedVersion" xml:space="preserve">
+    <value>This contact is stored in the old vCard 2.1 format. It can be read but not changed. You can delete it.</value>
+  </data>
+  <data name="Detail.Pending" xml:space="preserve">
+    <value>Not synced yet: your changes haven't reached the server.</value>
+  </data>
+  <data name="Detail.Groups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="Detail.FieldName" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Detail.WithKind" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Detail.Prefix" xml:space="preserve">
+    <value>Prefix</value>
+  </data>
+  <data name="Detail.Given" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="Detail.Middle" xml:space="preserve">
+    <value>Middle name</value>
+  </data>
+  <data name="Detail.Family" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="Detail.Suffix" xml:space="preserve">
+    <value>Suffix</value>
+  </data>
+  <data name="Detail.Nickname" xml:space="preserve">
+    <value>Nickname</value>
+  </data>
+  <data name="Detail.Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Detail.PostalAddresses" xml:space="preserve">
+    <value>Addresses</value>
+  </data>
+  <data name="Detail.Url" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="Detail.Urls" xml:space="preserve">
+    <value>Websites</value>
+  </data>
+  <data name="Detail.Department" xml:space="preserve">
+    <value>Department</value>
+  </data>
+  <data name="Detail.Birthday" xml:space="preserve">
+    <value>Birthday</value>
+  </data>
+  <data name="EmailKind.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="EmailKind.Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="EmailKind.Work" xml:space="preserve">
+    <value>Work</value>
+  </data>
+  <data name="PhoneKind.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="PhoneKind.Mobile" xml:space="preserve">
+    <value>Mobile</value>
+  </data>
+  <data name="PhoneKind.Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="PhoneKind.Work" xml:space="preserve">
+    <value>Work</value>
+  </data>
+  <data name="PhoneKind.Fax" xml:space="preserve">
+    <value>Fax</value>
+  </data>
+  <data name="PhoneKind.Pager" xml:space="preserve">
+    <value>Pager</value>
+  </data>
+  <data name="AddressKind.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="AddressKind.Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="AddressKind.Work" xml:space="preserve">
+    <value>Work</value>
+  </data>
+  <data name="Field.DisplayName" xml:space="preserve">
+    <value>display name</value>
+  </data>
+  <data name="Field.Name" xml:space="preserve">
+    <value>name</value>
+  </data>
+  <data name="Field.Nickname" xml:space="preserve">
+    <value>nickname</value>
+  </data>
+  <data name="Field.Emails" xml:space="preserve">
+    <value>email addresses</value>
+  </data>
+  <data name="Field.Phones" xml:space="preserve">
+    <value>phone numbers</value>
+  </data>
+  <data name="Field.Addresses" xml:space="preserve">
+    <value>addresses</value>
+  </data>
+  <data name="Field.Urls" xml:space="preserve">
+    <value>websites</value>
+  </data>
+  <data name="Field.Organization" xml:space="preserve">
+    <value>company</value>
+  </data>
+  <data name="Field.Department" xml:space="preserve">
+    <value>department</value>
+  </data>
+  <data name="Field.JobTitle" xml:space="preserve">
+    <value>job title</value>
+  </data>
+  <data name="Field.Birthday" xml:space="preserve">
+    <value>birthday</value>
+  </data>
+  <data name="Field.Note" xml:space="preserve">
+    <value>notes</value>
+  </data>
+  <data name="Field.Photo" xml:space="preserve">
+    <value>photo</value>
+  </data>
+  <data name="Field.KindOf" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="Editor.AddressBook" xml:space="preserve">
+    <value>Address book</value>
+  </data>
+  <data name="Editor.LocalNotice" xml:space="preserve">
+    <value>Saved to This computer: it stays on this computer and needs at least one email address.</value>
+  </data>
+  <data name="Editor.SyncedNotice" xml:space="preserve">
+    <value>Saved to a synced address book: your changes are written back to the server.</value>
+  </data>
+  <data name="Editor.DerivedName" xml:space="preserve">
+    <value>Without a display name, this contact is shown as "{0}".</value>
+  </data>
+  <data name="Editor.NameTitle" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Editor.AddEmail" xml:space="preserve">
+    <value>Add email</value>
+  </data>
+  <data name="Editor.AddPhone" xml:space="preserve">
+    <value>Add phone</value>
+  </data>
+  <data name="Editor.AddAddress" xml:space="preserve">
+    <value>Add address</value>
+  </data>
+  <data name="Editor.AddUrl" xml:space="preserve">
+    <value>Add website</value>
+  </data>
+  <data name="Editor.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Editor.RemoveName" xml:space="preserve">
+    <value>Remove this {0}</value>
+  </data>
+  <data name="Editor.KindName" xml:space="preserve">
+    <value>Type of {0}</value>
+  </data>
+  <data name="Editor.Street" xml:space="preserve">
+    <value>Street</value>
+  </data>
+  <data name="Editor.City" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Editor.Region" xml:space="preserve">
+    <value>State or province</value>
+  </data>
+  <data name="Editor.PostalCode" xml:space="preserve">
+    <value>Postal code</value>
+  </data>
+  <data name="Editor.Country" xml:space="preserve">
+    <value>Country</value>
+  </data>
+  <data name="Editor.BirthdayYear" xml:space="preserve">
+    <value>Year (optional)</value>
+  </data>
+  <data name="Editor.BirthdayMonth" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Editor.BirthdayDay" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Problem.Birthday" xml:space="preserve">
+    <value>The birthday isn't a real date. Fill in the month and day; the year is optional.</value>
+  </data>
+  <data name="Problem.Limit" xml:space="preserve">
+    <value>This address book allows at most {1} {0}.</value>
+  </data>
+  <data name="Rejected.AddressBookReadOnly" xml:space="preserve">
+    <value>This address book is read-only.</value>
+  </data>
+  <data name="Rejected.AccountDisabled" xml:space="preserve">
+    <value>The account is disabled, so this address book is read-only.</value>
+  </data>
+  <data name="Rejected.ContactReadOnly" xml:space="preserve">
+    <value>This contact can't be changed, only deleted.</value>
+  </data>
+  <data name="Rejected.GroupsNotSupported" xml:space="preserve">
+    <value>This address book doesn't have groups.</value>
+  </data>
+  <data name="Rejected.GroupNameInUse" xml:space="preserve">
+    <value>This address book already has a group with that name.</value>
+  </data>
+  <data name="Rejected.GroupNameEmpty" xml:space="preserve">
+    <value>Enter a name for the group.</value>
+  </data>
+  <data name="Rejected.DifferentAddressBook" xml:space="preserve">
+    <value>The contacts and the group must be in the same address book.</value>
+  </data>
+  <data name="Delete.SyncedMessage" xml:space="preserve">
+    <value>"{0}" will be deleted from "{1}", including on the server.</value>
+  </data>
+  <data name="DeleteGroup.Title" xml:space="preserve">
+    <value>Delete the group?</value>
+  </data>
+  <data name="DeleteGroup.Message" xml:space="preserve">
+    <value>The group "{0}" will be deleted. Its members are kept.</value>
+  </data>
+  <data name="DeleteGroup.Primary" xml:space="preserve">
+    <value>Delete group</value>
+  </data>
+  <data name="Merge.Heading" xml:space="preserve">
+    <value>Merge duplicates: {0}</value>
+  </data>
+  <data name="Merge.Explanation" xml:space="preserve">
+    <value>These contacts share an email address or a phone number. For each set, choose the contact to keep: the others' details are merged into it and then deleted.</value>
+  </data>
+  <data name="Merge.None" xml:space="preserve">
+    <value>No possible duplicates in this address book.</value>
+  </data>
+  <data name="Merge.SetName" xml:space="preserve">
+    <value>Set {0}, {1} contacts</value>
+  </data>
+  <data name="Merge.KeepName" xml:space="preserve">
+    <value>Contact to keep</value>
+  </data>
+  <data name="Merge.Action" xml:space="preserve">
+    <value>Merge this set</value>
+  </data>
+  <data name="Merge.Title" xml:space="preserve">
+    <value>Merge the contacts?</value>
+  </data>
+  <data name="Merge.Message" xml:space="preserve">
+    <value>These {0} contacts will be merged into "{1}". The others are deleted afterwards; this can't be undone.</value>
+  </data>
+  <data name="Merge.Primary" xml:space="preserve">
+    <value>Merge</value>
+  </data>
+  <data name="Import.Heading" xml:space="preserve">
+    <value>Import vCard</value>
+  </data>
+  <data name="Import.Destination" xml:space="preserve">
+    <value>Import into address book</value>
+  </data>
+  <data name="Import.ChooseFile" xml:space="preserve">
+    <value>Choose file…</value>
+  </data>
+  <data name="Import.Dropped" xml:space="preserve">
+    <value>{0} values were skipped because the address book doesn't support them or has reached a limit.</value>
+  </data>
+  <data name="Group.AddHeading" xml:space="preserve">
+    <value>Add {0} contacts to a group</value>
+  </data>
+  <data name="Group.ChoiceName" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="Group.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Group.NewHeading" xml:space="preserve">
+    <value>New group in "{0}"</value>
+  </data>
+  <data name="Group.RenameHeading" xml:space="preserve">
+    <value>Rename the group "{0}"</value>
+  </data>
+  <data name="Group.NameLabel" xml:space="preserve">
+    <value>Group name</value>
+  </data>
+  <data name="GroupGone" xml:space="preserve">
+    <value>This group no longer exists.</value>
+  </data>
+  <data name="Panel.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Done.AddedToGroup" xml:space="preserve">
+    <value>Added {0} contacts to "{1}".</value>
+  </data>
+  <data name="Done.RemovedFromGroup" xml:space="preserve">
+    <value>Removed {0} contacts from "{1}".</value>
+  </data>
+  <data name="Done.GroupCreated" xml:space="preserve">
+    <value>Created the group "{0}".</value>
+  </data>
+  <data name="Done.GroupRenamed" xml:space="preserve">
+    <value>Renamed the group to "{0}".</value>
+  </data>
+  <data name="Done.GroupDeleted" xml:space="preserve">
+    <value>Deleted the group "{0}".</value>
+  </data>
+  <data name="Done.Merged" xml:space="preserve">
+    <value>Merged {0} contacts into "{1}".</value>
+  </data>
+  <data name="Done.Copied" xml:space="preserve">
+    <value>Copied "{0}" to This computer.</value>
+  </data>
+  <data name="Done.SyncStarted" xml:space="preserve">
+    <value>Address book sync started.</value>
+  </data>
+  <data name="Copy.NoAddress" xml:space="preserve">
+    <value>This contact has no email address, so it can't be copied to This computer.</value>
+  </data>
+  <data name="Reason.NotShown" xml:space="preserve">
+    <value>Go to Contacts first.</value>
+  </data>
+  <data name="Reason.SelectContact" xml:space="preserve">
+    <value>Select a contact first.</value>
+  </data>
+  <data name="Reason.SelectHarvested" xml:space="preserve">
+    <value>Select a collected address first.</value>
+  </data>
+  <data name="Reason.SelectHidden" xml:space="preserve">
+    <value>Select a hidden address first.</value>
+  </data>
+  <data name="Reason.SelectGroup" xml:space="preserve">
+    <value>Select a group first.</value>
+  </data>
+  <data name="Reason.SelectAddressBook" xml:space="preserve">
+    <value>Select an address book first.</value>
+  </data>
+  <data name="Reason.DifferentBooks" xml:space="preserve">
+    <value>The selected contacts must be in the same address book.</value>
+  </data>
+  <data name="Reason.NoGroups" xml:space="preserve">
+    <value>This address book doesn't have groups.</value>
+  </data>
+  <data name="Reason.NoGroupYet" xml:space="preserve">
+    <value>This address book has no groups yet. Create one first.</value>
+  </data>
+  <data name="Reason.NoSync" xml:space="preserve">
+    <value>No address book is set to sync.</value>
+  </data>
+  <data name="Reason.ThisComputerDoesNotSync" xml:space="preserve">
+    <value>This computer doesn't sync.</value>
+  </data>
+  <data name="Reason.AlreadyThisComputer" xml:space="preserve">
+    <value>This contact is already in This computer.</value>
+  </data>
+  <data name="Sync.Syncing" xml:space="preserve">
+    <value>Syncing…</value>
+  </data>
+  <data name="Sync.Last" xml:space="preserve">
+    <value>Last synced {0}</value>
+  </data>
+  <data name="Sync.Retrying" xml:space="preserve">
+    <value>Can't sync right now ({0}); will retry</value>
+  </data>
+  <data name="Sync.NeedsSignIn" xml:space="preserve">
+    <value>Sign in again to sync</value>
+  </data>
+  <data name="Sync.Failed" xml:space="preserve">
+    <value>Can't sync: {0}</value>
+  </data>
+  <data name="Sync.AccountDisabled" xml:space="preserve">
+    <value>Account disabled; not syncing</value>
+  </data>
+  <data name="Sync.RestoreHeld" xml:space="preserve">
+    <value>Sync paused after restore</value>
+  </data>
+  <data name="SyncFailure.None" xml:space="preserve">
+    <value>no error</value>
+  </data>
+  <data name="SyncFailure.Unreachable" xml:space="preserve">
+    <value>can't reach the server</value>
+  </data>
+  <data name="SyncFailure.ServerUnavailable" xml:space="preserve">
+    <value>the server is temporarily unavailable</value>
+  </data>
+  <data name="SyncFailure.HttpsRequired" xml:space="preserve">
+    <value>the address must use https</value>
+  </data>
+  <data name="SyncFailure.OutsideOrigin" xml:space="preserve">
+    <value>the server pointed to another domain, so no credentials were sent</value>
+  </data>
+  <data name="SyncFailure.CredentialRejected" xml:space="preserve">
+    <value>the server rejected the credentials</value>
+  </data>
+  <data name="SyncFailure.CertificateUntrusted" xml:space="preserve">
+    <value>the server's certificate isn't trusted</value>
+  </data>
+  <data name="SyncFailure.ServiceNotFound" xml:space="preserve">
+    <value>no address book service was found</value>
+  </data>
+  <data name="SyncFailure.HostConfirmationRequired" xml:space="preserve">
+    <value>the service's host needs to be confirmed</value>
+  </data>
+  <data name="SyncFailure.Forbidden" xml:space="preserve">
+    <value>the server denied access</value>
+  </data>
+  <data name="SyncFailure.InvalidResponse" xml:space="preserve">
+    <value>the server's response couldn't be read</value>
+  </data>
+  <data name="SyncFailure.NotSupported" xml:space="preserve">
+    <value>this kind of account can't sync address books yet</value>
+  </data>
+  <data name="SyncFailure.ScopeNotGranted" xml:space="preserve">
+    <value>access to contacts hasn't been granted</value>
+  </data>
+  <data name="SyncFailure.AccountUnusable" xml:space="preserve">
+    <value>the account's settings can't be used and need to be set up again</value>
   </data>
 </root>

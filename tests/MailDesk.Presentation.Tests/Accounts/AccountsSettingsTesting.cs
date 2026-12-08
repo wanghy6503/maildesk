@@ -10,6 +10,7 @@ using MailDesk.Presentation.Notifications;
 using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Tests.Ai.Triage;
+using MailDesk.Presentation.Tests.Contacts;
 using MailDesk.Presentation.Tests.Conversion;
 using MailDesk.Presentation.Tests.Feedback;
 using MailDesk.Presentation.Tests.Mailbox;
@@ -306,6 +307,9 @@ internal sealed class AccountsPageHarness : IDisposable
             Sending = Sending,
             LocalArchive = Archive,
             Platform = Platform,
+            ContactSync = ContactSync,
+            CalendarSync = CalendarSync,
+            SyncAuthorization = Authorization,
             ReportFailure = Failures.Add,
         };
         Context = new SettingsCenterPageContext(() => Confirmations, (page, item) => ShownPages.Add((page, item)), CancellationToken.None);
@@ -346,6 +350,12 @@ internal sealed class AccountsPageHarness : IDisposable
     public CopyingPlatform Platform { get; } = new();
 
     public List<Exception> Failures { get; } = [];
+
+    public FakeContactSync ContactSync { get; } = new();
+
+    public FakeCalendarSync CalendarSync { get; } = new();
+
+    public FakeSyncAuthorization Authorization { get; } = new();
 
     public List<(string Page, string? Item)> ShownPages { get; } = [];
 

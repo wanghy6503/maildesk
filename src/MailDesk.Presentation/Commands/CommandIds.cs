@@ -83,6 +83,21 @@ public static class CommandIds
     /// <summary>以「詢問信箱」助手取代清單與閱讀區（工作區的助手模式）。</summary>
     public const string AiAskOpen = "ai.ask.open";
 
+    // 聯絡人檢視的動作：只在聯絡人顯示時可以執行，能力不允許時停用並說明原因
+    public const string ContactsNew = "contacts.new";
+    public const string ContactsEdit = "contacts.edit";
+    public const string ContactsDelete = "contacts.delete";
+    public const string ContactsAddToGroup = "contacts.addToGroup";
+    public const string ContactsRemoveFromGroup = "contacts.removeFromGroup";
+    public const string ContactsNewGroup = "contacts.newGroup";
+    public const string ContactsRenameGroup = "contacts.renameGroup";
+    public const string ContactsDeleteGroup = "contacts.deleteGroup";
+    public const string ContactsMergeDuplicates = "contacts.mergeDuplicates";
+    public const string ContactsImport = "contacts.import";
+    public const string ContactsExport = "contacts.export";
+    public const string ContactsSyncNow = "contacts.syncNow";
+    public const string ContactsCopyToThisComputer = "contacts.copyToThisComputer";
+
     public const string ListSelectNext = "list.selectNext";
     public const string ListSelectPrevious = "list.selectPrevious";
     public const string ListExtendNext = "list.extendNext";

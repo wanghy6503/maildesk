@@ -15,14 +15,11 @@
   <data name="Title" xml:space="preserve">
     <value>聯絡人</value>
   </data>
-  <data name="LocalOnly" xml:space="preserve">
-    <value>聯絡人只存在這台電腦，不會與 Google、Microsoft 或其他通訊錄同步。</value>
-  </data>
   <data name="Search.Name" xml:space="preserve">
     <value>搜尋聯絡人</value>
   </data>
   <data name="Search.Placeholder" xml:space="preserve">
-    <value>搜尋名稱或位址</value>
+    <value>搜尋名稱、位址、電話或公司</value>
   </data>
   <data name="ShowHidden" xml:space="preserve">
     <value>顯示隱藏的位址</value>
@@ -31,7 +28,7 @@
     <value>聯絡人清單</value>
   </data>
   <data name="Empty" xml:space="preserve">
-    <value>還沒有聯絡人。往來過的位址會自動出現在這裡，也可以新增或匯入聯絡人。</value>
+    <value>這裡還沒有聯絡人。可以新增或匯入聯絡人。</value>
   </data>
   <data name="NoMatch" xml:space="preserve">
     <value>沒有符合的聯絡人。</value>
@@ -77,9 +74,6 @@
   </data>
   <data name="Detail.Name" xml:space="preserve">
     <value>聯絡人詳情</value>
-  </data>
-  <data name="Detail.Manual" xml:space="preserve">
-    <value>手動建立的聯絡人</value>
   </data>
   <data name="Detail.Harvested" xml:space="preserve">
     <value>從往來的郵件擷取，唯讀</value>
@@ -134,21 +128,6 @@
   </data>
   <data name="Editor.DisplayName" xml:space="preserve">
     <value>顯示名稱</value>
-  </data>
-  <data name="Editor.Addresses" xml:space="preserve">
-    <value>電子郵件位址（每行一個，第一個是主要的）</value>
-  </data>
-  <data name="Editor.Phones" xml:space="preserve">
-    <value>電話（每行一個）</value>
-  </data>
-  <data name="Editor.Company" xml:space="preserve">
-    <value>公司</value>
-  </data>
-  <data name="Editor.JobTitle" xml:space="preserve">
-    <value>職稱</value>
-  </data>
-  <data name="Editor.Note" xml:space="preserve">
-    <value>備註</value>
   </data>
   <data name="Editor.Save" xml:space="preserve">
     <value>儲存</value>
@@ -254,5 +233,533 @@
   </data>
   <data name="Unavailable" xml:space="preserve">
     <value>以範例資料啟動時沒有聯絡人。</value>
+  </data>
+  <data name="EmptyHarvested" xml:space="preserve">
+    <value>還沒有往來擷取的位址。往來過的位址會自動出現在這裡。</value>
+  </data>
+  <data name="Sources.Name" xml:space="preserve">
+    <value>通訊錄與群組</value>
+  </data>
+  <data name="Source.All" xml:space="preserve">
+    <value>所有聯絡人</value>
+  </data>
+  <data name="Source.Harvested" xml:space="preserve">
+    <value>往來擷取</value>
+  </data>
+  <data name="Source.LocalOnly" xml:space="preserve">
+    <value>只存在這台電腦</value>
+  </data>
+  <data name="Source.ReadOnly" xml:space="preserve">
+    <value>唯讀</value>
+  </data>
+  <data name="Source.Members" xml:space="preserve">
+    <value>{0} 位成員</value>
+  </data>
+  <data name="Source.Name" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="Separator" xml:space="preserve">
+    <value> · </value>
+  </data>
+  <data name="Book.ThisComputer" xml:space="preserve">
+    <value>這台電腦</value>
+  </data>
+  <data name="Book.Unnamed" xml:space="preserve">
+    <value>（沒有名稱的通訊錄）</value>
+  </data>
+  <data name="Book.WithAccount" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Notice.All" xml:space="preserve">
+    <value>列出所有通訊錄的聯絡人；同一位聯絡人在不同的通訊錄中各自列出。</value>
+  </data>
+  <data name="Notice.Harvested" xml:space="preserve">
+    <value>從往來的郵件擷取的位址，唯讀；可以隱藏，或加入聯絡人。</value>
+  </data>
+  <data name="Notice.ThisComputer" xml:space="preserve">
+    <value>「這台電腦」的聯絡人只存在這台電腦，不會同步到任何伺服器。</value>
+  </data>
+  <data name="Notice.Synced" xml:space="preserve">
+    <value>這本通訊錄與伺服器同步：你的修改會寫回伺服器。</value>
+  </data>
+  <data name="Toolbar.Name" xml:space="preserve">
+    <value>聯絡人的命令</value>
+  </data>
+  <data name="ContactActions.Name" xml:space="preserve">
+    <value>聯絡人的動作</value>
+  </data>
+  <data name="Action.AddToGroup" xml:space="preserve">
+    <value>加入群組…</value>
+  </data>
+  <data name="Action.RemoveFromGroup" xml:space="preserve">
+    <value>移出群組</value>
+  </data>
+  <data name="Action.NewGroup" xml:space="preserve">
+    <value>新增群組…</value>
+  </data>
+  <data name="Action.RenameGroup" xml:space="preserve">
+    <value>群組改名…</value>
+  </data>
+  <data name="Action.DeleteGroup" xml:space="preserve">
+    <value>刪除群組</value>
+  </data>
+  <data name="Action.MergeDuplicates" xml:space="preserve">
+    <value>合併重複…</value>
+  </data>
+  <data name="Action.ExportAddressBook" xml:space="preserve">
+    <value>匯出這本通訊錄…</value>
+  </data>
+  <data name="Action.ExportGroup" xml:space="preserve">
+    <value>匯出這個群組…</value>
+  </data>
+  <data name="Action.SyncNow" xml:space="preserve">
+    <value>立即同步</value>
+  </data>
+  <data name="Action.CopyToThisComputer" xml:space="preserve">
+    <value>複製到「這台電腦」</value>
+  </data>
+  <data name="Action.AddToContacts" xml:space="preserve">
+    <value>加入聯絡人…</value>
+  </data>
+  <data name="Row.NoName" xml:space="preserve">
+    <value>（沒有名稱）</value>
+  </data>
+  <data name="Row.Pending" xml:space="preserve">
+    <value>尚未同步</value>
+  </data>
+  <data name="Row.Unreadable" xml:space="preserve">
+    <value>無法解讀</value>
+  </data>
+  <data name="Detail.Source" xml:space="preserve">
+    <value>通訊錄：{0}</value>
+  </data>
+  <data name="Detail.SourceWithAccount" xml:space="preserve">
+    <value>通訊錄：{0}（{1}）</value>
+  </data>
+  <data name="Detail.ReadOnlyBook" xml:space="preserve">
+    <value>這本通訊錄是唯讀的。</value>
+  </data>
+  <data name="Detail.AccountDisabled" xml:space="preserve">
+    <value>帳號已停用，這本通訊錄唯讀顯示，不會同步。</value>
+  </data>
+  <data name="Detail.Unreadable" xml:space="preserve">
+    <value>這位聯絡人的內容無法解讀，只顯示名稱；可以刪除。</value>
+  </data>
+  <data name="Detail.UnsupportedVersion" xml:space="preserve">
+    <value>這位聯絡人以舊的 vCard 2.1 格式保存，可以讀取但不能修改；可以刪除。</value>
+  </data>
+  <data name="Detail.Pending" xml:space="preserve">
+    <value>尚未同步：你的修改還沒有送到伺服器。</value>
+  </data>
+  <data name="Detail.Groups" xml:space="preserve">
+    <value>群組</value>
+  </data>
+  <data name="Detail.FieldName" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Detail.WithKind" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Detail.Prefix" xml:space="preserve">
+    <value>稱謂</value>
+  </data>
+  <data name="Detail.Given" xml:space="preserve">
+    <value>名</value>
+  </data>
+  <data name="Detail.Middle" xml:space="preserve">
+    <value>中間名</value>
+  </data>
+  <data name="Detail.Family" xml:space="preserve">
+    <value>姓</value>
+  </data>
+  <data name="Detail.Suffix" xml:space="preserve">
+    <value>後綴</value>
+  </data>
+  <data name="Detail.Nickname" xml:space="preserve">
+    <value>暱稱</value>
+  </data>
+  <data name="Detail.Address" xml:space="preserve">
+    <value>地址</value>
+  </data>
+  <data name="Detail.PostalAddresses" xml:space="preserve">
+    <value>地址</value>
+  </data>
+  <data name="Detail.Url" xml:space="preserve">
+    <value>網址</value>
+  </data>
+  <data name="Detail.Urls" xml:space="preserve">
+    <value>網址</value>
+  </data>
+  <data name="Detail.Department" xml:space="preserve">
+    <value>部門</value>
+  </data>
+  <data name="Detail.Birthday" xml:space="preserve">
+    <value>生日</value>
+  </data>
+  <data name="EmailKind.Other" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="EmailKind.Home" xml:space="preserve">
+    <value>住家</value>
+  </data>
+  <data name="EmailKind.Work" xml:space="preserve">
+    <value>公司</value>
+  </data>
+  <data name="PhoneKind.Other" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="PhoneKind.Mobile" xml:space="preserve">
+    <value>行動</value>
+  </data>
+  <data name="PhoneKind.Home" xml:space="preserve">
+    <value>住家</value>
+  </data>
+  <data name="PhoneKind.Work" xml:space="preserve">
+    <value>公司</value>
+  </data>
+  <data name="PhoneKind.Fax" xml:space="preserve">
+    <value>傳真</value>
+  </data>
+  <data name="PhoneKind.Pager" xml:space="preserve">
+    <value>呼叫器</value>
+  </data>
+  <data name="AddressKind.Other" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="AddressKind.Home" xml:space="preserve">
+    <value>住家</value>
+  </data>
+  <data name="AddressKind.Work" xml:space="preserve">
+    <value>公司</value>
+  </data>
+  <data name="Field.DisplayName" xml:space="preserve">
+    <value>顯示名稱</value>
+  </data>
+  <data name="Field.Name" xml:space="preserve">
+    <value>姓名</value>
+  </data>
+  <data name="Field.Nickname" xml:space="preserve">
+    <value>暱稱</value>
+  </data>
+  <data name="Field.Emails" xml:space="preserve">
+    <value>電子郵件位址</value>
+  </data>
+  <data name="Field.Phones" xml:space="preserve">
+    <value>電話</value>
+  </data>
+  <data name="Field.Addresses" xml:space="preserve">
+    <value>地址</value>
+  </data>
+  <data name="Field.Urls" xml:space="preserve">
+    <value>網址</value>
+  </data>
+  <data name="Field.Organization" xml:space="preserve">
+    <value>公司</value>
+  </data>
+  <data name="Field.Department" xml:space="preserve">
+    <value>部門</value>
+  </data>
+  <data name="Field.JobTitle" xml:space="preserve">
+    <value>職稱</value>
+  </data>
+  <data name="Field.Birthday" xml:space="preserve">
+    <value>生日</value>
+  </data>
+  <data name="Field.Note" xml:space="preserve">
+    <value>備註</value>
+  </data>
+  <data name="Field.Photo" xml:space="preserve">
+    <value>相片</value>
+  </data>
+  <data name="Field.KindOf" xml:space="preserve">
+    <value>{0}{1}</value>
+  </data>
+  <data name="Editor.AddressBook" xml:space="preserve">
+    <value>通訊錄</value>
+  </data>
+  <data name="Editor.LocalNotice" xml:space="preserve">
+    <value>存入「這台電腦」：只存在這台電腦，至少要有一個電子郵件位址。</value>
+  </data>
+  <data name="Editor.SyncedNotice" xml:space="preserve">
+    <value>存入同步的通訊錄：儲存後會寫回伺服器。</value>
+  </data>
+  <data name="Editor.DerivedName" xml:space="preserve">
+    <value>沒有顯示名稱時顯示為「{0}」。</value>
+  </data>
+  <data name="Editor.NameTitle" xml:space="preserve">
+    <value>姓名</value>
+  </data>
+  <data name="Editor.AddEmail" xml:space="preserve">
+    <value>新增電子郵件</value>
+  </data>
+  <data name="Editor.AddPhone" xml:space="preserve">
+    <value>新增電話</value>
+  </data>
+  <data name="Editor.AddAddress" xml:space="preserve">
+    <value>新增地址</value>
+  </data>
+  <data name="Editor.AddUrl" xml:space="preserve">
+    <value>新增網址</value>
+  </data>
+  <data name="Editor.Remove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="Editor.RemoveName" xml:space="preserve">
+    <value>移除這個{0}</value>
+  </data>
+  <data name="Editor.KindName" xml:space="preserve">
+    <value>{0}的種類</value>
+  </data>
+  <data name="Editor.Street" xml:space="preserve">
+    <value>街道</value>
+  </data>
+  <data name="Editor.City" xml:space="preserve">
+    <value>城市</value>
+  </data>
+  <data name="Editor.Region" xml:space="preserve">
+    <value>州或省</value>
+  </data>
+  <data name="Editor.PostalCode" xml:space="preserve">
+    <value>郵遞區號</value>
+  </data>
+  <data name="Editor.Country" xml:space="preserve">
+    <value>國家</value>
+  </data>
+  <data name="Editor.BirthdayYear" xml:space="preserve">
+    <value>年（可以空白）</value>
+  </data>
+  <data name="Editor.BirthdayMonth" xml:space="preserve">
+    <value>月</value>
+  </data>
+  <data name="Editor.BirthdayDay" xml:space="preserve">
+    <value>日</value>
+  </data>
+  <data name="Problem.Birthday" xml:space="preserve">
+    <value>生日不是存在的日期；月與日都要填，年份可以空白。</value>
+  </data>
+  <data name="Problem.Limit" xml:space="preserve">
+    <value>這本通訊錄的{0}最多 {1} 個。</value>
+  </data>
+  <data name="Rejected.AddressBookReadOnly" xml:space="preserve">
+    <value>這本通訊錄是唯讀的。</value>
+  </data>
+  <data name="Rejected.AccountDisabled" xml:space="preserve">
+    <value>帳號已停用，這本通訊錄唯讀。</value>
+  </data>
+  <data name="Rejected.ContactReadOnly" xml:space="preserve">
+    <value>這位聯絡人不能修改，只能刪除。</value>
+  </data>
+  <data name="Rejected.GroupsNotSupported" xml:space="preserve">
+    <value>這本通訊錄沒有群組。</value>
+  </data>
+  <data name="Rejected.GroupNameInUse" xml:space="preserve">
+    <value>這本通訊錄已有同名的群組。</value>
+  </data>
+  <data name="Rejected.GroupNameEmpty" xml:space="preserve">
+    <value>請輸入群組的名稱。</value>
+  </data>
+  <data name="Rejected.DifferentAddressBook" xml:space="preserve">
+    <value>聯絡人與群組必須在同一本通訊錄。</value>
+  </data>
+  <data name="Delete.SyncedMessage" xml:space="preserve">
+    <value>「{0}」會從「{1}」刪除，伺服器上的也會刪除。</value>
+  </data>
+  <data name="DeleteGroup.Title" xml:space="preserve">
+    <value>要刪除群組嗎？</value>
+  </data>
+  <data name="DeleteGroup.Message" xml:space="preserve">
+    <value>群組「{0}」會刪除；它的成員不會刪除。</value>
+  </data>
+  <data name="DeleteGroup.Primary" xml:space="preserve">
+    <value>刪除群組</value>
+  </data>
+  <data name="Merge.Heading" xml:space="preserve">
+    <value>合併重複：{0}</value>
+  </data>
+  <data name="Merge.Explanation" xml:space="preserve">
+    <value>這些聯絡人有相同的電子郵件位址或電話。每一組選擇要保留的那一位：其他人的欄位會併入它，之後刪除。</value>
+  </data>
+  <data name="Merge.None" xml:space="preserve">
+    <value>這本通訊錄沒有可能重複的聯絡人。</value>
+  </data>
+  <data name="Merge.SetName" xml:space="preserve">
+    <value>第 {0} 組，{1} 位</value>
+  </data>
+  <data name="Merge.KeepName" xml:space="preserve">
+    <value>要保留的聯絡人</value>
+  </data>
+  <data name="Merge.Action" xml:space="preserve">
+    <value>合併這一組</value>
+  </data>
+  <data name="Merge.Title" xml:space="preserve">
+    <value>要合併聯絡人嗎？</value>
+  </data>
+  <data name="Merge.Message" xml:space="preserve">
+    <value>這 {0} 位聯絡人會合併為「{1}」，其他人在合併後刪除，無法復原。</value>
+  </data>
+  <data name="Merge.Primary" xml:space="preserve">
+    <value>合併</value>
+  </data>
+  <data name="Import.Heading" xml:space="preserve">
+    <value>匯入 vCard</value>
+  </data>
+  <data name="Import.Destination" xml:space="preserve">
+    <value>匯入到哪一本通訊錄</value>
+  </data>
+  <data name="Import.ChooseFile" xml:space="preserve">
+    <value>選擇檔案…</value>
+  </data>
+  <data name="Import.Dropped" xml:space="preserve">
+    <value>{0} 個值超過這本通訊錄的上限或不支援，已略過。</value>
+  </data>
+  <data name="Group.AddHeading" xml:space="preserve">
+    <value>把 {0} 位聯絡人加入群組</value>
+  </data>
+  <data name="Group.ChoiceName" xml:space="preserve">
+    <value>群組</value>
+  </data>
+  <data name="Group.Add" xml:space="preserve">
+    <value>加入</value>
+  </data>
+  <data name="Group.NewHeading" xml:space="preserve">
+    <value>在「{0}」新增群組</value>
+  </data>
+  <data name="Group.RenameHeading" xml:space="preserve">
+    <value>群組「{0}」改名</value>
+  </data>
+  <data name="Group.NameLabel" xml:space="preserve">
+    <value>群組名稱</value>
+  </data>
+  <data name="GroupGone" xml:space="preserve">
+    <value>這個群組已不存在。</value>
+  </data>
+  <data name="Panel.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Done.AddedToGroup" xml:space="preserve">
+    <value>已把 {0} 位聯絡人加入「{1}」。</value>
+  </data>
+  <data name="Done.RemovedFromGroup" xml:space="preserve">
+    <value>已把 {0} 位聯絡人移出「{1}」。</value>
+  </data>
+  <data name="Done.GroupCreated" xml:space="preserve">
+    <value>已新增群組「{0}」。</value>
+  </data>
+  <data name="Done.GroupRenamed" xml:space="preserve">
+    <value>群組已改名為「{0}」。</value>
+  </data>
+  <data name="Done.GroupDeleted" xml:space="preserve">
+    <value>已刪除群組「{0}」。</value>
+  </data>
+  <data name="Done.Merged" xml:space="preserve">
+    <value>已把 {0} 位聯絡人合併為「{1}」。</value>
+  </data>
+  <data name="Done.Copied" xml:space="preserve">
+    <value>已把「{0}」複製到「這台電腦」。</value>
+  </data>
+  <data name="Done.SyncStarted" xml:space="preserve">
+    <value>已開始同步通訊錄。</value>
+  </data>
+  <data name="Copy.NoAddress" xml:space="preserve">
+    <value>這位聯絡人沒有電子郵件位址，不能複製到「這台電腦」。</value>
+  </data>
+  <data name="Reason.NotShown" xml:space="preserve">
+    <value>先前往聯絡人。</value>
+  </data>
+  <data name="Reason.SelectContact" xml:space="preserve">
+    <value>先選取一位聯絡人。</value>
+  </data>
+  <data name="Reason.SelectHarvested" xml:space="preserve">
+    <value>先選取一個往來擷取的位址。</value>
+  </data>
+  <data name="Reason.SelectHidden" xml:space="preserve">
+    <value>先選取一個隱藏的位址。</value>
+  </data>
+  <data name="Reason.SelectGroup" xml:space="preserve">
+    <value>先選取一個群組。</value>
+  </data>
+  <data name="Reason.SelectAddressBook" xml:space="preserve">
+    <value>先選取一本通訊錄。</value>
+  </data>
+  <data name="Reason.DifferentBooks" xml:space="preserve">
+    <value>選取的聯絡人必須在同一本通訊錄。</value>
+  </data>
+  <data name="Reason.NoGroups" xml:space="preserve">
+    <value>這本通訊錄沒有群組。</value>
+  </data>
+  <data name="Reason.NoGroupYet" xml:space="preserve">
+    <value>這本通訊錄還沒有群組；先新增一個群組。</value>
+  </data>
+  <data name="Reason.NoSync" xml:space="preserve">
+    <value>沒有開啟同步的通訊錄。</value>
+  </data>
+  <data name="Reason.ThisComputerDoesNotSync" xml:space="preserve">
+    <value>「這台電腦」不同步。</value>
+  </data>
+  <data name="Reason.AlreadyThisComputer" xml:space="preserve">
+    <value>這位聯絡人已在「這台電腦」。</value>
+  </data>
+  <data name="Sync.Syncing" xml:space="preserve">
+    <value>同步中…</value>
+  </data>
+  <data name="Sync.Last" xml:space="preserve">
+    <value>上次同步 {0}</value>
+  </data>
+  <data name="Sync.Retrying" xml:space="preserve">
+    <value>暫時無法同步（{0}），稍後重試</value>
+  </data>
+  <data name="Sync.NeedsSignIn" xml:space="preserve">
+    <value>需要重新登入才能同步</value>
+  </data>
+  <data name="Sync.Failed" xml:space="preserve">
+    <value>無法同步：{0}</value>
+  </data>
+  <data name="Sync.AccountDisabled" xml:space="preserve">
+    <value>帳號已停用，不同步</value>
+  </data>
+  <data name="Sync.RestoreHeld" xml:space="preserve">
+    <value>還原後暫停同步</value>
+  </data>
+  <data name="SyncFailure.None" xml:space="preserve">
+    <value>沒有錯誤</value>
+  </data>
+  <data name="SyncFailure.Unreachable" xml:space="preserve">
+    <value>無法連線到伺服器</value>
+  </data>
+  <data name="SyncFailure.ServerUnavailable" xml:space="preserve">
+    <value>伺服器暫時無法服務</value>
+  </data>
+  <data name="SyncFailure.HttpsRequired" xml:space="preserve">
+    <value>網址必須是 https</value>
+  </data>
+  <data name="SyncFailure.OutsideOrigin" xml:space="preserve">
+    <value>伺服器指向其他網域，沒有送出帳密</value>
+  </data>
+  <data name="SyncFailure.CredentialRejected" xml:space="preserve">
+    <value>伺服器拒絕了帳密</value>
+  </data>
+  <data name="SyncFailure.CertificateUntrusted" xml:space="preserve">
+    <value>伺服器的憑證不受信任</value>
+  </data>
+  <data name="SyncFailure.ServiceNotFound" xml:space="preserve">
+    <value>找不到通訊錄服務</value>
+  </data>
+  <data name="SyncFailure.HostConfirmationRequired" xml:space="preserve">
+    <value>需要確認服務的主機</value>
+  </data>
+  <data name="SyncFailure.Forbidden" xml:space="preserve">
+    <value>伺服器拒絕存取</value>
+  </data>
+  <data name="SyncFailure.InvalidResponse" xml:space="preserve">
+    <value>伺服器的回應無法解讀</value>
+  </data>
+  <data name="SyncFailure.NotSupported" xml:space="preserve">
+    <value>這種帳號還不能同步通訊錄</value>
+  </data>
+  <data name="SyncFailure.ScopeNotGranted" xml:space="preserve">
+    <value>還沒有授權存取通訊錄</value>
+  </data>
+  <data name="SyncFailure.AccountUnusable" xml:space="preserve">
+    <value>帳號的設定無法使用，需要重新設定</value>
   </data>
 </root>
