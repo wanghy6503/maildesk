@@ -6,6 +6,7 @@ using Ical.Net.DataTypes;
 using Ical.Net.Evaluation;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
+using MailDesk.Infrastructure.Calendar.ICalendar;
 using MailDesk.Infrastructure.Calendar.TimeZones;
 using IcalCalendar = Ical.Net.Calendar;
 
@@ -47,7 +48,8 @@ public static partial class CalendarInviteParser
 
         try
         {
-            return IcalCalendar.Load(text) is { } calendar ? Read(calendar, local, HasStamp(text)) : null;
+            // 多值的日期清單先拆成單值的行：Ical.Net 載入一行的值的時間是數量的平方
+            return IcalCalendar.Load(IcalText.SingleValuedDates(text)) is { } calendar ? Read(calendar, local, HasStamp(text)) : null;
         }
         catch (Exception exception) when (IsParseFailure(exception))
         {

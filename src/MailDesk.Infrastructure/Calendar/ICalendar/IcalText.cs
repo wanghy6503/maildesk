@@ -23,7 +23,7 @@ internal static class IcalText
     {
         ArgumentNullException.ThrowIfNull(text);
         List<ComponentFacts> facts = Scan(text);
-        if (IcalCalendar.Load(text) is not { } calendar)
+        if (IcalCalendar.Load(SingleValuedDates(text)) is not { } calendar)
         {
             return null;
         }
@@ -56,6 +56,98 @@ internal static class IcalText
         }
 
         return calendar;
+    }
+
+    /// <summary>
+    /// 給 Ical.Net 載入的文字：多值的 <c>EXDATE</c> 與 <c>RDATE</c> 行（任何元件中，包括時區的觀測）拆成每行一個值，其他行照原樣；
+    /// 沒有需要拆的行時就是原文。只用於判斷與解析，逐行的編輯寫出的內容仍取自原文。
+    /// </summary>
+    /// <remarks>
+    /// Ical.Net 載入一行時把每個值與同一行已讀到的值逐一比對是否重複，時間是值的數量的平方；原文來自伺服器與郵件，
+    /// 一行數千個值就要數秒、接近大小上限時要數分鐘。同名的屬性可以重複出現，拆開之後意義不變。
+    /// 名稱與參數照原樣（參數在第一個不在引號中的冒號之前，引號中的逗號與冒號不會被當作分隔）；值以逗號分開，每一段照原樣
+    /// （不去掉空白）：日期與期間的值中沒有引號與逗號。程式庫對空的值的處理是：整行都是空的值可以讀取（沒有值），
+    /// 空的值與其他值在同一行時無法讀取；拆開時保留這兩種結果。
+    /// 拆開的行換行統一為 CRLF、不再摺行。
+    /// </remarks>
+    public static string SingleValuedDates(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var output = new StringBuilder(text.Length + 64);
+        bool split = false;
+        List<string> physical = [];
+        foreach (string line in Lines(text))
+        {
+            if (line.Length > 0 && line[0] is ' ' or '\t' && physical.Count > 0)
+            {
+                physical.Add(line);
+                continue;
+            }
+
+            split |= Write(physical, output);
+            physical.Clear();
+            physical.Add(line);
+        }
+
+        split |= Write(physical, output);
+        return split ? output.ToString() : text;
+    }
+
+    /// <summary>寫出一個邏輯行（<paramref name="physical"/> 是它的實體行）；拆成多行時傳回 <see langword="true"/>。</summary>
+    private static bool Write(List<string> physical, StringBuilder output)
+    {
+        if (physical.Count == 0)
+        {
+            return false;
+        }
+
+        string logical = physical.Count == 1 ? physical[0] : physical[0] + string.Concat(physical.Skip(1).Select(line => line[1..]));
+        int end = logical.IndexOfAny([';', ':']);
+        ReadOnlySpan<char> name = end < 0 ? [] : logical.AsSpan(0, end).Trim();
+        int colon = (name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase) || name.Equals("RDATE", StringComparison.OrdinalIgnoreCase)) ? ValueStart(logical) : -1;
+        string[]? values = colon < 0 ? null : logical[(colon + 1)..].Split(',');
+        if (values is { Length: > 1 } && values.Any(value => value.Length == 0) && values.FirstOrDefault(value => value.Length > 0) is { } first)
+        {
+            // 同一行有空的值也有其他值時程式庫無法讀取（整份原文無法解讀）：只留下一個同樣形狀的短行，結果相同而不必先讀完整行
+            output.Append(logical, 0, colon + 1).Append(first).Append(",\r\n");
+            return true;
+        }
+
+        if (values is not { Length: > 1 } || values.All(value => value.Length == 0))
+        {
+            foreach (string line in physical)
+            {
+                output.Append(line).Append("\r\n");
+            }
+
+            return false;
+        }
+
+        foreach (string value in values)
+        {
+            output.Append(logical, 0, colon + 1).Append(value).Append("\r\n");
+        }
+
+        return true;
+    }
+
+    /// <summary>第一個不在引號中的冒號的位置（參數的值可以用引號括住冒號）；沒有時為 -1。</summary>
+    private static int ValueStart(string line)
+    {
+        bool quoted = false;
+        for (int index = 0; index < line.Length; index++)
+        {
+            if (line[index] == '"')
+            {
+                quoted = !quoted;
+            }
+            else if (line[index] == ':' && !quoted)
+            {
+                return index;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>
@@ -101,77 +193,6 @@ internal static class IcalText
         }
 
         return facts;
-    }
-
-    /// <summary>
-    /// 原文中所有的主辦人與與會者（任何元件中的 <c>ORGANIZER</c> 與 <c>ATTENDEE</c>）的位址都是 <c>mailto:</c>。Ical.Net 只能照原樣寫出這種位址：
-    /// 其他的（<c>urn:uuid:</c>、主體的路徑、<c>http:</c>）在載入時被清空，或被加上 <c>mailto:</c> 而改變了意義。
-    /// </summary>
-    public static bool HasOnlyMailAddresses(string text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        foreach (string line in Unfolded(text))
-        {
-            int end = line.IndexOfAny([';', ':']);
-            if (end < 0)
-            {
-                continue;
-            }
-
-            ReadOnlySpan<char> name = line.AsSpan(0, end).Trim();
-            if ((name.Equals("ATTENDEE", StringComparison.OrdinalIgnoreCase) || name.Equals("ORGANIZER", StringComparison.OrdinalIgnoreCase))
-                && !ValueOf(line).TrimStart().StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /// <summary>摺行接回之後的每一行：以空白或定位字元開頭的續行接在前一行之後（去掉那個字元）。</summary>
-    private static IEnumerable<string> Unfolded(string text)
-    {
-        StringBuilder? current = null;
-        foreach (string line in Lines(text))
-        {
-            if (line.Length > 0 && line[0] is ' ' or '\t')
-            {
-                current?.Append(line, 1, line.Length - 1);
-                continue;
-            }
-
-            if (current is not null)
-            {
-                yield return current.ToString();
-            }
-
-            current = new StringBuilder(line);
-        }
-
-        if (current is not null)
-        {
-            yield return current.ToString();
-        }
-    }
-
-    /// <summary>一行的值：第一個不在引號中的冒號之後的文字（參數的值可以用引號括住冒號）。</summary>
-    private static string ValueOf(string line)
-    {
-        bool quoted = false;
-        for (int index = 0; index < line.Length; index++)
-        {
-            if (line[index] == '"')
-            {
-                quoted = !quoted;
-            }
-            else if (line[index] == ':' && !quoted)
-            {
-                return line[(index + 1)..];
-            }
-        }
-
-        return string.Empty;
     }
 
     /// <summary>

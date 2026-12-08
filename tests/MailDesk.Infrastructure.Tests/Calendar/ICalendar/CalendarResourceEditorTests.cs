@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 using Ical.Net.CalendarComponents;
 using Ical.Net.DataTypes;
-using Ical.Net.Serialization;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Infrastructure.Calendar.ICalendar;
@@ -110,13 +109,13 @@ public sealed partial class CalendarResourceEditorTests
 
         CalendarEditResult result = CalendarResourceEditor.SetMyAnswer(Copy, invitation, Me, InviteAnswer.Tentative);
 
-        List<string> before = Blocks(RoundTrip(Copy));
+        List<string> before = Blocks(Copy);
         List<string> after = Blocks(result.Text!);
         Assert.Equal(before.Count, after.Count);
         Assert.Equal(before[0], after[0]);
         Assert.Equal(before[1], after[1]);
         Assert.NotEqual(before[2], after[2]);
-        Assert.Equal(Remainder(RoundTrip(Copy)), Remainder(result.Text!));
+        Assert.Equal(Remainder(Copy), Remainder(result.Text!));
         Assert.Contains("X-WR-CALNAME:Work", result.Text!, StringComparison.Ordinal);
         Assert.Equal(Answers(Copy)[..2], Answers(result.Text!)[..2]);
         Assert.Equal(InviteParticipation.Tentative, Answers(result.Text!)[2]);
@@ -129,7 +128,7 @@ public sealed partial class CalendarResourceEditorTests
 
         CalendarEditResult result = CalendarResourceEditor.SetMyAnswer(Copy, invitation, Me, InviteAnswer.Accepted);
 
-        List<string> before = Blocks(RoundTrip(Copy));
+        List<string> before = Blocks(Copy);
         List<string> after = Blocks(result.Text!);
         Assert.Equal(before, after[..3]);
         string added = Assert.Single(after[3..]);
@@ -245,7 +244,7 @@ public sealed partial class CalendarResourceEditorTests
 
         CalendarEditResult result = CalendarResourceEditor.ReplaceWithInvitation(Copy, invitation);
 
-        List<string> before = Blocks(RoundTrip(Copy));
+        List<string> before = Blocks(Copy);
         List<string> after = Blocks(result.Text!);
         Assert.Equal([before[0], before[2]], after[..2]);
         Assert.Contains("SUMMARY:Moved again", Assert.Single(after[2..]), StringComparison.Ordinal);
@@ -301,23 +300,30 @@ public sealed partial class CalendarResourceEditorTests
     }
 
     /// <summary>
-    /// 不是 mailto: 的位址（會議室的 urn:uuid、主體的路徑）與讀不懂的屬性值，Ical.Net 序列化時會去掉或改寫，
-    /// 編輯後寫回等於刪掉伺服器上別人的資料，所以不編輯。
+    /// 不是 mailto: 的位址（會議室的 urn:uuid、主體的路徑）與讀不懂的屬性值：程式庫序列化時會去掉或改寫它們，
+    /// 逐行修改則原樣保留，所以三個操作都可以編輯，那一行逐字不變。
     /// </summary>
     [Theory]
     [InlineData("ATTENDEE;CN=Room;CUTYPE=ROOM:urn:uuid:00000000-0000-0000-0000-000000000001")]
     [InlineData("ATTENDEE;CN=Principal:/principals/users/someone")]
     [InlineData("PRIORITY:not a number")]
-    public void Content_that_would_not_be_written_back_as_it_is_is_not_edited(string line)
+    public void Content_the_library_would_not_write_back_as_it_is_is_edited_and_kept_line_for_line(string line)
     {
         string[] lines = ["DTSTART;TZID=Asia/Taipei:20260706T090000", "RRULE:FREQ=WEEKLY", line, .. People];
         string plain = Text(Event("weekly@example.org", ["DTSTART;TZID=Asia/Taipei:20260706T090000", "RRULE:FREQ=WEEKLY", .. People]));
         string unusual = Text(Event("weekly@example.org", lines));
         string invitation = Text(["METHOD:REQUEST", .. Event("weekly@example.org", lines)]);
 
-        Assert.Equal(CalendarEditStatus.Unsupported, CalendarResourceEditor.SetMyAnswer(unusual, plain, Me, InviteAnswer.Accepted).Status);
-        Assert.Equal(CalendarEditStatus.Unsupported, CalendarResourceEditor.ReplaceWithInvitation(plain, invitation).Status);
-        Assert.Equal(CalendarEditStatus.Unsupported, CalendarResourceEditor.ForNewResource(invitation).Status);
+        CalendarEditResult answered = CalendarResourceEditor.SetMyAnswer(unusual, plain, Me, InviteAnswer.Accepted);
+        CalendarEditResult replaced = CalendarResourceEditor.ReplaceWithInvitation(plain, invitation);
+        CalendarEditResult created = CalendarResourceEditor.ForNewResource(invitation);
+
+        Assert.All([answered, replaced, created], result =>
+        {
+            Assert.Equal(CalendarEditStatus.Edited, result.Status);
+            Assert.Contains("\r\n" + line + "\r\n", result.Text!, StringComparison.Ordinal);
+        });
+        Assert.Equal(InviteParticipation.Accepted, Assert.Single(Answers(answered.Text!)));
     }
 
     [Fact]
@@ -332,11 +338,14 @@ public sealed partial class CalendarResourceEditorTests
     }
 
     [Fact]
-    public void An_organizer_that_is_not_a_mail_address_is_not_edited()
+    public void An_organizer_that_is_not_a_mail_address_is_kept_as_it_is_when_my_answer_is_set()
     {
         string copy = Text(Event("weekly@example.org", ["DTSTART;TZID=Asia/Taipei:20260706T090000", "ORGANIZER;CN=Bot:urn:uuid:00000000-0000-0000-0000-000000000009", "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@example.com"]));
 
-        Assert.Equal(CalendarEditStatus.Unsupported, CalendarResourceEditor.SetMyAnswer(copy, copy, Me, InviteAnswer.Accepted).Status);
+        CalendarEditResult result = CalendarResourceEditor.SetMyAnswer(copy, copy, Me, InviteAnswer.Accepted);
+
+        Assert.Equal(CalendarEditStatus.Edited, result.Status);
+        Assert.Equal(copy.Replace("PARTSTAT=NEEDS-ACTION", "PARTSTAT=ACCEPTED", StringComparison.Ordinal), result.Text);
     }
 
     [Fact]
@@ -376,9 +385,6 @@ public sealed partial class CalendarResourceEditorTests
         Assert.Equal(CalendarEditStatus.Edited, result.Status);
         return IcalCalendar.Load(result.Text!) ?? throw new InvalidOperationException("The edited text did not load.");
     }
-
-    /// <summary>不做任何修改的往返：與編輯的結果以同樣的方式序列化，比較時只看到編輯造成的差異。</summary>
-    private static string RoundTrip(string text) => new CalendarSerializer().SerializeToString(IcalCalendar.Load(text)) ?? string.Empty;
 
     /// <summary>每個事件元件序列化後的文字，依檔案中的順序。</summary>
     private static List<string> Blocks(string text) => [.. EventBlock().Matches(text).Select(match => match.Value)];

@@ -5,6 +5,7 @@ using Ical.Net.Serialization;
 using MailDesk.Core.Compose;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Calendar.ICalendar;
 using IcalCalendar = Ical.Net.Calendar;
 
 namespace MailDesk.Infrastructure.Invites;
@@ -40,7 +41,8 @@ public static class InviteReplyCalendar
 
         try
         {
-            return IcalCalendar.Load(original) is { } calendar ? Reply(calendar, me, answer, now) : null;
+            // 同一行的多個日期在載入時逐一比對是否重複（數量的平方），先拆成每行一個值；同名的屬性可以重複，回覆中仍是同樣的日期
+            return IcalCalendar.Load(IcalText.SingleValuedDates(original)) is { } calendar ? Reply(calendar, me, answer, now) : null;
         }
         catch (Exception exception) when (CalendarInviteParser.IsParseFailure(exception))
         {
