@@ -364,7 +364,7 @@ public sealed partial class ContactSyncCoordinator : IContactSync, IHostedServic
     /// 立即執行帳號的一輪同步（不經過迴圈的等待）並更新狀態；暫停、帳號停用或沒有開啟同步時不同步，只更新狀態。
     /// 迴圈與測試都經由它執行一輪；同一個帳號的兩輪不會同時執行。
     /// </summary>
-    internal async Task<ContactSyncStatus> SyncOnceAsync(AccountId account, CancellationToken cancellationToken)
+    public async Task<ContactSyncStatus> SyncOnceAsync(AccountId account, CancellationToken cancellationToken)
     {
         SemaphoreSlim round = RoundGate(account);
         await round.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -721,12 +721,14 @@ public sealed partial class ContactSyncCoordinator : IContactSync, IHostedServic
             cancellationToken).ConfigureAwait(false);
         lock (_gate)
         {
-            if (_stopping || _loops.ContainsKey(account))
+            _statuses.TryAdd(account, new ContactSyncStatus(account, ContactSyncState.Synced) { LastCompletedAt = lastSynced, PendingChanges = pending });
+
+            // 主機服務開始之前（以及停止之後）不執行迴圈：開啟同步只建立通訊錄，第一輪在開始時執行
+            if (!_started || _stopping || _loops.ContainsKey(account))
             {
                 return;
             }
 
-            _statuses.TryAdd(account, new ContactSyncStatus(account, ContactSyncState.Synced) { LastCompletedAt = lastSynced, PendingChanges = pending });
             var loop = new Loop(account);
             _loops[account] = loop;
             loop.Task = Task.Run(() => RunLoopAsync(loop), CancellationToken.None);

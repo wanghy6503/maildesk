@@ -438,7 +438,9 @@ internal sealed partial class AddressBookSynchronizer
             case RemoteOutcome.NotFound when change.Kind is ChangeStates.Update or ChangeStates.GroupRename or ChangeStates.GroupMembers:
                 ContactCard? last = change.Contact is { } contact ? ContactRows.Contact(connection, transaction, contact)?.Card : null;
                 ContactChangeQueue.Abandon(connection, transaction, change, ChangeStates.NotFound, error, last);
-                DeleteTarget(connection, transaction, change);
+
+                // 放棄的變更已不指向對象，刪除對象不會連帶刪除它
+                DeleteTarget(connection, transaction, change, keepChange: true);
                 return true;
             case RemoteOutcome.NotFound or RemoteOutcome.Rejected:
                 Reject(connection, transaction, change, error, provider);
@@ -549,7 +551,7 @@ internal sealed partial class AddressBookSynchronizer
         return live.Count;
     }
 
-    private static void DeleteTarget(SqliteConnection connection, SqliteTransaction transaction, ChangeRow change)
+    private static void DeleteTarget(SqliteConnection connection, SqliteTransaction transaction, ChangeRow change, bool keepChange = false)
     {
         if (change.Contact is { } contact)
         {
@@ -560,7 +562,10 @@ internal sealed partial class AddressBookSynchronizer
             ContactRows.Execute(connection, transaction, "DELETE FROM contact_group WHERE id = @id", ("@id", group));
         }
 
-        ContactChangeQueue.Delete(connection, transaction, change.Id);
+        if (!keepChange)
+        {
+            ContactChangeQueue.Delete(connection, transaction, change.Id);
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Address book {AddressBookId}: sent {Count} changes")]

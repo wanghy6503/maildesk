@@ -121,6 +121,7 @@ internal static class SideEffectRules
 
         // 通訊錄供應者把意圖送到伺服器
         new(typeof(IAddressBookSession), [nameof(IAddressBookSession.ApplyAsync)]),
+        new(typeof(ContactSyncCoordinator), [nameof(ContactSyncCoordinator.SyncOnceAsync)]),
     ];
 
     /// <summary>命名空間是受約束的命名空間或它的子命名空間。</summary>
