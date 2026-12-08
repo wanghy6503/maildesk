@@ -6,6 +6,7 @@ using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Compose.Recipients;
 using MailDesk.Core.Compose.Signatures;
 using MailDesk.Core.Compose.Templates;
+using MailDesk.Core.Contacts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
@@ -61,6 +62,7 @@ internal static class ComposeInterfaceServiceCollectionExtensions
                     Toasts = provider.GetRequiredService<ToastService>(),
                     ReportFailure = exception => ComposeShellLog.ComposeWorkFailed(logger, exception),
                     Threads = provider.GetService<IThreadReader>(),
+                    Groups = provider.GetService<IContactGroupDirectory>(),
                     Ai = provider.GetService<IAiAvailability>() is { } availability
                         ? new AiComposeServices(provider.GetService<IAiComposeAssistant>(), availability)
                         {

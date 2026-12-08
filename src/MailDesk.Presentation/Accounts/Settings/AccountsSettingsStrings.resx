@@ -333,4 +333,190 @@
   <data name="SettingsCenter.Unavailable" xml:space="preserve">
     <value>設定中心還不能開啟。</value>
   </data>
+  <data name="Contacts.Heading" xml:space="preserve">
+    <value>通訊錄</value>
+  </data>
+  <data name="Contacts.Switch" xml:space="preserve">
+    <value>同步這個帳號的通訊錄</value>
+  </data>
+  <data name="Contacts.Consent" xml:space="preserve">
+    <value>開啟時會在瀏覽器中要求存取通訊錄的權限。</value>
+  </data>
+  <data name="Contacts.HostConfirmation" xml:space="preserve">
+    <value>通訊錄服務在「{0}」：這台主機與電子郵件不屬於同一個網域。確認是你的服務之後才會送出帳密。</value>
+  </data>
+  <data name="Contacts.ConfirmHost" xml:space="preserve">
+    <value>確認並開啟</value>
+  </data>
+  <data name="Contacts.CancelHost" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Contacts.HostCancelled" xml:space="preserve">
+    <value>沒有確認主機，維持關閉。</value>
+  </data>
+  <data name="Contacts.AuthorizationNeeded" xml:space="preserve">
+    <value>需要授權：MailDesk 還沒有存取這個帳號的通訊錄的權限。按下「在瀏覽器中授權」後在瀏覽器中同意。</value>
+  </data>
+  <data name="Contacts.Authorize" xml:space="preserve">
+    <value>在瀏覽器中授權</value>
+  </data>
+  <data name="Contacts.Url" xml:space="preserve">
+    <value>通訊錄服務的網址（https）</value>
+  </data>
+  <data name="Contacts.UseUrl" xml:space="preserve">
+    <value>以這個網址開啟</value>
+  </data>
+  <data name="Contacts.UrlInvalid" xml:space="preserve">
+    <value>請輸入以 https:// 開頭的完整網址。</value>
+  </data>
+  <data name="Contacts.Enabled" xml:space="preserve">
+    <value>已開啟通訊錄同步，正在進行第一次同步。</value>
+  </data>
+  <data name="Contacts.Disabled" xml:space="preserve">
+    <value>已關閉通訊錄同步。</value>
+  </data>
+  <data name="Contacts.DisableTitle" xml:space="preserve">
+    <value>要關閉通訊錄同步嗎？</value>
+  </data>
+  <data name="Contacts.DisablePrimary" xml:space="preserve">
+    <value>關閉同步</value>
+  </data>
+  <data name="Contacts.DisableMessage" xml:space="preserve">
+    <value>這個帳號同步下來的 {0} 位聯絡人會從這台電腦移除，伺服器上的不受影響；還沒送出的 {1} 項修改會捨棄。</value>
+  </data>
+  <data name="Calendar.Heading" xml:space="preserve">
+    <value>行事曆</value>
+  </data>
+  <data name="Calendar.Switch" xml:space="preserve">
+    <value>同步這個帳號的行事曆</value>
+  </data>
+  <data name="Calendar.Consent" xml:space="preserve">
+    <value>開啟時會在瀏覽器中要求存取行事曆的權限。</value>
+  </data>
+  <data name="Calendar.HostConfirmation" xml:space="preserve">
+    <value>行事曆服務在「{0}」：這台主機與電子郵件不屬於同一個網域。確認是你的服務之後才會送出帳密。</value>
+  </data>
+  <data name="Calendar.ConfirmHost" xml:space="preserve">
+    <value>確認並開啟</value>
+  </data>
+  <data name="Calendar.CancelHost" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Calendar.HostCancelled" xml:space="preserve">
+    <value>沒有確認主機，維持關閉。</value>
+  </data>
+  <data name="Calendar.AuthorizationNeeded" xml:space="preserve">
+    <value>需要授權：MailDesk 還沒有存取這個帳號的行事曆的權限。按下「在瀏覽器中授權」後在瀏覽器中同意。</value>
+  </data>
+  <data name="Calendar.Authorize" xml:space="preserve">
+    <value>在瀏覽器中授權</value>
+  </data>
+  <data name="Calendar.Url" xml:space="preserve">
+    <value>行事曆服務的網址（https）</value>
+  </data>
+  <data name="Calendar.UseUrl" xml:space="preserve">
+    <value>以這個網址開啟</value>
+  </data>
+  <data name="Calendar.UrlInvalid" xml:space="preserve">
+    <value>請輸入以 https:// 開頭的完整網址。</value>
+  </data>
+  <data name="Calendar.Enabled" xml:space="preserve">
+    <value>已開啟行事曆同步，正在進行第一次同步。</value>
+  </data>
+  <data name="Calendar.Disabled" xml:space="preserve">
+    <value>已關閉行事曆同步。</value>
+  </data>
+  <data name="Calendar.DisableTitle" xml:space="preserve">
+    <value>要關閉行事曆同步嗎？</value>
+  </data>
+  <data name="Calendar.DisablePrimary" xml:space="preserve">
+    <value>關閉同步</value>
+  </data>
+  <data name="Calendar.DisableMessage" xml:space="preserve">
+    <value>這個帳號同步下來的 {0} 個行事曆與 {1} 個事件會從這台電腦移除，伺服器上的不受影響；還沒送出的 {2} 項寫入會捨棄。</value>
+  </data>
+  <data name="Calendar.NotSupported" xml:space="preserve">
+    <value>目前不支援 Microsoft 行事曆。</value>
+  </data>
+  <data name="Calendar.Failed" xml:space="preserve">
+    <value>行事曆無法同步：{0}</value>
+  </data>
+  <data name="Calendar.Outcome.Enabled" xml:space="preserve">
+    <value>已開啟</value>
+  </data>
+  <data name="Calendar.Outcome.AlreadyEnabled" xml:space="preserve">
+    <value>已經開啟</value>
+  </data>
+  <data name="Calendar.Outcome.NotSupported" xml:space="preserve">
+    <value>這種帳號不支援行事曆同步</value>
+  </data>
+  <data name="Calendar.Outcome.AccountUnavailable" xml:space="preserve">
+    <value>帳號的設定無法使用，需要重新設定</value>
+  </data>
+  <data name="Calendar.Outcome.PausedAfterRestore" xml:space="preserve">
+    <value>還原後暫停同步中，解除暫停之後再開啟</value>
+  </data>
+  <data name="Calendar.Outcome.AuthorizationRequired" xml:space="preserve">
+    <value>無法讀取帳號的密碼，請先重新登入</value>
+  </data>
+  <data name="Calendar.Outcome.HttpsRequired" xml:space="preserve">
+    <value>網址必須是 https</value>
+  </data>
+  <data name="Calendar.Outcome.Unreachable" xml:space="preserve">
+    <value>無法連線到伺服器</value>
+  </data>
+  <data name="Calendar.Outcome.CredentialRejected" xml:space="preserve">
+    <value>伺服器拒絕了帳密</value>
+  </data>
+  <data name="Calendar.Outcome.CertificateUntrusted" xml:space="preserve">
+    <value>伺服器的憑證不受信任</value>
+  </data>
+  <data name="Calendar.Outcome.ServiceNotFound" xml:space="preserve">
+    <value>找不到行事曆服務</value>
+  </data>
+  <data name="Calendar.Outcome.HostConfirmationRequired" xml:space="preserve">
+    <value>需要確認服務的主機</value>
+  </data>
+  <data name="Sync.SyncNow" xml:space="preserve">
+    <value>立即同步</value>
+  </data>
+  <data name="Sync.Started" xml:space="preserve">
+    <value>已開始同步。</value>
+  </data>
+  <data name="Sync.EnableFailed" xml:space="preserve">
+    <value>無法開啟，維持關閉：{0}。</value>
+  </data>
+  <data name="Sync.Authorization.Cancelled" xml:space="preserve">
+    <value>授權已取消，維持關閉。</value>
+  </data>
+  <data name="Sync.Authorization.Granted" xml:space="preserve">
+    <value>已取得授權。</value>
+  </data>
+  <data name="Sync.Last" xml:space="preserve">
+    <value>上次同步 {0}</value>
+  </data>
+  <data name="Sync.Syncing" xml:space="preserve">
+    <value>同步中…</value>
+  </data>
+  <data name="Sync.RestoreHeld" xml:space="preserve">
+    <value>還原後暫停同步</value>
+  </data>
+  <data name="Sync.NeedsSignIn" xml:space="preserve">
+    <value>需要重新登入才能同步</value>
+  </data>
+  <data name="Sync.Retrying" xml:space="preserve">
+    <value>暫時無法同步，稍後重試</value>
+  </data>
+  <data name="Sync.Authorization.TimedOut" xml:space="preserve">
+    <value>等待瀏覽器完成授權逾時，維持關閉。</value>
+  </data>
+  <data name="Sync.Authorization.WrongAccount" xml:space="preserve">
+    <value>登入的帳號與這個帳號不同，沒有取得授權，維持關閉。</value>
+  </data>
+  <data name="Sync.Authorization.NotSupported" xml:space="preserve">
+    <value>無法為這個帳號取得授權（這個版本或供應者還不支援），維持關閉。</value>
+  </data>
+  <data name="Sync.Authorization.Failed" xml:space="preserve">
+    <value>沒有取得授權（被拒絕或無法完成），維持關閉。</value>
+  </data>
 </root>

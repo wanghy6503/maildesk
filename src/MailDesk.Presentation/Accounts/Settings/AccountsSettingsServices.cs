@@ -1,5 +1,7 @@
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Ai.Triage;
+using MailDesk.Core.Calendar;
+using MailDesk.Core.Contacts;
 using MailDesk.Core.Conversion;
 using MailDesk.Core.LocalArchive;
 using MailDesk.Core.Mailbox;
@@ -66,6 +68,15 @@ public sealed class AccountsSettingsServices
 
     /// <summary>複製 OAuth 登入網址。</summary>
     public IAccountWizardPlatform? Platform { get; init; }
+
+    /// <summary>通訊錄的同步（「通訊錄」區段）；沒有時不顯示這個區段。</summary>
+    public IContactSync? ContactSync { get; init; }
+
+    /// <summary>行事曆的同步（「行事曆」區段）；沒有時不顯示這個區段。</summary>
+    public ICalendarSync? CalendarSync { get; init; }
+
+    /// <summary>OAuth 帳號的通訊錄與行事曆授權（漸進同意）；沒有時按下授權說明這個版本還不能取得授權。</summary>
+    public ISyncAuthorization? SyncAuthorization { get; init; }
 
     /// <summary>非預期的失敗時呼叫（記錄用）；使用者看到的是就地的說明。</summary>
     public Action<Exception>? ReportFailure { get; init; }

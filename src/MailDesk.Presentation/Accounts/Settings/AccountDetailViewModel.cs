@@ -54,7 +54,7 @@ public sealed record FolderChoice(FolderId Folder, string Name)
 
 /// <summary>
 /// 一個帳號的詳細設定。有伺服器的帳號：顯示名稱、識別色、新郵件通知、中文顯示的覆寫、智慧整理、寄件暫停、資料夾用途、寄件身分、
-/// 停用與啟用、連線設定（重新設定）、重新登入、不受信任的憑證、狀態的說明與移除。本機封存：只有名稱與資料夾（它的移除在資料夾窗格的右鍵選單）。
+/// 停用與啟用、連線設定（重新設定）、重新登入、不受信任的憑證、狀態的說明、通訊錄與行事曆的同步，以及移除。本機封存：只有名稱與資料夾（它的移除在資料夾窗格的右鍵選單）。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -119,6 +119,13 @@ public sealed class AccountDetailViewModel : ObservableObject, IDisposable
         ArchiveFolders = [];
         SetFolders(folders);
         RefreshStatus();
+        if (IsServerAccount)
+        {
+            ContactSync = services.ContactSync is { } contactSync ? new ContactSyncSectionViewModel(services, context, profile.Id, contactSync) : null;
+            CalendarSync = services.CalendarSync is { } calendarSync ? new CalendarSyncSectionViewModel(services, context, profile.Id, calendarSync) : null;
+            _ = ContactSync?.LoadAsync();
+            _ = CalendarSync?.LoadAsync();
+        }
     }
 
     public AccountId Id => _profile.Id;
@@ -421,6 +428,14 @@ public sealed class AccountDetailViewModel : ObservableObject, IDisposable
 
     public IRelayCommand OpenHelpCommand { get; }
 
+    // ---- 通訊錄與行事曆 ----
+
+    /// <summary>「通訊錄」區段；本機封存或沒有通訊錄同步時為 <see langword="null"/>。</summary>
+    public ContactSyncSectionViewModel? ContactSync { get; }
+
+    /// <summary>「行事曆」區段；本機封存或沒有行事曆同步時為 <see langword="null"/>。</summary>
+    public CalendarSyncSectionViewModel? CalendarSync { get; }
+
     // ---- 移除 ----
 
     /// <summary>確認之後移除帳號與它在這台電腦上的所有資料。本機封存只有名稱與資料夾，在資料夾窗格的右鍵選單移除。</summary>
@@ -443,7 +458,12 @@ public sealed class AccountDetailViewModel : ObservableObject, IDisposable
         }
     }
 
-    public void Dispose() => SignIn.Dispose();
+    public void Dispose()
+    {
+        SignIn.Dispose();
+        ContactSync?.Dispose();
+        CalendarSync?.Dispose();
+    }
 
     /// <summary>帳號的資料改變了（這裡或其他入口）：更新顯示的值；編輯中的名稱只在沒有修改時跟著改變。</summary>
     internal void Update(AccountProfile profile, IReadOnlyList<MailFolder> folders)

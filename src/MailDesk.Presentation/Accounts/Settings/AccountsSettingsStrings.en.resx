@@ -333,4 +333,190 @@
   <data name="SettingsCenter.Unavailable" xml:space="preserve">
     <value>Settings can't be opened yet.</value>
   </data>
+  <data name="Contacts.Heading" xml:space="preserve">
+    <value>Address books</value>
+  </data>
+  <data name="Contacts.Switch" xml:space="preserve">
+    <value>Sync this account's address books</value>
+  </data>
+  <data name="Contacts.Consent" xml:space="preserve">
+    <value>Turning this on asks for access to your address books in your browser.</value>
+  </data>
+  <data name="Contacts.HostConfirmation" xml:space="preserve">
+    <value>The address books service is on "{0}", which isn't in your email's domain. Your credentials are sent only after you confirm it's your service.</value>
+  </data>
+  <data name="Contacts.ConfirmHost" xml:space="preserve">
+    <value>Confirm and turn on</value>
+  </data>
+  <data name="Contacts.CancelHost" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Contacts.HostCancelled" xml:space="preserve">
+    <value>The host wasn't confirmed, so sync stays off.</value>
+  </data>
+  <data name="Contacts.AuthorizationNeeded" xml:space="preserve">
+    <value>Authorization needed: MailDesk doesn't have access to this account's address books yet. Choose "Authorize in browser" and agree in your browser.</value>
+  </data>
+  <data name="Contacts.Authorize" xml:space="preserve">
+    <value>Authorize in browser</value>
+  </data>
+  <data name="Contacts.Url" xml:space="preserve">
+    <value>Address books service address (https)</value>
+  </data>
+  <data name="Contacts.UseUrl" xml:space="preserve">
+    <value>Turn on with this address</value>
+  </data>
+  <data name="Contacts.UrlInvalid" xml:space="preserve">
+    <value>Enter a full address that starts with https://.</value>
+  </data>
+  <data name="Contacts.Enabled" xml:space="preserve">
+    <value>Address books sync is on; the first sync has started.</value>
+  </data>
+  <data name="Contacts.Disabled" xml:space="preserve">
+    <value>Address books sync is off.</value>
+  </data>
+  <data name="Contacts.DisableTitle" xml:space="preserve">
+    <value>Turn off address books sync?</value>
+  </data>
+  <data name="Contacts.DisablePrimary" xml:space="preserve">
+    <value>Turn off sync</value>
+  </data>
+  <data name="Contacts.DisableMessage" xml:space="preserve">
+    <value>The {0} contacts synced from this account will be removed from this computer; the server isn't affected. {1} changes that haven't been sent will be discarded.</value>
+  </data>
+  <data name="Calendar.Heading" xml:space="preserve">
+    <value>Calendars</value>
+  </data>
+  <data name="Calendar.Switch" xml:space="preserve">
+    <value>Sync this account's calendars</value>
+  </data>
+  <data name="Calendar.Consent" xml:space="preserve">
+    <value>Turning this on asks for access to your calendars in your browser.</value>
+  </data>
+  <data name="Calendar.HostConfirmation" xml:space="preserve">
+    <value>The calendars service is on "{0}", which isn't in your email's domain. Your credentials are sent only after you confirm it's your service.</value>
+  </data>
+  <data name="Calendar.ConfirmHost" xml:space="preserve">
+    <value>Confirm and turn on</value>
+  </data>
+  <data name="Calendar.CancelHost" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Calendar.HostCancelled" xml:space="preserve">
+    <value>The host wasn't confirmed, so sync stays off.</value>
+  </data>
+  <data name="Calendar.AuthorizationNeeded" xml:space="preserve">
+    <value>Authorization needed: MailDesk doesn't have access to this account's calendars yet. Choose "Authorize in browser" and agree in your browser.</value>
+  </data>
+  <data name="Calendar.Authorize" xml:space="preserve">
+    <value>Authorize in browser</value>
+  </data>
+  <data name="Calendar.Url" xml:space="preserve">
+    <value>Calendars service address (https)</value>
+  </data>
+  <data name="Calendar.UseUrl" xml:space="preserve">
+    <value>Turn on with this address</value>
+  </data>
+  <data name="Calendar.UrlInvalid" xml:space="preserve">
+    <value>Enter a full address that starts with https://.</value>
+  </data>
+  <data name="Calendar.Enabled" xml:space="preserve">
+    <value>Calendars sync is on; the first sync has started.</value>
+  </data>
+  <data name="Calendar.Disabled" xml:space="preserve">
+    <value>Calendars sync is off.</value>
+  </data>
+  <data name="Calendar.DisableTitle" xml:space="preserve">
+    <value>Turn off calendars sync?</value>
+  </data>
+  <data name="Calendar.DisablePrimary" xml:space="preserve">
+    <value>Turn off sync</value>
+  </data>
+  <data name="Calendar.DisableMessage" xml:space="preserve">
+    <value>The {0} calendars and {1} events synced from this account will be removed from this computer; the server isn't affected. {2} changes that haven't been sent will be discarded.</value>
+  </data>
+  <data name="Calendar.NotSupported" xml:space="preserve">
+    <value>Microsoft calendars aren't supported yet.</value>
+  </data>
+  <data name="Calendar.Failed" xml:space="preserve">
+    <value>Calendars can't sync: {0}</value>
+  </data>
+  <data name="Calendar.Outcome.Enabled" xml:space="preserve">
+    <value>turned on</value>
+  </data>
+  <data name="Calendar.Outcome.AlreadyEnabled" xml:space="preserve">
+    <value>already on</value>
+  </data>
+  <data name="Calendar.Outcome.NotSupported" xml:space="preserve">
+    <value>this kind of account can't sync calendars</value>
+  </data>
+  <data name="Calendar.Outcome.AccountUnavailable" xml:space="preserve">
+    <value>the account's settings can't be used and need to be set up again</value>
+  </data>
+  <data name="Calendar.Outcome.PausedAfterRestore" xml:space="preserve">
+    <value>sync is paused after a restore; turn it on after the pause ends</value>
+  </data>
+  <data name="Calendar.Outcome.AuthorizationRequired" xml:space="preserve">
+    <value>the account's password can't be read; sign in again first</value>
+  </data>
+  <data name="Calendar.Outcome.HttpsRequired" xml:space="preserve">
+    <value>the address must use https</value>
+  </data>
+  <data name="Calendar.Outcome.Unreachable" xml:space="preserve">
+    <value>can't reach the server</value>
+  </data>
+  <data name="Calendar.Outcome.CredentialRejected" xml:space="preserve">
+    <value>the server rejected the credentials</value>
+  </data>
+  <data name="Calendar.Outcome.CertificateUntrusted" xml:space="preserve">
+    <value>the server's certificate isn't trusted</value>
+  </data>
+  <data name="Calendar.Outcome.ServiceNotFound" xml:space="preserve">
+    <value>no calendar service was found</value>
+  </data>
+  <data name="Calendar.Outcome.HostConfirmationRequired" xml:space="preserve">
+    <value>the service's host needs to be confirmed</value>
+  </data>
+  <data name="Sync.SyncNow" xml:space="preserve">
+    <value>Sync now</value>
+  </data>
+  <data name="Sync.Started" xml:space="preserve">
+    <value>Sync started.</value>
+  </data>
+  <data name="Sync.EnableFailed" xml:space="preserve">
+    <value>Couldn't turn on, so sync stays off: {0}.</value>
+  </data>
+  <data name="Sync.Authorization.Cancelled" xml:space="preserve">
+    <value>Authorization was cancelled, so sync stays off.</value>
+  </data>
+  <data name="Sync.Authorization.Granted" xml:space="preserve">
+    <value>Authorization granted.</value>
+  </data>
+  <data name="Sync.Last" xml:space="preserve">
+    <value>Last synced {0}</value>
+  </data>
+  <data name="Sync.Syncing" xml:space="preserve">
+    <value>Syncing…</value>
+  </data>
+  <data name="Sync.RestoreHeld" xml:space="preserve">
+    <value>Sync paused after restore</value>
+  </data>
+  <data name="Sync.NeedsSignIn" xml:space="preserve">
+    <value>Sign in again to sync</value>
+  </data>
+  <data name="Sync.Retrying" xml:space="preserve">
+    <value>Can't sync right now; will retry</value>
+  </data>
+  <data name="Sync.Authorization.TimedOut" xml:space="preserve">
+    <value>Authorization in the browser timed out, so sync stays off.</value>
+  </data>
+  <data name="Sync.Authorization.WrongAccount" xml:space="preserve">
+    <value>A different account signed in, so authorization wasn't granted and sync stays off.</value>
+  </data>
+  <data name="Sync.Authorization.NotSupported" xml:space="preserve">
+    <value>Authorization can't be requested for this account (this version or the provider doesn't support it yet), so sync stays off.</value>
+  </data>
+  <data name="Sync.Authorization.Failed" xml:space="preserve">
+    <value>Authorization wasn't granted (it was denied or couldn't finish), so sync stays off.</value>
+  </data>
 </root>

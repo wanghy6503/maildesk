@@ -48,4 +48,19 @@
   <data name="Suggestion.WithName" xml:space="preserve">
     <value>{0}，{1}</value>
   </data>
+  <data name="Suggestion.Group" xml:space="preserve">
+    <value>群組「{0}」，{1} 位成員</value>
+  </data>
+  <data name="Suggestion.Members" xml:space="preserve">
+    <value>群組 · {0} 位成員</value>
+  </data>
+  <data name="Group.Added" xml:space="preserve">
+    <value>已加入群組「{0}」的 {1} 位成員。</value>
+  </data>
+  <data name="Group.Undo" xml:space="preserve">
+    <value>復原</value>
+  </data>
+  <data name="Group.Empty" xml:space="preserve">
+    <value>群組「{0}」沒有可以加入的位址。</value>
+  </data>
 </root>

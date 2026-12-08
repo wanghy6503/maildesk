@@ -1,4 +1,6 @@
 using MailDesk.Core.Ai.Triage;
+using MailDesk.Core.Calendar;
+using MailDesk.Core.Contacts;
 using MailDesk.Core.Diagnostics;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Restore;
@@ -6,6 +8,7 @@ using MailDesk.Core.Rules;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
 using MailDesk.Core.Updates;
+using MailDesk.Presentation.Accounts.Settings;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.Feedback;
@@ -20,8 +23,8 @@ using Microsoft.Extensions.Logging;
 namespace MailDesk.Desktop.Attention;
 
 /// <summary>
-/// 需要處理中心的其他來源：帳號、健康檢查、還原後的暫停、被停用的規則、失敗的智慧整理、需要重建的全文索引與
-/// 啟動時改用預設值的設定檔。寄送、待寄匣、提醒與活動明細的項目由它們自己登記，不在這裡。
+/// 需要處理中心的其他來源：帳號、健康檢查、還原後的暫停、被停用的規則、失敗的智慧整理、需要重建的全文索引、
+/// 啟動時改用預設值的設定檔，以及通訊錄與行事曆的同步。寄送、待寄匣、提醒與活動明細的項目由它們自己登記，不在這裡。
 /// 容器中沒有某個來源需要的服務時（例如以範例資料啟動）那個來源不建立。
 /// </summary>
 /// <remarks>主視窗接上外殼之後在介面執行緒上 <see cref="Start"/>，結束時釋放。</remarks>
@@ -146,6 +149,31 @@ internal sealed partial class AttentionShell : IDisposable
             shell.Add(
                 new UpdateNotice(attention, updates, provider.GetRequiredService<UpdatePreferences>(), provider.GetRequiredService<IApplicationShutdown>(), time, ui),
                 source => source.Start);
+        }
+
+        // 通訊錄與行事曆同步的需要處理；需要重新登入時開啟帳號設定的重新登入（以範例資料啟動時沒有帳號頁，改以短暫通知說明）
+        void OpenAccount(AccountId account)
+        {
+            if (provider.GetService<AccountSettingsLink>() is { } link)
+            {
+                link.Show(account, AccountSettingsFocus.SignIn);
+            }
+            else
+            {
+                toasts.Show(new Toast(AttentionStrings.Get("SettingsCenter.Unavailable")));
+            }
+        }
+
+        if (provider.GetService<IContactSync>() is { } contactSync)
+        {
+            shell.Add(
+                new ContactSyncAttentionSource(attention, contactSync, directory, OpenAccount, provider.GetRequiredService<ConfirmationService>, time, ui, failed),
+                source => source.Start);
+        }
+
+        if (provider.GetService<ICalendarSync>() is { } calendarSync)
+        {
+            shell.Add(new CalendarSyncAttentionSource(attention, calendarSync, directory, OpenAccount, time, ui, failed), source => source.Start);
         }
 
         return shell;

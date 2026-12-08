@@ -516,4 +516,46 @@
   <data name="reading.printMessage" xml:space="preserve">
     <value>Print this message</value>
   </data>
+  <data name="Category.Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="contacts.new" xml:space="preserve">
+    <value>New contact</value>
+  </data>
+  <data name="contacts.edit" xml:space="preserve">
+    <value>Edit contact</value>
+  </data>
+  <data name="contacts.delete" xml:space="preserve">
+    <value>Delete contact</value>
+  </data>
+  <data name="contacts.addToGroup" xml:space="preserve">
+    <value>Add to group</value>
+  </data>
+  <data name="contacts.removeFromGroup" xml:space="preserve">
+    <value>Remove from group</value>
+  </data>
+  <data name="contacts.newGroup" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="contacts.renameGroup" xml:space="preserve">
+    <value>Rename group</value>
+  </data>
+  <data name="contacts.deleteGroup" xml:space="preserve">
+    <value>Delete group</value>
+  </data>
+  <data name="contacts.mergeDuplicates" xml:space="preserve">
+    <value>Merge duplicate contacts</value>
+  </data>
+  <data name="contacts.import" xml:space="preserve">
+    <value>Import vCard</value>
+  </data>
+  <data name="contacts.export" xml:space="preserve">
+    <value>Export vCard</value>
+  </data>
+  <data name="contacts.syncNow" xml:space="preserve">
+    <value>Sync address books now</value>
+  </data>
+  <data name="contacts.copyToThisComputer" xml:space="preserve">
+    <value>Copy to This computer</value>
+  </data>
 </root>

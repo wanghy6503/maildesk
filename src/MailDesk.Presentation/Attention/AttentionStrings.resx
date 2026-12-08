@@ -114,4 +114,73 @@
   <data name="SettingsCenter.Unavailable" xml:space="preserve">
     <value>設定中心目前無法開啟。</value>
   </data>
+  <data name="ContactSync.Failed" xml:space="preserve">
+    <value>通訊錄無法同步：{0}。</value>
+  </data>
+  <data name="ContactSync.NeedsSignIn" xml:space="preserve">
+    <value>通訊錄需要重新登入才能同步。</value>
+  </data>
+  <data name="ContactSync.SyncNow" xml:space="preserve">
+    <value>立即同步</value>
+  </data>
+  <data name="ContactSync.OpenSettings" xml:space="preserve">
+    <value>開啟帳號設定</value>
+  </data>
+  <data name="ContactSync.Removed" xml:space="preserve">
+    <value>通訊錄「{0}」已在伺服器刪除，它還沒送出的 {1} 項修改已捨棄。</value>
+  </data>
+  <data name="ContactSync.NameSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="ContactSync.Acknowledge" xml:space="preserve">
+    <value>知道了</value>
+  </data>
+  <data name="ContactSync.ContactTitle" xml:space="preserve">
+    <value>聯絡人「{0}」</value>
+  </data>
+  <data name="ContactSync.GroupTitle" xml:space="preserve">
+    <value>群組「{0}」</value>
+  </data>
+  <data name="ContactSync.Conflict" xml:space="preserve">
+    <value>這項修改無法寫入伺服器：伺服器上的版本一再改變。</value>
+  </data>
+  <data name="ContactSync.DeletedOnServer" xml:space="preserve">
+    <value>已在伺服器刪除，你的修改沒有保存。</value>
+  </data>
+  <data name="ContactSync.Rejected" xml:space="preserve">
+    <value>伺服器拒絕了這項修改，已回到伺服器的版本。</value>
+  </data>
+  <data name="ContactSync.RejectedWithCode" xml:space="preserve">
+    <value>伺服器拒絕了這項修改（{0}），已回到伺服器的版本。</value>
+  </data>
+  <data name="ContactSync.Resolve" xml:space="preserve">
+    <value>處理…</value>
+  </data>
+  <data name="ContactSync.ChooseTitle" xml:space="preserve">
+    <value>要怎麼處理這項修改？</value>
+  </data>
+  <data name="ContactSync.ConflictMessage" xml:space="preserve">
+    <value>{0}的修改無法寫入伺服器。可以再試一次，或放棄這項修改並回到伺服器的版本。</value>
+  </data>
+  <data name="ContactSync.RecreateMessage" xml:space="preserve">
+    <value>{0}已在伺服器刪除，你的修改沒有保存。可以用修改後的內容在「這台電腦」重新建立，或放棄這項修改。</value>
+  </data>
+  <data name="ContactSync.Retry" xml:space="preserve">
+    <value>再試一次</value>
+  </data>
+  <data name="ContactSync.Recreate" xml:space="preserve">
+    <value>在這台電腦重新建立</value>
+  </data>
+  <data name="ContactSync.Discard" xml:space="preserve">
+    <value>放棄這項修改</value>
+  </data>
+  <data name="CalendarSync.Failed" xml:space="preserve">
+    <value>行事曆無法同步：{0}</value>
+  </data>
+  <data name="CalendarSync.NeedsSignIn" xml:space="preserve">
+    <value>行事曆需要重新登入才能同步。</value>
+  </data>
+  <data name="CalendarSync.UnknownReason" xml:space="preserve">
+    <value>錯誤超過重試的上限</value>
+  </data>
 </root>

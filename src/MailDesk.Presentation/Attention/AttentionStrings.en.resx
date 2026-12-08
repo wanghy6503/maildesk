@@ -114,4 +114,73 @@
   <data name="SettingsCenter.Unavailable" xml:space="preserve">
     <value>Settings can&apos;t be opened right now.</value>
   </data>
+  <data name="ContactSync.Failed" xml:space="preserve">
+    <value>Address books can't sync: {0}.</value>
+  </data>
+  <data name="ContactSync.NeedsSignIn" xml:space="preserve">
+    <value>Sign in again to sync address books.</value>
+  </data>
+  <data name="ContactSync.SyncNow" xml:space="preserve">
+    <value>Sync now</value>
+  </data>
+  <data name="ContactSync.OpenSettings" xml:space="preserve">
+    <value>Open account settings</value>
+  </data>
+  <data name="ContactSync.Removed" xml:space="preserve">
+    <value>The address book "{0}" was deleted on the server; {1} changes that hadn't been sent were discarded.</value>
+  </data>
+  <data name="ContactSync.NameSeparator" xml:space="preserve">
+    <value>", "</value>
+  </data>
+  <data name="ContactSync.Acknowledge" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ContactSync.ContactTitle" xml:space="preserve">
+    <value>Contact "{0}"</value>
+  </data>
+  <data name="ContactSync.GroupTitle" xml:space="preserve">
+    <value>Group "{0}"</value>
+  </data>
+  <data name="ContactSync.Conflict" xml:space="preserve">
+    <value>This change can't be written to the server because the server's version keeps changing.</value>
+  </data>
+  <data name="ContactSync.DeletedOnServer" xml:space="preserve">
+    <value>It was deleted on the server, so your change wasn't saved.</value>
+  </data>
+  <data name="ContactSync.Rejected" xml:space="preserve">
+    <value>The server rejected this change; the server's version was restored.</value>
+  </data>
+  <data name="ContactSync.RejectedWithCode" xml:space="preserve">
+    <value>The server rejected this change ({0}); the server's version was restored.</value>
+  </data>
+  <data name="ContactSync.Resolve" xml:space="preserve">
+    <value>Resolve…</value>
+  </data>
+  <data name="ContactSync.ChooseTitle" xml:space="preserve">
+    <value>What should happen to this change?</value>
+  </data>
+  <data name="ContactSync.ConflictMessage" xml:space="preserve">
+    <value>The change to {0} couldn't be written to the server. You can try again, or give up the change and keep the server's version.</value>
+  </data>
+  <data name="ContactSync.RecreateMessage" xml:space="preserve">
+    <value>{0} was deleted on the server, so your change wasn't saved. You can re-create it on This computer with your changes, or give up the change.</value>
+  </data>
+  <data name="ContactSync.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="ContactSync.Recreate" xml:space="preserve">
+    <value>Re-create on This computer</value>
+  </data>
+  <data name="ContactSync.Discard" xml:space="preserve">
+    <value>Give up the change</value>
+  </data>
+  <data name="CalendarSync.Failed" xml:space="preserve">
+    <value>Calendars can't sync: {0}</value>
+  </data>
+  <data name="CalendarSync.NeedsSignIn" xml:space="preserve">
+    <value>Sign in again to sync calendars.</value>
+  </data>
+  <data name="CalendarSync.UnknownReason" xml:space="preserve">
+    <value>too many failed attempts</value>
+  </data>
 </root>

@@ -9,6 +9,7 @@ using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Compose.Recipients;
 using MailDesk.Core.Compose.Signatures;
 using MailDesk.Core.Compose.Templates;
+using MailDesk.Core.Contacts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Presentation.Ai.Compose;
@@ -59,6 +60,9 @@ public sealed record ComposeServices(
     /// 沒有時不顯示這個警示。
     /// </summary>
     public IThreadReader? Threads { get; init; }
+
+    /// <summary>通訊錄的群組；有時收件者的自動完成列出群組，選擇時展開為成員。</summary>
+    public IContactGroupDirectory? Groups { get; init; }
 
     /// <summary>AI 撰寫助手；沒有時（以範例資料啟動）撰寫檢視沒有 AI 選單與面板（<see cref="ComposeViewModel.Assistant"/> 為 <see langword="null"/>）。</summary>
     public AiComposeServices? Ai { get; init; }
@@ -151,8 +155,9 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         Draft = draft;
         _services = services;
         _autoSave = new ComposeAutoSave(services.Time, services.Ui, SaveAsync);
-        Recipients = new RecipientFieldsViewModel(services.Suggestions, services.ReportFailure);
+        Recipients = new RecipientFieldsViewModel(services.Suggestions, services.ReportFailure) { Groups = services.Groups };
         Recipients.Changed += OnRecipientsChanged;
+        Recipients.GroupAdded += OnGroupAdded;
         ShowSubjectCommand = new RelayCommand(ShowSubject);
         Reminder = new ComposeReminderOption(services.Time);
         Assistant = services.Ai is { } ai ? new AiComposeAssistantViewModel(this, ai, services.Time, services.Ui, services.ReportFailure) : null;
@@ -1139,6 +1144,21 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     {
         _userModified = true;
         _autoSave.Changed();
+    }
+
+    /// <summary>群組整組加入之後以短暫通知說明，並提供一次復原整組。</summary>
+    private void OnGroupAdded(object? sender, RecipientGroupAddedEventArgs e)
+    {
+        StringTable text = RecipientStrings.Table;
+        _services.Toasts?.Show(e.Count == 0
+            ? new Toast(text.Format("Group.Empty", e.GroupName))
+            : new Toast(
+                text.Format("Group.Added", e.GroupName, e.Count),
+                new FeedbackAction(text["Group.Undo"], () =>
+                {
+                    e.Undo();
+                    return Task.CompletedTask;
+                }, exception => _services.ReportFailure?.Invoke(exception))));
     }
 
     private void OnRecipientsChanged(object? sender, RecipientsChangedEventArgs e)

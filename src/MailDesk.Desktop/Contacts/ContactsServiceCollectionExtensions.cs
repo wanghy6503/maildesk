@@ -1,3 +1,4 @@
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Contacts;
 using MailDesk.Presentation.Contacts;
 using MailDesk.Presentation.Feedback;
@@ -13,9 +14,9 @@ internal static partial class ContactsServiceCollectionExtensions
 {
     /// <summary>註冊 <see cref="ContactsViewModel"/> 與檔案對話框。</summary>
     /// <remarks>
-    /// 本機聯絡人（<c>AddContacts</c>）在容器中時才有聯絡人；以範例資料啟動時沒有郵件資料庫，<see cref="ContactsViewModel"/> 解析為
+    /// 通訊錄（<c>AddContacts</c> 或 <c>AddContactSync</c>）在容器中時才有聯絡人；以範例資料啟動時沒有郵件資料庫，<see cref="ContactsViewModel"/> 解析為
     /// <see langword="null"/>，導覽軌不顯示聯絡人。容器中必須另有工作脈絡、回饋服務、介面執行緒的同步內容與獨立閱讀視窗
-    /// （近期往來的討論串在獨立閱讀視窗開啟）。
+    /// （近期往來的討論串在獨立閱讀視窗開啟）。通訊錄的同步與帳號的名稱是選用的：沒有時不顯示同步的狀態與帳號。
     /// </remarks>
     public static IServiceCollection AddContactsInterface(this IServiceCollection services)
     {
@@ -23,7 +24,7 @@ internal static partial class ContactsServiceCollectionExtensions
         services.AddSingleton<IContactFiles, WpfContactFiles>();
         services.AddSingleton(provider =>
         {
-            if (provider.GetService<IContactBook>() is not { } book)
+            if (provider.GetService<IContactBook>() is not { } book || provider.GetService<IAddressBookContacts>() is not { } addressBooks)
             {
                 return null!;
             }
@@ -31,6 +32,7 @@ internal static partial class ContactsServiceCollectionExtensions
             ILogger<ContactsViewModel> logger = provider.GetRequiredService<ILogger<ContactsViewModel>>();
             StandaloneReaderWindows readers = provider.GetRequiredService<StandaloneReaderWindows>();
             return new ContactsViewModel(new ContactsServices(
+                addressBooks,
                 book,
                 provider.GetRequiredService<IContactFiles>(),
                 provider.GetRequiredService<WorkspaceContext>(),
@@ -41,6 +43,8 @@ internal static partial class ContactsServiceCollectionExtensions
             {
                 ReportFailure = exception => ContactsWorkFailed(logger, exception),
                 OpenThread = thread => readers.Open(thread),
+                Sync = provider.GetService<IContactSync>(),
+                Accounts = provider.GetService<IAccountProfiles>(),
             });
         });
         return services;

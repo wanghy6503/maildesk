@@ -223,18 +223,33 @@
     <Setter Property="ItemTemplate">
       <Setter.Value>
         <DataTemplate>
-          <StackPanel>
-            <TextBlock x:Name="Primary"
-                       Style="{DynamicResource Md.Text.Body}"
-                       Text="{Binding DisplayName}"
-                       TextTrimming="CharacterEllipsis" />
-            <TextBlock x:Name="Secondary"
-                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                       Style="{DynamicResource Md.Text.Caption}"
-                       Text="{Binding Address}"
-                       TextTrimming="CharacterEllipsis" />
-          </StackPanel>
+          <!-- 群組的候選（項目的 IsGroup 為真）前面有群組的圖示，名稱之下是成員數；一般的候選是名稱與位址 -->
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ui:SymbolIcon x:Name="GroupIcon"
+                           Margin="0,0,8,0"
+                           VerticalAlignment="Center"
+                           Symbol="People24"
+                           Visibility="Collapsed" />
+            <StackPanel Grid.Column="1">
+              <TextBlock x:Name="Primary"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding DisplayName}"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="Secondary"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding Address}"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Grid>
           <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsGroup}" Value="True">
+              <Setter TargetName="GroupIcon" Property="Visibility" Value="Visible" />
+            </DataTrigger>
             <!-- 沒有名稱時位址就是主要文字 -->
             <DataTrigger Binding="{Binding DisplayName}" Value="{x:Null}">
               <Setter TargetName="Primary" Property="Text" Value="{Binding Address}" />
