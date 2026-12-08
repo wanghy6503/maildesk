@@ -53,7 +53,7 @@ public static class VCardGroups
         return editor.ToDocument();
     }
 
-    /// <summary>加入成員：還不是成員的 <c>UID</c> 依序加在最後一個成員之後（沒有成員時加在最後）。</summary>
+    /// <summary>加入成員：還不是成員的 <c>UID</c> 依序加在最後一個成員屬性（任何形式的值）之後，沒有成員時加在最後。</summary>
     /// <exception cref="ArgumentException">卡片不是群組卡片。</exception>
     /// <exception cref="NotSupportedException">卡片是 2.1。</exception>
     public static VCardDocument AddMembers(VCardDocument group, IEnumerable<string> memberUids)
@@ -66,7 +66,13 @@ public static class VCardGroups
             : editor.Properties.Any(property => property.Is("X-ADDRESSBOOKSERVER-MEMBER")) ? "X-ADDRESSBOOKSERVER-MEMBER"
             : form == VCardGroupForm.Kind ? "MEMBER" : "X-ADDRESSBOOKSERVER-MEMBER";
         var present = new HashSet<string>(members.Select(member => member.Item), StringComparer.OrdinalIgnoreCase);
-        int index = members.Count > 0 ? members.Max(member => editor.IndexOf(member.Property)) + 1 : editor.Properties.Count;
+        int last = -1;
+        for (int i = 0; i < editor.Properties.Count; i++)
+        {
+            last = IsMember(editor.Properties[i]) ? i : last;
+        }
+
+        int index = last >= 0 ? last + 1 : editor.Properties.Count;
         foreach (string uid in memberUids.Select(VCardContacts.StripUrnUuid).Where(uid => uid.Length > 0))
         {
             if (present.Add(uid))
@@ -88,6 +94,8 @@ public static class VCardGroups
         editor.Remove(VCardContacts.Members(editor.Properties).Where(member => removed.Contains(member.Item)).Select(member => member.Property));
         return editor.ToDocument();
     }
+
+    private static bool IsMember(VCardProperty property) => property.Is("MEMBER") || property.Is("X-ADDRESSBOOKSERVER-MEMBER");
 
     private static VCardEditor Editor(VCardDocument group)
     {
