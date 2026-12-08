@@ -43,7 +43,7 @@ public sealed record RecipientContactSnapshot(IReadOnlyList<RecipientContactAddr
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="IContactBook"/> 是 R1 的介面，只涵蓋「這台電腦」與往來擷取（一個位址只屬於「這台電腦」的一位聯絡人）；
+/// <see cref="IContactBook"/> 是只有一本通訊錄時的介面，只涵蓋「這台電腦」與往來擷取（一個位址只屬於「這台電腦」的一位聯絡人）；
 /// <see cref="IAddressBookContacts"/> 涵蓋所有通訊錄。自動完成（<see cref="IRecipientContactSource"/>）合併所有通訊錄。
 /// </para>
 /// <para>
@@ -376,7 +376,7 @@ public sealed partial class StorageContactBook : IContactBook, IRecipientContact
     }
 
     /// <summary>
-    /// 以 R1 的六個欄位取代聯絡人的對應欄位，其他欄位（結構化姓名、地址等）不變。位址與電話沿用值相同的既有項目的種類，新的值是其他。
+    /// 以手動聯絡人的六個欄位（<see cref="ContactFields"/>）取代聯絡人的對應欄位，其他欄位（結構化姓名、地址等）不變。位址與電話沿用值相同的既有項目的種類，新的值是其他。
     /// </summary>
     internal static ContactCard WithFields(ContactCard card, ContactFields fields) => card with
     {
@@ -512,7 +512,7 @@ public sealed partial class StorageContactBook : IContactBook, IRecipientContact
     private static Contact ToContact(ManualRow row) =>
         new(row.Id, row.Fields, DateTimeOffset.FromUnixTimeMilliseconds(row.CreatedAt), DateTimeOffset.FromUnixTimeMilliseconds(row.ModifiedAt));
 
-    /// <summary>「這台電腦」的聯絡人，以 R1 的六個欄位表示。</summary>
+    /// <summary>「這台電腦」的聯絡人，以手動聯絡人的六個欄位表示。</summary>
     private static List<ManualRow> ReadManual(SqliteConnection connection, SqliteTransaction transaction) =>
         [.. ContactRows.Contacts(connection, transaction, LocalBook).Select(row => new ManualRow(new ContactId(row.Id), row.Card.ToFields(), row.Card, row.CreatedAt, row.ModifiedAt))];
 
@@ -526,7 +526,7 @@ public sealed partial class StorageContactBook : IContactBook, IRecipientContact
     private static Encoding SystemAnsiEncoding() =>
         CodePagesEncodingProvider.Instance.GetEncoding(0) is { CodePage: not 65001 } encoding ? encoding : MailCharsets.Windows1252;
 
-    /// <summary>「這台電腦」的一位聯絡人：R1 的六個欄位與完整的欄位。</summary>
+    /// <summary>「這台電腦」的一位聯絡人：手動聯絡人的六個欄位與完整的欄位。</summary>
     private sealed record ManualRow(ContactId Id, ContactFields Fields, ContactCard Card, long CreatedAt, long ModifiedAt);
 
     /// <summary>一個往來擷取的位址跨帳號合併的結果：最近一次往來看到的名稱。</summary>

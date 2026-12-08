@@ -243,6 +243,28 @@ public sealed partial class ContactSyncCoordinator : IContactSync, IHostedServic
         return new ContactSyncEnableResult(ContactSyncEnableOutcome.Enabled) { AddressBooks = discovery.AddressBooks.Count };
     }
 
+    /// <summary>
+    /// 保存帳號已授予的 OAuth 範圍（帳號設定中通訊錄的區段，其他欄位不變），供 OAuth 的漸進同意在取得授權之後呼叫。
+    /// </summary>
+    /// <returns>帳號不存在時為 <see langword="false"/>。</returns>
+    public Task<bool> SetGrantedScopesAsync(AccountId account, IReadOnlyList<string> scopes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scopes);
+        string[] granted = [.. scopes.Where(scope => !string.IsNullOrWhiteSpace(scope)).Distinct(StringComparer.Ordinal)];
+        return _store.WriteAsync(
+            (connection, transaction) =>
+            {
+                if (ContactSyncStore.Account(connection, transaction, account.Value) is not { } row)
+                {
+                    return false;
+                }
+
+                ContactSyncStore.SaveSettings(connection, transaction, account.Value, row.Settings with { GrantedScopes = granted });
+                return true;
+            },
+            cancellationToken);
+    }
+
     public Task<ContactSyncDisableImpact> GetDisableImpactAsync(AccountId account, CancellationToken cancellationToken = default) =>
         _store.ReadAsync(
             (connection, transaction) => new ContactSyncDisableImpact(

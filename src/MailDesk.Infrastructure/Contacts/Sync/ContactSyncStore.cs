@@ -93,7 +93,7 @@ internal sealed class ContactSyncStore
         {
             if (local.FirstOrDefault(row => row.RemoteId == book.Id) is { } existing)
             {
-                AddressBookCapabilities capabilities = ObservedGroupForm(connection, transaction, existing.Id) is { } form ? book.Capabilities with { Groups = form } : book.Capabilities;
+                AddressBookCapabilities capabilities = HasServerGroups(connection, transaction, existing.Id) ? book.Capabilities with { Groups = existing.Capabilities.Groups } : book.Capabilities;
                 ContactRows.Execute(
                     connection,
                     transaction,
@@ -127,16 +127,12 @@ internal sealed class ContactSyncStore
         return removed;
     }
 
-    /// <summary>通訊錄中第一個有原文的群組使用的形式；沒有時為 <see langword="null"/>（依版本決定）。</summary>
-    private static ContactGroupForm? ObservedGroupForm(SqliteConnection connection, SqliteTransaction transaction, long book) =>
-        ContactRows.Query(
-            connection,
-            transaction,
-            "SELECT raw FROM contact_group WHERE address_book_id = @book AND raw IS NOT NULL ORDER BY id LIMIT 1",
-            reader => reader.GetString(0),
-            ("@book", book)).FirstOrDefault() is { } raw
-            ? raw.Contains("X-ADDRESSBOOKSERVER-KIND", StringComparison.OrdinalIgnoreCase) ? ContactGroupForm.AddressBookServer : ContactGroupForm.VCardKind
-            : null;
+    /// <summary>
+    /// 通訊錄已有來自伺服器的群組時，群組的形式沿用上一輪拉取時由群組的原文決定的（新的群組以同樣的形式寫入）；
+    /// 沒有群組時取供應者的預設。
+    /// </summary>
+    private static bool HasServerGroups(SqliteConnection connection, SqliteTransaction transaction, long book) =>
+        ContactRows.Scalar(connection, transaction, "SELECT count(*) FROM contact_group WHERE address_book_id = @book AND raw IS NOT NULL", ("@book", book)) > 0;
 
     /// <summary>上一次執行中斷時留下的送出中變更回到等待（送出是冪等的：新增以同一個穩定識別重送，其他帶版本的條件）。</summary>
     public Task ResetSendingAsync(long account, CancellationToken cancellationToken) =>

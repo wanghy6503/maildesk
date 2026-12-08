@@ -6,8 +6,8 @@ using MailDesk.Infrastructure.Contacts.VCard;
 namespace MailDesk.Infrastructure.Tests.Contacts.Sync;
 
 /// <summary>
-/// 同步協調以假的供應者：開啟與關閉（D49）、初次與增量拉取、送出新增修改刪除（只送改變的欄位）、伺服器版本加上待送出變更的投影（D47）、
-/// 依建立順序送出（D48）、版本衝突時在新版本上重新套用意圖、對象已在伺服器刪除與被拒絕的處理、通訊錄消失與變為唯讀、
+/// 同步協調以假的供應者：開啟與關閉、初次與增量拉取、送出新增修改刪除（只送改變的欄位）、伺服器版本加上待送出變更的投影、
+/// 依建立順序送出、版本衝突時在新版本上重新套用意圖、對象已在伺服器刪除與被拒絕的處理、通訊錄消失與變為唯讀、
 /// 中斷後重送新增不會重複。
 /// </summary>
 public sealed class ContactSyncTests : IAsyncLifetime
@@ -421,5 +421,51 @@ public sealed class ContactSyncTests : IAsyncLifetime
         Assert.Equal((1, 1, 0, 0, 0), (_f.Count("SELECT count(*) FROM address_book"), _f.Count("SELECT count(*) FROM contact"), _f.Count("SELECT count(*) FROM contact_group"), _f.Count("SELECT count(*) FROM contact_group_member"), _f.Count("SELECT count(*) FROM contact_change")));
         Assert.False((await _f.Sync.GetSettingsAsync(ContactSyncFixture.Account, Token))!.Enabled);
         Assert.Equal(ContactSyncState.Off, (await _f.RoundAsync()).State);
+    }
+
+    [Fact]
+    public async Task The_group_form_found_on_the_server_is_kept_by_later_rounds()
+    {
+        FakeCollection modern = _f.Server.AddCollection("modern", "Modern");
+        modern.Version = "4.0";
+        _f.Server.Put(modern, "g.vcf", ContactSyncFixture.AppleGroup("group-1", "Team"));
+        await _f.EnableAsync();
+        Assert.Equal(ContactGroupForm.VCardKind, (await _f.BookAsync("Modern")).Capabilities.Groups);
+
+        await _f.RoundAsync();
+        await _f.RoundAsync();
+
+        Assert.Equal(ContactGroupForm.AddressBookServer, (await _f.BookAsync("Modern")).Capabilities.Groups);
+    }
+
+    [Fact]
+    public async Task A_profile_whose_synced_address_books_were_left_out_of_a_backup_rediscovers_them_in_the_next_round()
+    {
+        FakeCollection work = _f.Server.AddCollection("work", "Work");
+        _f.Server.Put(work, "a.vcf", ContactSyncFixture.Card("a", "Alice", "alice@example.com"));
+        await _f.EnableAsync();
+        await _f.RoundAsync();
+        _f.Storage.Connection.Execute("DELETE FROM address_book WHERE source <> 'local'");
+
+        ContactSyncStatus status = await _f.RoundAsync();
+
+        Assert.Equal(ContactSyncState.Synced, status.State);
+        Assert.Equal("Alice", (await _f.ContactAsync("Alice")).Card.DisplayName);
+        Assert.Equal(["", "Work"], (await _f.Book.ListAddressBooksAsync(Token)).Select(book => book.Name));
+    }
+
+    [Fact]
+    public async Task Granted_scopes_are_saved_in_the_contacts_section_without_touching_the_rest()
+    {
+        _f.Server.AddCollection("work", "Work");
+        await _f.EnableAsync();
+
+        Assert.True(await _f.Sync.SetGrantedScopesAsync(ContactSyncFixture.Account, ["scope-a", "scope-a", " ", "scope-b"], Token));
+
+        ContactSyncSettings settings = (await _f.Sync.GetSettingsAsync(ContactSyncFixture.Account, Token))!;
+        Assert.Equal(["scope-a", "scope-b"], settings.GrantedScopes);
+        Assert.True(settings.Enabled);
+        Assert.Equal(new Uri(FakeAddressBookServer.Base), settings.ServiceUrl);
+        Assert.False(await _f.Sync.SetGrantedScopesAsync(new Core.Mailbox.AccountId(99), ["scope-a"], Token));
     }
 }

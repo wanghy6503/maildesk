@@ -12,7 +12,7 @@ namespace MailDesk.Infrastructure.Contacts.Storage;
 /// 欄位的形式：<c>{ "displayName", "name": { "prefix", "given", "middle", "family", "suffix" }, "nickname",
 /// "emails": [{ "address", "kind" }], "phones": [{ "number", "kind" }], "addresses": [{ "street", "city", "region", "postalCode", "country", "kind" }],
 /// "urls": [], "organization", "department", "jobTitle", "birthday": { "year", "month", "day" }, "note", "hasPhoto" }</c>。
-/// R1 的手動聯絡人在移轉時以同樣的形式寫入（位址與電話的種類是 <c>other</c>）。
+/// 移轉之前的手動聯絡人在移轉時以同樣的形式寫入（位址與電話的種類是 <c>other</c>）。
 /// </remarks>
 internal static class ContactJson
 {

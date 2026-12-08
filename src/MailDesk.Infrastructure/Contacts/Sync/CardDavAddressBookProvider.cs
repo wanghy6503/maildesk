@@ -121,7 +121,7 @@ public sealed class CardDavAddressBookProvider : IAddressBookProvider
         return new ParsedRemoteItem(ContactRawFormat.VCard30, new ContactCard { DisplayName = LenientName(content) ?? LastSegment(id) }) { Readable = false };
     }
 
-    /// <summary>無法解讀的卡片以 R1 較寬鬆的讀取取得名稱（顯示名稱，沒有時是第一個位址）。</summary>
+    /// <summary>無法解讀的卡片以匯入使用的較寬鬆讀取（<see cref="VCardReader"/>）取得名稱（顯示名稱，沒有時是第一個位址）。</summary>
     private string? LenientName(string? content)
     {
         if (content is null)

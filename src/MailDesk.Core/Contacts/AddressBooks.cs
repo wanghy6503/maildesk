@@ -353,7 +353,7 @@ public interface IAddressBookContacts
     Task<ContactEntry> MergeContactsAsync(ContactId keep, IReadOnlyCollection<ContactId> others, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 匯入 vCard 到一本可寫入的通訊錄。「這台電腦」依 R1 的規則（基本欄位、以位址合併到既有的聯絡人、沒有合法位址的卡片略過）；
+    /// 匯入 vCard 到一本可寫入的通訊錄。「這台電腦」依手動聯絡人的匯入規則（基本欄位、以位址合併到既有的聯絡人、沒有合法位址的卡片略過）；
     /// 同步的通訊錄讀取完整的欄位，以位址比對同一本中的聯絡人並合併（只補空白的欄位與新的值），其他的新增；每一位是一筆意圖。
     /// 全部在一個交易中寫入。
     /// </summary>

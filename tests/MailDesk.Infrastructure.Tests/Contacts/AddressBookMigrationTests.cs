@@ -10,7 +10,7 @@ using Microsoft.Data.Sqlite;
 namespace MailDesk.Infrastructure.Tests.Contacts;
 
 /// <summary>
-/// 通訊錄的移轉：R1 的手動聯絡人移到「這台電腦」（識別碼 1），六個欄位無損地轉成新的欄位形式（位址與電話的順序、引號、多行的備註、中文），
+/// 通訊錄的移轉：原本的手動聯絡人移到「這台電腦」（識別碼 1），六個欄位無損地轉成新的欄位形式（位址與電話的順序、引號、多行的備註、中文），
 /// 識別碼沿用、已刪除的識別碼不重新使用，隱藏的位址不變。
 /// </summary>
 public sealed class AddressBookMigrationTests : IDisposable
@@ -26,7 +26,7 @@ public sealed class AddressBookMigrationTests : IDisposable
     }
 
     [Fact]
-    public async Task R1_contacts_move_to_this_computer_without_losing_any_field()
+    public async Task Existing_manual_contacts_move_to_this_computer_without_losing_any_field()
     {
         ContactFields first = new()
         {
@@ -38,7 +38,7 @@ public sealed class AddressBookMigrationTests : IDisposable
             Note = "第一行\n第二行 \"引號\"\n",
         };
         ContactFields second = new() { DisplayName = string.Empty, EmailAddresses = ["solo@example.com"] };
-        PrepareR1([first, second, new ContactFields { DisplayName = "Deleted", EmailAddresses = ["gone@example.com"] }]);
+        PrepareVersion22([first, second, new ContactFields { DisplayName = "Deleted", EmailAddresses = ["gone@example.com"] }]);
         using (SqliteConnection connection = _scratch.Connections.OpenWriteConnection())
         {
             connection.Execute("DELETE FROM contact WHERE id = 3");
@@ -86,8 +86,8 @@ public sealed class AddressBookMigrationTests : IDisposable
 
     public void Dispose() => _scratch.Dispose();
 
-    /// <summary>建立 R1（第 22 版）的資料庫並以 R1 的欄位寫入聯絡人，識別碼從 1 開始，建立與修改的時間是 1 秒與 2 秒。</summary>
-    private void PrepareR1(IEnumerable<ContactFields> contacts)
+    /// <summary>建立第 22 版的資料庫並以當時的欄位寫入聯絡人，識別碼從 1 開始，建立與修改的時間是 1 秒與 2 秒。</summary>
+    private void PrepareVersion22(IEnumerable<ContactFields> contacts)
     {
         _scratch.WithDatabase([.. StorageSchema.Migrations.Where(m => m.Version < Version)]);
         using SqliteConnection connection = _scratch.Connections.OpenWriteConnection();

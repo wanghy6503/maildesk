@@ -6,7 +6,7 @@ using MailDesk.Integration.Tests.Dav;
 namespace MailDesk.Integration.Tests.Contacts;
 
 /// <summary>
-/// 通訊錄對 Radicale 的雙向同步（Phase 驗收「對測試伺服器完成通訊錄雙向同步」的證據）：開啟（探索）→ 初次同步兩本通訊錄 →
+/// 通訊錄對 Radicale 的雙向同步：開啟（探索）→ 初次同步兩本通訊錄 →
 /// 本機新增、修改、刪除後送出（伺服器的內容正確、未知屬性保留）→ 伺服器端修改後增量同步 → 其他用戶端先修改時衝突並重新套用 →
 /// 伺服器刪除後本機修改的處理 → 群組（兩種形式的讀取、加入與移出成員）→ 關閉同步刪除本機資料（伺服器不受影響）。
 /// </summary>
@@ -134,5 +134,32 @@ public sealed class RadicaleContactSyncTests(RadicaleFixture fixture)
         Assert.Equal(1, await env.ReadAsync<int>("SELECT count(*) FROM address_book"));
         Assert.Equal(0, await env.ReadAsync<int>("SELECT count(*) FROM contact_group"));
         Assert.Equal(DavResourceOutcome.Succeeded, (await env.GetAsync(team)).Outcome);
+    }
+
+    [Fact]
+    public async Task A_create_whose_response_was_lost_is_recognised_and_a_name_taken_by_another_card_gets_a_new_one()
+    {
+        await using ContactSyncEnvironment env = await ContactSyncEnvironment.CreateAsync(fixture.Server);
+        Uri work = await env.AddressBookAsync("work", "Work");
+        Assert.Equal(ContactSyncEnableOutcome.Enabled, (await env.Sync.EnableAsync(ContactSyncEnvironment.Account, new ContactSyncEnableRequest { Url = env.DavAccount.Principal }, Token)).Outcome);
+        await env.RoundAsync();
+        AddressBook book = await env.BookAsync("Work");
+        ContactEntry once = await env.Book.CreateContactAsync(book.Id, new ContactCard { DisplayName = "Once", Emails = [new ContactEmail("once@example.com")] }, Token);
+        ContactEntry clash = await env.Book.CreateContactAsync(book.Id, new ContactCard { DisplayName = "Clash" }, Token);
+        string onceKey = await env.ReadAsync<string>($"SELECT uid FROM contact WHERE id = {once.Id.Value}");
+        string clashKey = await env.ReadAsync<string>($"SELECT uid FROM contact WHERE id = {clash.Id.Value}");
+
+        // 上一次送出「Once」時伺服器已收到、但回應遺失；「Clash」選的名稱已被其他用戶端的卡片使用
+        await env.PutAsync(work, onceKey + ".vcf", VCardContacts.Create(once.Card, VCardVersion.Version30, buffer => Guid.Parse(onceKey).TryWriteBytes(buffer, bigEndian: true, out _)).ToText());
+        await env.PutAsync(work, clashKey + ".vcf", ContactSyncEnvironment.Card("99999999-9999-4999-8999-999999999999", "Someone Else", "else@example.com"));
+        await env.RoundAsync();
+
+        Assert.Equal(["Clash", "Once", "Someone Else"], (await env.Book.ListContactsAsync(new ContactQuery { AddressBook = book.Id }, Token)).Select(entry => entry.Card.DisplayName));
+        Assert.Equal(new Uri(work, onceKey + ".vcf").AbsoluteUri, await env.ReadAsync<string>($"SELECT remote_id FROM contact WHERE id = {once.Id.Value}"));
+        string clashHref = await env.ReadAsync<string>($"SELECT remote_id FROM contact WHERE id = {clash.Id.Value}");
+        Assert.NotEqual(new Uri(work, clashKey + ".vcf").AbsoluteUri, clashHref);
+        Assert.Equal("Clash", VCardContacts.Read(VCardDocument.Parse((await env.GetAsync(new Uri(clashHref))).Content!).Document!).Card.DisplayName);
+        Assert.Equal("Someone Else", VCardContacts.Read(VCardDocument.Parse((await env.GetAsync(new Uri(work, clashKey + ".vcf"))).Content!).Document!).Card.DisplayName);
+        Assert.Equal(0, await env.ReadAsync<int>("SELECT count(*) FROM contact_change"));
     }
 }

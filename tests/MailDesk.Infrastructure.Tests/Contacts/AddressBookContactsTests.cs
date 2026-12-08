@@ -9,9 +9,9 @@ using MailDesk.Infrastructure.Tests.Contacts.Sync;
 namespace MailDesk.Infrastructure.Tests.Contacts;
 
 /// <summary>
-/// 多通訊錄的聯絡人：位址唯一只在「這台電腦」（D45）、「這台電腦」恰好一本而且不能刪除（D46）、同步的通訊錄的意圖與合併規則、
-/// 同一位聯絡人送出中的變更不合併（D48 的前提）、唯讀的拒絕、合併重複、匯入到同步的通訊錄、匯出原文、複製到「這台電腦」，
-/// 以及移除帳號時在同一個交易中刪除它的通訊錄、聯絡人、群組與變更（D49）。
+/// 多通訊錄的聯絡人：位址唯一只在「這台電腦」、「這台電腦」恰好一本而且不能刪除、同步的通訊錄的意圖與合併規則、
+/// 同一位聯絡人送出中的變更不合併、唯讀的拒絕、合併重複、匯入到同步的通訊錄、匯出原文、複製到「這台電腦」，
+/// 以及移除帳號時在同一個交易中刪除它的通訊錄、聯絡人、群組與變更。
 /// </summary>
 public sealed class AddressBookContactsTests : IAsyncLifetime
 {

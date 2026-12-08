@@ -80,7 +80,7 @@ CREATE TABLE contact_rebuilt (
     CHECK (raw IS NULL OR raw_format IS NOT NULL)
 ) STRICT;
 
--- R1 的手動聯絡人移到「這台電腦」：六個欄位轉成新的欄位形式（位址與電話的種類是其他），順序不變
+-- 原本的手動聯絡人移到「這台電腦」：六個欄位轉成新的欄位形式（位址與電話的種類是其他），順序不變
 INSERT INTO contact_rebuilt (id, address_book_id, fields, display_name, emails, created_at, modified_at)
 SELECT c.id,
        1,

@@ -17,7 +17,7 @@ namespace MailDesk.Infrastructure.Contacts;
 public static class ContactsServiceCollectionExtensions
 {
     /// <summary>
-    /// 註冊聯絡人：<see cref="IContactBook"/>（R1 的「這台電腦」與往來擷取）、<see cref="IAddressBookContacts"/>（所有通訊錄）、
+    /// 註冊聯絡人：<see cref="IContactBook"/>（「這台電腦」與往來擷取，沿用只有一本通訊錄時的介面）、<see cref="IAddressBookContacts"/>（所有通訊錄）、
     /// <see cref="IContactGroupDirectory"/>（收件者欄位的群組）與 <see cref="IRecipientContactSource"/>，都是同一個單一實例。
     /// 收件者的自動完成（<c>AddRecipientSuggestions</c>）在容器中有 <see cref="IRecipientContactSource"/> 時合併所有通訊錄的聯絡人並排除隱藏的位址，
     /// 兩者的註冊順序不拘。需要容器中已有郵件儲存的註冊（讀取與寫入者）；已註冊過時不覆寫。
