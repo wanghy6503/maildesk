@@ -298,4 +298,5 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|- 19:2x ～ 19:4x 設計調查與小型驗證（顧問建議先實測再定 ADR）：Ical.Net 5.2.4（往返保留未知屬性；自訂時區擲出例外；`THISANDFUTURE` 當單次；高頻規則卡住）與 Radicale 3.9.3（`sync-collection`、條件寫入、多集合都可用），結果在 findings。決定不引入新套件（Google 與 Microsoft 以 `HttpClient`；vCard 擴充自己的讀寫器）。
-- 19:4x ADR-0023（聯絡人、通訊錄來源與同步）、ADR-0024（行事曆的資料模型、時區、重複事件與同步）。
+- 19:4x ADR-0023（聯絡人、通訊錄來源與同步）、ADR-0024（行事曆的資料模型、時區、重複事件與同步）。- 19:4x 規格第 16 章（聯絡人與通訊錄同步）與第 17 章（行事曆）；第 10 章的「只存在這台電腦」、10.7 第 6 點、10.12 與 D45 改為指向新章節。顧問的建議：儲存與共用契約要有負責的項目、行事曆的寫入要有歸屬、先實測再定 ADR → 新增 P13-03a（通訊錄儲存與同步協調），行事曆的儲存與兩種寫入歸 P13-08，Radicale 測試伺服器歸 P13-03；P13-04、P13-05 改到 W3。提交 `ac6c637`。
+- 19:50 派 W1：P13-02（vCard 引擎）、P13-03（WebDAV 核心與 CardDAV）、P13-06（iCalendar 與時區層），基準 `ac6c637`，worktree `.claude/worktrees/p13-0N`。- 19:5x ～ 20:03 Main：`Test-PortableUpdate.ps1` 的驗證移轉改為接在最後一個移轉之後（`c4122ab`）；供應者描述加入 CardDAV 與 CalDAV 的探索起點（iCloud、Fastmail、Yahoo 只有 CalDAV、Google 的 CalDAV；查證官方說明；`5eba15e`，Build、Format、`MailProvidersTests` 44 通過）；W2、W3 的任務說明（P13-03a、P13-04、P13-05、P13-07、P13-08、P13-09、P13-10）先寫好，契約的檔名在派工時補上。待辦：P13-06 整合後、派 P13-07 與 P13-08 之前，Main 寫 `Infrastructure/Calendar/CalendarContracts.cs`（發生查詢、資源來源、系列跨度的介面）。

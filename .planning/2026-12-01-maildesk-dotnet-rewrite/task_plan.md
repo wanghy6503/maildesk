@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 設計定稿。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 完成（`ac6c637`）；W1（P13-02、P13-03、P13-06）執行中，worktree 在 `.claude/worktrees/p13-0N`（分支 `wt/p13-0N`）；接著依相依關係派 P13-03a、P13-07、P13-08，再派 W3。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 13 in_progress（開始 2026-12-08 19:17）。
@@ -412,7 +412,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 - **Handoff：** `handoffs/phase-13-contacts-calendar.md`（尚未建立）
 - **需要使用者協助：** 真實通訊錄的驗證需要對應帳號的授權。
 
-- [ ] **P13-01 設計定稿**（Main｜`max`｜依賴：—）
+- [x] **P13-01 設計定稿**（Main｜`max`｜依賴：—）
   - 內容：新增 ADR：把「收件者歷史」與「聯絡人」分成兩個模型、通訊錄來源與能力描述、多通訊錄、保留未知屬性的 vCard 寫回、唯讀來源的處理；新增 ADR：保留行事曆原文作為寫回來源並另存正規化欄位與展開快取、一個資源一筆紀錄、時區處理層、供應者能力描述、同步策略。
   - AC：Legacy 聯絡人報告的技術債，以及 Legacy 行事曆報告的技術債與「最容易出錯的地方」，逐項有對策。
 - [ ] **P13-02 vCard 引擎**（Sub·W1｜`high`｜依賴：P13-01）
