@@ -106,6 +106,35 @@ public static class ContactValidation
             || contact.Addresses.Any(address => Fold(address).Contains(folded, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// 通訊錄清單的搜尋：<paramref name="query"/> 是顯示的名稱（<paramref name="title"/>）、顯示名稱、任何一個位址、電話或公司的子字串。
+    /// 比對方式同 <see cref="Matches(ContactSummary, string)"/>；<paramref name="query"/> 去掉前後空白後是空的時符合每一位。
+    /// </summary>
+    public static bool MatchesCard(ContactCard card, string title, string query)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(query);
+        string folded = Fold(query.Trim());
+        return folded.Length == 0
+            || new[] { title, card.DisplayName, card.Organization }
+                .Concat(card.Emails.Select(email => email.Address))
+                .Concat(card.Phones.Select(phone => phone.Number))
+                .Any(text => Fold(text).Contains(folded, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// 群組名稱的開頭符合 <paramref name="query"/>：兩邊都先以 NFKC 正規化、去掉前後空白，再不分大小寫比對。
+    /// <paramref name="query"/> 是空白時不符合。
+    /// </summary>
+    public static bool StartsWith(string name, string query)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(query);
+        string folded = Fold(query.Trim());
+        return folded.Length > 0 && Fold(name.Trim()).StartsWith(folded, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>NFKC 正規化；含有不成對的代理字元而無法正規化的文字（來自郵件標頭的損壞名稱）保持原樣。</summary>
     private static string Fold(string text)
     {

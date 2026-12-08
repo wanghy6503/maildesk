@@ -1,11 +1,12 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using Dapper;
 using MailDesk.Core.Compose;
 using MailDesk.Core.Contacts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Search;
+using MailDesk.Infrastructure.Contacts.Storage;
 using MailDesk.Infrastructure.Mime;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Lists;
@@ -15,37 +16,43 @@ using Microsoft.Data.Sqlite;
 
 namespace MailDesk.Infrastructure.Contacts;
 
-/// <summary>收件者自動完成要合併的本機聯絡人：手動聯絡人的每個位址，以及被隱藏的往來擷取位址。</summary>
+/// <summary>收件者自動完成要合併的聯絡人：所有通訊錄中聯絡人的每個位址，以及被隱藏的往來擷取位址。</summary>
 public interface IRecipientContactSource
 {
-    /// <summary>目前的手動聯絡人位址與隱藏的位址；可以從任何執行緒呼叫。</summary>
+    /// <summary>目前的聯絡人位址與隱藏的位址；可以從任何執行緒呼叫。</summary>
     Task<RecipientContactSnapshot> GetAsync(CancellationToken cancellationToken = default);
 }
 
-/// <summary>手動聯絡人的一個位址與聯絡人的名稱。</summary>
+/// <summary>聯絡人的一個位址與聯絡人的名稱。</summary>
 /// <param name="Address">位址（使用者輸入的形式）。</param>
 /// <param name="DisplayName">聯絡人的顯示名稱；沒有時為 <see langword="null"/>。</param>
 public sealed record RecipientContactAddress(string Address, string? DisplayName);
 
-/// <summary>自動完成合併本機聯絡人時需要的資料。</summary>
-/// <param name="Addresses">每個手動聯絡人的每個位址。</param>
+/// <summary>自動完成合併聯絡人時需要的資料。</summary>
+/// <param name="Addresses">
+/// 聯絡人的位址，同一個位址（不分大小寫）只出現一次：名稱依「這台電腦」、再依通訊錄的排列取第一位有名稱的聯絡人。
+/// 無法解讀與等待刪除的聯絡人不列入。
+/// </param>
 /// <param name="Hidden">被隱藏的往來擷取位址（轉為小寫）。</param>
 public sealed record RecipientContactSnapshot(IReadOnlyList<RecipientContactAddress> Addresses, IReadOnlySet<string> Hidden);
 
 /// <summary>
-/// 以郵件資料庫實作的本機聯絡人：手動聯絡人與隱藏的位址存在 <c>contact</c> 與 <c>contact_hidden</c>，
-/// 往來擷取直接讀各帳號的收件者歷史。寫入是互動優先級、來源為本機操作的交易；這兩張表不屬於郵件，寫入不產生郵件的變更。
+/// 以郵件資料庫實作的聯絡人：通訊錄、聯絡人、群組與待送出的變更存在 <c>address_book</c>、<c>contact</c>、<c>contact_group</c>、
+/// <c>contact_group_member</c> 與 <c>contact_change</c>，隱藏的位址在 <c>contact_hidden</c>，往來擷取直接讀各帳號的收件者歷史。
+/// 寫入是互動優先級、來源為本機操作的交易；這些表不屬於郵件，寫入不產生郵件的變更。
 /// </summary>
 /// <remarks>
-/// 清單、搜尋與匯出都讀出全部的手動聯絡人與收件者歷史後在程式中合併：兩者都是數千筆以內的資料，
-/// 讀取與合併是毫秒等級，不需要另外的索引。近期往來的討論串以本機搜尋（<c>from:</c> 與 <c>to:</c> 該位址的相等比較）
-/// 在同一個讀取交易中查詢，不經過會在伺服器上搜尋的清單來源。
+/// <para>
+/// <see cref="IContactBook"/> 是 R1 的介面，只涵蓋「這台電腦」與往來擷取（一個位址只屬於「這台電腦」的一位聯絡人）；
+/// <see cref="IAddressBookContacts"/> 涵蓋所有通訊錄。自動完成（<see cref="IRecipientContactSource"/>）合併所有通訊錄。
+/// </para>
+/// <para>
+/// 清單、搜尋與匯出都讀出全部的聯絡人後在程式中合併與排序：都是數千筆以內的資料，讀取與合併是毫秒等級。
+/// 近期往來的討論串以本機搜尋（<c>from:</c> 與 <c>to:</c> 該位址的相等比較）在同一個讀取交易中查詢，不經過會在伺服器上搜尋的清單來源。
+/// </para>
 /// </remarks>
-public sealed class StorageContactBook : IContactBook, IRecipientContactSource
+public sealed partial class StorageContactBook : IContactBook, IRecipientContactSource, IAddressBookContacts, IContactGroupDirectory
 {
-    private const string ContactsSql =
-        "SELECT id, display_name, emails, phones, company, job_title, note, created_at, modified_at FROM contact ORDER BY id";
-
     private const string InteractionsSql =
         """
         SELECT r.account_id, a.display_name, a.address, r.address, r.sent_count, r.received_count, r.last_seen_at
@@ -54,25 +61,14 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
         ORDER BY a.sort_order, a.id, r.address
         """;
 
-    private const string InsertSql =
-        """
-        INSERT INTO contact (display_name, emails, phones, company, job_title, note, created_at, modified_at)
-        VALUES (@name, @emails, @phones, @company, @title, @note, @now, @now)
-        RETURNING id
-        """;
-
-    private const string UpdateSql =
-        """
-        UPDATE contact SET display_name = @name, emails = @emails, phones = @phones, company = @company,
-            job_title = @title, note = @note, modified_at = @now
-        WHERE id = @id
-        """;
+    private const long LocalBook = 1;
 
     private readonly IStorageReader _reader;
     private readonly IStorageWriter _writer;
     private readonly TimeProvider _time;
     private readonly Encoding _fallback;
     private readonly CultureInfo _culture;
+    private readonly RandomFill _random;
 
     /// <param name="reader">唯讀的資料庫讀取。</param>
     /// <param name="writer">寫入者。</param>
@@ -81,8 +77,15 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
     /// 匯入的檔案沒有 BOM、又不是合法的 UTF-8 時的編碼；沒有指定時是 Windows 系統的 ANSI 字碼頁（「非 Unicode 程式的語言」），
     /// 與介面語言無關：舊的 vCard 多半是同一台電腦上的舊程式以系統字碼頁寫出的。
     /// </param>
-    /// <param name="culture">清單排序的文化；沒有指定時是目前的文化。</param>
-    public StorageContactBook(IStorageReader reader, IStorageWriter writer, TimeProvider time, Encoding? fallback = null, CultureInfo? culture = null)
+    /// <param name="culture">清單排序與名稱組成的文化；沒有指定時是目前的文化。</param>
+    /// <param name="random">新聯絡人與群組的 UUID 的亂數；沒有指定時是密碼學等級的亂數。</param>
+    public StorageContactBook(
+        IStorageReader reader,
+        IStorageWriter writer,
+        TimeProvider time,
+        Encoding? fallback = null,
+        CultureInfo? culture = null,
+        RandomFill? random = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(writer);
@@ -92,9 +95,22 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
         _time = time;
         _culture = culture ?? CultureInfo.CurrentCulture;
         _fallback = fallback ?? SystemAnsiEncoding();
+        _random = random ?? RandomNumberGenerator.Fill;
     }
 
     public event EventHandler? Changed;
+
+    /// <summary>同步的通訊錄有新的待送出變更之後引發（帳號），在完成寫入的執行緒上；同步據此提早開始一輪。</summary>
+    public event Action<AccountId>? ChangesQueued;
+
+    internal CultureInfo Culture => _culture;
+
+    internal Encoding Fallback => _fallback;
+
+    internal RandomFill Random => _random;
+
+    /// <summary>同步或其他服務寫入了聯絡人之後呼叫，讓清單重新讀取。</summary>
+    internal void NotifyChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
     public async Task<IReadOnlyList<ContactSummary>> ListAsync(string search, bool includeHidden, CancellationToken cancellationToken = default)
     {
@@ -114,13 +130,13 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
             ChangeOrigin.LocalAction,
             t =>
             {
-                ThrowIfInUse(normalized, ReadContacts(t.Connection, t.Transaction), except: null);
-                long now = _time.GetUtcNow().ToUnixTimeMilliseconds();
-                long id = t.Int64(InsertSql, Parameters(normalized, now));
-                return ToContact(new ContactRow(new ContactId(id), normalized, now, now));
+                ThrowIfInUse(normalized, ReadManual(t.Connection, t.Transaction), except: null);
+                long now = Now();
+                long id = ContactRows.InsertContact(t.Connection, t.Transaction, LocalBook, ContactCard.FromFields(normalized), _culture, now);
+                return new Contact(new ContactId(id), normalized, DateTimeOffset.FromUnixTimeMilliseconds(now), DateTimeOffset.FromUnixTimeMilliseconds(now));
             },
             cancellationToken).ConfigureAwait(false);
-        Changed?.Invoke(this, EventArgs.Empty);
+        NotifyChanged();
         return created;
     }
 
@@ -132,15 +148,15 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
             ChangeOrigin.LocalAction,
             t =>
             {
-                List<ContactRow> contacts = ReadContacts(t.Connection, t.Transaction);
-                ContactRow existing = contacts.Find(row => row.Id == contact) ?? throw new KeyNotFoundException($"Contact {contact.Value} does not exist.");
+                List<ManualRow> contacts = ReadManual(t.Connection, t.Transaction);
+                ManualRow existing = contacts.Find(row => row.Id == contact) ?? throw new KeyNotFoundException($"Contact {contact.Value} does not exist.");
                 ThrowIfInUse(normalized, contacts, except: contact);
-                long now = _time.GetUtcNow().ToUnixTimeMilliseconds();
-                t.Execute(UpdateSql, [.. Parameters(normalized, now), ("@id", contact.Value)]);
-                return ToContact(existing with { Fields = normalized, ModifiedAt = now });
+                long now = Now();
+                ContactRows.SetCard(t.Connection, t.Transaction, contact.Value, WithFields(existing.Card, normalized), _culture, now);
+                return new Contact(contact, normalized, DateTimeOffset.FromUnixTimeMilliseconds(existing.CreatedAt), DateTimeOffset.FromUnixTimeMilliseconds(now));
             },
             cancellationToken).ConfigureAwait(false);
-        Changed?.Invoke(this, EventArgs.Empty);
+        NotifyChanged();
         return updated;
     }
 
@@ -149,11 +165,11 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
         bool deleted = await _writer.ExecuteAsync(
             WritePriority.Interactive,
             ChangeOrigin.LocalAction,
-            t => t.Execute("DELETE FROM contact WHERE id = @id", ("@id", contact.Value)) > 0,
+            t => t.Execute("DELETE FROM contact WHERE id = @id AND address_book_id = 1", ("@id", contact.Value)) > 0,
             cancellationToken).ConfigureAwait(false);
         if (deleted)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            NotifyChanged();
         }
 
         return deleted;
@@ -166,7 +182,7 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
             t => t.Execute(
                 "INSERT INTO contact_hidden (address, hidden_at) VALUES (@address, @now) ON CONFLICT (address) DO NOTHING",
                 ("@address", normalized),
-                ("@now", _time.GetUtcNow().ToUnixTimeMilliseconds())) > 0,
+                ("@now", Now())) > 0,
             cancellationToken);
     }
 
@@ -182,11 +198,11 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
         ContactImportResult result = await _writer.ExecuteAsync(
             WritePriority.Interactive,
             ChangeOrigin.LocalAction,
-            t => Import(t, cards),
+            t => ImportToThisComputer(t.Connection, t.Transaction, cards),
             cancellationToken).ConfigureAwait(false);
         if (result.Created + result.Updated > 0)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            NotifyChanged();
         }
 
         return result;
@@ -206,14 +222,42 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
 
     public async Task<RecipientContactSnapshot> GetAsync(CancellationToken cancellationToken = default)
     {
-        (List<ContactRow> contacts, HashSet<string> hidden) = await _reader.ReadAsync(
-            (connection, transaction) => (ReadContacts(connection, transaction), ReadHidden(connection, transaction)),
+        (List<BookRow> books, List<ContactRow> contacts, HashSet<string> hidden) = await _reader.ReadAsync(
+            (connection, transaction) => (
+                ContactRows.Books(connection, transaction, _culture),
+                ContactRows.Contacts(connection, transaction, book: null),
+                ReadHidden(connection, transaction)),
             cancellationToken).ConfigureAwait(false);
-        return new RecipientContactSnapshot(
-            [.. contacts.SelectMany(row => row.Fields.EmailAddresses.Select(address =>
-                new RecipientContactAddress(address, row.Fields.DisplayName.Length > 0 ? row.Fields.DisplayName : null)))],
-            hidden);
+        Dictionary<long, int> order = books.Select((book, index) => (book.Id, index)).ToDictionary(pair => pair.Id, pair => pair.index);
+        var byAddress = new Dictionary<string, RecipientContactAddress>(StringComparer.Ordinal);
+        var addresses = new List<string>();
+        foreach (ContactRow row in contacts.Where(row => !row.Unreadable).OrderBy(row => order.GetValueOrDefault(row.Book, int.MaxValue)).ThenBy(row => row.Id))
+        {
+            string name = ContactRows.NameOf(row.Card, _culture);
+            foreach (ContactEmail email in row.Card.Emails)
+            {
+                string key = ContactAddresses.Normalize(email.Address);
+                if (key.Length == 0)
+                {
+                    continue;
+                }
+
+                if (!byAddress.TryGetValue(key, out RecipientContactAddress? existing))
+                {
+                    byAddress[key] = new RecipientContactAddress(email.Address, name.Length > 0 ? name : null);
+                    addresses.Add(key);
+                }
+                else if (existing.DisplayName is null && name.Length > 0)
+                {
+                    byAddress[key] = existing with { DisplayName = name };
+                }
+            }
+        }
+
+        return new RecipientContactSnapshot([.. addresses.Select(key => byAddress[key])], hidden);
     }
+
+    private long Now() => _time.GetUtcNow().ToUnixTimeMilliseconds();
 
     private static ContactFields Checked(ContactFields fields)
     {
@@ -223,8 +267,8 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
         return problems.Count == 0 ? normalized : throw new ContactValidationException(problems);
     }
 
-    /// <summary>一個位址只能屬於一個手動聯絡人；<paramref name="except"/> 是正在修改的聯絡人本身。</summary>
-    private static void ThrowIfInUse(ContactFields fields, List<ContactRow> contacts, ContactId? except)
+    /// <summary>一個位址只能屬於「這台電腦」的一位聯絡人；<paramref name="except"/> 是正在修改的聯絡人本身。</summary>
+    private static void ThrowIfInUse(ContactFields fields, List<ManualRow> contacts, ContactId? except)
     {
         Dictionary<string, ContactId> owners = Owners(contacts.Where(row => row.Id != except));
         List<ContactProblem> problems = [.. fields.EmailAddresses
@@ -236,10 +280,10 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
         }
     }
 
-    private static Dictionary<string, ContactId> Owners(IEnumerable<ContactRow> contacts)
+    private static Dictionary<string, ContactId> Owners(IEnumerable<ManualRow> contacts)
     {
         var owners = new Dictionary<string, ContactId>(StringComparer.Ordinal);
-        foreach (ContactRow row in contacts)
+        foreach (ManualRow row in contacts)
         {
             foreach (string address in row.Fields.EmailAddresses)
             {
@@ -251,15 +295,15 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
     }
 
     /// <summary>
-    /// 在寫入交易中合併每張卡片：卡片的位址已屬於某個手動聯絡人時合併到卡片中最先出現的那一個聯絡人
+    /// 在寫入交易中把卡片合併到「這台電腦」：卡片的位址已屬於某位聯絡人時合併到卡片中最先出現的那一位
     /// （屬於其他聯絡人的位址不搬動），否則新增。合併補上新的位址與電話，只填入原本空白的欄位。
     /// </summary>
-    private ContactImportResult Import(IWriteTransaction transaction, IReadOnlyList<ContactFields> cards)
+    private ContactImportResult ImportToThisComputer(SqliteConnection connection, SqliteTransaction transaction, IReadOnlyList<ContactFields> cards)
     {
-        List<ContactRow> contacts = ReadContacts(transaction.Connection, transaction.Transaction);
-        Dictionary<ContactId, ContactRow> byId = contacts.ToDictionary(row => row.Id);
+        List<ManualRow> contacts = ReadManual(connection, transaction);
+        Dictionary<ContactId, ManualRow> byId = contacts.ToDictionary(row => row.Id);
         Dictionary<string, ContactId> owners = Owners(contacts);
-        long now = _time.GetUtcNow().ToUnixTimeMilliseconds();
+        long now = Now();
         int created = 0, updated = 0, unchanged = 0, skipped = 0;
         foreach (ContactFields card in cards)
         {
@@ -275,8 +319,9 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
             if (target is not { } id)
             {
                 ContactFields fields = card with { EmailAddresses = addresses };
-                long newId = transaction.Int64(InsertSql, Parameters(fields, now));
-                var row = new ContactRow(new ContactId(newId), fields, now, now);
+                ContactCard newCard = ContactCard.FromFields(fields);
+                long newId = ContactRows.InsertContact(connection, transaction, LocalBook, newCard, _culture, now);
+                var row = new ManualRow(new ContactId(newId), fields, newCard.Normalize(), now, now);
                 byId[row.Id] = row;
                 foreach (string address in addresses)
                 {
@@ -287,7 +332,7 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
                 continue;
             }
 
-            ContactRow existing = byId[id];
+            ManualRow existing = byId[id];
             ContactFields merged = Merge(existing.Fields, card, addresses.Where(address => !owners.ContainsKey(ContactAddresses.Normalize(address))));
             if (merged.Equals(existing.Fields))
             {
@@ -295,8 +340,9 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
                 continue;
             }
 
-            transaction.Execute(UpdateSql, [.. Parameters(merged, now), ("@id", id.Value)]);
-            byId[id] = existing with { Fields = merged, ModifiedAt = now };
+            ContactCard mergedCard = WithFields(existing.Card, merged);
+            ContactRows.SetCard(connection, transaction, id.Value, mergedCard, _culture, now);
+            byId[id] = existing with { Fields = merged, Card = mergedCard, ModifiedAt = now };
             foreach (string address in merged.EmailAddresses)
             {
                 owners.TryAdd(ContactAddresses.Normalize(address), id);
@@ -317,28 +363,55 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
 
     private static ContactFields Merge(ContactFields existing, ContactFields card, IEnumerable<string> newAddresses)
     {
-        var phoneKeys = new HashSet<string>(existing.PhoneNumbers.Select(PhoneKey), StringComparer.Ordinal);
+        var phoneKeys = new HashSet<string>(existing.PhoneNumbers.Select(ContactRows.PhoneKey), StringComparer.Ordinal);
         return existing with
         {
             DisplayName = existing.DisplayName.Length > 0 ? existing.DisplayName : card.DisplayName,
             EmailAddresses = [.. existing.EmailAddresses, .. newAddresses],
-            PhoneNumbers = [.. existing.PhoneNumbers, .. card.PhoneNumbers.Where(phone => phoneKeys.Add(PhoneKey(phone)))],
+            PhoneNumbers = [.. existing.PhoneNumbers, .. card.PhoneNumbers.Where(phone => phoneKeys.Add(ContactRows.PhoneKey(phone)))],
             Company = existing.Company.Length > 0 ? existing.Company : card.Company,
             JobTitle = existing.JobTitle.Length > 0 ? existing.JobTitle : card.JobTitle,
             Note = existing.Note.Length > 0 ? existing.Note : card.Note,
         };
     }
 
-    /// <summary>電話的比對形式：只留數字與開頭的 <c>+</c>，所以 <c>02-1234 5678</c> 與 <c>0212345678</c> 是同一支電話。</summary>
-    private static string PhoneKey(string phone)
+    /// <summary>
+    /// 以 R1 的六個欄位取代聯絡人的對應欄位，其他欄位（結構化姓名、地址等）不變。位址與電話沿用值相同的既有項目的種類，新的值是其他。
+    /// </summary>
+    internal static ContactCard WithFields(ContactCard card, ContactFields fields) => card with
     {
-        string digits = new([.. phone.Where(c => char.IsAsciiDigit(c) || c == '+')]);
-        return digits.Length > 0 ? digits : phone;
+        DisplayName = fields.DisplayName,
+        Emails = Reuse(card.Emails, fields.EmailAddresses, email => email.Address, address => new ContactEmail(address)),
+        Phones = Reuse(card.Phones, fields.PhoneNumbers, phone => phone.Number, number => new ContactPhone(number)),
+        Organization = fields.Company,
+        JobTitle = fields.JobTitle,
+        Note = fields.Note,
+    };
+
+    private static T[] Reuse<T>(IReadOnlyList<T> existing, IReadOnlyList<string> values, Func<T, string> value, Func<string, T> create)
+    {
+        var unused = new List<T>(existing);
+        var result = new T[values.Count];
+        for (int i = 0; i < values.Count; i++)
+        {
+            int match = unused.FindIndex(item => string.Equals(value(item), values[i], StringComparison.Ordinal));
+            if (match >= 0)
+            {
+                result[i] = unused[match];
+                unused.RemoveAt(match);
+            }
+            else
+            {
+                result[i] = create(values[i]);
+            }
+        }
+
+        return result;
     }
 
     private ContactDetails? ReadDetails(SqliteConnection connection, SqliteTransaction transaction, ContactKey key, CancellationToken cancellationToken)
     {
-        List<ContactRow> contacts = ReadContacts(connection, transaction);
+        List<ManualRow> contacts = ReadManual(connection, transaction);
         ContactSummary summary;
         Contact? contact = null;
         if (key.Contact is { } id)
@@ -400,6 +473,11 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
     /// <summary>所有帳號的所有郵件中，寄件者或收件者（To、Cc、Bcc）是任何一個位址的討論串，依最後時間由新到舊。</summary>
     private List<ThreadSummary> RecentThreads(SqliteConnection connection, SqliteTransaction transaction, List<string> addresses, CancellationToken cancellationToken)
     {
+        if (addresses.Count == 0)
+        {
+            return [];
+        }
+
         SearchNode query = SearchOr.Combine(addresses.SelectMany(address => (SearchNode[])
         [
             new SearchTerm(SearchField.From, address, isPhrase: true),
@@ -420,7 +498,7 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
     {
         if (await _writer.ExecuteAsync(WritePriority.Interactive, ChangeOrigin.LocalAction, work, cancellationToken).ConfigureAwait(false))
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            NotifyChanged();
         }
     }
 
@@ -431,46 +509,12 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
         return normalized.Length > 0 ? normalized : throw new ArgumentException("An address is required.", nameof(address));
     }
 
-    private static (string Name, object? Value)[] Parameters(ContactFields fields, long now) =>
-    [
-        ("@name", fields.DisplayName),
-        ("@emails", MailSql.JsonArray(fields.EmailAddresses)),
-        ("@phones", MailSql.JsonArray(fields.PhoneNumbers)),
-        ("@company", fields.Company),
-        ("@title", fields.JobTitle),
-        ("@note", fields.Note),
-        ("@now", now),
-    ];
-
-    private static Contact ToContact(ContactRow row) =>
+    private static Contact ToContact(ManualRow row) =>
         new(row.Id, row.Fields, DateTimeOffset.FromUnixTimeMilliseconds(row.CreatedAt), DateTimeOffset.FromUnixTimeMilliseconds(row.ModifiedAt));
 
-    private static List<ContactRow> ReadContacts(SqliteConnection connection, SqliteTransaction transaction)
-    {
-        using SqliteCommand command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = ContactsSql;
-        using SqliteDataReader reader = command.ExecuteReader();
-        var rows = new List<ContactRow>();
-        while (reader.Read())
-        {
-            rows.Add(new ContactRow(
-                new ContactId(reader.GetInt64(0)),
-                new ContactFields
-                {
-                    DisplayName = reader.GetString(1),
-                    EmailAddresses = JsonSerializer.Deserialize<string[]>(reader.GetString(2)) ?? [],
-                    PhoneNumbers = JsonSerializer.Deserialize<string[]>(reader.GetString(3)) ?? [],
-                    Company = reader.GetString(4),
-                    JobTitle = reader.GetString(5),
-                    Note = reader.GetString(6),
-                },
-                reader.GetInt64(7),
-                reader.GetInt64(8)));
-        }
-
-        return rows;
-    }
+    /// <summary>「這台電腦」的聯絡人，以 R1 的六個欄位表示。</summary>
+    private static List<ManualRow> ReadManual(SqliteConnection connection, SqliteTransaction transaction) =>
+        [.. ContactRows.Contacts(connection, transaction, LocalBook).Select(row => new ManualRow(new ContactId(row.Id), row.Card.ToFields(), row.Card, row.CreatedAt, row.ModifiedAt))];
 
     private static HashSet<string> ReadHidden(SqliteConnection connection, SqliteTransaction transaction) =>
         new(connection.Query<string>("SELECT address FROM contact_hidden", transaction: transaction), StringComparer.Ordinal);
@@ -482,16 +526,17 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
     private static Encoding SystemAnsiEncoding() =>
         CodePagesEncodingProvider.Instance.GetEncoding(0) is { CodePage: not 65001 } encoding ? encoding : MailCharsets.Windows1252;
 
-    private sealed record ContactRow(ContactId Id, ContactFields Fields, long CreatedAt, long ModifiedAt);
+    /// <summary>「這台電腦」的一位聯絡人：R1 的六個欄位與完整的欄位。</summary>
+    private sealed record ManualRow(ContactId Id, ContactFields Fields, ContactCard Card, long CreatedAt, long ModifiedAt);
 
     /// <summary>一個往來擷取的位址跨帳號合併的結果：最近一次往來看到的名稱。</summary>
     private sealed record HarvestedAddress(string Address, string? DisplayName);
 
-    /// <summary>一次讀取的手動聯絡人、往來擷取與隱藏的位址，以及它們合併成的清單。</summary>
-    private sealed record Snapshot(List<ContactRow> Contacts, Dictionary<string, HarvestedAddress> Harvested, HashSet<string> Hidden)
+    /// <summary>一次讀取的「這台電腦」的聯絡人、往來擷取與隱藏的位址，以及它們合併成的清單。</summary>
+    private sealed record Snapshot(List<ManualRow> Contacts, Dictionary<string, HarvestedAddress> Harvested, HashSet<string> Hidden)
     {
         public static Snapshot Read(SqliteConnection connection, SqliteTransaction transaction) =>
-            new(ReadContacts(connection, transaction), ReadHarvested(connection, transaction, address: null), ReadHidden(connection, transaction));
+            new(ReadManual(connection, transaction), ReadHarvested(connection, transaction, address: null), ReadHidden(connection, transaction));
 
         /// <summary>
         /// 收件者歷史依位址跨帳號合併；名稱取有名稱的紀錄中最後往來時間最新的那一筆。<paramref name="address"/> 指定時只讀那個位址。
@@ -517,13 +562,13 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
             return harvested;
         }
 
-        public static ContactSummary ManualSummary(ContactRow row) =>
+        public static ContactSummary ManualSummary(ManualRow row) =>
             new(ContactKey.Manual(row.Id), row.Fields.DisplayName, row.Fields.EmailAddresses, IsHidden: false);
 
         public static ContactSummary HarvestedSummary(HarvestedAddress harvested, HashSet<string> hidden) =>
             new(ContactKey.Harvested(harvested.Address), harvested.DisplayName ?? string.Empty, [harvested.Address], hidden.Contains(harvested.Address));
 
-        /// <summary>手動聯絡人，加上沒有手動聯絡人的往來擷取位址。</summary>
+        /// <summary>「這台電腦」的聯絡人，加上不屬於它們的往來擷取位址。</summary>
         public IEnumerable<ContactSummary> Summaries()
         {
             Dictionary<string, ContactId> owners = Owners(Contacts);
