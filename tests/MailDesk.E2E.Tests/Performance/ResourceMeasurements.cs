@@ -91,32 +91,7 @@ public sealed class ResourceMeasurements
 
     private static void OpenThreads(PerfLaunch app, AutomationElement rows)
     {
-        var opened = new HashSet<string>(StringComparer.Ordinal);
-        while (opened.Count < Opens)
-        {
-            foreach (AutomationElement row in PerfUi.Rows(rows))
-            {
-                if (opened.Count >= Opens)
-                {
-                    break;
-                }
-
-                string name = row.Properties.Name.ValueOrDefault ?? string.Empty;
-                if (name.Length == 0 || !opened.Add(name))
-                {
-                    continue;
-                }
-
-                // 叫用而不是選取：清單已有選取時，選取的模式會把列加入選取而形成多選
-                row.Patterns.Invoke.Pattern.Invoke();
-                Wait.UntilTrue(() => PerfUi.ReadingSubject(app.Session) is { Length: > 0 }, Timeout);
-                Thread.Sleep(150);
-            }
-
-            if (PerfUi.ScrollOnePage(rows))
-            {
-                break;
-            }
-        }
+        List<double> opened = OpenMailMeasurements.OpenDistinctThreads(app, rows, Opens, Timeout, TimeSpan.FromMilliseconds(150), out int _);
+        Assert.Equal(Opens, opened.Count);
     }
 }

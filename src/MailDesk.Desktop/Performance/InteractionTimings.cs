@@ -1,0 +1,144 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Windows.Threading;
+using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Workspace;
+
+namespace MailDesk.Desktop.Performance;
+
+/// <summary>
+/// 在行程內量兩種互動的耗時，量測工具經控制通道讀取，不必從外面反覆查詢輔助技術的樹
+/// （那些查詢由介面執行緒回答，查詢本身就會拖慢、甚至造成要量的停頓）：
+/// <list type="bullet">
+///   <item><c>open</c>：選取改變到閱讀區顯示選取的討論串（閱讀模型載入完成、標頭與卡片送給閱讀頁），
+///   再等介面執行緒做完這一輪的版面配置與繪製。閱讀頁內郵件框架的載入不在其中。</item>
+///   <item><c>search</c>：切換到搜尋的檢視到清單載入結果的第一頁，再等這一輪的版面配置與繪製。</item>
+/// </list>
+/// 只有毫秒數，沒有任何郵件內容。所有事件都在介面執行緒上送達，量測的狀態只在介面執行緒上改變；讀取另外加鎖。
+/// </summary>
+internal sealed class InteractionTimings : IDisposable
+{
+    public const string Open = "open";
+    public const string Search = "search";
+
+    private const int MaxSamples = 500;
+
+    private readonly WorkspaceContext _workspace;
+    private readonly ReadingViewModel _reading;
+    private readonly ThreadListViewModel _list;
+    private readonly Dispatcher _dispatcher;
+    private readonly Lock _gate = new();
+    private readonly List<double> _opens = [];
+    private readonly List<double> _searches = [];
+    private long? _openStarted;
+    private long? _searchStarted;
+    private bool _searchSawLoading;
+
+    public InteractionTimings(WorkspaceContext workspace, ReadingViewModel reading, ThreadListViewModel list, Dispatcher dispatcher)
+    {
+        _workspace = workspace;
+        _reading = reading;
+        _list = list;
+        _dispatcher = dispatcher;
+        _workspace.SelectionChanged += OnSelectionChanged;
+        _workspace.ViewChanged += OnViewChanged;
+        _reading.ThreadShown += OnThreadShown;
+        _list.PropertyChanged += OnListChanged;
+    }
+
+    /// <summary><c>ok count=… lastMs=…</c>：至今量到幾次與最後一次的毫秒數；不認得的種類回傳錯誤。</summary>
+    public string Report(string kind)
+    {
+        List<double>? samples = kind switch
+        {
+            Open => _opens,
+            Search => _searches,
+            _ => null,
+        };
+        if (samples is null)
+        {
+            return "error unknown timing";
+        }
+
+        lock (_gate)
+        {
+            double last = samples.Count == 0 ? -1 : samples[^1];
+            return string.Create(CultureInfo.InvariantCulture, $"ok count={samples.Count} lastMs={last:0.0}");
+        }
+    }
+
+    public void Dispose()
+    {
+        _workspace.SelectionChanged -= OnSelectionChanged;
+        _workspace.ViewChanged -= OnViewChanged;
+        _reading.ThreadShown -= OnThreadShown;
+        _list.PropertyChanged -= OnListChanged;
+    }
+
+    private void OnSelectionChanged(object? sender, EventArgs e) => _openStarted = Stopwatch.GetTimestamp();
+
+    private void OnThreadShown(object? sender, EventArgs e)
+    {
+        // 閱讀區顯示的必須是選取的那個討論串：重新整理卡片也會再顯示一次，那不算一次開信
+        if (_openStarted is not { } started || _reading.Thread is not { } thread || _workspace.ReadingTarget.Thread != thread)
+        {
+            return;
+        }
+
+        _openStarted = null;
+        AfterRender(started, _opens);
+    }
+
+    private void OnViewChanged(object? sender, EventArgs e)
+    {
+        if (!_workspace.CurrentView.IsSearch)
+        {
+            _searchStarted = null;
+            return;
+        }
+
+        _searchStarted = Stopwatch.GetTimestamp();
+        _searchSawLoading = _list.IsLoading;
+    }
+
+    private void OnListChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ThreadListViewModel.IsLoading) || _searchStarted is not { } started)
+        {
+            return;
+        }
+
+        if (_list.IsLoading)
+        {
+            _searchSawLoading = true;
+            return;
+        }
+
+        // 清單在結果的第一頁加入之後才結束載入
+        if (_searchSawLoading)
+        {
+            _searchStarted = null;
+            AfterRender(started, _searches);
+        }
+    }
+
+    /// <summary>以比繪製低的優先序排入：執行時這一輪的版面配置與繪製已經做完，記下從開始到這時的毫秒數。</summary>
+    private void AfterRender(long started, List<double> samples) =>
+        _dispatcher.InvokeAsync(
+            () =>
+            {
+                double elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                lock (_gate)
+                {
+                    if (samples.Count == MaxSamples)
+                    {
+                        samples.RemoveAt(0);
+                    }
+
+                    samples.Add(elapsed);
+                }
+            },
+            DispatcherPriority.Loaded);
+}

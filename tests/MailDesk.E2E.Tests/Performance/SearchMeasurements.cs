@@ -7,7 +7,8 @@ namespace MailDesk.E2E.Tests.Performance;
 /// <summary>
 /// 已索引的本機搜尋：兩個帳號一萬封的資料集，四種查詢（常見字、罕見字、兩個詞、沒有結果）各執行二十次，
 /// 量從送出查詢到第一頁結果顯示。每次量測之前先回到統一收件匣，量到的都是「從一般檢視切換到搜尋結果」。
-/// 只在明確要求時執行。
+/// 時間在應用程式行程內量（切換到搜尋的檢視到清單載入結果的第一頁、並做完這一輪的版面配置與繪製），經量測控制通道讀回；
+/// 從外面反覆查詢輔助技術的樹來判斷會量到查詢自己的成本。只在明確要求時執行。
 /// </summary>
 /// <remarks>
 /// 查詢以事先建立的已儲存搜尋叫用送出，不以鍵盤輸入：量測不得送出作業系統層級的輸入。
@@ -17,6 +18,9 @@ public sealed class SearchMeasurements
 {
     private const int Repeats = 20;
     private const string Evidence = "search.jsonl";
+
+    /// <summary>搜尋進行中說明列那一行的取消動作。</summary>
+    private const string SearchCancel = "search.cancel";
 
     /// <summary>已索引搜尋的 p95 目標。</summary>
     private const double TargetP95Milliseconds = 500;
@@ -43,8 +47,10 @@ public sealed class SearchMeasurements
                 for (int round = 0; round < Repeats; round++)
                 {
                     ReturnToInbox(app.Session, rows);
-                    PerfUi.RequireNavItem(app.Session, name).Patterns.Invoke.Pattern.Invoke();
-                    double? shown = PerfUi.Measure(() => IsShowingResults(app.Session, rows), Timeout);
+                    AutomationElement item = PerfUi.RequireNavItem(app.Session, name);
+                    (int before, double _) = app.Control.Timing("search");
+                    item.Patterns.Invoke.Pattern.Invoke();
+                    double? shown = app.Control.WaitForTiming("search", before, Timeout);
                     if (shown is null)
                     {
                         failures.Add($"'{name}' did not show its first page within {Timeout.TotalSeconds:0} s.");
@@ -52,6 +58,9 @@ public sealed class SearchMeasurements
                     }
 
                     samples.Add(shown.Value);
+
+                    // 結果確實顯示：說明列不再是搜尋中，有結果的第一列或空狀態（量完才查，不算進時間）
+                    Assert.True(Wait.UntilTrue(() => IsShowingResults(app.Session, rows), Timeout), $"'{name}' finished loading but its results are not shown.");
                     hits = PerfUi.Rows(rows).Length;
                     load.Observe();
                 }
@@ -89,9 +98,13 @@ public sealed class SearchMeasurements
         }
     }
 
-    /// <summary>結果的第一頁已經顯示：有結果時說明列與第一列都在，沒有結果時清單顯示空狀態。</summary>
+    /// <summary>
+    /// 結果的第一頁已經顯示：說明列在、而且不再是「搜尋中」（它帶著取消的動作），有結果時第一列在，沒有結果時清單顯示空狀態。
+    /// 搜尋進行中說明列就會出現，只看說明列會把切換檢視誤當成結果送達；清單在結果的第一頁加入之後才結束載入。
+    /// </summary>
     private static bool IsShowingResults(AppSession session, AutomationElement rows) =>
         PerfUi.IsPresent(session, PerfUi.SearchStatus)
+        && !PerfUi.IsPresent(session, SearchCancel)
         && (PerfUi.FirstRowName(rows) is not null || PerfUi.IsPresent(session, ShellIds.ListEmpty));
 
     private static void ReturnToInbox(AppSession session, AutomationElement rows)

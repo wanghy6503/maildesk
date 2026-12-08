@@ -5,6 +5,9 @@ using System.Windows.Threading;
 using MailDesk.Core.Scheduling;
 using MailDesk.Core.Sync;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Presentation.Mailbox;
+using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -18,6 +21,8 @@ namespace MailDesk.Desktop.Performance;
 ///   <item><c>resume</c>：走系統從睡眠恢復時的同一條路（重設退避、捨棄連線、重新評估本機排程），
 ///   讓量測不必真的讓電腦睡眠。</item>
 ///   <item><c>stats</c>：強制回收後的受管理堆積、各世代的回收次數、變更集的訂閱數、視窗數與停頓的統計。</item>
+///   <item><c>timing open</c>、<c>timing search</c>：行程內量到的開信與搜尋次數及最後一次的毫秒數（見 <see cref="InteractionTimings"/>）；
+///   外殼的工作區、閱讀區與清單不在容器中時回傳錯誤。</item>
 /// </list>
 /// </summary>
 internal sealed class PerformanceControlServer(
@@ -26,12 +31,16 @@ internal sealed class PerformanceControlServer(
     ILogger<PerformanceControlServer> logger,
     IMailSyncService? sync = null,
     ILocalScheduler? scheduler = null,
-    IChangeSetFeed? changes = null) : IHostedService, IDisposable
+    IChangeSetFeed? changes = null,
+    WorkspaceContext? workspace = null,
+    ReadingViewModel? reading = null,
+    ThreadListViewModel? list = null) : IHostedService, IDisposable
 {
     private static readonly TimeSpan DispatcherTimeout = TimeSpan.FromSeconds(5);
 
     private readonly CancellationTokenSource _stopping = new();
     private Task? _loop;
+    private InteractionTimings? _timings;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -42,6 +51,12 @@ internal sealed class PerformanceControlServer(
 
         Dispatcher dispatcher = System.Windows.Application.Current?.Dispatcher
             ?? throw new InvalidOperationException("The measurement control channel needs the application's dispatcher, which does not exist yet.");
+        // 在介面執行緒上訂閱，事件也都在介面執行緒上送達
+        if (workspace is not null && reading is not null && list is not null)
+        {
+            _timings = new InteractionTimings(workspace, reading, list, dispatcher);
+        }
+
         PerformanceLog.ControlStarted(logger);
         _loop = Task.Run(() => ListenAsync(name, dispatcher, _stopping.Token), CancellationToken.None);
         return Task.CompletedTask;
@@ -58,7 +73,11 @@ internal sealed class PerformanceControlServer(
         await _loop.WaitAsync(cancellationToken);
     }
 
-    public void Dispose() => _stopping.Dispose();
+    public void Dispose()
+    {
+        _timings?.Dispose();
+        _stopping.Dispose();
+    }
 
     private async Task ListenAsync(string name, Dispatcher dispatcher, CancellationToken cancellationToken)
     {
@@ -122,6 +141,9 @@ internal sealed class PerformanceControlServer(
 
             case "stats":
                 return await StatsAsync(dispatcher, cancellationToken);
+
+            case "timing":
+                return _timings?.Report(argument) ?? "error timings unavailable";
 
             default:
                 return "error unknown command";

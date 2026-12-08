@@ -85,6 +85,40 @@ internal sealed class PerfControl : IDisposable
 
     public PerfStats Stats() => PerfStats.Parse(Send("stats"));
 
+    /// <summary>行程內量到的 <paramref name="kind"/>（<c>open</c> 或 <c>search</c>）次數與最後一次的毫秒數。</summary>
+    public (int Count, double LastMilliseconds) Timing(string kind)
+    {
+        Dictionary<string, string> values = Send("timing " + kind)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Split('=', 2))
+            .Where(pair => pair.Length == 2)
+            .ToDictionary(pair => pair[0], pair => pair[1], StringComparer.Ordinal);
+        return (
+            int.Parse(values["count"], CultureInfo.InvariantCulture),
+            double.Parse(values["lastMs"], CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// 等行程內的 <paramref name="kind"/> 次數超過 <paramref name="previousCount"/>，回傳新的那一次的毫秒數；逾時回傳 <see langword="null"/>。
+    /// 只經控制通道查詢，不碰輔助技術的樹，所以等待本身不佔用應用程式的介面執行緒。
+    /// </summary>
+    public double? WaitForTiming(string kind, int previousCount, TimeSpan timeout)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (watch.Elapsed < timeout)
+        {
+            (int count, double last) = Timing(kind);
+            if (count > previousCount)
+            {
+                return last;
+            }
+
+            Thread.Sleep(20);
+        }
+
+        return null;
+    }
+
     public string Send(string command)
     {
         _writer.WriteLine(command);
