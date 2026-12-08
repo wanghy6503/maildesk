@@ -186,7 +186,6 @@ public sealed partial class CalendarStore
                 ("@Now", now),
                 ("@Id", calendar.Value)),
             cancellationToken).ConfigureAwait(false);
-        RaiseCalendars();
     }
 
     private static void Upsert(IWriteTransaction transaction, AccountId account, IReadOnlyList<ListedCalendar> calendars, long now)

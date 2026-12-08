@@ -408,6 +408,13 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
                     continue;
                 }
 
+                // 退避中只有使用者立即同步與網路恢復可以提前；其他的叫醒（開啟檢視、新郵件、新意圖、暫停解除）等完剩下的時間
+                if (state.BackoffRemaining(_time.GetUtcNow()) is { } remaining)
+                {
+                    await state.Wake.WaitAsync(remaining, _time, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
                 TimeSpan? delay;
                 try
                 {
@@ -682,7 +689,13 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
                     && await _store.IsAccountActiveAsync(account, _shutdown.Token).ConfigureAwait(false);
                 if (enabled && IsStarted)
                 {
+                    // 帳號的設定改變（例如重新輸入密碼或重新授權）之後，需要重新登入的停止解除並再試一次
                     EnsureLoop(account);
+                    foreach (AccountState state in Targets(account).Where(state => state.IsBlocked))
+                    {
+                        state.ResetBackoff(clearBlock: true);
+                        state.Wake.Set();
+                    }
                 }
                 else if (!enabled)
                 {
@@ -763,6 +776,7 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
         private int _failures;
         private DateTimeOffset? _next;
         private bool _blocked;
+        private DateTimeOffset? _backoffUntil;
         private int _credentialFailures;
         private DateTimeOffset? _credentialEpisode;
         private DateTimeOffset? _lastMailSync;
@@ -843,6 +857,7 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
                 _error = null;
                 _failures = 0;
                 _next = now + Interval;
+                _backoffUntil = null;
                 _credentialFailures = 0;
                 _credentialEpisode = null;
             }
@@ -856,6 +871,7 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
                 _error = error;
                 _failures++;
                 _next = next;
+                _backoffUntil = state == CalendarSyncState.Waiting ? next : null;
             }
         }
 
@@ -882,18 +898,28 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
             }
         }
 
-        /// <summary>重設退避；<paramref name="clearBlock"/> 時也解除需要使用者動作的停止（使用者立即同步）。</summary>
+        /// <summary>重設退避（連續失敗的計數與預定的重試時間）；<paramref name="clearBlock"/> 時也解除需要使用者動作的停止。</summary>
         public void ResetBackoff(bool clearBlock)
         {
             lock (_lock)
             {
-                _failures = clearBlock ? 0 : _failures;
+                _failures = 0;
+                _backoffUntil = null;
                 if (clearBlock)
                 {
                     _blocked = false;
                     _credentialFailures = 0;
                     _credentialEpisode = null;
                 }
+            }
+        }
+
+        /// <summary>退避中時到預定重試的剩餘時間；沒有在退避或已經到期時為 <see langword="null"/>。</summary>
+        public TimeSpan? BackoffRemaining(DateTimeOffset now)
+        {
+            lock (_lock)
+            {
+                return _backoffUntil is { } until && until > now ? until - now : null;
             }
         }
 

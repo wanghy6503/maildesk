@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Dapper;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
@@ -223,6 +224,27 @@ public sealed partial class CalendarWriteTests
         await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
         Assert.Contains("PARTSTAT=ACCEPTED", MyAttendee(work.Resources["copy.ics"].Content), StringComparison.Ordinal);
         Assert.Empty(await fixture.Writes.GetProblemsAsync(_cancellationToken));
+    }
+
+    [Fact]
+    public async Task A_later_answer_waits_while_an_earlier_one_for_the_same_copy_is_deferred()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "copy.ics", CalendarTesting.Event("sync-uid", "Sync"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        string invitation = CalendarTesting.Event("sync-uid", "Sync", "REQUEST");
+        await fixture.Writes.WriteBackAnswerAsync(new CalendarAnswerRequest(fixture.Account, invitation, InviteAnswer.Accepted, null), _cancellationToken);
+        await fixture.Writes.WriteBackAnswerAsync(new CalendarAnswerRequest(fixture.Account, invitation, InviteAnswer.Declined, null), _cancellationToken);
+        server.Intercept = request => request.Method == "PUT" ? Replies.Status(412) : null;
+
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+        // 第一筆送出與重新套用各一次之後留到下一輪；第二筆沒有送出，所以下一輪不會被較舊的答案蓋掉
+        Assert.Equal(2, server.Server.Requests.Count(request => request.Method == "PUT"));
+        Assert.Equal([1L, 0L], fixture.Storage.Connection.Query<long>("SELECT attempts FROM calendar_change ORDER BY id"));
+        Assert.Equal("declined", fixture.Scalar<string>("SELECT my_participation FROM calendar_event"));
     }
 
     [Fact]

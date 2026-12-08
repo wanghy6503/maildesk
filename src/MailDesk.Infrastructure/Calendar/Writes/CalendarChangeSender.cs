@@ -67,6 +67,9 @@ public sealed partial class CalendarChangeSender
     {
         ArgumentNullException.ThrowIfNull(client);
         int sent = 0;
+
+        // 同一個資源有意圖留到下一輪時，它之後的意圖也留下：否則較新的答案先寫入，下一輪較舊的又把它蓋掉
+        var deferred = new HashSet<CalendarResourceId>();
         foreach (StoredChange change in await _store.GetPendingAsync(account, cancellationToken).ConfigureAwait(false))
         {
             if (_hold?.IsHeld == true)
@@ -74,7 +77,17 @@ public sealed partial class CalendarChangeSender
                 return new CalendarSendResult(CalendarSendStop.Held, sent);
             }
 
+            if (change.Resource is { } waiting && deferred.Contains(waiting))
+            {
+                continue;
+            }
+
             Step step = await SendOneAsync(change, client, cancellationToken).ConfigureAwait(false);
+            if (step.Deferred && change.Resource is { } resource)
+            {
+                deferred.Add(resource);
+            }
+
             if (step.Result is { } failure)
             {
                 if (failure.Outcome == DavResourceOutcome.CredentialRejected)
@@ -284,7 +297,7 @@ public sealed partial class CalendarChangeSender
     {
         bool attention = await _store.RecordConflictAsync(id, ConflictLimit, cancellationToken).ConfigureAwait(false);
         IntentConflicted(_logger, id.Value, attention);
-        return Step.Done(sent: false);
+        return attention ? Step.Done(sent: false) : Step.Later();
     }
 
     private async Task<Step> AbandonAsync(CalendarChangeId id, CalendarAttentionReason reason, string? detail, CancellationToken cancellationToken)
@@ -312,10 +325,13 @@ public sealed partial class CalendarChangeSender
     [LoggerMessage(Level = LogLevel.Warning, Message = "Calendar intent {ChangeId} hit a version conflict again; needs attention: {NeedsAttention}")]
     private static partial void IntentConflicted(ILogger logger, long changeId, bool needsAttention);
 
-    /// <summary>一筆意圖的處理結果：完成（含放棄與留到下一輪）或停止這一輪。</summary>
-    private readonly record struct Step(bool Sent, DavResourceResult? Result)
+    /// <summary>一筆意圖的處理結果：完成（含放棄）、留到下一輪或停止這一輪。</summary>
+    private readonly record struct Step(bool Sent, DavResourceResult? Result, bool Deferred = false)
     {
         public static Step Done(bool sent) => new(sent, null);
+
+        /// <summary>留到下一輪（版本衝突）。</summary>
+        public static Step Later() => new(false, null, Deferred: true);
 
         public static Step Stopped(DavResourceResult result) => new(false, result);
     }
