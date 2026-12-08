@@ -27,7 +27,7 @@
 
   <PropertyGroup>
     <Product>MailDesk</Product>
-    <Version>0.1.0</Version>
+    <Version>1.0.0-rc.1</Version>
     <Copyright>Copyright © 2026 MailDesk contributors. Licensed under GPL-3.0-or-later.</Copyright>
     <NeutralLanguage>zh-TW</NeutralLanguage>
   </PropertyGroup>
