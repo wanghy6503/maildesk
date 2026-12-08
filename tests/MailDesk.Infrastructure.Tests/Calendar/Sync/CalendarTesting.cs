@@ -19,6 +19,7 @@ using MailDesk.Infrastructure.Dav;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Tests.Dav;
 using MailDesk.Infrastructure.Tests.Storage;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MailDesk.Infrastructure.Tests.Calendar.Sync;
@@ -310,25 +311,27 @@ internal sealed class CalendarFixture : IAsyncDisposable
         ICalendarAccountAccess? access = null,
         string provider = "imap",
         Func<TestStorage, ICalendarAccountAccess>? createAccess = null,
-        MailStore? mail = null)
+        MailStore? mail = null,
+        ILoggerFactory? loggers = null)
     {
+        loggers ??= NullLoggerFactory.Instance;
         Server = server ?? new FakeCalDav();
         Time = time ?? new FixedNow(CalendarTesting.Now);
         Hold = hold;
         Storage = mail is null ? new TestStorage() : new TestStorage(mail);
         Account = CalendarTesting.AddAccount(Storage, CalendarTesting.Me, provider);
-        Store = new CalendarStore(Storage, Storage, new SimpleSeriesSpans(), Time, NullLogger<CalendarStore>.Instance);
+        Store = new CalendarStore(Storage, Storage, new SimpleSeriesSpans(), Time, new Logger<CalendarStore>(loggers));
         Settings = new MemorySettingsStore();
         Directory = new CalendarDirectory(Store, Settings);
         Access = access ?? createAccess?.Invoke(Storage) ?? new FakeAccountAccess(Server.Start);
-        Sender = new CalendarChangeSender(Store, NullLogger<CalendarChangeSender>.Instance, hold);
+        Sender = new CalendarChangeSender(Store, new Logger<CalendarChangeSender>(loggers), hold);
         Sync = new CalendarSyncService(
             Store,
-            DavTesting.Connector(Server.Server, time: Time),
+            DavTesting.Connector(Server.Server, loggerFactory: loggers, time: Time),
             Access,
             Sender,
             Time,
-            NullLogger<CalendarSyncService>.Instance,
+            new Logger<CalendarSyncService>(loggers),
             Storage,
             hold,
             () => 0.5);
