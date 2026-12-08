@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01、P13-02、P13-03、P13-03a、P13-06、P13-08 完成並整合（`6ae29968`）；P13-07、P13-06a、P13-04 執行中（worktree `.claude/worktrees/<項目>`、分支 `wt/<項目>`）；Main 補行事曆開啟同步時的主機確認（P13-03a 的 DNS 服務紀錄換網域停下也套用到 CalDAV）、ADR-0024 第 7 點的擁有者條件對齊規格 17.2 第 2 點；空出位置時依序派 P13-05、P13-09、P13-10。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01、P13-02、P13-03、P13-03a、P13-06、P13-08 完成並整合（`6ae29968`）；P13-07、P13-06a、P13-04 執行中（worktree `.claude/worktrees/<項目>`、分支 `wt/<項目>`）；行事曆開啟同步的主機確認與 ADR-0024 第 7 點的擁有者條件已由 Main 完成（`976d80ea`），P13-05、P13-10 的任務說明已補上合併後的契約；空出位置時依序派 P13-05、P13-09、P13-10（P13-09、P13-10 依賴 P13-07）。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 13 in_progress（開始 2026-12-08 19:17）。
