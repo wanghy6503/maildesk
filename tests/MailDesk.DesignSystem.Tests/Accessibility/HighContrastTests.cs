@@ -74,19 +74,23 @@ public sealed class HighContrastTests
     [Fact]
     public void The_original_source_comes_back_once_the_fake_one_is_released()
     {
-        bool active = WpfThread.Invoke(_ =>
+        (bool original, bool fake, bool restored) = WpfThread.Invoke(_ =>
         {
+            bool before = HighContrastMode.Current.IsActive;
             var source = new FakeSource();
+            bool during;
             using (HighContrastMode.Current.UseSource(source))
             {
-                source.Set(true);
+                source.Set(!before);
+                during = HighContrastMode.Current.IsActive;
             }
 
-            return HighContrastMode.Current.IsActive;
+            return (before, during, HighContrastMode.Current.IsActive);
         });
 
-        // 這台電腦沒有開啟高對比，換回原本的來源之後狀態也跟著回來
-        Assert.False(active);
+        // 原本的來源是主題服務目前套用的主題（其他測試可能套用過高對比主題），換回之後狀態回到換之前的值
+        Assert.Equal(!original, fake);
+        Assert.Equal(original, restored);
     }
 
     private sealed class FakeSource : IHighContrastSource

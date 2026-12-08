@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using MailDesk.DesignSystem.Mail;
 
 namespace MailDesk.DesignSystem.Controls;
 
@@ -9,6 +11,7 @@ namespace MailDesk.DesignSystem.Controls;
 /// <remarks>
 /// 卡片本身不能取得焦點，焦點直接到右側的控制項。右側控制項沒有自己的輔助名稱時，
 /// 呼叫端把它的 <c>AutomationProperties.LabeledBy</c> 指向卡片，輔助技術就會以標題作為名稱。
+/// 卡片在自動化樹中是以標題命名的群組；沒有自己的對等項時，指向它的標籤取不到任何名稱。
 /// </remarks>
 public class SettingsCard : HeaderedContentControl
 {
@@ -22,6 +25,9 @@ public class SettingsCard : HeaderedContentControl
     {
         FocusableProperty.OverrideMetadata(typeof(SettingsCard), new FrameworkPropertyMetadata(false));
     }
+
+    protected override AutomationPeer OnCreateAutomationPeer() =>
+        new NamedAutomationPeer(this, AutomationControlType.Group, () => Header as string);
 
     /// <summary>標題左側的圖示，通常是 <c>SymbolIcon</c>。</summary>
     public object? Icon

@@ -106,6 +106,12 @@
                     AutomationProperties.Name="{Binding ActionsHeading}"
                     Focusable="False"
                     ItemsSource="{Binding Actions}">
+        <!-- 項目的自動化名稱；沒有設定時螢幕助讀程式念出的是資料物件的型別文字 -->
+        <ItemsControl.ItemContainerStyle>
+          <Style TargetType="ContentPresenter">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+          </Style>
+        </ItemsControl.ItemContainerStyle>
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="{x:Type ai:AiActionRowViewModel}">
             <StackPanel Margin="0,0,0,6">

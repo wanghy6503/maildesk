@@ -1,17 +1,23 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Integration;
 using MailDesk.Infrastructure.Profiles;
+using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Startup;
 using MailDesk.WebView.Tests.ReaderHosting;
+using MailDesk.WebView.Tests.WebRegion;
 using Microsoft.Extensions.DependencyInjection;
 using DesktopSettingsCenter = MailDesk.Desktop.SettingsCenter.SettingsCenter;
 
@@ -21,7 +27,7 @@ namespace MailDesk.WebView.Tests.Accessibility;
 /// 稽核用的桌面程式組合根：與啟動流程相同的註冊，但不顯示任何視窗、不取得前景。
 /// 視窗一律建立在畫面之外且不啟用，只為了讓樣板與自動化對等項真正產生。
 /// </summary>
-internal sealed class AuditHost : IAsyncDisposable
+internal sealed partial class AuditHost : IAsyncDisposable
 {
     /// <summary>視窗建立在使用者看不到的位置；稽核只讀取自動化對等項，不需要任何像素。</summary>
     private const double OffScreen = -20_000;
@@ -36,10 +42,14 @@ internal sealed class AuditHost : IAsyncDisposable
     /// <summary>只需要在畫面之外承載視窗、不需要桌面程式的服務時使用。</summary>
     public static AuditHost ForWindowsOnly() => new();
 
-    public static async Task<AuditHost> CreateAsync(ThemeService theme, bool sampleData)
+    /// <summary>
+    /// 建立容器。<paramref name="shellPresenters"/> 為 <see langword="true"/> 時，回饋、覆蓋介面與確認對話框由主視窗呈現
+    /// （與啟動流程相同）；否則改用不顯示任何東西的替身，不需要建立主視窗。
+    /// </summary>
+    public static async Task<AuditHost> CreateAsync(ThemeService theme, bool sampleData, bool shellPresenters = false)
     {
         var host = new AuditHost();
-        host.Build(theme, sampleData);
+        host.Build(theme, sampleData, shellPresenters);
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         return host;
     }
@@ -98,9 +108,33 @@ internal sealed class AuditHost : IAsyncDisposable
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = OffScreen;
         window.Top = OffScreen;
+
+        // 視窗位置的記憶會在來源建立時把視窗放回畫面上；在它之後再移回畫面之外，第一次繪製之前就生效。
+        // 檢視載入時會把焦點放進第一個欄位，視窗因此會被啟用；由測試主機啟動的行程有前景的權限，啟用就會搶走
+        // 使用者的前景。以作業系統層級停用視窗（與強制回應對話框停用擁有者的作法相同），焦點要求不會成功、
+        // 視窗不會被啟用；WPF 的元素仍然是啟用的，自動化對等項讀到的狀態與真正執行時相同
+        // 停用要在視窗代碼一建立就生效：有些視窗在來源初始化的過程中就已經載入並要求焦點
+        PresentationSource.AddSourceChangedHandler(window, (_, e) =>
+        {
+            if (e.NewSource is HwndSource source)
+            {
+                EnableWindow(source.Handle, enable: false);
+            }
+        });
+        window.SourceInitialized += (_, _) =>
+        {
+            window.WindowState = WindowState.Normal;
+            window.Left = OffScreen;
+            window.Top = OffScreen;
+        };
         _windows.Add(window);
         window.Show();
         await SettleAsync();
+        if (window.IsActive || BrowserWindowKeys.IsForeground(window) || window.Left > OffScreen / 2 || window.Top > OffScreen / 2)
+        {
+            throw new InvalidOperationException($"An audited window was activated or moved onto the screen (active {window.IsActive}, foreground {BrowserWindowKeys.IsForeground(window)}, at {window.Left:0},{window.Top:0}).");
+        }
+
         return window;
     }
 
@@ -133,6 +167,39 @@ internal sealed class AuditHost : IAsyncDisposable
             }
         }
     }
+
+    /// <summary>新增一個不連線的帳號（只寫入資料庫），讓需要帳號的畫面有內容可以稽核。只能用在沒有範例資料的容器。</summary>
+    public Task<AccountId> AddAccountAsync(string address, string displayName)
+    {
+        MailStore store = Provider.GetRequiredService<MailStore>();
+        return Provider.GetRequiredService<IStorageWriter>().ExecuteAsync(
+            WritePriority.Interactive,
+            ChangeOrigin.LocalAction,
+            transaction => store.AddAccount(transaction, new NewAccount(address, displayName, AccountProvider.Imap)),
+            TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>以桌面程式的內部型別建立物件（建構式可以不是公開的）。</summary>
+    public static T Create<T>(string typeName, params object?[] arguments) =>
+        (T)Activator.CreateInstance(
+            DesktopType(typeName),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+            binder: null,
+            arguments,
+            culture: null)!;
+
+    /// <summary>讀取物件的私有欄位；只用來取得桌面程式組合根已經建立好的服務。</summary>
+    public static T Field<T>(object owner, string name) =>
+        (T)(owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException($"{owner.GetType().Name}.{name} was not found.")).GetValue(owner)!;
+
+    /// <summary>呼叫物件的內部方法。</summary>
+    public static object? Call(object owner, string name, params object?[] arguments) =>
+        (owner.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException($"{owner.GetType().Name}.{name} was not found.")).Invoke(owner, arguments);
+
+    /// <summary>容器中以桌面程式內部型別登錄的服務。</summary>
+    public object Service(string typeName) => Provider.GetRequiredService(DesktopType(typeName));
 
     public static Type DesktopType(string name) => typeof(DesktopSettingsCenter).Assembly.GetType(name, throwOnError: true)!;
 
@@ -188,7 +255,7 @@ internal sealed class AuditHost : IAsyncDisposable
     }
 
     /// <summary>與啟動流程相同的註冊；回饋的呈現改用不顯示任何東西的替身，避免建立真正的主視窗。</summary>
-    private void Build(ThemeService theme, bool sampleData)
+    private void Build(ThemeService theme, bool sampleData, bool shellPresenters)
     {
         string directory = Path.Combine(_profileDirectory, sampleData ? "sample" : "mail");
         Directory.CreateDirectory(directory);
@@ -206,10 +273,14 @@ internal sealed class AuditHost : IAsyncDisposable
         Invoke("MailDesk.Desktop.Shell.ShellServiceCollectionExtensions", "AddShell", services, options);
         Invoke("MailDesk.Desktop.Integration.IntegrationServiceCollectionExtensions", "AddWindowsIntegration", services, AppIdentity.ForCurrentProcess(profile));
         Invoke("MailDesk.Desktop.Tray.TrayServiceCollectionExtensions", "AddTrayAndStartup", services);
-        var silent = new SilentAuditPresenter();
-        services.AddSingleton<IAnnouncer>(silent);
-        services.AddSingleton<IOverlayPresenter>(silent);
-        services.AddSingleton<IConfirmationPresenter>(new RecordingConfirmationPresenter());
+        if (!shellPresenters)
+        {
+            var silent = new SilentAuditPresenter();
+            services.AddSingleton<IAnnouncer>(silent);
+            services.AddSingleton<IOverlayPresenter>(silent);
+            services.AddSingleton<IConfirmationPresenter>(new RecordingConfirmationPresenter());
+        }
+
         _provider = services.BuildServiceProvider();
         if (!sampleData)
         {
@@ -223,6 +294,10 @@ internal sealed class AuditHost : IAsyncDisposable
             ?? throw new InvalidOperationException($"{type}.{method} was not found.");
         add.Invoke(null, arguments);
     }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool EnableWindow(nint window, [MarshalAs(UnmanagedType.Bool)] bool enable);
 
     internal sealed record PageRegistration(
         SettingsCenterPageDescriptor Descriptor,

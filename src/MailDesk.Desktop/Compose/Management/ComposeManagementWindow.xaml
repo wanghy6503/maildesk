@@ -42,6 +42,7 @@
       <TabControl x:Name="Pages"
                   Margin="8,0,8,8"
                   AutomationProperties.AutomationId="MailDesk.ComposeManagement.Pages"
+                  AutomationProperties.Name="{Binding Title}"
                   SelectionChanged="OnPageChanged">
         <!-- 寄件身分 -->
         <TabItem x:Name="IdentitiesTab"

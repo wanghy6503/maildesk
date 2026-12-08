@@ -121,6 +121,25 @@ internal static class AutomationAudit
         }
     }
 
+    /// <summary>自動化樹中看得到的可互動控制項數量；用來確認稽核真的看到了畫面的內容，而不是空的樹。</summary>
+    public static int InteractiveCount(DependencyObject root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        if (root is not UIElement element || UIElementAutomationPeer.CreatePeerForElement(element) is not { } peer)
+        {
+            return 0;
+        }
+
+        peer.ResetChildrenCache();
+        return Count(peer);
+
+        static int Count(AutomationPeer node) =>
+            (node.IsControlElement()
+                && NeedsName.Contains(node.GetAutomationControlType())
+                && Safe(() => node.IsOffscreen() ? "offscreen" : string.Empty).Length == 0 ? 1 : 0)
+            + Children(node).Sum(Count);
+    }
+
     /// <summary>自動化樹中每個有名稱的群組：螢幕助讀程式可以在這些區域之間移動。</summary>
     public static IEnumerable<string> Regions(DependencyObject root)
     {
@@ -169,9 +188,10 @@ internal static class AutomationAudit
 
         string name = Safe(peer.GetName);
         AutomationControlType type = peer.GetAutomationControlType();
+        string id = Safe(peer.GetAutomationId);
         string path = parentPath.Length == 0
-            ? Describe(className, type, name)
-            : $"{parentPath} > {Describe(className, type, name)}";
+            ? Describe(className, type, name, id)
+            : $"{parentPath} > {Describe(className, type, name, id)}";
 
         if (peer.IsControlElement())
         {
@@ -300,9 +320,10 @@ internal static class AutomationAudit
         }
     }
 
-    private static string Describe(string className, AutomationControlType type, string name)
+    private static string Describe(string className, AutomationControlType type, string name, string id)
     {
         string label = className.Length > 0 ? className : type.ToString();
+        label = id.Length > 0 ? $"{label}#{id}" : label;
         return name.Length > 0 ? $"{label}('{Trim(name)}')" : label;
     }
 
