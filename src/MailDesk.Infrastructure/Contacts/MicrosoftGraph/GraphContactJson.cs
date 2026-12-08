@@ -17,9 +17,6 @@ public static class GraphContactJson
         "displayName,givenName,middleName,surname,title,generation,nickName,emailAddresses,mobilePhone,businessPhones,homePhones,"
         + "homeAddress,businessAddress,otherAddress,businessHomePage,companyName,department,jobTitle,birthday,personalNotes,parentFolderId,changeKey";
 
-    /// <summary>沒有年份的生日在 Outlook 中以這個年份保存。</summary>
-    private const int NoYear = 1604;
-
     private static readonly JsonDocumentOptions Options = new() { MaxDepth = 64 };
 
     /// <summary>能力描述中的數量上限：每個種類一個位置的欄位，以及沒有位置的電話種類（上限 0）。</summary>
@@ -198,10 +195,11 @@ public static class GraphContactJson
             yield return ("jobTitle", OrNull(card.JobTitle));
         }
 
-        if ((changed & ContactCardFields.Birthday) != 0)
+        // Graph 的生日是完整的日期時間，沒有表示「沒有年份」的方式：沒有年份的生日不寫入（伺服器的值不變），以免寫入虛構的年份
+        if ((changed & ContactCardFields.Birthday) != 0 && card.Birthday is not { Year: null })
         {
-            yield return ("birthday", card.Birthday is { } birthday
-                ? JsonValue.Create(string.Create(CultureInfo.InvariantCulture, $"{birthday.Year ?? NoYear:D4}-{birthday.Month:D2}-{birthday.Day:D2}T00:00:00Z"))
+            yield return ("birthday", card.Birthday is { Year: { } year } birthday
+                ? JsonValue.Create(string.Create(CultureInfo.InvariantCulture, $"{year:D4}-{birthday.Month:D2}-{birthday.Day:D2}T00:00:00Z"))
                 : null);
         }
 
@@ -251,8 +249,7 @@ public static class GraphContactJson
             return null;
         }
 
-        int? year = date.Year == NoYear ? null : date.Year;
-        return ContactBirthday.IsValid(year, date.Month, date.Day) ? new ContactBirthday(year, date.Month, date.Day) : null;
+        return ContactBirthday.IsValid(date.Year, date.Month, date.Day) ? new ContactBirthday(date.Year, date.Month, date.Day) : null;
     }
 
     private static JsonValue? OrNull(string value) => value.Length == 0 ? null : JsonValue.Create(value);

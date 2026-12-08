@@ -38,6 +38,9 @@ public sealed class GoogleContactsProvider : IAddressBookProvider
 
     private const string GroupFields = "name,groupType,memberCount,metadata";
 
+    /// <summary>建立群組的回應可以要求的欄位（不含成員數）。</summary>
+    private const string CreatedGroupFields = "name,groupType,metadata";
+
     private readonly HttpClient _http;
     private readonly IOAuthAccessTokens _tokens;
     private readonly TimeProvider _time;
@@ -335,7 +338,7 @@ public sealed class GoogleContactsProvider : IAddressBookProvider
                         OAuthRestResponse created = await client.SendAsync(
                             HttpMethod.Post,
                             Url("contactGroups"),
-                            new JsonObject { ["contactGroup"] = new JsonObject { ["name"] = group.Name }, ["readGroupFields"] = GroupFields },
+                            new JsonObject { ["contactGroup"] = new JsonObject { ["name"] = group.Name }, ["readGroupFields"] = CreatedGroupFields },
                             null,
                             cancellationToken).ConfigureAwait(false);
                         if (!created.IsSuccess || created.Json() is not { } json || Text(json, "resourceName") is not { } id)

@@ -196,8 +196,9 @@ public sealed class MicrosoftContactsProvider : IAddressBookProvider
                         continue;
                     }
 
+                    // 只有資料夾不存在（404）才在本機刪除這本通訊錄；預設資料夾一定存在，它的 404 是路徑或服務的問題，不刪除
                     ContactSyncException failure = OAuthRestClient.Failure(response);
-                    throw response.Status is 404 or 410
+                    throw response.Status == 404 && book.Id != DefaultFolder
                         ? new ContactSyncException(failure.Failure) { StatusCode = failure.StatusCode, AddressBookGone = true }
                         : failure;
                 }

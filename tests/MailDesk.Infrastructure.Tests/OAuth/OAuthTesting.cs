@@ -209,6 +209,15 @@ internal sealed class OAuthHarness : IAsyncDisposable
         Uri redirect = ServerFor(client).Authorize(authorization);
         (int status, string body) = await Loopback.GetAsync(redirect, cancellationToken);
         OAuthSignInResult result = await signIn.WaitAsync(Patience, cancellationToken);
+
+        // 郵件的登入只要求登入時的範圍（漸進同意才會多帶），交換授權碼時也一樣
+        OAuthProviderDescriptor descriptor = OAuthProviderDescriptor.For(client.Provider);
+        Assert.Equal(descriptor.ScopeParameter, ServerFor(client).LastAuthorizationScope);
+        foreach (IReadOnlyDictionary<string, string> form in ServerFor(client).TokenRequests.Where(form => form.GetValueOrDefault("grant_type") == "authorization_code"))
+        {
+            Assert.Equal(descriptor.SendsScopeInTokenRequests ? descriptor.ScopeParameter : null, form.GetValueOrDefault("scope"));
+        }
+
         Observe(result);
         foreach (OAuthAuthorizationStarted item in started)
         {

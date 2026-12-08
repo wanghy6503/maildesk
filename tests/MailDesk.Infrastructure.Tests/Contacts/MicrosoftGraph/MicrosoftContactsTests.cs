@@ -98,6 +98,27 @@ public sealed class MicrosoftContactsTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Only_a_missing_folder_is_removed_locally_and_the_default_folder_never_is()
+    {
+        string family = _server.AddFolder("Family");
+        _server.AddContact(FakeGraphContactsServer.DefaultFolder, Contact("Alice", "alice@example.com"));
+        await _f.EnableAsync(ContactsScope);
+        await _f.SyncAsync();
+        _server.Server.Inject(request => request.Path.EndsWith("/me/contacts/delta", StringComparison.Ordinal), new FakeRestResponse(404));
+        _server.Server.Inject(request => request.Path.EndsWith($"/contactFolders/{family}/contacts/delta", StringComparison.Ordinal), new FakeRestResponse(410));
+
+        ContactSyncStatus failed = await _f.RoundAsync();
+
+        Assert.Equal(ContactSyncState.Failed, failed.State);
+        Assert.Equal(2, (await _f.BooksAsync()).Count);
+        Assert.Equal(["Alice"], (await _f.ContactsAsync()).Select(entry => entry.Card.DisplayName));
+
+        _server.Server.Inject(request => request.Path.EndsWith($"/contactFolders/{family}/contacts/delta", StringComparison.Ordinal), new FakeRestResponse(404));
+        await _f.RoundAsync();
+        Assert.Equal(["Contacts"], (await _f.BooksAsync()).Select(book => book.Name));
+    }
+
+    [Fact]
     public async Task A_change_patches_only_the_changed_properties_and_the_display_name_with_If_Match()
     {
         JsonObject contact = Contact("Alice", "alice@example.com");
@@ -152,7 +173,10 @@ public sealed class MicrosoftContactsTests : IAsyncDisposable
         await _f.SyncAsync();
         Assert.Contains(_server.Requests, request => request.Method == "POST" && request.Path.EndsWith($"/contactFolders/{family}/contacts", StringComparison.Ordinal));
         ContactEntry dad = await _f.ContactAsync("Dad");
-        Assert.Equal(new ContactBirthday(null, 6, 1), dad.Card.Birthday);
+
+        // Graph 不能表示沒有年份的生日：不寫入，讀回的是伺服器的值
+        Assert.Null(_server.Requests.Single(request => request.Method == "POST").Json!["birthday"]);
+        Assert.Null(dad.Card.Birthday);
 
         Assert.True(await _f.Book.DeleteContactAsync(dad.Id, Token));
         await _f.SyncAsync();
