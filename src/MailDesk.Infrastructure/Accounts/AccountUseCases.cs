@@ -52,6 +52,9 @@ public sealed record AccountUseCaseDependencies
 
     /// <summary>還原後的暫停；暫停期間移除帳號不撤銷 OAuth 授權（不連線）。沒有時視為沒有暫停。</summary>
     public IRestoreHold? RestoreHold { get; init; }
+
+    /// <summary>重新授權成功之後要通知的其他同步（通訊錄、行事曆）；沒有時是空的。</summary>
+    public IReadOnlyList<IAccountCredentialsListener> CredentialListeners { get; init; } = [];
 }
 
 /// <summary>
@@ -344,6 +347,7 @@ public sealed partial class AccountUseCases : IAccountUseCases
             }
 
             _deps.Sync.SettingsChanged(account);
+            CredentialsReplaced(account);
             Reauthorized(_logger, account.Value, AuthenticationMethod.Password);
             return new ReauthorizationResult(ReauthorizationOutcome.Reauthorized) { Check = check };
         }
@@ -408,6 +412,7 @@ public sealed partial class AccountUseCases : IAccountUseCases
 
             _deps.OAuth.ForgetAccessToken(fresh);
             _deps.Sync.SettingsChanged(account);
+            CredentialsReplaced(account);
             Reauthorized(_logger, account.Value, AuthenticationMethod.OAuth2);
             return new ReauthorizationResult(ReauthorizationOutcome.Reauthorized) { Check = check, OAuthSignIn = signIn };
         }
@@ -464,6 +469,15 @@ public sealed partial class AccountUseCases : IAccountUseCases
         _deps.Sync.SettingsChanged(account);
         CertificateTrusted(_logger, account.Value, service);
         return new CertificateTrustResult(CertificateTrustOutcome.Trusted) { Check = check };
+    }
+
+    /// <summary>通知其他同步帳密已經取代；它們各自排入重試，不在這裡等待。</summary>
+    private void CredentialsReplaced(AccountId account)
+    {
+        foreach (IAccountCredentialsListener listener in _deps.CredentialListeners)
+        {
+            listener.CredentialsReplaced(account);
+        }
     }
 
     /// <summary>

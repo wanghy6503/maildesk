@@ -59,6 +59,7 @@ public static class AccountServiceCollectionExtensions
             Sync = provider.GetRequiredService<IMailSyncService>(),
             Logger = provider.GetRequiredService<ILogger<AccountUseCases>>(),
             RestoreHold = provider.GetService<IRestoreHold>(),
+            CredentialListeners = [.. provider.GetServices<IAccountCredentialsListener>()],
         }));
         services.TryAddSingleton<IAccountProfiles>(provider => new AccountProfileReader(provider.GetRequiredService<IStorageReader>()));
 

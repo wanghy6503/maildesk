@@ -254,6 +254,7 @@ public sealed class AccountUseCasesTests : IAsyncLifetime
         Assert.IsType<SecretUndecryptable>(_harness.Secrets.Read(original));
         Assert.Equal([original], _harness.AddedSecrets);
         Assert.Empty(_harness.Sync.Calls);
+        Assert.Empty(_harness.Credentials.Replaced);
 
         _harness.Check.Respond = null;
         ReauthorizationResult result = await _harness.UseCases.ReauthorizeWithPasswordAsync(account, "fictional-password-2", Token);
@@ -264,6 +265,7 @@ public sealed class AccountUseCasesTests : IAsyncLifetime
         Assert.Equal([original], _harness.AddedSecrets);
         Assert.Equal(original, (await _harness.SettingsOfAsync(account)).Incoming.Secret);
         Assert.Equal([$"settings:{account.Value}"], _harness.Sync.Calls);
+        Assert.Equal([account], _harness.Credentials.Replaced);
     }
 
     [Fact]
@@ -315,6 +317,7 @@ public sealed class AccountUseCasesTests : IAsyncLifetime
         Assert.Equal(before.ToHashSet(), _harness.Secrets.Values.Keys.ToHashSet());
         Assert.Equal(original, (await _harness.SettingsOfAsync(account)).Incoming.Secret);
         Assert.Equal([$"settings:{account.Value}"], _harness.Sync.Calls);
+        Assert.Equal([account], _harness.Credentials.Replaced);
     }
 
     [Fact]

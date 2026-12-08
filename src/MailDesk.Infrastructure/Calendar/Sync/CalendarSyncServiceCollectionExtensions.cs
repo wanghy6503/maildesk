@@ -61,6 +61,7 @@ public static class CalendarSyncServiceCollectionExtensions
         services.TryAddSingleton<ICalendarSync>(provider => provider.GetRequiredService<CalendarSyncService>());
         services.TryAddSingleton<ICalendarSyncTrigger>(provider => provider.GetRequiredService<CalendarSyncService>());
         services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<CalendarSyncService>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IAccountCredentialsListener, CalendarSyncService>(provider => provider.GetRequiredService<CalendarSyncService>()));
         services.TryAddSingleton<ICalendarWrites>(provider => new CalendarWriteService(
             provider.GetRequiredService<CalendarStore>(),
             provider.GetRequiredService<ICalendarDirectory>(),

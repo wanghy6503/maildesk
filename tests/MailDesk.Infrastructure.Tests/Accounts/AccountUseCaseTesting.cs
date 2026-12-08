@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Accounts.Providers;
@@ -78,6 +79,16 @@ internal sealed class FakeSignInCheck(ISecretStore secrets) : ISignInCheck
 }
 
 /// <summary>同步控制的替身：依序記下用例的呼叫，例如 <c>start:1</c>、<c>stop:1:Disabled</c>、<c>settings:1</c>。</summary>
+/// <summary>記錄被通知帳密已經取代的帳號。</summary>
+internal sealed class RecordingCredentialsListener : IAccountCredentialsListener
+{
+    private readonly ConcurrentQueue<AccountId> _replaced = new();
+
+    public IReadOnlyList<AccountId> Replaced => [.. _replaced];
+
+    public void CredentialsReplaced(AccountId account) => _replaced.Enqueue(account);
+}
+
 internal sealed class RecordingSyncService : IMailSyncService
 {
     private readonly Lock _gate = new();
@@ -174,6 +185,7 @@ internal sealed class AccountUseCaseHarness : IAsyncDisposable
             Sync = Sync,
             Logger = OAuth.Log.For<AccountUseCases>(),
             RestoreHold = restoreHold,
+            CredentialListeners = [Credentials],
         });
         _baseline = [.. Secrets.Values.Keys];
     }
@@ -190,6 +202,9 @@ internal sealed class AccountUseCaseHarness : IAsyncDisposable
     public FakeSignInCheck Check { get; }
 
     public RecordingSyncService Sync { get; } = new();
+
+    /// <summary>重新授權成功後被通知的帳號（通訊錄與行事曆同步的替身）。</summary>
+    public RecordingCredentialsListener Credentials { get; } = new();
 
     public AccountSettingsStore Settings { get; }
 

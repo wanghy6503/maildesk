@@ -66,7 +66,7 @@ public sealed record ContactSyncDependencies
 /// 需要使用者處理的不自動重試，其他的在下一個間隔再試。網路恢復、系統恢復與立即同步重設退避。
 /// </para>
 /// </remarks>
-public sealed partial class ContactSyncCoordinator : IContactSync, IHostedService, IAsyncDisposable
+public sealed partial class ContactSyncCoordinator : IContactSync, IAccountCredentialsListener, IHostedService, IAsyncDisposable
 {
     private static readonly TimeSpan[] CredentialRetries = [TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(120)];
 
@@ -313,6 +313,9 @@ public sealed partial class ContactSyncCoordinator : IContactSync, IHostedServic
     }
 
     public void SyncNow(AccountId account) => Wake(account, resetBackoff: true);
+
+    /// <summary>重新授權之後立即以新的帳密重試，解除帳密被拒的狀態。</summary>
+    public void CredentialsReplaced(AccountId account) => SyncNow(account);
 
     public void ContactsViewOpened() => WakeAll(resetBackoff: false, onlyStale: true);
 

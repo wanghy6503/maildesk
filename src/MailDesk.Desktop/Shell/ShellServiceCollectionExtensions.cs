@@ -59,6 +59,8 @@ using MailDesk.Infrastructure.Calendar.Sync;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
 using MailDesk.Infrastructure.Contacts;
+using MailDesk.Infrastructure.Contacts.Google;
+using MailDesk.Infrastructure.Contacts.MicrosoftGraph;
 using MailDesk.Infrastructure.Conversion;
 using MailDesk.Infrastructure.Downloads;
 using MailDesk.Infrastructure.Folders;
@@ -171,8 +173,10 @@ internal static class ShellServiceCollectionExtensions
             services.AddRecipientSuggestions();
 
             // 聯絡人：「這台電腦」與帳號同步的通訊錄（預設關閉，每個帳號分別開啟）、群組與隱藏的位址，自動完成因此合併所有通訊錄的聯絡人並排除隱藏的位址；
-            // 通訊錄的同步協調是主機服務
+            // 通訊錄的同步協調是主機服務；Google 與 Microsoft 的通訊錄是另外的供應者，以 OAuth 帳號另外同意的範圍連線
             services.AddContactSync();
+            services.AddGoogleContacts();
+            services.AddMicrosoftContacts();
             services.AddIdentityDirectory();
             services.AddCompose();
             services.AddIdentityManagement();

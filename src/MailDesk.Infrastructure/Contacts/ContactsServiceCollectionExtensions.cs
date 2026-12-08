@@ -69,6 +69,7 @@ public static class ContactsServiceCollectionExtensions
         }));
         services.TryAddSingleton<IContactSync>(provider => provider.GetRequiredService<ContactSyncCoordinator>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, ContactSyncCoordinator>(provider => provider.GetRequiredService<ContactSyncCoordinator>()));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IAccountCredentialsListener, ContactSyncCoordinator>(provider => provider.GetRequiredService<ContactSyncCoordinator>()));
         return services;
     }
 }

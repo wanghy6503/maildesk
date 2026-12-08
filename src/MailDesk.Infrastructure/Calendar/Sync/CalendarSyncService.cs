@@ -34,7 +34,7 @@ public interface ICalendarSyncTrigger
 /// 日誌只記錄帳號與行事曆的識別碼、步驟、狀態碼、數量與耗時。
 /// </para>
 /// </remarks>
-public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTrigger, IHostedService, IAsyncDisposable
+public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTrigger, IAccountCredentialsListener, IHostedService, IAsyncDisposable
 {
     /// <summary>成功之後到下一輪的間隔。</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(15);
@@ -224,6 +224,9 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
             state.Wake.Set();
         }
     }
+
+    /// <summary>重新授權之後立即以新的帳密重試，解除帳密被拒與需要重新登入的狀態。</summary>
+    public void CredentialsReplaced(AccountId account) => SyncNow(account);
 
     public void ViewOpened()
     {
