@@ -16,6 +16,8 @@ namespace MailDesk.Desktop.Performance;
 ///   再等介面執行緒做完這一輪的版面配置與繪製。閱讀頁內郵件框架的載入不在其中。</item>
 ///   <item><c>search</c>：切換到搜尋的檢視到清單載入結果的第一頁，再等這一輪的版面配置與繪製。</item>
 /// </list>
+/// 另外記下啟動的兩個時間點（從程序啟動起算）：主視窗顯示之後介面執行緒第一次能處理輸入
+/// （比輸入優先的工作——版面配置、繪製、資料繫結——都做完了），以及清單的第一頁載入並繪製完成。
 /// 只有毫秒數，沒有任何郵件內容。所有事件都在介面執行緒上送達，量測的狀態只在介面執行緒上改變；讀取另外加鎖。
 /// </summary>
 internal sealed class InteractionTimings : IDisposable
@@ -35,6 +37,10 @@ internal sealed class InteractionTimings : IDisposable
     private long? _openStarted;
     private long? _searchStarted;
     private bool _searchSawLoading;
+    private readonly DateTime _processStarted;
+    private double _inputReady = -1;
+    private double _firstPage = -1;
+    private bool _firstPageScheduled;
 
     public InteractionTimings(WorkspaceContext workspace, ReadingViewModel reading, ThreadListViewModel list, Dispatcher dispatcher)
     {
@@ -46,6 +52,21 @@ internal sealed class InteractionTimings : IDisposable
         _workspace.ViewChanged += OnViewChanged;
         _reading.ThreadShown += OnThreadShown;
         _list.PropertyChanged += OnListChanged;
+        using (Process process = Process.GetCurrentProcess())
+        {
+            _processStarted = process.StartTime;
+        }
+
+        _dispatcher.BeginInvoke(DispatcherPriority.Input, WhenInputReady);
+    }
+
+    /// <summary><c>ok inputReadyMs=… firstPageMs=…</c>：啟動的兩個時間點，還沒到的是 -1。</summary>
+    public string StartupReport()
+    {
+        lock (_gate)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"ok inputReadyMs={_inputReady:0.0} firstPageMs={_firstPage:0.0}");
+        }
     }
 
     /// <summary><c>ok count=… lastMs=…</c>：至今量到幾次與最後一次的毫秒數；不認得的種類回傳錯誤。</summary>
@@ -105,7 +126,18 @@ internal sealed class InteractionTimings : IDisposable
 
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(ThreadListViewModel.IsLoading) || _searchStarted is not { } started)
+        if (e.PropertyName != nameof(ThreadListViewModel.IsLoading))
+        {
+            return;
+        }
+
+        if (!_list.IsLoading && !_firstPageScheduled)
+        {
+            _firstPageScheduled = true;
+            _dispatcher.InvokeAsync(() => SetStartup(ref _firstPage), DispatcherPriority.Loaded);
+        }
+
+        if (_searchStarted is not { } started)
         {
             return;
         }
@@ -121,6 +153,29 @@ internal sealed class InteractionTimings : IDisposable
         {
             _searchStarted = null;
             AfterRender(started, _searches);
+        }
+    }
+
+    /// <summary>
+    /// 輸入優先的工作第一次執行：主視窗已經顯示時就是可以操作的時間點；還沒顯示（啟動途中有東西先處理了訊息）時再排一次。
+    /// </summary>
+    private void WhenInputReady()
+    {
+        if (System.Windows.Application.Current?.MainWindow is not { IsVisible: true })
+        {
+            _dispatcher.BeginInvoke(DispatcherPriority.Input, WhenInputReady);
+            return;
+        }
+
+        SetStartup(ref _inputReady);
+    }
+
+    private void SetStartup(ref double field)
+    {
+        double elapsed = (DateTime.Now - _processStarted).TotalMilliseconds;
+        lock (_gate)
+        {
+            field = elapsed;
         }
     }
 

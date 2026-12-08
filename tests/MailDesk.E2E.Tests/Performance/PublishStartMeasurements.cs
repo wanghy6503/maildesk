@@ -4,8 +4,8 @@ using MailDesk.E2E.Tests.Harness;
 namespace MailDesk.E2E.Tests.Performance;
 
 /// <summary>
-/// 自足式發行有沒有預先編譯的冷啟動差異，供封裝決定預設值。兩種輸出都發行到建置輸出的 <c>perf/publish</c>，
-/// 不修改存放庫的發行設定。只在明確要求時執行；發行本身要數分鐘。
+/// 自足式發行有沒有預先編譯的冷啟動差異，供封裝決定預設值。發行的參數與發行指令稿相同（只有預先編譯的開關不同），
+/// 兩種輸出都發行到建置輸出的 <c>perf/publish</c>，不修改存放庫的發行設定。只在明確要求時執行；發行本身要數分鐘。
 /// </summary>
 public sealed class PublishStartMeasurements
 {
@@ -32,11 +32,13 @@ public sealed class PublishStartMeasurements
                 Assert.True(File.Exists(executable), "The publish output has no MailDesk.exe: " + output);
 
                 var window = new List<double>();
+                var interactive = new List<double>();
                 var started = new List<double>();
                 for (int launch = 0; launch < Launches; launch++)
                 {
                     ColdStart measured = ColdStartProbe.Measure(executable, profile);
                     window.Add(measured.Window);
+                    interactive.Add(measured.Interactive);
                     started.Add(measured.ShellStarted);
                     load.Observe();
                 }
@@ -49,7 +51,8 @@ public sealed class PublishStartMeasurements
                     files = Directory.GetFiles(output, "*", SearchOption.AllDirectories).Length,
                     shellStartedMilliseconds = PerfSummary.Of(started),
                     mainWindowMilliseconds = PerfSummary.Of(window),
-                    samples = window.Select(value => Math.Round(value, 1)),
+                    interactiveMilliseconds = PerfSummary.Of(interactive),
+                    samples = interactive.Select(value => Math.Round(value, 1)),
                 });
             }
 
@@ -85,6 +88,9 @@ public sealed class PublishStartMeasurements
             "publish", Path.Combine(repositoryRoot, "src", "MailDesk.Desktop"),
             "-c", "Release", "-r", "win-x64", "--self-contained",
             "-p:PublishReadyToRun=" + (readyToRun ? "true" : "false"),
+
+            // 與發行指令稿相同：偵錯符號不隨產品散布
+            "-p:DebugType=none",
             "-o", output,
         })
         {

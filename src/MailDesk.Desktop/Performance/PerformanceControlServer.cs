@@ -23,6 +23,7 @@ namespace MailDesk.Desktop.Performance;
 ///   <item><c>stats</c>：強制回收後的受管理堆積、各世代的回收次數、變更集的訂閱數、視窗數與停頓的統計。</item>
 ///   <item><c>timing open</c>、<c>timing search</c>：行程內量到的開信與搜尋次數及最後一次的毫秒數（見 <see cref="InteractionTimings"/>）；
 ///   外殼的工作區、閱讀區與清單不在容器中時回傳錯誤。</item>
+///   <item><c>startup</c>：啟動時介面第一次能處理輸入與清單第一頁繪製完成的時間（從程序啟動起算的毫秒）。</item>
 /// </list>
 /// </summary>
 internal sealed class PerformanceControlServer(
@@ -144,6 +145,9 @@ internal sealed class PerformanceControlServer(
 
             case "timing":
                 return _timings?.Report(argument) ?? "error timings unavailable";
+
+            case "startup":
+                return _timings?.StartupReport() ?? "error timings unavailable";
 
             default:
                 return "error unknown command";

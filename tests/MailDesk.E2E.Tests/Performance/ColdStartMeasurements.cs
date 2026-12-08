@@ -5,7 +5,7 @@ namespace MailDesk.E2E.Tests.Performance;
 
 /// <summary>
 /// 冷啟動：兩個帳號一萬封的資料集，同一份設定檔連續啟動並關閉十次，量程序啟動到主視窗出現、
-/// 到外殼可以操作、到清單第一頁顯示。只在明確要求時執行；結果寫進建置輸出的 <c>e2e/perf</c>。
+/// 到介面可以操作（主視窗顯示後介面執行緒第一次能處理輸入）、到清單第一頁繪製完成。只在明確要求時執行；結果寫進建置輸出的 <c>e2e/perf</c>。
 /// </summary>
 /// <remarks>
 /// 數字受同時進行的建置與測試影響，證據中附上期間的處理器使用率與建置相關行程數。
@@ -26,9 +26,7 @@ public sealed class ColdStartMeasurements
         PerfCorpus.Prepare(profile);
         MachineLoad load = MachineLoad.Start();
         var window = new List<double>();
-        var folders = new List<double>();
         var interactive = new List<double>();
-        var reading = new List<double>();
         var rows = new List<double>();
         var firstLog = new List<double>();
         var shellStarted = new List<double>();
@@ -38,9 +36,7 @@ public sealed class ColdStartMeasurements
             {
                 ColdStart measured = ColdStartProbe.Measure(BuildOutput.ExecutablePath, profile);
                 window.Add(measured.Window);
-                folders.Add(measured.Folders);
                 interactive.Add(measured.Interactive);
-                reading.Add(measured.ReadingPane);
                 rows.Add(measured.FirstRows);
                 firstLog.Add(measured.FirstLogLine);
                 shellStarted.Add(measured.ShellStarted);
@@ -63,9 +59,7 @@ public sealed class ColdStartMeasurements
             firstLogLineMilliseconds = PerfSummary.Of(firstLog),
             shellStartedMilliseconds = PerfSummary.Of(shellStarted),
             mainWindowMilliseconds = PerfSummary.Of(window),
-            folderPaneMilliseconds = PerfSummary.Of(folders),
             interactiveMilliseconds = interactiveSummary,
-            readingPaneMilliseconds = PerfSummary.Of(reading),
             firstPageMilliseconds = PerfSummary.Of(rows),
             targetMilliseconds = TargetMilliseconds,
             samples = new
@@ -73,9 +67,7 @@ public sealed class ColdStartMeasurements
                 firstLogLine = firstLog.Select(value => Math.Round(value, 1)),
                 shellStarted = shellStarted.Select(value => Math.Round(value, 1)),
                 mainWindow = window.Select(value => Math.Round(value, 1)),
-                folderPane = folders.Select(value => Math.Round(value, 1)),
                 interactive = interactive.Select(value => Math.Round(value, 1)),
-                readingPane = reading.Select(value => Math.Round(value, 1)),
                 firstPage = rows.Select(value => Math.Round(value, 1)),
             },
         });
