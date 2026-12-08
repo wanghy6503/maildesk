@@ -64,7 +64,7 @@
 Start MailDesk again to continue. If this keeps happening, share the log from this folder to help find the cause.</value>
   </data>
   <data name="MailDatabaseNewerMessage" xml:space="preserve">
-    <value>The mail database was created by a newer version of MailDesk and this version can't open it. MailDesk didn't start, and the mail database wasn't changed. Install the newer version, or restore a backup into a different profile folder and open that instead.
+    <value>The mail database was created by a newer version of MailDesk and this version can't open it. MailDesk didn't start, and the mail database wasn't changed. Install the newer version to keep using this profile. To use this version, start MailDesk with --profile and a different profile folder, then add your accounts again: mail is synced again from the server, and data that exists only on this computer and can't be rebuilt, such as drafts and mail waiting to be sent, stays in the original profile.
 
 Details were written to the log in this folder:
 
