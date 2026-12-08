@@ -36,6 +36,9 @@
   <data name="MessageFileInvalid" xml:space="preserve">
     <value>檔案路徑「{0}」不是有效的路徑。</value>
   </data>
+  <data name="ArgumentAfterMailtoLink" xml:space="preserve">
+    <value>mailto: 網址必須是最後一個參數；網址之後的參數可能是開啟連結的網頁夾帶的，因此不啟動。</value>
+  </data>
   <data name="ConflictingActions" xml:space="preserve">
     <value>--compose、mailto: 網址與 .eml 檔案只能指定其中一個。</value>
   </data>
