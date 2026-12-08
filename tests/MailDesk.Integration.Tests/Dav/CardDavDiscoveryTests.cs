@@ -7,7 +7,7 @@ namespace MailDesk.Integration.Tests.Dav;
 
 /// <summary>
 /// 對 Radicale 的 CardDAV 探索：固定探索路徑的轉址、主體與首頁、多本通訊錄與它們的屬性；
-/// DNS 服務紀錄沒有路徑時使用目標主機上的固定探索路徑；憑證不受信任與帳密被拒。
+/// DNS 服務紀錄沒有路徑時使用目標主機上的固定探索路徑（目標與電子郵件不同網域時先停下，確認主機後才連線）；憑證不受信任與帳密被拒。
 /// </summary>
 [Collection(RadicaleCollectionDefinition.Name)]
 public sealed class CardDavDiscoveryTests(RadicaleFixture fixture)
@@ -50,7 +50,7 @@ public sealed class CardDavDiscoveryTests(RadicaleFixture fixture)
     }
 
     [Fact]
-    public async Task A_service_record_without_a_path_leads_to_the_well_known_path_on_its_target_host()
+    public async Task A_service_record_without_a_path_leads_to_the_well_known_path_on_its_target_host_once_the_host_is_confirmed()
     {
         DavTestAccount account = Server.CreateAccount();
         await Server.CreateAddressBookAsync(account, "contacts", "Contacts", null, _cancellationToken);
@@ -58,13 +58,20 @@ public sealed class CardDavDiscoveryTests(RadicaleFixture fixture)
         dns.Services["_carddavs._tcp.example.com"] = [new DnsServiceRecord("localhost", Server.BaseUri.Port, Priority: 0, Weight: 0)];
         var service = new CardDavService(DavTestSupport.Connector(dns));
 
-        CardDavDiscovery discovery = await service.DiscoverAsync(null, "example.com", account.Basic(), Server.Trusted(), _cancellationToken);
+        // 目標主機與電子郵件的網域不同：送出帳密之前停下
+        DavException stopped = await Assert.ThrowsAsync<DavException>(() => service.DiscoverAsync(null, "example.com", account.Basic(), Server.Trusted(), _cancellationToken));
+        DavDiscovery discovery = await DavTestSupport.Connector(dns).DiscoverAsync(
+            new DavDiscoveryRequest(DavServiceKind.CardDav, null, "example.com") { CollectionProperties = CardDavAddressBook.Properties, ConfirmedHost = "localhost" },
+            account.Basic(),
+            Server.Trusted(),
+            _cancellationToken);
 
-        Assert.Equal(DavStartSource.ServiceRecord, discovery.Service.Source);
-        Assert.Equal(new Uri($"https://localhost:{Server.BaseUri.Port}/.well-known/carddav"), discovery.Service.Start);
-        Assert.Equal(["SRV _carddavs._tcp.example.com", "TXT _carddavs._tcp.example.com"], dns.Queries);
-        Assert.Equal("localhost", discovery.Service.Principal.Host);
-        Assert.Single(discovery.AddressBooks);
+        Assert.Equal((DavFailure.HostConfirmationRequired, "localhost"), (stopped.Failure, stopped.Host));
+        Assert.Equal(DavStartSource.ServiceRecord, discovery.Source);
+        Assert.Equal(new Uri($"https://localhost:{Server.BaseUri.Port}/.well-known/carddav"), discovery.Start);
+        Assert.Equal(["SRV _carddavs._tcp.example.com", "TXT _carddavs._tcp.example.com", "SRV _carddavs._tcp.example.com", "TXT _carddavs._tcp.example.com"], dns.Queries);
+        Assert.Equal("localhost", discovery.Principal.Host);
+        Assert.Single(discovery.Collections);
     }
 
     [Fact]
