@@ -158,6 +158,22 @@ public sealed class CalendarResourceParserTests
         Assert.True(components[2].IsThisAndFuture);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_zoned_recurrence_identifier_is_the_instant_it_names_even_if_the_file_defines_the_zone_differently(bool wrongDefinition)
+    {
+        string[] wrong = ["BEGIN:VTIMEZONE", "TZID:Europe/Vienna", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0500", "TZOFFSETTO:+0500", "END:STANDARD", "END:VTIMEZONE"];
+        CalendarParseResult result = Parse(
+        [
+            .. wrongDefinition ? wrong : [],
+            .. Event("u@example.org", "DTSTART;TZID=Europe/Vienna:20260903T170000", "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TH"),
+            .. Event("u@example.org", "RECURRENCE-ID;TZID=Europe/Vienna:20260917T170000", "DTSTART;TZID=Europe/Vienna:20260924T170000"),
+        ]);
+
+        Assert.Equal(new DateTimeOffset(2026, 9, 17, 15, 0, 0, TimeSpan.Zero), result.Groups.Single().Components[1].RecurrenceId!.Value.Instant);
+    }
+
     [Fact]
     public void An_all_day_exception_is_identified_by_its_date()
     {

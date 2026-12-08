@@ -21,6 +21,17 @@ public sealed class CalendarTimeZoneResolverTests
         Assert.Equal("Asia/Taipei", zone);
     }
 
+    [Theory]
+    [InlineData("Pacific Standard Time", "20260701T120000", "America/Los_Angeles", 19)]
+    [InlineData("W. Europe Standard Time", "20240115T160000", "Europe/Berlin", 15)]
+    public void A_windows_name_without_a_definition_in_the_file_reads_at_the_instant_it_means(string tzid, string wall, string iana, int utcHour)
+    {
+        (CalendarTime start, string? zone) = Start([], $"DTSTART;TZID={tzid}:{wall}");
+
+        Assert.Equal(utcHour, start.Instant!.Value.UtcDateTime.Hour);
+        Assert.Equal(iana, zone);
+    }
+
     [Fact]
     public void An_outlook_display_name_reads_through_the_definition_in_the_file_as_a_fixed_offset()
     {
