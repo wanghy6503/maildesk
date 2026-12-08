@@ -76,10 +76,17 @@
             <DataTemplate DataType="{x:Type palette:CommandPaletteItem}">
               <Grid x:Name="Row" AutomationProperties.HelpText="{Binding UnavailableReason}">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
+                <ui:SymbolIcon x:Name="UnavailableIcon"
+                               Margin="0,0,8,0"
+                               VerticalAlignment="Center"
+                               FontSize="{DynamicResource Md.Icon.Small}"
+                               Symbol="Prohibited16"
+                               Visibility="Collapsed" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <TextBlock Style="{DynamicResource Md.Text.Body}"
                              TextTrimming="CharacterEllipsis"
                              Text="{Binding Title}" />
@@ -88,7 +95,7 @@
                              TextTrimming="CharacterEllipsis"
                              Text="{Binding Category}" />
                 </StackPanel>
-                <TextBlock Grid.Column="1"
+                <TextBlock Grid.Column="2"
                            Margin="16,0,0,0"
                            VerticalAlignment="Center"
                            Style="{DynamicResource Md.Text.Caption}"
@@ -96,9 +103,10 @@
                            Text="{Binding ShortcutText}" />
               </Grid>
               <DataTemplate.Triggers>
-                <!-- 不可用的命令仍然列出，以次要文字色與原因說明區分 -->
+                <!-- 不可用的命令仍然列出：不只換成停用的文字色，另外加上禁止圖示；原因在輔助說明與選取時的說明列 -->
                 <DataTrigger Binding="{Binding IsAvailable}" Value="False">
                   <Setter TargetName="Row" Property="TextElement.Foreground" Value="{DynamicResource Md.Brush.Text.Disabled}" />
+                  <Setter TargetName="UnavailableIcon" Property="Visibility" Value="Visible" />
                 </DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>
