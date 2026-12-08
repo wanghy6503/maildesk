@@ -82,7 +82,7 @@ internal sealed partial class ContactsView : UserControl
         return item is not null && FocusItem(SourceList, item) || SourceList.Focus();
     }
 
-    /// <summary>詳情窗格的預設元素：表單的第一個欄位、面板的第一個控制項，或詳情中第一個可以取得焦點的元素。</summary>
+    /// <summary>詳情窗格的預設元素：表單的第一個欄位、面板的第一個控制項、詳情中第一個可以取得焦點的元素，或沒有選取與多選的說明。</summary>
     public bool FocusDetail()
     {
         if (Editor.Visibility == Visibility.Visible)
@@ -90,9 +90,17 @@ internal sealed partial class ContactsView : UserControl
             return DisplayNameBox.Focus();
         }
 
-        FrameworkElement shown = PanelHost.Visibility == Visibility.Visible ? PanelHost
-            : Detail.Visibility == Visibility.Visible ? Detail
-            : DetailArea;
+        if (NoSelection.Visibility == Visibility.Visible)
+        {
+            return NoSelection.Focus();
+        }
+
+        if (MultipleSelection.Visibility == Visibility.Visible)
+        {
+            return MultipleSelection.Focus();
+        }
+
+        FrameworkElement shown = PanelHost.Visibility == Visibility.Visible ? PanelHost : Detail;
         return shown.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)) && IsKeyboardFocusWithin;
     }
 

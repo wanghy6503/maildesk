@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MailDesk.Core.Contacts;
+using MailDesk.Presentation.Accounts.Settings;
 using MailDesk.Presentation.Contacts;
 using MailDesk.Presentation.Workspace;
 using MailDesk.WebView.Tests.WebRegion;
@@ -64,6 +65,25 @@ public sealed class ContactsAuditTests
             await AuditHost.SettleAsync();
             Assert.IsType<ContactMergePanelViewModel>(contacts.Panel);
             Audit("contacts:merge", window, view, minimumControls: 6);
+        });
+    }
+
+    [Fact]
+    public async Task The_contacts_and_calendar_sync_sections_of_the_account_settings_name_every_control()
+    {
+        await RegionApp.InvokeAsync(async theme =>
+        {
+            await using AuditHost host = await AuditHost.CreateAsync(theme, sampleData: false);
+            await host.AddAccountAsync("me@example.com", "Me");
+            using AccountsSettingsPage page = await SyncSectionStubs.OpenAccountsPageAsync(host.Provider);
+            Assert.True(page.Detail!.ContactSync!.ShowsUrlEntry);
+            Assert.NotNull(page.Detail.CalendarSync!.PendingHost);
+            AuditHost.PageRegistration registration = host.SettingsPages().Single(candidate => candidate.Descriptor.Id == AccountsSettingsPage.PageId);
+            var view = (FrameworkElement)Activator.CreateInstance(registration.View)!;
+            view.DataContext = page;
+            Window window = await host.HostAsync(view, "MailDesk.Tests.AccountSync");
+            await AuditHost.SettleAsync();
+            Audit("accounts:sync", window, view, minimumControls: 10);
         });
     }
 

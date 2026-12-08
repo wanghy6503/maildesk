@@ -337,8 +337,10 @@
               BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
               BorderThickness="1,0,0,0">
         <Grid>
+          <!-- 沒有選取與多選的說明可以取得焦點：詳情窗格因此一定是 F6 的一站，不會因為沒有控制項而被跳過或卡住 -->
           <TextBlock x:Name="NoSelection"
                      Margin="16"
+                     Focusable="True"
                      AutomationProperties.AutomationId="MailDesk.Contacts.NoSelection"
                      Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                      Style="{DynamicResource Md.Text.Body}"
@@ -347,6 +349,7 @@
 
           <TextBlock x:Name="MultipleSelection"
                      Margin="16"
+                     Focusable="True"
                      AutomationProperties.AutomationId="MailDesk.Contacts.MultipleSelection"
                      Foreground="{DynamicResource Md.Brush.Text.Secondary}"
                      Style="{DynamicResource Md.Text.Body}"

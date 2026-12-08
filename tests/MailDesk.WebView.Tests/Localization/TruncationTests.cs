@@ -9,7 +9,10 @@ using MailDesk.Core.Settings;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Integration;
 using MailDesk.Infrastructure.Profiles;
+using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Presentation.Accounts;
+using MailDesk.Presentation.Accounts.Settings;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose.Management;
@@ -202,6 +205,38 @@ public sealed partial class TruncationTests : IDisposable
                 window.Close();
                 await TextFit.SettleAsync();
             }
+
+            AssertFits(culture, report, []);
+        });
+    }
+
+    /// <summary>帳號設定的通訊錄與行事曆區段（輸入網址與主機確認的狀態）：英文與台灣繁體中文都沒有截斷。</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("zh-TW")]
+    public async Task The_account_sync_sections_show_their_text_without_truncation(string culture)
+    {
+        await InCulture(culture, async theme =>
+        {
+            await using ServiceProvider provider = Build(theme, culture);
+            EnsureApplicationResources();
+            MailStore store = provider.GetRequiredService<MailStore>();
+            await provider.GetRequiredService<IStorageWriter>().ExecuteAsync(
+                WritePriority.Interactive,
+                ChangeOrigin.LocalAction,
+                transaction => store.AddAccount(transaction, new NewAccount("me@example.com", "Me", AccountProvider.Imap)),
+                TestContext.Current.CancellationToken);
+            using AccountsSettingsPage page = await Accessibility.SyncSectionStubs.OpenAccountsPageAsync(provider);
+            Registration registration = Registrations(provider).Single(candidate => candidate.Descriptor.Id == AccountsSettingsPage.PageId);
+            var view = (FrameworkElement)Activator.CreateInstance(registration.View)!;
+            view.DataContext = page;
+            Window window = TextFit.Host(view, SettingsWidth - 260, 2000);
+            var report = new TextFitReport();
+            await ShowAsync(window, () =>
+            {
+                report.Add(TextFit.Inspect(window, "accounts/sync"));
+                return Task.CompletedTask;
+            });
 
             AssertFits(culture, report, []);
         });

@@ -93,7 +93,8 @@ public sealed class ContactsJourneyTests
     }
 
     /// <summary>
-    /// 純鍵盤：聯絡人顯示時 F6 依序經過通訊錄與群組、清單與詳情三欄（不必先以滑鼠點過任何一欄）。需要前景，明確執行。
+    /// 純鍵盤：聯絡人顯示時 F6 依序經過通訊錄與群組、清單與詳情三欄（不必先以滑鼠點過任何一欄，也沒有選取任何聯絡人），
+    /// 經過狀態列等其他區域後繞回通訊錄與群組。需要前景，明確執行。
     /// </summary>
     [Fact(Explicit = true)]
     public void F6_moves_through_the_address_books_the_list_and_the_detail()
@@ -102,14 +103,15 @@ public sealed class ContactsJourneyTests
         Invoke(session, "MailDesk.NavRail.Contacts");
         AddContact(session, Ming, "ming@example.com");
         WaitForRows(session, [Ming]);
-        Select(Row(session, Ming));
+        Select(Source(session, "這台電腦"));
+        WaitForRows(session, [Ming]);
         if (!KeyboardInput.TryBringToForeground(session.MainWindowHandle, TimeSpan.FromSeconds(3)))
         {
             throw new ForegroundLostException("The window under test could not be brought to the foreground; the keyboard path was not run.");
         }
 
         List<string> visited = [];
-        for (int press = 0; press < 8; press++)
+        for (int press = 0; press < 10; press++)
         {
             KeyboardInput.Press(session.MainWindowHandle, KeyboardInput.F6);
             Shell.Settle();
@@ -118,6 +120,9 @@ public sealed class ContactsJourneyTests
 
         string order = string.Join(" > ", visited);
         Assert.True(order.Contains("Sources > List > Detail", StringComparison.Ordinal), "F6 visited: " + order);
+        int first = visited.IndexOf("Sources");
+        Assert.True(visited.IndexOf("Sources", first + 1) > first, "F6 did not come back around to the address books: " + order);
+        Assert.Contains("other", visited);
         Assert.Equal(0, session.Close());
         WaitUntilProfileIsReleased(session);
     }
