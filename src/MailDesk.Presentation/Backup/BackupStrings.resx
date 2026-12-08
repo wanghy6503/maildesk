@@ -52,7 +52,7 @@
     <value>備份檔沒有加密，包含郵件內容（草稿、待寄、本機封存；完整快照時包含所有已下載的郵件），請存放在安全的位置。</value>
   </data>
   <data name="Backup.Note.Excluded" xml:space="preserve">
-    <value>日誌、暫存檔、衍生內容與 AI 結果快取都不包含。</value>
+    <value>日誌、暫存檔、衍生內容與 AI 結果快取都不包含。帳號同步的通訊錄（伺服器上已有）與還沒送出的聯絡人修改也不包含：還原並重新登入後，通訊錄會重新同步。</value>
   </data>
   <data name="Note.Secrets" xml:space="preserve">
     <value>備份不含密碼、權杖與金鑰：還原後要重新登入所有帳號、重新輸入 AI 金鑰。</value>

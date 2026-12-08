@@ -12,6 +12,7 @@ using MailDesk.Core.Sending;
 using MailDesk.Core.Sending.Freezing;
 using MailDesk.Core.Snooze;
 using MailDesk.Infrastructure.Contacts.CardDav;
+using MailDesk.Infrastructure.Contacts.Sync;
 using MailDesk.Infrastructure.Dav;
 using MailDesk.Presentation.Compose;
 
@@ -76,6 +77,31 @@ internal static class SideEffectRules
                 nameof(IContactBook.ImportVCardAsync),
             ]),
         new(
+            typeof(IAddressBookContacts),
+            [
+                nameof(IAddressBookContacts.CreateContactAsync),
+                nameof(IAddressBookContacts.UpdateContactAsync),
+                nameof(IAddressBookContacts.DeleteContactAsync),
+                nameof(IAddressBookContacts.CreateGroupAsync),
+                nameof(IAddressBookContacts.RenameGroupAsync),
+                nameof(IAddressBookContacts.DeleteGroupAsync),
+                nameof(IAddressBookContacts.AddToGroupAsync),
+                nameof(IAddressBookContacts.RemoveFromGroupAsync),
+                nameof(IAddressBookContacts.MergeContactsAsync),
+                nameof(IAddressBookContacts.ImportAsync),
+                nameof(IAddressBookContacts.CopyToThisComputerAsync),
+            ]),
+        new(
+            typeof(IContactSync),
+            [
+                nameof(IContactSync.EnableAsync),
+                nameof(IContactSync.DisableAsync),
+                nameof(IContactSync.SyncNow),
+                nameof(IContactSync.RetryAsync),
+                nameof(IContactSync.DiscardAsync),
+                nameof(IContactSync.RecreateOnThisComputerAsync),
+            ]),
+        new(
             typeof(IReminderService),
             [
                 nameof(IReminderService.SetAsync),
@@ -92,6 +118,9 @@ internal static class SideEffectRules
         // 通訊錄與行事曆在伺服器上的寫入：DAV 核心與 CardDAV 用戶端的建立、修改與刪除（讀取與同步可以使用）
         new(typeof(DavClient), [nameof(DavClient.CreateAsync), nameof(DavClient.UpdateAsync), nameof(DavClient.DeleteAsync)]),
         new(typeof(CardDavClient), [nameof(CardDavClient.CreateAsync), nameof(CardDavClient.UpdateAsync), nameof(CardDavClient.DeleteAsync)]),
+
+        // 通訊錄供應者把意圖送到伺服器
+        new(typeof(IAddressBookSession), [nameof(IAddressBookSession.ApplyAsync)]),
     ];
 
     /// <summary>命名空間是受約束的命名空間或它的子命名空間。</summary>

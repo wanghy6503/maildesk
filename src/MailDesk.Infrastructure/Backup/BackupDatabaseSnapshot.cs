@@ -6,7 +6,7 @@ using SQLitePCL;
 namespace MailDesk.Infrastructure.Backup;
 
 /// <summary>
-/// 以 SQLite 的線上備份取得郵件資料庫的一致性快照，應用程式在這段期間照常寫入；之後在快照的副本上清空衍生內容與 AI 結果快取，
+/// 以 SQLite 的線上備份取得郵件資料庫的一致性快照，應用程式在這段期間照常寫入；之後在快照的副本上清空衍生內容、AI 結果快取與帳號同步的通訊錄，
 /// 再壓實成備份用的資料庫檔案（回復日誌模式的單一檔案，不需要 WAL）。
 /// </summary>
 /// <remarks>
@@ -18,6 +18,12 @@ internal static class BackupDatabaseSnapshot
 {
     /// <summary>衍生內容與 AI 結果快取：都可以重新產生，不放進備份。結果快取的來源列與參照由資料庫的外鍵與觸發程序一併清除。</summary>
     private static readonly string[] ClearedTables = ["derived_content", "ai_result"];
+
+    /// <summary>
+    /// 帳號同步的通訊錄是伺服器的快取，不放進備份（還原並重新登入後重新同步）；它們的聯絡人、群組與待送出的變更由外鍵一併刪除。
+    /// 「這台電腦」的聯絡人與群組、隱藏的位址與帳號設定中通訊錄的區段保留。
+    /// </summary>
+    private const string SyncedAddressBooks = "DELETE FROM address_book WHERE source <> 'local'";
 
     private static readonly TimeSpan BusyRetryDelay = TimeSpan.FromMilliseconds(50);
 
@@ -63,6 +69,8 @@ internal static class BackupDatabaseSnapshot
                 {
                     Execute(snapshot, prune, "DELETE FROM " + table);
                 }
+
+                Execute(snapshot, prune, SyncedAddressBooks);
 
                 prune.Commit();
             }

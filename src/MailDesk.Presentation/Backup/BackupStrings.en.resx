@@ -52,7 +52,7 @@
     <value>The backup file isn't encrypted and contains mail (drafts, the outbox and the local archive; with a full snapshot, all downloaded mail). Keep it somewhere safe.</value>
   </data>
   <data name="Backup.Note.Excluded" xml:space="preserve">
-    <value>Logs, temporary files, derived content and cached AI results aren't included.</value>
+    <value>Logs, temporary files, derived content and cached AI results aren't included. Address books synced from accounts (already on the server) and unsent contact changes aren't included either: they sync again after you restore and sign in.</value>
   </data>
   <data name="Note.Secrets" xml:space="preserve">
     <value>Passwords, tokens and keys aren't included: after restoring, sign in to every account again and re-enter AI keys.</value>

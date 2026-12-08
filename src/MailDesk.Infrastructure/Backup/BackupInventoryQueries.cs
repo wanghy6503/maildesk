@@ -32,7 +32,8 @@ internal static class BackupInventoryQueries
         LocalSchedules: Count(connection, transaction, "SELECT count(*) FROM schedule WHERE state IN ('pending', 'missed')"),
         Rules: Count(connection, transaction, "SELECT count(*) FROM mail_rule"),
         Templates: Count(connection, transaction, "SELECT count(*) FROM template"),
-        Contacts: Count(connection, transaction, "SELECT count(*) FROM contact"),
+        // 只算「這台電腦」的聯絡人：帳號同步的通訊錄不放進備份
+        Contacts: Count(connection, transaction, "SELECT count(*) FROM contact WHERE address_book_id = 1"),
         LocalArchiveMessages: localArchive?.Count(connection, transaction) ?? 0);
 
     /// <summary>帳號的名稱與位址，依帳號的排列順序。</summary>

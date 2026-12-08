@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Security;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using MailDesk.Core.Reading;
 using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Infrastructure.Dav;
@@ -28,6 +29,12 @@ public sealed record DavDiscoveryRequest(DavServiceKind Kind, Uri? Url, string? 
 {
     /// <summary>列出集合時要取得的屬性（<c>resourcetype</c> 一定會取得）。</summary>
     public IReadOnlyList<XName> CollectionProperties { get; init; } = [];
+
+    /// <summary>
+    /// 使用者確認過的主機：DNS 服務紀錄指向這台主機、而它與 <see cref="Domain"/> 不屬於同一個可註冊網域時，不再停下要求確認。
+    /// 沒有時為 <see langword="null"/>。
+    /// </summary>
+    public string? ConfirmedHost { get; init; }
 }
 
 /// <summary>探索的結果。</summary>
@@ -150,6 +157,13 @@ public sealed partial class DavConnector
         DavException? first = null;
         await foreach ((DavStartSource source, Uri start) in StartsAsync(request, profile, cancellationToken))
         {
+            // 在建立連線（送出帳密）之前停下；不放進下面的例外處理，否則會被當成這個起點失敗而改試下一個起點
+            if (source == DavStartSource.ServiceRecord && NeedsConfirmation(start, request))
+            {
+                DiscoveryFailed(_logger, request.Kind, source, DavFailure.HostConfirmationRequired);
+                throw DavErrors.HostConfirmationRequired(start.IdnHost);
+            }
+
             try
             {
                 using DavClient client = Open(request.Kind, start, authentication, trustedCertificates);
@@ -259,6 +273,20 @@ public sealed partial class DavConnector
             : [];
         Uri? outbox = me.Hrefs(DavNames.ScheduleOutboxUrl).FirstOrDefault(client.Allows);
         return discovery with { CalendarUserAddresses = addresses, ScheduleOutbox = outbox };
+    }
+
+    /// <summary>
+    /// DNS 服務紀錄的起點需要使用者確認：它的主機與電子郵件的網域不屬於同一個可註冊網域，而且不是使用者確認過的主機。
+    /// </summary>
+    private static bool NeedsConfirmation(Uri start, DavDiscoveryRequest request)
+    {
+        string host = start.IdnHost;
+        if (AsciiDomain(request.Domain) is { } domain && string.Equals(RegistrableDomains.Of(host), RegistrableDomains.Of(domain), StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return !string.Equals(AsciiDomain(request.ConfirmedHost), host, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>文字紀錄中的 <c>path=</c>；必須是絕對路徑，否則不使用。</summary>
