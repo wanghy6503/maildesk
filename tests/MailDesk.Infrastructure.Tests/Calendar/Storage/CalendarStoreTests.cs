@@ -2,7 +2,6 @@ using Dapper;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Infrastructure.Calendar;
-using MailDesk.Infrastructure.Calendar.Storage;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Tests.Calendar.Sync;

@@ -389,6 +389,7 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
 
     private async Task LoopAsync(AccountState state, CancellationToken cancellationToken)
     {
+        int crashes = 0;
         try
         {
             while (!cancellationToken.IsCancellationRequested)
@@ -407,7 +408,23 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
                     continue;
                 }
 
-                TimeSpan? delay = await RunRoundAsync(state, cancellationToken).ConfigureAwait(false);
+                TimeSpan? delay;
+                try
+                {
+                    delay = await RunRoundAsync(state, cancellationToken).ConfigureAwait(false);
+                    crashes = 0;
+                }
+#pragma warning disable CA1031 // 迴圈不能因為未預期的例外而結束：記錄之後依重新啟動的間隔再試，與郵件同步的監督者相同
+                catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+                {
+                    crashes++;
+                    delay = SyncBackoff.Restart(crashes);
+                    RoundCrashed(_logger, state.Account.Value, crashes, ex);
+                    state.Failed(CalendarSyncState.Waiting, new MailError(MailErrorReason.ServerFailure, "unexpected"), _time.GetUtcNow() + delay.Value);
+                    RaiseStatus();
+                }
+
                 if (delay is null)
                 {
                     break;
@@ -578,35 +595,35 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
                 state.Failed(CalendarSyncState.Idle, result.Error, now + Interval);
                 return Interval;
             case RoundKind.Transient:
-            {
-                int failures = state.ConsecutiveFailures + 1;
-                TimeSpan delay = result.RetryAfter is { } after && after > TimeSpan.Zero
-                    ? after < RetryAfterCeiling ? after : RetryAfterCeiling
-                    : SyncBackoff.Account(failures, _random());
-                state.Failed(CalendarSyncState.Waiting, result.Error, now + delay);
-                return delay;
-            }
-
-            case RoundKind.CredentialRejected:
-            {
-                int attempt = state.CredentialRejected(now, CredentialEpisode);
-                if (attempt == 1)
                 {
-                    // access token 被拒時丟棄快取；下一次的請求取得新的權杖（密碼類帳號沒有作用）
-                    _access.RejectToken(state.Account);
-                }
-
-                if (attempt <= CredentialRetries.Length)
-                {
-                    TimeSpan delay = CredentialRetries[attempt - 1];
+                    int failures = state.ConsecutiveFailures + 1;
+                    TimeSpan delay = result.RetryAfter is { } after && after > TimeSpan.Zero
+                        ? after < RetryAfterCeiling ? after : RetryAfterCeiling
+                        : SyncBackoff.Account(failures, _random());
                     state.Failed(CalendarSyncState.Waiting, result.Error, now + delay);
                     return delay;
                 }
 
-                state.Failed(CalendarSyncState.NeedsSignIn, result.Error, null);
-                state.Block();
-                return Timeout.InfiniteTimeSpan;
-            }
+            case RoundKind.CredentialRejected:
+                {
+                    int attempt = state.CredentialRejected(now, CredentialEpisode);
+                    if (attempt == 1)
+                    {
+                        // access token 被拒時丟棄快取；下一次的請求取得新的權杖（密碼類帳號沒有作用）
+                        _access.RejectToken(state.Account);
+                    }
+
+                    if (attempt <= CredentialRetries.Length)
+                    {
+                        TimeSpan delay = CredentialRetries[attempt - 1];
+                        state.Failed(CalendarSyncState.Waiting, result.Error, now + delay);
+                        return delay;
+                    }
+
+                    state.Failed(CalendarSyncState.NeedsSignIn, result.Error, null);
+                    state.Block();
+                    return Timeout.InfiniteTimeSpan;
+                }
 
             case RoundKind.NeedsSignIn:
                 state.Failed(CalendarSyncState.NeedsSignIn, result.Error, null);
@@ -696,6 +713,9 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Calendar sync loop stopped for account {AccountId}")]
     private static partial void LoopStopped(ILogger logger, long accountId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Calendar sync round of account {AccountId} failed unexpectedly ({Crashes} in a row); retrying later")]
+    private static partial void RoundCrashed(ILogger logger, long accountId, int crashes, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Enabling calendar sync for account {AccountId} failed: {Failure}")]
     private static partial void EnableFailed(ILogger logger, long accountId, DavFailure failure);

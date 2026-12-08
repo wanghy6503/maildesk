@@ -2,8 +2,6 @@ using System.Net;
 using Dapper;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Calendar;
-using MailDesk.Infrastructure.Calendar.Storage;
-using MailDesk.Infrastructure.Calendar.Sync;
 using MailDesk.Infrastructure.Tests.Dav;
 using MailDesk.Infrastructure.Tests.Restore;
 

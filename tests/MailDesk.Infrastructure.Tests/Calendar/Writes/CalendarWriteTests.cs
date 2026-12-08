@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Dapper;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
