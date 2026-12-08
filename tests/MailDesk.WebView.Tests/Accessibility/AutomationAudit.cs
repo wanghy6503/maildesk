@@ -137,7 +137,7 @@ internal static class AutomationAudit
                 yield return new AutomationFinding(screen, AuditRule.KeyboardUnreachable, path, "Tab skips the control");
             }
 
-            if (control.FocusVisualStyle is null && !InteractionState.GetTrack(control) && !HasFocusTrigger(control))
+            if (control.FocusVisualStyle is null && !HasFocusTrigger(control))
             {
                 yield return new AutomationFinding(screen, AuditRule.FocusNotVisible, path, "the control shows no focus indicator");
             }

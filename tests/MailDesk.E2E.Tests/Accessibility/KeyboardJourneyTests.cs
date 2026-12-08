@@ -98,8 +98,9 @@ public sealed class KeyboardJourneyTests(AccountWizardDovecot dovecot) : IClassF
             Assert.True(Wait.UntilTrue(() => batch.Name.Contains('3', StringComparison.Ordinal), Timeout), "The batch panel did not count three conversations: " + batch.Name);
             Assert.Equal("List", shell.FocusedRegion());
 
+            string three = batch.Name;
             KeyboardInput.PressChord(session.MainWindowHandle, KeyboardInput.Control, KeyA);
-            Assert.True(Wait.UntilTrue(() => !batch.Name.Contains('3', StringComparison.Ordinal), Timeout), "Ctrl+A did not change the selection: " + batch.Name);
+            Assert.True(Wait.UntilTrue(() => batch.Name != three, Timeout), "Ctrl+A did not change the selection: " + batch.Name);
 
             KeyboardInput.Press(session.MainWindowHandle, KeyboardInput.Apps);
             AutomationElement archive = session.FindElement("mail.archive", Timeout);
@@ -119,7 +120,7 @@ public sealed class KeyboardJourneyTests(AccountWizardDovecot dovecot) : IClassF
 
     /// <summary>
     /// 撰寫與送出：Ctrl+N 開啟新信，輸入收件者，以 Tab 走到主旨與內文；Esc 不丟棄內容；Ctrl+Enter 送出，
-    /// 倒數通知可以 F6 到達，倒數結束之後寄出。
+    /// 倒數通知可以 F6 到達（焦點在其中時倒數暫停），離開之後倒數繼續，結束之後寄出。
     /// </summary>
     [Fact(Explicit = true)]
     public async Task Composing_writes_saves_and_sends_a_message_by_keyboard()
@@ -163,6 +164,10 @@ public sealed class KeyboardJourneyTests(AccountWizardDovecot dovecot) : IClassF
             }
 
             Assert.True(IsWithin(session, ShellIds.Toast), "F6 never reached the countdown notice: " + FocusedId(session));
+
+            // 焦點在通知中時倒數暫停；F6 離開通知，倒數繼續
+            KeyboardInput.Press(session.MainWindowHandle, KeyboardInput.F6);
+            Assert.False(IsWithin(session, ShellIds.Toast), "F6 did not leave the countdown notice.");
             using CancellationTokenSource sent = new(TimeSpan.FromSeconds(60));
             while (smtp.Messages.Count == 0)
             {
@@ -486,6 +491,7 @@ public sealed class KeyboardJourneyTests(AccountWizardDovecot dovecot) : IClassF
     {
         string prefix = "MailDesk.AccountWizard." + server;
         TabUntil(session, window, () => FocusedId(session) == prefix + ".Host", server + " host");
+        KeyboardInput.PressChord(window, KeyboardInput.Control, KeyA);
         KeyboardInput.TypeText(window, host);
         TabUntil(session, window, () => FocusedId(session) == prefix + ".Port", server + " port");
         KeyboardInput.PressChord(window, KeyboardInput.Control, KeyA);

@@ -773,6 +773,13 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             return;
         }
 
+        // 短暫通知在彈出層中，視覺樹上不在視窗底下；焦點在其中時算在狀態列區域，區域循環才會從它繼續往下走
+        if (Toasts.IsKeyboardFocusWithin)
+        {
+            context.Workspace.Focus.NotifyFocused(FocusRegion.StatusBar, null);
+            return;
+        }
+
         foreach ((FrameworkElement element, FocusRegion region) in _regions)
         {
             if (IsAncestorOf(element, focused))
@@ -800,6 +807,12 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
 
     private void MoveFocus(FocusTarget target)
     {
+        // 有短暫通知（例如送出前的倒數）時，狀態列區域先停在通知的按鈕上：否則通知只能以滑鼠操作
+        if (target.Region == FocusRegion.StatusBar && Toasts.FocusContent())
+        {
+            return;
+        }
+
         if (target.Element is UIElement { IsVisible: true } element && element.Focus())
         {
             return;
