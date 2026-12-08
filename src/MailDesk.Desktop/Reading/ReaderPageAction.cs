@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json.Nodes;
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Reading;
 
@@ -45,6 +46,15 @@ public sealed record ReaderPageAction(string Type)
 
     /// <summary>邀請卡片的動作（<c>inviteAction</c>），作用在 <see cref="Message"/>。</summary>
     public ReadingInviteAction InviteAction { get; init; }
+
+    /// <summary>邀請卡片上列出的第幾個時間衝突（<c>inviteConflict</c>，從 0 起算）。</summary>
+    public int ConflictIndex { get; init; }
+
+    /// <summary>「同時加入行事曆」勾選中（<c>inviteCalendar</c>）。</summary>
+    public bool AddToCalendar { get; init; }
+
+    /// <summary>選擇的行事曆（<c>inviteCalendar</c>）。</summary>
+    public CalendarId Calendar { get; init; }
 }
 
 /// <summary>讀取閱讀頁送來的訊息：外框已由橋接驗證，這裡驗證每個欄位的值。</summary>
@@ -170,6 +180,28 @@ public static class ReaderPageActions
                     && ReaderProtocol.TryReadInviteAction(inviteName, out ReadingInviteAction inviteAction))
                 {
                     action = new ReaderPageAction(message.Type) { Message = invited, InviteAction = inviteAction };
+                }
+
+                break;
+
+            case ReaderPageMessages.InviteConflict:
+                if (Message(fields, out MessageId conflicted)
+                    && fields["index"] is JsonValue indexValue
+                    && indexValue.TryGetValue(out int index)
+                    && index >= 0 && index < ReaderLimits.InviteConflicts)
+                {
+                    action = new ReaderPageAction(message.Type) { Message = conflicted, ConflictIndex = index };
+                }
+
+                break;
+
+            case ReaderPageMessages.InviteCalendar:
+                if (Message(fields, out MessageId calendarMessage)
+                    && Flag(fields, "add", out bool add)
+                    && Identifier(fields, "calendarId", out string? calendarText)
+                    && long.TryParse(calendarText, NumberStyles.None, CultureInfo.InvariantCulture, out long calendar))
+                {
+                    action = new ReaderPageAction(message.Type) { Message = calendarMessage, AddToCalendar = add, Calendar = new CalendarId(calendar) };
                 }
 
                 break;

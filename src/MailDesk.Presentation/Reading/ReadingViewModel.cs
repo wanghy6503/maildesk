@@ -124,6 +124,7 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
     /// <c>textSource</c> 與 <c>clipboard</c> 都指定時，標示另外提供複製原文與複製顯示的文字。
     /// <c>unsubscribe</c> 指定時，有退訂方式的郵件卡片提供「退訂」（不需要逐封命令的執行者）；沒有指定時不提供。
     /// <c>invites</c> 指定時，有會議邀請的郵件在卡片中、內文的上方顯示邀請卡片（回覆、匯出、較新版本的提示）；沒有指定時（以範例資料啟動）不顯示。
+    /// <c>calendarNavigator</c> 指定時，邀請卡片的「在行事曆中檢視」與衝突的標題以它前往行事曆；沒有指定時不提供「在行事曆中檢視」。
     /// </remarks>
     public ReadingViewModel(
         WorkspaceContext workspace,
@@ -144,7 +145,8 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         IMessageTextSource? textSource = null,
         ITextClipboard? clipboard = null,
         UnsubscribeActions? unsubscribe = null,
-        Core.Invites.IMessageInvites? invites = null)
+        Core.Invites.IMessageInvites? invites = null,
+        Calendar.ICalendarOccurrenceNavigator? calendarNavigator = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(list);
@@ -176,6 +178,12 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         _clipboard = clipboard;
         _unsubscribe = unsubscribe;
         _invites = invites;
+        _calendarNavigator = calendarNavigator;
+        if (_invites is not null)
+        {
+            _invites.CalendarChanged += OnInviteCalendarChanged;
+        }
+
         _cards = new ReadingCardBuilder(_text, timeProvider) { CanCopyText = textSource is not null && clipboard is not null };
         _fixedThread = thread;
         _fixedView = workspace.CurrentView;
@@ -687,6 +695,11 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         if (_display is not null)
         {
             _display.Changed -= OnDisplayConversionChanged;
+        }
+
+        if (_invites is not null)
+        {
+            _invites.CalendarChanged -= OnInviteCalendarChanged;
         }
 
         StopWatching();

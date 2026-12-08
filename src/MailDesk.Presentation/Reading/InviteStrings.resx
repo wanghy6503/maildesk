@@ -237,4 +237,79 @@
   <data name="ConfirmSend" xml:space="preserve">
     <value>寄出</value>
   </data>
+  <data name="CalendarCopy" xml:space="preserve">
+    <value>已在「{0}」中</value>
+  </data>
+  <data name="CalendarUnsynced" xml:space="preserve">
+    <value>尚未同步</value>
+  </data>
+  <data name="CalendarOutdated" xml:space="preserve">
+    <value>行事曆中的副本較舊：這張卡片顯示的是邀請的版本，回覆時會以它更新行事曆</value>
+  </data>
+  <data name="CalendarShow" xml:space="preserve">
+    <value>在行事曆中檢視</value>
+  </data>
+  <data name="ConflictsOne" xml:space="preserve">
+    <value>與這個事件的時間衝突：</value>
+  </data>
+  <data name="ConflictsMany" xml:space="preserve">
+    <value>與 {0} 個事件的時間衝突：</value>
+  </data>
+  <data name="ConflictsMore" xml:space="preserve">
+    <value>與 {0} 個事件的時間衝突，以下是前 {1} 個：</value>
+  </data>
+  <data name="AddToCalendar" xml:space="preserve">
+    <value>同時加入行事曆</value>
+  </data>
+  <data name="AddToCalendarChoice" xml:space="preserve">
+    <value>加入的行事曆</value>
+  </data>
+  <data name="NoteCalendarNotWritten" xml:space="preserve">
+    <value>回覆已寄出，但沒有寫入行事曆</value>
+  </data>
+  <data name="AttentionAction" xml:space="preserve">
+    <value>處理</value>
+  </data>
+  <data name="AttentionAddFailed" xml:space="preserve">
+    <value>無法把邀請加入行事曆：{0}</value>
+  </data>
+  <data name="AttentionAnswerFailed" xml:space="preserve">
+    <value>無法把回覆狀態寫回行事曆：{0}</value>
+  </data>
+  <data name="AttentionReasonUnsafeContent" xml:space="preserve">
+    <value>行事曆中的內容無法安全地修改，沒有寫入</value>
+  </data>
+  <data name="AttentionReasonNotAnAttendee" xml:space="preserve">
+    <value>你已不在這個事件的與會者中</value>
+  </data>
+  <data name="AttentionReasonDifferentEvent" xml:space="preserve">
+    <value>行事曆中的副本已是另一個事件</value>
+  </data>
+  <data name="AttentionReasonNotWritable" xml:space="preserve">
+    <value>這個行事曆已不是你的，或已改為唯讀</value>
+  </data>
+  <data name="AttentionReasonCopyDeleted" xml:space="preserve">
+    <value>行事曆中的副本已在伺服器上刪除</value>
+  </data>
+  <data name="AttentionReasonCalendarDeleted" xml:space="preserve">
+    <value>這個行事曆已在伺服器上刪除</value>
+  </data>
+  <data name="AttentionReasonRejected" xml:space="preserve">
+    <value>伺服器拒絕了這次寫入</value>
+  </data>
+  <data name="AttentionReasonRepeatedConflicts" xml:space="preserve">
+    <value>連續多次遇到版本衝突，還沒有寫入</value>
+  </data>
+  <data name="AttentionDialogTitle" xml:space="preserve">
+    <value>行事曆的寫入</value>
+  </data>
+  <data name="AttentionRetry" xml:space="preserve">
+    <value>再試一次</value>
+  </data>
+  <data name="AttentionAddAgain" xml:space="preserve">
+    <value>重新加入行事曆</value>
+  </data>
+  <data name="AttentionDiscard" xml:space="preserve">
+    <value>放棄這次寫入</value>
+  </data>
 </root>

@@ -2,6 +2,7 @@ using MailDesk.Core.Ai.Triage;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Contacts;
 using MailDesk.Core.Diagnostics;
+using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Restore;
 using MailDesk.Core.Rules;
@@ -174,6 +175,20 @@ internal sealed partial class AttentionShell : IDisposable
         if (provider.GetService<ICalendarSync>() is { } calendarSync)
         {
             shell.Add(new CalendarSyncAttentionSource(attention, calendarSync, directory, OpenAccount, time, ui, failed), source => source.Start);
+        }
+
+        // 行事曆的寫入（加入行事曆、寫回回覆狀態）被放棄或暫停時：再試一次、放棄，或副本已刪除時以邀請郵件重新加入
+        if (provider.GetService<ICalendarWrites>() is { } calendarWrites)
+        {
+            shell.Add(
+                new CalendarWriteAttentionSource(
+                    attention,
+                    calendarWrites,
+                    provider.GetService<IMessageInvites>(),
+                    provider.GetRequiredService<ConfirmationService>(),
+                    ui,
+                    failed),
+                source => source.Start);
         }
 
         return shell;

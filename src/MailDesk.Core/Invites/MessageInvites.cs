@@ -1,3 +1,4 @@
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Compose;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Sending;
@@ -60,6 +61,11 @@ public sealed record MessageInvite(MessageId Message, CalendarInvite Invite)
 
     /// <summary>較新的版本；這就是最新的版本（或方法不是邀請與取消）時為 <see langword="null"/>。</summary>
     public InviteNewerVersion? Newer { get; init; }
+
+    /// <summary>
+    /// 邀請與帳號的行事曆的關係（我的副本、衝突、可以加入的行事曆）；帳號沒有開啟行事曆同步時為 <see langword="null"/>。
+    /// </summary>
+    public InviteCalendar? Calendar { get; init; }
 }
 
 /// <summary>送出回覆的要求。主旨與說明文字由介面依介面語言產生。</summary>
@@ -67,7 +73,14 @@ public sealed record MessageInvite(MessageId Message, CalendarInvite Invite)
 /// <param name="Answer">答案。</param>
 /// <param name="Subject">主旨（例如「已接受：」加上事件的標題）。</param>
 /// <param name="Text">說明文字（純文字內文）。</param>
-public sealed record InviteReplyRequest(MessageId Message, InviteAnswer Answer, string Subject, string Text);
+public sealed record InviteReplyRequest(MessageId Message, InviteAnswer Answer, string Subject, string Text)
+{
+    /// <summary>
+    /// 回覆之後把邀請加入這個行事曆（使用者勾選了「同時加入行事曆」）；不加入時為 <see langword="null"/>。
+    /// 拒絕、已有我的副本或行事曆已不可寫入時不加入；有我的副本時不論這個值都寫回我的回覆狀態。
+    /// </summary>
+    public CalendarId? AddToCalendar { get; init; }
+}
 
 /// <summary>送出回覆的結果。</summary>
 public enum InviteReplyStatus
@@ -91,14 +104,28 @@ public enum InviteReplyStatus
 /// <summary>送出回覆的結果。</summary>
 /// <param name="Status">結果。</param>
 /// <param name="Submission">已交給寄送的管線時是那筆寄送；其他時候為 <see langword="null"/>。</param>
-public sealed record InviteReplyResult(InviteReplyStatus Status, SubmissionId? Submission = null);
+public sealed record InviteReplyResult(InviteReplyStatus Status, SubmissionId? Submission = null)
+{
+    /// <summary>
+    /// 回覆之後對行事曆的寫入（加入行事曆或寫回回覆狀態）的結果；沒有嘗試寫入（帳號沒有開啟行事曆同步、沒有副本也沒有要求加入、
+    /// 回覆沒有寄出）或寫入時發生錯誤時為 <see langword="null"/>。行事曆的寫入不影響回覆的郵件。
+    /// </summary>
+    public CalendarWriteResult? Calendar { get; init; }
+}
 
 /// <summary>
 /// 郵件中的會議邀請：偵測與解析行事曆檔、我的答案、較新版本的提示、以 iTIP 的 <c>REPLY</c> 回覆主辦人，以及匯出行事曆檔。
-/// 答案只存在這台電腦；這裡不寫入任何行事曆。所有方法都可以從任何執行緒呼叫。
+/// 答案記錄在這台電腦。帳號開啟了行事曆同步時另有行事曆的部分：我的副本、時間衝突、回覆後加入行事曆或寫回回覆狀態
+/// （只新增寫入的意圖，由行事曆的同步送出；寫入的成敗不影響回覆的郵件）。所有方法都可以從任何執行緒呼叫。
 /// </summary>
 public interface IMessageInvites
 {
+    /// <summary>
+    /// 行事曆的內容或待送出的寫入改變時引發（卡片的副本、「尚未同步」與衝突可能因此不同）；可能在任何執行緒上引發。
+    /// 沒有行事曆的部分時從不引發。
+    /// </summary>
+    event EventHandler? CalendarChanged;
+
     /// <summary>
     /// 讀取郵件的邀請：郵件的 MIME 部分中的行事曆檔（<c>text/calendar</c>、<c>application/ics</c> 或副檔名 <c>.ics</c>，
     /// 內文中的或附件）尚未在本機時先下載，再解析。同一份邀請同時以內文中的部分與附件出現時只算一份（內文中的部分優先）。
@@ -128,4 +155,21 @@ public interface IMessageInvites
     /// <returns>已寫入時為 <see langword="true"/>；郵件沒有可以解析的邀請，或無法下載時為 <see langword="false"/>（沒有寫入）。</returns>
     /// <exception cref="OperationCanceledException">被取消；可能只寫了一部分。</exception>
     Task<bool> ExportAsync(MessageId message, Stream destination, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 只重新讀取邀請與行事曆的關係（<see cref="MessageInvite.Calendar"/>），不找較新的版本：行事曆改變時卡片以它更新。
+    /// </summary>
+    /// <returns>郵件沒有可以解析的邀請，或帳號沒有開啟行事曆同步時為 <see langword="null"/>。</returns>
+    /// <exception cref="OperationCanceledException">被取消。</exception>
+    Task<InviteCalendar?> GetCalendarAsync(MessageId message, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 不回覆、只把郵件的邀請加入行事曆，以本機記錄的答案（沒有時以檔案中我的答覆）設定我的回覆狀態；
+    /// 行事曆是這個帳號上次選擇的，或第一個可寫入的自己的行事曆。我的副本在伺服器被刪除之後以它重新加入。
+    /// </summary>
+    /// <returns>
+    /// 寫入的結果；郵件沒有可以解析的邀請、帳號沒有開啟行事曆同步、沒有答案或答案是拒絕、沒有可寫入的行事曆時為 <see langword="null"/>。
+    /// </returns>
+    /// <exception cref="OperationCanceledException">被取消。</exception>
+    Task<CalendarWriteResult?> AddToCalendarAsync(MessageId message, CancellationToken cancellationToken = default);
 }

@@ -63,6 +63,9 @@ public enum ReadingInviteAction
 
     /// <summary>前往較新的版本。</summary>
     ShowNewer,
+
+    /// <summary>在行事曆中檢視我的副本。</summary>
+    ShowInCalendar,
 }
 
 /// <summary>邀請卡片上的一列資料。</summary>
@@ -82,6 +85,49 @@ public sealed record ReadingInviteAnswer(InviteAnswer Answer, string Label, bool
 /// <param name="Text">已在地化的提示文字。</param>
 /// <param name="ActionLabel">「前往」的文字；無法前往時為 <see langword="null"/>。</param>
 public sealed record ReadingInviteNewer(string Text, string? ActionLabel);
+
+/// <summary>邀請已在我的行事曆中。</summary>
+/// <param name="Text">已在地化的說明（例如「已在「工作」中」）。</param>
+/// <param name="Status">副本有尚未同步的變更時的說明（「尚未同步」）；沒有時為 <see langword="null"/>。</param>
+/// <param name="Outdated">副本比邀請舊時的說明；沒有時為 <see langword="null"/>。</param>
+/// <param name="ActionLabel">「在行事曆中檢視」的文字；無法前往行事曆時為 <see langword="null"/>。</param>
+public sealed record ReadingInviteCopy(string Text, string? Status, string? Outdated, string? ActionLabel);
+
+/// <summary>與邀請的時段衝突的一個事件；按下標題在行事曆中檢視它。</summary>
+/// <param name="Title">標題（沒有時是「（沒有標題）」）。</param>
+/// <param name="Time">本機時區的時間。</param>
+public sealed record ReadingInviteConflict(string Title, string Time);
+
+/// <summary>時間衝突的提示。</summary>
+/// <param name="Text">已在地化的說明（衝突的數量）。</param>
+/// <param name="Items">列出的衝突（最多三個），依開始時間。</param>
+public sealed record ReadingInviteConflicts(string Text, IReadOnlyList<ReadingInviteConflict> Items);
+
+/// <summary>「同時加入行事曆」可以選擇的一個行事曆。</summary>
+/// <param name="Id">行事曆的識別（頁面原樣送回）。</param>
+/// <param name="Name">名稱。</param>
+/// <param name="Selected">這是目前選擇的行事曆。</param>
+public sealed record ReadingInviteCalendarChoice(string Id, string Name, bool Selected);
+
+/// <summary>回覆時「同時加入行事曆」的核取方塊與行事曆的選擇（接受與暫定時才加入，拒絕不加入）。</summary>
+/// <param name="Label">核取方塊的文字。</param>
+/// <param name="Checked">勾選中。</param>
+/// <param name="CalendarLabel">行事曆選擇的名稱（輔助技術使用）。</param>
+/// <param name="Calendars">可以選擇的行事曆，依排列順序；恰好一個是選擇中的。</param>
+public sealed record ReadingInviteAddition(string Label, bool Checked, string CalendarLabel, IReadOnlyList<ReadingInviteCalendarChoice> Calendars);
+
+/// <summary>邀請卡片的行事曆區塊：帳號開啟了行事曆同步、而且有東西要顯示時才有。</summary>
+public sealed record ReadingInviteCalendar
+{
+    /// <summary>已在行事曆中；沒有我的副本時為 <see langword="null"/>。</summary>
+    public ReadingInviteCopy? Copy { get; init; }
+
+    /// <summary>時間衝突；沒有衝突（或不需要檢查）時為 <see langword="null"/>。</summary>
+    public ReadingInviteConflicts? Conflicts { get; init; }
+
+    /// <summary>同時加入行事曆；有我的副本、不能回覆或沒有可加入的行事曆時為 <see langword="null"/>。</summary>
+    public ReadingInviteAddition? Add { get; init; }
+}
 
 /// <summary>郵件卡片中、內文上方的邀請卡片。所有文字都已在地化，頁面以文字節點呈現。</summary>
 public sealed record ReadingInvite
@@ -121,4 +167,7 @@ public sealed record ReadingInvite
 
     /// <summary>「匯出為行事曆檔」的文字。</summary>
     public required string ExportLabel { get; init; }
+
+    /// <summary>行事曆的區塊；帳號沒有開啟行事曆同步時為 <see langword="null"/>（卡片與沒有行事曆時相同）。</summary>
+    public ReadingInviteCalendar? Calendar { get; init; }
 }

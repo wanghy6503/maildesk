@@ -70,7 +70,8 @@ internal static class StandaloneReaderServiceCollectionExtensions
                     services.GetService<IDisplayConversion>(),
                     services.GetService<IMessageTextSource>(),
                     services.GetService<ITextClipboard>(),
-                    invites: services.GetService<IMessageInvites>()),
+                    invites: services.GetService<IMessageInvites>(),
+                    calendarNavigator: services.GetService<Presentation.Calendar.ICalendarOccurrenceNavigator>()),
                 confirmations => new LinkConfirmation(
                     confirmations,
                     services.GetRequiredService<IExternalLinkOpener>(),

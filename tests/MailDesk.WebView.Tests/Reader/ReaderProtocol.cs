@@ -22,6 +22,8 @@ public static partial class ReaderProtocol
         "cardAction",
         "findResult",
         "inviteAction",
+        "inviteConflict",
+        "inviteCalendar",
     };
 
     /// <summary>產品受信任頁面的內容安全政策（與閱讀頁 index.html 中的宣告相同）。</summary>
@@ -46,7 +48,7 @@ public static partial class ReaderProtocol
     private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem"];
     private static readonly string[] AttachmentActions = ["open", "save", "cancel"];
     private static readonly string[] CardActions = ["reply", "replyAll", "forward", "more", "continueDraft", "discardDraft", "unsubscribe"];
-    private static readonly string[] InviteActions = ["accept", "tentative", "decline", "export", "openLocation", "showNewer"];
+    private static readonly string[] InviteActions = ["accept", "tentative", "decline", "export", "openLocation", "showNewer", "showInCalendar"];
 
     /// <summary>
     /// 同一程序配置的每封郵件政策：預設全部拒絕；圖片只允許這封郵件的權杖路徑，以及使用者對這封郵件明確允許的遠端網址；
@@ -137,6 +139,15 @@ public static partial class ReaderProtocol
                 BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "action")
                 && IsIdentifier(message, "messageId")
                 && IsOneOf(message, "action", InviteActions),
+            "inviteConflict" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "index")
+                && IsIdentifier(message, "messageId")
+                && message.TryGetProperty("index", out JsonElement index) && index.TryGetInt32(out int indexValue) && indexValue is >= 0 and < 3,
+            "inviteCalendar" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "add", "calendarId")
+                && IsIdentifier(message, "messageId")
+                && IsBoolean(message, "add")
+                && IsIdentifier(message, "calendarId"),
             _ => false,
         };
         return valid ? null : "invalid-payload";

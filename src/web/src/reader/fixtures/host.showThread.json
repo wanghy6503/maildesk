@@ -178,7 +178,27 @@
         ],
         "busy": false,
         "newer": { "text": "有較新的版本", "actionLabel": "前往" },
-        "exportLabel": "匯出為行事曆檔"
+        "exportLabel": "匯出為行事曆檔",
+        "calendar": {
+          "copy": { "text": "已在「工作」中", "status": "尚未同步", "outdated": "行事曆中的副本較舊：這張卡片顯示的是邀請的版本，回覆時會以它更新行事曆", "actionLabel": "在行事曆中檢視" },
+          "conflicts": {
+            "text": "與 4 個事件的時間衝突，以下是前 3 個：",
+            "items": [
+              { "title": "設計審查", "time": "2026年12月10日 週四 上午 9:00 – 上午 9:30" },
+              { "title": "客戶電話", "time": "2026年12月10日 週四 上午 9:15 – 上午 9:45" },
+              { "title": "面試", "time": "2026年12月10日 週四 上午 9:30 – 上午 10:30" }
+            ]
+          },
+          "add": {
+            "label": "同時加入行事曆",
+            "checked": true,
+            "calendarLabel": "加入的行事曆",
+            "calendars": [
+              { "id": "12", "name": "工作", "selected": false },
+              { "id": "13", "name": "家庭", "selected": true }
+            ]
+          }
+        }
       },
       "attachments": [],
       "actions": [{ "id": "unsubscribe", "unavailableReason": null }],

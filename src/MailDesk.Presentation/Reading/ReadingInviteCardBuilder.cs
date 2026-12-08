@@ -1,4 +1,5 @@
 using System.Globalization;
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Localization;
@@ -10,7 +11,20 @@ namespace MailDesk.Presentation.Reading;
 /// <param name="CanOpenThread">可以開啟其他討論串（較新的版本在其他討論串時才能前往）。</param>
 /// <param name="Busy">回覆正在送出。</param>
 /// <param name="Note">上一次回覆或匯出的結果說明；沒有時為 <see langword="null"/>。</param>
-internal sealed record ReadingInviteContext(ThreadId? Thread, bool CanOpenThread, bool Busy, string? Note);
+internal sealed record ReadingInviteContext(ThreadId? Thread, bool CanOpenThread, bool Busy, string? Note)
+{
+    /// <summary>「同時加入行事曆」勾選中（預設勾選）。</summary>
+    public bool AddToCalendar { get; init; } = true;
+
+    /// <summary>使用者在這張卡片上選擇的行事曆；沒有選擇過時為 <see langword="null"/>（使用預設）。</summary>
+    public CalendarId? ChosenCalendar { get; init; }
+
+    /// <summary>可以前往行事曆檢視（有導覽時才提供「在行事曆中檢視」）。</summary>
+    public bool CanShowInCalendar { get; init; }
+
+    /// <summary>上一次回覆時行事曆寫入的結果說明；沒有時為 <see langword="null"/>。</summary>
+    public string? CalendarNote { get; init; }
+}
 
 /// <summary>
 /// 把郵件中的邀請變成卡片：時間轉為本機時區（全天只顯示日期，原時區與本機不同時另外顯示原時區的時間）、重複的摘要、
@@ -26,6 +40,9 @@ internal sealed class ReadingInviteCardBuilder(TimeProvider time)
 
     /// <summary>每位與會者的名稱最多的字元數。</summary>
     private const int MaxName = 100;
+
+    /// <summary>「同時加入行事曆」最多列出幾個行事曆（閱讀頁協定的上限）。</summary>
+    public const int MaxCalendars = 50;
 
     private readonly StringTable _text = InviteStrings.Table;
 
@@ -58,7 +75,20 @@ internal sealed class ReadingInviteCardBuilder(TimeProvider time)
                     newer.Thread == context.Thread || context.CanOpenThread ? _text["NewerGo"] : null)
                 : null,
             ExportLabel = _text["ExportLabel"],
+            Calendar = Calendar(invite, context),
         };
+    }
+
+    /// <summary>
+    /// 回覆時要加入的行事曆：卡片上選擇的，否則是預設的，都必須在卡片列出的行事曆中；都不在時是列出的第一個。
+    /// 沒有可加入的行事曆時為 <see langword="null"/>。
+    /// </summary>
+    public static CalendarId? ChosenCalendar(InviteCalendar calendar, CalendarId? chosen)
+    {
+        List<CalendarId> listed = [.. calendar.Calendars.Take(MaxCalendars).Select(item => item.Id)];
+        return chosen is { } id && listed.Contains(id) ? id
+            : calendar.DefaultCalendar is { } preset && listed.Contains(preset) ? preset
+            : listed.Count > 0 ? listed[0] : null;
     }
 
     /// <summary>地點是 <c>http</c> 或 <c>https</c> 的網址（整段文字），可以按下開啟。</summary>
@@ -174,7 +204,54 @@ internal sealed class ReadingInviteCardBuilder(TimeProvider time)
             notes.Add(Clip(note, MaxText));
         }
 
+        if (context.CalendarNote is { Length: > 0 } calendarNote)
+        {
+            notes.Add(Clip(calendarNote, MaxText));
+        }
+
         return notes;
+    }
+
+    /// <summary>行事曆的區塊：已在行事曆中、衝突、同時加入行事曆；都沒有時為 <see langword="null"/>，卡片與沒有行事曆時相同。</summary>
+    private ReadingInviteCalendar? Calendar(MessageInvite invite, ReadingInviteContext context)
+    {
+        if (invite.Calendar is not { } calendar)
+        {
+            return null;
+        }
+
+        ReadingInviteCopy? copy = calendar.Copy is { } mine
+            ? new ReadingInviteCopy(
+                _text.Format("CalendarCopy", Clip(mine.CalendarName, MaxName)),
+                mine.HasUnsyncedChange ? _text["CalendarUnsynced"] : null,
+                mine.IsOutdated ? _text["CalendarOutdated"] : null,
+                context.CanShowInCalendar ? _text["CalendarShow"] : null)
+            : null;
+        ReadingInviteConflicts? conflicts = calendar.ConflictCount > 0 && calendar.Conflicts.Count > 0
+            ? new ReadingInviteConflicts(
+                calendar.ConflictCount == 1
+                    ? _text["ConflictsOne"]
+                    : calendar.ConflictCount > calendar.Conflicts.Count
+                        ? _text.Format("ConflictsMore", calendar.ConflictCount, calendar.Conflicts.Count)
+                        : _text.Format("ConflictsMany", calendar.ConflictCount),
+                [.. calendar.Conflicts.Select(item => new ReadingInviteConflict(
+                    item.Summary.Trim().Length > 0 ? Clip(item.Summary, MaxText) : _text["NoTitle"],
+                    Range(TimeZoneInfo.ConvertTime(item.StartsAt, time.LocalTimeZone).DateTime, TimeZoneInfo.ConvertTime(item.EndsAt, time.LocalTimeZone).DateTime)))])
+            : null;
+        ReadingInviteAddition? add = null;
+        if (invite.ReplyTarget is not null && calendar.Copy is null && calendar.Calendars.Count > 0 && ChosenCalendar(calendar, context.ChosenCalendar) is { } chosen)
+        {
+            add = new ReadingInviteAddition(
+                _text["AddToCalendar"],
+                context.AddToCalendar,
+                _text["AddToCalendarChoice"],
+                [.. calendar.Calendars.Take(MaxCalendars).Select(item => new ReadingInviteCalendarChoice(
+                    item.Id.Value.ToString(CultureInfo.InvariantCulture),
+                    item.Name.Trim().Length > 0 ? Clip(item.Name, MaxName) : _text["NoTitle"],
+                    item.Id == chosen))]);
+        }
+
+        return copy is null && conflicts is null && add is null ? null : new ReadingInviteCalendar { Copy = copy, Conflicts = conflicts, Add = add };
     }
 
     private static string ReplyKey(InviteParticipation participation) => participation switch

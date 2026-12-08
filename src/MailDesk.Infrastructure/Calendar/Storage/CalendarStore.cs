@@ -172,5 +172,24 @@ public sealed partial class CalendarStore : ICalendarResourceSource
 
     private static string Json(IEnumerable<string> values) => JsonSerializer.Serialize(values);
 
-    private sealed record SnapshotRow(long Id, long Calendar, long Account, string? ETag, long Revision, string Text, long Unsynced);
+    // 以屬性對應欄位，不以建構函式：沒有任何一列時，計算出來的欄位（沒有宣告型別）回報的型別與建構函式的參數不符，
+    // 以建構函式對應會在查詢沒有結果時擲出例外
+#pragma warning disable CA1812 // 由 Dapper 以反射建立
+    private sealed class SnapshotRow
+    {
+        public long Id { get; init; }
+
+        public long Calendar { get; init; }
+
+        public long Account { get; init; }
+
+        public string? ETag { get; init; }
+
+        public long Revision { get; init; }
+
+        public string Text { get; init; } = string.Empty;
+
+        public long Unsynced { get; init; }
+    }
+#pragma warning restore CA1812
 }

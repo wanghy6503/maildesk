@@ -15,7 +15,7 @@ namespace MailDesk.Infrastructure.Tests.Calendar;
 
 /// <summary>
 /// 行事曆的同步與展開以桌面程式相同的順序登錄後可以互相取用：儲存同時是資源來源，系列跨度由展開提供，
-/// 發生的查詢讀取同一個儲存與行事曆清單，同步服務也是唯一的主機服務。
+/// 發生的查詢讀取同一個儲存與行事曆清單，同步服務是主機服務，收到含行事曆部分的新郵件的通知也是。
 /// </summary>
 public sealed class CalendarRegistrationTests
 {
@@ -42,7 +42,9 @@ public sealed class CalendarRegistrationTests
         Assert.IsType<CalendarOccurrenceQuery>(provider.GetRequiredService<ICalendarOccurrenceQuery>());
         CalendarSyncService sync = provider.GetRequiredService<CalendarSyncService>();
         Assert.Same(sync, provider.GetRequiredService<ICalendarSync>());
-        Assert.Same(sync, Assert.Single(provider.GetServices<IHostedService>()));
+        IHostedService[] hosted = [.. provider.GetServices<IHostedService>()];
+        Assert.Same(sync, Assert.Single(hosted, service => service is CalendarSyncService));
+        Assert.Single(hosted, service => service is CalendarMailArrivals);
         Assert.NotNull(provider.GetRequiredService<ICalendarWrites>());
         Assert.NotNull(provider.GetRequiredService<ICalendarDisplaySettings>());
     }

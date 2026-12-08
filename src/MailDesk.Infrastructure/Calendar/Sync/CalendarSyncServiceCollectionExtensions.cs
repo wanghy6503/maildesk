@@ -1,5 +1,6 @@
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Calendar;
+using MailDesk.Core.Notifications;
 using MailDesk.Core.Restore;
 using MailDesk.Core.Settings;
 using MailDesk.Infrastructure.Calendar.Storage;
@@ -62,6 +63,11 @@ public static class CalendarSyncServiceCollectionExtensions
         services.TryAddSingleton<ICalendarSyncTrigger>(provider => provider.GetRequiredService<CalendarSyncService>());
         services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<CalendarSyncService>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAccountCredentialsListener, CalendarSyncService>(provider => provider.GetRequiredService<CalendarSyncService>()));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CalendarMailArrivals>(provider => new CalendarMailArrivals(
+            provider.GetService<INewMailWatch>(),
+            provider.GetRequiredService<IStorageReader>(),
+            provider.GetRequiredService<CalendarSyncService>().CalendarMailArrived,
+            provider.GetRequiredService<ILogger<CalendarMailArrivals>>())));
         services.TryAddSingleton<ICalendarWrites>(provider => new CalendarWriteService(
             provider.GetRequiredService<CalendarStore>(),
             provider.GetRequiredService<ICalendarDirectory>(),
