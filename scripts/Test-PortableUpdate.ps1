@@ -32,6 +32,13 @@ $root = Split-Path -Parent $PSScriptRoot
 $migrationsDirectory = Join-Path $root 'src/MailDesk.Infrastructure/Storage/Migrations'
 $extraMigration = Join-Path $migrationsDirectory '0023_portable_update_check.sql'
 
+if (Test-Path $extraMigration) {
+    # 上一次執行被強制終止、沒有走到移除的步驟：這個移轉不屬於產品，先刪掉它再重新執行，
+    # 避免它被一般的建置或發行一起帶出去
+    throw "A verification migration from an interrupted run is still in the product: $extraMigration. Delete it and run again."
+}
+
+# 額外的移轉只放在這份工作目錄中：在共用的工作目錄執行時，不要同時提交或發行
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("MailDesk.PortableUpdate." + [guid]::NewGuid().ToString('N'))
 $feed = Join-Path $work 'feed'
 $appDirectory = Join-Path $work 'app'
@@ -184,7 +191,7 @@ try {
 
     Write-Step "Pack $NewVersion (brings one more schema migration)"
     @'
--- 只在可攜版更新的驗證中使用：由 scripts/Test-PortableUpdate.ps1 暫時放進來，封裝完立刻移除。
+-- 只在可攜版更新的驗證中使用：由驗證指令稿暫時放進來，封裝完立刻移除。
 -- 新版本帶來一個移轉，資料庫才會在第一次以新版開啟時先備份再移轉。
 CREATE TABLE portable_update_check (
     id  INTEGER PRIMARY KEY CHECK (id = 1)
