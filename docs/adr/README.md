@@ -36,6 +36,7 @@
 | [0019](0019-ai-gateway-agent-tools-and-permissions.md) | AI 閘道、代理工具與權限模型 | 已採納 |
 | [0020](0020-windows-integration-and-local-archive.md) | Windows 整合、多視窗與本機封存 | 已採納 |
 | [0021](0021-settings-diagnostics-backup-restore.md) | 設定中心、診斷與備份還原 | 已採納 |
+| [0022](0022-packaging-installation-and-updates.md) | 封裝、安裝與更新 | 已採納 |
 
 ## 撰寫格式
 

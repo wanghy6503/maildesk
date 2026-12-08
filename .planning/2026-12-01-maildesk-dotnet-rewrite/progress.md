@@ -232,3 +232,16 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 | What's the goal? | 見 `task_plan.md` 的 Goal |
 | What have I learned? | 見 `findings.md`、`research/` 與 `archive/` |
 | What have I done? | 見各 Phase 的 Handoff 與 `archive/progress-phases-01-06.md` |
+
+## Session: 2026-12-08 Phase 12（使用者「繼續下一個 phase」）
+
+### Actions Taken
+
+- 08:1x 使用者指示：以 planning-with-files 載入狀態、繼續下一個 phase；刪除舊的 Subagent worktree；提交 `CLAUDE.md`；還原的兩個設定檔之後還要用先保留；使用者在場才能做的事等 Phase 12 完成並提交後再提示。
+- 08:1x 移除 14 個 Subagent worktree 與其分支（逐一確認沒有未提交的變更、分支都已併入 `feat/maildesk-rewrite`；另刪一個未登記的空資料夾，約 21 GB）；提交 `CLAUDE.md`（`8ab344b`）。驗證資料夾不動。
+- 08:2x 設計定稿：ADR-0022（Velopack 每使用者安裝、套件識別碼 `MailDesk.App` 與設定檔目錄分開、自足式發行、前置檢查、更新檢查不帶識別、不簽章）；`briefs/phase-12/` 的共同規則與 P12-04、P12-02、P12-01；計畫的 Phase 13、14 驗收第一條恢復為未勾選（Phase 11 收尾時被誤改）。這台電腦沒有 Windows 沙箱（啟用屬於系統設定），P12-07 的乾淨環境待使用者決定。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
