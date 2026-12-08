@@ -111,9 +111,13 @@ public sealed class AccountSyncSectionTests : IDisposable
         Assert.Equal("授權已取消，維持關閉。", section.Message);
         Assert.Equal([(AccountsWorld.Personal, SyncAuthorizationScope.Contacts)], _harness.Authorization.Requests);
 
-        _harness.Authorization.Outcome = SyncAuthorizationOutcome.NotAvailable;
+        _harness.Authorization.Outcome = SyncAuthorizationOutcome.NotSupported;
         await section.AuthorizeCommand.ExecuteAsync(null);
-        Assert.Equal("這個版本還不能為帳號取得授權，需要更新的版本。", section.Message);
+        Assert.Equal("無法為這個帳號取得授權（這個版本或供應者還不支援），維持關閉。", section.Message);
+
+        _harness.Authorization.Outcome = SyncAuthorizationOutcome.WrongAccount;
+        await section.AuthorizeCommand.ExecuteAsync(null);
+        Assert.Equal("登入的帳號與這個帳號不同，沒有取得授權，維持關閉。", section.Message);
 
         _harness.Authorization.Outcome = SyncAuthorizationOutcome.Granted;
         await section.AuthorizeCommand.ExecuteAsync(null);

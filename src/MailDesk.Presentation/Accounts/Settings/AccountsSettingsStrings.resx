@@ -486,17 +486,8 @@
   <data name="Sync.EnableFailed" xml:space="preserve">
     <value>無法開啟，維持關閉：{0}。</value>
   </data>
-  <data name="Sync.AuthorizationNotAvailable" xml:space="preserve">
-    <value>這個版本還不能為帳號取得授權，需要更新的版本。</value>
-  </data>
   <data name="Sync.Authorization.Cancelled" xml:space="preserve">
     <value>授權已取消，維持關閉。</value>
-  </data>
-  <data name="Sync.Authorization.Denied" xml:space="preserve">
-    <value>沒有取得授權（被拒絕，或登入的帳號不同），維持關閉。</value>
-  </data>
-  <data name="Sync.Authorization.NotAvailable" xml:space="preserve">
-    <value>這個版本還不能為帳號取得授權，需要更新的版本。</value>
   </data>
   <data name="Sync.Authorization.Granted" xml:space="preserve">
     <value>已取得授權。</value>
@@ -515,5 +506,17 @@
   </data>
   <data name="Sync.Retrying" xml:space="preserve">
     <value>暫時無法同步，稍後重試</value>
+  </data>
+  <data name="Sync.Authorization.TimedOut" xml:space="preserve">
+    <value>等待瀏覽器完成授權逾時，維持關閉。</value>
+  </data>
+  <data name="Sync.Authorization.WrongAccount" xml:space="preserve">
+    <value>登入的帳號與這個帳號不同，沒有取得授權，維持關閉。</value>
+  </data>
+  <data name="Sync.Authorization.NotSupported" xml:space="preserve">
+    <value>無法為這個帳號取得授權（這個版本或供應者還不支援），維持關閉。</value>
+  </data>
+  <data name="Sync.Authorization.Failed" xml:space="preserve">
+    <value>沒有取得授權（被拒絕或無法完成），維持關閉。</value>
   </data>
 </root>

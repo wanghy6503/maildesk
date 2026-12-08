@@ -486,17 +486,8 @@
   <data name="Sync.EnableFailed" xml:space="preserve">
     <value>Couldn't turn on, so sync stays off: {0}.</value>
   </data>
-  <data name="Sync.AuthorizationNotAvailable" xml:space="preserve">
-    <value>This version can't get authorization for the account yet; a newer version is needed.</value>
-  </data>
   <data name="Sync.Authorization.Cancelled" xml:space="preserve">
     <value>Authorization was cancelled, so sync stays off.</value>
-  </data>
-  <data name="Sync.Authorization.Denied" xml:space="preserve">
-    <value>Authorization wasn't granted (it was denied, or a different account signed in), so sync stays off.</value>
-  </data>
-  <data name="Sync.Authorization.NotAvailable" xml:space="preserve">
-    <value>This version can't get authorization for the account yet; a newer version is needed.</value>
   </data>
   <data name="Sync.Authorization.Granted" xml:space="preserve">
     <value>Authorization granted.</value>
@@ -515,5 +506,17 @@
   </data>
   <data name="Sync.Retrying" xml:space="preserve">
     <value>Can't sync right now; will retry</value>
+  </data>
+  <data name="Sync.Authorization.TimedOut" xml:space="preserve">
+    <value>Authorization in the browser timed out, so sync stays off.</value>
+  </data>
+  <data name="Sync.Authorization.WrongAccount" xml:space="preserve">
+    <value>A different account signed in, so authorization wasn't granted and sync stays off.</value>
+  </data>
+  <data name="Sync.Authorization.NotSupported" xml:space="preserve">
+    <value>Authorization can't be requested for this account (this version or the provider doesn't support it yet), so sync stays off.</value>
+  </data>
+  <data name="Sync.Authorization.Failed" xml:space="preserve">
+    <value>Authorization wasn't granted (it was denied or couldn't finish), so sync stays off.</value>
   </data>
 </root>

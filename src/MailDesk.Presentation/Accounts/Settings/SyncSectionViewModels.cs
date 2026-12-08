@@ -21,29 +21,38 @@ public enum SyncAuthorizationScope
     Calendar,
 }
 
-/// <summary>要求授權的結果。</summary>
+/// <summary>要求授權的結果（分類與漸進同意的結果相同）。</summary>
 public enum SyncAuthorizationOutcome
 {
     /// <summary>使用者同意，範圍已授予並保存。</summary>
     Granted,
 
-    /// <summary>使用者在瀏覽器中取消或關閉了授權。</summary>
+    /// <summary>使用者在瀏覽器中取消了授權。</summary>
     Cancelled,
 
-    /// <summary>供應者拒絕（例如使用者拒絕存取，或登入的位址與帳號不同）。</summary>
-    Denied,
+    /// <summary>等待瀏覽器完成授權逾時。</summary>
+    TimedOut,
 
-    /// <summary>這個版本還不能為帳號取得這個範圍。</summary>
-    NotAvailable,
+    /// <summary>登入的帳號與這個帳號不同。</summary>
+    WrongAccount,
+
+    /// <summary>帳號、供應者或這個版本不支援取得這個範圍。</summary>
+    NotSupported,
+
+    /// <summary>失敗（使用者拒絕、取消勾選了範圍、無法連線等）。</summary>
+    Failed,
 }
 
 /// <summary>
 /// 為 OAuth 帳號以漸進同意取得通訊錄或行事曆的授權範圍：在系統瀏覽器中要求，保留已授予的範圍。
-/// 所有方法都在介面執行緒上呼叫。
+/// 形狀與 Core 的漸進同意服務相同（帳號、範圍的種類、結果的分類），整合時以它的轉接取代。所有方法都在介面執行緒上呼叫。
 /// </summary>
 public interface ISyncAuthorization
 {
-    /// <summary>為帳號要求授權範圍；使用者在瀏覽器中完成或取消之後才傳回。</summary>
+    /// <summary>
+    /// 為帳號要求授權範圍；使用者在瀏覽器中完成或取消之後才傳回。帳號的設定顯示已授予時仍可能在同步時回報未授予
+    /// （使用者在供應者的網站撤銷），所以區段在同步回報未授予時一律重新要求，不先查狀態。
+    /// </summary>
     Task<SyncAuthorizationOutcome> RequestAsync(AccountId account, SyncAuthorizationScope scope, CancellationToken cancellationToken);
 }
 
@@ -388,7 +397,7 @@ public abstract class SyncSectionViewModel : ObservableObject, IDisposable
     {
         if (_authorization is null)
         {
-            Message = AccountsSettingsStrings.Get("Sync.AuthorizationNotAvailable");
+            Message = AccountsSettingsStrings.Get("Sync.Authorization." + SyncAuthorizationOutcome.NotSupported);
             return;
         }
 

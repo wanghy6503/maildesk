@@ -1,16 +1,23 @@
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MailDesk.Core.Compose.Recipients;
+using MailDesk.Core.Contacts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Localization;
 
 namespace MailDesk.Presentation.Compose.Recipients;
 
 /// <summary>自動完成清單中的一個建議。</summary>
-/// <param name="DisplayName">名稱；沒有時為 <see langword="null"/>。</param>
-/// <param name="Address">位址。</param>
+/// <param name="DisplayName">名稱；沒有時為 <see langword="null"/>。群組是群組的名稱。</param>
+/// <param name="Address">位址；群組是成員數的說明（清單上名稱之下的那一行），不是位址。</param>
 public sealed record RecipientSuggestionItem(string? DisplayName, string Address)
 {
+    /// <summary>群組的候選：選擇時展開為成員的主要位址；一般的位址為 <see langword="null"/>。</summary>
+    public ContactGroupSuggestion? Group { get; init; }
+
+    /// <summary>是群組的候選（清單上以群組的圖示區分）。</summary>
+    public bool IsGroup => Group is not null;
+
     /// <summary>清單上的主要文字：名稱，沒有名稱時是位址。</summary>
     public string ShownText => DisplayName ?? Address;
 
@@ -18,11 +25,15 @@ public sealed record RecipientSuggestionItem(string? DisplayName, string Address
     public string? Detail => DisplayName is null ? null : Address;
 
     /// <summary>輔助技術讀出的名稱：「名稱，位址」，沒有名稱時只有位址。</summary>
-    public string AutomationName => DisplayName is null ? Address : RecipientStrings.Table.Format("Suggestion.WithName", DisplayName, Address);
+    public string AutomationName =>
+        Group is { } group ? RecipientStrings.Table.Format("Suggestion.Group", group.Name, group.MemberCount)
+        : DisplayName is null ? Address
+        : RecipientStrings.Table.Format("Suggestion.WithName", DisplayName, Address);
 }
 
 /// <summary>
-/// 一個收件者欄位的自動完成：依收件者歷史的排名列出最多 <see cref="MaxItems"/> 筆，排除已在草稿任何欄位中的位址。
+/// 一個收件者欄位的自動完成：依收件者歷史的排名列出最多 <see cref="MaxItems"/> 筆，排除已在草稿任何欄位中的位址；
+/// 有通訊錄的群組時，名稱的開頭符合的群組（最多 <see cref="MaxGroups"/> 個）列在最後。
 /// 查詢在輸入兩個字元（含中日韓字元時一個）之後開始；每次輸入都重新查詢，較早的查詢晚到的結果直接丟棄，
 /// 不會蓋過較新的輸入。清單開啟時沒有預先選取的項目，上下鍵才選取。
 /// </summary>
@@ -31,11 +42,15 @@ public sealed class RecipientAutocompleteViewModel : ObservableObject
     /// <summary>清單最多列出的筆數。</summary>
     public const int MaxItems = 8;
 
+    /// <summary>清單最後最多列出的群組數。</summary>
+    public const int MaxGroups = 4;
+
     private readonly StringTable _text = RecipientStrings.Table;
     private readonly IRecipientSuggestions _source;
     private readonly Func<IReadOnlyList<AccountId>> _accounts;
     private readonly Func<IReadOnlySet<string>> _draftAddresses;
     private readonly Action<Exception> _onFailure;
+    private readonly Func<IContactGroupDirectory?> _groups;
     private IReadOnlyList<RecipientSuggestionItem> _items = [];
     private int _selectedIndex = -1;
     private bool _isOpen;
@@ -45,8 +60,10 @@ public sealed class RecipientAutocompleteViewModel : ObservableObject
         IRecipientSuggestions source,
         Func<IReadOnlyList<AccountId>> accounts,
         Func<IReadOnlySet<string>> draftAddresses,
-        Action<Exception> onFailure)
+        Action<Exception> onFailure,
+        Func<IContactGroupDirectory?>? groups = null)
     {
+        _groups = groups ?? (() => null);
         _source = source;
         _accounts = accounts;
         _draftAddresses = draftAddresses;
@@ -166,10 +183,15 @@ public sealed class RecipientAutocompleteViewModel : ObservableObject
     {
         IReadOnlySet<string> excluded = _draftAddresses();
         IReadOnlyList<RecipientSuggestion> found;
+        IReadOnlyList<ContactGroupSuggestion> groups = [];
         try
         {
             // 多要已在草稿中的數量，排除之後仍可能湊滿清單
             found = await _source.FindAsync(accounts, query, MaxItems + excluded.Count, CancellationToken.None);
+            if (_groups() is { } directory)
+            {
+                groups = await directory.FindGroupsAsync(query, MaxGroups, CancellationToken.None);
+            }
         }
 #pragma warning disable CA1031 // 自動完成失敗只是沒有建議，不能讓輸入中斷；失敗交給呼叫端記錄
         catch (Exception exception)
@@ -194,7 +216,8 @@ public sealed class RecipientAutocompleteViewModel : ObservableObject
         Items = [.. found
             .Where(suggestion => !current.Contains(suggestion.Address))
             .Take(MaxItems)
-            .Select(suggestion => new RecipientSuggestionItem(string.IsNullOrWhiteSpace(suggestion.DisplayName) ? null : suggestion.DisplayName.Trim(), suggestion.Address))];
+            .Select(suggestion => new RecipientSuggestionItem(string.IsNullOrWhiteSpace(suggestion.DisplayName) ? null : suggestion.DisplayName.Trim(), suggestion.Address)),
+            .. groups.Take(MaxGroups).Select(group => new RecipientSuggestionItem(group.Name, RecipientStrings.Table.Format("Suggestion.Members", group.MemberCount)) { Group = group })];
         SelectedIndex = -1;
         SetProperty(ref _isOpen, Items.Count > 0, nameof(IsOpen));
     }

@@ -145,11 +145,11 @@ internal sealed class DesktopAccountSettingsNavigation(IServiceProvider provider
         provider.GetService<IAiSettingsLauncher>()?.Open(AiSettingsPageIds.SmartTriage);
 }
 
-/// <summary>還沒有漸進同意的服務時的授權：一律回報這個版本還不能取得授權，不開啟瀏覽器。</summary>
+/// <summary>還沒有漸進同意的服務時的授權：一律回報不支援（說明這個版本還不能取得授權），不開啟瀏覽器。</summary>
 internal sealed class UnavailableSyncAuthorization : ISyncAuthorization
 {
     public Task<SyncAuthorizationOutcome> RequestAsync(AccountId account, SyncAuthorizationScope scope, CancellationToken cancellationToken) =>
-        Task.FromResult(SyncAuthorizationOutcome.NotAvailable);
+        Task.FromResult(SyncAuthorizationOutcome.NotSupported);
 }
 
 internal static partial class AccountsSettingsLog

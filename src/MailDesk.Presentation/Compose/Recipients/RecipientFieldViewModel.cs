@@ -121,7 +121,10 @@ public sealed class RecipientFieldViewModel : ObservableObject
     public bool HasSelection => _focus >= 0;
 
     /// <summary>以程式設定整個欄位（例如開啟草稿時）；清除輸入中的文字與選取。同一個位址只保留第一次出現的。</summary>
-    public void SetAll(IEnumerable<EmailAddress> addresses)
+    public void SetAll(IEnumerable<EmailAddress> addresses) => SetAll(addresses, RecipientChangeSource.Program);
+
+    /// <summary>以位址取代整個欄位；<paramref name="source"/> 是變動的來源（復原群組的加入是使用者的變動）。</summary>
+    internal void SetAll(IEnumerable<EmailAddress> addresses, RecipientChangeSource source)
     {
         ArgumentNullException.ThrowIfNull(addresses);
         ClearSelection();
@@ -129,7 +132,7 @@ public sealed class RecipientFieldViewModel : ObservableObject
         _tokens.Clear();
         SetInputSilently(string.Empty);
         Suggestions.Close();
-        Insert(addresses.Select(RecipientToken.From), RecipientChangeSource.Program, raiseIfUnchanged: true);
+        Insert(addresses.Select(RecipientToken.From), source, raiseIfUnchanged: true);
     }
 
     /// <summary>在最後加入位址；已在這個欄位中的略過，在其他欄位中的從那裡移除。</summary>
@@ -200,15 +203,27 @@ public sealed class RecipientFieldViewModel : ObservableObject
         _insertAt = null;
     }
 
-    /// <summary>採用一個自動完成的建議：取代輸入中的文字，成為一個標記。</summary>
+    /// <summary>
+    /// 採用一個自動完成的建議：取代輸入中的文字，成為一個標記。群組的建議展開為每位成員的主要位址，整組以一個動作加入
+    /// （<see cref="RecipientFieldsViewModel.GroupAdded"/> 提供一次復原）；展開完成之前 <see cref="CurrentExpansion"/> 尚未完成。
+    /// </summary>
     public void AdoptSuggestion(RecipientSuggestionItem suggestion)
     {
         ArgumentNullException.ThrowIfNull(suggestion);
         Suggestions.Close();
         SetInputSilently(string.Empty);
+        if (suggestion.Group is { } group)
+        {
+            CurrentExpansion = _owner.ExpandGroupAsync(this, group);
+            return;
+        }
+
         Insert([RecipientToken.From(new EmailAddress(suggestion.DisplayName, suggestion.Address))], RecipientChangeSource.User);
         _insertAt = null;
     }
+
+    /// <summary>最近一次群組的展開；供呼叫端等待，這個工作本身不會失敗。</summary>
+    public Task CurrentExpansion { get; private set; } = Task.CompletedTask;
 
     /// <summary>
     /// 處理一個按鍵，傳回是否已處理；未處理的按鍵交給文字輸入或焦點移動。組字中一律不處理。

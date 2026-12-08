@@ -48,4 +48,19 @@
   <data name="Suggestion.WithName" xml:space="preserve">
     <value>{0}, {1}</value>
   </data>
+  <data name="Suggestion.Group" xml:space="preserve">
+    <value>Group "{0}", {1} members</value>
+  </data>
+  <data name="Suggestion.Members" xml:space="preserve">
+    <value>Group · {0} members</value>
+  </data>
+  <data name="Group.Added" xml:space="preserve">
+    <value>Added {1} members of the group "{0}".</value>
+  </data>
+  <data name="Group.Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Group.Empty" xml:space="preserve">
+    <value>The group "{0}" has no addresses to add.</value>
+  </data>
 </root>
