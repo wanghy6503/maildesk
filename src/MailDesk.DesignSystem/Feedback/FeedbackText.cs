@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Resources;
+using MailDesk.DesignSystem.Controls;
 
 namespace MailDesk.DesignSystem.Feedback;
 
@@ -19,7 +19,5 @@ public static class FeedbackText
 
     public static string ShowActivity => Get(nameof(ShowActivity));
 
-    private static string Get(string key) =>
-        Resources.GetString(key, CultureInfo.CurrentUICulture)
-        ?? throw new MissingManifestResourceException($"The resource '{key}' is not defined in '{Resources.BaseName}'.");
+    private static string Get(string key) => InterfaceText.Get(Resources, key);
 }

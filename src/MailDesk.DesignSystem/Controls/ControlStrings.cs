@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Resources;
 
 namespace MailDesk.DesignSystem.Controls;
@@ -35,7 +34,5 @@ public static class ControlStrings
     /// <summary>項目移到新位置之後的輔助通知格式：<c>{0}</c> 是新的位置（從 1 開始），<c>{1}</c> 是項目數。</summary>
     public static string MovedTo => Get(nameof(MovedTo));
 
-    private static string Get(string key) =>
-        Resources.GetString(key, CultureInfo.CurrentUICulture)
-        ?? throw new MissingManifestResourceException($"The resource '{key}' is not defined in '{Resources.BaseName}'.");
+    private static string Get(string key) => InterfaceText.Get(Resources, key);
 }

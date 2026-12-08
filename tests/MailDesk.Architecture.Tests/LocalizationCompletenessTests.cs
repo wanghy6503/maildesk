@@ -121,6 +121,131 @@ public sealed partial class LocalizationCompletenessTests
             + Environment.NewLine + string.Join(Environment.NewLine, violations));
     }
 
+    [Fact]
+    public void Xaml_text_properties_take_their_text_from_resources_instead_of_literals()
+    {
+        string[] files = SourceFiles("*.xaml");
+        HashSet<string> textProperties = TextProperties(files);
+        List<string> violations = [];
+        foreach (string file in files)
+        {
+            XDocument document = XDocument.Load(file, LoadOptions.SetLineInfo);
+            foreach (XElement element in document.Descendants())
+            {
+                foreach (XAttribute attribute in element.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration))
+                {
+                    if (textProperties.Contains(PropertyName(attribute.Name.LocalName)) && IsLiteralText(attribute.Value))
+                    {
+                        violations.Add($"{Relative(file)}({((IXmlLineInfo)attribute).LineNumber}): {element.Name.LocalName}.{attribute.Name.LocalName}=\"{attribute.Value}\"");
+                    }
+                }
+
+                // 屬性的值用 Setter 指定時，Property 寫的是屬性名稱、Value 才是文字
+                if (element.Name.LocalName == "Setter"
+                    && (string?)element.Attribute("Property") is { } property
+                    && textProperties.Contains(PropertyName(property))
+                    && (string?)element.Attribute("Value") is { } value
+                    && IsLiteralText(value))
+                {
+                    violations.Add($"{Relative(file)}({((IXmlLineInfo)element).LineNumber}): Setter {property}=\"{value}\"");
+                }
+
+                // 文字直接寫在元素內容中，例如 <TextBlock>Send</TextBlock> 或 <Run>…</Run>
+                if (TextContentElements.Contains(element.Name.LocalName)
+                    && element.Nodes().OfType<XText>().FirstOrDefault(text => IsLiteralText(text.Value)) is { } content)
+                {
+                    violations.Add($"{Relative(file)}({((IXmlLineInfo)content).LineNumber}): <{element.Name.LocalName}>{content.Value.Trim()}</{element.Name.LocalName}>");
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Interface text in XAML must come from resource files ({loc:Text …} or {x:Static …Strings.…}); move these literals into a .resx and its .en.resx:"
+            + Environment.NewLine + string.Join(Environment.NewLine, violations));
+    }
+
+    [Theory]
+    [InlineData("Send", true)]
+    [InlineData("Move to folder", true)]
+    [InlineData("{loc:Text {x:Type local:Strings}, Send}", false)]
+    [InlineData("{Binding Title}", false)]
+    [InlineData("{}{0} items", true)]
+    [InlineData("Dismiss16", false)]
+    [InlineData("name@example.com", false)]
+    [InlineData("https://", false)]
+    [InlineData("12", false)]
+    [InlineData(" — ", false)]
+    public void Literal_text_detection_tells_text_from_markup_icons_and_format_examples(string value, bool expected) =>
+        Assert.Equal(expected, IsLiteralText(value));
+
+    /// <summary>
+    /// 承載介面文字的屬性：在任何 XAML 中以資源檔取得文字的屬性名稱，加上一定是文字的常見屬性。
+    /// 以實際的用法推導，新的控制項只要有一處以資源檔設定某個屬性，其他地方的同名屬性就不能再寫常值。
+    /// </summary>
+    private static HashSet<string> TextProperties(IEnumerable<string> files)
+    {
+        HashSet<string> properties = new(StringComparer.Ordinal)
+        {
+            "Text", "Content", "Header", "ToolTip", "Title", "Name", "HelpText", "ItemStatus",
+            "PlaceholderText", "Placeholder", "Description", "Label", "Message", "Watermark",
+        };
+        foreach (string file in files)
+        {
+            foreach (XAttribute attribute in XDocument.Load(file).Descendants().Attributes())
+            {
+                if (ResourceText().IsMatch(attribute.Value))
+                {
+                    properties.Add(PropertyName(attribute.Name.LocalName));
+                }
+            }
+        }
+
+        // AutomationId 是識別名稱，不是文字；Setter 與觸發條件的 Value 依它的 Property 判斷，另外處理
+        properties.Remove("AutomationId");
+        properties.Remove("Value");
+        return properties;
+    }
+
+    /// <summary>
+    /// 附加屬性（例如 <c>AutomationProperties.Name</c>）取最後一段作為屬性名稱。
+    /// 元素自己的 <c>Name</c> 與 <c>x:Name</c> 一樣是識別名稱，不視為文字。
+    /// </summary>
+    private static string PropertyName(string attributeName) =>
+        attributeName == "Name" ? "(identifier)" : attributeName[(attributeName.LastIndexOf('.') + 1)..];
+
+    /// <summary>
+    /// 值是給人看的文字常值：含有英文字母，而且不是標記延伸。圖示名稱（例如 <c>Dismiss16</c>）、
+    /// 示範格式的範例位址（<c>name@example.com</c>、<c>https://</c>）不分語言，不算介面文字。
+    /// <c>{}</c> 開頭是跳脫的常值，仍然是文字。
+    /// </summary>
+    private static bool IsLiteralText(string value)
+    {
+        string text = value.StartsWith("{}", StringComparison.Ordinal) ? value[2..] : value;
+        if ((value.StartsWith('{') && !value.StartsWith("{}", StringComparison.Ordinal)) || !text.Any(char.IsAsciiLetter))
+        {
+            return false;
+        }
+
+        string trimmed = text.Trim();
+        return !IconName().IsMatch(trimmed) && !FormatExample().IsMatch(trimmed);
+    }
+
+    private static readonly HashSet<string> TextContentElements = new(StringComparer.Ordinal)
+    {
+        "TextBlock", "Run", "Span", "Bold", "Italic", "Underline", "Hyperlink", "Paragraph", "Label", "Button",
+        "CheckBox", "RadioButton", "ToggleButton", "MenuItem", "ComboBoxItem", "ListBoxItem", "ToolTip", "AccessText", "String",
+    };
+
+    [GeneratedRegex(@"^\{(loc:Text|x:Static\s+[\w:.]*Strings\.)", RegexOptions.CultureInvariant)]
+    private static partial Regex ResourceText();
+
+    [GeneratedRegex(@"^[A-Z][A-Za-z]+\d{2}$", RegexOptions.CultureInvariant)]
+    private static partial Regex IconName();
+
+    [GeneratedRegex(@"^([\w.+-]+@example\.(com|org|net)|https?://)$", RegexOptions.CultureInvariant)]
+    private static partial Regex FormatExample();
+
     [Theory]
     [InlineData("// 註解\nclass A { }", false)]
     [InlineData("/// <summary>說明</summary>\nclass A { }", false)]

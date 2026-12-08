@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Resources;
+using MailDesk.DesignSystem.Controls;
 
 namespace MailDesk.DesignSystem.Markdown;
 
@@ -17,7 +17,5 @@ public static class MarkdownStrings
     /// <summary>無效的引用的說明。</summary>
     public static string InvalidCitation => Get(nameof(InvalidCitation));
 
-    private static string Get(string key) =>
-        Resources.GetString(key, CultureInfo.CurrentUICulture)
-        ?? throw new MissingManifestResourceException($"The resource '{key}' is not defined in '{Resources.BaseName}'.");
+    private static string Get(string key) => InterfaceText.Get(Resources, key);
 }
