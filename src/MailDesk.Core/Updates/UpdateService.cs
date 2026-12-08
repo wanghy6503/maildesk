@@ -88,7 +88,8 @@ public sealed partial class UpdateService : IUpdateService
 
         try
         {
-            Progress<int> progress = new(percent => Set(Status with { DownloadPercent = Math.Clamp(percent, 0, 100) }));
+            // 進度要同步回報：System.Progress 會把回呼排到別的執行緒，晚到的百分比會蓋掉下載完成後的狀態
+            ImmediateProgress progress = new(percent => Set(Status with { DownloadPercent = Math.Clamp(percent, 0, 100) }));
             await _backend.DownloadAsync(progress, cancellationToken).ConfigureAwait(false);
             LogDownloaded(_logger);
             Set(new UpdateStatus(UpdateState.ReadyToApply, version, 100, Status.LastCheckedAt));
@@ -163,6 +164,12 @@ public sealed partial class UpdateService : IUpdateService
         }
 
         StatusChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>在回報的那個執行緒上直接執行的進度回呼。</summary>
+    private sealed class ImmediateProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Checked for updates (up to date: {UpToDate})")]
