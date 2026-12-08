@@ -11,7 +11,7 @@
 | `tests/MailDesk.Infrastructure.Tests` | 設定檔目錄、日誌遮罩、單一執行個體、設定儲存、範例資料；儲存核心、郵件儲存（含與從頭計算比對的隨機操作測試）、內容檔案區、機密與帳號設定、強制終止寫入程序的當機一致性（`Storage`）；OAuth（假的授權伺服器）、資料夾分類、MIME 建模、解碼與組裝、同步執行者的規則與監督者、內容的下載與預抓；操作日誌、草稿同步、寄送與寄件副本、本機排程（`Sending`、`Scheduling`）；全文搜尋與遠端搜尋的規劃（`Storage/Search`、`RemoteSearch`）；規則、稍後處理、提醒、聯絡人、會議邀請；內容的消毒與閱讀頁的產生（`Rendering`）；台灣繁體顯示與 OpenCC（`Conversion`）；AI 閘道、信箱存取工具與 MCP 伺服器（`Ai`、`Mcp`）；新郵件的偵測（`Notifications`）；診斷與健康檢查（`Diagnostics`）、快取清除與帳號移除的清理（`Maintenance`）、備份與還原（`Backup`、`Restore`）、本機封存與匯出（`LocalArchive`、`Export`） | 無（使用暫存檔、本機具名管道、本機回送位址與子程序） | `Test` |
 | `tests/MailDesk.DesignSystem.Tests` | 設計 tokens 的產生物與來源一致、色彩對比、系統強調色的調整、主題服務、WPF 元件的行為（控制項、回饋、覆蓋介面、郵件專用元件、Markdown） | 無（WPF 的測試在同一條 STA 執行緒上執行，不顯示視窗） | `Test` |
 | `tests/MailDesk.Architecture.Tests` | 產品專案的相依方向；介面文字都經過資源檔且每個資源檔都有完整的英文版本；AI 的邊界（配接器隔離、撰寫助手與自訂動作不能直接產生副作用、提案只經由確認執行、智慧整理沒有伺服器的副作用、沒有繞過副作用檢查的路徑）；每個使用者可以調整的設定都在設定中心；文字縮放的一致性；第三方聲明的完整性 | 無 | `Test` |
-| `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器（Dovecot）、重播伺服器（Gmail 與伺服器特例）、可編寫行為的 SMTP 伺服器與 TLS 測試中繼驗證協定行為；IMAP 配接器、同步執行者、MIME 樣本、內容下載、帳號用例與命令列診斷的端到端行為；郵件操作與當機（`Operations`）、草稿同步（`Drafts`）、寄送、寄件副本與當機（`Sending`）、遠端搜尋（`RemoteSearch`）、規則（`Rules`）、邀請回覆（`Invites`）、智慧整理與同步（`Ai`）、詳細記錄（`Diagnostics`）、快取清除（`Maintenance`）、本機封存與上傳（`LocalArchive`）、還原後的暫停與重複還原（`Restore`） | Docker（Linux 容器） | `Integration` |
+| `tests/MailDesk.Integration.Tests` | 對真實 IMAP 伺服器（Dovecot）、重播伺服器（Gmail 與伺服器特例）、可編寫行為的 SMTP 伺服器與 TLS 測試中繼驗證協定行為；IMAP 配接器、同步執行者、MIME 樣本、內容下載、帳號用例與命令列診斷的端到端行為；郵件操作與當機（`Operations`）、草稿同步（`Drafts`）、寄送、寄件副本與當機（`Sending`）、遠端搜尋（`RemoteSearch`）、規則（`Rules`）、邀請回覆（`Invites`）、智慧整理與同步（`Ai`）、詳細記錄（`Diagnostics`）、快取清除（`Maintenance`）、本機封存與上傳（`LocalArchive`）、還原後的暫停與重複還原（`Restore`）；對真實的 CardDAV 與 CalDAV 伺服器（Radicale）驗證 WebDAV 核心與探索（`Dav`）、通訊錄的雙向同步與群組（`Contacts`）、行事曆的同步與兩種寫入（`Calendar`） | Docker（Linux 容器） | `Integration` |
 | `tests/MailDesk.WebView.Tests` | 在真實 WebView2 內驗證閱讀沙箱、閱讀主機的政策（主閱讀區與獨立閱讀視窗）、閱讀頁與編輯器、撰寫的承載；AI 的閱讀、設定與智慧整理的實際視窗；列印主機與附件預覽的沙箱（`Printing`、`Preview`）、設定中心與帳號頁的實際視窗（`SettingsCenterHosting`、`AccountsSettings`）、多視窗只有單一協調者（`Windows`）；Windows 整合與安裝（`Integration`：預設郵件程式、開機啟動與通知識別的登錄以測試自己的位置驗證、重新啟動、啟動前置檢查、解除安裝的清除、掛鉤參數、更新來源與更新請求）；行程內的無障礙自動化稽核（`Accessibility`）；明確執行的量測（郵件框架的程序配置、捲動、已快取的開信時間）與需要使用者在場的系統驗證（真正的通知、預設郵件程式的註冊、系統列印對話框） | WebView2 Runtime、已建置的網頁資產 | `Web` |
 | `tests/MailDesk.E2E.Tests` | 啟動真正的執行檔，以 UI Automation 操作並截圖；包含在 Dovecot 上新增帳號並閱讀的旅程；撰寫、草稿、寄送、待寄、郵件操作、搜尋、規則、AI 助手的旅程；設定中心、需要處理中心、多視窗、系統匣與開機啟動、啟動路由、開啟郵件檔、MCP 的標準輸入輸出模式（`SettingsCenter`、`Attention`、`Windows`）；明確執行的純鍵盤旅程 J01 ～ J08（`Accessibility/KeyboardJourneyTests`）與效能量測（`Performance`） | 互動式桌面工作階段；精靈與讀信旅程另需 Docker | `E2E` |
 | `src/web` 的單元測試 | 閱讀頁、編輯器與信內尋找的 TypeScript 單元測試（Vitest），由 `npm run check` 執行 | Node.js／npm | `Web` |
@@ -115,6 +115,8 @@ pwsh scripts/Test-PortableUpdate.ps1
 - 連線中斷、回覆遺失、延遲與卡住由行程內的代理在指定的協定節點製造；隱藏 capability 也由代理處理。
 - 代理會留下對話紀錄，可以斷言整個過程送出了哪些指令。
 - Docker 無法使用時測試會立即失敗並說明原因，不會略過。
+- CardDAV 與 CalDAV 的伺服器是容器中的 Radicale（`tests/MailDesk.ProtocolTesting/Dav/RadicaleServer.cs`，映像檔以摘要釘選）：前面由行程內的 TLS 中繼加上自簽憑證，用戶端以它的指紋當作帳號放行的憑證；每個測試取得從未使用過的帳號；設定與資料都在容器的 tmpfs 中。Radicale 會重新序列化存入的 vCard 與 iCalendar（屬性的順序改變、未知的屬性保留），斷言時不要求讀回的內容逐字等於寫入的內容。
+- Google People API 與 Microsoft Graph 的通訊錄以行程內的假 REST 服務測試（`tests/MailDesk.ProtocolTesting/Contacts/`，在 Infrastructure.Tests 中執行，不需要 Docker）；OAuth 的範圍與漸進同意以假的授權伺服器驗證。真實帳號的同步與同意列在交接的使用者在場清單。
 
 ## 介面自動化
 

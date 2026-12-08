@@ -24,6 +24,18 @@
 | Google（Gmail） | 伺服器保存：不附加、不核對；結果待確認時在所有郵件中以 Message-ID 核對 | 附加到草稿標籤的信箱，以 X-GM-MSGID 找到上一份並以 `UID EXPUNGE` 刪除；Gmail 有 UIDPLUS（見下方的能力） | 真實帳號：2026-12-07 寄給帳號自己一次，草稿先同步到伺服器、寄出後移除，寄件備份恰好一份；寄給其他收件者與結果待確認時的核對只以重播驗證 |
 | Microsoft、iCloud、Yahoo、Fastmail 與其他 IMAP | 核對後附加：提交被接受 30 秒後以 Message-ID 核對寄件備份，沒有才附加快照；附加後 10 分鐘內清除伺服器晚到的重複副本，這一步需要 UIDPLUS，沒有時保留重複的副本 | 需要有草稿用途的資料夾與 UIDPLUS；不符合時草稿只保存在本機 | 測試伺服器：以 Dovecot 驗證；真實帳號待環境驗證 |
 
+## 通訊錄與行事曆的同步
+
+每個帳號分別開啟，預設關閉。CardDAV 與 CalDAV 的探索依序使用使用者輸入的 https 網址、供應者描述的端點、DNS 服務紀錄（指向其他網域的主機時先請使用者確認）與固定的探索路徑，不退回明文。
+
+| 供應者 | 通訊錄 | 行事曆 | 驗證 |
+|--------|--------|--------|------|
+| Google | People API（以 OAuth 另外同意的通訊錄範圍；「我的聯絡人」與自建的群組） | CalDAV（Google 的端點，以另外同意的行事曆範圍） | 假服務與假的授權伺服器；**待使用者在場**：同意畫面、同步、修改與刪除一位測試聯絡人、行事曆的探索與主要行事曆的擁有者、行事曆範圍是否足夠 |
+| Microsoft（Outlook.com、Microsoft 365） | Graph（預設資料夾與子資料夾；沒有群組；欄位數量有上限） | 不支援 | 假服務；**待使用者在場**：同意與同步、`contacts/delta` 與 `If-Match` 的實際行為、欄位上限 |
+| iCloud | CardDAV（`contacts.icloud.com`，應用程式專用密碼） | CalDAV（`caldav.icloud.com`） | 一般路徑以 Radicale 驗證；待環境驗證：沒有測試帳號 |
+| Yahoo | 沒有描述的端點，走 DNS 服務紀錄與固定的探索路徑 | CalDAV（`caldav.calendar.yahoo.com`） | 一般路徑以 Radicale 驗證；待環境驗證：沒有測試帳號 |
+| Fastmail | CardDAV（`carddav.fastmail.com`） | CalDAV（`caldav.fastmail.com`） | 一般路徑以 Radicale 驗證；待環境驗證：沒有測試帳號 |
+| 其他 IMAP | 探索或使用者輸入的網址 | 探索或使用者輸入的網址 | Radicale（Integration 的 `Dav`、`Contacts`、`Calendar`） |
 ## Google（Gmail）
 
 驗證於 2026-12-03（Phase 4 的 P04-11），使用使用者自己的 Google OAuth 桌面用戶端與一個個人 Gmail 帳號（介面語言為繁體中文）。

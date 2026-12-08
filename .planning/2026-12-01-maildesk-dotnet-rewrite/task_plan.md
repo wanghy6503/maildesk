@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 ～ P13-04、P13-03a、P13-06、P13-06a、P13-07、P13-08 完成並整合（`42938255`；重新授權後的觸發與 Google、Microsoft 供應者的登錄 `d447aa04`）；P13-05、P13-09、P13-10 執行中（worktree `.claude/worktrees/<項目>`、分支 `wt/<項目>`）。整合時 Main 要做：P13-05 的同意介面換成 Core 的 `IOAuthScopeConsent`、P13-10 的「在行事曆中檢視」換成 P13-09 的導覽、`MainWindow` 與 `AttentionShell.cs` 的合併；之後 P13-11。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 ～ P13-04、P13-03a、P13-06、P13-06a、P13-07、P13-08 完成並整合（`42938255`；重新授權後的觸發與 Google、Microsoft 供應者的登錄 `d447aa04`）；P13-05 完成並整合（`a3500b16`，同意介面已改接 `IOAuthScopeConsent`）；P13-09、P13-10 執行中（worktree `.claude/worktrees/<項目>`、分支 `wt/<項目>`）。整合時 Main 要做：P13-10 的「在行事曆中檢視」換成 P13-09 的導覽、`MainWindow` 與 `AttentionShell.cs` 的合併；之後 P13-11（TESTING 與 PROVIDER_MATRIX 已先同步）。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 13 in_progress（開始 2026-12-08 19:17）。
@@ -427,7 +427,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 - [x] **P13-04 Google 與 Microsoft 通訊錄**（Sub·W3｜`high`｜依賴：P13-03a、P04-03）
   - 內容：額外授權範圍的漸進同意、各自的增量同步與寫回、群組能力差異。
   - AC：以假服務測試同步邏輯；真實帳號驗證結果記錄在案或標為待環境驗證。
-- [ ] **P13-05 聯絡人管理介面**（Sub·W3｜`high`｜依賴：P13-03a、P09-06）
+- [x] **P13-05 聯絡人管理介面**（Sub·W3｜`high`｜依賴：P13-03a、P09-06）
   - 內容：清單、詳情、編輯表單（依來源限制欄位）、群組管理、搜尋、合併重複、匯入匯出。
   - AC：唯讀來源不提供無效的編輯入口並說明原因；群組可在收件者欄位展開。
 - [x] **P13-06 iCalendar 與時區層**（Sub·W1｜`high`｜依賴：P13-01）
