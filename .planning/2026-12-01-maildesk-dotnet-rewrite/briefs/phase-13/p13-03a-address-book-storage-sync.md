@@ -16,6 +16,16 @@
 - P13-03 的 WebDAV 核心與 CardDAV 用戶端（探索、列出通訊錄、增量同步、multiget、條件寫入、結果分類）與 Radicale 測試伺服器。
 - `MailProviderDescriptor.ContactsServer`（iCloud、Fastmail 的 CardDAV 探索起點）。
 
+### P13-02 留給你的事項（它的回報摘要）
+
+- 欄位模型在 `src/MailDesk.Core/Contacts/ContactCard.cs`：衝突時的重新套用是 `server.With(local, before.ChangedFields(local))`（以欄位為單位：本機改過電子郵件時，伺服器新加的位址會被本機的清單取代，這是規格的行為）。
+- 引擎在 `src/MailDesk.Infrastructure/Contacts/VCard/`：`VCardDocument.Parse`／`ParseAll`（不擲出例外，失敗帶 `VCardParseError`）、`VCardContacts.Read`／`Apply`／`Create`、`VCardGroups`（兩種形式）。`SupportsWriteBack` 為否的原文（vCard 2.1）`Apply` 會擲出 `NotSupportedException`：這種聯絡人唯讀（規格 16.4 第 1 點、16.11 第 3 點）。
+- 寫入前顯示名稱是空的要先以 `ResolveDisplayName` 填入（`FN` 是必要屬性，16.4 第 2 點）。
+- 無法解讀的聯絡人的名稱：以較寬鬆的 R1 `VCardReader` 嘗試取得，取不到時用網址的最後一段（16.4 第 4 點）。
+- 「這台電腦」的匯入繼續使用 R1 的 `VCardReader` 規則（`ToFields()` 不重現 R1 的匯入規則）。
+- **一開始就對 Radicale `PUT` 三種卡片確認伺服器接受**：空白 `FN` 經填入後的卡片、3.0 沒有年份的 `BDAY`（`X-APPLE-OMIT-YEAR`）、`KIND` 形式的群組卡片；結果寫在回報中。
+- 引擎沒有副作用，你的寫入服務要加入 `SideEffectRules`。
+
 ## 獨佔的範圍
 
 - `src/MailDesk.Infrastructure/Storage/Migrations/0023_address_books.sql`（新）與它的結構測試。
