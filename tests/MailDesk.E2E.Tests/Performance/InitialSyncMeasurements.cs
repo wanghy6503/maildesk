@@ -62,6 +62,10 @@ public sealed class InitialSyncMeasurements(AccountWizardDovecot dovecot) : ICla
             idleWatch.Stop();
             ProcessTreeSample idle = ProcessTreeSample.Of(app.Session.ProcessId);
             PerfStats stats = app.Control.Stats();
+            app.Control.Activity("after-sync-check");
+            Assert.True(
+                Wait.UntilTrue(() => app.Session.TryFindElement(WizardIds.Wizard, TimeSpan.Zero) is null, TimeSpan.FromSeconds(60)),
+                "The wizard did not close after the account was added.");
             int connections = PerfServer.OpenConnections(imap.Port);
 
             (long Milliseconds, string Activity)[] stalls = PerfUi.Stalls(app.ReadLog());
@@ -104,7 +108,10 @@ public sealed class InitialSyncMeasurements(AccountWizardDovecot dovecot) : ICla
         }
     }
 
-    /// <summary>以新增精靈的手動設定加入帳號；按下「新增」之前標記為填寫精靈，之後標記為初次同步。</summary>
+    /// <summary>
+    /// 以新增精靈的手動設定加入帳號；按下「新增」之前標記為填寫精靈，之後標記為初次同步。按下之後就回來，
+    /// 不以輔助技術等精靈關閉：同步期間從外面查詢整棵樹會佔用介面執行緒而被算成同步的停頓，精靈是否關閉在同步之後才檢查。
+    /// </summary>
     private static void AddAccount(PerfLaunch app, ImapTestAccount account, int imapPort, ScriptedSmtpServer smtp)
     {
         app.Control.Activity("account-setup");
@@ -120,8 +127,5 @@ public sealed class InitialSyncMeasurements(AccountWizardDovecot dovecot) : ICla
         wizard.SetText(WizardIds.Password, account.Password);
         app.Control.Activity("initial-sync");
         wizard.Invoke(WizardIds.Submit);
-        Assert.True(
-            Wait.UntilTrue(() => app.Session.TryFindElement(WizardIds.Wizard, TimeSpan.Zero) is null, TimeSpan.FromSeconds(60)),
-            "The wizard did not close after the check: " + wizard.Describe());
     }
 }
