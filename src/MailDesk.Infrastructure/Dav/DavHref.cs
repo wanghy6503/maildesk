@@ -19,7 +19,7 @@ internal static class DavHref
         return Canonical(resolved);
     }
 
-    /// <summary>正規化的絕對網址：scheme、主機與連接埠照 <see cref="Uri"/> 的規則，路徑逐段重新跳脫，保留查詢字串，去掉片段。</summary>
+    /// <summary>正規化的絕對網址：scheme、使用者資訊、主機與連接埠照 <see cref="Uri"/> 的規則，路徑逐段重新跳脫，保留查詢字串，去掉片段。</summary>
     public static Uri Canonical(Uri uri)
     {
         ArgumentNullException.ThrowIfNull(uri);
@@ -34,7 +34,8 @@ internal static class DavHref
             segments[i] = Uri.EscapeDataString(Uri.UnescapeDataString(segments[i]));
         }
 
-        string text = uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped) + string.Join('/', segments) + uri.Query;
+        // 使用者資訊保留下來，讓來源檢查拒絕它，而不是默默去掉
+        string text = uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.UserInfo, UriFormat.UriEscaped) + string.Join('/', segments) + uri.Query;
         return new Uri(text, UriKind.Absolute);
     }
 

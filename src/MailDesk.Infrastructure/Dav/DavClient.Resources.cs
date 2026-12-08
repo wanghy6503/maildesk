@@ -135,7 +135,7 @@ public sealed partial class DavClient
     private static string Decode(byte[] body)
     {
         string text = Utf8.GetString(body);
-        return Crlf(text.StartsWith('﻿') ? text[1..] : text);
+        return Crlf(text.StartsWith('\uFEFF') ? text[1..] : text);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "DAV {Method} of a resource ended with {Outcome} (status {Status}, condition {Condition})")]
