@@ -107,6 +107,14 @@ internal static class VCardSamples
         return ([.. removed], [.. added]);
     }
 
+    /// <summary>兩份卡片的屬性清單只差 <paramref name="removed"/> 與 <paramref name="added"/> 這些行。</summary>
+    public static void AssertDiff(VCardDocument before, VCardDocument after, string[] removed, string[] added)
+    {
+        (string[] actualRemoved, string[] actualAdded) = Diff(before, after);
+        Assert.Equal(removed, actualRemoved);
+        Assert.Equal(added, actualAdded);
+    }
+
     public static string QuotedPrintable(byte[] bytes) => string.Concat(bytes.Select(b => $"={b:X2}"));
 
     /// <summary>以固定的位元組填滿的亂數來源。</summary>
