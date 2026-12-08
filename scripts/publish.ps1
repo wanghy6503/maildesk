@@ -28,6 +28,9 @@ param(
     # 傳給 vpk 的簽章參數（signtool.exe 的參數）；未提供時不簽章
     [string] $SignParams,
 
+    # 封裝結果的位置；預設 artifacts/releases。差異更新會參考這個目錄中既有的版本
+    [string] $ReleasesDirectory,
+
     # 只發行、不封裝；用於檢查發行輸出
     [switch] $SkipPack
 )
@@ -58,7 +61,12 @@ if (-not $Version) {
 }
 
 $publishDir = Join-Path $root "artifacts/publish/$Version"
-$releasesDir = Join-Path $root 'artifacts/releases'
+$releasesDir = if ($ReleasesDirectory) {
+    $PSCmdlet.GetUnresolvedProviderPathFromPSPath($ReleasesDirectory)
+}
+else {
+    Join-Path $root 'artifacts/releases'
+}
 
 Write-Host ""
 Write-Host "=== Publish $Version ===" -ForegroundColor Yellow
@@ -74,6 +82,8 @@ $publishArguments = @(
     '-r', 'win-x64',
     '--self-contained', 'true',
     '-o', $publishDir,
+    # 組件的版本要與套件的版本一致：「關於」頁顯示的是組件的版本，更新之後必須跟著改變
+    "-p:Version=$Version",
     "-p:PublishReadyToRun=$($ReadyToRun.IsPresent.ToString().ToLowerInvariant())",
     # 偵錯符號不隨產品散布；vpk 預設也會排除 .pdb
     '-p:DebugType=none'
