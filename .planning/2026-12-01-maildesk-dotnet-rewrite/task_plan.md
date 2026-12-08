@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01、P13-02、P13-03、P13-03a、P13-06、P13-07、P13-08 完成並整合（P13-07 的善後 `70422750`）；P13-06a（追加：解析器載入前把多值的 `EXDATE`／`RDATE` 拆行）、P13-04、P13-05 執行中（worktree `.claude/worktrees/<項目>`、分支 `wt/<項目>`）；P13-09、P13-10 的任務說明已補上實際介面，空出位置時依序派 P13-09、P13-10。之後 Main 接桌面程式的登錄（`AddContactSync()`、`AddCalendarSync()`、`AddCalendarExpansion()`、P13-04 的服務取代 P13-05 的暫時實作）與 P13-11。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01、P13-02、P13-03、P13-03a、P13-06、P13-07、P13-08 完成並整合（P13-07 的善後 `70422750`）；P13-06a（追加：解析器載入前把多值的 `EXDATE`／`RDATE` 拆行）、P13-04、P13-05 執行中（worktree `.claude/worktrees/<項目>`、分支 `wt/<項目>`）；P13-09、P13-10 的任務說明已補上實際介面，空出位置時依序派 P13-09、P13-10。桌面程式的登錄已接上（`52b27e2c`）；P13-04 整合後 Main 補：重新授權成功後觸發通訊錄與行事曆的同步、P13-04 的服務取代 P13-05 的暫時實作；最後 P13-11。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 13 in_progress（開始 2026-12-08 19:17）。
