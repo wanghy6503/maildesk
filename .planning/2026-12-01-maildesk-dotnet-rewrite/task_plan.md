@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 ～ P13-04、P13-03a、P13-06、P13-06a、P13-07、P13-08 完成並整合（`42938255`；重新授權後的觸發與 Google、Microsoft 供應者的登錄 `d447aa04`）；P13-05 完成並整合（`a3500b16`，同意介面已改接 `IOAuthScopeConsent`）；P13-10 完成並整合（`971b1b0c`，含收到含行事曆部分的新郵件時通知同步的 `CalendarMailArrivals`）；P13-09 執行中（worktree `.claude/worktrees/p13-09`、分支 `wt/p13-09`）。整合時 Main 要做：`ICalendarOccurrenceNavigator`（P13-10）轉接到 P13-09 的導覽、`MainWindow` 的合併；之後 P13-11（TESTING、PROVIDER_MATRIX 與 CHANGELOG 的未發行段落已先寫好，行事曆檢視待補；空閒時重跑 `ReaderPageTests`／`ReaderRenderingTests` 的回應測試、`Rendering.PerformanceTests`、`LongDateListLoadingTests`、`ExpansionLimitTests`，仍失敗時與合併前的版本比對）。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 ～ P13-10 完成並整合（最後是 P13-09 `78d6130e`）；P13-11 進行中：文件同步已提交（`06c3b7e5`），完整檢查跑完（鎖定的工作階段造成的失敗在解鎖後重跑：Infrastructure 46、WebView 55 通過；E2E 失敗的 8 個類別重跑中），交接草稿在 `handoffs/phase-13-contacts-calendar.md`（E2E 的結果待填）。下一步：E2E 重跑的結果填入交接、勾選 Phase 驗收、Phase 13 改為完成、提交。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 13 in_progress（開始 2026-12-08 19:17）。
@@ -443,7 +443,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
   - 內容：CalDAV 的探索與增量同步（Google 行事曆走相同協定）、同步範圍、頻率限制與退避；Microsoft 行事曆視帳號情況納入。
   - AC：對容器中的測試伺服器完成初次與增量同步；伺服器提供的識別字不用於組成路徑。
   - 補充（P13-01 決定）：移轉 `0024` 與行事曆的儲存、Phase 13 僅有的兩種寫入（加入行事曆、寫回回覆狀態）的意圖佇列與條件寫入也在這一項；Microsoft 行事曆不納入（ADR-0024 第 6 點）。
-- [ ] **P13-09 行事曆檢視**（Sub·W3｜`high`｜依賴：P13-07）
+- [x] **P13-09 行事曆檢視**（Sub·W3｜`high`｜依賴：P13-07）
   - 內容：日、週、月與議程檢視、重疊事件排版、目前時間線、多行事曆的顯示與顏色、導覽與迷你月曆、事件詳情。
   - AC：大量事件下捲動流暢；截圖審查通過；純鍵盤可導覽。
 - [x] **P13-10 邀請卡片進階**（Sub·W3｜`high`｜依賴：P13-07、P09-07）
