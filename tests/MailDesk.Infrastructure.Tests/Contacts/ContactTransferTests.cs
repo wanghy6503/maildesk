@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Unicode;
 using MailDesk.Core.Contacts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Infrastructure.Contacts;
@@ -8,6 +11,12 @@ namespace MailDesk.Infrastructure.Tests.Contacts;
 /// <summary>vCard 的匯入（以位址合併到既有的手動聯絡人、不建立重複、略過沒有位址的卡片）與匯出（全部或選取、依清單的順序）。</summary>
 public sealed class ContactTransferTests : IDisposable
 {
+    /// <summary>各種系統字碼頁中常見的名稱；測試取第一個能以系統字碼頁寫出、又不是合法 UTF-8 的。</summary>
+    private static readonly string[] SampleNames =
+    [
+        "林美玲", "山田花子", "김민지", "Zoë Brontë", "Žofie Dvořáková", "Жанна Петрова", "Ελένη", "Ayşe Yılmaz", "שרה", "ليلى", "สมศรี", "Nguyễn Thị",
+    ];
+
     private readonly ContactFixture _fixture = new();
 
     private static CancellationToken Token => ContactFixture.Token;
@@ -125,7 +134,56 @@ public sealed class ContactTransferTests : IDisposable
         Assert.Equal(original, await FieldsAsync(other));
     }
 
+    /// <summary>
+    /// 沒有 BOM 又不是合法 UTF-8 的檔案以 Windows 系統的 ANSI 字碼頁解碼，不跟著介面語言：
+    /// 介面換成另一種語言之後，同一台電腦上舊程式寫出的 vCard 仍然不會變成亂碼。
+    /// 介面文化刻意選擇 ANSI 字碼頁與系統不同的語言，跟著文化解碼時名稱就不會相同。
+    /// </summary>
+    [Fact]
+    public async Task A_file_that_is_not_utf8_is_read_with_the_system_ansi_code_page_whatever_the_interface_culture()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The system ANSI code page only exists on Windows.");
+        int systemCodePage = (int)GetACP();
+        Encoding system = CodePagesEncodingProvider.Instance.GetEncoding(systemCodePage == 65001 ? 1252 : systemCodePage)!;
+        string? name = SampleNames.FirstOrDefault(candidate =>
+            system.GetString(system.GetBytes(candidate)) == candidate && !Utf8.IsValid(system.GetBytes(candidate)));
+        if (name is null)
+        {
+            Assert.Skip("None of the sample names can be written in the system ANSI code page.");
+        }
+
+        byte[] content =
+        [
+            .. Encoding.ASCII.GetBytes("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:"),
+            .. system.GetBytes(name),
+            .. Encoding.ASCII.GetBytes("\r\nEMAIL:lin@example.com\r\nEND:VCARD\r\n"),
+        ];
+
+        CultureInfo culture = CultureInfo.CurrentCulture;
+        CultureInfo uiCulture = CultureInfo.CurrentUICulture;
+        StorageContactBook book;
+        try
+        {
+            CultureInfo interfaceCulture = CultureInfo.GetCultureInfo(system.CodePage == 1252 ? "zh-TW" : "en-US");
+            CultureInfo.CurrentCulture = interfaceCulture;
+            CultureInfo.CurrentUICulture = interfaceCulture;
+            book = new StorageContactBook(_fixture.Mail.Storage, _fixture.Mail.Storage, _fixture.Mail.MailTime);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+
+        await book.ImportVCardAsync(content, Token);
+
+        Assert.Equal(name, Assert.Single(await _fixture.ListAsync("lin@example.com")).Title);
+    }
+
     public void Dispose() => _fixture.Dispose();
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern uint GetACP();
 
     private static async Task<IReadOnlyList<ContactFields>> FieldsAsync(ContactFixture fixture)
     {

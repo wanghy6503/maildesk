@@ -23,6 +23,7 @@ using MailDesk.Presentation.Settings.Pages;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.Startup;
 using MailDesk.Presentation.Tray;
+using MailDesk.Presentation.Updates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -144,7 +145,7 @@ internal static class SettingsCenterInterfaceServiceCollectionExtensions
         IApplicationShutdown shutdown = provider.GetRequiredService<IApplicationShutdown>();
         return new AboutUpdates(
             updates,
-            provider.GetRequiredService<ISettingsStore>(),
+            provider.GetRequiredService<UpdatePreferences>(),
             async () =>
             {
                 if (updates.Status.State == UpdateState.UpdateAvailable)

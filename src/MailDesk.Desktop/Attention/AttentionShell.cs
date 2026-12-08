@@ -144,7 +144,7 @@ internal sealed partial class AttentionShell : IDisposable
         if (provider.GetService<IUpdateService>() is { IsAvailable: true } updates)
         {
             shell.Add(
-                new UpdateNotice(attention, updates, settings, provider.GetRequiredService<IApplicationShutdown>(), time, ui),
+                new UpdateNotice(attention, updates, provider.GetRequiredService<UpdatePreferences>(), provider.GetRequiredService<IApplicationShutdown>(), time, ui),
                 source => source.Start);
         }
 

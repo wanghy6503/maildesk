@@ -77,7 +77,10 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
     /// <param name="reader">唯讀的資料庫讀取。</param>
     /// <param name="writer">寫入者。</param>
     /// <param name="time">建立與修改的時間。</param>
-    /// <param name="fallback">匯入的檔案沒有 BOM、又不是合法的 UTF-8 時的編碼；沒有指定時是目前文化的 ANSI 字碼頁。</param>
+    /// <param name="fallback">
+    /// 匯入的檔案沒有 BOM、又不是合法的 UTF-8 時的編碼；沒有指定時是 Windows 系統的 ANSI 字碼頁（「非 Unicode 程式的語言」），
+    /// 與介面語言無關：舊的 vCard 多半是同一台電腦上的舊程式以系統字碼頁寫出的。
+    /// </param>
     /// <param name="culture">清單排序的文化；沒有指定時是目前的文化。</param>
     public StorageContactBook(IStorageReader reader, IStorageWriter writer, TimeProvider time, Encoding? fallback = null, CultureInfo? culture = null)
     {
@@ -88,7 +91,7 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
         _writer = writer;
         _time = time;
         _culture = culture ?? CultureInfo.CurrentCulture;
-        _fallback = fallback ?? AnsiEncoding(_culture);
+        _fallback = fallback ?? SystemAnsiEncoding();
     }
 
     public event EventHandler? Changed;
@@ -472,10 +475,12 @@ public sealed class StorageContactBook : IContactBook, IRecipientContactSource
     private static HashSet<string> ReadHidden(SqliteConnection connection, SqliteTransaction transaction) =>
         new(connection.Query<string>("SELECT address FROM contact_hidden", transaction: transaction), StringComparer.Ordinal);
 
-    private static Encoding AnsiEncoding(CultureInfo culture) =>
-        MailCharsets.TryResolve("windows-" + culture.TextInfo.ANSICodePage.ToString(CultureInfo.InvariantCulture), out Encoding? encoding)
-            ? encoding
-            : MailCharsets.Windows1252;
+    /// <summary>
+    /// 字碼頁提供者對字碼頁 0 在 Windows 上傳回系統目前的 ANSI 字碼頁，不受執行緒文化影響；其他平台傳回
+    /// <see langword="null"/>。系統字碼頁設為 UTF-8 時檔案已經不是合法的 UTF-8，改用 windows-1252，至少西歐文字可以還原。
+    /// </summary>
+    private static Encoding SystemAnsiEncoding() =>
+        CodePagesEncodingProvider.Instance.GetEncoding(0) is { CodePage: not 65001 } encoding ? encoding : MailCharsets.Windows1252;
 
     private sealed record ContactRow(ContactId Id, ContactFields Fields, long CreatedAt, long ModifiedAt);
 
