@@ -26,6 +26,16 @@
 - **一開始就對 Radicale `PUT` 三種卡片確認伺服器接受**：空白 `FN` 經填入後的卡片、3.0 沒有年份的 `BDAY`（`X-APPLE-OMIT-YEAR`）、`KIND` 形式的群組卡片；結果寫在回報中。
 - 引擎沒有副作用，你的寫入服務要加入 `SideEffectRules`。
 
+### P13-03 留給你的事項（它的回報摘要）
+
+- 註冊：`services.AddCardDav()`（含 `AddDav()`）；`DavConnector.DiscoverAsync(DavDiscoveryRequest(kind, url?, domain?) { CollectionProperties }, DavAuthentication, trustedCertificates?, ct)` → `DavDiscovery`（起點、主體、首頁、集合）；`DavConnector.Open(kind, origin, auth, trusted?)` → `DavClient`（用完釋放；`origin` 傳 `discovery.Start`）。
+- `DavClient.GetChangesAsync(DavCollectionState, knownETags, ct)` → `DavChanges`（變更的網址與 ETag、消失的網址、新權杖或 ctag、「權杖被拒」與「不支援同步報告」）；`FetchAsync(collection, hrefs, batchSize, ct)` 分批取內容（取得、太大、不存在）；`GetAsync`、`CreateAsync(collection, resourceName, content)`、`UpdateAsync(href, etag, content)`、`DeleteAsync(href, etag)` → `DavResourceResult`（成功、版本衝突、不存在、被拒絕（含 409，條件在 `Condition`）、暫時錯誤（`RetryAfter`，上限 1 小時由你套用）、帳密被拒；`NeedsReadBack`）。失敗以 `DavException`（`Failure`、`Error` 是 `MailError`、`StatusCode`、`RetryAfter`）。
+- CardDAV：`CardDavService.DiscoverAsync(...)` → 探索結果加通訊錄清單；`CardDavClient`（`ListAddressBooksAsync`、`GetChangesAsync`、`FetchAsync` 每批 100、`GetAsync`、`CreateAsync`、`UpdateAsync`、`DeleteAsync`、`NewResourceName()`）；`CardDavAddressBook`（網址、名稱、說明、CTag、SyncToken、vCard 版本、唯讀、是否支援同步報告）。
+- 驗證：`DavAuthentication.Basic(user, password)`、`DavAuthentication.Bearer(ct => token)`（每個請求重新取標頭，401 後換權杖可重送）。帳號放行的憑證指紋以 `trustedCertificates` 傳入。
+- 同步分兩步（先取變更清單、再分批讀內容），讓你一批一個交易寫入；保存時權杖與 ctag 都以結果的值取代（`null` 也一樣），權杖失效後一律列出比對（規格 16.7 第 2 點已依此更新）。
+- 測試伺服器：`tests/MailDesk.ProtocolTesting/Dav/RadicaleServer`（`CreateAccount`、`CreateAddressBookAsync`、`CreateCalendarAsync`、`PutAsync`、`DeleteAsync`、`BaseUri`、`CertificateSha256`）；測試類別加 `[Collection(RadicaleCollectionDefinition.Name)]` 共用容器。Radicale 會重新排列存入的屬性，讀回的內容以讀回的為準。
+- **新增的規格要求（16.6 第 3 點）**：起點來自 SRV、而且可註冊網域與電子郵件網域不同時，在送出任何帳密之前停下並要求使用者確認那台主機。請在探索中加入這個停下的點（`Dav/` 的最小修改；回報中說明），開啟同步的服務以「需要確認的主機」回報給介面，確認後帶著確認的主機重新探索。
+
 ## 獨佔的範圍
 
 - `src/MailDesk.Infrastructure/Storage/Migrations/0023_address_books.sql`（新）與它的結構測試。
