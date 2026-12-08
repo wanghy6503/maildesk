@@ -78,6 +78,32 @@ public sealed class CalendarInviteParserTests
     }
 
     [Fact]
+    public void A_skipped_wall_time_in_a_zone_defined_in_the_file_moves_forward()
+    {
+        // 3 月 8 日 02:00 直接跳到 03:00；02:30 不存在，往後移到 03:30（-04:00）
+        CalendarInvite invite = Parse(InviteSamples.Calendar("REQUEST", EasternZone, Event("u@example.org", 0, "20261201T010000Z", "DTSTART;TZID=\"(UTC-05:00) Eastern Time (US & Canada)\":20260308T023000")));
+
+        Assert.Equal(new DateTimeOffset(2026, 3, 8, 3, 30, 0, TimeSpan.FromHours(-4)), invite.Time.Start);
+    }
+
+    [Fact]
+    public void A_duration_in_a_zone_defined_in_the_file_gives_the_end()
+    {
+        CalendarInvite invite = Parse(InviteSamples.Calendar("REQUEST", EasternZone, Event("u@example.org", 0, "20261201T010000Z", "DTSTART;TZID=\"(UTC-05:00) Eastern Time (US & Canada)\":20260710T090000", "DURATION:PT1H")));
+
+        Assert.Equal(new DateTimeOffset(2026, 7, 10, 10, 0, 0, TimeSpan.FromHours(-4)), invite.Time.End);
+    }
+
+    [Fact]
+    public void A_tzid_with_a_slash_prefix_is_resolved_without_the_slash()
+    {
+        CalendarInvite invite = Parse(InviteSamples.Calendar("REQUEST", Event("u@example.org", 0, "20261201T010000Z", "DTSTART;TZID=/Europe/Vienna:20260917T170000")));
+
+        Assert.Equal(new DateTimeOffset(2026, 9, 17, 17, 0, 0, TimeSpan.FromHours(2)), invite.Time.Start);
+        Assert.Equal("/Europe/Vienna", invite.Time.TimeZone);
+    }
+
+    [Fact]
     public void A_utc_time_has_no_original_time_zone()
     {
         CalendarInvite invite = Parse(InviteSamples.Calendar("REQUEST", Event("u@example.org", 0, "20261201T010000Z", "DTSTART:20261210T010000Z", "DTEND:20261210T020000Z")));

@@ -29,6 +29,7 @@ public sealed partial class CalendarResourceEditorTests
     /// <summary>自訂時區中每週一的系列（不含例外）。</summary>
     private static readonly string[] SeriesHead =
     [
+        "X-WR-CALNAME:Work",
         .. CustomizedSouthern,
         "BEGIN:VEVENT",
         "UID:weekly@example.org",
@@ -115,6 +116,8 @@ public sealed partial class CalendarResourceEditorTests
         Assert.Equal(before[0], after[0]);
         Assert.Equal(before[1], after[1]);
         Assert.NotEqual(before[2], after[2]);
+        Assert.Equal(Remainder(RoundTrip(Copy)), Remainder(result.Text!));
+        Assert.Contains("X-WR-CALNAME:Work", result.Text!, StringComparison.Ordinal);
         Assert.Equal(Answers(Copy)[..2], Answers(result.Text!)[..2]);
         Assert.Equal(InviteParticipation.Tentative, Answers(result.Text!)[2]);
     }
@@ -268,6 +271,75 @@ public sealed partial class CalendarResourceEditorTests
     }
 
     [Fact]
+    public void Adding_a_series_to_a_calendar_is_the_new_resource_with_my_answer()
+    {
+        string invitation = Text(["METHOD:REQUEST", .. SeriesHead]);
+
+        CalendarEditResult resource = CalendarResourceEditor.ForNewResource(invitation);
+        CalendarEditResult answered = CalendarResourceEditor.SetMyAnswer(resource.Text!, invitation, Me, InviteAnswer.Accepted);
+
+        IcalCalendar edited = Edited(answered);
+        Assert.DoesNotContain("METHOD", answered.Text!, StringComparison.Ordinal);
+        Attendee mine = Assert.Single(edited.Events).Attendees.Single(attendee => attendee.CommonName == "Me");
+        Assert.Equal("ACCEPTED", mine.ParticipationStatus);
+        Assert.Null(mine.Parameters.Get("RSVP"));
+    }
+
+    [Fact]
+    public void Adding_one_occurrence_to_a_calendar_is_that_occurrence_alone_with_my_answer()
+    {
+        string invitation = Text(["METHOD:REQUEST", .. CustomizedSouthern, .. Invited("RECURRENCE-ID;TZID=Customized Time Zone:20260713T090000", "DTSTART;TZID=Customized Time Zone:20260713T160000")]);
+
+        CalendarEditResult resource = CalendarResourceEditor.ForNewResource(invitation);
+        CalendarEditResult answered = CalendarResourceEditor.SetMyAnswer(resource.Text!, invitation, Me, InviteAnswer.Tentative);
+
+        IcalCalendar edited = Edited(answered);
+        CalendarEvent occurrence = Assert.Single(edited.Events);
+        Assert.NotNull(occurrence.RecurrenceIdentifier);
+        Assert.Equal("TENTATIVE", occurrence.Attendees.Single(attendee => attendee.CommonName == "Me").ParticipationStatus);
+        Assert.DoesNotContain("METHOD", answered.Text!, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 不是 mailto: 的位址（會議室的 urn:uuid、主體的路徑）與讀不懂的屬性值，Ical.Net 序列化時會去掉或改寫，
+    /// 編輯後寫回等於刪掉伺服器上別人的資料，所以不編輯。
+    /// </summary>
+    [Theory]
+    [InlineData("ATTENDEE;CN=Room;CUTYPE=ROOM:urn:uuid:00000000-0000-0000-0000-000000000001")]
+    [InlineData("ATTENDEE;CN=Principal:/principals/users/someone")]
+    [InlineData("PRIORITY:not a number")]
+    public void Content_that_would_not_be_written_back_as_it_is_is_not_edited(string line)
+    {
+        string[] lines = ["DTSTART;TZID=Asia/Taipei:20260706T090000", "RRULE:FREQ=WEEKLY", line, .. People];
+        string plain = Text(Event("weekly@example.org", ["DTSTART;TZID=Asia/Taipei:20260706T090000", "RRULE:FREQ=WEEKLY", .. People]));
+        string unusual = Text(Event("weekly@example.org", lines));
+        string invitation = Text(["METHOD:REQUEST", .. Event("weekly@example.org", lines)]);
+
+        Assert.Equal(CalendarEditStatus.Unsupported, CalendarResourceEditor.SetMyAnswer(unusual, plain, Me, InviteAnswer.Accepted).Status);
+        Assert.Equal(CalendarEditStatus.Unsupported, CalendarResourceEditor.ReplaceWithInvitation(plain, invitation).Status);
+        Assert.Equal(CalendarEditStatus.Unsupported, CalendarResourceEditor.ForNewResource(invitation).Status);
+    }
+
+    [Fact]
+    public void A_folded_mail_address_with_a_quoted_colon_in_the_name_is_edited()
+    {
+        string copy = Text(Event("weekly@example.org", ["DTSTART;TZID=Asia/Taipei:20260706T090000", "ATTENDEE;CN=\"Doe: John\";PARTSTAT=NEEDS-ACTION:mai\r\n lto:me@example.com"]));
+
+        CalendarEditResult result = CalendarResourceEditor.SetMyAnswer(copy, copy, Me, InviteAnswer.Accepted);
+
+        Assert.Equal(CalendarEditStatus.Edited, result.Status);
+        Assert.Equal(InviteParticipation.Accepted, Assert.Single(Answers(result.Text!)));
+    }
+
+    [Fact]
+    public void An_organizer_that_is_not_a_mail_address_is_not_edited()
+    {
+        string copy = Text(Event("weekly@example.org", ["DTSTART;TZID=Asia/Taipei:20260706T090000", "ORGANIZER;CN=Bot:urn:uuid:00000000-0000-0000-0000-000000000009", "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@example.com"]));
+
+        Assert.Equal(CalendarEditStatus.Unsupported, CalendarResourceEditor.SetMyAnswer(copy, copy, Me, InviteAnswer.Accepted).Status);
+    }
+
+    [Fact]
     public void A_zone_nobody_knows_is_left_exactly_as_it_arrived()
     {
         string copy = Text(Event("weekly@example.org", ["DTSTART;TZID=Mars/Olympus_Mons:20260706T090000", "RRULE:FREQ=WEEKLY", "EXDATE;TZID=Mars/Olympus_Mons:20260713T090000", .. People]));
@@ -310,6 +382,9 @@ public sealed partial class CalendarResourceEditorTests
 
     /// <summary>每個事件元件序列化後的文字，依檔案中的順序。</summary>
     private static List<string> Blocks(string text) => [.. EventBlock().Matches(text).Select(match => match.Value)];
+
+    /// <summary>事件元件以外的內容：行事曆層級的屬性與 VTIMEZONE。</summary>
+    private static string Remainder(string text) => EventBlock().Replace(text, string.Empty);
 
     private static List<CalendarEventComponent> Parsed(string text) => [.. CalendarResourceParser.Parse(text, Me).Groups.Single().Components];
 

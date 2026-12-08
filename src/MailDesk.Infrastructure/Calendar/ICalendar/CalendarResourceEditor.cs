@@ -26,6 +26,12 @@ public enum CalendarEditStatus
 
     /// <summary>要設定回覆狀態的元件中，帳號的身分都不是與會者。</summary>
     NotAnAttendee,
+
+    /// <summary>
+    /// 原文或邀請有 Ical.Net 無法照原樣寫出的內容（不是 <c>mailto:</c> 的主辦人或與會者位址、讀不懂的屬性值）：
+    /// 序列化會去掉或改寫它們，等於刪掉伺服器上別人的資料，所以不編輯。
+    /// </summary>
+    Unsupported,
 }
 
 /// <summary>編輯原文的結果。</summary>
@@ -57,6 +63,11 @@ public static class CalendarResourceEditor
             if (Load(invitation) is not { } calendar || CalendarInviteParser.EventsOf(calendar) is not ({ } uid, var events))
             {
                 return Failed(CalendarEditStatus.Unreadable);
+            }
+
+            if (!IsFaithful(calendar, invitation))
+            {
+                return Failed(CalendarEditStatus.Unsupported);
             }
 
             calendar.Properties.Remove("METHOD");
@@ -94,6 +105,11 @@ public static class CalendarResourceEditor
                 return Failed(CalendarEditStatus.Unreadable);
             }
 
+            if (!IsFaithful(copy, resource) || !IsFaithful(invite, invitation))
+            {
+                return Failed(CalendarEditStatus.Unsupported);
+            }
+
             List<CalendarEvent> mine = [.. copy.Events.Where(item => item.Uid == uid)];
             if (mine.Count == 0)
             {
@@ -128,6 +144,11 @@ public static class CalendarResourceEditor
             if (Load(copy) is not { } calendar || Load(invitation) is not { } invite || CalendarInviteParser.EventsOf(invite) is not ({ } uid, var invited))
             {
                 return Failed(CalendarEditStatus.Unreadable);
+            }
+
+            if (!IsFaithful(calendar, copy) || !IsFaithful(invite, invitation))
+            {
+                return Failed(CalendarEditStatus.Unsupported);
             }
 
             List<CalendarEvent> mine = [.. calendar.Events.Where(item => item.Uid == uid)];
@@ -185,6 +206,17 @@ public static class CalendarResourceEditor
 
     private static IcalCalendar? Load(string text) =>
         text.Length == 0 || text.Length > CalendarResourceParser.MaxLength || !CalendarInviteParser.HasUid(text) ? null : IcalText.Load(text);
+
+    /// <summary>
+    /// Ical.Net 序列化時會照原樣寫出檔案的每個屬性：讀不懂的屬性值（載入後是空的值）會被去掉；主辦人與與會者的位址只有 <c>mailto:</c>
+    /// 會照原樣寫出（見 <see cref="IcalText.HasOnlyMailAddresses"/>）。
+    /// </summary>
+    private static bool IsFaithful(IcalCalendar calendar, string text) =>
+        IcalText.HasOnlyMailAddresses(text)
+        && calendar.Properties.Concat(Everything(calendar).SelectMany(component => component.Properties)).All(property => property.Values.All(value => value is not null));
+
+    /// <summary>行事曆檔中所有的元件，包括 <c>VTIMEZONE</c> 與子元件。</summary>
+    private static IEnumerable<CalendarComponent> Everything(IcalCalendar calendar) => calendar.Children.OfType<CalendarComponent>().SelectMany(Tree);
 
     private static CalendarEditResult Serialized(IcalCalendar calendar)
     {

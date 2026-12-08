@@ -61,6 +61,24 @@ public sealed class CalendarResourceParserTests
     }
 
     [Fact]
+    public void A_line_separator_inside_a_value_does_not_end_the_line()
+    {
+        CalendarParseResult result = Parse(
+        [
+            "BEGIN:VEVENT",
+            "DESCRIPTION:Agenda\u2028End: 11:00\u2029Begin: 12:00",
+            "UID:u@example.org",
+            "DTSTAMP:20261201T010000Z",
+            "DTSTART:20261210T010000Z",
+            "END:VEVENT",
+        ]);
+
+        CalendarEventComponent component = result.Groups.Single().Components.Single();
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 1, 0, 0, TimeSpan.Zero), component.Stamp);
+        Assert.StartsWith("Agenda", component.Description, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_resource_over_the_limit_is_too_large_and_not_read()
     {
         string padding = "X-PADDING:" + new string('x', CalendarResourceParser.MaxLength);
