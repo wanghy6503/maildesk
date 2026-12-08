@@ -44,7 +44,14 @@ internal sealed class OAuthTokenEndpoint(HttpClient httpClient, TimeProvider tim
     /// <summary>送出權杖請求（授權碼交換或刷新）。</summary>
     /// <exception cref="MailErrorException">端點回應錯誤、回應無法解讀、無法連線或逾時。</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> 被取消。</exception>
-    public async Task<OAuthTokenResponse> RequestTokenAsync(Uri endpoint, IEnumerable<KeyValuePair<string, string>> form, CancellationToken cancellationToken)
+    /// <param name="endpoint">權杖端點。</param>
+    /// <param name="form">表單的欄位。</param>
+    /// <param name="cancellationToken">取消。</param>
+    /// <param name="additionalScope">
+    /// 請求的是郵件以外的範圍（通訊錄、行事曆）：伺服器表示沒有同意這個範圍的錯誤分類為未授予範圍，而不是授權失效，
+    /// 讓介面請使用者同意那個範圍，郵件不受影響。
+    /// </param>
+    public async Task<OAuthTokenResponse> RequestTokenAsync(Uri endpoint, IEnumerable<KeyValuePair<string, string>> form, CancellationToken cancellationToken, bool additionalScope = false)
     {
         (HttpStatusCode status, byte[] body) = await PostAsync(endpoint, form, cancellationToken).ConfigureAwait(false);
         using JsonDocument? document = TryParse(body);
@@ -56,7 +63,7 @@ internal sealed class OAuthTokenEndpoint(HttpClient httpClient, TimeProvider tim
         JsonElement root = document.RootElement;
         if (root.TryGetProperty("error", out _) || !IsSuccess(status))
         {
-            throw Failure(status, root);
+            throw Failure(status, root, additionalScope);
         }
 
         string? accessToken = StringProperty(root, "access_token");
@@ -138,7 +145,7 @@ internal sealed class OAuthTokenEndpoint(HttpClient httpClient, TimeProvider tim
     }
 
     /// <summary>錯誤回應：依 <c>error</c>、Microsoft 的 <c>error_codes</c> 與狀態碼分類，診斷附上代碼與追蹤識別碼。</summary>
-    private static MailErrorException Failure(HttpStatusCode status, JsonElement root)
+    private static MailErrorException Failure(HttpStatusCode status, JsonElement root, bool additionalScope = false)
     {
         string? error = StringProperty(root, "error");
         var codes = new List<long>();
@@ -153,7 +160,9 @@ internal sealed class OAuthTokenEndpoint(HttpClient httpClient, TimeProvider tim
             }
         }
 
-        MailErrorReason reason = OAuthErrorClassifier.ClassifyTokenError(status, error, codes);
+        MailErrorReason reason = additionalScope && OAuthErrorClassifier.IsScopeNotConsented(error, codes)
+            ? MailErrorReason.ScopeNotGranted
+            : OAuthErrorClassifier.ClassifyTokenError(status, error, codes);
         var diagnostic = new StringBuilder().Append(CultureInfo.InvariantCulture, $"http={(int)status}");
         if (error is not null)
         {
