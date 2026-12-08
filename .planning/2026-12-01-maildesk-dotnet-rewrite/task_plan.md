@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 ～ P13-04、P13-03a、P13-06、P13-06a、P13-07、P13-08 完成並整合（`42938255`；重新授權後的觸發與 Google、Microsoft 供應者的登錄 `d447aa04`）；P13-05 完成並整合（`a3500b16`，同意介面已改接 `IOAuthScopeConsent`）；P13-09、P13-10 執行中（worktree `.claude/worktrees/<項目>`、分支 `wt/<項目>`）。整合時 Main 要做：P13-10 的「在行事曆中檢視」換成 P13-09 的導覽、`MainWindow` 與 `AttentionShell.cs` 的合併；之後 P13-11（TESTING 與 PROVIDER_MATRIX 已先同步）。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 ～ P13-04、P13-03a、P13-06、P13-06a、P13-07、P13-08 完成並整合（`42938255`；重新授權後的觸發與 Google、Microsoft 供應者的登錄 `d447aa04`）；P13-05 完成並整合（`a3500b16`，同意介面已改接 `IOAuthScopeConsent`）；P13-10 完成並整合（`971b1b0c`，含收到含行事曆部分的新郵件時通知同步的 `CalendarMailArrivals`）；P13-09 執行中（worktree `.claude/worktrees/p13-09`、分支 `wt/p13-09`）。整合時 Main 要做：`ICalendarOccurrenceNavigator`（P13-10）轉接到 P13-09 的導覽、`MainWindow` 的合併；之後 P13-11（TESTING 與 PROVIDER_MATRIX 已先同步；空閒時重跑 `ReaderPageTests`／`ReaderRenderingTests` 的回應測試、`Rendering.PerformanceTests`、`LongDateListLoadingTests`、`ExpansionLimitTests`，仍失敗時與合併前的版本比對）。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 13 in_progress（開始 2026-12-08 19:17）。
@@ -446,7 +446,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 - [ ] **P13-09 行事曆檢視**（Sub·W3｜`high`｜依賴：P13-07）
   - 內容：日、週、月與議程檢視、重疊事件排版、目前時間線、多行事曆的顯示與顏色、導覽與迷你月曆、事件詳情。
   - AC：大量事件下捲動流暢；截圖審查通過；純鍵盤可導覽。
-- [ ] **P13-10 邀請卡片進階**（Sub·W3｜`high`｜依賴：P13-07、P09-07）
+- [x] **P13-10 邀請卡片進階**（Sub·W3｜`high`｜依賴：P13-07、P09-07）
   - 內容：時間衝突提示、加入指定的行事曆、在行事曆中檢視、把回覆狀態寫回行事曆（依供應者能力決定是否另外寄出回覆）。
   - AC：只在確定是自己的行事曆副本時寫入；針對單次發生的邀請不影響整個系列。
 - [ ] **P13-11 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
