@@ -39,13 +39,8 @@ public sealed class StallMeasurements
             scenarios.Add(Run(app, "compose-window", () => OpenAndCloseComposeWindows(app)));
             scenarios.Add(Run(app, "search-typing", () => TypeInSearchBox(app)));
 
-            // 兩種捲動分開量：輔助技術的捲動要求本身會讓應用程式建立並維護整個樹的自動化對等項，
-            // 滾輪訊息則完全不碰輔助技術，兩者相減就是量測自己造成的負擔
-            System.Drawing.Rectangle listBounds = rows.BoundingRectangle;
-            // 捲動位置在標記的範圍之外讀取：確認滾輪訊息真的捲動了清單，否則這個對照沒有意義
-            double wheelStart = rows.Patterns.Scroll.Pattern.VerticalScrollPercent.Value;
-            scenarios.Add(Run(app, "list-scroll-wheel", () => ScrollWithWheel(app, listBounds)));
-            double wheelEnd = rows.Patterns.Scroll.Pattern.VerticalScrollPercent.Value;
+            // 以輔助技術的捲動要求一格一格捲到底，清單沿途載入後面的頁。直接送給視窗的滾輪訊息不能用來對照：
+            // WPF 把滾輪交給滑鼠游標下的元素，游標不在視窗上時清單完全不動（實測捲動位置維持 0%）
             scenarios.Add(Run(app, "list-scroll", () => ScrollToEnd(rows)));
             load.Observe();
 
@@ -58,11 +53,9 @@ public sealed class StallMeasurements
                 corpus = new { messages = PerfCorpus.MessageCount, accounts = PerfCorpus.AccountCount },
                 thresholdMilliseconds = ThresholdMilliseconds,
                 scenarios,
-                wheelScrollPercent = new { before = Math.Round(wheelStart, 1), after = Math.Round(wheelEnd, 1) },
                 allStalls = stalls.Select(stall => new { milliseconds = stall.Milliseconds, activity = stall.Activity }),
             });
 
-            Assert.True(wheelEnd > wheelStart, string.Create(CultureInfo.InvariantCulture, $"The wheel messages did not scroll the list ({wheelStart:0.0} % to {wheelEnd:0.0} %)."));
             (long Milliseconds, string Activity)[] measured = [.. stalls.Where(stall => stall.Activity != UiActivityUnlabelled)];
             string detail = string.Join(", ", measured.Select(stall => string.Create(CultureInfo.InvariantCulture, $"{stall.Activity} {stall.Milliseconds} ms")));
             Assert.True(
@@ -113,18 +106,6 @@ public sealed class StallMeasurements
 
         PerfUi.TypeInSearchBox(app.Session, string.Empty);
         Thread.Sleep(500);
-    }
-
-    /// <summary>以滾輪訊息連續捲動清單，期間不呼叫輔助技術。</summary>
-    private static void ScrollWithWheel(PerfLaunch app, System.Drawing.Rectangle list)
-    {
-        int x = list.Left + (list.Width / 2);
-        int y = list.Top + (list.Height / 2);
-        for (int step = 0; step < 400; step++)
-        {
-            PerfUi.ScrollWithWheel(app.Session.MainWindowHandle, x, y, notches: 3);
-            Thread.Sleep(50);
-        }
     }
 
     /// <summary>快速捲動：每一步是滾輪一格，一直捲到底（清單會沿途載入後續的頁面）。</summary>

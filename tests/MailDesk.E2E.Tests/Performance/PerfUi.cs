@@ -70,19 +70,6 @@ internal static partial class PerfUi
         return scroll.VerticalScrollPercent.Value >= 100;
     }
 
-    /// <summary>
-    /// 以滾輪訊息捲動：直接把訊息送給受測視窗，不經過系統的輸入佇列，因此不需要前景，
-    /// 也不會影響使用者正在操作的其他程式。捲動期間完全不呼叫輔助技術，所以量到的是應用程式自己的工作。
-    /// </summary>
-    public static void ScrollWithWheel(nint window, int x, int y, int notches)
-    {
-        const uint WheelMessage = 0x020A;
-        const int NotchDelta = 120;
-        nint wParam = (nint)(uint)((-NotchDelta * notches) << 16);
-        nint lParam = (nint)(uint)((y << 16) | (x & 0xFFFF));
-        NativeMethods.PostMessage(window, WheelMessage, wParam, lParam);
-    }
-
     /// <summary>目前已建立的郵件列（清單有虛擬化，只會列出畫面上附近的那些）。</summary>
     public static AutomationElement[] Rows(AutomationElement rows) =>
         [.. rows.FindAllDescendants(condition => condition.ByClassName("MailRow"))];

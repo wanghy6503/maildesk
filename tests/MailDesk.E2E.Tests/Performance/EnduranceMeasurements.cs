@@ -31,9 +31,6 @@ public sealed class EnduranceMeasurements(AccountWizardDovecot dovecot) : IClass
     private const string ReaderWindowId = "MailDesk.ReaderWindow";
     private const string OpenInNewWindow = "reading.openInNewWindow";
 
-    /// <summary>恢復之後重新連線、進入等待通知所需的時間。</summary>
-    private static readonly TimeSpan AfterResume = TimeSpan.FromSeconds(15);
-
     /// <summary>切斷之後依退避重新連線（從 5 秒起）所需的時間。</summary>
     private static readonly TimeSpan AfterCut = TimeSpan.FromSeconds(20);
 
@@ -68,12 +65,14 @@ public sealed class EnduranceMeasurements(AccountWizardDovecot dovecot) : IClass
             var run = Stopwatch.StartNew();
             for (int cycle = 0; run.Elapsed < duration; cycle++)
             {
+                // 規則要在恢復之前加入：恢復時應用程式捨棄連線、重新連線並重新進入等待通知，規則只比對加入之後送出的命令；
+                // 等待通知一旦開始就會持續很久，之後才加入的規則等不到下一次
+                ProxyRule cut = imap.AddRule(new ProxyRule("IDLE", ProxyAction.CutAfterReplyLines(1)));
                 app.Control.Activity("endurance-resume");
                 app.Control.Resume();
-                Thread.Sleep(AfterResume);
 
+                // 恢復之後的重新連線進入等待通知時被切斷，應用程式依退避再重新連線
                 app.Control.Activity("endurance-disconnect");
-                ProxyRule cut = imap.AddRule(new ProxyRule("IDLE", ProxyAction.CutAfterReplyLines(1)));
                 bool cutFired = await cut.Fired.WaitAsync(IdleTimeout, cancellationToken).ContinueWith(task => task.IsCompletedSuccessfully, TaskScheduler.Default);
                 Thread.Sleep(AfterCut);
 

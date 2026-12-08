@@ -11,7 +11,8 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 以及同步完成、背景工作沉澱之後整個行程樹的記憶體與閒置的處理器使用率。需要 Docker；只在明確要求時執行。
 /// </summary>
 /// <remarks>
-/// 帳號以新增精靈加入（精靈的步驟另外標記，不算進同步），同步的進度以唯讀方式讀取應用程式的郵件資料庫判斷。
+/// 帳號以新增精靈加入：填寫的步驟另外標記；按下「新增」之後連線檢查、精靈關閉與初次同步都標記為同步，
+/// 因為同步在精靈關閉之前就開始了。同步的進度以唯讀方式讀取應用程式的郵件資料庫判斷。
 /// 只使用 UI Automation 的設值與叫用，不送出作業系統層級的輸入、不把視窗帶到前景。
 /// </remarks>
 [Collection(PerfSerial.Name)]
@@ -47,10 +48,7 @@ public sealed class InitialSyncMeasurements(AccountWizardDovecot dovecot) : ICla
             ThresholdMilliseconds);
         try
         {
-            app.Control.Activity("account-setup");
-            MailAccountSetup.Add(app.Session, account, "同步量測", imap.Port, smtp);
-
-            app.Control.Activity("initial-sync");
+            AddAccount(app, account, imap.Port, smtp);
             (int stored, bool complete, TimeSpan syncElapsed) = PerfServer.WaitForStoredMessages(app.ProfileDirectory, Messages, SyncQuiet, SyncTimeout);
             load.Observe();
 
@@ -104,5 +102,26 @@ public sealed class InitialSyncMeasurements(AccountWizardDovecot dovecot) : ICla
             app.Session.TryCaptureDiagnosticScreenshot("initial-sync");
             throw;
         }
+    }
+
+    /// <summary>以新增精靈的手動設定加入帳號；按下「新增」之前標記為填寫精靈，之後標記為初次同步。</summary>
+    private static void AddAccount(PerfLaunch app, ImapTestAccount account, int imapPort, ScriptedSmtpServer smtp)
+    {
+        app.Control.Activity("account-setup");
+        var wizard = new WizardAutomation(app.Session);
+        app.Session.FindElement(WizardIds.EmptyStateAddAccount, TimeSpan.FromSeconds(30)).Patterns.Invoke.Pattern.Invoke();
+        wizard.WaitForStep("Address");
+        wizard.SetText(WizardIds.Address, account.UserName);
+        wizard.SetText(WizardIds.DisplayName, "同步量測");
+        wizard.Invoke(WizardIds.Next);
+        wizard.WaitForStep("ManualSettings");
+        wizard.SetServer("Incoming", MailAccountSetup.Loopback, imapPort);
+        wizard.SetServer("Outgoing", smtp.Host, smtp.Port);
+        wizard.SetText(WizardIds.Password, account.Password);
+        app.Control.Activity("initial-sync");
+        wizard.Invoke(WizardIds.Submit);
+        Assert.True(
+            Wait.UntilTrue(() => app.Session.TryFindElement(WizardIds.Wizard, TimeSpan.Zero) is null, TimeSpan.FromSeconds(60)),
+            "The wizard did not close after the check: " + wizard.Describe());
     }
 }

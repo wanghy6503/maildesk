@@ -37,6 +37,7 @@ internal sealed class PerformanceControlServer(
     private readonly CancellationTokenSource _stopping = new();
     private Task? _loop;
     private InteractionTimings? _timings;
+    private bool _timingsPending;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -52,6 +53,7 @@ internal sealed class PerformanceControlServer(
         // 同一優先序依排入的順序執行，因此早於外殼第一次載入清單的接續動作，啟動的時間點不會漏掉
         if (createTimings is not null)
         {
+            _timingsPending = true;
             dispatcher.BeginInvoke(DispatcherPriority.Normal, () => Volatile.Write(ref _timings, createTimings(dispatcher)));
         }
 
@@ -140,11 +142,12 @@ internal sealed class PerformanceControlServer(
             case "stats":
                 return await StatsAsync(dispatcher, cancellationToken);
 
+            // 計時在訊息迴圈開始之後才建立，在那之前回覆「還沒有任何一次」，量測工具照常等待
             case "timing":
-                return Volatile.Read(ref _timings)?.Report(argument) ?? "error timings unavailable";
+                return Volatile.Read(ref _timings)?.Report(argument) ?? (_timingsPending ? "ok count=0 lastMs=-1" : "error timings unavailable");
 
             case "startup":
-                return Volatile.Read(ref _timings)?.StartupReport() ?? "error timings unavailable";
+                return Volatile.Read(ref _timings)?.StartupReport() ?? (_timingsPending ? "ok inputReadyMs=-1 firstPageMs=-1" : "error timings unavailable");
 
             default:
                 return "error unknown command";
