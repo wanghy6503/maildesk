@@ -1,7 +1,7 @@
 # Phase 13 Handoff：聯絡人同步與行事曆檢視
 
 - 期間：2026-12-08 19:17 ～ 2026-12-09 07:0x（約 11 小時 50 分鐘，含一次換 session）
-- 版本：維持 `1.0.0-rc.1`；變更記在 `CHANGELOG.md` 的「未發行」
+- 版本：維持 `1.0.0-rc.1`；變更記在 `CHANGELOG.md` 的「未發行」。**R1 候選是 `109c79e6`**；現在的 HEAD 含 Phase 13（移轉 `0023`、`0024`），以 HEAD 建置或開啟的設定檔會移轉到新版本，之後 R1 的建置會拒絕開啟它（啟動時的移轉前備份仍在）
 - 設計：[`ADR-0023`](../../../docs/adr/0023-contacts-address-books-and-sync.md)、[`ADR-0024`](../../../docs/adr/0024-calendar-model-time-zones-and-sync.md)、規格第 16、17 章
 
 ## 結論
@@ -40,7 +40,7 @@
 | P13-05 聯絡人介面 | 三欄、依能力的表單、群組、合併重複、匯入匯出、帳號設定的同步區段、需要處理中心的同步來源、收件者的群組 | `a3500b16` |
 | P13-10 邀請卡片進階 | 我的副本、衝突、同時加入行事曆、寫回回覆狀態、寫入的需要處理；收到含行事曆部分的新郵件時通知同步 | `971b1b0c` |
 | P13-09 行事曆檢視 | 日、週、月、議程、迷你月曆、行事曆清單與顏色、唯讀詳情、命令與快捷鍵、「在行事曆中顯示這一次發生」 | `78d6130e` |
-| P13-11 驗收與交接 | 完整檢查、文件同步、本交接 | Main |
+| P13-11 驗收與交接 | 完整檢查、文件同步（含信任邊界 B17、B18 與威脅 T34 ～ T37）、本交接；審查找到並修正收到新郵件時的提交前查詢 | Main |
 
 ## 設計原因
 
@@ -100,7 +100,7 @@
 | Build | 通過 | |
 | Format | 通過 | |
 | Test | 失敗 4 個 | 架構 96、Core 2,180、DesignSystem 1,172、Infrastructure 5,906、Presentation 3,559。失敗的是 `Rendering.PerformanceTests` 3 個與 `ContentPrefetcherTests` 1 個 |
-| Web | 失敗 13 個 | 共 628 個。失敗的是像素比對、截圖與回應時間 |
+| Web | 失敗 13 個 | 共 628 個。12 個是像素比對、截圖與回應時間；1 個是 `StandaloneReaderPolicyTests` 抓到閱讀頁對 `favicon.ico` 的一個請求（被 403 擋下），原因沒有查 |
 | Integration | 通過 | 541 個 |
 | E2E | 失敗 11 個 | 共 147 個，其中 30 個是明確執行 |
 
@@ -108,7 +108,7 @@
 - Phase 13 沒有改渲染與下載的程式。
 - 解鎖後重跑失敗的類別：
   - Infrastructure 46 個全部通過。
-  - WebView 55 個全部通過。
+  - WebView 55 個全部通過（`StandaloneReaderPolicyTests` 也通過，見「風險與未驗證項目」）。
   - E2E 失敗的 8 個類別（`ShellScreenshotTests`、`SettingsCenterJourneyTests`、`SendJourneyTests`、`OutboxJourneyTests`、`OperationSettingsTests`、`DraftCrashRecoveryJourneyTests`、`AttentionCenterJourneyTests`、`AccountWizardTests`）共 38 個：37 個通過、1 個是明確執行。
 
 **Phase 驗收**：`check.ps1` 的 Build、Format、Test、Web、Integration、E2E 通過（鎖定的工作階段造成的失敗，在解鎖之後重跑那些類別通過）。對 Radicale 完成通訊錄雙向同步，功能矩陣的 X01 完成；重複事件與時區的回歸測試集全數通過，X02 完成。真實帳號的驗證與兩個需要前景的鍵盤測試列在在場清單。
@@ -134,17 +134,24 @@
   - 授權時瀏覽器沒有開啟的話，沒有提供複製授權網址的方式。
 - **只存在記憶體的狀態**：通訊錄「在伺服器消失而有變更被捨棄」的通知、行事曆收信觸發的頻率限制，重新啟動後歸零。
 - **`DOCKER_HOST` 的繞過有兩份**：`DovecotServer` 與 `RadicaleServer` 各一份，之後抽成共用。
+- **偶發、原因未查**：完整檢查中 `StandaloneReaderPolicyTests.Mail_frames_make_no_requests...` 抓到閱讀頁對 `https://reader.maildesk.invalid/favicon.ico` 的一個請求（被 403 擋下，沒有對外連線），重跑通過。Phase 13 改了閱讀頁的協定與樣式，沒有查是否相關。
+- **Subagent 回報的限制**：
+  - 還原後的暫停期間，通訊錄仍可以開啟同步並執行探索（只有讀取的請求，同步迴圈不啟動）；行事曆則回報「還原後暫停中」，兩邊不一致。
+  - 本機的答案是拒絕時，需要處理中心的「重新加入行事曆」不會加入，項目保留。
+  - 一個檔案有多個 `UID` 時，邀請解析器與行事曆資源解析器取的是否同一組，沒有驗證。
+  - WebDAV 的並行限制以每個連線物件計算，不是每個帳號。
+- **收到含行事曆部分的新郵件時的通知**：新郵件的事件在交易提交之前引發，`CalendarMailArrivals` 改為等下一個變更集（提交之後）才查詢（P13-11 的審查找到）；以測試替身驗證，沒有以真正的同步來源端對端驗證。
 
 ## 使用者在場清單
 
 Phase 12 留下的七項，加上 Phase 13 新增的項目，依建議順序：
 
-1. **安裝程式**（Phase 12 第 1 項，不變）。
+1. **安裝程式**（Phase 12 第 1 項，不變）：注意 `publish.ps1` 現在發行的是含 Phase 13 的 HEAD；要驗證 R1 候選本身，先切到 `109c79e6` 再發行。
 2. **明確執行的前景測試**（`--explicit only`；執行期間不碰滑鼠鍵盤，輸入法切到英文）：
    - Phase 12 第 2 項列出的那些。
    - `ContactsJourneyTests.F6_moves_through_the_address_books_the_list_and_the_detail`。
    - `Calendar/CalendarJourneyTests.The_calendar_is_used_by_keyboard_alone`。
-3. **真實 Gmail**：Phase 12 第 3 項，加上 Phase 13 的以下步驟（需要你同意額外的授權範圍）：
+3. **真實 Gmail**：Phase 12 第 3 項，加上 Phase 13 的以下步驟（需要你同意額外的授權範圍）。以 HEAD 開啟 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile` 會把它移轉到 Phase 13 的版本，之後 R1 的建置會拒絕開啟它；要保留 R1 的狀態，先複製一份再開啟：
    - 帳號設定開啟「通訊錄」，同意畫面列出郵件與通訊錄；故意以另一個帳號登入一次，應該被拒絕。
    - 修改一位測試聯絡人的電話與職稱，「立即同步」，在 contacts.google.com 確認其他欄位沒被動到。
    - 在網頁與 MailDesk 各改同一位聯絡人的不同欄位，兩邊的修改都要保留。

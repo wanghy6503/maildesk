@@ -81,6 +81,7 @@
 | C07 | ARM64 與 Windows 10 驗收 | 候選 | 目前只驗收 Windows 11 x64 | — | 候選 |
 | C08 | 以 DNS 與 Autoconfig 偵測伺服器 | 候選 | 自訂網域的 MX、SRV 記錄與網域自己的 Autoconfig；.NET 沒有 MX 與 SRV 的查詢 API，Autoconfig 需要對外請求。R1 只查本機的供應者描述表 | — | 候選 |
 | C09 | Windows 帳戶管理員的單一登入與 Microsoft 共用信箱 | 候選 | WAM 只適用 Microsoft 帳號並需要 MSAL；共用信箱需要另一套使用者名稱與權杖的對應 | — | 候選 |
+| C10 | Microsoft 行事曆 | 候選 | Graph 的行事曆與邀請的回覆；Phase 13 只同步 CalDAV（Microsoft 帳號顯示不支援），要有可用的 Microsoft 帳號才評估 | — | 候選 |
 
 ## 3. Legacy 內建套件逐項處置
 

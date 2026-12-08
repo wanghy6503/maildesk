@@ -65,6 +65,7 @@ public static class CalendarSyncServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAccountCredentialsListener, CalendarSyncService>(provider => provider.GetRequiredService<CalendarSyncService>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CalendarMailArrivals>(provider => new CalendarMailArrivals(
             provider.GetService<INewMailWatch>(),
+            provider.GetService<IChangeSetFeed>(),
             provider.GetRequiredService<IStorageReader>(),
             provider.GetRequiredService<CalendarSyncService>().CalendarMailArrived,
             provider.GetRequiredService<ILogger<CalendarMailArrivals>>())));

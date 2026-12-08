@@ -13,7 +13,9 @@ namespace MailDesk.Infrastructure.Calendar.Sync;
 /// 提早同步讓邀請卡片能顯示「已在行事曆中」。同一個帳號的頻率限制由同步服務負責。
 /// </summary>
 /// <remarks>
-/// 新郵件的事件在寫入者的執行緒上引發，處理常式只排入查詢就返回。查詢失敗只記錄，下一次定期同步照常進行。
+/// 新郵件的事件在寫入它們的交易提交之前、在寫入者的執行緒上引發，這時其他連線還讀不到那些郵件；
+/// 所以先記下郵件，等下一個變更集（提交之後依序引發）再以讀取交易查詢它們的行事曆部分。
+/// 交易最後回復時，查詢找不到那些郵件，不做任何事。查詢失敗只記錄，下一次定期同步照常進行。
 /// </remarks>
 public sealed partial class CalendarMailArrivals : IHostedService, IDisposable
 {
@@ -22,18 +24,24 @@ public sealed partial class CalendarMailArrivals : IHostedService, IDisposable
         + StorageMessageInvites.CalendarPartCondition;
 
     private readonly INewMailWatch? _watch;
+    private readonly IChangeSetFeed? _changes;
     private readonly IStorageReader _reader;
     private readonly Action<AccountId> _arrived;
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _stopping = new();
+    private readonly Lock _gate = new();
+    private readonly HashSet<MessageId> _pending = [];
+    private IDisposable? _subscription;
 
     /// <param name="watch">新郵件的來源；沒有時（例如沒有登錄新郵件通知的組合）不做任何事。</param>
+    /// <param name="changes">提交之後的變更集；沒有時不做任何事。</param>
     /// <param name="reader">郵件儲存的讀取端。</param>
     /// <param name="arrived">帳號收到含行事曆部分的新郵件時呼叫。</param>
     /// <param name="logger">日誌。</param>
-    public CalendarMailArrivals(INewMailWatch? watch, IStorageReader reader, Action<AccountId> arrived, ILogger<CalendarMailArrivals> logger)
+    public CalendarMailArrivals(INewMailWatch? watch, IChangeSetFeed? changes, IStorageReader reader, Action<AccountId> arrived, ILogger<CalendarMailArrivals> logger)
     {
         _watch = watch;
+        _changes = changes;
         _reader = reader;
         _arrived = arrived;
         _logger = logger;
@@ -41,8 +49,9 @@ public sealed partial class CalendarMailArrivals : IHostedService, IDisposable
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        if (_watch is not null)
+        if (_watch is not null && _changes is not null)
         {
+            _subscription = _changes.Subscribe(OnCommitted);
             _watch.Arrived += OnArrived;
         }
 
@@ -56,11 +65,42 @@ public sealed partial class CalendarMailArrivals : IHostedService, IDisposable
             _watch.Arrived -= OnArrived;
         }
 
+        _subscription?.Dispose();
+        _subscription = null;
         _stopping.Cancel();
         return Task.CompletedTask;
     }
 
-    public void Dispose() => _stopping.Dispose();
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _stopping.Dispose();
+    }
+
+    private void OnArrived(object? sender, NewMailArrivedEventArgs e)
+    {
+        lock (_gate)
+        {
+            _pending.UnionWith(e.Messages);
+        }
+    }
+
+    private void OnCommitted(ChangeSet changes)
+    {
+        MessageId[] messages;
+        lock (_gate)
+        {
+            if (_pending.Count == 0)
+            {
+                return;
+            }
+
+            messages = [.. _pending];
+            _pending.Clear();
+        }
+
+        _ = NotifyAsync(messages);
+    }
 
     /// <summary>查詢這些郵件中含行事曆部分的帳號並通知。</summary>
     private async Task NotifyAsync(IReadOnlyList<MessageId> messages)
@@ -86,8 +126,6 @@ public sealed partial class CalendarMailArrivals : IHostedService, IDisposable
             CheckFailed(_logger, exception);
         }
     }
-
-    private void OnArrived(object? sender, NewMailArrivedEventArgs e) => _ = NotifyAsync(e.Messages);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Checking newly arrived mail for calendar parts failed")]
     private static partial void CheckFailed(ILogger logger, Exception exception);
