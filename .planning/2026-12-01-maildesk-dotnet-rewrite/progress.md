@@ -259,6 +259,7 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 - **整合 P12-04**（`f4d9b26`、`15f606f`；無衝突）：審查差異；`0023` 的驗證用移轉不在分支中；開發建置沒有更新來源的中繼資料時不建立 `UpdateManager`、不連線；鎖定檔在建置後沒有變動；新增註解沒有文件或編號引用（修掉驗證指令稿產生的移轉註解中的指令稿路徑）。決定：接受以需要處理中心的項目告知新版本，ADR-0022 第 6 點依實作更新；`Test-PortableUpdate.ps1` 在一開始擋下中斷後殘留的驗證用移轉（P12-07 改在獨立的 worktree 執行，不在主工作目錄）。檢查：Build、Format、架構 79、Core Updates 9、Presentation（Updates、Attention、Settings、Startup）260、WebView（前置檢查、解除安裝清除、更新請求、掛鉤參數、設定中心檢視）41、E2E（啟動、資料庫、主機、外殼啟動、需要處理中心 N01、啟動路由與取消註冊）26 中 N01 失敗一次（2 分 18 秒，兩個 Subagent 同時建置），單獨重跑通過（第 2 輪），判斷是負載下的偶發，完整檢查時觀察。
 - 觀察：封裝框架的程式庫每次啟動（含開發建置與端對端的隔離設定檔）都寫入 `%LOCALAPPDATA%\velopack\velopack.log`（只有初始化訊息），不受 `--profile` 隔離；交給 P12-05 評估。
 - 10:28 通知兩個接手者合併 `15f606f`；派 P12-05（基準 `15f606f`，含更新程式碼的檢視）；移除 P12-04 的 worktree 與分支（已併入）。
+- **P12-07（不改變系統的部分）**（10:3x ～ 10:37，獨立的驗證 worktree `.claude/worktrees/p12-07-verify`，`15f606f`）：`Test-PortableUpdate.ps1` 通過——0.1.0 建立資料（資料庫 v22）→ `Update.exe apply` → 0.1.1 開啟後 v23、資料保留、移轉前備份 `mail-v22-*.db`、降級（`user_version=999`）結束代碼 1 且資料庫雜湊不變、解除安裝登錄（31 項）與開始功能表（667 個檔案）沒有變化、Velopack 日誌寫明可攜版不建立解除安裝項目；`Test-NativeDependencies.ps1`（0.1.1 發行物）：每個原生匯入都是 Windows 11 系統 DLL、API set 或隨產品附帶；以 27 個最小環境變數（PATH 只有 Windows 目錄、沒有 DOTNET_、NUGET_、MSBUILD 變數）啟動 0.1.0 自足式發行物：持續執行、建立資料庫、載入 219 個模組全部在發行目錄或 Windows 目錄內、日誌沒有錯誤。安裝程式的安裝、升級與解除安裝（`Test-SetupInstall.ps1 -Confirm`）與乾淨環境待使用者在場或乾淨環境。
 
 ### Errors
 
