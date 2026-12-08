@@ -44,7 +44,7 @@ public sealed class InviteReplyCalendarTests
     [Fact]
     public void The_serialized_reply_has_no_rsvp_description_alarm_or_other_component()
     {
-        string original = Calendar(
+        string original = InviteSamples.Calendar(
             "REQUEST",
             Event("meeting-1@example.org", 0, "20261201T010000Z", [.. DefaultLines, "DESCRIPTION:內部議程", "X-ALT-DESC;FMTTYPE=text/html:<p>議程</p>", "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT15M", "END:VALARM"]),
             "BEGIN:VTODO\nUID:todo@example.org\nDTSTAMP:20261201T010000Z\nEND:VTODO",
@@ -65,7 +65,7 @@ public sealed class InviteReplyCalendarTests
     [Fact]
     public void The_time_zone_the_event_uses_is_kept()
     {
-        string original = Calendar("REQUEST", EasternZone, Event("u@example.org", 1, "20261201T010000Z", "DTSTART;TZID=\"(UTC-05:00) Eastern Time (US & Canada)\":20260710T090000", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE:mailto:me@example.com"));
+        string original = InviteSamples.Calendar("REQUEST", EasternZone, Event("u@example.org", 1, "20261201T010000Z", "DTSTART;TZID=\"(UTC-05:00) Eastern Time (US & Canada)\":20260710T090000", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE:mailto:me@example.com"));
 
         IcalCalendar reply = Build(original, Me, InviteAnswer.Tentative);
 
@@ -80,7 +80,7 @@ public sealed class InviteReplyCalendarTests
         string occurrence = Event("u@example.org", 1, "20261201T010000Z", "RECURRENCE-ID;TZID=Asia/Taipei:20261214T090000", "DTSTART;TZID=Asia/Taipei:20261214T140000", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE:mailto:me@example.com", "ATTENDEE:mailto:bob@example.net");
         string series = Event("u@example.org", 1, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261207T090000", "RRULE:FREQ=WEEKLY", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE:mailto:me@example.com");
 
-        IcalCalendar reply = Build(Calendar("REQUEST", series, occurrence), Me, InviteAnswer.Declined);
+        IcalCalendar reply = Build(InviteSamples.Calendar("REQUEST", series, occurrence), Me, InviteAnswer.Declined);
 
         Assert.Equal(2, reply.Events.Count);
         Assert.All(reply.Events, item => Assert.Equal("DECLINED", Assert.Single(item.Attendees).ParticipationStatus));
