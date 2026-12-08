@@ -160,9 +160,13 @@ internal sealed class RuleEvaluation
             return new RuleSlots(walls, RuleStop.RangeEnd);
         }
 
-        // 增量次數的估計：從開始到範圍的結束
+        // 增量次數的估計：從開始到範圍的結束；上限在範圍開始之前時不評估（也不扣工作量）
         double total = Increments(_start, to);
         DateTime end = total > MaxIncrements ? Advance(_start, MaxIncrements) : to;
+        if (end <= from)
+        {
+            return new RuleSlots(walls, RuleStop.Limited);
+        }
 
         // 工作量：有 COUNT 的從開始逐一走到範圍；沒有的先快速前進到範圍的開始（每次增量一個單位），範圍中的增量才產生候選
         bool counted = _rule.Count is not null;
