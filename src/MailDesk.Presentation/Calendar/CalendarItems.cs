@@ -1,0 +1,311 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using MailDesk.Core.Calendar;
+
+namespace MailDesk.Presentation.Calendar;
+
+/// <summary>
+/// 行事曆的顏色：使用者或伺服器的顏色（<c>#RRGGBB</c>），沒有時是設計系統的識別色。介面依主題調整亮度以維持對比，
+/// 高對比主題中改用系統的色彩。
+/// </summary>
+/// <param name="Hex">本機或伺服器的顏色；都沒有時為 <see langword="null"/>。</param>
+/// <param name="Identity">沒有顏色時使用的識別色（1 到 8），依行事曆的識別碼決定，同一個行事曆一律相同。</param>
+public sealed record CalendarColor(string? Hex, int Identity)
+{
+    /// <summary>行事曆的顏色：本機的優先、其次伺服器的（兩者已由行事曆清單合併），都沒有時依識別碼選一個識別色。</summary>
+    public static CalendarColor Of(CalendarInfo calendar)
+    {
+        ArgumentNullException.ThrowIfNull(calendar);
+        return new CalendarColor(IsHex(calendar.Color) ? calendar.Color : null, IdentityOf(calendar.Id));
+    }
+
+    /// <summary>依識別碼選擇的識別色（1 到 8）。</summary>
+    public static int IdentityOf(CalendarId calendar) => (int)(((calendar.Value % 8) + 8) % 8) + 1;
+
+    /// <summary>是 <c>#RRGGBB</c> 的顏色。</summary>
+    public static bool IsHex(string? color) =>
+        color is { Length: 7 } && color[0] == '#' && !color.AsSpan(1).ContainsAnyExcept(HexDigits);
+
+    private static readonly System.Buffers.SearchValues<char> HexDigits = System.Buffers.SearchValues.Create("0123456789ABCDEFabcdef");
+}
+
+/// <summary>畫面上的一次發生：標題、時間、行事曆與標示；選取的狀態由檢視模型維護。</summary>
+public sealed partial class CalendarEventItemViewModel : ObservableObject
+{
+    private bool _isSelected;
+
+    internal CalendarEventItemViewModel(
+        CalendarOccurrence occurrence,
+        string title,
+        string timeText,
+        string calendarName,
+        string accountName,
+        CalendarColor color,
+        DateOnly firstDay,
+        DateOnly lastDay)
+    {
+        Occurrence = occurrence;
+        Title = title;
+        TimeText = timeText;
+        CalendarName = calendarName;
+        AccountName = accountName;
+        Color = color;
+        FirstDay = firstDay;
+        LastDay = lastDay;
+        List<string> marks = [];
+        if (occurrence.Status == CalendarEventStatus.Cancelled)
+        {
+            marks.Add(CalendarStrings.Get("Mark.Cancelled"));
+        }
+
+        if (occurrence.HasUnsyncedChange)
+        {
+            marks.Add(CalendarStrings.Get("Mark.Unsynced"));
+        }
+
+        if (occurrence.Expansion != CalendarExpansion.Complete)
+        {
+            marks.Add(CalendarStrings.Get("Mark.TooFrequent"));
+        }
+
+        MarksText = marks.Count == 0 ? null : string.Join(CalendarStrings.Get("Recurrence.ListSeparator"), marks);
+        AutomationName = MarksText is null
+            ? CalendarStrings.Format("Event.Name", Title, TimeText, CalendarName)
+            : CalendarStrings.Format("Event.NameWithMarks", Title, TimeText, CalendarName, MarksText);
+    }
+
+    public CalendarOccurrence Occurrence { get; }
+
+    /// <summary>標題；事件沒有標題時是「（沒有標題）」。</summary>
+    public string Title { get; }
+
+    /// <summary>時間的簡短寫法（全天、時刻或日期的範圍）。</summary>
+    public string TimeText { get; }
+
+    public string CalendarName { get; }
+
+    public string AccountName { get; }
+
+    public CalendarColor Color { get; }
+
+    /// <summary>事件在本機的第一天與最後一天（全天的結束日不含，計時的事件剛好在午夜結束時不算那一天）。</summary>
+    public DateOnly FirstDay { get; }
+
+    public DateOnly LastDay { get; }
+
+    public bool IsAllDay => Occurrence.IsAllDay;
+
+    /// <summary>全天或跨越不只一天的事件：日與週檢視列在上方，月檢視排在當天的最前面。</summary>
+    public bool IsAllDayOrMultiDay => IsAllDay || LastDay > FirstDay;
+
+    public bool IsCancelled => Occurrence.Status == CalendarEventStatus.Cancelled;
+
+    public bool IsTentative => Occurrence.Status == CalendarEventStatus.Tentative || Occurrence.MyParticipation == Core.Invites.InviteParticipation.Tentative;
+
+    public bool HasUnsyncedChange => Occurrence.HasUnsyncedChange;
+
+    /// <summary>重複太頻繁、只展開了一部分或只有第一次。</summary>
+    public bool IsTooFrequent => Occurrence.Expansion != CalendarExpansion.Complete;
+
+    /// <summary>標示（已取消、尚未同步、重複太頻繁）的文字；沒有時為 <see langword="null"/>。</summary>
+    public string? MarksText { get; }
+
+    /// <summary>自動化名稱：標題、時間、行事曆，以及標示。</summary>
+    public string AutomationName { get; }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        internal set => SetProperty(ref _isSelected, value);
+    }
+}
+
+/// <summary>日與週檢視的格線上，一次發生在某一天的一段（跨午夜的事件每天一段）。</summary>
+/// <param name="Item">發生。</param>
+/// <param name="DayIndex">在顯示的日子中的第幾天。</param>
+/// <param name="StartMinute">在那一天的開始（從午夜起算的分鐘）。</param>
+/// <param name="EndMinute">在那一天的結束（顯示的長度至少是最小的長度）。</param>
+/// <param name="Slot">分欄的位置。</param>
+public sealed record CalendarTimedSegment(CalendarEventItemViewModel Item, int DayIndex, double StartMinute, double EndMinute, OverlapSlot Slot);
+
+/// <summary>日與週檢視中的一天：標題、是否是今天，以及上方列出的全天與多日的事件。</summary>
+public sealed class CalendarDayViewModel(DateOnly date, string header, string automationName, bool isToday, IReadOnlyList<CalendarEventItemViewModel> allDay)
+{
+    public DateOnly Date { get; } = date;
+
+    public string Header { get; } = header;
+
+    public string AutomationName { get; } = automationName;
+
+    public bool IsToday { get; } = isToday;
+
+    public IReadOnlyList<CalendarEventItemViewModel> AllDay { get; } = allDay;
+}
+
+/// <summary>月檢視的一格：日期、是否在這個月與是否是今天、放得下的事件，以及放不下的數量。</summary>
+public sealed class CalendarMonthCellViewModel(
+    DateOnly date,
+    string dayText,
+    string automationName,
+    bool isInMonth,
+    bool isToday,
+    IReadOnlyList<CalendarEventItemViewModel> shown,
+    int moreCount)
+{
+    public DateOnly Date { get; } = date;
+
+    /// <summary>格子左上角的日期（每個月的第一天加上月份）。</summary>
+    public string DayText { get; } = dayText;
+
+    /// <summary>日期按鈕的自動化名稱（完整的日期與事件數）；按下開啟那一天的日檢視。</summary>
+    public string AutomationName { get; } = automationName;
+
+    public bool IsInMonth { get; } = isInMonth;
+
+    public bool IsToday { get; } = isToday;
+
+    public IReadOnlyList<CalendarEventItemViewModel> Shown { get; } = shown;
+
+    public int MoreCount { get; } = moreCount;
+
+    /// <summary>「還有 N 個」；全部放得下時為 <see langword="null"/>。</summary>
+    public string? MoreText { get; } = moreCount > 0 ? CalendarStrings.Format("Month.More", moreCount) : null;
+}
+
+/// <summary>議程的一列：日期的標題，或那一天的一個事件。</summary>
+public sealed class CalendarAgendaRow
+{
+    private CalendarAgendaRow(DateOnly date, string? header, CalendarEventItemViewModel? item)
+    {
+        Date = date;
+        Header = header;
+        Item = item;
+    }
+
+    public DateOnly Date { get; }
+
+    /// <summary>日期的標題；事件的列為 <see langword="null"/>。</summary>
+    public string? Header { get; }
+
+    /// <summary>事件；日期的標題為 <see langword="null"/>。</summary>
+    public CalendarEventItemViewModel? Item { get; }
+
+    public bool IsHeader => Item is null;
+
+    internal static CalendarAgendaRow ForHeader(DateOnly date, string header) => new(date, header, null);
+
+    internal static CalendarAgendaRow ForItem(DateOnly date, CalendarEventItemViewModel item) => new(date, null, item);
+}
+
+/// <summary>迷你月曆的一天。</summary>
+public sealed class CalendarMiniDayViewModel(DateOnly date, string text, string automationName, bool isInMonth, bool isToday, bool isInPeriod)
+{
+    public DateOnly Date { get; } = date;
+
+    public string Text { get; } = text;
+
+    public string AutomationName { get; } = automationName;
+
+    public bool IsInMonth { get; } = isInMonth;
+
+    public bool IsToday { get; } = isToday;
+
+    /// <summary>在目前檢視的期間中。</summary>
+    public bool IsInPeriod { get; } = isInPeriod;
+}
+
+/// <summary>左側窗格中的一個行事曆：名稱、顏色與是否顯示；改變顯示時寫入本機的設定。</summary>
+public sealed partial class CalendarRowViewModel : ObservableObject
+{
+    private readonly Func<CalendarRowViewModel, bool, Task> _setVisible;
+    private CalendarInfo _calendar;
+    private CalendarColor _color;
+    private bool _isVisible;
+
+    internal CalendarRowViewModel(CalendarInfo calendar, Func<CalendarRowViewModel, bool, Task> setVisible)
+    {
+        _calendar = calendar;
+        _setVisible = setVisible;
+        _isVisible = !calendar.IsHidden;
+        _color = CalendarColor.Of(calendar);
+    }
+
+    public CalendarInfo Calendar => _calendar;
+
+    public CalendarId Id => _calendar.Id;
+
+    public string Name => _calendar.Name;
+
+    public CalendarColor Color
+    {
+        get => _color;
+        private set => SetProperty(ref _color, value);
+    }
+
+    /// <summary>核取方塊的自動化名稱：「顯示「名稱」」。</summary>
+    public string ToggleName => CalendarStrings.Format("Calendars.Show", _calendar.Name);
+
+    /// <summary>在檢視中顯示；改變時寫入本機的隱藏設定。</summary>
+    public bool IsVisible
+    {
+        get => _isVisible;
+        set
+        {
+            if (SetProperty(ref _isVisible, value))
+            {
+                _ = _setVisible(this, value);
+            }
+        }
+    }
+
+    internal void SetVisibleSilently(bool visible) => SetProperty(ref _isVisible, visible, nameof(IsVisible));
+
+    /// <summary>以新讀到的內容更新（同一個行事曆）：列保留，鍵盤焦點不會因為重新讀取而離開核取方塊。</summary>
+    internal void Update(CalendarInfo calendar)
+    {
+        bool renamed = calendar.Name != _calendar.Name;
+        _calendar = calendar;
+        Color = CalendarColor.Of(calendar);
+        SetVisibleSilently(!calendar.IsHidden);
+        if (renamed)
+        {
+            OnPropertyChanged(nameof(Name));
+            OnPropertyChanged(nameof(ToggleName));
+        }
+    }
+}
+
+/// <summary>左側窗格中一個帳號的行事曆；帳號沒有開啟行事曆同步時只有提示。</summary>
+public sealed partial class CalendarAccountGroupViewModel(
+    Core.Mailbox.AccountId account,
+    string name,
+    IReadOnlyList<CalendarRowViewModel> calendars,
+    bool syncEnabled,
+    bool canOpenSettings) : ObservableObject
+{
+    private string? _statusText;
+
+    public Core.Mailbox.AccountId Account { get; } = account;
+
+    public string Name { get; } = name;
+
+    public IReadOnlyList<CalendarRowViewModel> Calendars { get; } = calendars;
+
+    /// <summary>帳號開啟了行事曆同步。</summary>
+    public bool IsSyncEnabled { get; } = syncEnabled;
+
+    /// <summary>沒有開啟同步時的提示「在帳號設定中開啟行事曆同步」；開啟時為 <see langword="null"/>。</summary>
+    public string? EnableHint { get; } = syncEnabled ? null : CalendarStrings.Get("Calendars.EnableHint");
+
+    /// <summary>提示旁邊有「帳號設定」的按鈕。</summary>
+    public bool CanOpenSettings { get; } = !syncEnabled && canOpenSettings;
+
+    /// <summary>同步中或錯誤的狀態；閒置時為 <see langword="null"/>。</summary>
+    public string? StatusText
+    {
+        get => _statusText;
+        internal set => SetProperty(ref _statusText, value);
+    }
+
+    /// <summary>「帳號設定」按鈕的自動化名稱。</summary>
+    public string OpenSettingsName { get; } = CalendarStrings.Format("Calendars.OpenSettings.Name", name);
+}

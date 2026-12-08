@@ -1,0 +1,274 @@
+using System.Globalization;
+using MailDesk.Core.Calendar;
+using MailDesk.Core.Mailbox;
+
+namespace MailDesk.Presentation.Calendar;
+
+/// <summary>
+/// 一次查詢的結果排好版的畫面：期間、依時間排列的事件，以及目前的檢視需要的日子、格線上的段落、月的格子或議程的列。
+/// 在背景建立，建立好之後一次換上，結果到達之前畫面保留上一次的內容。
+/// </summary>
+internal sealed class CalendarFrame
+{
+    private CalendarFrame(
+        CalendarPeriod period,
+        DateOnly visibleStart,
+        DateOnly visibleEnd,
+        string title,
+        IReadOnlyList<CalendarEventItemViewModel> ordered)
+    {
+        Period = period;
+        VisibleStart = visibleStart;
+        VisibleEnd = visibleEnd;
+        Title = title;
+        Ordered = ordered;
+    }
+
+    public CalendarPeriod Period { get; }
+
+    public DateOnly VisibleStart { get; }
+
+    public DateOnly VisibleEnd { get; }
+
+    public string Title { get; }
+
+    /// <summary>所有事件，依第一天、全天與多日的在前、開始時刻、結束時刻與標題排列：方向鍵依這個順序移動。</summary>
+    public IReadOnlyList<CalendarEventItemViewModel> Ordered { get; }
+
+    public IReadOnlyList<CalendarDayViewModel> Days { get; private init; } = [];
+
+    public IReadOnlyList<CalendarTimedSegment> Segments { get; private init; } = [];
+
+    public IReadOnlyList<CalendarMonthCellViewModel> MonthCells { get; private init; } = [];
+
+    public IReadOnlyList<CalendarAgendaRow> AgendaRows { get; private init; } = [];
+
+    /// <summary>建立畫面。只讀取參數，可以在任何執行緒上執行。</summary>
+    public static CalendarFrame Build(
+        CalendarPeriod period,
+        DayOfWeek firstDayOfWeek,
+        IReadOnlyList<CalendarOccurrence> occurrences,
+        IReadOnlyDictionary<CalendarId, CalendarInfo> calendars,
+        IReadOnlyDictionary<AccountId, string> accounts,
+        TimeZoneInfo zone,
+        DateOnly today,
+        int monthCellCapacity,
+        CultureInfo culture)
+    {
+        (DateOnly visibleStart, DateOnly visibleEnd) = CalendarPeriods.VisibleRange(period, firstDayOfWeek);
+        List<CalendarEventItemViewModel> items = [];
+        foreach (CalendarOccurrence occurrence in occurrences)
+        {
+            if (!calendars.TryGetValue(occurrence.Calendar, out CalendarInfo? calendar) || calendar.IsHidden)
+            {
+                continue;
+            }
+
+            (DateOnly first, DateOnly last) = DaysOf(occurrence, zone);
+            if (last < visibleStart || first >= visibleEnd)
+            {
+                continue;
+            }
+
+            items.Add(new CalendarEventItemViewModel(
+                occurrence,
+                occurrence.Summary.Trim().Length > 0 ? occurrence.Summary.Trim() : CalendarStrings.Get("Event.Untitled"),
+                ShortTime(occurrence, zone, first, last, culture),
+                calendar.Name,
+                accounts.GetValueOrDefault(calendar.Account, string.Empty),
+                CalendarColor.Of(calendar),
+                first,
+                last));
+        }
+
+        List<CalendarEventItemViewModel> ordered = [.. items
+            .OrderBy(item => Max(item.FirstDay, visibleStart))
+            .ThenBy(item => item.IsAllDayOrMultiDay ? 0 : 1)
+            .ThenBy(item => item.Occurrence.StartsAt)
+            .ThenByDescending(item => item.Occurrence.EndsAt)
+            .ThenBy(item => item.Title, StringComparer.CurrentCulture)];
+        string title = TitleOf(period, culture);
+        return period.Mode switch
+        {
+            CalendarViewMode.Day or CalendarViewMode.Week => new CalendarFrame(period, visibleStart, visibleEnd, title, ordered)
+            {
+                Days = BuildDays(period, ordered, today, culture),
+                Segments = BuildSegments(period, ordered, zone),
+            },
+            CalendarViewMode.Month => new CalendarFrame(period, visibleStart, visibleEnd, title, ordered)
+            {
+                MonthCells = BuildMonthCells(period, visibleStart, visibleEnd, ordered, today, monthCellCapacity, culture),
+            },
+            _ => new CalendarFrame(period, visibleStart, visibleEnd, title, ordered)
+            {
+                AgendaRows = BuildAgendaRows(period, ordered, today, culture),
+            },
+        };
+    }
+
+    /// <summary>
+    /// 事件在本機的第一天與最後一天：全天的事件是它的日期（結束日不含）；計時的事件是開始與結束所在的日子，
+    /// 剛好在午夜結束時不算那一天。
+    /// </summary>
+    public static (DateOnly First, DateOnly Last) DaysOf(CalendarOccurrence occurrence, TimeZoneInfo zone)
+    {
+        if (occurrence.IsAllDay && occurrence.Start.Date is { } startDate)
+        {
+            DateOnly endDate = occurrence.End.Date ?? startDate.AddDays(1);
+            return (startDate, Max(startDate, endDate.AddDays(-1)));
+        }
+
+        DateTime start = TimeZoneInfo.ConvertTime(occurrence.StartsAt, zone).DateTime;
+        DateTime end = TimeZoneInfo.ConvertTime(occurrence.EndsAt, zone).DateTime;
+        DateOnly first = DateOnly.FromDateTime(start);
+        DateOnly last = DateOnly.FromDateTime(end);
+        if (end > start && end.TimeOfDay == TimeSpan.Zero)
+        {
+            last = last.AddDays(-1);
+        }
+
+        return (first, Max(first, last));
+    }
+
+    /// <summary>檢視上方的期間名稱。</summary>
+    public static string TitleOf(CalendarPeriod period, CultureInfo culture) => period.Mode switch
+    {
+        CalendarViewMode.Day => period.Start.ToString("D", culture),
+        CalendarViewMode.Month => period.Start.ToString("Y", culture),
+        _ => CalendarStrings.Format("Title.Range", period.Start.ToString("d", culture), period.End.AddDays(-1).ToString("d", culture)),
+    };
+
+    private static string ShortTime(CalendarOccurrence occurrence, TimeZoneInfo zone, DateOnly first, DateOnly last, CultureInfo culture)
+    {
+        if (occurrence.IsAllDay)
+        {
+            return last > first
+                ? CalendarStrings.Format("Time.Range", first.ToString("m", culture), last.ToString("m", culture))
+                : CalendarStrings.Get("Time.AllDay");
+        }
+
+        DateTime start = TimeZoneInfo.ConvertTime(occurrence.StartsAt, zone).DateTime;
+        DateTime end = TimeZoneInfo.ConvertTime(occurrence.EndsAt, zone).DateTime;
+        if (end <= start)
+        {
+            return start.ToString("t", culture);
+        }
+
+        return last > first
+            ? CalendarStrings.Format("Time.Range", start.ToString("m", culture) + " " + start.ToString("t", culture), end.ToString("m", culture) + " " + end.ToString("t", culture))
+            : CalendarStrings.Format("Time.Range", start.ToString("t", culture), end.ToString("t", culture));
+    }
+
+    private static List<CalendarDayViewModel> BuildDays(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, DateOnly today, CultureInfo culture) =>
+        [.. period.Days().Select(day => new CalendarDayViewModel(
+            day,
+            CalendarStrings.Format("Day.Header", culture.DateTimeFormat.GetAbbreviatedDayName(day.DayOfWeek), day.Day),
+            day.ToString("D", culture),
+            day == today,
+            [.. ordered.Where(item => item.IsAllDay && item.FirstDay <= day && item.LastDay >= day)]))];
+
+    /// <summary>計時事件在每一天的段落，與每一天各自的分欄排版。</summary>
+    private static List<CalendarTimedSegment> BuildSegments(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, TimeZoneInfo zone)
+    {
+        var segments = new List<CalendarTimedSegment>();
+        int index = 0;
+        foreach (DateOnly day in period.Days())
+        {
+            DateTimeOffset dayStart = CalendarPeriods.StartOfDay(day, zone);
+            DateTimeOffset dayEnd = CalendarPeriods.StartOfDay(day.AddDays(1), zone);
+            List<(CalendarEventItemViewModel Item, double Start, double End)> pieces = [];
+            foreach (CalendarEventItemViewModel item in ordered)
+            {
+                if (item.IsAllDay || item.FirstDay > day || item.LastDay < day)
+                {
+                    continue;
+                }
+
+                DateTimeOffset start = item.Occurrence.StartsAt > dayStart ? item.Occurrence.StartsAt : dayStart;
+                DateTimeOffset end = item.Occurrence.EndsAt < dayEnd ? item.Occurrence.EndsAt : dayEnd;
+                (double startMinute, double endMinute) = DisplayMinutes(start, end, dayStart, dayEnd, zone);
+                pieces.Add((item, startMinute, endMinute));
+            }
+
+            IReadOnlyList<OverlapSlot> slots = CalendarOverlapLayout.Arrange([.. pieces.Select(piece => (piece.Start, piece.End))]);
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                segments.Add(new CalendarTimedSegment(pieces[i].Item, index, pieces[i].Start, pieces[i].End, slots[i]));
+            }
+
+            index++;
+        }
+
+        return segments;
+    }
+
+    /// <summary>
+    /// 一段時間在那一天的格線上的位置（從午夜起算的分鐘，以牆上時間計，所以日光節約時間的那一天仍然是 24 小時的格線）；
+    /// 長度至少是最小的顯示長度，太接近午夜時往前移，不超出格線。
+    /// </summary>
+    internal static (double Start, double End) DisplayMinutes(DateTimeOffset start, DateTimeOffset end, DateTimeOffset dayStart, DateTimeOffset dayEnd, TimeZoneInfo zone)
+    {
+        const double DayMinutes = 24 * 60;
+        double startMinute = start <= dayStart ? 0 : TimeZoneInfo.ConvertTime(start, zone).TimeOfDay.TotalMinutes;
+        double endMinute = end >= dayEnd ? DayMinutes : TimeZoneInfo.ConvertTime(end, zone).TimeOfDay.TotalMinutes;
+        endMinute = Math.Max(endMinute, startMinute + CalendarViewModel.MinimumDisplayMinutes);
+        if (endMinute > DayMinutes)
+        {
+            endMinute = DayMinutes;
+            startMinute = Math.Min(startMinute, DayMinutes - CalendarViewModel.MinimumDisplayMinutes);
+        }
+
+        return (startMinute, endMinute);
+    }
+
+    private static List<CalendarMonthCellViewModel> BuildMonthCells(
+        CalendarPeriod period,
+        DateOnly visibleStart,
+        DateOnly visibleEnd,
+        List<CalendarEventItemViewModel> ordered,
+        DateOnly today,
+        int capacity,
+        CultureInfo culture)
+    {
+        var cells = new List<CalendarMonthCellViewModel>();
+        for (DateOnly day = visibleStart; day < visibleEnd; day = day.AddDays(1))
+        {
+            List<CalendarEventItemViewModel> entries = [.. ordered
+                .Where(item => item.FirstDay <= day && item.LastDay >= day)
+                .OrderBy(item => item.IsAllDayOrMultiDay ? 0 : 1)
+                .ThenBy(item => item.Occurrence.StartsAt)];
+            int shown = entries.Count <= capacity ? entries.Count : Math.Max(0, capacity - 1);
+            string dayText = day.Day == 1 ? day.ToString("m", culture) : day.Day.ToString(culture);
+            string name = entries.Count == 0
+                ? day.ToString("D", culture)
+                : CalendarStrings.Format("Month.DayName", day.ToString("D", culture), entries.Count);
+            cells.Add(new CalendarMonthCellViewModel(day, dayText, name, period.Contains(day), day == today, entries[..shown], entries.Count - shown));
+        }
+
+        return cells;
+    }
+
+    private static List<CalendarAgendaRow> BuildAgendaRows(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, DateOnly today, CultureInfo culture)
+    {
+        var rows = new List<CalendarAgendaRow>();
+        foreach (DateOnly day in period.Days())
+        {
+            bool headed = false;
+            foreach (CalendarEventItemViewModel item in ordered.Where(item => item.FirstDay <= day && item.LastDay >= day))
+            {
+                if (!headed)
+                {
+                    string date = day.ToString("D", culture);
+                    rows.Add(CalendarAgendaRow.ForHeader(day, day == today ? CalendarStrings.Format("Agenda.Today", date) : date));
+                    headed = true;
+                }
+
+                rows.Add(CalendarAgendaRow.ForItem(day, item));
+            }
+        }
+
+        return rows;
+    }
+
+    private static DateOnly Max(DateOnly first, DateOnly second) => first > second ? first : second;
+}

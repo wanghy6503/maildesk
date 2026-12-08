@@ -510,6 +510,9 @@
   <data name="Shortcuts.Scope.Compose" xml:space="preserve">
     <value>撰寫</value>
   </data>
+  <data name="Shortcuts.Scope.Calendar" xml:space="preserve">
+    <value>行事曆</value>
+  </data>
   <data name="Rules.Page" xml:space="preserve">
     <value>規則</value>
   </data>

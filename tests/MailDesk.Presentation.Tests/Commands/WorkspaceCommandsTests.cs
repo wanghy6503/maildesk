@@ -56,6 +56,7 @@ public sealed class WorkspaceCommandsTests
         ("nav.goToSent", "前往寄件備份", Win, CommandTargetKind.None),
         ("nav.goToContacts", "前往聯絡人", Win, CommandTargetKind.None),
         ("ai.ask.open", "詢問信箱", Win, CommandTargetKind.None),
+        ("nav.goToCalendar", "前往行事曆", Win, CommandTargetKind.None),
         ("list.selectNext", "下一個討論串", List, CommandTargetKind.None),
         ("list.selectPrevious", "上一個討論串", List, CommandTargetKind.None),
         ("list.extendNext", "向下延伸選取", List, CommandTargetKind.None),
@@ -155,6 +156,14 @@ public sealed class WorkspaceCommandsTests
         ("folder.export", "匯出資料夾", Nav, CommandTargetKind.Folder),
         ("folder.importEml", "匯入 EML", Nav, CommandTargetKind.Folder),
         ("folder.removeAccount", "移除帳號", Nav, CommandTargetKind.Folder),
+        ("calendar.today", "今天", CommandScope.Calendar, CommandTargetKind.None),
+        ("calendar.previous", "上一段", CommandScope.Calendar, CommandTargetKind.None),
+        ("calendar.next", "下一段", CommandScope.Calendar, CommandTargetKind.None),
+        ("calendar.view.day", "日檢視", CommandScope.Calendar, CommandTargetKind.None),
+        ("calendar.view.week", "週檢視", CommandScope.Calendar, CommandTargetKind.None),
+        ("calendar.view.month", "月檢視", CommandScope.Calendar, CommandTargetKind.None),
+        ("calendar.view.agenda", "議程", CommandScope.Calendar, CommandTargetKind.None),
+        ("calendar.refresh", "重新整理行事曆", CommandScope.Calendar, CommandTargetKind.None),
     ];
 
     [Fact]

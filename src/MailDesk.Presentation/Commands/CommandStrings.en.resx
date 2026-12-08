@@ -162,6 +162,36 @@
   <data name="nav.goToContacts" xml:space="preserve">
     <value>Go to Contacts</value>
   </data>
+  <data name="nav.goToCalendar" xml:space="preserve">
+    <value>Go to Calendar</value>
+  </data>
+  <data name="Category.Calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="calendar.today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="calendar.previous" xml:space="preserve">
+    <value>Previous period</value>
+  </data>
+  <data name="calendar.next" xml:space="preserve">
+    <value>Next period</value>
+  </data>
+  <data name="calendar.view.day" xml:space="preserve">
+    <value>Day view</value>
+  </data>
+  <data name="calendar.view.week" xml:space="preserve">
+    <value>Week view</value>
+  </data>
+  <data name="calendar.view.month" xml:space="preserve">
+    <value>Month view</value>
+  </data>
+  <data name="calendar.view.agenda" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="calendar.refresh" xml:space="preserve">
+    <value>Refresh calendar</value>
+  </data>
   <data name="ai.ask.open" xml:space="preserve">
     <value>Ask mailbox</value>
   </data>

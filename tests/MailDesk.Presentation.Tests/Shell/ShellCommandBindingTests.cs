@@ -9,6 +9,7 @@ using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
+using MailDesk.Presentation.Calendar;
 using MailDesk.Presentation.Contacts;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
@@ -134,6 +135,7 @@ public sealed class ShellCommandBindingTests : IDisposable
             _ => { });
         _mail.Bind(_registry);
         ContactsCommands.Bind(_registry, null, _ => { });
+        CalendarCommands.Bind(_registry, null, _ => { });
         RulesCommands.Bind(_registry, null, () => null, _ => { });
         AiCommands.Bind(_registry, null, _ => { });
         SettingsCenterCommands.Bind(_registry, null);

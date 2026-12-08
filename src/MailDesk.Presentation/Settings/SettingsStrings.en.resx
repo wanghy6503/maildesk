@@ -510,6 +510,9 @@
   <data name="Shortcuts.Scope.Compose" xml:space="preserve">
     <value>Compose</value>
   </data>
+  <data name="Shortcuts.Scope.Calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
   <data name="Rules.Page" xml:space="preserve">
     <value>Rules</value>
   </data>

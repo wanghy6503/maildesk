@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>The calendar is not available with sample data</value>
+  </data>
+  <data name="Toolbar.Name" xml:space="preserve">
+    <value>Calendar toolbar</value>
+  </data>
+  <data name="Toolbar.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Toolbar.Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Toolbar.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Toolbar.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Toolbar.ViewSwitch" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Toolbar.Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Toolbar.Week" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Toolbar.Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Toolbar.Agenda" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="Sidebar.Name" xml:space="preserve">
+    <value>Mini calendar and calendar list</value>
+  </data>
+  <data name="MiniMonth.Name" xml:space="preserve">
+    <value>Mini calendar</value>
+  </data>
+  <data name="MiniMonth.Previous" xml:space="preserve">
+    <value>Previous month</value>
+  </data>
+  <data name="MiniMonth.Next" xml:space="preserve">
+    <value>Next month</value>
+  </data>
+  <data name="Calendars.Name" xml:space="preserve">
+    <value>Calendar list</value>
+  </data>
+  <data name="Calendars.Header" xml:space="preserve">
+    <value>Calendars</value>
+  </data>
+  <data name="Calendars.Show" xml:space="preserve">
+    <value>Show &quot;{0}&quot;</value>
+  </data>
+  <data name="Calendars.None" xml:space="preserve">
+    <value>No accounts yet. Add an account and turn on calendar sync in its settings to see calendars here.</value>
+  </data>
+  <data name="Calendars.EnableHint" xml:space="preserve">
+    <value>Turn on calendar sync in account settings</value>
+  </data>
+  <data name="Calendars.OpenSettings" xml:space="preserve">
+    <value>Account settings</value>
+  </data>
+  <data name="Calendars.OpenSettings.Name" xml:space="preserve">
+    <value>Open account settings for &quot;{0}&quot;</value>
+  </data>
+  <data name="Calendars.ChangeColor" xml:space="preserve">
+    <value>Change color</value>
+  </data>
+  <data name="Calendars.RestoreColor" xml:space="preserve">
+    <value>Restore the server color</value>
+  </data>
+  <data name="Color.Blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Color.Teal" xml:space="preserve">
+    <value>Teal</value>
+  </data>
+  <data name="Color.Green" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="Color.Gold" xml:space="preserve">
+    <value>Gold</value>
+  </data>
+  <data name="Color.Orange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="Color.Pink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="Color.Purple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="Color.Slate" xml:space="preserve">
+    <value>Slate</value>
+  </data>
+  <data name="Sync.Syncing" xml:space="preserve">
+    <value>Syncing calendars…</value>
+  </data>
+  <data name="Sync.Failed" xml:space="preserve">
+    <value>Some calendars could not sync</value>
+  </data>
+  <data name="Sync.Account.Syncing" xml:space="preserve">
+    <value>Syncing</value>
+  </data>
+  <data name="Sync.Account.NeedsSignIn" xml:space="preserve">
+    <value>Sign in again</value>
+  </data>
+  <data name="Sync.Account.Failed" xml:space="preserve">
+    <value>Could not sync</value>
+  </data>
+  <data name="Sync.Account.Paused" xml:space="preserve">
+    <value>Paused after restore</value>
+  </data>
+  <data name="View.Name" xml:space="preserve">
+    <value>Calendar view</value>
+  </data>
+  <data name="View.AllDay.Name" xml:space="preserve">
+    <value>All-day events</value>
+  </data>
+  <data name="View.Grid.Name" xml:space="preserve">
+    <value>Timed events</value>
+  </data>
+  <data name="View.Month.Name" xml:space="preserve">
+    <value>Month view</value>
+  </data>
+  <data name="View.Agenda.Name" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="View.Loading" xml:space="preserve">
+    <value>Loading the calendar</value>
+  </data>
+  <data name="Now.Name" xml:space="preserve">
+    <value>Current time</value>
+  </data>
+  <data name="Time.AllDay" xml:space="preserve">
+    <value>All day</value>
+  </data>
+  <data name="Time.Range" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Title.Range" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Day.Header" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="Month.More" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="Month.DayName" xml:space="preserve">
+    <value>{0}, {1} events</value>
+  </data>
+  <data name="Agenda.Today" xml:space="preserve">
+    <value>Today: {0}</value>
+  </data>
+  <data name="Agenda.LoadMore" xml:space="preserve">
+    <value>Load the next 30 days</value>
+  </data>
+  <data name="Agenda.Empty" xml:space="preserve">
+    <value>No events in this period.</value>
+  </data>
+  <data name="Event.Untitled" xml:space="preserve">
+    <value>(No title)</value>
+  </data>
+  <data name="Event.Name" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+  </data>
+  <data name="Event.NameWithMarks" xml:space="preserve">
+    <value>{0}, {1}, {2}, {3}</value>
+  </data>
+  <data name="Mark.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Mark.Unsynced" xml:space="preserve">
+    <value>Not synced yet</value>
+  </data>
+  <data name="Mark.TooFrequent" xml:space="preserve">
+    <value>Repeats too often</value>
+  </data>
+  <data name="Details.Name" xml:space="preserve">
+    <value>Event details</value>
+  </data>
+  <data name="Details.Close" xml:space="preserve">
+    <value>Close details</value>
+  </data>
+  <data name="Details.AllDay" xml:space="preserve">
+    <value>{0} (all day)</value>
+  </data>
+  <data name="Details.AllDayRange" xml:space="preserve">
+    <value>{0} – {1} (all day)</value>
+  </data>
+  <data name="Details.TimeRange" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Details.OriginalTime" xml:space="preserve">
+    <value>Original time zone ({0}): {1}</value>
+  </data>
+  <data name="Details.Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Details.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Details.Attendees" xml:space="preserve">
+    <value>Attendees</value>
+  </data>
+  <data name="Details.Calendar" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Details.Organizer" xml:space="preserve">
+    <value>Organizer: {0}</value>
+  </data>
+  <data name="Details.Person" xml:space="preserve">
+    <value>{0} &lt;{1}&gt;</value>
+  </data>
+  <data name="Details.Attendee" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Details.AttendeesCount" xml:space="preserve">
+    <value>{0} attendees</value>
+  </data>
+  <data name="Details.AttendeesMore" xml:space="preserve">
+    <value>{0} attendees, {1} more not listed</value>
+  </data>
+  <data name="Details.MyAnswer" xml:space="preserve">
+    <value>My response: {0}</value>
+  </data>
+  <data name="Answer.NeedsAction" xml:space="preserve">
+    <value>Not responded</value>
+  </data>
+  <data name="Answer.Accepted" xml:space="preserve">
+    <value>Accepted</value>
+  </data>
+  <data name="Answer.Tentative" xml:space="preserve">
+    <value>Tentative</value>
+  </data>
+  <data name="Answer.Declined" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="Answer.Delegated" xml:space="preserve">
+    <value>Delegated</value>
+  </data>
+  <data name="Notice.Cancelled" xml:space="preserve">
+    <value>This event is cancelled.</value>
+  </data>
+  <data name="Notice.Unsynced" xml:space="preserve">
+    <value>This event has changes that are not synced to the server yet.</value>
+  </data>
+  <data name="Notice.Partial" xml:space="preserve">
+    <value>This event repeats too often; only some occurrences are shown.</value>
+  </data>
+  <data name="Notice.FirstOnly" xml:space="preserve">
+    <value>This event repeats too often; only the first occurrence is shown.</value>
+  </data>
+  <data name="Notice.GoToHidden" xml:space="preserve">
+    <value>The calendar of this event is hidden. Select it on the left to show it.</value>
+  </data>
+  <data name="Notice.GoToMissing" xml:space="preserve">
+    <value>This event is not in the calendar. It may have been deleted or not synced yet.</value>
+  </data>
+  <data name="Recurrence.Repeats" xml:space="preserve">
+    <value>Repeating event</value>
+  </data>
+  <data name="Recurrence.Custom" xml:space="preserve">
+    <value>Repeats on a custom schedule</value>
+  </data>
+  <data name="Recurrence.ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Recurrence.Daily" xml:space="preserve">
+    <value>Daily</value>
+  </data>
+  <data name="Recurrence.EveryNDays" xml:space="preserve">
+    <value>Every {0} days</value>
+  </data>
+  <data name="Recurrence.Weekly" xml:space="preserve">
+    <value>Weekly on {0}</value>
+  </data>
+  <data name="Recurrence.EveryNWeeks" xml:space="preserve">
+    <value>Every {0} weeks on {1}</value>
+  </data>
+  <data name="Recurrence.MonthlyDay" xml:space="preserve">
+    <value>Monthly on day {0}</value>
+  </data>
+  <data name="Recurrence.EveryNMonthsDay" xml:space="preserve">
+    <value>Every {0} months on day {1}</value>
+  </data>
+  <data name="Recurrence.MonthlyWeekday" xml:space="preserve">
+    <value>Monthly on the {0} {1}</value>
+  </data>
+  <data name="Recurrence.EveryNMonthsWeekday" xml:space="preserve">
+    <value>Every {0} months on the {1} {2}</value>
+  </data>
+  <data name="Recurrence.Ordinal.1" xml:space="preserve">
+    <value>first</value>
+  </data>
+  <data name="Recurrence.Ordinal.2" xml:space="preserve">
+    <value>second</value>
+  </data>
+  <data name="Recurrence.Ordinal.3" xml:space="preserve">
+    <value>third</value>
+  </data>
+  <data name="Recurrence.Ordinal.4" xml:space="preserve">
+    <value>fourth</value>
+  </data>
+  <data name="Recurrence.Ordinal.5" xml:space="preserve">
+    <value>fifth</value>
+  </data>
+  <data name="Recurrence.Ordinal.Last" xml:space="preserve">
+    <value>last</value>
+  </data>
+  <data name="Recurrence.Yearly" xml:space="preserve">
+    <value>Yearly on {0}</value>
+  </data>
+  <data name="Recurrence.EveryNYears" xml:space="preserve">
+    <value>Every {0} years on {1}</value>
+  </data>
+  <data name="Recurrence.Count" xml:space="preserve">
+    <value>{0}, {1} times</value>
+  </data>
+  <data name="Recurrence.Until" xml:space="preserve">
+    <value>{0}, until {1}</value>
+  </data>
+</root>
