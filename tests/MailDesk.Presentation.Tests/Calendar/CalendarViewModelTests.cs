@@ -1,6 +1,5 @@
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
-using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Calendar;
 using MailDesk.Presentation.Tests.Mailbox;
 

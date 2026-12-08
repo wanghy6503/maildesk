@@ -191,6 +191,9 @@ public sealed class CalendarAgendaRow
 
     public bool IsHeader => Item is null;
 
+    /// <summary>列的自動化名稱：日期的標題，或事件的名稱（標題、時間、行事曆）。</summary>
+    public string AutomationName => Header ?? Item!.AutomationName;
+
     internal static CalendarAgendaRow ForHeader(DateOnly date, string header) => new(date, header, null);
 
     internal static CalendarAgendaRow ForItem(DateOnly date, CalendarEventItemViewModel item) => new(date, null, item);

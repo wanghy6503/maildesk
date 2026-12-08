@@ -1,0 +1,263 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using MailDesk.Presentation.Calendar;
+
+namespace MailDesk.Desktop.Calendar;
+
+/// <summary>
+/// 行事曆的檢視；資料與動作都在 <see cref="CalendarViewModel"/>。這裡只處理畫面才知道的部分：方向鍵與 Enter 交給檢視模型、
+/// 焦點跟著選取的事件移動、捲到要求的時刻、目前時間線的位置、月檢視每格放得下的列數、詳情的顯示，以及行事曆的右鍵選單。
+/// </summary>
+internal sealed partial class CalendarView : UserControl
+{
+    /// <summary>日與週檢視中每小時的高度。</summary>
+    public const double HourHeight = 48;
+
+    /// <summary>月檢視中一列的高度（日期、事件與「還有 N 個」都是一列，含間距）與格子的內距。</summary>
+    private const double MonthLineHeight = 24;
+    private const double MonthCellPadding = 6;
+
+    private const double DetailsWidth = 340;
+
+    public CalendarView()
+    {
+        InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
+        TimeScroll.SizeChanged += (_, _) => UpdateNowLine();
+        IsVisibleChanged += (_, _) => UpdateDetails();
+    }
+
+    private CalendarViewModel? Calendar => DataContext as CalendarViewModel;
+
+    /// <summary>左側窗格的範圍（導覽區域）。</summary>
+    public FrameworkElement SidebarArea => Sidebar;
+
+    /// <summary>詳情的範圍（閱讀區域）。</summary>
+    public FrameworkElement DetailsArea => DetailsPane;
+
+    /// <summary>詳情正顯示。</summary>
+    public bool IsDetailsOpen => DetailsPane.Visibility == Visibility.Visible;
+
+    /// <summary>區域取得焦點時的預設元素：選取的事件，沒有時是第一個事件，沒有事件時是「今天」。</summary>
+    public bool FocusDefault()
+    {
+        if (Calendar is { } calendar && (calendar.SelectedItem ?? (calendar.Items.Count > 0 ? calendar.Items[0] : null)) is { } item && FocusItem(item))
+        {
+            return true;
+        }
+
+        return TodayButton.Focus();
+    }
+
+    /// <summary>左側窗格的預設元素：迷你月曆中今天或期間的第一天，沒有時是上個月的按鈕。</summary>
+    public bool FocusSidebar()
+    {
+        if (Calendar is { } calendar
+            && (calendar.MiniDays.FirstOrDefault(day => day.IsToday) ?? calendar.MiniDays.FirstOrDefault(day => day.IsInPeriod)) is { } day
+            && MiniDays.ItemContainerGenerator.ContainerFromItem(day) is DependencyObject container
+            && Descendant<Button>(container) is { } button)
+        {
+            return button.Focus();
+        }
+
+        return Sidebar.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+    }
+
+    /// <summary>詳情的預設元素：關閉詳情的按鈕。</summary>
+    public bool FocusDetails() => IsDetailsOpen && CloseDetails.Focus();
+
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.OldValue is CalendarViewModel old)
+        {
+            old.PropertyChanged -= OnViewModelChanged;
+            old.ScrollRequested -= OnScrollRequested;
+        }
+
+        if (e.NewValue is CalendarViewModel current)
+        {
+            current.PropertyChanged += OnViewModelChanged;
+            current.ScrollRequested += OnScrollRequested;
+        }
+
+        UpdateDetails();
+        UpdateNowLine();
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(CalendarViewModel.Details) or nameof(CalendarViewModel.IsDetailsOpen):
+                UpdateDetails();
+                break;
+            case nameof(CalendarViewModel.NowMinute) or nameof(CalendarViewModel.TodayIndex) or nameof(CalendarViewModel.Days):
+                UpdateNowLine();
+                break;
+            case nameof(CalendarViewModel.SelectedItem):
+                // 選取由鍵盤改變時焦點跟著移動；滑鼠點按時焦點本來就在那個事件上
+                if (ViewArea.IsKeyboardFocusWithin && Calendar?.SelectedItem is { } item)
+                {
+                    _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => FocusItem(item));
+                }
+
+                break;
+            case null or "":
+                UpdateDetails();
+                UpdateNowLine();
+                break;
+        }
+    }
+
+    /// <summary>方向鍵在事件之間移動（上下依時間、左右依日子），Enter 開啟詳情。命令系統沒有處理這些按鍵，所以由檢視處理。</summary>
+    private void OnViewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Calendar is not { } calendar || Keyboard.Modifiers != ModifierKeys.None)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Down:
+                calendar.SelectNext();
+                break;
+            case Key.Up:
+                calendar.SelectPrevious();
+                break;
+            case Key.Right:
+                calendar.SelectNextDay();
+                break;
+            case Key.Left:
+                calendar.SelectPreviousDay();
+                break;
+            case Key.Enter:
+                if (!calendar.OpenDetails())
+                {
+                    return;
+                }
+
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+        if (calendar.SelectedItem is { } item)
+        {
+            FocusItem(item);
+        }
+    }
+
+    /// <summary>把焦點移到事件的按鈕（議程中先捲到它）。</summary>
+    private bool FocusItem(CalendarEventItemViewModel item)
+    {
+        if (Agenda.IsVisible && Calendar?.AgendaRows.FirstOrDefault(row => row.Item == item) is { } row)
+        {
+            Agenda.ScrollIntoView(row);
+            Agenda.UpdateLayout();
+        }
+
+        Button? button = Descendants<Button>(ViewArea).FirstOrDefault(candidate => candidate.IsVisible && ReferenceEquals(candidate.DataContext, item));
+        if (button is null)
+        {
+            return false;
+        }
+
+        button.BringIntoView();
+        return button.Focus();
+    }
+
+    private void OnScrollRequested(object? sender, double minute) =>
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => TimeScroll.ScrollToVerticalOffset(minute / 60 * HourHeight));
+
+    private void UpdateNowLine()
+    {
+        if (Calendar is not { TodayIndex: >= 0 } calendar || calendar.Days.Count == 0)
+        {
+            NowLine.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        double dayWidth = NowLayer.ActualWidth / calendar.Days.Count;
+        Canvas.SetLeft(NowLine, calendar.TodayIndex * dayWidth);
+        Canvas.SetTop(NowLine, (calendar.NowMinute / 60 * HourHeight) - 1);
+        NowLine.Width = Math.Max(0, dayWidth);
+        NowLine.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateDetails()
+    {
+        bool open = Calendar?.IsDetailsOpen == true;
+        DetailsPane.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        DetailsColumn.Width = open ? new GridLength(DetailsWidth) : new GridLength(0);
+    }
+
+    /// <summary>月檢視的格子高度改變時，重新算出每格放得下的列數（含「還有 N 個」）。</summary>
+    private void OnMonthSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (Calendar is not { } calendar || calendar.MonthWeeks == 0 || e.NewSize.Height <= 0)
+        {
+            return;
+        }
+
+        double cellHeight = e.NewSize.Height / calendar.MonthWeeks;
+        // 扣掉日期的一列之後，剩下的列數就是放得下的事件（放不下時最後一列是「還有 N 個」）
+        calendar.MonthCellCapacity = Math.Max(1, (int)Math.Floor((cellHeight - MonthCellPadding) / MonthLineHeight) - 1);
+    }
+
+    /// <summary>行事曆的右鍵選單：改顏色（預先選好的顏色）與恢復伺服器的顏色。</summary>
+    private void OnCalendarContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: CalendarRowViewModel row, ContextMenu: { } menu } || Calendar is not { } calendar)
+        {
+            return;
+        }
+
+        menu.Items.Clear();
+        var colors = new MenuItem { Header = calendar.ChangeColorLabel };
+        foreach (CalendarColorChoice choice in calendar.ColorChoices)
+        {
+            var swatch = new System.Windows.Shapes.Rectangle
+            {
+                Width = 12,
+                Height = 12,
+                Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(choice.Hex)),
+            };
+            var item = new MenuItem { Header = choice.Name, Icon = swatch };
+            System.Windows.Automation.AutomationProperties.SetName(item, choice.Name);
+            item.Click += (_, _) => _ = calendar.SetColorAsync(row, choice.Hex);
+            colors.Items.Add(item);
+        }
+
+        var restore = new MenuItem { Header = calendar.RestoreColorLabel };
+        restore.Click += (_, _) => _ = calendar.RestoreColorAsync(row);
+        menu.Items.Add(colors);
+        menu.Items.Add(restore);
+    }
+
+    private static T? Descendant<T>(DependencyObject root)
+        where T : DependencyObject => Descendants<T>(root).FirstOrDefault();
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (T descendant in Descendants<T>(child))
+            {
+                yield return descendant;
+            }
+        }
+    }
+}

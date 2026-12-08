@@ -97,6 +97,14 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
                 }
             },
             group => _services.OpenAccountSettings is not null);
+        ViewOptions =
+        [
+            new(CalendarViewMode.Day, DayLabel),
+            new(CalendarViewMode.Week, WeekLabel),
+            new(CalendarViewMode.Month, MonthLabel),
+            new(CalendarViewMode.Agenda, AgendaLabel),
+        ];
+        HourLabels = [.. Enumerable.Range(0, 24).Select(hour => DateTime.MinValue.AddHours(hour).ToString("t", CultureInfo.CurrentCulture))];
         WeekdayHeaders = [.. Enumerable.Range(0, 7).Select(offset =>
             CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)(((int)services.FirstDayOfWeek + offset) % 7)))];
         RebuildMiniMonth();
@@ -168,6 +176,25 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
     /// <summary>月檢視上方的星期名稱，從一週的第一天開始。</summary>
     public IReadOnlyList<string> WeekdayHeaders { get; }
 
+    /// <summary>檢視的切換：日、週、月、議程。</summary>
+    public IReadOnlyList<CalendarViewOption> ViewOptions { get; }
+
+    /// <summary>檢視的切換目前選取的一項；選取另一項時切換檢視。</summary>
+    public CalendarViewOption SelectedViewOption
+    {
+        get => ViewOptions.First(option => option.Mode == _mode);
+        set
+        {
+            if (value is not null)
+            {
+                Mode = value.Mode;
+            }
+        }
+    }
+
+    /// <summary>日與週檢視左側的時刻（每小時一個）。</summary>
+    public IReadOnlyList<string> HourLabels { get; }
+
     /// <summary>「改顏色」可以選擇的顏色。</summary>
     public IReadOnlyList<CalendarColorChoice> ColorChoices { get; } = CalendarColorChoice.All;
 
@@ -189,6 +216,7 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
 
             _mode = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(SelectedViewOption));
             LoadMoreCommand.NotifyCanExecuteChanged();
             Navigate(_anchor);
         }
@@ -1113,6 +1141,14 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
     }
 
     private static DateOnly FirstOfMonth(DateOnly date) => new(date.Year, date.Month, 1);
+}
+
+/// <summary>檢視的切換中的一項。</summary>
+/// <param name="Mode">檢視。</param>
+/// <param name="Label">名稱。</param>
+public sealed record CalendarViewOption(CalendarViewMode Mode, string Label)
+{
+    public override string ToString() => Label;
 }
 
 /// <summary>「改顏色」可以選擇的一個顏色。</summary>

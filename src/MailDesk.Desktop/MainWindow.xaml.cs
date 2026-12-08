@@ -23,6 +23,7 @@ using MailDesk.Desktop.Snooze;
 using MailDesk.Desktop.Tray;
 using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.Attention;
+using MailDesk.Presentation.Calendar;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
@@ -104,6 +105,11 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             (ContactsPane, FocusRegion.List),
             (AssistantPane, FocusRegion.List),
 
+            // 行事曆的左側窗格算在導覽、詳情算在閱讀，要先於整個行事曆比對
+            (CalendarPane.SidebarArea, FocusRegion.Navigation),
+            (CalendarPane.DetailsArea, FocusRegion.Reading),
+            (CalendarPane, FocusRegion.List),
+
             // 閱讀助手的面板在閱讀窗格之中，要先於閱讀區比對
             (ReadingPane.AssistantArea, FocusRegion.Assistant),
             (ReadingPane, FocusRegion.Reading),
@@ -133,6 +139,17 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             ReadingPane.RefreshActions();
         };
         context.Workspace.PropertyChanged += OnWorkspaceChanged;
+        if (context.Calendar is { } calendar)
+        {
+            // 行事曆的詳情開啟或關閉時，閱讀區域是否在區域的循環中跟著改變
+            calendar.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(CalendarViewModel.IsDetailsOpen) or nameof(CalendarViewModel.Details))
+                {
+                    ApplyLayout();
+                }
+            };
+        }
 
         // 從浮動的資料夾面板切換檢視之後把面板收起來，使用者才看得到結果
         context.Workspace.ViewChanged += (_, _) => FolderFlyout.IsOpen = false;
@@ -171,7 +188,10 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         : SearchBoxState.FocusedEmpty;
 
     /// <inheritdoc/>
-    public bool FocusedControlHasTransientState => ReadingPane.HasFocusedFind || ReadingPane.HasFocusedAssistant;
+    public bool FocusedControlHasTransientState => ReadingPane.HasFocusedFind || ReadingPane.HasFocusedAssistant || IsCalendarDetailsOpen;
+
+    /// <summary>行事曆顯示中而且開著詳情：Esc 先關閉詳情。</summary>
+    private bool IsCalendarDetailsOpen => Context.Workspace.IsCalendarShown && Context.Calendar is { IsDetailsOpen: true };
 
     /// <inheritdoc/>
     public int SelectionCount => Context.Workspace.IsListReplaced ? 0 : Context.Workspace.SelectionCount;
@@ -235,6 +255,19 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     /// <inheritdoc/>
     public void CancelTransientState()
     {
+        // 行事曆的詳情：關閉，焦點在詳情中時回到選取的事件
+        if (IsCalendarDetailsOpen)
+        {
+            bool hadFocus = CalendarPane.DetailsArea.IsKeyboardFocusWithin;
+            Context.Calendar!.CloseDetails();
+            if (hadFocus)
+            {
+                CalendarPane.FocusDefault();
+            }
+
+            return;
+        }
+
         // 焦點在尋找列時關閉尋找列；在助手中時關閉助手（焦點回到開啟它的位置，結果與輸入的問題都保留）
         if (ReadingPane.HasFocusedFind)
         {
@@ -389,7 +422,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     private void OnMailWorkspaceClick(object sender, RoutedEventArgs e)
     {
         // 聯絡人與助手是另外的工作區：按下郵件時先回到清單（目前的檢視與選取都保留著）
-        if (Context.Workspace.IsContactsShown || Context.Workspace.IsAssistantShown)
+        if (Context.Workspace.IsContactsShown || Context.Workspace.IsAssistantShown || Context.Workspace.IsCalendarShown)
         {
             Context.Workspace.NavigateTo(Context.Workspace.CurrentView);
         }
@@ -405,6 +438,9 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
 
     /// <summary>導覽軌的聯絡人：以聯絡人取代清單與閱讀區。</summary>
     private void OnContactsWorkspaceClick(object sender, RoutedEventArgs e) => Context.Contacts?.Open();
+
+    /// <summary>導覽軌的行事曆：以行事曆取代清單與閱讀區。</summary>
+    private void OnCalendarWorkspaceClick(object sender, RoutedEventArgs e) => Context.Calendar?.Open();
 
     /// <summary>導覽軌的助手：以「詢問信箱」取代清單與閱讀區。</summary>
     private void OnAssistantWorkspaceClick(object sender, RoutedEventArgs e) => Context.AskMailbox?.Open();
@@ -822,12 +858,14 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         {
             FocusRegion.TitleSearch => Search.Focus(),
             FocusRegion.CommandBar => CommandBarRegion.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)),
-            FocusRegion.Navigation => FolderPane.IsVisible ? FolderPane.FocusDefault() : MailWorkspaceButton.Focus(),
-            FocusRegion.List => Context.Workspace.IsAssistantShown ? AssistantPane.FocusDefault()
+            FocusRegion.Navigation => IsCalendarLayout ? CalendarPane.FocusSidebar()
+                : FolderPane.IsVisible ? FolderPane.FocusDefault() : MailWorkspaceButton.Focus(),
+            FocusRegion.List => IsCalendarLayout ? CalendarPane.FocusDefault()
+                : Context.Workspace.IsAssistantShown ? AssistantPane.FocusDefault()
                 : Context.Workspace.IsContactsShown ? ContactsPane.FocusDefault()
                 : Context.Workspace.IsOutboxShown ? OutboxPane.FocusDefault()
                 : ListPane.FocusDefault(),
-            FocusRegion.Reading => ReadingPane.FocusDefault(),
+            FocusRegion.Reading => IsCalendarLayout ? CalendarPane.FocusDetails() : ReadingPane.FocusDefault(),
             FocusRegion.Assistant => ReadingPane.FocusAssistant(),
             FocusRegion.StatusBar => StatusBar.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)),
             _ => false,
@@ -842,17 +880,22 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     private void OnWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
         // 從浮動的資料夾面板開啟待寄匣（或開啟聯絡人、助手）之後同樣把面板收起來
-        if (e.PropertyName is nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or nameof(WorkspaceContext.IsAssistantShown))
+        if (e.PropertyName is nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or nameof(WorkspaceContext.IsAssistantShown)
+            or nameof(WorkspaceContext.IsCalendarShown))
         {
             FolderFlyout.IsOpen = false;
         }
 
         if (e.PropertyName is nameof(WorkspaceContext.IsReadingViewOverList) or nameof(WorkspaceContext.IsSingleColumnLayout)
-            or nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or nameof(WorkspaceContext.IsAssistantShown) or null or "")
+            or nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or nameof(WorkspaceContext.IsAssistantShown)
+            or nameof(WorkspaceContext.IsCalendarShown) or null or "")
         {
             ApplyLayout();
         }
     }
+
+    /// <summary>行事曆取代了清單、閱讀區與資料夾窗格。</summary>
+    private bool IsCalendarLayout => _context is { } context && context.Workspace.IsCalendarShown && context.Calendar is not null;
 
     private void UpdateContentSize()
     {
@@ -875,7 +918,10 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         try
         {
             ShellViewModel shell = context.Shell;
-            bool folderVisible = shell.IsFolderPaneVisible;
+
+            // 行事曆佔用資料夾窗格的位置（它有自己的左側窗格）；資料夾窗格的偏好不變，回到郵件時照原樣出現
+            bool calendar = IsCalendarLayout;
+            bool folderVisible = shell.IsFolderPaneVisible && !calendar;
             FolderPane.Visibility = folderVisible ? Visibility.Visible : Visibility.Collapsed;
             FolderSplitter.Visibility = folderVisible ? Visibility.Visible : Visibility.Collapsed;
             FolderColumn.Width = folderVisible ? new GridLength(shell.FolderPaneWidth) : new GridLength(0);
@@ -914,14 +960,15 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             bool outbox = context.Workspace.IsOutboxShown && context.Outbox is not null;
             bool contacts = context.Workspace.IsContactsShown && context.Contacts is not null;
             bool assistant = context.Workspace.IsAssistantShown && context.AskMailbox is not null;
-            bool replaced = outbox || contacts || assistant;
+            bool replaced = outbox || contacts || assistant || calendar;
             ContentPanes.Visibility = replaced ? Visibility.Collapsed : Visibility.Visible;
             OutboxPane.Visibility = outbox ? Visibility.Visible : Visibility.Collapsed;
             ContactsPane.Visibility = contacts ? Visibility.Visible : Visibility.Collapsed;
             AssistantPane.Visibility = assistant ? Visibility.Visible : Visibility.Collapsed;
+            CalendarPane.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
 
             context.Workspace.Focus.SetAvailable(FocusRegion.Navigation, true);
-            context.Workspace.Focus.SetAvailable(FocusRegion.Reading, !replaced && ReadingPane.Visibility == Visibility.Visible);
+            context.Workspace.Focus.SetAvailable(FocusRegion.Reading, (!replaced && ReadingPane.Visibility == Visibility.Visible) || (calendar && context.Calendar!.IsDetailsOpen));
             context.Workspace.Focus.SetAvailable(FocusRegion.List, replaced || ListPane.Visibility == Visibility.Visible);
             context.Workspace.Focus.SetAvailable(FocusRegion.Assistant, ReadingPane.IsAssistantOpen && !replaced && ReadingPane.Visibility == Visibility.Visible);
         }
