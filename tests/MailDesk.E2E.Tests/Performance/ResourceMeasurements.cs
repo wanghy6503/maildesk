@@ -107,7 +107,8 @@ public sealed class ResourceMeasurements
                     continue;
                 }
 
-                row.Patterns.SelectionItem.Pattern.Select();
+                // 叫用而不是選取：清單已有選取時，選取的模式會把列加入選取而形成多選
+                row.Patterns.Invoke.Pattern.Invoke();
                 Wait.UntilTrue(() => PerfUi.ReadingSubject(app.Session) is { Length: > 0 }, Timeout);
                 Thread.Sleep(150);
             }

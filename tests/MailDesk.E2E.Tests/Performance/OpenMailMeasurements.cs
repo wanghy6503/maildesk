@@ -56,7 +56,8 @@ public sealed class OpenMailMeasurements
                         continue;
                     }
 
-                    row.Patterns.SelectionItem.Pattern.Select();
+                    // 叫用而不是選取：清單已有選取時，選取的模式會把列加入選取而形成多選
+                    row.Patterns.Invoke.Pattern.Invoke();
                     string? before = previous;
                     double? shown = PerfUi.Measure(
                         () => PerfUi.ReadingSubject(app.Session) is { Length: > 0 } subject && subject != before,

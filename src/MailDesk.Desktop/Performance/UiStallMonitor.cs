@@ -8,7 +8,8 @@ namespace MailDesk.Desktop.Performance;
 /// <summary>
 /// 介面執行緒的停頓監測。背景執行緒定期把一件空工作排進介面佇列，量它從排入到執行之間的延遲：
 /// 介面執行緒正忙於別的工作時這段延遲就是使用者看得到的停頓。超過門檻的記一筆日誌（毫秒數與當時的標籤）。
-/// 工作以低於輸入與繪製的優先序排入，因此量到的是「輸入與繪製都做完之後才輪到它」的時間。
+/// 工作以與使用者輸入相同的優先序排入：延遲多久，使用者這時按下去就要等多久。比它低的優先序在連續捲動
+/// 這類持續繪製的情況下會被排到後面，量到的是飢餓而不是停頓。
 /// 預設關閉；關閉時連執行緒都不建立。
 /// </summary>
 internal sealed class UiStallMonitor(PerformanceSettings settings, ILogger<UiStallMonitor> logger) : IHostedService, IDisposable
@@ -82,7 +83,7 @@ internal sealed class UiStallMonitor(PerformanceSettings settings, ILogger<UiSta
             try
             {
                 // 空的委派：排入與取出之外不佔用介面執行緒，量到的延遲就是等待的時間
-                await dispatcher.InvokeAsync(static () => { }, DispatcherPriority.Background, cancellationToken);
+                await dispatcher.InvokeAsync(static () => { }, DispatcherPriority.Input, cancellationToken);
             }
             catch (Exception exception) when (exception is OperationCanceledException or TaskCanceledException)
             {

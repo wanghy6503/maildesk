@@ -34,9 +34,15 @@ public sealed class StallMeasurements
 
             // 開始量測之前先讓啟動期間的工作沉澱，啟動本身的停頓不算進情境裡
             Thread.Sleep(3000);
+            scenarios.Add(Run(app, "reader-window", () => OpenAndCloseReaderWindows(app)));
+            scenarios.Add(Run(app, "compose-window", () => OpenAndCloseComposeWindows(app)));
             scenarios.Add(Run(app, "search-typing", () => TypeInSearchBox(app)));
+
+            // 兩種捲動分開量：輔助技術的捲動要求本身會讓應用程式建立並維護整個樹的自動化對等項，
+            // 滾輪訊息則完全不碰輔助技術，兩者相減就是量測自己造成的負擔
+            System.Drawing.Rectangle listBounds = rows.BoundingRectangle;
+            scenarios.Add(Run(app, "list-scroll-wheel", () => ScrollWithWheel(app, listBounds)));
             scenarios.Add(Run(app, "list-scroll", () => ScrollToEnd(rows)));
-            scenarios.Add(Run(app, "windows", () => OpenAndCloseWindows(app, rows)));
             load.Observe();
 
             var stalls = PerfUi.Stalls(app.ReadLog());
@@ -103,26 +109,37 @@ public sealed class StallMeasurements
         Thread.Sleep(500);
     }
 
+    /// <summary>以滾輪訊息連續捲動清單，期間不呼叫輔助技術。</summary>
+    private static void ScrollWithWheel(PerfLaunch app, System.Drawing.Rectangle list)
+    {
+        int x = list.Left + (list.Width / 2);
+        int y = list.Top + (list.Height / 2);
+        for (int step = 0; step < 400; step++)
+        {
+            PerfUi.ScrollWithWheel(app.Session.MainWindowHandle, x, y, notches: 3);
+            Thread.Sleep(50);
+        }
+    }
+
     /// <summary>快速捲動：每一步是滾輪一格，一直捲到底（清單會沿途載入後續的頁面）。</summary>
     private static void ScrollToEnd(AutomationElement rows)
     {
         for (int step = 0; step < 2000; step++)
         {
-            if (PerfUi.ScrollOnePage(rows))
+            if (PerfUi.ScrollOneNotch(rows))
             {
                 return;
             }
         }
     }
 
-    /// <summary>開關視窗：獨立閱讀視窗三次，撰寫視窗兩次（以第二次啟動帶 <c>mailto:</c> 交給執行中的執行個體）。</summary>
-    private static void OpenAndCloseWindows(PerfLaunch app, AutomationElement rows)
+    /// <summary>開關獨立閱讀視窗三次。</summary>
+    private static void OpenAndCloseReaderWindows(PerfLaunch app)
     {
-        AutomationElement[] visible = PerfUi.Rows(rows);
-        Assert.NotEmpty(visible);
         for (int round = 0; round < 3; round++)
         {
-            visible[round % visible.Length].Patterns.SelectionItem.Pattern.Select();
+            // 叫用而不是選取：清單已有選取時，選取的模式會把列加入選取而形成多選
+            app.Shell.OpenRow(round);
             Assert.True(
                 Wait.UntilTrue(() => PerfUi.ReadingSubject(app.Session) is { Length: > 0 }, Timeout),
                 "The reading pane did not show the selected thread.");
@@ -138,7 +155,11 @@ public sealed class StallMeasurements
                 Wait.UntilTrue(() => app.Session.TryFindElement(ReaderWindowId, TimeSpan.Zero) is null, Timeout),
                 "The standalone reading window did not close.");
         }
+    }
 
+    /// <summary>開關撰寫視窗兩次，以第二次啟動帶 <c>mailto:</c> 交給執行中的執行個體開啟。</summary>
+    private static void OpenAndCloseComposeWindows(PerfLaunch app)
+    {
         for (int round = 0; round < 2; round++)
         {
             (int exitCode, string error) = AppSession.RunToExit(["--profile", app.ProfileDirectory, "mailto:someone@example.org"]);
