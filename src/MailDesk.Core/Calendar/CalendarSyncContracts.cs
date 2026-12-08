@@ -98,8 +98,11 @@ public sealed record CalendarSyncStatus(AccountId Account, CalendarSyncState Sta
     /// <summary>等待中時，下一次嘗試的時間。</summary>
     public DateTimeOffset? NextAttemptAt { get; init; }
 
-    /// <summary>需要使用者處理（列入需要處理中心）：需要重新登入，或錯誤超過重試上限。</summary>
-    public bool NeedsAttention => State is CalendarSyncState.NeedsSignIn or CalendarSyncState.Failed;
+    /// <summary>連續失敗達到這個輪數時列入需要處理（暫時的錯誤仍依退避繼續重試）。</summary>
+    public const int AttentionThreshold = 5;
+
+    /// <summary>需要使用者處理（列入需要處理中心）：需要重新登入、不會因重試而改善的錯誤，或連續失敗超過重試上限。</summary>
+    public bool NeedsAttention => State is CalendarSyncState.NeedsSignIn or CalendarSyncState.Failed || ConsecutiveFailures >= AttentionThreshold;
 }
 
 /// <summary>
