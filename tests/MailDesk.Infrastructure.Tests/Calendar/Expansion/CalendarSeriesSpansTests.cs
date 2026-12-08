@@ -120,4 +120,30 @@ public sealed class CalendarSeriesSpansTests
         Assert.Equal(expansion.Occurrences.Min(occurrence => occurrence.StartsAt), span.Start);
         Assert.Equal(expansion.Occurrences.Max(occurrence => occurrence.EndsAt), span.End);
     }
+
+    /// <summary>
+    /// 浮動與全天的系列寫成 UTC 的期限在不同的本機時區包含不同的最後一天：跨度以最晚的牆上時間換算，涵蓋任何本機時區展開的每一次。
+    /// </summary>
+    [Theory]
+    [InlineData("Asia/Taipei")]
+    [InlineData("America/New_York")]
+    [InlineData("Pacific/Kiritimati")]
+    [InlineData("Etc/GMT+12")]
+    public void Every_occurrence_in_any_local_zone_lies_inside_the_span_of_a_floating_or_all_day_series_with_a_utc_until(string zone)
+    {
+        string[][] samples =
+        [
+            Event("days@example.com", "DTSTART;VALUE=DATE:20261207", "RRULE:FREQ=WEEKLY;UNTIL=20261227T160000Z"),
+            Event("floating@example.com", "DTSTART:20261207T230000", "DTEND:20261208T000000", "RRULE:FREQ=DAILY;UNTIL=20261210T200000Z"),
+        ];
+
+        foreach (string[] lines in samples)
+        {
+            CalendarSeriesSpan span = Assert.Single(new CalendarSeriesSpans().Compute(Text(lines))).Value;
+            CalendarResourceExpansion expansion = Expand(lines, "2026-11-01T00:00:00Z", "2027-02-01T00:00:00Z", zone);
+
+            Assert.NotEmpty(expansion.Occurrences);
+            Assert.All(expansion.Occurrences, occurrence => Assert.True(occurrence.StartsAt >= span.Start && occurrence.EndsAt <= span.End, $"{occurrence.StartsAt:O} in {span.Start:O}..{span.End:O}"));
+        }
+    }
 }

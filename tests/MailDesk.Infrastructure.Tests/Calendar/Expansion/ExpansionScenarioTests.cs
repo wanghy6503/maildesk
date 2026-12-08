@@ -7,11 +7,11 @@ using static MailDesk.Infrastructure.Tests.Calendar.Expansion.ExpansionTesting;
 namespace MailDesk.Infrastructure.Tests.Calendar.Expansion;
 
 /// <summary>
-/// 舊版用戶端的展開測試案例，以同樣的樣本與預期改寫：例外與 <c>EXDATE</c>、移動的例外、很久以前開始的系列、<c>THISANDFUTURE</c>、
-/// 與視窗重疊的判斷、只寫日期的時間、下一次發生、時區（伺服器省略的 <c>VTIMEZONE</c>、過時或錯誤的定義、Windows 名稱、檔內定義的規則）、
-/// 舊版的迭代上限所保護的情境，以及只針對一次的拒絕。
+/// 展開的情境：例外與 <c>EXDATE</c>、移動的例外、很久以前開始的系列、<c>THISANDFUTURE</c>、與視窗重疊的判斷、只寫日期的時間、
+/// 下一次發生、時區（伺服器省略的 <c>VTIMEZONE</c>、過時或錯誤的定義、Windows 名稱、檔內定義的規則）、很久以前開始而步伐不同的系列，
+/// 以及只針對一次的拒絕。
 /// </summary>
-public sealed class LegacyExpansionTests
+public sealed class ExpansionScenarioTests
 {
     /// <summary>每週的系列，有一個 <c>EXDATE</c>、一個保持原位的例外，以及第一次的例外。</summary>
     private static readonly string[] WeeklyWithExceptions =
@@ -96,7 +96,7 @@ public sealed class LegacyExpansionTests
     }
 
     /// <summary>
-    /// 舊版以迭代次數的上限截斷沒有結束的系列；這裡的上限是一個系列在一個視窗中最多 2,000 次，標示為只有一部分，同一個資源中的其他事件照常出現。
+    /// 沒有結束的系列在一個視窗中最多 2,000 次，標示為只有一部分；同一個資源中的其他事件照常出現。
     /// </summary>
     [Fact]
     public void An_endless_series_is_cut_at_the_occurrence_limit_while_a_single_event_beside_it_still_shows()
@@ -318,7 +318,7 @@ public sealed class LegacyExpansionTests
         Assert.Equal(["Planning, moved"], expansion.Occurrences.Select(occurrence => occurrence.Summary));
     }
 
-    /// <summary>檔案先列出時區（含它自己的每年規則），事件本身是每天的規則；舊版曾經讀到時區的規則。</summary>
+    /// <summary>檔案先列出時區（含它自己的每年規則），事件本身是每天的規則：展開的是事件的規則，不是時區的。</summary>
     private static string[] AfterAZoneWithItsOwnRule(params string[] lines) =>
     [
         "BEGIN:VTIMEZONE", "TZID:America/Indiana/Indianapolis",

@@ -452,4 +452,20 @@ public sealed class RecurrenceExpansionTests
         Assert.Same(CalendarResourceExpansion.Empty, CalendarResourceExpander.Expand(Resource(Text(Mondays())), Window("2027-01-01T00:00:00Z", "2026-12-01T00:00:00Z"), Utc, TestContext.Current.CancellationToken));
         Assert.Same(CalendarResourceExpansion.Empty, CalendarResourceExpander.Expand(Resource(Text(Mondays("RRULE:FREQ=WEEKLY;BYSETPOS=0"))), window, Utc, TestContext.Current.CancellationToken));
     }
+
+    /// <summary>日光節約時間開始時跳過的 2 點移到 3 點，與 3 點是同一次：同一個時刻只出現一次，寫成 2 點或 3 點的 <c>EXDATE</c> 都去掉它。</summary>
+    [Fact]
+    public void A_slot_skipped_by_daylight_saving_time_merges_with_the_slot_it_moves_to()
+    {
+        string[] hourly = Event("hourly@example.com", "DTSTART;TZID=America/New_York:20260308T000000", "RRULE:FREQ=HOURLY;COUNT=5");
+
+        CalendarResourceExpansion expansion = Expand(hourly, "2026-03-08T00:00:00Z", "2026-03-09T00:00:00Z");
+        CalendarResourceExpansion skippedTwo = Expand([.. hourly[..^1], "EXDATE;TZID=America/New_York:20260308T020000", "END:VEVENT"], "2026-03-08T00:00:00Z", "2026-03-09T00:00:00Z");
+        CalendarResourceExpansion skippedThree = Expand([.. hourly[..^1], "EXDATE;TZID=America/New_York:20260308T030000", "END:VEVENT"], "2026-03-08T00:00:00Z", "2026-03-09T00:00:00Z");
+
+        Assert.Equal([new(2026, 3, 8, 5, 0, 0), new(2026, 3, 8, 6, 0, 0), new(2026, 3, 8, 7, 0, 0), new(2026, 3, 8, 8, 0, 0)], Instants(expansion));
+        Assert.Equal(expansion.Occurrences.Count, expansion.Occurrences.Select(occurrence => (occurrence.Uid, occurrence.RecurrenceId)).Distinct().Count());
+        Assert.Equal([new(2026, 3, 8, 5, 0, 0), new(2026, 3, 8, 6, 0, 0), new(2026, 3, 8, 8, 0, 0)], Instants(skippedTwo));
+        Assert.Equal(Instants(skippedTwo), Instants(skippedThree));
+    }
 }

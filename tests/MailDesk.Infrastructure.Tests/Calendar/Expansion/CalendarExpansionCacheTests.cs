@@ -205,4 +205,22 @@ public sealed class CalendarExpansionCacheTests
 
         Assert.True(cache.Count <= 8);
     }
+
+    /// <summary>
+    /// 每五分鐘一次的系列在補齊的範圍中超過一個視窗的上限：要求的那一天仍然得到它自己的上限，與直接展開那一天相同。
+    /// </summary>
+    [Fact]
+    public void A_dense_series_cut_in_the_padding_still_fills_the_requested_window()
+    {
+        string hours = string.Join(',', Enumerable.Range(0, 24));
+        string minutes = string.Join(',', Enumerable.Range(0, 12).Select(step => step * 5));
+        CalendarResourceSnapshot dense = Resource(Text(Event("dense@example.com", "DTSTART:20261201T000000Z", $"RRULE:FREQ=DAILY;BYHOUR={hours};BYMINUTE={minutes}")));
+        CalendarWindow day = Window("2026-12-10T00:00:00Z", "2026-12-11T00:00:00Z");
+
+        IReadOnlyList<CalendarOccurrence> cached = new CalendarExpansionCache().GetOccurrences(dense, day, Utc, TestContext.Current.CancellationToken);
+        CalendarResourceExpansion direct = CalendarResourceExpander.Expand(dense, day, Utc, TestContext.Current.CancellationToken);
+
+        Assert.Equal(288, cached.Count);
+        Assert.Equal(direct.Occurrences.Select(occurrence => occurrence.StartsAt), cached.Select(occurrence => occurrence.StartsAt));
+    }
 }

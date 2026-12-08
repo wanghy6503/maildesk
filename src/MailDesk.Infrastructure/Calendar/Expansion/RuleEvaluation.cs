@@ -86,14 +86,16 @@ internal sealed class RuleEvaluation
     private readonly long _stepTicks;
     private readonly double _workPerIncrement;
     private readonly double _datesPerIncrement;
+    private readonly bool _singlePeriod;
 
-    private RuleEvaluation(RecurrenceRule rule, CalDateTime seed, DateTime start, DateTime? until, long stepTicks, (double Work, double Dates) perIncrement)
+    private RuleEvaluation(RecurrenceRule rule, CalDateTime seed, DateTime start, DateTime? until, long stepTicks, bool singlePeriod, (double Work, double Dates) perIncrement)
     {
         _rule = rule;
         _seed = seed;
         _start = start;
         _until = until;
         _stepTicks = stepTicks;
+        _singlePeriod = singlePeriod;
         (_workPerIncrement, _datesPerIncrement) = perIncrement;
     }
 
@@ -119,7 +121,12 @@ internal sealed class RuleEvaluation
             return null;
         }
 
-        var copy = new RecurrenceRule(rule.Frequency, rule.Interval)
+        // 一次增量就超出可以表示的範圍時只有第一個週期有日期。Ical.Net 以 32 位元整數計算一次增量的天數（週乘以 7），
+        // 間隔很大時溢位、往回走而永遠不會前進；所以間隔限制在剛好超出範圍的值（意義相同），評估時也不快速前進
+        long unit = StepTicks(rule.Frequency);
+        long range = (MaxWall - MinWall).Ticks;
+        int interval = (int)Math.Min(rule.Interval, (range / unit) + 1);
+        var copy = new RecurrenceRule(rule.Frequency, interval)
         {
             Count = rule.Count,
             FirstDayOfWeek = rule.FirstDayOfWeek,
@@ -134,9 +141,7 @@ internal sealed class RuleEvaluation
             BySetPosition = [.. rule.BySetPosition.Distinct()],
         };
         CalDateTime seed = hasTime ? new CalDateTime(start, null, true) : new CalDateTime(DateOnly.FromDateTime(start));
-        long step = StepTicks(rule.Frequency);
-        double step64 = (double)step * rule.Interval;
-        return new RuleEvaluation(copy, seed, start, until, step64 > long.MaxValue ? long.MaxValue : (long)step64, WorkPerIncrement(copy, hasTime));
+        return new RuleEvaluation(copy, seed, start, until, unit * interval, unit * interval >= range, WorkPerIncrement(copy, hasTime));
     }
 
     /// <summary>
@@ -197,7 +202,7 @@ internal sealed class RuleEvaluation
         // 評估的期限：規則本身的 UNTIL 與範圍的結束中較早的一個；Ical.Net 在期限之後一天內停止尋找
         bool ownEnd = _until is { } own && own <= end;
         _rule.Until = new CalDateTime(ownEnd ? _until!.Value : end, null, true);
-        CalDateTime? periodStart = counted || from <= _start ? null : new CalDateTime(from, null, true);
+        CalDateTime? periodStart = counted || _singlePeriod || from <= _start ? null : new CalDateTime(from, null, true);
         int limit = _rule.Count ?? int.MaxValue;
         int yielded = 0;
         int counting = 0;

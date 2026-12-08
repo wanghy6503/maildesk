@@ -12,6 +12,8 @@ namespace MailDesk.Infrastructure.Calendar.Expansion;
 /// <para>
 /// 要求的視窗在已展開的範圍內時直接取用；不在時把視窗前後各加 7 天補齊：與已展開的範圍重疊或相連時只展開缺少的部分並合併，
 /// 否則重新展開並取代。一次發生跨過兩段時兩段都會產生它，合併時以 <c>UID</c> 與它的識別去掉重複的。
+/// 一段的展開有系列只得到一部分（例如一個視窗中的次數超過上限）而這一段不只是要求的視窗時，以要求的視窗的邊界分段重新展開，
+/// 讓要求的視窗得到它自己的上限，不被前後補齊的部分用掉。
 /// </para>
 /// <para>
 /// 記錄的結果只在這些都相同時採用：ETag、原文（以雜湊比較：本機尚未同步的變更改變原文而 ETag 不變）、我的位址、所在的行事曆、
@@ -91,8 +93,8 @@ public sealed class CalendarExpansionCache
 
         var padded = new CalendarWindow(Shift(window.Start, -Padding), Shift(window.End, Padding));
         Entry merged = current is not null && current.Touches(padded)
-            ? current.Extend(padded, part => _expand(resource, part, localZone, cancellationToken))
-            : Entry.Create(key, padded, _expand(resource, padded, localZone, cancellationToken));
+            ? current.Extend(padded, part => Expand(resource, part, window, localZone, cancellationToken))
+            : Entry.Create(key, padded, Expand(resource, padded, window, localZone, cancellationToken));
         lock (_gate)
         {
             Store(resource.Id, merged);
@@ -115,6 +117,27 @@ public sealed class CalendarExpansionCache
                 }
             }
         }
+    }
+
+    /// <summary>展開一段時間；有系列只得到一部分而這一段跨過要求的視窗的邊界時，在邊界分段各自展開。</summary>
+    private List<CalendarResourceExpansion> Expand(CalendarResourceSnapshot resource, CalendarWindow part, CalendarWindow window, DateTimeZone zone, CancellationToken cancellationToken)
+    {
+        CalendarResourceExpansion whole = _expand(resource, part, zone, cancellationToken);
+        DateTimeOffset[] cuts = [.. new[] { window.Start, window.End }.Where(cut => cut > part.Start && cut < part.End)];
+        if (cuts.Length == 0 || !whole.Series.Values.Contains(CalendarExpansion.Partial))
+        {
+            return [whole];
+        }
+
+        List<CalendarResourceExpansion> pieces = [];
+        DateTimeOffset from = part.Start;
+        foreach (DateTimeOffset cut in cuts.Append(part.End))
+        {
+            pieces.Add(_expand(resource, new CalendarWindow(from, cut), zone, cancellationToken));
+            from = cut;
+        }
+
+        return pieces;
     }
 
     private static DateTimeOffset Shift(DateTimeOffset value, TimeSpan span)
@@ -169,8 +192,8 @@ public sealed class CalendarExpansionCache
 
         public CalendarResourceId Resource => Key.Resource;
 
-        public static Entry Create(Key key, CalendarWindow range, CalendarResourceExpansion expansion) =>
-            new(key, range, [.. expansion.Occurrences]);
+        public static Entry Create(Key key, CalendarWindow range, List<CalendarResourceExpansion> parts) =>
+            new Entry(key, new CalendarWindow(range.Start, range.Start), []).Merge(range, parts);
 
         public bool Covers(CalendarWindow window) => window.Start >= range.Start && window.End <= range.End;
 
@@ -178,37 +201,38 @@ public sealed class CalendarExpansionCache
         public bool Touches(CalendarWindow window) => window.Start <= range.End && window.End >= range.Start;
 
         /// <summary>展開範圍兩端缺少的部分，與已有的合併。</summary>
-        public Entry Extend(CalendarWindow window, Func<CalendarWindow, CalendarResourceExpansion> expand)
+        public Entry Extend(CalendarWindow window, Func<CalendarWindow, List<CalendarResourceExpansion>> expand)
         {
-            List<CalendarOccurrence> merged = [.. occurrences];
-            HashSet<(string Uid, CalendarTime? RecurrenceId)> known = [.. occurrences.Select(Identity)];
-            DateTimeOffset start = range.Start;
-            DateTimeOffset end = range.End;
+            List<CalendarResourceExpansion> parts = [];
             if (window.Start < range.Start)
             {
-                Add(expand(new CalendarWindow(window.Start, range.Start)));
-                start = window.Start;
+                parts.AddRange(expand(new CalendarWindow(window.Start, range.Start)));
             }
 
             if (window.End > range.End)
             {
-                Add(expand(new CalendarWindow(range.End, window.End)));
-                end = window.End;
+                parts.AddRange(expand(new CalendarWindow(range.End, window.End)));
+            }
+
+            return Merge(window, parts);
+        }
+
+        /// <summary>加入展開的各段（去掉重複的發生），範圍擴大到也包含 <paramref name="window"/>。</summary>
+        private Entry Merge(CalendarWindow window, List<CalendarResourceExpansion> parts)
+        {
+            List<CalendarOccurrence> merged = [.. occurrences];
+            HashSet<(string Uid, CalendarTime? RecurrenceId)> known = [.. occurrences.Select(Identity)];
+            foreach (CalendarOccurrence occurrence in parts.SelectMany(part => part.Occurrences))
+            {
+                if (known.Add(Identity(occurrence)))
+                {
+                    merged.Add(occurrence);
+                }
             }
 
             merged.Sort(CalendarResourceExpander.Compare);
-            return new Entry(Key, new CalendarWindow(start, end), merged);
-
-            void Add(CalendarResourceExpansion part)
-            {
-                foreach (CalendarOccurrence occurrence in part.Occurrences)
-                {
-                    if (known.Add(Identity(occurrence)))
-                    {
-                        merged.Add(occurrence);
-                    }
-                }
-            }
+            var widened = new CalendarWindow(window.Start < range.Start ? window.Start : range.Start, window.End > range.End ? window.End : range.End);
+            return new Entry(Key, widened, merged);
         }
 
         /// <summary>與視窗重疊的發生；長度為零的在視窗中時也算。</summary>

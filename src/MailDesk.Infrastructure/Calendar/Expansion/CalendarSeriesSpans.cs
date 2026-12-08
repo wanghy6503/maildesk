@@ -24,6 +24,11 @@ public sealed class CalendarSeriesSpans : ICalendarSeriesSpans
 
     private static readonly TimeSpan LatestOffset = TimeSpan.FromHours(-12);
 
+    /// <summary>
+    /// 浮動與全天的系列寫成 UTC 的期限換成牆上時間時，以最早的時區換算得到最晚的牆上時間，包含任何本機時區會展開的位置。
+    /// </summary>
+    private static readonly DateTimeZone LatestWalls = DateTimeZone.ForOffset(Offset.FromHours(14));
+
     /// <summary>整個系列的視窗（展開所有的發生時不以視窗篩選）。</summary>
     private static readonly CalendarWindow Everything = new(DateTimeOffset.MinValue, DateTimeOffset.MaxValue);
 
@@ -33,8 +38,7 @@ public sealed class CalendarSeriesSpans : ICalendarSeriesSpans
         ArgumentNullException.ThrowIfNull(text);
         Dictionary<string, CalendarSeriesSpan> spans = new(StringComparer.Ordinal);
 
-        // 浮動與全天的系列寫成 UTC 的期限以 UTC 解讀；結束以最晚的時區換算，已經涵蓋任何本機時區的差異
-        if (CalendarResourceExpander.Load(text, [], DateTimeZone.Utc) is not { } series)
+        if (CalendarResourceExpander.Load(text, [], LatestWalls) is not { } series)
         {
             return spans;
         }
@@ -46,7 +50,7 @@ public sealed class CalendarSeriesSpans : ICalendarSeriesSpans
             DateTimeOffset? end = null;
             if (!item.IsEndless)
             {
-                SeriesExpansion expansion = CalendarResourceExpander.ExpandSeries(item, Everything, DateTimeZone.Utc, budget, all: true, CancellationToken.None);
+                SeriesExpansion expansion = CalendarResourceExpander.ExpandSeries(item, Everything, LatestWalls, budget, all: true, CancellationToken.None);
                 if (expansion.Finite)
                 {
                     DateTimeOffset last = expansion.Occurrences.Count == 0 ? start : expansion.Occurrences.Max(occurrence => InstantOf(occurrence.End, LatestOffset));

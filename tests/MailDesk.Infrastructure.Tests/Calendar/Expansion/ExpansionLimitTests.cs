@@ -234,4 +234,20 @@ public sealed class ExpansionLimitTests
         Assert.True(stopwatch.Elapsed < Limit, $"{stopwatch.Elapsed.TotalMilliseconds:N0} ms");
         return expansion;
     }
+
+    /// <summary>
+    /// 間隔大到一次增量就超出可以表示的範圍（程式庫以 32 位元整數計算週的天數會溢位而往回走）：只有第一個週期的日期，立即結束。
+    /// </summary>
+    [Fact(Timeout = 30_000)]
+    public async Task An_interval_too_large_to_take_one_step_keeps_the_first_period_and_ends_at_once()
+    {
+        string[] huge = Event("huge@example.com", "DTSTART:20261207T090000Z", "RRULE:FREQ=WEEKLY;INTERVAL=613566757;BYDAY=MO,WE,FR");
+
+        CalendarResourceExpansion firstWeek = await Timed(huge, "2026-12-09T00:00:00Z", "2026-12-14T00:00:00Z", TestContext.Current.CancellationToken);
+        CalendarResourceExpansion later = await Timed(huge, "2027-01-01T00:00:00Z", "2027-02-01T00:00:00Z", TestContext.Current.CancellationToken);
+
+        Assert.Equal([new(2026, 12, 9, 9, 0, 0), new(2026, 12, 11, 9, 0, 0)], Instants(firstWeek));
+        Assert.Empty(later.Occurrences);
+        Assert.Equal(CalendarExpansion.Complete, Flag(later));
+    }
 }

@@ -174,7 +174,7 @@ internal sealed class RecurrenceSeries
         if (!all && _rules.Any(rule => rule.IsTooFrequent))
         {
             // 以秒或分鐘重複：只有第一次發生（開始的時間）
-            if (Occurrence(_start, null, state) is { } first && Overlaps(first, window))
+            if (Occurrence(Resolved(_start), null, state) is { } first && Overlaps(first, window))
             {
                 occurrences.Add(first);
             }
@@ -274,15 +274,24 @@ internal sealed class RecurrenceSeries
         : instant >= Highest ? RuleEvaluation.MaxWall
         : instant.InZone(_kind == SeriesKind.Instant ? _zone : local).LocalDateTime.ToDateTimeUnspecified();
 
-    /// <summary>檔案中的時間換成系列的牆上時間（例外的識別、<c>RDATE</c>、<c>EXDATE</c>）。</summary>
+    /// <summary>檔案中的時間換成系列的牆上時間（例外的識別、<c>RDATE</c>、<c>EXDATE</c>），以 <see cref="Resolved"/> 的形式。</summary>
     private DateTime ToWall(CalendarTime time) => _kind switch
     {
         SeriesKind.Date => (time.Date ?? DateOnly.FromDateTime(time.Floating ?? time.Instant!.Value.DateTime)).ToDateTime(TimeOnly.MinValue),
         SeriesKind.Floating => time.Floating ?? time.Instant?.DateTime ?? time.Date!.Value.ToDateTime(TimeOnly.MinValue),
         _ => time.Instant is { } instant
             ? Instant.FromDateTimeOffset(instant).InZone(_zone).LocalDateTime.ToDateTimeUnspecified()
-            : time.Floating ?? time.Date!.Value.ToDateTime(TimeOnly.MinValue),
+            : Resolved(time.Floating ?? time.Date!.Value.ToDateTime(TimeOnly.MinValue)),
     };
+
+    /// <summary>
+    /// 計時的系列的位置以它在時區中實際的牆上時間為鍵：日光節約時間開始時跳過的時間往後移，與移到的那個位置是同一次
+    /// （同一個時刻只出現一次）。規則仍以原文的牆上時間展開，之後的日子不受影響。浮動與全天的位置照原樣。
+    /// </summary>
+    private DateTime Resolved(DateTime wall) =>
+        _kind == SeriesKind.Instant && wall > RuleEvaluation.MinWall && wall < RuleEvaluation.MaxWall
+            ? _zone.AtLeniently(LocalDateTime.FromDateTime(wall)).LocalDateTime.ToDateTimeUnspecified()
+            : wall;
 
     private void ReadRecurrence(CalendarEvent recurrence, CalendarTimeZoneResolver zones, DateTimeZone local)
     {
@@ -303,7 +312,7 @@ internal sealed class RecurrenceSeries
         foreach (IcalPeriod period in Periods(recurrence, "RDATE"))
         {
             CalendarTime time = zones.TimeOf(period.StartTime);
-            DateTime wall = time.Date is { } date && IsTimed ? date.ToDateTime(TimeOnly.FromDateTime(_start)) : ToWall(time);
+            DateTime wall = time.Date is { } date && IsTimed ? Resolved(date.ToDateTime(TimeOnly.FromDateTime(_start))) : ToWall(time);
             SlotLength? length = period.EndTime is { } end ? LengthBetween(time, zones.TimeOf(end))
                 : period.Duration is { } duration ? SlotLength.Exact(Positive(duration.ToTimeSpanUnspecified())) : null;
             if (!_dates.TryGetValue(wall, out SlotLength? existing) || existing is null)
@@ -441,7 +450,7 @@ internal sealed class RecurrenceSeries
         List<(DateTime Wall, SlotLength? Length)> slots = [];
         if (_start >= low && _start < high)
         {
-            slots.Add((_start, null));
+            slots.Add((Resolved(_start), null));
         }
 
         foreach ((DateTime wall, SlotLength? length) in _dates)
@@ -469,7 +478,7 @@ internal sealed class RecurrenceSeries
 
             foreach (DateTime wall in result.Walls)
             {
-                slots.Add((wall, null));
+                slots.Add((Resolved(wall), null));
             }
         }
 
@@ -551,19 +560,22 @@ internal sealed class RecurrenceSeries
 
     private bool IsMember(DateTime wall, ExpansionState state)
     {
-        if (wall == _start || _dates.ContainsKey(wall))
+        if (wall == Resolved(_start) || _dates.ContainsKey(wall))
         {
             return true;
         }
 
+        // 跳過的時間在原文中寫在移到的時間之前（至多一天），一併評估
+        DateTime from = Subtract(wall, TimeSpan.FromDays(1));
         foreach (RuleEvaluation rule in _rules)
         {
-            RuleSlots result = rule.Evaluate(wall, wall.AddTicks(1), 1, wall, state.Budget, state.CancellationToken);
-            state.Limited |= result.Stop == RuleStop.Limited;
-            if (result.Walls.Contains(wall))
+            RuleSlots result = rule.Evaluate(from, wall.AddTicks(1), int.MaxValue, from, state.Budget, state.CancellationToken);
+            if (result.Walls.Any(slot => Resolved(slot) == wall))
             {
                 return true;
             }
+
+            state.Limited |= result.Stop == RuleStop.Limited;
         }
 
         return false;
