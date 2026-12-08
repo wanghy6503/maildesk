@@ -1,12 +1,16 @@
 # Phase 12 Handoff：R1 驗收：效能、無障礙、封裝與發行
 
-- 期間：2026-12-08 08:28 ～（完成時填入）
+- 期間：2026-12-08 08:28 ～ 18:0x（約 9 小時 40 分鐘，含 09:1x ～ 10:01 依指示的存檔暫停與換 session）
 - 版本：`1.0.0-rc.1`（R1 候選）
 - 驗證報告：[`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md)
 
 ## 結論
 
-（完整檢查與最終量測之後填入）
+R1 候選版 `1.0.0-rc.1` 完成。這台電腦上可以驗證的部分全部通過、沒有重大的資料正確性問題；詳細的證據在驗證報告。
+
+- **完整檢查**（沒有負載）：Build、Format、架構 96、Core 2,105、DesignSystem 1,172、Infrastructure 5,159（13 個明確執行）、Presentation 3,400、vitest 584、WebView 611（8 個明確執行）、Integration 510、E2E 142（28 個明確執行）。找到的 5 個失敗都是測試的隔離或競態問題，修正後重跑通過。
+- **效能**：開信 p95 140 毫秒、搜尋 p95 49 ～ 216 毫秒、閒置處理器 0.08%、長時間執行 30 分鐘受管理資源持平；發行的建置（改為預設預先編譯）冷啟動中位數 2.53 秒、p95 3.25 秒。**未達標：介面停頓**（撰寫視窗最長 326、初次同步最長 478、切換檢視約 100 ～ 190 毫秒）與開發建置的冷啟動（3.29 秒），分析與後續在效能報告。
+- **安裝**：可攜版的升級與移轉、降級的拒絕、原生相依、最小環境啟動在最終 commit 上通過；**安裝程式的實際安裝、乾淨環境、純鍵盤旅程的實際執行都沒有做**（需要使用者在場或環境），列在下方的在場清單。
 
 ## 完成內容
 
@@ -50,15 +54,43 @@
 
 ## 驗收
 
-（完整檢查、量測與在最終 commit 上的可攜版重跑之後填入）
+| 項目 | 結論 | 證據 |
+|------|------|------|
+| P12-01 效能 | 量測工具與條件完整記錄；開信、搜尋達標；冷啟動以發行的建置達標（p95 略超過）；介面停頓未達標並有分析與後續計畫 | 驗證報告第 6 節、`docs/notes/performance-r1.md` |
+| P12-02 無障礙與鍵盤 | 稽核零違規、自訂控制項的對等項與模式逐一列出、狀態不只以顏色表達、高對比與文字大小；J01 ～ J08 的純鍵盤測試可以建置，**實際執行待在場** | WebView `Accessibility/*`、E2E `Accessibility/KeyboardJourneyTests` |
+| P12-03 在地化 | 沒有寫死的介面文字（測試守住）、三種語言不截斷、日期與數字依介面語言 | 架構 `LocalizationCompletenessTests`、WebView `TruncationTests`、Presentation `InterfaceFormattingTests`、E2E `LocalizationScreenshotTests` |
+| P12-04 安裝與更新 | 可攜版的升級（含移轉）與降級的拒絕實際執行；**安裝程式的安裝與解除安裝待在場或乾淨環境** | `Test-PortableUpdate.ps1`（最終 commit）、`StartupCheckTests`、`UninstallCleanupTests`、`UpdateFeedRequestTests` |
+| P12-05 安全 | 逐面有結論、沒有高風險、中低風險的修正都有回歸測試、弱點掃描為零 | `docs/notes/security-review-r1.md`、`docs/THREAT_BOUNDARIES.md` |
+| P12-06 文件 | 文件與實作核對一致，規格沒有佔位 | 規格第 15 章、OPERATIONS、README |
+| P12-07 乾淨環境 | 不依賴開發機的隱含套件已驗證（U05 的可驗證部分）；乾淨環境標為待環境 | 驗證報告第 9 節 |
+| P12-08 回歸與稽核 | 重大資料正確性問題為零；矩陣 R1 範圍全部完成或有待在場、待環境的註記 | 驗證報告第 3、4、10 節 |
+| P12-09 發行與交接 | 版本號、變更紀錄、本交接 | `Directory.Build.props`、`CHANGELOG.md` |
+
+**Phase 驗收**：`check.ps1` 的 Build、Format、Test、Web、Integration、E2E 通過（測試修正後重跑），Perf 執行完畢（介面停頓與開發建置的冷啟動兩項預算的斷言未過，如上）；驗證報告完成、每個未驗證的項目都有原因與後續作法；安裝包的可攜版驗證完成，**在乾淨環境安裝並收寄信待環境**。
 
 ## 風險與未驗證項目
 
-（完整檢查之後填入）
+- **效能未達標**（數字見驗證報告第 6 節）：冷啟動、開關獨立閱讀與撰寫視窗、切換檢視、初次同步期間的介面停頓；分析與後續計畫在 `docs/notes/performance-r1.md`。冷啟動的主要成本是主視窗第一次的版面配置與繪製。
+- **安裝程式沒有實際執行過**：安裝、升級、解除安裝（`Test-SetupInstall.ps1 -Confirm`）視同系統設定；乾淨環境沒有取得（這台電腦沒有 Windows 沙箱）。可攜版的升級與移轉、原生相依與最小環境啟動已驗證。安裝過的建置上「下載並重新啟動」回到含空白路徑的 `--profile` 沒有端對端驗證。
+- **未簽章**：SmartScreen 會在第一次執行時警告；更新的信任根是 https 的更新來源本身。
+- **封裝框架的記錄檔**：每次啟動寫入 `%LOCALAPPDATA%\velopack\velopack.log`，不受 `--profile` 隔離（只有初始化訊息）。
+- **安全的剩餘風險**：MCP 標準輸入輸出模式的連接埠可能被同一台電腦的其他 Windows 使用者先佔用；惡意的備份檔可以預先設定 AI 端點與規則（還原後的暫停擋下副作用；還原核對尚未列出備份帶來的 AI 端點）；OpenCC 原生程式庫的上游安全公告要另外追蹤。
+- **無障礙**：J01 ～ J08 的純鍵盤端對端測試只建置、沒有執行（需要前景）；稽核沒有涵蓋的畫面：移動與標籤選擇器、資料夾名稱等小對話框、聯絡人、詢問信箱、待寄匣、信內尋找列、每日簡報、AI 提案、信箱存取視窗、附件預覽、原始郵件、帳號精靈的 OAuth 步驟。
+- **在地化**：日期選擇器的語言（英文 M/d/yyyy、中文 yyyy/M/d）沒有自動驗證；Infrastructure 的資源入口（例如引言文字）不支援假語系；啟動訊息在 `App` 建立之前仍使用 Windows 的地區格式。
+- **測試的偶發**：完整檢查中修正了 4 個測試隔離問題與 1 個既有的競態；負載下（Subagent 同時建置與量測）端對端的彈出層會因前景被搶而收起，量測與端對端不要同時執行。
+- **既有的冗餘**：`ServerQuirks.UnreliableCopyUid` 沒有被讀取（第 6 章本來就對所有伺服器都不採用 COPYUID），沒有刪除。
 
 ## 使用者在場清單
 
-（完成時填入）
+Phase 11 留下的與 Phase 12 新增的，依建議順序（需要螢幕、前景、OAuth、系統設定或真實帳號的寫入）：
+
+1. **安裝程式**（會在這台電腦建立開始功能表與解除安裝的項目）：`pwsh scripts/publish.ps1` 之後 `pwsh scripts/Test-SetupInstall.ps1 -Confirm -ProfileDirectory <測試目錄>`；中途在設定中心開啟「預設郵件程式」與「開機啟動」，再驗證解除安裝把它們移除、設定檔目錄保留。另以本機目錄當更新來源，在安裝過的建置以含空白的 `--profile` 執行「下載並重新啟動」，確認回到同一個設定檔。
+2. **明確執行的前景測試**（`--explicit only`，執行期間不碰滑鼠鍵盤、輸入法切到英文）：`Accessibility/KeyboardJourneyTests`（J01 ～ J08 的 7 個）、`SearchJourneyTests` 的 J03 鍵盤、`ShellKeyboardTests`、`OperationKeyboardTests`、`OperationMouseTests`、`DraftCardJourneyTests`、`FolderManagementJourneyTests` 的 2 個、`ComposeJourneyTests` 的 C03、`SettingsCenterJourneyTests` 的 Ctrl+,、系統列印對話框（`PrintHostTests`）。
+3. **真實 Gmail**（寫入需要使用者同意；Phase 11 的 P11-15 第 2、3 步）：寄一封給帳號自己，新郵件通知與通知的「標為已讀」「封存」經操作日誌同步並可復原（`NotificationSystemTests` 一併）；重新登入驗證資料夾中的還原設定檔 `p11-15\restored-1`，確認暫停期間伺服器沒有變化、待寄不寄出，再於還原核對中恢復；本機封存的郵件上傳到新建的測試標籤。
+4. **Windows 整合的實機走查**：系統匣選單與徽章外觀、關閉主視窗縮到系統匣、第二次啟動帶回主視窗；`mailto:` 與預設郵件程式（`DefaultMailProgramSystemTests`）；開機啟動的勾選與取消。
+5. **畫面**：U03 在 100%、125%、150%、200% 縮放下的版面；英文設定檔在「稍後處理」的自訂日期顯示 M/d/yyyy（中文 yyyy/M/d）；真實的注音、倉頡輸入與從 Excel 貼上（U02）。
+6. **乾淨環境**（待使用者決定環境）：在沒有開發工具的 Windows 安裝、首次啟動、新增帳號、收寄信與升級。
+7. **待環境**：混合 DPI 的兩台螢幕；Microsoft 帳號（租用戶阻擋）；Claude（Anthropic）的真實端點。
 
 ## 給後續 Phase 的操作須知
 
@@ -69,4 +101,8 @@
 
 ## 後續工作
 
-（完成時填入）
+- **效能**：把非必要的主機服務延到主視窗第一次繪製之後、跳躍清單延到閒置時（先以計時量修正後的分段）；撰寫視窗延後建立不立即可見的部分；初次同步送到外殼的變更拆解；切換檢視時先換上新的列再釋放舊的；開信期間的停頓以控制通道重新量；郵件框架的程序更早釋放；設計系統的清單樣式在分組時不要關閉 `CanContentScroll`。
+- **安裝與更新**：取得憑證後以 `-SignParams` 簽章；更新來源的實際位置；發行前查核 OpenCC 的上游安全公告。
+- **安全**：還原核對中列出備份帶來的 AI 端點與是否已同意外傳；MCP 標準輸入輸出模式改用有存取控制的具名管道（設計變更）。
+- **無障礙與在地化**：上列未稽核的畫面；Infrastructure 資源入口的假語系；格式文化移到 `Program.UseInterfaceCulture`。
+- **Phase 11 留下的**：Ctrl+P 只在清單與閱讀區作用；重建全文索引先標舊再逐批補上；列印保留閱讀區暫時展開的引文；`AttachmentInfo` 加字元集；`compose.DefaultIdentity` 的清理者；本機封存帳號的識別色入口；錯過的稍後處理進入需要處理中心；協定層級的詳細記錄；J08 的端對端類別。
