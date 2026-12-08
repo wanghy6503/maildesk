@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MailDesk.Core.Contacts;
 
-namespace MailDesk.Infrastructure.Contacts.Microsoft;
+namespace MailDesk.Infrastructure.Contacts.MicrosoftGraph;
 
 /// <summary>
 /// Microsoft Graph 的 Contact JSON 與聯絡人欄位之間的對應。Graph 的欄位是固定的位置：電子郵件位址 3 個（沒有種類）、公司電話、住家電話、

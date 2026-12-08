@@ -207,6 +207,9 @@ public sealed partial class OAuthRestClient
             MailErrorReason.Unreachable or MailErrorReason.ConnectionLost or MailErrorReason.TimedOut => ContactSyncFailure.Unreachable,
             MailErrorReason.ServerUnavailable or MailErrorReason.TooManyConnections or MailErrorReason.ServerFailure => ContactSyncFailure.ServerUnavailable,
             MailErrorReason.AccessBlocked or MailErrorReason.AuthorizationDenied => ContactSyncFailure.Forbidden,
+
+            // refresh token 被撤銷或過期：依帳密被拒的規則重試，之後標示需要重新登入（只影響通訊錄同步）
+            MailErrorReason.AuthorizationRevoked => ContactSyncFailure.CredentialRejected,
             _ => ContactSyncFailure.AccountUnusable,
         },
         ex);

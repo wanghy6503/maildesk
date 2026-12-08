@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
-namespace MailDesk.Infrastructure.Contacts.Microsoft;
+namespace MailDesk.Infrastructure.Contacts.MicrosoftGraph;
 
 /// <summary>Microsoft 通訊錄的相依注入註冊。</summary>
 public static class MicrosoftContactsServiceCollectionExtensions

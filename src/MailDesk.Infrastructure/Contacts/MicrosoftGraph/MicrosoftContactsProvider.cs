@@ -7,7 +7,7 @@ using MailDesk.Infrastructure.Contacts.Sync;
 using MailDesk.Infrastructure.OAuth;
 using Microsoft.Extensions.Logging;
 
-namespace MailDesk.Infrastructure.Contacts.Microsoft;
+namespace MailDesk.Infrastructure.Contacts.MicrosoftGraph;
 
 /// <summary>
 /// Microsoft 帳號的通訊錄（Graph）：預設的聯絡人資料夾與它之下的每個資料夾（含子資料夾）各一本；沒有群組。
