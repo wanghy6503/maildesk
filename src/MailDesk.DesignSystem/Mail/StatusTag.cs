@@ -32,5 +32,21 @@ public sealed class StatusTag : Control
 
     public string? Icon { get => (string?)GetValue(IconProperty); set => SetValue(IconProperty, value); }
 
-    protected override AutomationPeer OnCreateAutomationPeer() => new NamedAutomationPeer(this, AutomationControlType.Text, () => Text);
+    protected override AutomationPeer OnCreateAutomationPeer() =>
+        new NamedAutomationPeer(this, AutomationControlType.Text, ComposeAccessibleName);
+
+    /// <summary>輔助名稱：中性以外的狀態先念出嚴重程度，再念出標籤的文字。</summary>
+    private string ComposeAccessibleName() => Variant == StatusTagVariant.Neutral
+        ? Text ?? string.Empty
+        : MailStrings.Join(
+        [
+            MailStrings.Get(Variant switch
+            {
+                StatusTagVariant.Success => "NoticeSuccess",
+                StatusTagVariant.Warning => "NoticeWarning",
+                StatusTagVariant.Error => "NoticeError",
+                _ => "NoticeInfo",
+            }),
+            Text,
+        ]);
 }

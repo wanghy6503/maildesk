@@ -33,6 +33,39 @@
             <Trigger Property="Icon" Value="{x:Null}">
               <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
             </Trigger>
+            <!-- 中性以外的狀態不只換色：呼叫端沒有指定圖示時，每種狀態有自己的圖示 -->
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="Icon" Value="{x:Null}" />
+                <Condition Property="Variant" Value="Info" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Icon" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Icon" Property="Symbol" Value="Info16" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="Icon" Value="{x:Null}" />
+                <Condition Property="Variant" Value="Success" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Icon" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Icon" Property="Symbol" Value="CheckmarkCircle16" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="Icon" Value="{x:Null}" />
+                <Condition Property="Variant" Value="Warning" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Icon" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Icon" Property="Symbol" Value="Warning16" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="Icon" Value="{x:Null}" />
+                <Condition Property="Variant" Value="Error" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Icon" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Icon" Property="Symbol" Value="ErrorCircle16" />
+            </MultiTrigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>

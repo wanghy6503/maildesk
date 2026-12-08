@@ -54,6 +54,14 @@
                   CornerRadius="{DynamicResource Md.Radius.Pill}"
                   ToolTip="{TemplateBinding Problem}">
             <StackPanel Orientation="Horizontal">
+              <ui:SymbolIcon x:Name="ProblemIcon"
+                             Margin="0,0,4,0"
+                             VerticalAlignment="Center"
+                             Filled="True"
+                             FontSize="{DynamicResource Md.Icon.Small}"
+                             Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+                             Symbol="ErrorCircle16"
+                             Visibility="Collapsed" />
               <TextBlock x:Name="LabelText"
                          Margin="0,0,8,0"
                          VerticalAlignment="Center"
@@ -77,7 +85,9 @@
             <Trigger Property="IsRemovable" Value="True">
               <Setter TargetName="LabelText" Property="Margin" Value="0,0,4,0" />
             </Trigger>
+            <!-- 條件無法解析時不只換色：加上圖示，原因在輔助名稱與工具提示中 -->
             <Trigger Property="HasProblem" Value="True">
+              <Setter TargetName="ProblemIcon" Property="Visibility" Value="Visible" />
               <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
               <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Md.Brush.Status.Danger.Surface}" />
             </Trigger>

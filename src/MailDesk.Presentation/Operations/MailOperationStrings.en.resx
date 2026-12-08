@@ -240,4 +240,7 @@
   <data name="QuickAction.Snooze" xml:space="preserve">
     <value>Snooze</value>
   </data>
+  <data name="Picker.CurrentRow" xml:space="preserve">
+    <value>Current location</value>
+  </data>
 </root>

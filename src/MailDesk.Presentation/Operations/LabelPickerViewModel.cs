@@ -170,6 +170,9 @@ public sealed class LabelPickerViewModel : OverlayViewModel
     /// <summary>反白在建立列上。</summary>
     public bool IsCreateRowHighlighted => CreateRow is not null && HighlightedIndex == Items.Count;
 
+    /// <summary>建立列的狀態文字：鍵盤的反白停在這一列時讓輔助技術念出來，否則是空的。</summary>
+    public string CreateRowStatus => IsCreateRowHighlighted ? _text["Picker.CurrentRow"] : string.Empty;
+
     /// <summary>建立失敗的原因，就地顯示在建立列旁；改變輸入的文字時清除。</summary>
     public string? CreateError
     {
@@ -340,6 +343,7 @@ public sealed class LabelPickerViewModel : OverlayViewModel
     {
         OnPropertyChanged(nameof(Highlighted));
         OnPropertyChanged(nameof(IsCreateRowHighlighted));
+        OnPropertyChanged(nameof(CreateRowStatus));
         OnPropertyChanged(nameof(ListHighlightedIndex));
     }
 

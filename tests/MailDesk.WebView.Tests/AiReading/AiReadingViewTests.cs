@@ -16,6 +16,7 @@ using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Ai.Reading;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Reading.Links;
+using MailDesk.WebView.Tests.Accessibility;
 using MailDesk.WebView.Tests.WebRegion;
 using WpfImage = System.Windows.Controls.Image;
 
@@ -87,6 +88,45 @@ public sealed class AiReadingViewTests
             Assert.Contains(Descendants(view).OfType<TextBlock>(), text => TextOf(text) == "快取的第二點");
             Assert.DoesNotContain(Descendants(view).OfType<TextBlock>(), text => TextOf(text) == "快取的第三點");
             Assert.Equal(0, assistant.Starts);
+        });
+    }
+
+    /// <summary>
+    /// 助手面板的自動化樹：每個可以操作的控制項都有名稱，而且要送出的內容與結果各自是一個有名稱的區域，
+    /// 螢幕助讀程式才能在它們之間移動。
+    /// </summary>
+    [Fact]
+    public async Task The_panel_names_every_control_and_marks_the_preview_and_the_result_as_regions()
+    {
+        await InChineseAsync(async () =>
+        {
+            var assistant = new StubAssistant
+            {
+                Answer = new AiThreadAnswer("報價由林小姐負責 [m1]", [new AiCitation("m1", Message)], []),
+            };
+            using var panel = new AiReadingAssistantViewModel(Services(assistant), new StubSource());
+            panel.Open();
+            panel.SelectedAction = panel.Actions.Single(option => option.Value == AiAction.AskThread);
+            panel.Question = "誰負責報價？";
+
+            FrameworkElement view = Create("MailDesk.Desktop.Ai.Reading.AiReadingPanel");
+            view.DataContext = panel;
+
+            // 先看將送出的內容：按下執行之後它就收起來了
+            await panel.PreviewCommand.ExecuteAsync(null);
+            Layout(view);
+            Assert.NotNull(panel.Preview);
+            Assert.Contains(panel.Preview.Title, AutomationAudit.Regions(view));
+
+            await panel.RunCommand.ExecuteAsync(null);
+            Layout(view);
+            Assert.NotNull(panel.Result);
+            Assert.Contains(panel.Result.Title, AutomationAudit.Regions(view));
+
+            IReadOnlyList<AutomationFinding> findings = AutomationAudit.Inspect("aiReadingPanel", view);
+            Assert.True(
+                findings.Count == 0,
+                string.Join(Environment.NewLine, findings.Select(finding => "  " + finding)));
         });
     }
 

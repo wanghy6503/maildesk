@@ -63,6 +63,38 @@ internal static class AutomationAudit
         return findings;
     }
 
+    /// <summary>自動化樹中每個有名稱的群組：螢幕助讀程式可以在這些區域之間移動。</summary>
+    public static IEnumerable<string> Regions(DependencyObject root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        if (root is not UIElement element || UIElementAutomationPeer.CreatePeerForElement(element) is not { } peer)
+        {
+            yield break;
+        }
+
+        peer.ResetChildrenCache();
+        foreach (string group in Groups(peer))
+        {
+            yield return group;
+        }
+    }
+
+    private static IEnumerable<string> Groups(AutomationPeer peer)
+    {
+        if (peer.GetAutomationControlType() == AutomationControlType.Group && Safe(peer.GetName) is { Length: > 0 } name)
+        {
+            yield return name;
+        }
+
+        foreach (AutomationPeer child in Children(peer))
+        {
+            foreach (string group in Groups(child))
+            {
+                yield return group;
+            }
+        }
+    }
+
     private static void Visit(string screen, AutomationPeer peer, string parentPath, List<AutomationFinding> findings)
     {
         string className = Safe(peer.GetClassName);

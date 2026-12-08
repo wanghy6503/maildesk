@@ -7,7 +7,7 @@
              xmlns:activity="clr-namespace:MailDesk.Presentation.ActivityDetails;assembly=MailDesk.Presentation"
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
              xmlns:interaction="clr-namespace:MailDesk.DesignSystem.Interaction;assembly=MailDesk.DesignSystem"
-             xmlns:local="clr-namespace:MailDesk.Desktop.ActivityDetails"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=activity:ActivityViewModel}"
              AutomationProperties.AutomationId="MailDesk.Activity"
@@ -37,7 +37,7 @@
                     ItemsSource="{Binding Groups}">
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="{x:Type activity:ActivityAccountGroup}">
-            <local:AutomationGroup Margin="0,8,0,0" AutomationProperties.Name="{Binding Name}">
+            <shell:AutomationGroup Margin="0,8,0,0" AutomationProperties.Name="{Binding Name}">
               <StackPanel>
                 <TextBlock Foreground="{DynamicResource Md.Brush.Text.Tertiary}"
                            Style="{DynamicResource Md.Text.Caption}"
@@ -46,7 +46,7 @@
                 <ItemsControl Focusable="False" ItemsSource="{Binding Items}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type activity:ActivityBatchViewModel}">
-                      <local:AutomationGroup Margin="0,4,0,8"
+                      <shell:AutomationGroup Margin="0,4,0,8"
                                              AutomationProperties.AutomationId="MailDesk.Activity.Batch"
                                              AutomationProperties.Name="{Binding AutomationName}">
                         <StackPanel>
@@ -91,7 +91,7 @@
                                              Style="{DynamicResource Md.Button.Subtle}" />
                           </WrapPanel>
                         </StackPanel>
-                      </local:AutomationGroup>
+                      </shell:AutomationGroup>
                       <DataTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsFailed}" Value="False">
                           <Setter TargetName="Retry" Property="Visibility" Value="Collapsed" />
@@ -111,7 +111,7 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
               </StackPanel>
-            </local:AutomationGroup>
+            </shell:AutomationGroup>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
