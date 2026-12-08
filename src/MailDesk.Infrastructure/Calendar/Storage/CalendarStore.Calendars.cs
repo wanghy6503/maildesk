@@ -75,7 +75,9 @@ public sealed partial class CalendarStore
             ChangeOrigin.LocalAction,
             transaction =>
             {
-                if (transaction.Execute("UPDATE account SET calendar_sync = @Settings WHERE id = @Id", ("@Settings", settings.Serialize()), ("@Id", account.Value)) == 0)
+                // 已授予的 OAuth 範圍由漸進同意保存，開啟同步的設定沒有帶時沿用
+                CalendarAccountSettings stored = settings.GrantedScopes.Count > 0 ? settings : settings with { GrantedScopes = StoredSettings(transaction, account).GrantedScopes };
+                if (transaction.Execute("UPDATE account SET calendar_sync = @Settings WHERE id = @Id", ("@Settings", stored.Serialize()), ("@Id", account.Value)) == 0)
                 {
                     return false;
                 }
@@ -109,7 +111,9 @@ public sealed partial class CalendarStore
                     ("@Account", account.Value));
                 transaction.Execute("DELETE FROM calendar_change WHERE account_id = @Account", ("@Account", account.Value));
                 transaction.Execute("DELETE FROM calendar WHERE account_id = @Account", ("@Account", account.Value));
-                transaction.Execute("UPDATE account SET calendar_sync = @Settings WHERE id = @Account", ("@Settings", CalendarAccountSettings.Disabled.Serialize()), ("@Account", account.Value));
+                // 關閉同步不撤銷授權：已授予的範圍保留
+                CalendarAccountSettings disabled = CalendarAccountSettings.Disabled with { GrantedScopes = StoredSettings(transaction, account).GrantedScopes };
+                transaction.Execute("UPDATE account SET calendar_sync = @Settings WHERE id = @Account", ("@Settings", disabled.Serialize()), ("@Account", account.Value));
                 return removed;
             },
             cancellationToken).ConfigureAwait(false);
@@ -117,6 +121,32 @@ public sealed partial class CalendarStore
         RaiseResources([.. resources.Select(id => new CalendarResourceId(id))]);
         RaiseCalendars();
         RaiseChanges();
+    }
+
+    /// <summary>交易中帳號目前的設定；帳號不存在或沒有設定時是關閉。</summary>
+    private static CalendarAccountSettings StoredSettings(IWriteTransaction transaction, AccountId account) =>
+        CalendarAccountSettings.Parse(transaction.Query(
+            "SELECT calendar_sync FROM account WHERE id = @Id",
+            reader => reader.IsDBNull(0) ? null : reader.GetString(0),
+            ("@Id", account.Value)).FirstOrDefault());
+
+    /// <summary>
+    /// 保存帳號已授予的 OAuth 範圍（行事曆的區段，其他欄位不變），供漸進同意在取得授權之後呼叫。
+    /// </summary>
+    /// <returns>帳號不存在時為 <see langword="false"/>。</returns>
+    public Task<bool> SetGrantedScopesAsync(AccountId account, IReadOnlyList<string> scopes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scopes);
+        string[] granted = [.. scopes.Where(scope => !string.IsNullOrWhiteSpace(scope)).Distinct(StringComparer.Ordinal)];
+        return _writer.ExecuteAsync(
+            WritePriority.Interactive,
+            ChangeOrigin.LocalAction,
+            transaction =>
+            {
+                CalendarAccountSettings current = StoredSettings(transaction, account);
+                return transaction.Execute("UPDATE account SET calendar_sync = @Settings WHERE id = @Id", ("@Settings", (current with { GrantedScopes = granted }).Serialize()), ("@Id", account.Value)) > 0;
+            },
+            cancellationToken);
     }
 
     /// <summary>

@@ -51,6 +51,12 @@ public interface ICalendarAccountAccess
 
     /// <summary>伺服器拒絕了這個帳號的權杖（只有以 Bearer 驗證的帳號有作用）。</summary>
     void RejectToken(AccountId account);
+
+    /// <summary>
+    /// 帳號以 access token（Bearer）驗證：權杖被拒時丟棄快取、立即以新的權杖重試一次，這次不計入帳密被拒的重試。
+    /// 以密碼驗證的帳號為否。
+    /// </summary>
+    bool UsesAccessToken(AccountId account) => false;
 }
 
 /// <summary>
@@ -66,6 +72,7 @@ public sealed class CalendarAccountAccess : ICalendarAccountAccess
     private readonly ICalendarAccessTokens? _tokens;
     private readonly Lock _gate = new();
     private readonly Dictionary<long, string> _issued = [];
+    private readonly HashSet<long> _bearer = [];
 
     public CalendarAccountAccess(IStorageReader reader, IAccountSettingsStore settings, ISecretStore secrets, ICalendarAccessTokens? tokens = null)
     {
@@ -126,6 +133,14 @@ public sealed class CalendarAccountAccess : ICalendarAccountAccess
         return new CalendarAccountConnection(provider, facts.Address, descriptor?.CalendarServer, DavAuthentication.Basic(incoming.UserName, password.Value), trusted);
     }
 
+    public bool UsesAccessToken(AccountId account)
+    {
+        lock (_gate)
+        {
+            return _bearer.Contains(account.Value);
+        }
+    }
+
     public void RejectToken(AccountId account)
     {
         string? token;
@@ -149,6 +164,11 @@ public sealed class CalendarAccountAccess : ICalendarAccountAccess
         if (_tokens is null)
         {
             return CalendarAccountConnection.Unavailable(CalendarEnableOutcome.AuthorizationRequired, address);
+        }
+
+        lock (_gate)
+        {
+            _bearer.Add(account.Value);
         }
 
         DavAuthentication bearer = DavAuthentication.Bearer(async cancellationToken =>

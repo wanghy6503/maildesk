@@ -17,6 +17,7 @@ using MailDesk.Infrastructure.Calendar.Writes;
 using MailDesk.Infrastructure.Contacts.CardDav;
 using MailDesk.Infrastructure.Contacts.Sync;
 using MailDesk.Infrastructure.Dav;
+using MailDesk.Infrastructure.OAuth;
 using MailDesk.Presentation.Compose;
 
 namespace MailDesk.Architecture.Tests;
@@ -125,6 +126,11 @@ internal static class SideEffectRules
         // 通訊錄供應者把意圖送到伺服器
         new(typeof(IAddressBookSession), [nameof(IAddressBookSession.ApplyAsync)]),
         new(typeof(ContactSyncCoordinator), [nameof(ContactSyncCoordinator.SyncOnceAsync), nameof(ContactSyncCoordinator.SetGrantedScopesAsync)]),
+
+        // OAuth 的漸進同意（開啟瀏覽器、取代 refresh token）、已授予範圍的保存，以及以 access token 送出的 REST 請求（通訊錄的寫入經由它）
+        new(typeof(IOAuthScopeConsent), [nameof(IOAuthScopeConsent.RequestAsync)]),
+        new(typeof(IOAuthScopeGrants), [nameof(IOAuthScopeGrants.SaveAsync)]),
+        new(typeof(OAuthRestClient), [nameof(OAuthRestClient.SendAsync)]),
         // 行事曆：加入行事曆與寫回回覆狀態的意圖、送出它們的元件、開啟與關閉同步、本機的顯示設定（讀取與查詢可以使用）
         new(
             typeof(ICalendarWrites),
@@ -142,6 +148,7 @@ internal static class SideEffectRules
                 nameof(CalendarStore.DiscardAsync),
                 nameof(CalendarStore.EnableAsync),
                 nameof(CalendarStore.DisableAsync),
+                nameof(CalendarStore.SetGrantedScopesAsync),
             ]),
     ];
 

@@ -119,6 +119,16 @@ internal static class OAuthErrorClassifier
     };
 
     /// <summary>HTTP 5xx 與 429（請求過多）是伺服器的暫時狀態，可以退避後重試。</summary>
+    /// <summary>
+    /// 刷新郵件以外的範圍時，伺服器表示使用者沒有同意這個範圍：<c>consent_required</c>、<c>invalid_scope</c>，
+    /// 或 Microsoft 的「使用者或系統管理員沒有同意」（AADSTS65001，以 <c>invalid_grant</c> 回應）。
+    /// </summary>
+    public static bool IsScopeNotConsented(string? error, IReadOnlyList<long> microsoftCodes)
+    {
+        ArgumentNullException.ThrowIfNull(microsoftCodes);
+        return error is "consent_required" or "invalid_scope" || microsoftCodes.Contains(65001);
+    }
+
     public static bool IsRetryableStatus(HttpStatusCode status) => (int)status >= 500 || status == HttpStatusCode.TooManyRequests;
 
     /// <summary>

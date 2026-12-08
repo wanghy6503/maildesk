@@ -32,8 +32,12 @@ internal static class OAuthProtocol
         }
 
         var granted = new HashSet<string>(grantedScope.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
-        return requiredScopes.All(granted.Contains);
+        return requiredScopes.All(scope => granted.Contains(scope)
+            || (scope.StartsWith(GraphResource, StringComparison.OrdinalIgnoreCase) && granted.Contains(scope[GraphResource.Length..])));
     }
+
+    /// <summary>Microsoft Graph 的資源前綴：Graph 的權杖回應以不含前綴的短名稱列出範圍（例如 <c>Contacts.ReadWrite</c>）。</summary>
+    private const string GraphResource = "https://graph.microsoft.com/";
 
     /// <summary>
     /// 從 id_token 依序取出第一個有值、看起來是電子郵件位址的宣告。id_token 直接由權杖端點經 TLS 取得，

@@ -40,7 +40,14 @@ public sealed class OAuthProviderDescriptor
         requiresClientSecret: true,
         sendsScopeInTokenRequests: false,
         addressClaims: ["email"],
-        defaultTenant: null);
+        defaultTenant: null,
+
+        // 通訊錄與行事曆在開啟同步時以漸進同意另外取得；People API 的讀寫與 CalDAV 都需要完整的範圍
+        additionalScopes: new Dictionary<OAuthScopeKind, IReadOnlyList<string>>
+        {
+            [OAuthScopeKind.Contacts] = ["https://www.googleapis.com/auth/contacts"],
+            [OAuthScopeKind.Calendar] = ["https://www.googleapis.com/auth/calendar"],
+        });
 
     /// <summary>
     /// Microsoft（Outlook.com 與 Microsoft 365）：公開用戶端，沒有密鑰；端點依租用戶而定。
@@ -64,7 +71,13 @@ public sealed class OAuthProviderDescriptor
 
         // 個人帳號與部分組織帳號沒有 email 宣告，這時 preferred_username 是登入用的位址
         addressClaims: ["email", "preferred_username"],
-        defaultTenant: "common");
+        defaultTenant: "common",
+
+        // 通訊錄屬於 Graph 資源；行事曆不支援（Graph 的事件模型不是 iCalendar）
+        additionalScopes: new Dictionary<OAuthScopeKind, IReadOnlyList<string>>
+        {
+            [OAuthScopeKind.Contacts] = ["https://graph.microsoft.com/Contacts.ReadWrite"],
+        });
 
     /// <param name="provider">供應者。</param>
     /// <param name="authorizationEndpoint">授權端點；可以含有 <see cref="TenantPlaceholder"/>。</param>
@@ -79,6 +92,7 @@ public sealed class OAuthProviderDescriptor
     /// <param name="sendsScopeInTokenRequests">權杖請求（交換與刷新）是否附上範圍。</param>
     /// <param name="addressClaims">帳號位址依序取自 id_token 的這些宣告，第一個有值的為準。</param>
     /// <param name="defaultTenant">端點含有租用戶時，用戶端沒有指定租用戶所使用的值。</param>
+    /// <param name="additionalScopes">郵件以外的範圍（通訊錄、行事曆），以漸進同意取得；沒有列出的種類不支援。</param>
     /// <exception cref="ArgumentException">任何一個值不合法，例如端點不是絕對的 https 網址。</exception>
     public OAuthProviderDescriptor(
         OAuthProvider provider,
@@ -93,7 +107,8 @@ public sealed class OAuthProviderDescriptor
         bool requiresClientSecret,
         bool sendsScopeInTokenRequests,
         IReadOnlyList<string> addressClaims,
-        string? defaultTenant)
+        string? defaultTenant,
+        IReadOnlyDictionary<OAuthScopeKind, IReadOnlyList<string>>? additionalScopes = null)
     {
         if (!Enum.IsDefined(provider))
         {
@@ -147,7 +162,15 @@ public sealed class OAuthProviderDescriptor
             throw new ArgumentException("At least one claim must name the account address.", nameof(addressClaims));
         }
 
+        additionalScopes ??= new Dictionary<OAuthScopeKind, IReadOnlyList<string>>();
+        if (additionalScopes.ContainsKey(OAuthScopeKind.Mail)
+            || additionalScopes.Values.Any(list => list is null || list.Count == 0 || list.Any(scope => string.IsNullOrWhiteSpace(scope) || scope.Any(char.IsWhiteSpace))))
+        {
+            throw new ArgumentException("Additional scopes must name non-mail kinds and contain non-empty scopes without white space.", nameof(additionalScopes));
+        }
+
         Provider = provider;
+        _additionalScopes = additionalScopes.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)[.. pair.Value]);
         AuthorizationEndpoint = authorizationEndpoint;
         TokenEndpoint = tokenEndpoint;
         RevocationEndpoint = revocationEndpoint;
@@ -161,6 +184,8 @@ public sealed class OAuthProviderDescriptor
         AddressClaims = [.. addressClaims];
         DefaultTenant = defaultTenant;
     }
+
+    private readonly Dictionary<OAuthScopeKind, IReadOnlyList<string>> _additionalScopes;
 
     public OAuthProvider Provider { get; }
 
@@ -193,6 +218,32 @@ public sealed class OAuthProviderDescriptor
 
     /// <summary>以空白分隔的範圍，用在授權網址與權杖請求中。</summary>
     public string ScopeParameter => string.Join(' ', Scopes);
+
+    /// <summary>這個供應者可以取得 <paramref name="kind"/> 的範圍（郵件一定可以）。</summary>
+    public bool Supports(OAuthScopeKind kind) => kind == OAuthScopeKind.Mail || _additionalScopes.ContainsKey(kind);
+
+    /// <summary><paramref name="kind"/> 所需的範圍：郵件是 <see cref="MailScopes"/>；不支援的種類是空的。</summary>
+    public IReadOnlyList<string> ScopesFor(OAuthScopeKind kind) =>
+        kind == OAuthScopeKind.Mail ? MailScopes : _additionalScopes.GetValueOrDefault(kind) ?? [];
+
+    /// <summary>
+    /// 漸進同意的授權請求的範圍：登入時的全部範圍，加上 <paramref name="kinds"/> 的範圍（已授予的與這次要取得的）。
+    /// 桌面應用程式的授權請求不會自動包含先前授予的範圍，所以明確列出全部，新的 refresh token 才涵蓋所有種類。
+    /// </summary>
+    public string ConsentScopeParameter(IEnumerable<OAuthScopeKind> kinds)
+    {
+        ArgumentNullException.ThrowIfNull(kinds);
+        return string.Join(' ', Scopes.Concat(kinds.Where(kind => kind != OAuthScopeKind.Mail).SelectMany(ScopesFor)).Distinct(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// 刷新請求中 <paramref name="kind"/> 的範圍：郵件是 <see cref="ScopeParameter"/>；其他種類是那個資源的範圍加上登入時不屬於任何資源的範圍
+    /// （例如 <c>offline_access</c>），因為一個權杖請求只能針對一個資源。
+    /// </summary>
+    public string TokenScopeParameter(OAuthScopeKind kind) =>
+        kind == OAuthScopeKind.Mail
+            ? ScopeParameter
+            : string.Join(' ', ScopesFor(kind).Concat(Scopes.Where(scope => !scope.Contains('/', StringComparison.Ordinal))).Distinct(StringComparer.Ordinal));
 
     public static OAuthProviderDescriptor For(OAuthProvider provider) => provider switch
     {

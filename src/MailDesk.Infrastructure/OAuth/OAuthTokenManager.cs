@@ -25,13 +25,17 @@ public sealed class OAuthAccessToken
 }
 
 /// <summary>
-/// access token 的快取與刷新。access token 只在記憶體中，以 refresh token 的機密參照為鍵：
-/// 同一個帳號的收信與寄信參照同一個 refresh token，所以共用一份快取。
+/// access token 的快取與刷新。access token 只在記憶體中，以 refresh token 的機密參照與授權範圍的種類為鍵：
+/// 同一個帳號的收信與寄信參照同一個 refresh token，所以共用一份郵件的權杖；通訊錄與行事曆的權杖分別快取（不同的資源）。
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
 /// <item>剩餘有效時間少於 5 分鐘時先刷新；回應沒有 <c>expires_in</c> 時視為 1 小時。</item>
-/// <item>同一個 refresh token 同時只有一個刷新請求，其他呼叫等待它的結果，包含失敗。刷新不因某個呼叫端取消而中止。</item>
+/// <item>
+/// 同一個 refresh token 同時只有一個刷新請求：同一種範圍的呼叫等待進行中的刷新的結果（包含失敗），不同種類的刷新依序進行，
+/// 所以輪替得到的 refresh token 不會被另一個同時的刷新覆蓋。刷新不因某個呼叫端取消而中止。
+/// </item>
+/// <item>郵件以外的範圍：回應列出的授予範圍缺少那個種類的範圍，或伺服器表示沒有同意時，以「未授予範圍」失敗。</item>
 /// <item>
 /// 回應帶有新的 refresh token（輪替）時，先以 <see cref="ISecretStore.Replace"/> 寫入，再使用新的 access token。
 /// 寫入失敗時記錄錯誤，本次執行仍使用新的 access token，之後的刷新也使用記憶體中新的 refresh token，並再試一次寫入；
@@ -82,20 +86,47 @@ public sealed partial class OAuthTokenManager
     /// （<see cref="MailErrorReason.SecretUndecryptable"/>）、授權失效、用戶端無效、政策、伺服器暫時無法服務、無法連線、逾時、回應無法解讀。
     /// </exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> 被取消。</exception>
-    public async ValueTask<OAuthAccessToken> GetAccessTokenAsync(OAuthClientRegistration client, SecretId refreshToken, CancellationToken cancellationToken = default)
+    public ValueTask<OAuthAccessToken> GetAccessTokenAsync(OAuthClientRegistration client, SecretId refreshToken, CancellationToken cancellationToken = default) =>
+        GetAccessTokenAsync(client, refreshToken, OAuthScopeKind.Mail, cancellationToken);
+
+    /// <summary>
+    /// 取得 <paramref name="refreshToken"/> 對 <paramref name="kind"/> 的 access token；規則同郵件的權杖，各種類分別快取。
+    /// </summary>
+    /// <exception cref="MailErrorException">
+    /// 刷新失敗（同郵件），以及郵件以外的範圍沒有授予（<see cref="MailErrorReason.ScopeNotGranted"/>）。
+    /// </exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> 被取消。</exception>
+    public async ValueTask<OAuthAccessToken> GetAccessTokenAsync(OAuthClientRegistration client, SecretId refreshToken, OAuthScopeKind kind, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(client);
+        if (!OAuthProviderDescriptor.For(client.Provider).Supports(kind))
+        {
+            throw new MailErrorException(new MailError(MailErrorReason.ScopeNotGranted, $"unsupported-scope; kind={kind}"));
+        }
+
         Task<OAuthAccessToken> refresh;
         lock (_gate)
         {
             Entry entry = EntryFor(refreshToken);
-            if (entry.Token is { } cached && cached.ExpiresAt - _time.GetUtcNow() >= RefreshMargin)
+            Slot slot = entry.SlotFor(kind);
+            if (slot.Token is { } cached && cached.ExpiresAt - _time.GetUtcNow() >= RefreshMargin)
             {
                 return cached;
             }
 
-            // 刷新在執行緒集區上開始，絕不在持有鎖的時候同步執行
-            refresh = entry.Refresh ??= Task.Run(() => RefreshAsync(entry, client, refreshToken));
+            if (slot.Refresh is null)
+            {
+                // 刷新在執行緒集區上開始，絕不在持有鎖的時候同步執行；先等同一個 refresh token 的前一個刷新結束（不論成敗）
+                Task previous = entry.Tail;
+                slot.Refresh = Task.Run(async () =>
+                {
+                    await Task.WhenAny(previous).ConfigureAwait(false);
+                    return await RefreshAsync(entry, slot, client, refreshToken, kind).ConfigureAwait(false);
+                });
+                entry.Tail = slot.Refresh;
+            }
+
+            refresh = slot.Refresh;
         }
 
         return await refresh.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -111,10 +142,16 @@ public sealed partial class OAuthTokenManager
         bool discarded = false;
         lock (_gate)
         {
-            if (_entries.TryGetValue(refreshToken, out Entry? entry) && entry.Token is { } cached && string.Equals(cached.Value, accessToken, StringComparison.Ordinal))
+            if (_entries.TryGetValue(refreshToken, out Entry? entry))
             {
-                entry.Token = null;
-                discarded = true;
+                foreach (Slot slot in entry.Slots.Values)
+                {
+                    if (slot.Token is { } cached && string.Equals(cached.Value, accessToken, StringComparison.Ordinal))
+                    {
+                        slot.Token = null;
+                        discarded = true;
+                    }
+                }
             }
         }
 
@@ -137,11 +174,14 @@ public sealed partial class OAuthTokenManager
     }
 
     /// <summary>登入時把交換得到的 access token 放進快取，之後的登入檢查不必立刻刷新。</summary>
-    internal void Store(SecretId refreshToken, OAuthAccessToken token)
+    internal void Store(SecretId refreshToken, OAuthAccessToken token) => Store(refreshToken, OAuthScopeKind.Mail, token);
+
+    /// <summary>把交換或確認同意時取得的 <paramref name="kind"/> 的 access token 放進快取。</summary>
+    internal void Store(SecretId refreshToken, OAuthScopeKind kind, OAuthAccessToken token)
     {
         lock (_gate)
         {
-            EntryFor(refreshToken).Token = token;
+            EntryFor(refreshToken).SlotFor(kind).Token = token;
         }
     }
 
@@ -199,18 +239,18 @@ public sealed partial class OAuthTokenManager
         return entry;
     }
 
-    private async Task<OAuthAccessToken> RefreshAsync(Entry entry, OAuthClientRegistration client, SecretId refreshToken)
+    private async Task<OAuthAccessToken> RefreshAsync(Entry entry, Slot slot, OAuthClientRegistration client, SecretId refreshToken, OAuthScopeKind kind)
     {
         OAuthAccessToken? token = null;
         try
         {
-            token = await RefreshCoreAsync(entry, client, refreshToken).ConfigureAwait(false);
-            AccessTokenRefreshed(_logger, client.Provider, refreshToken.LogPrefix, token.ExpiresAt);
+            token = await RefreshCoreAsync(entry, client, refreshToken, kind).ConfigureAwait(false);
+            AccessTokenRefreshed(_logger, client.Provider, kind, refreshToken.LogPrefix, token.ExpiresAt);
             return token;
         }
         catch (MailErrorException exception)
         {
-            RefreshFailed(_logger, client.Provider, refreshToken.LogPrefix, exception.Error.Reason, exception.Error.Diagnostic ?? "-");
+            RefreshFailed(_logger, client.Provider, kind, refreshToken.LogPrefix, exception.Error.Reason, exception.Error.Diagnostic ?? "-");
             throw;
         }
         finally
@@ -220,15 +260,15 @@ public sealed partial class OAuthTokenManager
             {
                 if (token is not null)
                 {
-                    entry.Token = token;
+                    slot.Token = token;
                 }
 
-                entry.Refresh = null;
+                slot.Refresh = null;
             }
         }
     }
 
-    private async Task<OAuthAccessToken> RefreshCoreAsync(Entry entry, OAuthClientRegistration client, SecretId refreshToken)
+    private async Task<OAuthAccessToken> RefreshCoreAsync(Entry entry, OAuthClientRegistration client, SecretId refreshToken, OAuthScopeKind kind)
     {
         OAuthProviderDescriptor descriptor = OAuthProviderDescriptor.For(client.Provider);
         string? unpersisted;
@@ -238,10 +278,55 @@ public sealed partial class OAuthTokenManager
         }
 
         string current = unpersisted ?? ReadSecret(refreshToken, "refresh-token");
+        List<KeyValuePair<string, string>> form = RefreshForm(descriptor, client, current, kind);
+
+        // 到期時間從送出請求的時刻起算，寧可早一點刷新
+        DateTimeOffset requestedAt = _time.GetUtcNow();
+        bool additional = kind != OAuthScopeKind.Mail;
+        OAuthTokenResponse response = await Endpoint.RequestTokenAsync(descriptor.TokenEndpointFor(client), form, CancellationToken.None, additional).ConfigureAwait(false);
+
+        string? rotated = response.RefreshToken is { } issued && !string.Equals(issued, current, StringComparison.Ordinal) ? issued : null;
+        if (rotated is not null || unpersisted is not null)
+        {
+            Persist(entry, refreshToken, rotated ?? current);
+        }
+
+        // 輪替得到的 refresh token 已經寫入；授予範圍的檢查在那之後，否則新的 refresh token 會遺失
+        if (additional && !OAuthProtocol.GrantsAll(response.Scope, descriptor.ScopesFor(kind)))
+        {
+            throw new MailErrorException(new MailError(MailErrorReason.ScopeNotGranted, $"scope-missing; kind={kind}"));
+        }
+
+        return new OAuthAccessToken(response.AccessToken, requestedAt + (response.ExpiresIn ?? DefaultLifetime));
+    }
+
+    /// <summary>
+    /// 以還沒保存的 refresh token（漸進同意剛取得的）刷新 <paramref name="kind"/> 的權杖，確認那個範圍確實授予；不讀寫快取與機密。
+    /// </summary>
+    /// <exception cref="MailErrorException">刷新失敗，或範圍沒有授予（<see cref="MailErrorReason.ScopeNotGranted"/>）。</exception>
+    internal async Task<OAuthTokenResponse> RefreshWithAsync(OAuthClientRegistration client, string refreshTokenValue, OAuthScopeKind kind, CancellationToken cancellationToken)
+    {
+        OAuthProviderDescriptor descriptor = OAuthProviderDescriptor.For(client.Provider);
+        bool additional = kind != OAuthScopeKind.Mail;
+        OAuthTokenResponse response = await Endpoint.RequestTokenAsync(
+            descriptor.TokenEndpointFor(client),
+            RefreshForm(descriptor, client, refreshTokenValue, kind),
+            cancellationToken,
+            additional).ConfigureAwait(false);
+        if (additional && !OAuthProtocol.GrantsAll(response.Scope, descriptor.ScopesFor(kind)))
+        {
+            throw new MailErrorException(new MailError(MailErrorReason.ScopeNotGranted, $"scope-missing; kind={kind}"));
+        }
+
+        return response;
+    }
+
+    private List<KeyValuePair<string, string>> RefreshForm(OAuthProviderDescriptor descriptor, OAuthClientRegistration client, string refreshTokenValue, OAuthScopeKind kind)
+    {
         var form = new List<KeyValuePair<string, string>>
         {
             new("grant_type", "refresh_token"),
-            new("refresh_token", current),
+            new("refresh_token", refreshTokenValue),
             new("client_id", client.ClientId),
         };
         if (descriptor.RequiresClientSecret)
@@ -253,20 +338,10 @@ public sealed partial class OAuthTokenManager
 
         if (descriptor.SendsScopeInTokenRequests)
         {
-            form.Add(new("scope", descriptor.ScopeParameter));
+            form.Add(new("scope", descriptor.TokenScopeParameter(kind)));
         }
 
-        // 到期時間從送出請求的時刻起算，寧可早一點刷新
-        DateTimeOffset requestedAt = _time.GetUtcNow();
-        OAuthTokenResponse response = await Endpoint.RequestTokenAsync(descriptor.TokenEndpointFor(client), form, CancellationToken.None).ConfigureAwait(false);
-
-        string? rotated = response.RefreshToken is { } issued && !string.Equals(issued, current, StringComparison.Ordinal) ? issued : null;
-        if (rotated is not null || unpersisted is not null)
-        {
-            Persist(entry, refreshToken, rotated ?? current);
-        }
-
-        return new OAuthAccessToken(response.AccessToken, requestedAt + (response.ExpiresIn ?? DefaultLifetime));
+        return form;
     }
 
     /// <summary>以取代寫入新的 refresh token；失敗時留在記憶體中，本次執行繼續使用它，下一次刷新再試一次寫入。</summary>
@@ -304,11 +379,11 @@ public sealed partial class OAuthTokenManager
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Access token of {Provider} refresh token {SecretPrefix} refreshed; it expires at {ExpiresAt}")]
-    private static partial void AccessTokenRefreshed(ILogger logger, OAuthProvider provider, string secretPrefix, DateTimeOffset expiresAt);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Access token ({Kind}) of {Provider} refresh token {SecretPrefix} refreshed; it expires at {ExpiresAt}")]
+    private static partial void AccessTokenRefreshed(ILogger logger, OAuthProvider provider, OAuthScopeKind kind, string secretPrefix, DateTimeOffset expiresAt);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Refreshing the access token of {Provider} refresh token {SecretPrefix} failed: {Reason} ({Diagnostic})")]
-    private static partial void RefreshFailed(ILogger logger, OAuthProvider provider, string secretPrefix, MailErrorReason reason, string diagnostic);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Refreshing the access token ({Kind}) of {Provider} refresh token {SecretPrefix} failed: {Reason} ({Diagnostic})")]
+    private static partial void RefreshFailed(ILogger logger, OAuthProvider provider, OAuthScopeKind kind, string secretPrefix, MailErrorReason reason, string diagnostic);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Rotated refresh token {SecretPrefix} saved")]
     private static partial void RefreshTokenRotated(ILogger logger, string secretPrefix);
@@ -331,12 +406,33 @@ public sealed partial class OAuthTokenManager
     /// <summary>一個 refresh token 的快取狀態；欄位只在持有 <see cref="_gate"/> 時存取。</summary>
     private sealed class Entry
     {
+        /// <summary>各種範圍的權杖與進行中的刷新。</summary>
+        public Dictionary<OAuthScopeKind, Slot> Slots { get; } = [];
+
+        /// <summary>最後開始的刷新；下一個刷新（任何種類）等它結束才送出。</summary>
+        public Task Tail { get; set; } = Task.CompletedTask;
+
+        /// <summary>輪替得到但寫入機密失敗的 refresh token；之後的刷新使用它，而不是機密中舊的值。</summary>
+        public string? UnpersistedRefreshToken { get; set; }
+
+        public Slot SlotFor(OAuthScopeKind kind)
+        {
+            if (!Slots.TryGetValue(kind, out Slot? slot))
+            {
+                slot = new Slot();
+                Slots.Add(kind, slot);
+            }
+
+            return slot;
+        }
+    }
+
+    /// <summary>一種範圍的快取；欄位只在持有 <see cref="_gate"/> 時存取。</summary>
+    private sealed class Slot
+    {
         public OAuthAccessToken? Token { get; set; }
 
         /// <summary>進行中的刷新；同一時間最多一個。</summary>
         public Task<OAuthAccessToken>? Refresh { get; set; }
-
-        /// <summary>輪替得到但寫入機密失敗的 refresh token；之後的刷新使用它，而不是機密中舊的值。</summary>
-        public string? UnpersistedRefreshToken { get; set; }
     }
 }

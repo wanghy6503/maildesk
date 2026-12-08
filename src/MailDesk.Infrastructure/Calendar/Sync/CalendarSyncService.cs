@@ -614,15 +614,24 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
             case RoundKind.CredentialRejected:
                 {
                     int attempt = state.CredentialRejected(now, CredentialEpisode);
-                    if (attempt == 1)
+                    bool token = _access.UsesAccessToken(state.Account);
+                    if (attempt == 1 || token)
                     {
                         // access token 被拒時丟棄快取；下一次的請求取得新的權杖（密碼類帳號沒有作用）
                         _access.RejectToken(state.Account);
                     }
 
-                    if (attempt <= CredentialRetries.Length)
+                    // access token 被拒的第一次立即以新的權杖重做這一輪，不計入帳密被拒的重試；之後才等 30 秒、120 秒
+                    int retry = token ? attempt - 1 : attempt;
+                    if (retry == 0)
                     {
-                        TimeSpan delay = CredentialRetries[attempt - 1];
+                        state.Failed(CalendarSyncState.Waiting, result.Error, now);
+                        return TimeSpan.Zero;
+                    }
+
+                    if (retry <= CredentialRetries.Length)
+                    {
+                        TimeSpan delay = CredentialRetries[retry - 1];
                         state.Failed(CalendarSyncState.Waiting, result.Error, now + delay);
                         return delay;
                     }

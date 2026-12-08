@@ -17,12 +17,16 @@ namespace MailDesk.Infrastructure.Tests.OAuth;
 /// 它像真的伺服器一樣核對：授權請求的參數、授權碼只能使用一次、以 S256 驗證 code verifier、轉址位址與授權時相同、
 /// 用戶端識別碼與密鑰（Google 必須有、Microsoft 不得有）、Microsoft 的權杖請求帶有範圍、refresh token 是目前有效的那一個。
 /// 它發出或收到的每一個機密值都記在 <see cref="SensitiveValues"/>，供日誌與例外的外洩檢查搜尋。
+/// 授權範圍：授權請求必須包含登入時的全部範圍，可以多帶郵件以外的範圍（漸進同意）；使用者同意的範圍記在 <see cref="Granted"/>，
+/// 在 <see cref="DeclinedScopes"/> 中的範圍視為使用者在同意畫面取消勾選。Microsoft 的同意記在伺服器上，之後的 refresh token 都適用；
+/// Google 的同意屬於那一次授權發出的 refresh token。刷新時要求沒有同意的資源範圍以 AADSTS65001 拒絕。
 /// </remarks>
 internal sealed class FakeAuthorizationServer
 {
     private readonly Lock _gate = new();
     private readonly OAuthProviderDescriptor _descriptor;
-    private readonly Dictionary<string, (string Challenge, string RedirectUri)> _codes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Challenge, string RedirectUri, string[] Scopes)> _codes = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _granted = new(StringComparer.Ordinal);
     private readonly List<string> _sensitive = [];
     private readonly List<IReadOnlyDictionary<string, string>> _tokenRequests = [];
     private readonly Queue<Func<CancellationToken, Task<HttpResponseMessage>>> _injected = new();
@@ -35,6 +39,7 @@ internal sealed class FakeAuthorizationServer
     {
         Client = client;
         _descriptor = OAuthProviderDescriptor.For(client.Provider);
+        _granted.UnionWith(_descriptor.Scopes);
         ClientSecretValue = clientSecretValue;
         if (clientSecretValue is not null)
         {
@@ -73,6 +78,42 @@ internal sealed class FakeAuthorizationServer
     public TaskCompletionSource? RefreshGate { get; set; }
 
     public string? CurrentRefreshToken { get; private set; }
+
+    /// <summary>使用者在同意畫面取消勾選的範圍。</summary>
+    public ISet<string> DeclinedScopes { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>目前的 refresh token 授予的範圍。</summary>
+    public IReadOnlyCollection<string> Granted
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _granted];
+            }
+        }
+    }
+
+    /// <summary>最後一個授權請求的 <c>scope</c>。</summary>
+    public string? LastAuthorizationScope { get; private set; }
+
+    /// <summary>讓目前的 refresh token 也涵蓋 <paramref name="scopes"/>，像使用者先前已經同意過。</summary>
+    public void Grant(params string[] scopes)
+    {
+        lock (_gate)
+        {
+            _granted.UnionWith(scopes);
+        }
+    }
+
+    /// <summary>使用者撤回了 <paramref name="scopes"/> 的同意。</summary>
+    public void Withdraw(params string[] scopes)
+    {
+        lock (_gate)
+        {
+            _granted.ExceptWith(scopes);
+        }
+    }
 
     public string? LastAccessToken { get; private set; }
 
@@ -152,7 +193,10 @@ internal sealed class FakeAuthorizationServer
         Dictionary<string, string> query = ParseForm(authorizationUri.Query.TrimStart('?'));
         Assert.Equal(Client.ClientId, query["client_id"]);
         Assert.Equal("code", query["response_type"]);
-        Assert.Equal(_descriptor.ScopeParameter, query["scope"]);
+        string[] requested = query["scope"].Split(' ');
+        Assert.All(_descriptor.Scopes, scope => Assert.Contains(scope, requested));
+        Assert.Equal(requested.Length, requested.Distinct(StringComparer.Ordinal).Count());
+        LastAuthorizationScope = query["scope"];
         Assert.Equal("S256", query["code_challenge_method"]);
         Assert.Equal(43, query["code_challenge"].Length);
         Assert.Equal(43, query["state"].Length);
@@ -172,7 +216,7 @@ internal sealed class FakeAuthorizationServer
             }
 
             string code = NewValue("code");
-            _codes.Add(code, (query["code_challenge"], redirectUri));
+            _codes.Add(code, (query["code_challenge"], redirectUri, [.. requested.Where(scope => !DeclinedScopes.Contains(scope))]));
 
             // 真實的供應者會附上其他參數；接收器必須忽略它們
             string extra = Client.Provider == OAuthProvider.Google
@@ -283,7 +327,7 @@ internal sealed class FakeAuthorizationServer
         lock (_gate)
         {
             // 授權碼不論成功與否都只能使用一次
-            if (!_codes.Remove(form.GetValueOrDefault("code") ?? string.Empty, out (string Challenge, string RedirectUri) pending))
+            if (!_codes.Remove(form.GetValueOrDefault("code") ?? string.Empty, out (string Challenge, string RedirectUri, string[] Scopes) pending))
             {
                 return Error(HttpStatusCode.BadRequest, "invalid_grant");
             }
@@ -300,7 +344,14 @@ internal sealed class FakeAuthorizationServer
                 return Error(HttpStatusCode.BadRequest, "invalid_grant");
             }
 
-            JsonObject body = IssueAccessToken();
+            // Google 的新 refresh token 只涵蓋這次授權的範圍；Microsoft 的同意記在伺服器上，累加
+            if (Client.Provider == OAuthProvider.Google)
+            {
+                _granted.Clear();
+            }
+
+            _granted.UnionWith(pending.Scopes);
+            JsonObject body = IssueAccessToken(form.GetValueOrDefault("scope"));
             if (IssueRefreshToken)
             {
                 CurrentRefreshToken = NewValue("refresh");
@@ -327,7 +378,13 @@ internal sealed class FakeAuthorizationServer
                 return Error(HttpStatusCode.BadRequest, "invalid_grant");
             }
 
-            JsonObject body = IssueAccessToken();
+            if (form.TryGetValue("scope", out string? requested)
+                && requested.Split(' ').Where(scope => scope.Contains('/', StringComparison.Ordinal)).Any(scope => !_granted.Contains(scope)))
+            {
+                return Json(HttpStatusCode.BadRequest, JsonNode.Parse(MicrosoftError("invalid_grant", [65001], Guid.NewGuid(), Guid.NewGuid()))!.AsObject());
+            }
+
+            JsonObject body = IssueAccessToken(requested);
             if (RotateRefreshTokens)
             {
                 CurrentRefreshToken = NewValue("refresh");
@@ -368,8 +425,10 @@ internal sealed class FakeAuthorizationServer
             return Error(HttpStatusCode.Unauthorized, "invalid_client");
         }
 
+        // 一個權杖請求只能針對一個資源（加上不屬於資源的範圍）
         if (_descriptor.SendsScopeInTokenRequests != form.ContainsKey("scope")
-            || (form.TryGetValue("scope", out string? scope) && scope != _descriptor.ScopeParameter))
+            || (form.TryGetValue("scope", out string? scope)
+                && scope.Split(' ').Where(item => item.Contains('/', StringComparison.Ordinal)).Select(item => new Uri(item).Host).Distinct(StringComparer.Ordinal).Count() != 1))
         {
             return Error(HttpStatusCode.BadRequest, "invalid_scope");
         }
@@ -377,7 +436,7 @@ internal sealed class FakeAuthorizationServer
         return null;
     }
 
-    private JsonObject IssueAccessToken()
+    private JsonObject IssueAccessToken(string? requested = null)
     {
         LastAccessToken = NewValue("access");
         var body = new JsonObject { ["access_token"] = LastAccessToken, ["token_type"] = "Bearer" };
@@ -388,10 +447,31 @@ internal sealed class FakeAuthorizationServer
 
         if (!OmitScope)
         {
-            body["scope"] = GrantedScope ?? _descriptor.ScopeParameter;
+            body["scope"] = GrantedScope ?? ResponseScope(requested);
         }
 
         return body;
+    }
+
+    /// <summary>
+    /// 回應的 <c>scope</c>：帶範圍的請求（Microsoft）回應那個資源已授予的範圍，Graph 的範圍以不含前綴的短名稱表示（與真實的回應相同）；
+    /// 不帶範圍的請求（Google）回應 refresh token 授予的全部範圍。郵件的請求依登入時的順序。
+    /// </summary>
+    private string ResponseScope(string? requested)
+    {
+        if (requested is null)
+        {
+            return string.Join(' ', _descriptor.Scopes.Where(_granted.Contains).Concat(_granted.Except(_descriptor.Scopes).Order(StringComparer.Ordinal)));
+        }
+
+        if (requested == _descriptor.ScopeParameter)
+        {
+            return requested;
+        }
+
+        return string.Join(' ', requested.Split(' ')
+            .Where(scope => scope.Contains('/', StringComparison.Ordinal) && _granted.Contains(scope))
+            .Select(scope => scope.StartsWith("https://graph.microsoft.com/", StringComparison.Ordinal) ? scope["https://graph.microsoft.com/".Length..] : scope));
     }
 
     private string IdToken()
