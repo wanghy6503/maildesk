@@ -115,7 +115,7 @@ public sealed record DavMember(Uri Href, string? ETag);
 /// <param name="Changed">新增或改變的資源；ETag 與本機已知的相同者不列出。</param>
 /// <param name="Removed">在伺服器已消失的網址。</param>
 /// <param name="SyncToken">要保存的同步權杖；伺服器不支援同步報告時為 <see langword="null"/>。</param>
-/// <param name="CTag">要保存的 <c>getctag</c>；以同步報告取得時為 <see langword="null"/>（不需要）。</param>
+/// <param name="CTag">要保存的 <c>getctag</c>；以同步報告取得時為 <see langword="null"/>（不需要），保存時也以它取代舊值。</param>
 /// <param name="Source">變更是怎麼取得的。</param>
 /// <param name="SyncCollectionSupported">伺服器支援同步報告；回應不支援時為 <see langword="false"/>，呼叫端可以記錄下來。</param>
 /// <param name="SyncTokenRejected">上次的同步權杖被伺服器判定無效（已捨棄，改以比對取得變更）。</param>

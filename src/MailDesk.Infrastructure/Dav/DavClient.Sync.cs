@@ -16,9 +16,12 @@ public sealed partial class DavClient
     /// <item>嘗試同步報告時，有權杖就取得增量的變更，沒有權杖就以空的權杖完整列出並與本機已知的資源比對；
     /// 伺服器回報權杖無效（403 或 409 加上 <c>valid-sync-token</c>）時捨棄權杖，改做第 2 步；
     /// 伺服器回報不支援（501，或 403 而沒有 <c>valid-sync-token</c>）時也改做第 2 步，並在結果中標示不支援。</item>
-    /// <item>比對：<c>getctag</c> 與上次相同就沒有變更；不同時以 <c>Depth: 1</c> 列出所有資源的 <c>getetag</c> 與本機已知的比對。</item>
+    /// <item>比對：<c>getctag</c> 與上次相同就沒有變更；不同時以 <c>Depth: 1</c> 列出所有資源的 <c>getetag</c> 與本機已知的比對。
+    /// 權杖被判定無效時一律列出比對、不以 <c>getctag</c> 提早結束：以同步報告同步的期間沒有更新保存的 <c>getctag</c>，
+    /// 而有些伺服器的 <c>getctag</c> 由內容算出，內容回到從前的狀態時會等於舊值，提早結束會讓本機的差異永遠留下。</item>
     /// </list>
-    /// 結果的新權杖或 <c>getctag</c> 要在這一輪的變更全部寫入之後才保存；中途失敗時下一輪從舊的狀態重新開始。
+    /// 結果的新權杖與 <c>getctag</c> 要在這一輪的變更全部寫入之後才保存，而且兩者都以結果的值取代（<see langword="null"/> 也是），
+    /// 不保留舊值；中途失敗時下一輪從舊的狀態重新開始。
     /// </summary>
     /// <param name="state">上次同步留下的狀態。</param>
     /// <param name="knownETags">本機已有的資源與它們的 ETag；用來判斷消失的資源，以及略過 ETag 沒有改變的資源。</param>
@@ -262,7 +265,7 @@ public sealed partial class DavClient
         DavResponse? me = self.Find(collection) ?? self.First;
         string? serverCTag = me?.Text(DavNames.GetCTag);
         string? token = supported ? me?.Text(DavNames.SyncToken) : null;
-        if (ctag is not null && string.Equals(ctag, serverCTag, StringComparison.Ordinal))
+        if (!tokenRejected && ctag is not null && string.Equals(ctag, serverCTag, StringComparison.Ordinal))
         {
             return new DavChanges([], [], token, serverCTag, DavChangeSource.Unchanged, supported, tokenRejected);
         }

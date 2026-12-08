@@ -86,6 +86,25 @@ public sealed partial class DavSyncTests
         Assert.Equal(["REPORT", "PROPFIND", "PROPFIND"], server.Requests.Select(r => r.Method));
     }
 
+    [Fact]
+    public async Task After_a_rejected_token_a_ctag_equal_to_the_stored_one_does_not_end_the_comparison()
+    {
+        var server = new FakeDavServer(request => request switch
+        {
+            { Method: "REPORT" } => Replies.Error(409, "d:valid-sync-token"),
+            _ when request.Header("Depth") == "0" => Replies.MultiStatus(Replies.Response(BookPath, "<cs:getctag>c1</cs:getctag>", "<d:sync-token>t9</d:sync-token>")),
+            _ => Listing(),
+        });
+        using DavClient client = DavTesting.Open(server);
+
+        DavChanges changes = await client.GetChangesAsync(
+            new DavCollectionState(Book, "expired", "c1"), new Dictionary<Uri, string> { [A] = "\"old\"" }, _cancellationToken);
+
+        Assert.Equal(DavChangeSource.Compared, changes.Source);
+        Assert.Equal([A, B], changes.Changed.Select(m => m.Href));
+        Assert.Equal("c1", changes.CTag);
+    }
+
     [Theory]
     [InlineData(501)]
     [InlineData(403)]
