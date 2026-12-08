@@ -260,7 +260,7 @@ pwsh scripts/publish.ps1 -Version <版本> -UpdateFeed https://example.com/maild
 
 - 未提供 `-Version` 時使用 `Directory.Build.props` 的版本。
 - `-UpdateFeed` 只接受 `https` 網址或絕對路徑的目錄（本機或分享資料夾），其他值在建置開始前就以錯誤結束；應用程式讀取時也再檢查一次，不接受的值視同沒有設定。更新套件只以同一個來源提供的雜湊驗證，沒有另外的簽章，所以來源必須是安全的傳輸。未提供時發行物不檢查更新。
-- `-ReadyToRun` 開啟預先編譯（預設關閉）；`-SkipPack` 只發行、不封裝。
+- 預設預先編譯（ReadyToRun，冷啟動較快、發行物大約 74 MB），`-NoReadyToRun` 關閉；`-SkipPack` 只發行、不封裝。
 - 取得憑證之後以 `-SignParams` 傳入簽章參數即可簽章；未提供時指令稿提醒產物未簽章。
 - 產物在 `artifacts/releases`：安裝程式、完整與差異更新套件、可攜版 ZIP 與版本清單；把整個目錄的內容放到更新來源即可。
 

@@ -22,8 +22,9 @@ param(
     # 更新來源的網址或本機目錄；未提供時發行物不檢查更新，介面上也不顯示更新
     [string] $UpdateFeed,
 
-    # 預先編譯（ReadyToRun）：啟動較快但發行物較大。預設關閉，由效能量測決定是否開啟
-    [switch] $ReadyToRun,
+    # 不預先編譯（ReadyToRun）：預設會預先編譯，自足式發行的冷啟動量測中可以操作的中位數早約 0.6 秒，代價是發行物多約 74 MB；
+    # 只在需要比較或縮小發行物時關閉
+    [switch] $NoReadyToRun,
 
     # 傳給 vpk 的簽章參數（signtool.exe 的參數）；未提供時不簽章
     [string] $SignParams,
@@ -96,7 +97,7 @@ $publishArguments = @(
     '-o', $publishDir,
     # 組件的版本要與套件的版本一致：「關於」頁顯示的是組件的版本，更新之後必須跟著改變
     "-p:Version=$Version",
-    "-p:PublishReadyToRun=$($ReadyToRun.IsPresent.ToString().ToLowerInvariant())",
+    "-p:PublishReadyToRun=$((-not $NoReadyToRun.IsPresent).ToString().ToLowerInvariant())",
     # 偵錯符號不隨產品散布；vpk 預設也會排除 .pdb
     '-p:DebugType=none'
 )
