@@ -15,6 +15,14 @@
 - P13-06 的正規化型別、資源的解析、時區層與「給 Ical.Net 用的工作複本」。
 - Main 在派工前加入的 `src/MailDesk.Infrastructure/Calendar/CalendarContracts.cs`：查詢服務的介面、資源來源的介面（由 P13-08 以資料庫實作；你的測試以記憶體中的假來源）、系列跨度的介面（P13-08 寫入資源時呼叫你的實作）。若你認為契約需要調整，在回報中提出，並在你的範圍內以最小的改動完成。
 
+### 基準中已有的契約與 P13-06 的注意事項
+
+- **契約**：`src/MailDesk.Core/Calendar/CalendarContracts.cs`（`CalendarId`、`CalendarResourceId`、`CalendarWindow`、`CalendarOwnership`、`CalendarExpansion`、`CalendarInfo`、`ICalendarDirectory`、`CalendarOccurrence`、`CalendarOccurrenceFilter`、`CalendarConflictCriteria`、`ICalendarOccurrenceQuery`）與 `src/MailDesk.Infrastructure/Calendar/CalendarContracts.cs`（`CalendarResourceSnapshot`、`CalendarResourcesChangedEventArgs`、`ICalendarResourceSource`、`CalendarSeriesSpan`、`ICalendarSeriesSpans`）。Presentation 只能參考 Core，所以檢視與卡片使用的介面在 Core。需要調整時以最小的改動完成並在回報中說明。
+- **P13-06 的公開介面**：Core 的 `CalendarTime`（`At`、`OnDate`、`FloatingAt`）、`CalendarEventComponent`、`CalendarEventGroup`、`CalendarParseResult`；`Infrastructure.Calendar.TimeZones` 的 `CalendarTimeZoneResolver`、`CalendarTimeZoneRegistry.Install()`、`IcalWorkingCopy.ResolveTimeZones(calendar)`（展開前先呼叫）；`Infrastructure.Calendar.ICalendar` 的 `CalendarResourceParser.Parse(text, myAddresses)` 與 `CalendarResourceEditor`（`ForNewResource`、`SetMyAnswer`、`ReplaceWithInvitation`，結果 `CalendarEditResult(Status, Text)`，狀態 Edited、Unreadable、DifferentEvent、NotAnAttendee、Unsupported）；同一個組件可以用 internal 的 `IcalText.Load`（去掉 Ical.Net 自動補上的 `UID` 與 `DTSTAMP`）。
+- **命名空間衝突**：`MailDesk.Core.Calendar` 與 `MailDesk.Infrastructure.Calendar` 讓 `Calendar` 在這些命名空間（含測試專案）中解析成命名空間；使用 Ical.Net 的 `Calendar` 時寫 `using IcalCalendar = Ical.Net.Calendar;`。
+- **Ical.Net 的行為**：事件以 `UID` 判斷相等（`Contains`、`Remove` 會拿到系列）；`Attendees` 與 `Children` 依位置存取會超出範圍；以名稱 `Properties.Remove` 之後同名的屬性設定不回去；`CalDateTime.ToString` 與 `VTimeZone.TzId` 的設定會查時區、查不到就擲出例外；`Duration` 的各部分已帶正負號；一個屬性可以有多個時間清單。
+- **原文的編輯會改為逐行修改**（規格 17.8 第 4 點已更新）：目前的編輯器以 Ical.Net 序列化，遇到會遺失內容的原文（不是 `mailto:` 的與會者或主辦人、讀不懂的屬性值）傳回 `Unsupported`；之後的 P13-06a 會在不改變公開介面的情況下改為逐行修改。
+
 ## 獨佔的範圍
 
 - `src/MailDesk.Infrastructure/Calendar/Expansion/`（新）。

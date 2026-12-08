@@ -17,6 +17,14 @@
 - `src/MailDesk.Infrastructure/Calendar/CalendarContracts.cs`（Main）：你以資料庫實作「資源來源」的介面，寫入資源時呼叫「系列跨度」的介面（P13-07 實作；你的測試用簡單的假實作）。
 - 供應者描述中的 CalDAV 端點（Main 在派工前加入 `MailProviderDescriptor`）。
 
+### 基準中已有的契約與 P13-06 的注意事項
+
+- **契約**：`src/MailDesk.Core/Calendar/CalendarContracts.cs`（`CalendarId`、`CalendarResourceId`、`CalendarWindow`、`CalendarOwnership`、`CalendarExpansion`、`CalendarInfo`、`ICalendarDirectory`、`CalendarOccurrence`、`CalendarOccurrenceFilter`、`CalendarConflictCriteria`、`ICalendarOccurrenceQuery`）與 `src/MailDesk.Infrastructure/Calendar/CalendarContracts.cs`（`CalendarResourceSnapshot`、`CalendarResourcesChangedEventArgs`、`ICalendarResourceSource`、`CalendarSeriesSpan`、`ICalendarSeriesSpans`）。Presentation 只能參考 Core，所以檢視與卡片使用的介面在 Core。需要調整時以最小的改動完成並在回報中說明。
+- **P13-06 的公開介面**：Core 的 `CalendarTime`（`At`、`OnDate`、`FloatingAt`）、`CalendarEventComponent`、`CalendarEventGroup`、`CalendarParseResult`；`Infrastructure.Calendar.TimeZones` 的 `CalendarTimeZoneResolver`、`CalendarTimeZoneRegistry.Install()`、`IcalWorkingCopy.ResolveTimeZones(calendar)`（展開前先呼叫）；`Infrastructure.Calendar.ICalendar` 的 `CalendarResourceParser.Parse(text, myAddresses)` 與 `CalendarResourceEditor`（`ForNewResource`、`SetMyAnswer`、`ReplaceWithInvitation`，結果 `CalendarEditResult(Status, Text)`，狀態 Edited、Unreadable、DifferentEvent、NotAnAttendee、Unsupported）；同一個組件可以用 internal 的 `IcalText.Load`（去掉 Ical.Net 自動補上的 `UID` 與 `DTSTAMP`）。
+- **命名空間衝突**：`MailDesk.Core.Calendar` 與 `MailDesk.Infrastructure.Calendar` 讓 `Calendar` 在這些命名空間（含測試專案）中解析成命名空間；使用 Ical.Net 的 `Calendar` 時寫 `using IcalCalendar = Ical.Net.Calendar;`。
+- **Ical.Net 的行為**：事件以 `UID` 判斷相等（`Contains`、`Remove` 會拿到系列）；`Attendees` 與 `Children` 依位置存取會超出範圍；以名稱 `Properties.Remove` 之後同名的屬性設定不回去；`CalDateTime.ToString` 與 `VTimeZone.TzId` 的設定會查時區、查不到就擲出例外；`Duration` 的各部分已帶正負號；一個屬性可以有多個時間清單。
+- **原文的編輯會改為逐行修改**（規格 17.8 第 4 點已更新）：目前的編輯器以 Ical.Net 序列化，遇到會遺失內容的原文（不是 `mailto:` 的與會者或主辦人、讀不懂的屬性值）傳回 `Unsupported`；之後的 P13-06a 會在不改變公開介面的情況下改為逐行修改。
+
 ## 獨佔的範圍
 
 - `src/MailDesk.Infrastructure/Storage/Migrations/0024_calendars.sql`（新）與它的結構測試。
@@ -33,7 +41,7 @@
 3. **開啟與關閉**（17.7 第 1 點）：開啟時探索（P13-03 的探索，CalDAV），成功後建立行事曆並開始第一次同步；關閉時在一個交易中刪除。Google 帳號使用 Google 的 CalDAV 端點與 Bearer 驗證（access token 的取得以注入的委派提供；OAuth 的漸進同意在 P13-04，你的測試以假的委派與假的 Google 端點）；Microsoft 帳號回報不支援。
 4. **同步**（17.7 第 3 ～ 5 點）：每個行事曆依 16.7 第 2 點的步驟（`calendar-multiget` 每批 50）；時機、退避、`Retry-After`、錯誤只影響行事曆同步；行事曆消失時刪除；「需要處理」的項目（請找出需要處理中心的登記方式，比照既有的來源）。不與郵件的同步執行者共用迴圈。
 5. **能力描述**（17.2 第 3 點）：依供應者與伺服器回報的屬性決定；已知供應者的差異集中在一張表。擁有者的判斷依 17.2 第 2 點。
-6. **寫入的意圖**（17.8）：加入行事曆與寫回回覆狀態，持久排隊；以 P13-06 的編輯器產生內容、P13-03 的條件寫入送出；衝突時讀回並重新套用一次、連續 5 輪衝突與 404、403 的處理；只寫入擁有者是自己、可寫入的副本（D53，在送出前再檢查一次）；寫入成功後以回應或讀回更新資源。提供新增意圖的服務（P13-10 呼叫）與「這個資源有尚未同步的變更」的查詢。
+6. **寫入的意圖**（17.8）：編輯器傳回 `Unsupported` 或 `Unreadable` 時不寫入、放棄那筆意圖並列入需要處理（原因「這份行事曆的內容無法安全地修改」）；加入行事曆與寫回回覆狀態，持久排隊；以 P13-06 的編輯器產生內容、P13-03 的條件寫入送出；衝突時讀回並重新套用一次、連續 5 輪衝突與 404、403 的處理；只寫入擁有者是自己、可寫入的副本（D53，在送出前再檢查一次）；寫入成功後以回應或讀回更新資源。提供新增意圖的服務（P13-10 呼叫）與「這個資源有尚未同步的變更」的查詢。
 7. **接線**：帳號移除、還原後的暫停（暫停期間不同步、不送出）、副作用規則（寫入的服務加入 `SideEffectRules`）、日誌（17.11 第 5 點）。
 
 ## 驗收條件
