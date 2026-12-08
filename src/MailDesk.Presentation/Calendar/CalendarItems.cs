@@ -119,16 +119,29 @@ public sealed partial class CalendarEventItemViewModel : ObservableObject
     }
 }
 
-/// <summary>日與週檢視的格線上，一次發生在某一天的一段（跨午夜的事件每天一段）。</summary>
-/// <param name="Item">發生。</param>
+/// <summary>
+/// 日與週檢視的格線上，一次發生在某一天的一段（跨午夜的事件每天一段）；或是一群重疊太多的事件中放不下的那些，
+/// 以「還有 N 個」代表（<see cref="Item"/> 為 <see langword="null"/>）。
+/// </summary>
+/// <param name="Item">發生；「還有 N 個」為 <see langword="null"/>。</param>
 /// <param name="DayIndex">在顯示的日子中的第幾天。</param>
 /// <param name="StartMinute">在那一天的開始（從午夜起算的分鐘）。</param>
 /// <param name="EndMinute">在那一天的結束（顯示的長度至少是最小的長度）。</param>
 /// <param name="Slot">分欄的位置。</param>
-public sealed record CalendarTimedSegment(CalendarEventItemViewModel Item, int DayIndex, double StartMinute, double EndMinute, OverlapSlot Slot);
+public sealed record CalendarTimedSegment(CalendarEventItemViewModel? Item, int DayIndex, double StartMinute, double EndMinute, OverlapSlot Slot)
+{
+    /// <summary>那一天。</summary>
+    public DateOnly Date { get; init; }
 
-/// <summary>日與週檢視中的一天：標題、是否是今天，以及上方列出的全天與多日的事件。</summary>
-public sealed class CalendarDayViewModel(DateOnly date, string header, string automationName, bool isToday, IReadOnlyList<CalendarEventItemViewModel> allDay)
+    /// <summary>「還有 N 個」代表的事件數；一般的段落是 0。</summary>
+    public int MoreCount { get; init; }
+
+    /// <summary>「還有 N 個」；一般的段落為 <see langword="null"/>。</summary>
+    public string? MoreText => MoreCount > 0 ? CalendarStrings.Format("Month.More", MoreCount) : null;
+}
+
+/// <summary>日與週檢視中的一天：標題、是否是今天，以及上方列出的全天事件（放不下的以「還有 N 個」代表）。</summary>
+public sealed class CalendarDayViewModel(DateOnly date, string header, string automationName, bool isToday, IReadOnlyList<CalendarEventItemViewModel> allDay, int allDayMore = 0)
 {
     public DateOnly Date { get; } = date;
 
@@ -138,7 +151,14 @@ public sealed class CalendarDayViewModel(DateOnly date, string header, string au
 
     public bool IsToday { get; } = isToday;
 
+    /// <summary>列出的全天事件。</summary>
     public IReadOnlyList<CalendarEventItemViewModel> AllDay { get; } = allDay;
+
+    /// <summary>放不下的全天事件數。</summary>
+    public int AllDayMoreCount { get; } = allDayMore;
+
+    /// <summary>「還有 N 個」；全部放得下時為 <see langword="null"/>。</summary>
+    public string? AllDayMoreText { get; } = allDayMore > 0 ? CalendarStrings.Format("Month.More", allDayMore) : null;
 }
 
 /// <summary>月檢視的一格：日期、是否在這個月與是否是今天、放得下的事件，以及放不下的數量。</summary>

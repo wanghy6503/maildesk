@@ -151,8 +151,42 @@ public sealed class CalendarViewModelTests : IDisposable
             ["提醒 3 480-500 0/1", "甲 4 540-660 0/2", "乙 4 600-720 1/2", "丙 4 720-780 0/1", "夜班 5 1320-1440 0/1", "夜班 6 0-120 0/1"],
             Calendar.Segments
                 .OrderBy(segment => segment.DayIndex).ThenBy(segment => segment.StartMinute)
-                .Select(segment => $"{segment.Item.Title} {segment.DayIndex} {segment.StartMinute:0}-{segment.EndMinute:0} {segment.Slot.Column}/{segment.Slot.Columns}"));
+                .Select(segment => $"{segment.Item!.Title} {segment.DayIndex} {segment.StartMinute:0}-{segment.EndMinute:0} {segment.Slot.Column}/{segment.Slot.Columns}"));
         Assert.Equal("12月25日 下午10:00 – 12月26日 上午2:00", Calendar.Items.Single(item => item.Title == "夜班").TimeText);
+    }
+
+    [Fact]
+    public async Task Too_many_overlapping_events_in_the_week_end_in_a_more_entry_that_opens_the_day_and_then_the_agenda()
+    {
+        for (int index = 0; index < 6; index++)
+        {
+            _harness.Occurrences.Data.Add(CalendarData.Timed(CalendarData.Work, $"重疊 {index}", new DateTime(2026, 12, 23, 9, 0, 0).AddMinutes(index * 10), new DateTime(2026, 12, 23, 11, 0, 0)));
+        }
+
+        for (int index = 0; index < 4; index++)
+        {
+            _harness.Occurrences.Data.Add(CalendarData.AllDay(CalendarData.Family, $"全天 {index}", new DateOnly(2026, 12, 23)));
+        }
+
+        await _harness.OpenAsync();
+
+        CalendarTimedSegment[] wednesday = [.. Calendar.Segments.Where(segment => segment.DayIndex == 3)];
+        Assert.Equal(["重疊 0 0/4", "重疊 1 1/4", "重疊 2 2/4", "還有 3 個 3/4"], wednesday.Select(segment => $"{segment.Item?.Title ?? segment.MoreText} {segment.Slot.Column}/{segment.Slot.Columns}"));
+        Assert.Equal(new DateOnly(2026, 12, 23), wednesday[^1].Date);
+        Assert.Equal(["全天 0", "全天 1"], Calendar.Days[3].AllDay.Select(item => item.Title));
+        Assert.Equal("還有 2 個", Calendar.Days[3].AllDayMoreText);
+        Assert.Equal(3, Calendar.AllDayRows);
+        Assert.DoesNotContain(Calendar.Items, item => item.Title is "重疊 3" or "重疊 4" or "全天 2");
+
+        Calendar.OpenOverflowCommand.Execute(new DateOnly(2026, 12, 23));
+        await _harness.SettleAsync();
+        Assert.Equal(new CalendarPeriod(CalendarViewMode.Day, new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)), Calendar.DisplayedPeriod);
+        Assert.Equal(6, Calendar.Segments.Count(segment => segment.Item is not null));
+
+        Calendar.OpenOverflowCommand.Execute(new DateOnly(2026, 12, 23));
+        await _harness.SettleAsync();
+        Assert.Equal(CalendarViewMode.Agenda, Calendar.DisplayedMode);
+        Assert.Equal(new DateOnly(2026, 12, 23), Calendar.DisplayedPeriod.Start);
     }
 
     [Fact]
@@ -387,7 +421,7 @@ public sealed class CalendarViewModelTests : IDisposable
         await _harness.Calendar.ActivateAsync(TestContext.Current.CancellationToken);
         await _harness.SettleAsync();
 
-        Task<bool> found = Calendar.GoToOccurrenceAsync(new CalendarOccurrenceTarget(CalendarData.Work, "uid-series", moved.RecurrenceId, moved.StartsAt));
+        Task<bool> found = Calendar.GoToOccurrenceAsync(new CalendarOccurrenceTarget(CalendarData.Work, moved.Resource, moved.RecurrenceId, moved.StartsAt));
         await _harness.SettleAsync();
 
         Assert.True(await found);
@@ -406,8 +440,8 @@ public sealed class CalendarViewModelTests : IDisposable
         _harness.Directory.Calendars[2] = CalendarData.FamilyCalendar with { IsHidden = true };
         await _harness.OpenAsync();
 
-        Assert.False(await RunAsync(Calendar.GoToOccurrenceAsync(CalendarOccurrenceTarget.Of(family))));
-        Assert.False(await RunAsync(Calendar.GoToOccurrenceAsync(new CalendarOccurrenceTarget(CalendarData.Work, "uid-gone", null, family.StartsAt))));
+        Assert.False(await RunAsync(Calendar.GoToOccurrenceAsync(CalendarViewModel.TargetOf(family))));
+        Assert.False(await RunAsync(Calendar.GoToOccurrenceAsync(new CalendarOccurrenceTarget(CalendarData.Work, new CalendarResourceId(9_999), null, family.StartsAt))));
 
         Assert.Equal(
         [

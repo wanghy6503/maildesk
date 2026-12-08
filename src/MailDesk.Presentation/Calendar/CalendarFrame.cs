@@ -90,11 +90,7 @@ internal sealed class CalendarFrame
         string title = TitleOf(period, culture);
         return period.Mode switch
         {
-            CalendarViewMode.Day or CalendarViewMode.Week => new CalendarFrame(period, visibleStart, visibleEnd, title, ordered)
-            {
-                Days = BuildDays(period, ordered, today, culture),
-                Segments = BuildSegments(period, ordered, zone),
-            },
+            CalendarViewMode.Day or CalendarViewMode.Week => DayOrWeek(period, visibleStart, visibleEnd, title, ordered, zone, today, culture),
             CalendarViewMode.Month => new CalendarFrame(period, visibleStart, visibleEnd, title, ordered)
             {
                 MonthCells = BuildMonthCells(period, visibleStart, visibleEnd, ordered, today, monthCellCapacity, culture),
@@ -159,16 +155,55 @@ internal sealed class CalendarFrame
             : CalendarStrings.Format("Time.Range", start.ToString("t", culture), end.ToString("t", culture));
     }
 
-    private static List<CalendarDayViewModel> BuildDays(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, DateOnly today, CultureInfo culture) =>
-        [.. period.Days().Select(day => new CalendarDayViewModel(
-            day,
-            CalendarStrings.Format("Day.Header", culture.DateTimeFormat.GetAbbreviatedDayName(day.DayOfWeek), day.Day),
-            day.ToString("D", culture),
-            day == today,
-            [.. ordered.Where(item => item.IsAllDay && item.FirstDay <= day && item.LastDay >= day)]))];
+    /// <summary>
+    /// 日與週：每天的全天事件與格線上的段落都限定數量（放不下的以「還有 N 個」代表），元素的數量不隨事件數無限增加；
+    /// 方向鍵只在畫面上看得到的事件之間移動。
+    /// </summary>
+    private static CalendarFrame DayOrWeek(
+        CalendarPeriod period,
+        DateOnly visibleStart,
+        DateOnly visibleEnd,
+        string title,
+        List<CalendarEventItemViewModel> ordered,
+        TimeZoneInfo zone,
+        DateOnly today,
+        CultureInfo culture)
+    {
+        List<CalendarDayViewModel> days = BuildDays(period, ordered, today, culture);
+        int columns = period.Mode == CalendarViewMode.Day ? CalendarViewModel.MaxDayColumns : CalendarViewModel.MaxWeekColumns;
+        List<CalendarTimedSegment> segments = BuildSegments(period, ordered, zone, columns);
+        HashSet<CalendarEventItemViewModel> shown = [.. days.SelectMany(day => day.AllDay), .. segments.Where(segment => segment.Item is not null).Select(segment => segment.Item!)];
+        return new CalendarFrame(period, visibleStart, visibleEnd, title, [.. ordered.Where(shown.Contains)])
+        {
+            Days = days,
+            Segments = segments,
+        };
+    }
 
-    /// <summary>計時事件在每一天的段落，與每一天各自的分欄排版。</summary>
-    private static List<CalendarTimedSegment> BuildSegments(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, TimeZoneInfo zone)
+    private static List<CalendarDayViewModel> BuildDays(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, DateOnly today, CultureInfo culture)
+    {
+        var days = new List<CalendarDayViewModel>();
+        foreach (DateOnly day in period.Days())
+        {
+            List<CalendarEventItemViewModel> allDay = [.. ordered.Where(item => item.IsAllDay && item.FirstDay <= day && item.LastDay >= day)];
+            int shown = allDay.Count <= CalendarViewModel.MaxAllDayRows ? allDay.Count : CalendarViewModel.MaxAllDayRows - 1;
+            days.Add(new CalendarDayViewModel(
+                day,
+                CalendarStrings.Format("Day.Header", culture.DateTimeFormat.GetAbbreviatedDayName(day.DayOfWeek), day.Day),
+                day.ToString("D", culture),
+                day == today,
+                allDay[..shown],
+                allDay.Count - shown));
+        }
+
+        return days;
+    }
+
+    /// <summary>
+    /// 計時事件在每一天的段落，與每一天各自的分欄排版。一群重疊的事件超過 <paramref name="maxColumns"/> 欄時，
+    /// 前面的欄照常顯示，最後一欄是那一群中其餘事件的「還有 N 個」。
+    /// </summary>
+    private static List<CalendarTimedSegment> BuildSegments(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, TimeZoneInfo zone, int maxColumns)
     {
         var segments = new List<CalendarTimedSegment>();
         int index = 0;
@@ -191,9 +226,25 @@ internal sealed class CalendarFrame
             }
 
             IReadOnlyList<OverlapSlot> slots = CalendarOverlapLayout.Arrange([.. pieces.Select(piece => (piece.Start, piece.End))]);
+            var hidden = new SortedDictionary<int, (double Start, double End, int Count)>();
             for (int i = 0; i < pieces.Count; i++)
             {
-                segments.Add(new CalendarTimedSegment(pieces[i].Item, index, pieces[i].Start, pieces[i].End, slots[i]));
+                OverlapSlot slot = slots[i];
+                if (slot.Columns <= maxColumns || slot.Column < maxColumns - 1)
+                {
+                    OverlapSlot shown = slot.Columns <= maxColumns ? slot : slot with { Columns = maxColumns };
+                    segments.Add(new CalendarTimedSegment(pieces[i].Item, index, pieces[i].Start, pieces[i].End, shown) { Date = day });
+                }
+                else
+                {
+                    (double start, double end, int count) = hidden.GetValueOrDefault(slot.Group, (double.MaxValue, double.MinValue, 0));
+                    hidden[slot.Group] = (Math.Min(start, pieces[i].Start), Math.Max(end, pieces[i].End), count + 1);
+                }
+            }
+
+            foreach ((int group, (double start, double end, int count)) in hidden)
+            {
+                segments.Add(new CalendarTimedSegment(null, index, start, end, new OverlapSlot(maxColumns - 1, maxColumns, group)) { Date = day, MoreCount = count });
             }
 
             index++;

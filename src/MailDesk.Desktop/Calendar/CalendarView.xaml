@@ -61,10 +61,13 @@
                     </MultiBinding>
                   </Border.Background>
                 </Border>
-                <ContentPresenter Margin="4,1,4,1" />
+                <ContentPresenter x:Name="Text" Margin="4,1,4,1" />
               </DockPanel>
             </Border>
             <ControlTemplate.Triggers>
+              <Trigger Property="calendar:CalendarTimeGridPanel.IsNarrow" Value="True">
+                <Setter TargetName="Text" Property="Visibility" Value="Collapsed" />
+              </Trigger>
               <DataTrigger Binding="{Binding IsSelected}" Value="True">
                 <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Md.Brush.Selection.Indicator}" />
                 <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
@@ -519,6 +522,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type model:CalendarDayViewModel}">
                 <Border MinHeight="8" Padding="2" BorderBrush="{DynamicResource Md.Brush.Border.Subtle}" BorderThickness="1,0,0,1">
+                  <StackPanel>
                   <calendar:CalendarItemsControl Focusable="False" IsTabStop="False" ItemsSource="{Binding AllDay}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate DataType="{x:Type model:CalendarEventItemViewModel}">
@@ -529,6 +533,13 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </calendar:CalendarItemsControl>
+                  <Button AutomationProperties.AutomationId="MailDesk.Calendar.More"
+                          Command="{Binding DataContext.OpenOverflowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding Date}"
+                          Content="{Binding AllDayMoreText}"
+                          Style="{StaticResource Calendar.CellButton}"
+                          Visibility="{Binding AllDayMoreText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                  </StackPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -576,11 +587,21 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type model:CalendarTimedSegment}">
-                    <Button Content="{Binding}"
-                            ContentTemplate="{StaticResource Calendar.EventContent}"
-                            DataContext="{Binding Item}"
-                            Style="{StaticResource Calendar.EventChip}"
-                            VerticalContentAlignment="Top" />
+                    <Grid>
+                      <Button Content="{Binding}"
+                              ContentTemplate="{StaticResource Calendar.EventContent}"
+                              DataContext="{Binding Item}"
+                              Style="{StaticResource Calendar.EventChip}"
+                              VerticalContentAlignment="Top"
+                              Visibility="{Binding Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                      <Button VerticalAlignment="Top"
+                              AutomationProperties.AutomationId="MailDesk.Calendar.More"
+                              Command="{Binding DataContext.OpenOverflowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              CommandParameter="{Binding Date}"
+                              Content="{Binding MoreText}"
+                              Style="{StaticResource Calendar.CellButton}"
+                              Visibility="{Binding MoreText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                    </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </calendar:CalendarItemsControl>

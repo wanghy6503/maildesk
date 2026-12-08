@@ -15,7 +15,7 @@ namespace MailDesk.Desktop.Calendar;
 /// <summary>把行事曆的檢視註冊進相依注入容器。</summary>
 internal static partial class CalendarServiceCollectionExtensions
 {
-    /// <summary>註冊 <see cref="CalendarViewModel"/> 與事件詳情的來源。</summary>
+    /// <summary>註冊 <see cref="CalendarViewModel"/>、事件詳情的來源與「在行事曆中顯示某一次發生」的入口。</summary>
     /// <remarks>
     /// 行事曆的同步與展開（<c>AddCalendarSync</c>、<c>AddCalendarExpansion</c>）在容器中時才有行事曆；以範例資料啟動時沒有郵件資料庫，
     /// <see cref="CalendarViewModel"/> 解析為 <see langword="null"/>，導覽軌不顯示行事曆。容器中必須另有工作脈絡、帳號清單、短暫通知、
@@ -55,7 +55,17 @@ internal static partial class CalendarServiceCollectionExtensions
                 ReportFailure = exception => CalendarWorkFailed(logger, exception),
             });
         });
+
+        // 「在行事曆中顯示某一次發生」（邀請卡片的「在行事曆中檢視」與衝突的標題）：在任何視窗呼叫都切換主視窗到行事曆；
+        // 沒有行事曆（以範例資料啟動）時不做任何事。後登錄的取代先前登錄的空實作
+        services.AddSingleton<ICalendarOccurrenceNavigator>(provider => new CalendarNavigator(() => provider.GetService<CalendarViewModel>()));
         return services;
+    }
+
+    /// <summary>行事曆的導覽：在使用時才取得行事曆（它與主視窗一起建立），沒有時不做任何事。</summary>
+    private sealed class CalendarNavigator(Func<CalendarViewModel?> calendar) : ICalendarOccurrenceNavigator
+    {
+        public void ShowOccurrence(CalendarOccurrenceTarget target) => calendar()?.ShowOccurrence(target);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Reading the calendar or running a calendar action failed unexpectedly")]

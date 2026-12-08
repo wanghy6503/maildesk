@@ -1,9 +1,10 @@
 namespace MailDesk.Presentation.Calendar;
 
-/// <summary>一個事件在一天的格線上的位置：第幾欄、所在的群共有幾欄（以 0 起算）。</summary>
+/// <summary>一個事件在一天的格線上的位置：第幾欄、所在的群共有幾欄（以 0 起算），以及它屬於第幾群。</summary>
 /// <param name="Column">欄。</param>
 /// <param name="Columns">所在的群的欄數；同一群的事件平分寬度。</param>
-public readonly record struct OverlapSlot(int Column, int Columns);
+/// <param name="Group">所在的群（依開始時間的順序，從 0 起算）。</param>
+public readonly record struct OverlapSlot(int Column, int Columns, int Group = 0);
 
 /// <summary>
 /// 一天之中計時事件的分欄排版：互相重疊（直接或經由其他事件間接重疊）的事件成為一群，群中的每個事件依開始時間放進第一個
@@ -30,12 +31,13 @@ public static class CalendarOverlapLayout
         var columnEnds = new List<double>();
         var group = new List<(int Index, int Column)>();
         double groupEnd = double.NegativeInfinity;
+        int groups = 0;
         foreach (int index in order)
         {
             (double start, double end) = items[index];
             if (group.Count > 0 && start >= groupEnd)
             {
-                Close(group, columnEnds.Count, slots);
+                Close(group, columnEnds.Count, groups++, slots);
                 columnEnds.Clear();
             }
 
@@ -54,15 +56,15 @@ public static class CalendarOverlapLayout
             groupEnd = group.Count == 1 ? end : Math.Max(groupEnd, end);
         }
 
-        Close(group, columnEnds.Count, slots);
+        Close(group, columnEnds.Count, groups, slots);
         return slots;
     }
 
-    private static void Close(List<(int Index, int Column)> group, int columns, OverlapSlot[] slots)
+    private static void Close(List<(int Index, int Column)> group, int columns, int number, OverlapSlot[] slots)
     {
         foreach ((int index, int column) in group)
         {
-            slots[index] = new OverlapSlot(column, columns);
+            slots[index] = new OverlapSlot(column, columns, number);
         }
 
         group.Clear();

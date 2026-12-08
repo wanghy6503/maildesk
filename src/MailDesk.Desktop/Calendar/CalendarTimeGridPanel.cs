@@ -17,6 +17,20 @@ internal sealed class CalendarTimeGridPanel : Panel
     public static readonly DependencyProperty HourHeightProperty = DependencyProperty.Register(
         nameof(HourHeight), typeof(double), typeof(CalendarTimeGridPanel), new FrameworkPropertyMetadata(48.0, FrameworkPropertyMetadataOptions.AffectsMeasure));
 
+    /// <summary>
+    /// 事件太窄、放不下文字（同一時段重疊的事件很多）：事件只畫出顏色，標題與時間留在工具提示與自動化名稱中。
+    /// 也避免在幾個像素寬的空間裡排版文字（截斷文字的排版在極窄的寬度下非常慢）。由面板在量測之前設定，子元素繼承。
+    /// </summary>
+    public static readonly DependencyProperty IsNarrowProperty = DependencyProperty.RegisterAttached(
+        "IsNarrow", typeof(bool), typeof(CalendarTimeGridPanel), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+
+    /// <summary>事件的寬度小於這個值時只畫出顏色。</summary>
+    public const double NarrowWidth = 40;
+
+    public static bool GetIsNarrow(DependencyObject element) => (bool)element.GetValue(IsNarrowProperty);
+
+    public static void SetIsNarrow(DependencyObject element, bool value) => element.SetValue(IsNarrowProperty, value);
+
     /// <summary>畫面上的天數（日檢視是 1，週檢視是 7）。</summary>
     public int DayCount
     {
@@ -38,6 +52,12 @@ internal sealed class CalendarTimeGridPanel : Panel
         foreach (UIElement child in InternalChildren)
         {
             Rect slot = SlotOf(child, dayWidth);
+            bool narrow = slot.Width < NarrowWidth;
+            if (GetIsNarrow(child) != narrow)
+            {
+                SetIsNarrow(child, narrow);
+            }
+
             child.Measure(new Size(slot.Width, slot.Height));
         }
 

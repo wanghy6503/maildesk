@@ -19,13 +19,22 @@ namespace MailDesk.Presentation.Calendar;
 /// </para>
 /// <para>只能在介面執行緒上使用。</para>
 /// </remarks>
-public sealed partial class CalendarViewModel : ObservableObject, IDisposable
+public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccurrenceNavigator, IDisposable
 {
     /// <summary>格線上事件的最小顯示長度（分鐘）：長度為零或很短的事件延長到這麼長，重疊也以它判斷。</summary>
     public const double MinimumDisplayMinutes = 20;
 
     /// <summary>月檢視每格預設放得下的列數（含「還有 N 個」）。</summary>
     public const int DefaultMonthCellCapacity = 4;
+
+    /// <summary>週檢視中一群重疊的事件最多的欄數；更多時最後一欄是「還有 N 個」。</summary>
+    public const int MaxWeekColumns = 4;
+
+    /// <summary>日檢視中一群重疊的事件最多的欄數。</summary>
+    public const int MaxDayColumns = 12;
+
+    /// <summary>日與週檢視上方每天最多的全天事件列數（含「還有 N 個」）。</summary>
+    public const int MaxAllDayRows = 3;
 
     /// <summary>沒有今天時日與週檢視開啟時捲到的時刻（上午 8 點）。</summary>
     public const double MorningMinute = 8 * 60;
@@ -85,6 +94,7 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
             }
         });
         OpenDayCommand = new RelayCommand<DateOnly>(OpenDay);
+        OpenOverflowCommand = new RelayCommand<DateOnly>(OpenOverflow);
         SelectDateCommand = new RelayCommand<DateOnly>(GoToDate);
         MiniPreviousCommand = new RelayCommand(() => ShowMiniMonth(_miniMonth.AddMonths(-1)));
         MiniNextCommand = new RelayCommand(() => ShowMiniMonth(_miniMonth.AddMonths(1)));
@@ -241,7 +251,7 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
     public IReadOnlyList<CalendarDayViewModel> Days => _frame?.Days ?? [];
 
     /// <summary>日與週檢視上方的全天事件列的最大數量（決定那一列的高度）。</summary>
-    public int AllDayRows => Days.Count == 0 ? 0 : Days.Max(day => day.AllDay.Count);
+    public int AllDayRows => Days.Count == 0 ? 0 : Days.Max(day => day.AllDay.Count + (day.AllDayMoreCount > 0 ? 1 : 0));
 
     /// <summary>日與週檢視格線上的計時事件段落。</summary>
     public IReadOnlyList<CalendarTimedSegment> Segments => _frame?.Segments ?? [];
@@ -377,6 +387,9 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
     /// <summary>開啟某一天的日檢視（月檢視的日期與「還有 N 個」）。</summary>
     public IRelayCommand<DateOnly> OpenDayCommand { get; }
 
+    /// <summary>日與週檢視的「還有 N 個」：週檢視開啟那一天的日檢視，日檢視改以議程列出那一天起的所有事件。</summary>
+    public IRelayCommand<DateOnly> OpenOverflowCommand { get; }
+
     /// <summary>迷你月曆選擇日期：目前的檢視跳到那一天。</summary>
     public IRelayCommand<DateOnly> SelectDateCommand { get; }
 
@@ -453,6 +466,19 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
         {
             Navigate(date);
         }
+    }
+
+    /// <summary>日與週檢視的「還有 N 個」：週檢視開啟那一天的日檢視；日檢視放不下時改以議程列出那一天起的事件。</summary>
+    public void OpenOverflow(DateOnly date)
+    {
+        if (DisplayedMode == CalendarViewMode.Day)
+        {
+            _anchor = date;
+            Mode = CalendarViewMode.Agenda;
+            return;
+        }
+
+        OpenDay(date);
     }
 
     /// <summary>議程往後再載入 30 天。</summary>
@@ -549,8 +575,20 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
         return true;
     }
 
+    /// <inheritdoc/>
+    /// <remarks>從主視窗以外的地方（邀請卡片、獨立閱讀視窗）呼叫時同樣切換到行事曆；結果見 <see cref="GoToOccurrenceAsync"/>。</remarks>
+    public void ShowOccurrence(CalendarOccurrenceTarget target) => _ = GoToOccurrenceAsync(target);
+
+    /// <summary>那一次發生作為「前往某一次發生」的目標。</summary>
+    public static CalendarOccurrenceTarget TargetOf(CalendarOccurrence occurrence)
+    {
+        ArgumentNullException.ThrowIfNull(occurrence);
+        return new CalendarOccurrenceTarget(occurrence.Calendar, occurrence.Resource, occurrence.RecurrenceId, occurrence.StartsAt);
+    }
+
     /// <summary>
-    /// 切換到行事曆、跳到某一次發生並選取它、開啟詳情（邀請卡片的「在行事曆中檢視」）。找不到時（行事曆已隱藏、事件已刪除）
+    /// 切換到行事曆、跳到某一次發生並選取它、開啟詳情（邀請卡片的「在行事曆中檢視」）。以資源與那一次的識別找到它
+    /// （例外被移到別的時間時仍然找得到）；不知道是哪一次時取開始時刻相同、或那一天最早的一次。找不到時（行事曆已隱藏、事件已刪除）
     /// 留在那一天並以短暫通知說明。
     /// </summary>
     /// <returns>找到並選取了那一次發生。</returns>
@@ -701,7 +739,7 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
         }
 
         CalendarFrame? previous = _frame;
-        CalendarOccurrenceTarget? keep = _selected is { } selected ? CalendarOccurrenceTarget.Of(selected.Occurrence) : null;
+        CalendarOccurrenceTarget? keep = _selected is { } selected ? TargetOf(selected.Occurrence) : null;
         _frame = frame;
         IsLoading = false;
         UpdateClock();
@@ -753,13 +791,13 @@ public sealed partial class CalendarViewModel : ObservableObject, IDisposable
         }
     }
 
-    private CalendarEventItemViewModel? Find(CalendarOccurrenceTarget target) =>
-        Items.FirstOrDefault(item => item.Occurrence.Calendar == target.Calendar
-            && string.Equals(item.Occurrence.Uid, target.Uid, StringComparison.Ordinal)
-            && (target.RecurrenceId is { } id ? item.Occurrence.RecurrenceId == id : item.Occurrence.RecurrenceId is null && item.Occurrence.StartsAt == target.StartsAt))
-        ?? Items.FirstOrDefault(item => item.Occurrence.Calendar == target.Calendar
-            && string.Equals(item.Occurrence.Uid, target.Uid, StringComparison.Ordinal)
-            && item.Occurrence.StartsAt == target.StartsAt);
+    private CalendarEventItemViewModel? Find(CalendarOccurrenceTarget target)
+    {
+        List<CalendarEventItemViewModel> same = [.. Items.Where(item => item.Occurrence.Calendar == target.Calendar && item.Occurrence.Resource == target.Resource)];
+        return (target.RecurrenceId is { } id ? same.FirstOrDefault(item => item.Occurrence.RecurrenceId == id) : null)
+            ?? same.FirstOrDefault(item => item.Occurrence.StartsAt == target.StartsAt)
+            ?? (target.RecurrenceId is null ? same.OrderBy(item => (item.Occurrence.StartsAt - target.StartsAt).Duration()).FirstOrDefault() : null);
+    }
 
     private void MoveBy(int step)
     {

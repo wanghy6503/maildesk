@@ -75,11 +75,29 @@ internal static class CalendarBrushes
 
         Color surface = (surfaceBrush as SolidColorBrush)?.Color ?? Colors.White;
         Color text = (Application.Current?.TryFindResource("Md.Brush.Text.Primary") as SolidColorBrush)?.Color ?? Colors.Black;
-        (Color bar, Color tint) = Adjust(BaseColor(color), surface, text);
-        var brush = new SolidColorBrush(fill ? tint : bar);
-        brush.Freeze();
+        Color source = BaseColor(color);
+
+        // 同一個行事曆的事件很多，每個主題的每種顏色只計算一次
+        var key = (source, surface, text, fill);
+        if (!Cache.TryGetValue(key, out Brush? brush))
+        {
+            if (Cache.Count > 256)
+            {
+                Cache.Clear();
+            }
+
+            (Color bar, Color tint) = Adjust(source, surface, text);
+            var solid = new SolidColorBrush(fill ? tint : bar);
+            solid.Freeze();
+            brush = solid;
+            Cache[key] = brush;
+        }
+
         return brush;
     }
+
+    /// <summary>算好的筆刷，以來源顏色、底色、文字色與用途為鍵；只在介面執行緒上使用。</summary>
+    private static readonly Dictionary<(Color Source, Color Surface, Color Text, bool Fill), Brush> Cache = [];
 }
 
 /// <summary>

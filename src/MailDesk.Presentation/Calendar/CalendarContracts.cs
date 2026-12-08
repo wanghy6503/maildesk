@@ -36,24 +36,6 @@ public interface ICalendarEventDetailsSource
     Task<CalendarEventDetails?> GetAsync(CalendarOccurrence occurrence, CancellationToken cancellationToken = default);
 }
 
-/// <summary>
-/// 「前往某一次發生」的目標：行事曆、事件的 <c>UID</c>、那一次的識別（不重複的事件為 <see langword="null"/>）與它的開始時刻。
-/// 開始時刻決定要顯示哪一天；例外被移到別的時間時，以 <c>UID</c> 與識別找到它。
-/// </summary>
-/// <param name="Calendar">所在的行事曆。</param>
-/// <param name="Uid">事件的 <c>UID</c>。</param>
-/// <param name="RecurrenceId">那一次的識別；不重複的事件為 <see langword="null"/>。</param>
-/// <param name="StartsAt">那一次的開始時刻。</param>
-public sealed record CalendarOccurrenceTarget(CalendarId Calendar, string Uid, CalendarTime? RecurrenceId, DateTimeOffset StartsAt)
-{
-    /// <summary>一次發生本身作為目標（衝突的清單與發生的查詢傳回的結果）。</summary>
-    public static CalendarOccurrenceTarget Of(CalendarOccurrence occurrence)
-    {
-        ArgumentNullException.ThrowIfNull(occurrence);
-        return new(occurrence.Calendar, occurrence.Uid, occurrence.RecurrenceId, occurrence.StartsAt);
-    }
-}
-
 /// <summary>行事曆的檢視需要的服務。</summary>
 /// <param name="Occurrences">時間視窗中的發生（展開在背景執行）。</param>
 /// <param name="Calendars">同步下來的行事曆清單。</param>

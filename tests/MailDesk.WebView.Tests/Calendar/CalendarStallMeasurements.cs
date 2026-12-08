@@ -27,8 +27,11 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
     public async Task Switching_periods_and_scrolling_stay_within_the_stall_budget()
     {
         List<object> results = [];
+        double baseline = 0;
         await RegionApp.InvokeAsync(async _ =>
         {
+            baseline = await BaselineAsync();
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"baseline: 2,000 text blocks laid out in {baseline:0} ms"));
             // 每週 500 個事件，連續 6 週；每月 2,000 個事件，連續 3 個月
             var weeks = CalendarScreen.Synthetic(new DateOnly(2026, 12, 20), 7, 500)
                 .Concat(Shift(CalendarScreen.Synthetic(new DateOnly(2026, 12, 27), 7, 500), 1_000))
@@ -93,7 +96,7 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
             }
         });
 
-        string json = JsonSerializer.Serialize(new { budgetMilliseconds = BudgetMilliseconds, processors = Environment.ProcessorCount, results }, Indented);
+        string json = JsonSerializer.Serialize(new { budgetMilliseconds = BudgetMilliseconds, processors = Environment.ProcessorCount, baselineMilliseconds = Math.Round(baseline, 1), results }, Indented);
         output.WriteLine(json);
         string directory = Path.Combine(RepositoryRoot, "artifacts", "perf");
         Directory.CreateDirectory(directory);
@@ -146,6 +149,28 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
         int events = screen.Calendar.Items.Count;
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{scenario}: events in view {events}, median {median:0.0} ms, p95 {p95:0.0} ms, max {max:0.0} ms"));
         return new { scenario, steps, eventsInView = events, medianMilliseconds = Math.Round(median, 1), p95Milliseconds = Math.Round(p95, 1), maxMilliseconds = Math.Round(max, 1) };
+    }
+
+    /// <summary>
+    /// 校準：同一台電腦在量測當下排版 2,000 個簡單文字區塊的時間（閒置的開發機約數十毫秒）。電腦忙碌時這個值會放大，
+    /// 情境的停頓要以它對照解讀。
+    /// </summary>
+    private static async Task<double> BaselineAsync()
+    {
+        var panel = new StackPanel();
+        var window = new Window { Content = panel, Width = 400, Height = 800 };
+        AuditHost host = AuditHost.ForWindowsOnly();
+        await host.ShowAsync(window);
+        var timer = Stopwatch.StartNew();
+        for (int index = 0; index < 2000; index++)
+        {
+            panel.Children.Add(new TextBlock { Text = string.Create(CultureInfo.InvariantCulture, $"Event {index}") });
+        }
+
+        window.UpdateLayout();
+        double elapsed = timer.Elapsed.TotalMilliseconds;
+        await host.DisposeAsync();
+        return elapsed;
     }
 
     private static async Task Rendered()
