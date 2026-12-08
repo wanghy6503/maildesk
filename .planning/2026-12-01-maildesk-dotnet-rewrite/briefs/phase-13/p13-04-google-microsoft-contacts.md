@@ -16,6 +16,13 @@
 - P13-08 的 Google CalDAV 權杖委派（你提供實作）。
 - OAuth：`src/MailDesk.Infrastructure/OAuth/`（`OAuthProviderDescriptor` 有 `scopes` 與 `mailScopes`、`OAuthTokenManager`、`OAuthAuthorizer`）。
 
+## 基準中已有的契約（P13-03a、P13-08 已合併）
+
+- **通訊錄供應者**：`src/MailDesk.Infrastructure/Contacts/Sync/AddressBookProviders.cs`（`IAddressBookProvider`：`Supports`、`Source`、`DiscoverAsync`、`OpenAsync`、`Parse`；一輪的連線 `IAddressBookSession`：`ListAddressBooksAsync`、`GetChangesAsync`、`FetchAsync`、`GetAsync`、`ApplyAsync`；意圖 `CreateContactIntent`、`UpdateContactIntent(Target, Before, After)`（只送 `Before` 與 `After` 不同的欄位）、群組的意圖（成員以 `UID` 表示；Google 的群組以群組上的成員清單表達）；`RemoteOutcome` 分類）。參考實作是同一個資料夾的 `CardDavAddressBookProvider.cs`。登錄方式見 `ContactsServiceCollectionExtensions.cs`：以 `TryAddEnumerable` 加入 `IAddressBookProvider`，列舉的順序就是選擇的順序；你新增 `AddGoogleContacts()`、`AddMicrosoftContacts()`（或一個合併的方法）。
+- **已授予的範圍**：`ContactSyncCoordinator.SetGrantedScopesAsync(account, scopes)`。通訊錄的帳號設定存在 `account.contacts_settings` 欄位、行事曆的存在 `account.calendar_sync` 欄位（各自帶版本的 JSON），都不在連線設定的 JSON 中：連線設定在重新授權時整份重寫。你保存已授予的範圍時沿用這個原則（不要放進 `AccountConnectionSettings`）。
+- **Google 行事曆的權杖**：`src/MailDesk.Infrastructure/Calendar/Sync/CalendarAccountAccess.cs` 的 `ICalendarAccessTokens`（`GetAsync(account)` 沒有授予範圍時傳回 `null`；`Reject(account, token)` 丟棄快取）。你提供實作並在你的登錄方法中加入容器。
+- **權杖被拒時立即刷新一次**（P13-08 的落差）：目前行事曆同步遇到 Bearer 權杖被拒時呼叫 `Reject` 後等 30 秒才重試。改為：被拒時 `Reject`、立即以新的權杖重送同一個請求一次，再被拒才依原本的流程（30 秒、120 秒後需要重新登入）。這個改動允許你修改 `src/MailDesk.Infrastructure/Calendar/Sync/` 中處理驗證失敗的那一段（Main 同時在同一個檔案改「開啟同步時確認主機」，保持你的改動集中在驗證失敗的分支），並在 `tests/MailDesk.Infrastructure.Tests/Calendar/Sync/CalendarAccountAccessTests.cs` 或同一個資料夾新增測試。通訊錄的兩個供應者也遵守同樣的規則。
+
 ## 獨佔的範圍
 
 - `src/MailDesk.Infrastructure/Contacts/Google/`、`src/MailDesk.Infrastructure/Contacts/Microsoft/`（新）。
