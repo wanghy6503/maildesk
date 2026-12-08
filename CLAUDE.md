@@ -1,0 +1,6 @@
+- 驗證請執行 `pwsh scripts/check.ps1`，它是單一入口。
+- 測試篩選選項不同於 VSTest，用 `dotnet test --project <專案> --help` 查詢。
+- 新增或升級套件後，把更新的 `packages.lock.json` 與變更一起提交。
+- 套件版本集中寫在 `Directory.Packages.props`，並釘選確切版本。
+- 程式碼與設定檔的註解不引用 ADR 編號，設計意圖直接寫在註解裡。
+- Markdown 的行尾兩個空白是換行標記，不可自動移除。
