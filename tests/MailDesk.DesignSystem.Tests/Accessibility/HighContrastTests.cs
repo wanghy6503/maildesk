@@ -18,10 +18,13 @@ public sealed class HighContrastTests
             var source = new FakeSource();
             int count = 0;
             void Count(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => count++;
-            HighContrastMode.Current.PropertyChanged += Count;
-            try
+
+            // 換上來源時若原本的來源是開著的（其他測試可能套用過高對比主題），換的那一下本身就是一次變更；
+            // 這裡只數假的來源之後的變更
+            using (HighContrastMode.Current.UseSource(source))
             {
-                using (HighContrastMode.Current.UseSource(source))
+                HighContrastMode.Current.PropertyChanged += Count;
+                try
                 {
                     bool initial = HighContrastMode.Current.IsActive;
                     source.Set(true);
@@ -29,10 +32,10 @@ public sealed class HighContrastTests
                     source.Set(false);
                     return (initial, on, HighContrastMode.Current.IsActive, count);
                 }
-            }
-            finally
-            {
-                HighContrastMode.Current.PropertyChanged -= Count;
+                finally
+                {
+                    HighContrastMode.Current.PropertyChanged -= Count;
+                }
             }
         });
 

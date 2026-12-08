@@ -45,7 +45,19 @@ internal sealed class StorageScratch : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(Root, recursive: true);
+        // 測試結束時背景的工作（例如搜尋的監督者）可能還短暫持有連線：清掉集區後重試，約 5 秒後仍被佔用才失敗
+        for (int attempt = 0; ; attempt++)
+        {
+            SqliteConnection.ClearAllPools();
+            try
+            {
+                Directory.Delete(Root, recursive: true);
+                return;
+            }
+            catch (IOException) when (attempt < 50)
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 }

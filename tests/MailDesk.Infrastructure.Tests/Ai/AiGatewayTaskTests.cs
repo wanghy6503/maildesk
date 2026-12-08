@@ -36,8 +36,16 @@ public sealed class AiGatewayTaskTests : IDisposable
         Assert.Equal(new AiUsageTotals(40, 7, null), final.Usage);
         Assert.Equal(new AiTaskModel(profile.Id, 1, profile.ModelId, profile.DisplayName, "served-model"), final.Model);
         Assert.NotNull(final.StartedAt);
-        Assert.Equal(AiTaskState.Completed, states[^1]);
-        Assert.DoesNotContain(AiTaskState.Queued, states.SkipWhile(s => s != AiTaskState.Running));
+        // 變更通知可能在完成的工作之後才送達，也可能在訂閱之前就送出了一部分：等到最後一則是完成（或根本沒有收到通知），
+        // 再檢查收到的順序沒有從執行中退回排隊中
+        Assert.True(
+            SpinWait.SpinUntil(() => { lock (states) { return states.Count == 0 || states[^1] == AiTaskState.Completed; } }, TimeSpan.FromSeconds(5)),
+            "The last change notification was not the completed state.");
+        lock (states)
+        {
+            Assert.DoesNotContain(AiTaskState.Queued, states.SkipWhile(s => s != AiTaskState.Running));
+        }
+
         Assert.Equal("completed", _fixture.Scalar<string>("SELECT state FROM ai_task WHERE id = @id", new { id = task.Id.Value }));
         Assert.Equal(1L, _fixture.Scalar<long>("SELECT count(*) FROM ai_usage WHERE task_id = @id AND action = 'summarize' AND input_tokens = 40 AND output_tokens = 7 AND finish_reason = 'end_turn'", new { id = task.Id.Value }));
 

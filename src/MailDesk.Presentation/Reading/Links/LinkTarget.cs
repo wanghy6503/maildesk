@@ -109,7 +109,7 @@ public sealed class LinkTarget
         foreach (char character in text)
         {
             if (char.IsControl(character)
-                || character is '‎' or '‏' or (>= '‪' and <= '‮') or (>= '⁦' and <= '⁩'))
+                || character is '\u200E' or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069'))
             {
                 continue;
             }

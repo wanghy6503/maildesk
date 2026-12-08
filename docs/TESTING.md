@@ -80,8 +80,13 @@ dotnet test --project tests/MailDesk.WebView.Tests -- --filter-namespace "*Acces
 # J01 ～ J08 的純鍵盤旅程（明確執行，需要前景與模擬按鍵，規則同鍵盤走訪）
 dotnet test --project tests/MailDesk.E2E.Tests -- --filter-class "*KeyboardJourneyTests" --explicit only
 
-# 效能量測（明確執行；啟動真正的執行檔量測，執行期間不要使用這台電腦）
-dotnet test --project tests/MailDesk.E2E.Tests -- --filter-namespace "*Performance*" --explicit only
+# 效能量測（明確執行的應用程式層級量測與儲存層的 PerfLab；啟動真正的執行檔量測，執行期間不要使用這台電腦；
+# 長時間執行預設 30 分鐘，以 MAILDESK_PERF_ENDURANCE_MINUTES 縮短；結果寫在建置輸出的 e2e/perf）
+pwsh scripts/check.ps1 -Check Perf
+
+# 自足式發行有無預先編譯的冷啟動比較（明確執行；以執行階段識別碼還原會改寫函式庫的鎖定檔，之後要還原）
+dotnet test --project tests/MailDesk.E2E.Tests -c Release -- --filter-class "*PublishStartMeasurements" --explicit only
+git checkout -- src/*/packages.lock.json
 
 # 更新的完整流程：在暫存目錄以可攜版從舊版更新到新版、降級時拒絕（不碰系統；需要 dotnet tool restore）
 pwsh scripts/Test-PortableUpdate.ps1
@@ -196,7 +201,7 @@ Assert.Equal(0, session.Close());
 
 | 情境 | 內容與預期 | 預定 Phase | 測試或證據 | 狀態 |
 |------|------------|------------|------------|------|
-| U01 | 12 組 Windows 基線場景：資訊、操作、焦點與資料結果符合保留範圍 | 12 | | 尚未開始 |
+| U01 | 12 組 Windows 基線場景：資訊、操作、焦點與資料結果符合保留範圍 | 12 | 以端對端的截圖組對應 12 組場景，R1 的完整檢查（2026-12-08）重新產生並審查：三種閱讀版面與深色（`ShellScreenshotTests` 的右側、下方、關閉 × 淺色、深色與三種寬度）、長郵件串（`MailDatabaseTests` 的一萬封合成資料、WebView 的 `ReaderPageTests` 一百封的討論串）、多選與右鍵（`ShellScreenshotTests` 的批次面板、`OperationJourneyTests` 的 J02）、新信（`ComposeJourneyTests` 的獨立撰寫視窗）、回覆與轉寄（行內回覆）、搜尋（`SearchJourneyTests`）、草稿與排程（`SendJourneyTests` 的倒數與延後寄送、`DraftCrashRecoveryJourneyTests`）、帳號錯誤（`FolderPaneStatusTests`）、設定（`LocalizationScreenshotTests` 的設定中心三種語言）、高對比與字級（`ShellScreenshotTests`）、沒有帳號（空狀態）。每組的資料、尺寸與主題寫在各測試中；操作、焦點與資料結果由同一個測試斷言。175% 以外的縮放見 U03 | 已驗證（截圖審查）；不與 Legacy 的 Windows 畫面逐一對照：本專案不執行 Legacy |
 | U02 | 中文、注音、倉頡輸入與 Excel 貼上：編輯器不吃字、不重複組字，表格與附件合理保存 | 7 | 產品的編輯器（Phase 7）：WebView 的 `Editor/CompositionTests`（以 DevTools 協定模擬注音組字：段落任意位置、粗體、清單與引述中組字，取消組字、組字後立即 Enter、組字與一般輸入快速交替、組字後的復原與重做）、`ComposeHosting/ComposeBuiltEditorTests.A_command_sent_while_the_input_method_is_composing_is_retried_until_composition_ends`、`Editor/PasteTests`（Word、Excel 範圍、網頁、Gmail、純文字與圖片的剪貼簿樣本）；網頁的 `src/web/src/editor/paste.test.ts`（Excel 範圍轉成保留合併儲存格的表格）；Presentation 的 `Compose/ComposeViewModelTests.While_the_input_method_is_composing_the_save_is_retried_later`。Phase 1 的原型見 [網頁內容驗證紀錄](notes/web-content-verification.md)。真實的注音、倉頡輸入與從 Excel 實際複製貼上待人工確認 | 待環境驗證（模擬的組字與貼上已驗證） |
 | U03 | 100%、125%、150%、200% 縮放與多螢幕：不截字、不重疊，欄寬、選單、拖放與焦點正常 | 11 | 175% 已在 Phase 1 驗證，見 [介面技術堆疊驗證紀錄](notes/ui-stack-verification.md)。多螢幕的規則（Phase 11）：Presentation 的 `Windows/*` 以假的螢幕清單涵蓋螢幕配置改變與混合 DPI 的規則（標題列留在工作區內、依螢幕 DPI 換算）。100%、125%、150%、200% 實際縮放下的版面待使用者在場；混合 DPI 的兩台螢幕待環境驗證（這台電腦只有一台螢幕） | 待環境驗證（規則已驗證） |
 | U04 | 顯示原文、顯示全部、列印、回覆、獨立視窗：全部遵守同一套 HTML 與遠端資源政策 | 5、11 | 閱讀部分（Phase 5）：所有郵件內容都經過同一個內容管線（`IMessageRenderer`），閱讀窗格與獨立閱讀視窗都以 `ReaderHost.Attach` 取得同一個使用者資料夾的閱讀頁；WebView 的 `ReaderHosting/StandaloneReaderPolicyTests`（獨立視窗配置下資產以外 403、攻擊樣本零請求與零連線、新視窗與下載拒絕、連結交給這個視窗的確認）與主閱讀區的 `ReaderRequestTests`、`ReaderNavigationTests`、`Reader/ReaderPageTests`（25 個攻擊樣本零突破）；「顯示完整內容」只放寬字元數上限（Presentation 的 `Reading/StandaloneReadingTests`）。列印與預覽的部分（Phase 11）：WebView 的 `Printing/PrintHostTests`、`Preview/PdfPreviewTests`（列印主機與 PDF 預覽共用沙箱政策，24 個攻擊樣本零請求零連線）、`ReaderHosting/*`、`Reader/ReaderPageTests`；Presentation 的 `Printing/PrintDocumentTests`、`Printing/ReadingPrintingTests`；系統列印對話框（明確執行）待使用者在場。顯示原文與回覆的部分尚未對應到測試 | 閱讀、列印與預覽已驗證（系統列印對話框待使用者在場） |

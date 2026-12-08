@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MailDesk.DesignSystem.Theming;
 
 namespace MailDesk.WebView.Tests.Localization;
 
@@ -18,9 +19,26 @@ internal static class TextFit
     // 版面捨入與字型度量的誤差
     private const double Tolerance = 1.5;
 
+    // 每個介面文化各一份設計系統的字典（只在介面執行緒上使用）
+    private static readonly Dictionary<string, ResourceDictionary> DesignSystemByCulture = new(StringComparer.Ordinal);
+
     /// <summary>在視窗外顯示一個不取得焦點、不出現在工作列的視窗，並等版面與繫結完成。</summary>
     public static async Task ShowOffscreenAsync(Window window)
     {
+        // 設計系統範本中以 x:Static 取得的文字在範本第一次載入時決定、之後所有執行個體共用；應用程式層級的那一份字典
+        // 可能已經在同一個測試程序中以其他文化載入過。視窗自己合併一份以目前文化載入的設計系統字典，樣式與範本先從這裡找起，
+        // 應用程式的資源（主題服務也在用）不受影響。應用程式在啟動時就決定介面文化，沒有這個問題
+        string culture = CultureInfo.CurrentUICulture.Name;
+        if (!DesignSystemByCulture.TryGetValue(culture, out ResourceDictionary? designSystem))
+        {
+            designSystem = new ResourceDictionary { Source = new Uri(ThemeService.EntryDictionaryUri) };
+            DesignSystemByCulture[culture] = designSystem;
+        }
+
+        window.Resources.MergedDictionaries.Add(designSystem);
+
+        // 檢視載入時的焦點要求會啟用視窗而搶走使用者的前景：在作業系統層級停用它，版面與文字不受影響
+        Accessibility.AuditHost.KeepInactive(window);
         window.ShowActivated = false;
         window.ShowInTaskbar = false;
         window.WindowStartupLocation = WindowStartupLocation.Manual;

@@ -115,6 +115,9 @@ public sealed partial class LocalizationScreenshotTests
     /// <summary>
     /// 一個視窗中所有有名稱的元素。清單項目、樹狀項目與網頁文件之下的是內容（範例郵件、資料夾名稱、閱讀頁），標為內容。
     /// </summary>
+    /// <summary>不在清單、樹狀或網頁文件之下、卻顯示郵件內容的元素：閱讀窗格標頭中的討論串主旨。</summary>
+    private static readonly HashSet<string> ContentIds = new(StringComparer.Ordinal) { "MailDesk.ReadingPane.Subject" };
+
     private static List<ShownText> Texts(AutomationElement root)
     {
         List<ShownText> texts = [];
@@ -127,18 +130,20 @@ public sealed partial class LocalizationScreenshotTests
         foreach (AutomationElement child in element.FindAllChildren())
         {
             ControlType type = child.Properties.ControlType.ValueOrDefault;
-            bool content = isContent || type is ControlType.ListItem or ControlType.TreeItem or ControlType.DataItem or ControlType.Document;
+            string automationId = child.Properties.AutomationId.ValueOrDefault ?? string.Empty;
+            bool content = isContent || type is ControlType.ListItem or ControlType.TreeItem or ControlType.DataItem or ControlType.Document
+                || ContentIds.Contains(automationId);
             string itemName = child.Properties.Name.ValueOrDefault ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(itemName))
             {
-                texts.Add(new ShownText(type, child.Properties.AutomationId.ValueOrDefault ?? string.Empty, itemName, content));
+                texts.Add(new ShownText(type, automationId, itemName, content));
             }
 
             Walk(child, content, texts);
         }
     }
 
-    private static bool ContainsCjk(string text) => text.Any(character => character is >= '　' and <= '鿿' or >= '＀' and <= '￯');
+    private static bool ContainsCjk(string text) => text.Any(character => character is >= '\u3000' and <= '\u9FFF' or >= '\uFF00' and <= '\uFFEF');
 
     private sealed record ShownText(ControlType Type, string AutomationId, string Name, bool IsContent)
     {

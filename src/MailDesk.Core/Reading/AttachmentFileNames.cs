@@ -189,7 +189,7 @@ public static class AttachmentFileNames
     private static bool IsRemovedCharacter(char character) =>
         character <= '\u001F'
         || character == '\u007F'
-        || character is '‎' or '‏'
-        || character is >= '‪' and <= '‮'
-        || character is >= '⁦' and <= '⁩';
+        || character is '\u200E' or '\u200F'
+        || character is >= '\u202A' and <= '\u202E'
+        || character is >= '\u2066' and <= '\u2069';
 }
