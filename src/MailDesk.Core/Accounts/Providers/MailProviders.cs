@@ -19,7 +19,11 @@ public static class MailProviders
         new ServerEndpoint("imap.gmail.com", 993, ConnectionSecurity.SslOnConnect),
         new ServerEndpoint("smtp.gmail.com", 465, ConnectionSecurity.SslOnConnect),
         UserNameForm.FullAddress,
-        ["gmail.com", "googlemail.com"]);
+        ["gmail.com", "googlemail.com"])
+    {
+        // Google 的 CalDAV 以 OAuth 存取；主體的網址是這個起點加上行事曆的識別碼（主要行事曆是帳號位址）與 user
+        CalendarServer = new Uri("https://apidata.googleusercontent.com/caldav/v2/"),
+    };
 
     /// <summary>Outlook.com（含 Hotmail、Live、MSN）與 Microsoft 365；以 Microsoft 的 OAuth 登入。</summary>
     /// <remarks>Microsoft 365 的寄信伺服器只提供 STARTTLS。</remarks>
@@ -55,7 +59,11 @@ public static class MailProviders
         new ServerEndpoint("imap.mail.me.com", 993, ConnectionSecurity.SslOnConnect),
         new ServerEndpoint("smtp.mail.me.com", 587, ConnectionSecurity.StartTls),
         UserNameForm.FullAddress,
-        ["icloud.com", "me.com", "mac.com"]);
+        ["icloud.com", "me.com", "mac.com"])
+    {
+        ContactsServer = new Uri("https://contacts.icloud.com/"),
+        CalendarServer = new Uri("https://caldav.icloud.com/"),
+    };
 
     /// <summary>Yahoo 郵件；以應用程式密碼登入。</summary>
     /// <remarks><c>yahoo.co.jp</c> 是另一家公司經營的服務，伺服器不同，不屬於這個描述。</remarks>
@@ -74,7 +82,11 @@ public static class MailProviders
             "yahoo.co.in", "yahoo.co.th", "yahoo.com.au", "yahoo.co.nz",
             "yahoo.co.uk", "yahoo.fr", "yahoo.de", "yahoo.it", "yahoo.es", "yahoo.ie",
             "yahoo.ca", "yahoo.com.br", "yahoo.com.mx", "yahoo.com.ar",
-        ]);
+        ])
+    {
+        // Yahoo 已不提供 CardDAV，只有 CalDAV
+        CalendarServer = new Uri("https://caldav.calendar.yahoo.com/"),
+    };
 
     /// <summary>Fastmail；以應用程式密碼登入。網域是 Fastmail 提供給使用者選擇的位址網域。</summary>
     public static MailProviderDescriptor Fastmail { get; } = new(
@@ -108,7 +120,11 @@ public static class MailProviders
             "speedpost.net", "speedymail.org", "ssl-mail.com", "swift-mail.com", "the-fastest.net", "the-quickest.com",
             "theinternetemail.com", "veribox.net", "veryfast.biz", "veryspeedy.net", "warpmail.net", "xsmail.com",
             "yepmail.net", "your-mail.com",
-        ]);
+        ])
+    {
+        ContactsServer = new Uri("https://carddav.fastmail.com/"),
+        CalendarServer = new Uri("https://caldav.fastmail.com/"),
+    };
 
     /// <summary>所有內建描述，依介面列出的順序。</summary>
     public static IReadOnlyList<MailProviderDescriptor> All { get; } = Array.AsReadOnly(new[] { Google, Microsoft, ICloud, Yahoo, Fastmail });

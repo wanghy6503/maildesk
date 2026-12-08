@@ -140,7 +140,28 @@ public sealed class MailProvidersTests
         { "uppercase domain", () => Descriptor(domains: ["Example.com"]) },
         { "unicode domain", () => Descriptor(domains: ["bücher.example"]) },
         { "duplicate domain", () => Descriptor(domains: ["example.com", "example.com"]) },
+        { "contacts server over http", () => Descriptor(contactsServer: "http://dav.example.com/") },
+        { "relative calendar server", () => Descriptor(calendarServer: "/dav/") },
     };
+
+    public static TheoryData<string, string?, string?> ServicesOfBuiltInProviders => new()
+    {
+        { "google", null, "https://apidata.googleusercontent.com/caldav/v2/" },
+        { "microsoft", null, null },
+        { "icloud", "https://contacts.icloud.com/", "https://caldav.icloud.com/" },
+        { "yahoo", null, "https://caldav.calendar.yahoo.com/" },
+        { "fastmail", "https://carddav.fastmail.com/", "https://caldav.fastmail.com/" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ServicesOfBuiltInProviders))]
+    public void Each_built_in_provider_names_its_contacts_and_calendar_servers_over_https(string id, string? contacts, string? calendar)
+    {
+        MailProviderDescriptor provider = MailProviders.FindById(id)!;
+
+        Assert.Equal(contacts, provider.ContactsServer?.AbsoluteUri);
+        Assert.Equal(calendar, provider.CalendarServer?.AbsoluteUri);
+    }
 
     [Theory]
     [MemberData(nameof(InvalidDescriptors))]
@@ -155,7 +176,9 @@ public sealed class MailProvidersTests
         AuthenticationMethod authentication = AuthenticationMethod.Password,
         OAuthProvider? oAuthProvider = null,
         bool requiresAppPassword = false,
-        string[]? domains = null) =>
+        string[]? domains = null,
+        string? contactsServer = null,
+        string? calendarServer = null) =>
         new(
             id,
             "Example",
@@ -165,5 +188,9 @@ public sealed class MailProvidersTests
             new ServerEndpoint("imap.example.com", 993, ConnectionSecurity.SslOnConnect),
             new ServerEndpoint("smtp.example.com", 465, ConnectionSecurity.SslOnConnect),
             UserNameForm.FullAddress,
-            domains ?? ["example.com"]);
+            domains ?? ["example.com"])
+        {
+            ContactsServer = contactsServer is null ? null : new Uri(contactsServer, UriKind.RelativeOrAbsolute),
+            CalendarServer = calendarServer is null ? null : new Uri(calendarServer, UriKind.RelativeOrAbsolute),
+        };
 }

@@ -168,10 +168,35 @@ public sealed class MailProviderDescriptor
     /// <summary>所屬的電子郵件網域，小寫 ASCII；每個網域只屬於一個內建描述。</summary>
     public IReadOnlyList<string> Domains { get; }
 
+    /// <summary>
+    /// 通訊錄服務（CardDAV）的探索起點；供應者不提供 CardDAV 時為 <see langword="null"/>
+    /// （Google 與 Microsoft 的通訊錄以它們自己的 API 同步，不走 CardDAV）。
+    /// </summary>
+    /// <exception cref="ArgumentException">設定的值不是絕對的 https 網址。</exception>
+    public Uri? ContactsServer
+    {
+        get;
+        init => field = RequireHttps(value, nameof(ContactsServer));
+    }
+
+    /// <summary>行事曆服務（CalDAV）的探索起點；供應者不提供 CalDAV 時為 <see langword="null"/>。</summary>
+    /// <exception cref="ArgumentException">設定的值不是絕對的 https 網址。</exception>
+    public Uri? CalendarServer
+    {
+        get;
+        init => field = RequireHttps(value, nameof(CalendarServer));
+    }
+
     /// <summary>設定說明的資源鍵：<c>ProviderSetupHelp_</c> 加上 <see cref="Id"/>。</summary>
     public string SetupHelpResourceKey => SetupHelpResourceKeyPrefix + Id;
 
     public override string ToString() => Id;
+
+    /// <summary>帳密會送往這些服務，只接受絕對的 https 網址。</summary>
+    private static Uri? RequireHttps(Uri? value, string name) =>
+        value is null || (value.IsAbsoluteUri && value.Scheme == Uri.UriSchemeHttps)
+            ? value
+            : throw new ArgumentException("A contacts or calendar server is an absolute https address.", name);
 
     private static bool IsLowercaseAsciiDomain(string domain) =>
         !string.IsNullOrEmpty(domain)
