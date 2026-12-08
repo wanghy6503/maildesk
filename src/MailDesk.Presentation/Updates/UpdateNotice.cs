@@ -87,7 +87,9 @@ public sealed class UpdateNotice : IDisposable
             return;
         }
 
-        _timer = _time.CreateTimer(_ => _ui.Post(_ => CheckInBackground(), null), null, TimeSpan.Zero, CheckInterval);
+        // 啟動後的那一次直接做，不等計時器：之後才是每天一次
+        _timer = _time.CreateTimer(_ => _ui.Post(_ => CheckInBackground(), null), null, CheckInterval, CheckInterval);
+        CheckInBackground();
     }
 
     public void Dispose()
