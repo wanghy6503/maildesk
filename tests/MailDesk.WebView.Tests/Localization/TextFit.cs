@@ -59,6 +59,11 @@ internal static class TextFit
             }
 
             report.Shown++;
+            if (content.Any(character => character is >= '\u4E00' and <= '\u9FFF'))
+            {
+                report.Chinese++;
+            }
+
             if (content.Contains('[', StringComparison.Ordinal))
             {
                 report.Bracketed++;
@@ -108,6 +113,12 @@ internal static class TextFit
             {
                 return $"wraps to {needed} lines but has room for {lines}";
             }
+        }
+
+        // 文字本身的高度被固定（或上層給的高度不夠）：元素保留完整的大小，超出的部分由版面裁掉
+        if (LayoutInformation.GetLayoutClip(text) is { } own && !own.IsEmpty() && own.Bounds.Height < text.RenderSize.Height - Tolerance)
+        {
+            return $"is cut to {own.Bounds.Height:0} of {text.RenderSize.Height:0} high";
         }
 
         // 排版給的寬度足夠，但上層元素比它窄而把它裁掉（例如固定寬度的按鈕）
@@ -235,6 +246,8 @@ internal sealed class TextFitReport
 
     public int Bracketed { get; set; }
 
+    public int Chinese { get; set; }
+
     public int TrimmedWithToolTip { get; set; }
 
     public List<string> Truncated { get; } = [];
@@ -245,6 +258,7 @@ internal sealed class TextFitReport
     {
         Shown += other.Shown;
         Bracketed += other.Bracketed;
+        Chinese += other.Chinese;
         TrimmedWithToolTip += other.TrimmedWithToolTip;
         Truncated.AddRange(other.Truncated);
         Unbracketed.AddRange(other.Unbracketed);

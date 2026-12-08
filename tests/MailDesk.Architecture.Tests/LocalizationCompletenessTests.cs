@@ -134,9 +134,22 @@ public sealed partial class LocalizationCompletenessTests
             {
                 foreach (XAttribute attribute in element.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration))
                 {
-                    if (textProperties.Contains(PropertyName(attribute.Name.LocalName)) && IsLiteralText(attribute.Value))
+                    if (textProperties.Contains(PropertyName(attribute.Name.LocalName))
+                        && (IsLiteralText(attribute.Value) || BindingLiteral(attribute.Value) is not null))
                     {
                         violations.Add($"{Relative(file)}({((IXmlLineInfo)attribute).LineNumber}): {element.Name.LocalName}.{attribute.Name.LocalName}=\"{attribute.Value}\"");
+                    }
+                }
+
+                // 以元素寫的繫結（<Binding StringFormat="…"/>、<MultiBinding …>）的格式與替代值同樣是顯示的文字
+                if (element.Name.LocalName is "Binding" or "MultiBinding")
+                {
+                    foreach (XAttribute attribute in element.Attributes().Where(attribute => attribute.Name.LocalName is "StringFormat" or "FallbackValue" or "TargetNullValue"))
+                    {
+                        if (ContainsWords(attribute.Value))
+                        {
+                            violations.Add($"{Relative(file)}({((IXmlLineInfo)attribute).LineNumber}): {element.Name.LocalName}.{attribute.Name.LocalName}=\"{attribute.Value}\"");
+                        }
                     }
                 }
 
@@ -178,6 +191,16 @@ public sealed partial class LocalizationCompletenessTests
     [InlineData(" — ", false)]
     public void Literal_text_detection_tells_text_from_markup_icons_and_format_examples(string value, bool expected) =>
         Assert.Equal(expected, IsLiteralText(value));
+
+    [Theory]
+    [InlineData("{Binding Count, StringFormat='{}{0} items'}", true)]
+    [InlineData("{Binding Name, FallbackValue=Unknown}", true)]
+    [InlineData("{Binding Name, TargetNullValue='No name'}", true)]
+    [InlineData("{Binding Preview, StringFormat=' — {0}'}", false)]
+    [InlineData("{Binding Mode=OneTime, StringFormat={x:Static md:ControlStrings.RemoveItem}}", false)]
+    [InlineData("{Binding Title}", false)]
+    public void Binding_literal_detection_finds_words_in_formats_and_substitute_values(string value, bool expected) =>
+        Assert.Equal(expected, BindingLiteral(value) is not null);
 
     /// <summary>
     /// 承載介面文字的屬性：在任何 XAML 中以資源檔取得文字的屬性名稱，加上一定是文字的常見屬性。
@@ -230,6 +253,22 @@ public sealed partial class LocalizationCompletenessTests
         string trimmed = text.Trim();
         return !IconName().IsMatch(trimmed) && !FormatExample().IsMatch(trimmed);
     }
+
+    /// <summary>
+    /// 文字屬性上的繫結中，<c>StringFormat</c>、<c>FallbackValue</c> 或 <c>TargetNullValue</c> 寫了英文字：
+    /// 繫結本身取自資源檔，格式與替代值卻是寫死的文字。回傳那一段，沒有時回傳 <see langword="null"/>。
+    /// </summary>
+    private static string? BindingLiteral(string value) =>
+        value.StartsWith('{') && !value.StartsWith("{}", StringComparison.Ordinal)
+            ? BindingText().Matches(value).Select(match => match.Groups[2].Value.Trim('\'')).Where(text => !text.StartsWith("{x:", StringComparison.Ordinal) && !text.StartsWith("{Static", StringComparison.Ordinal) && !text.StartsWith("{Dynamic", StringComparison.Ordinal)).FirstOrDefault(ContainsWords)
+            : null;
+
+    /// <summary>去掉格式化的預留位置與跳脫之後還有英文字母。</summary>
+    private static bool ContainsWords(string format) =>
+        FormatItem().Replace(format.Replace("{}", string.Empty, StringComparison.Ordinal), string.Empty).Any(char.IsAsciiLetter);
+
+    [GeneratedRegex(@"(StringFormat|FallbackValue|TargetNullValue)=('[^']*'|[^,}]*)", RegexOptions.CultureInvariant)]
+    private static partial Regex BindingText();
 
     private static readonly HashSet<string> TextContentElements = new(StringComparer.Ordinal)
     {

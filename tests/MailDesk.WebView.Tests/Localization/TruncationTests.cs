@@ -56,17 +56,41 @@ public sealed partial class TruncationTests : IDisposable
             var narrow = new Button { Content = "A label much longer than the button", Width = 60, HorizontalAlignment = HorizontalAlignment.Left };
             var trimmed = new TextBlock { Text = "A name much longer than its column", Width = 60, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = "A name much longer than its column", HorizontalAlignment = HorizontalAlignment.Left };
             var fits = new TextBlock { Text = "[Fits]", HorizontalAlignment = HorizontalAlignment.Left };
-            Window window = TextFit.Host(new StackPanel { Children = { narrow, trimmed, fits } }, 400, 200);
+            var wrapped = new TextBlock { Text = "A note that wraps to several lines in its narrow column", Width = 80, Height = 18, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left };
+            Window window = TextFit.Host(new StackPanel { Children = { narrow, trimmed, fits, wrapped } }, 400, 300);
             try
             {
                 await TextFit.ShowOffscreenAsync(window);
                 TextFitReport report = TextFit.Inspect(window, "control");
 
-                Assert.Single(report.Truncated);
-                Assert.Contains("A label much longer", report.Truncated[0], StringComparison.Ordinal);
+                Assert.True(report.Truncated.Count == 2, string.Join(Environment.NewLine, report.Truncated));
+                Assert.Contains(report.Truncated, line => line.Contains("A label much longer", StringComparison.Ordinal));
+                Assert.Contains(report.Truncated, line => line.Contains("A note that wraps", StringComparison.Ordinal) && line.Contains("high", StringComparison.Ordinal));
                 Assert.Equal(1, report.TrimmedWithToolTip);
                 Assert.Equal(1, report.Bracketed);
-                Assert.Equal(2, report.Unbracketed.Count);
+                Assert.Equal(3, report.Unbracketed.Count);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public async Task The_text_size_choice_below_its_card_title_is_still_named_by_the_card()
+    {
+        await RegionApp.InvokeAsync(async _ =>
+        {
+            EnsureApplicationResources();
+            var view = (FrameworkElement)Activator.CreateInstance(DesktopType("MailDesk.Desktop.Views.SettingsFlyoutView"))!;
+            Window window = TextFit.Host(view, 560, 800);
+            try
+            {
+                await TextFit.ShowOffscreenAsync(window);
+                var choice = (FrameworkElement)view.FindName("TextSizeChoice");
+                Assert.Same(view.FindName("TextSizeCard"), System.Windows.Automation.AutomationProperties.GetLabeledBy(choice));
+                Assert.True(choice.IsVisible);
             }
             finally
             {
@@ -355,6 +379,17 @@ public sealed partial class TruncationTests : IDisposable
     private static void AssertFits(string culture, TextFitReport report, List<string> failures)
     {
         Assert.True(report.Shown > 0, "No text was shown; the views did not load.");
+
+        // 介面文化真的生效：中文介面大部分是中文，英文介面（空白的設定檔，沒有中文的郵件）沒有中文
+        if (culture == "zh-TW")
+        {
+            Assert.True(report.Chinese > report.Shown / 2, $"Only {report.Chinese} of {report.Shown} texts are Chinese.");
+        }
+        else if (culture == "en")
+        {
+            Assert.True(report.Chinese == 0, $"{report.Chinese} of {report.Shown} texts are Chinese in the English interface.");
+        }
+
         if (culture == "qps-ploc")
         {
             // 假語系真的生效：大部分的文字有方括號
