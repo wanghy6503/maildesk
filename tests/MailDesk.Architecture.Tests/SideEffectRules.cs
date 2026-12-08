@@ -1,5 +1,6 @@
 using System.Reflection;
 using MailDesk.Core.Accounts;
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Compose.Identities;
 using MailDesk.Core.Contacts;
@@ -11,6 +12,8 @@ using MailDesk.Core.Rules;
 using MailDesk.Core.Sending;
 using MailDesk.Core.Sending.Freezing;
 using MailDesk.Core.Snooze;
+using MailDesk.Infrastructure.Calendar.Storage;
+using MailDesk.Infrastructure.Calendar.Writes;
 using MailDesk.Infrastructure.Contacts.CardDav;
 using MailDesk.Infrastructure.Dav;
 using MailDesk.Presentation.Compose;
@@ -92,6 +95,25 @@ internal static class SideEffectRules
         // 通訊錄與行事曆在伺服器上的寫入：DAV 核心與 CardDAV 用戶端的建立、修改與刪除（讀取與同步可以使用）
         new(typeof(DavClient), [nameof(DavClient.CreateAsync), nameof(DavClient.UpdateAsync), nameof(DavClient.DeleteAsync)]),
         new(typeof(CardDavClient), [nameof(CardDavClient.CreateAsync), nameof(CardDavClient.UpdateAsync), nameof(CardDavClient.DeleteAsync)]),
+
+        // 行事曆：加入行事曆與寫回回覆狀態的意圖、送出它們的元件、開啟與關閉同步、本機的顯示設定（讀取與查詢可以使用）
+        new(
+            typeof(ICalendarWrites),
+            [nameof(ICalendarWrites.AddToCalendarAsync), nameof(ICalendarWrites.WriteBackAnswerAsync), nameof(ICalendarWrites.RetryAsync), nameof(ICalendarWrites.DiscardAsync)]),
+        new(typeof(ICalendarSync), [nameof(ICalendarSync.EnableAsync), nameof(ICalendarSync.DisableAsync)]),
+        new(typeof(ICalendarDisplaySettings)),
+        new(typeof(CalendarChangeSender)),
+        new(
+            typeof(CalendarStore),
+            [
+                nameof(CalendarStore.QueueAddAsync),
+                nameof(CalendarStore.QueueAnswerAsync),
+                nameof(CalendarStore.RecordProblemAsync),
+                nameof(CalendarStore.RetryAsync),
+                nameof(CalendarStore.DiscardAsync),
+                nameof(CalendarStore.EnableAsync),
+                nameof(CalendarStore.DisableAsync),
+            ]),
     ];
 
     /// <summary>命名空間是受約束的命名空間或它的子命名空間。</summary>
