@@ -8,10 +8,10 @@
 
 ## Next Step
 
-**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 ～ P13-10 完成並整合（最後是 P13-09 `78d6130e`）；P13-11 進行中：文件同步已提交（`06c3b7e5`），完整檢查跑完（鎖定的工作階段造成的失敗在解鎖後重跑：Infrastructure 46、WebView 55 通過；E2E 失敗的 8 個類別重跑中），交接草稿在 `handoffs/phase-13-contacts-calendar.md`（E2E 的結果待填）。下一步：E2E 重跑的結果填入交接、勾選 Phase 驗收、Phase 13 改為完成、提交。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 13 完成（2026-12-09 07:0x），依使用者指示暫停。** 交接在 `handoffs/phase-13-contacts-calendar.md`。已向使用者提示：Phase 12 與 Phase 13 合併的使用者在場清單、兩個待決定的問題（行事曆檢視切換的停頓、真實帳號驗證的時機）。下一步等使用者授權 Phase 14（行事曆編輯）或安排在場清單。驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。 Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
-Phase 13 in_progress（開始 2026-12-08 19:17）。
+Phase 13 complete（2026-12-08 19:17 ～ 2026-12-09 07:0x）；依使用者指示暫停。Phase 14 pending，需要使用者授權。
 
 ## 計畫讀法
 
@@ -408,8 +408,8 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 
 - **里程碑：** 擴充　**前置：** Phase 12　**合併來源：** 原 Phase 17（聯絡人同步）＋原 Phase 18（行事曆檢視與同步）；R1 完成後可依需求再拆開
 - **目標：** 把本機聯絡人擴充為可與 CardDAV、Google、Microsoft 通訊錄雙向同步的完整聯絡人管理；建立行事曆的資料模型、時區與重複事件展開、同步與唯讀檢視，並讓會議邀請卡片能提示衝突與加入行事曆。
-- **時間：** 開始 2026-12-08 19:17｜完成 —｜耗時 —
-- **Handoff：** `handoffs/phase-13-contacts-calendar.md`（尚未建立）
+- **時間：** 開始 2026-12-08 19:17｜完成 2026-12-09 07:0x｜耗時 約 11 小時 50 分鐘
+- **Handoff：** `handoffs/phase-13-contacts-calendar.md`
 - **需要使用者協助：** 真實通訊錄的驗證需要對應帳號的授權。
 
 - [x] **P13-01 設計定稿**（Main｜`max`｜依賴：—）
@@ -449,16 +449,16 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 - [x] **P13-10 邀請卡片進階**（Sub·W3｜`high`｜依賴：P13-07、P09-07）
   - 內容：時間衝突提示、加入指定的行事曆、在行事曆中檢視、把回覆狀態寫回行事曆（依供應者能力決定是否另外寄出回覆）。
   - AC：只在確定是自己的行事曆副本時寫入；針對單次發生的邀請不影響整個系列。
-- [ ] **P13-11 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
+- [x] **P13-11 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
   - 內容：依 Phase 結束層執行完整檢查、撰寫 Handoff、文件同步（固定流程第 7 點）、更新 Planning Files、提交 commit。
   - AC：見下方 Phase 驗收。
 
 **Phase 驗收**
 
-- [ ] `check.ps1 -Check Build,Format,Test,Integration,E2E` 通過。
-- [ ] 對測試伺服器完成通訊錄雙向同步；功能矩陣的 X01 完成。
-- [ ] 重複事件與時區的回歸測試集全數通過；功能矩陣的 X02 完成。
-- **Status:** in_progress
+- [x] `check.ps1 -Check Build,Format,Test,Integration,E2E` 通過（另加 Web；第一輪在鎖定的工作階段中有像素、截圖與計時的失敗，解鎖後重跑那些類別全數通過，見交接）。
+- [x] 對測試伺服器完成通訊錄雙向同步；功能矩陣的 X01 完成（Google 與 Microsoft 以假服務驗證，真實帳號在在場清單）。
+- [x] 重複事件與時區的回歸測試集全數通過；功能矩陣的 X02 完成（檢視切換的停頓未達標，見交接）。
+- **Status:** complete
 
 ### Phase 14: 行事曆編輯
 
@@ -494,7 +494,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 
 **Phase 驗收**
 
-- [ ] `check.ps1 -Check Build,Format,Test,Integration,E2E` 通過。
+- [x] `check.ps1 -Check Build,Format,Test,Integration,E2E` 通過（另加 Web；第一輪在鎖定的工作階段中有像素、截圖與計時的失敗，解鎖後重跑那些類別全數通過，見交接）。
 - [ ] 重複事件編輯的回歸測試集全數通過；功能矩陣的 X03 完成。
 - **Status:** pending
 
@@ -581,6 +581,7 @@ Phase 1 ～ 6 的 Phase 層級決策搬到 `archive/task_plan-phases-01-06.md`�
 | P13-06 整合時的決定（12-08）：原文的寫入改為逐行修改（新增 P13-06a，空出位置時派出；在那之前會遺失內容的原文不寫入並列入需要處理）；回覆整個系列時每個例外都改為同一個答案；不更新 `DTSTAMP` 與 `SEQUENCE`；加入行事曆只留下代表的 `UID`；行事曆的共用契約放在 Core 與 Infrastructure 各一個 `CalendarContracts.cs`（Presentation 只能參考 Core） | Ical.Net 5.2.4 序列化時遺失 `urn:x-uid:` 等與會者是資料遺失；「保留原文」是 ADR-0024 的前提；副本是否落後以主辦人的 `DTSTAMP`、`SEQUENCE` 判斷 |
 | P13-03a、P13-08 整合時的決定（12-08）：帳號的通訊錄與行事曆同步設定各存在 `account` 的獨立欄位（不在連線設定的 JSON 中）；行事曆的擁有者只依規格 17.2 第 2 點（不以行事曆使用者位址判斷）；Google 權杖被拒時立即刷新一次（P13-04）；行事曆開啟同步時的主機確認由 Main 補上 | 連線設定在重新授權時整份重寫會清掉同步設定；共用進來的行事曆也在自己的首頁中、使用者位址也包含自己的身分，用它判斷會把別人的行事曆當成自己的；DNS 服務紀錄沒有驗證，換網域時送出帳密前要確認 |
 | P13-04、P13-06a 整合時的決定（12-09）：郵件的 OAuth 重新授權在 Phase 13 不改（仍只要求郵件的範圍，之後通訊錄與行事曆回報未授予、請使用者再同意一次）；漸進同意明確列出全部範圍（Google 桌面應用程式不支援 `include_granted_scopes`）；重新授權成功後以 `IAccountCredentialsListener` 通知通訊錄與行事曆的同步；回覆的行事曆檔也以拆行後的文字載入 | 重新授權流程在 R1 以真實帳號驗證過，改它需要再以真實帳號驗證（列入在場清單）；密碼與 refresh token 就地取代不會產生帳號變更的通知；同一行很多個日期的載入是平方時間 |
+| P13-11 的決定（12-09）：完整檢查在鎖定的工作階段中的失敗（Infrastructure 4、WebView 13、E2E 11）以解鎖後重跑那些類別確認（46、55、38 全部通過或明確執行），不視為 Phase 13 的回歸；行事曆檢視切換的停頓未達標，列入交接的待決定與後續；一小時事件的第三行被裁切是外觀小瑕疵 | Phase 13 沒有改渲染與下載；鎖定時背景程序降速、擷取全黑；同一批測試解鎖後通過 |
 | Phase 13 的設計（12-08，P13-01）：ADR-0023、ADR-0024、規格第 16、17 章；不引入新套件（Google 與 Microsoft 以 `HttpClient`，vCard 擴充自己的讀寫器）；展開以自己的驅動程式包住 Ical.Net 的規則評估；Microsoft 行事曆不納入；回覆郵件照舊寄出；新增 P13-03a（通訊錄儲存與同步協調），P13-04、P13-05 改到 W3；移轉 `0023` 由 P13-03a、`0024` 由 P13-08 建立；DAV 測試伺服器（Radicale）由 P13-03 建立 | 實測結果見 findings（Ical.Net 的自訂時區、`THISANDFUTURE`、高頻規則）；顧問指出儲存與共用契約沒有負責的項目、行事曆的寫入沒有歸屬；Google 未經真實帳號驗證時，省略回覆郵件的錯誤比重複通知嚴重 |
 ## Errors Encountered
 

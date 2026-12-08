@@ -1,6 +1,6 @@
 # Phase 13 Handoff：聯絡人同步與行事曆檢視
 
-- 期間：2026-12-08 19:17 ～ 2026-12-09 07:xx（約 12 小時，含一次換 session）
+- 期間：2026-12-08 19:17 ～ 2026-12-09 07:0x（約 11 小時 50 分鐘，含一次換 session）
 - 版本：維持 `1.0.0-rc.1`；變更記在 `CHANGELOG.md` 的「未發行」
 - 設計：[`ADR-0023`](../../../docs/adr/0023-contacts-address-books-and-sync.md)、[`ADR-0024`](../../../docs/adr/0024-calendar-model-time-zones-and-sync.md)、規格第 16、17 章
 
@@ -16,7 +16,7 @@
 
 **完整檢查**：Build、Format、Integration 通過。Test、Web、E2E 第一輪有失敗：
 - 那一輪執行時工作階段是鎖定的，背景程序被降速，視窗截圖拍到全黑。
-- 解鎖後重跑那些失敗的測試：Infrastructure 46 個、WebView 55 個全部通過；E2E 的結果見「驗收」。
+- 解鎖後重跑那些失敗的測試：Infrastructure 46 個、WebView 55 個全部通過；E2E 失敗的 8 個類別共 38 個測試，37 個通過、1 個是明確執行，沒有任何失敗。第一輪的失敗都來自鎖定的工作階段，沒有 Phase 13 的回歸。
 
 **未達標**：
 - 行事曆檢視切換期間的介面停頓。
@@ -109,9 +109,9 @@
 - 解鎖後重跑失敗的類別：
   - Infrastructure 46 個全部通過。
   - WebView 55 個全部通過。
-  - E2E：E2E_RERUN_RESULT
+  - E2E 失敗的 8 個類別（`ShellScreenshotTests`、`SettingsCenterJourneyTests`、`SendJourneyTests`、`OutboxJourneyTests`、`OperationSettingsTests`、`DraftCrashRecoveryJourneyTests`、`AttentionCenterJourneyTests`、`AccountWizardTests`）共 38 個：37 個通過、1 個是明確執行。
 
-**Phase 驗收**：E2E_ACCEPTANCE
+**Phase 驗收**：`check.ps1` 的 Build、Format、Test、Web、Integration、E2E 通過（鎖定的工作階段造成的失敗，在解鎖之後重跑那些類別通過）。對 Radicale 完成通訊錄雙向同步，功能矩陣的 X01 完成；重複事件與時區的回歸測試集全數通過，X02 完成。真實帳號的驗證與兩個需要前景的鍵盤測試列在在場清單。
 
 ## 風險與未驗證項目
 
