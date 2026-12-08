@@ -62,6 +62,9 @@ public sealed class MailDatabaseTests
             Assert.True(
                 scroll.VerticalViewSize.Value <= viewSizeAtStart * 0.4,
                 $"The list did not load later pages while scrolling (view size {viewSizeAtStart:0.000} to {scroll.VerticalViewSize.Value:0.000}).");
+
+            // 清單有虛擬化，只建立畫面附近的列：後面的頁載入的那一刻畫面還停在前面，捲到已載入內容的底部才看得到新載入的列
+            scroll.SetScrollPercent(ScrollPatternConstants.NoScroll, 100);
             Shell.Settle();
 
             // 畫面上的列來自第三頁之後（一頁 50 個討論串），不是第一頁

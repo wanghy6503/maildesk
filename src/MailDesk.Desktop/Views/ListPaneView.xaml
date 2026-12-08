@@ -65,12 +65,18 @@
       </ItemsControl>
     </StackPanel>
 
+    <!--
+      清單以日期分組。共用的清單樣式在分組時把 CanContentScroll 關掉（以取得逐像素捲動），那會讓虛擬化失效：
+      每一個載入的列都會建立出來，一頁一百列的搜尋結果切換一次要好幾秒。這裡以本機值保持開啟（本機值優先於範本的觸發程序），
+      逐像素捲動由 ScrollUnit="Pixel" 提供，分組時的虛擬化由 IsVirtualizingWhenGrouping 提供
+    -->
     <ListBox x:Name="Rows"
              Grid.Row="1"
              AutomationProperties.AutomationId="MailDesk.ListPane.Rows"
              Background="Transparent"
              BorderThickness="0"
              ItemContainerStyle="{DynamicResource Md.Mail.RowContainer}"
+             ScrollViewer.CanContentScroll="True"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              ScrollViewer.VerticalScrollBarVisibility="Auto"
              VirtualizingPanel.IsVirtualizing="True"
