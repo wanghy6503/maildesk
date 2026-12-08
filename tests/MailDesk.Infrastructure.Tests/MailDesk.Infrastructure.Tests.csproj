@@ -20,6 +20,8 @@
   <ItemGroup>
     <!-- AI 配接器的測試使用協定測試函式庫中的 OpenAI 相容假伺服器；只連結那個資料夾的原始碼，不引入函式庫其他的相依 -->
     <Compile Include="..\MailDesk.ProtocolTesting\Ai\*.cs" Link="Ai\ProtocolTesting\%(Filename)%(Extension)" />
+    <!-- Google 與 Microsoft 通訊錄的測試使用本機回送位址上的假 REST 服務；同樣只連結那個資料夾的原始碼 -->
+    <Compile Include="..\MailDesk.ProtocolTesting\Contacts\*.cs" Link="Contacts\ProtocolTesting\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
