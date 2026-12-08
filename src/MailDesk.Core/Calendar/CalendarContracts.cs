@@ -14,8 +14,11 @@ public readonly record struct CalendarResourceId(long Value);
 /// <param name="End">結束的時刻；必須晚於開始。</param>
 public readonly record struct CalendarWindow(DateTimeOffset Start, DateTimeOffset End)
 {
-    /// <summary>兩段半開區間是否重疊。</summary>
-    public bool Overlaps(DateTimeOffset start, DateTimeOffset end) => start < End && end > Start;
+    /// <summary>
+    /// 一段時間是否落在視窗中：兩段半開區間重疊；長度為零的時間（開始等於結束）在視窗的開始之後、結束之前（含開始）時也算，
+    /// 否則剛好在視窗開始的那一刻發生的事件會被漏掉。
+    /// </summary>
+    public bool Overlaps(DateTimeOffset start, DateTimeOffset end) => start < End && (end > Start || (end == start && start >= Start));
 }
 
 /// <summary>行事曆的擁有者：只有確定是自己的行事曆會被寫入回覆狀態，也只有它參與衝突的檢查。</summary>
