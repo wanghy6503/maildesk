@@ -4,6 +4,8 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using MailDesk.Core.Calendar;
+using MailDesk.Core.Contacts;
 using MailDesk.Core.Scheduling;
 using MailDesk.Core.Settings;
 using MailDesk.Core.Sync;
@@ -263,21 +265,25 @@ internal static class Program
             }).Task,
             stopListening.Token);
 
-        // 系統從睡眠恢復時，既有的連線多半已經失效：讓同步重設退避、捨棄連線並重新連線。範例資料沒有同步。
+        // 系統從睡眠恢復時，既有的連線多半已經失效：讓郵件、通訊錄與行事曆的同步重設退避並重新連線。範例資料沒有同步。
         // 在介面執行緒上訂閱，通知由它的訊息迴圈送達
         // 本機排程只為最早的到期時間設一個計時器，睡眠與系統時間的改變不會反映在計時器上：
         // 恢復與時間改變時重新評估，睡眠跨過的排程因此被判為已錯過，不會在醒來後默默補做
         PowerModeChangedEventHandler? resumed = null;
         EventHandler? timeChanged = null;
         IMailSyncService? sync = host.Services.GetService<IMailSyncService>();
+        IContactSync? contacts = host.Services.GetService<IContactSync>();
+        ICalendarSync? calendars = host.Services.GetService<ICalendarSync>();
         ILocalScheduler? scheduler = host.Services.GetService<ILocalScheduler>();
-        if (sync is not null || scheduler is not null)
+        if (sync is not null || contacts is not null || calendars is not null || scheduler is not null)
         {
             resumed = (_, e) =>
             {
                 if (e.Mode == PowerModes.Resume)
                 {
                     sync?.SystemResumed();
+                    contacts?.SystemResumed();
+                    calendars?.ConnectivityRestored();
                     scheduler?.Reevaluate();
                 }
             };

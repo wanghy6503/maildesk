@@ -1,0 +1,60 @@
+using MailDesk.Core.Accounts;
+using MailDesk.Core.Calendar;
+using MailDesk.Infrastructure.Calendar;
+using MailDesk.Infrastructure.Calendar.Expansion;
+using MailDesk.Infrastructure.Calendar.Storage;
+using MailDesk.Infrastructure.Calendar.Sync;
+using MailDesk.Infrastructure.Storage;
+using MailDesk.Infrastructure.Tests.Contacts.Sync;
+using MailDesk.Infrastructure.Tests.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using CalendarSettingsStore = MailDesk.Infrastructure.Tests.Calendar.Sync.MemorySettingsStore;
+
+namespace MailDesk.Infrastructure.Tests.Calendar;
+
+/// <summary>
+/// 行事曆的同步與展開以桌面程式相同的順序登錄後可以互相取用：儲存同時是資源來源，系列跨度由展開提供，
+/// 發生的查詢讀取同一個儲存與行事曆清單，同步服務也是唯一的主機服務。
+/// </summary>
+public sealed class CalendarRegistrationTests
+{
+    [Fact]
+    public async Task Calendar_sync_and_expansion_resolve_together_with_one_store_and_one_hosted_sync()
+    {
+        using var storage = new TestStorage();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IStorageReader>(storage);
+        services.AddSingleton<IStorageWriter>(storage);
+        services.AddSingleton<IChangeSetFeed>(storage);
+        services.AddSingleton<MailDesk.Core.Settings.ISettingsStore>(new CalendarSettingsStore());
+        services.AddSingleton<IAccountSettingsStore>(new FixedAccountSettings());
+        services.AddSingleton<ISecretStore, UnusedSecrets>();
+
+        services.AddCalendarSync();
+        services.AddCalendarExpansion();
+        await using ServiceProvider provider = services.BuildServiceProvider();
+
+        CalendarStore store = provider.GetRequiredService<CalendarStore>();
+        Assert.Same(store, provider.GetRequiredService<ICalendarResourceSource>());
+        Assert.IsType<CalendarSeriesSpans>(provider.GetRequiredService<ICalendarSeriesSpans>());
+        Assert.IsType<CalendarOccurrenceQuery>(provider.GetRequiredService<ICalendarOccurrenceQuery>());
+        CalendarSyncService sync = provider.GetRequiredService<CalendarSyncService>();
+        Assert.Same(sync, provider.GetRequiredService<ICalendarSync>());
+        Assert.Same(sync, Assert.Single(provider.GetServices<IHostedService>()));
+        Assert.NotNull(provider.GetRequiredService<ICalendarWrites>());
+        Assert.NotNull(provider.GetRequiredService<ICalendarDisplaySettings>());
+    }
+
+    private sealed class UnusedSecrets : ISecretStore
+    {
+        public SecretId Create(string value) => throw new NotSupportedException();
+
+        public SecretReadResult Read(SecretId id) => throw new NotSupportedException();
+
+        public void Replace(SecretId id, string value) => throw new NotSupportedException();
+
+        public void Delete(SecretId id) => throw new NotSupportedException();
+    }
+}

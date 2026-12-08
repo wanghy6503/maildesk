@@ -54,6 +54,8 @@ using MailDesk.Infrastructure.Ai.Reading;
 using MailDesk.Infrastructure.Ai.Search;
 using MailDesk.Infrastructure.Ai.Triage;
 using MailDesk.Infrastructure.Backup;
+using MailDesk.Infrastructure.Calendar.Expansion;
+using MailDesk.Infrastructure.Calendar.Sync;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
 using MailDesk.Infrastructure.Contacts;
@@ -168,8 +170,9 @@ internal static class ShellServiceCollectionExtensions
             // 以及提交成功之後在同步執行者中做的寄件副本、核對與送出後的處理
             services.AddRecipientSuggestions();
 
-            // 本機聯絡人：手動聯絡人與隱藏的位址（只存在這台電腦），自動完成因此合併手動聯絡人並排除隱藏的位址
-            services.AddContacts();
+            // 聯絡人：「這台電腦」與帳號同步的通訊錄（預設關閉，每個帳號分別開啟）、群組與隱藏的位址，自動完成因此合併所有通訊錄的聯絡人並排除隱藏的位址；
+            // 通訊錄的同步協調是主機服務
+            services.AddContactSync();
             services.AddIdentityDirectory();
             services.AddCompose();
             services.AddIdentityManagement();
@@ -182,6 +185,11 @@ internal static class ShellServiceCollectionExtensions
 
             // 會議邀請：解析郵件中的行事曆部分、iTIP 回覆經凍結與寄送的管線送出、答案只記在這台電腦
             services.AddInvites();
+
+            // 行事曆：帳號的 CalDAV 行事曆的同步（預設關閉，每個帳號分別開啟；同步迴圈是主機服務）、加入行事曆與寫回回覆狀態的意圖，
+            // 以及重複事件的展開與發生的查詢
+            services.AddCalendarSync();
+            services.AddCalendarExpansion();
             services.AddScheduling();
             services.AddSmtpSending();
             services.AddSentCopy();
