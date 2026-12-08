@@ -25,7 +25,8 @@
                       IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
                       Label="{Binding Name}"
                       Level="{Binding Level}" />
-        <ItemsControl ItemTemplate="{DynamicResource MailDesk.FolderNode}"
+        <ItemsControl AutomationProperties.Name="{Binding Name}"
+                      ItemTemplate="{DynamicResource MailDesk.FolderNode}"
                       ItemsSource="{Binding Children}"
                       Visibility="{Binding IsExpanded, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
       </StackPanel>
@@ -58,7 +59,9 @@
                         Visibility="{Binding Outbox.HasEntries, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
 
           <!-- 上方是跨帳號的檢視 -->
-          <ItemsControl x:Name="CrossAccountItems" ItemsSource="{Binding Folders.CrossAccountItems}">
+          <ItemsControl x:Name="CrossAccountItems"
+                        AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, FolderPaneViews}"
+                        ItemsSource="{Binding Folders.CrossAccountItems}">
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type mailbox:CrossAccountItemViewModel}">
                 <mail:NavItem Count="{Binding BadgeCount}"
@@ -80,7 +83,9 @@
                        Style="{DynamicResource Md.Text.Caption}"
                        Text="{Binding Search.SavedSearches.SectionTitle}"
                        ToolTip="{Binding Search.SavedSearches.SectionHelp}" />
-            <ItemsControl AutomationProperties.AutomationId="MailDesk.FolderPane.SavedSearches" ItemsSource="{Binding Search.SavedSearches.Items}">
+            <ItemsControl AutomationProperties.AutomationId="MailDesk.FolderPane.SavedSearches"
+                          AutomationProperties.Name="{Binding Search.SavedSearches.SectionTitle}"
+                          ItemsSource="{Binding Search.SavedSearches.Items}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type search:SavedSearchItemViewModel}">
                   <mail:NavItem AutomationProperties.HelpText="{Binding Detail}"
@@ -94,7 +99,9 @@
           </StackPanel>
 
           <!-- 下方是各帳號的資料夾樹 -->
-          <ItemsControl x:Name="AccountItems" ItemsSource="{Binding Folders.Accounts}">
+          <ItemsControl x:Name="AccountItems"
+                        AutomationProperties.Name="{loc:Text {x:Type shell:ShellStrings}, FolderPaneAccounts}"
+                        ItemsSource="{Binding Folders.Accounts}">
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type mailbox:AccountNodeViewModel}">
                 <StackPanel Margin="0,8,0,0">
@@ -114,7 +121,8 @@
                             Visibility="{Binding Status.HasIcon, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}"
                             Click="OnAccountStatusClick" />
                   </Grid>
-                  <ItemsControl ItemTemplate="{DynamicResource MailDesk.FolderNode}"
+                  <ItemsControl AutomationProperties.Name="{Binding Name}"
+                                ItemTemplate="{DynamicResource MailDesk.FolderNode}"
                                 ItemsSource="{Binding Folders}"
                                 Visibility="{Binding IsExpanded, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
                 </StackPanel>

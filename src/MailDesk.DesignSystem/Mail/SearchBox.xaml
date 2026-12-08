@@ -157,6 +157,7 @@
                 <!-- 範圍 chip：搜尋欄有焦點、有文字或有條件時才顯示 -->
                 <ItemsControl x:Name="ScopeChips"
                               Grid.Column="1"
+                              AutomationProperties.Name="{TemplateBinding ScopeName}"
                               VerticalAlignment="Center"
                               interaction:InteractionState.Preview="None"
                               Focusable="False"
@@ -180,6 +181,7 @@
                 <!-- 篩選與條件 chip：以退格鍵（文字游標在最前面時）或關閉按鈕移除 -->
                 <ItemsControl Grid.Column="2"
                               VerticalAlignment="Center"
+                              AutomationProperties.Name="{x:Static mail:MailStrings.SearchConditions}"
                               interaction:InteractionState.Preview="None"
                               Focusable="False"
                               ItemsSource="{TemplateBinding Conditions}">

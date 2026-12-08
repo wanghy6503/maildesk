@@ -37,6 +37,9 @@ public static class MailStrings
 
     public static string SearchSuggestions => Get(nameof(SearchSuggestions));
 
+    /// <summary>搜尋欄中篩選與條件 chip 的清單。</summary>
+    public static string SearchConditions => Get(nameof(SearchConditions));
+
     public static string Remove => Get(nameof(Remove));
 
     public static string ClearSelection => Get(nameof(ClearSelection));

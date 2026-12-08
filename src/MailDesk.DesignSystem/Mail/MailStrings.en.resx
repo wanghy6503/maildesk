@@ -123,4 +123,7 @@
   <data name="Collapse" xml:space="preserve">
     <value>Collapse</value>
   </data>
+  <data name="SearchConditions" xml:space="preserve">
+    <value>Search conditions</value>
+  </data>
 </root>

@@ -123,4 +123,7 @@
   <data name="Collapse" xml:space="preserve">
     <value>收合</value>
   </data>
+  <data name="SearchConditions" xml:space="preserve">
+    <value>搜尋條件</value>
+  </data>
 </root>

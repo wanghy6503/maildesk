@@ -183,4 +183,10 @@
   <data name="MessageCommands" xml:space="preserve">
     <value>這封郵件</value>
   </data>
+  <data name="FolderPaneViews" xml:space="preserve">
+    <value>跨帳號的檢視</value>
+  </data>
+  <data name="FolderPaneAccounts" xml:space="preserve">
+    <value>帳號</value>
+  </data>
 </root>

@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
+using MailDesk.Core.Updates;
 using MailDesk.DesignSystem.Theming;
 using MailDesk.Desktop.Integration;
 using MailDesk.Infrastructure.Profiles;
@@ -46,10 +47,12 @@ internal sealed partial class AuditHost : IAsyncDisposable
     /// 建立容器。<paramref name="shellPresenters"/> 為 <see langword="true"/> 時，回饋、覆蓋介面與確認對話框由主視窗呈現
     /// （與啟動流程相同）；否則改用不顯示任何東西的替身，不需要建立主視窗。
     /// </summary>
-    public static async Task<AuditHost> CreateAsync(ThemeService theme, bool sampleData, bool shellPresenters = false)
+    /// <param name="updates">更新服務；啟動流程另外登錄它，沒有提供時與開發建置相同，「關於」頁不顯示更新的操作。</param>
+    public static async Task<AuditHost> CreateAsync(ThemeService theme, bool sampleData, bool shellPresenters = false, IUpdateService? updates = null)
     {
+        EnsureApplicationResources();
         var host = new AuditHost();
-        host.Build(theme, sampleData, shellPresenters);
+        host.Build(theme, sampleData, shellPresenters, updates);
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         return host;
     }
@@ -198,6 +201,23 @@ internal sealed partial class AuditHost : IAsyncDisposable
         (owner.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException($"{owner.GetType().Name}.{name} was not found.")).Invoke(owner, arguments);
 
+    /// <summary>
+    /// 建立主視窗並接上外殼，再顯示在畫面之外。順序與啟動流程相同：主題、外殼（網頁區載入之前），再顯示；
+    /// 設定是空的，視窗位置的記憶沒有保存過的位置，不會把視窗放回畫面上（顯示之後仍然檢查）。
+    /// 關閉主視窗原本會結束應用程式，測試主機的應用程式要留給後面的測試，所以接上一個不結束的關閉流程。
+    /// </summary>
+    public async Task<Window> ShowMainWindowAsync(ThemeService theme)
+    {
+        var window = (Window)Service("MailDesk.Desktop.MainWindow");
+        theme.Attach(window);
+        PropertyInfo exit = window.GetType().GetProperty("Exit", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        exit.SetValue(window, DispatchProxy.Create(exit.PropertyType, typeof(StayingExit)));
+        Call(window, "Attach", Service("MailDesk.Desktop.Shell.ShellContext"));
+        await ShowAsync(window);
+        await SettleAsync();
+        return window;
+    }
+
     /// <summary>容器中以桌面程式內部型別登錄的服務。</summary>
     public object Service(string typeName) => Provider.GetRequiredService(DesktopType(typeName));
 
@@ -255,7 +275,7 @@ internal sealed partial class AuditHost : IAsyncDisposable
     }
 
     /// <summary>與啟動流程相同的註冊；回饋的呈現改用不顯示任何東西的替身，避免建立真正的主視窗。</summary>
-    private void Build(ThemeService theme, bool sampleData, bool shellPresenters)
+    private void Build(ThemeService theme, bool sampleData, bool shellPresenters, IUpdateService? updates)
     {
         string directory = Path.Combine(_profileDirectory, sampleData ? "sample" : "mail");
         Directory.CreateDirectory(directory);
@@ -269,10 +289,16 @@ internal sealed partial class AuditHost : IAsyncDisposable
         services.AddSingleton(profile);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(theme);
+        services.AddSingleton(DesktopType("MailDesk.Desktop.MainWindow"));
         services.AddSingleton<ISettingsStore>(new InMemorySettingsStore());
         Invoke("MailDesk.Desktop.Shell.ShellServiceCollectionExtensions", "AddShell", services, options);
         Invoke("MailDesk.Desktop.Integration.IntegrationServiceCollectionExtensions", "AddWindowsIntegration", services, AppIdentity.ForCurrentProcess(profile));
         Invoke("MailDesk.Desktop.Tray.TrayServiceCollectionExtensions", "AddTrayAndStartup", services);
+        if (updates is not null)
+        {
+            services.AddSingleton(updates);
+        }
+
         if (!shellPresenters)
         {
             var silent = new SilentAuditPresenter();
@@ -303,6 +329,15 @@ internal sealed partial class AuditHost : IAsyncDisposable
         SettingsCenterPageDescriptor Descriptor,
         Type View,
         Func<IServiceProvider, SettingsCenterPageContext, ISettingsCenterPage> Create);
+
+    /// <summary>主視窗的關閉流程：不縮到系統匣，關閉之後也不結束應用程式。</summary>
+#pragma warning disable CA1852 // 代理在執行時衍生這個型別，所以不能密封
+    public class StayingExit : DispatchProxy
+#pragma warning restore CA1852
+    {
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            targetMethod?.ReturnType == typeof(bool) ? false : null;
+    }
 
     private sealed class SilentAuditPresenter : IAnnouncer, IOverlayPresenter
     {

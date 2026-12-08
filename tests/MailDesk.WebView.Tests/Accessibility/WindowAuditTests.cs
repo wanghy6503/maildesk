@@ -1,5 +1,6 @@
 using System.Windows;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Updates;
 using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Attention;
@@ -202,6 +203,25 @@ public sealed class WindowAuditTests
         });
     }
 
+    [Theory]
+    [InlineData(UpdateState.UpdateAvailable)]
+    [InlineData(UpdateState.Downloading)]
+    [InlineData(UpdateState.ReadyToApply)]
+    [InlineData(UpdateState.Failed)]
+    public async Task The_about_page_names_its_update_controls_when_updates_are_available(UpdateState state)
+    {
+        await RegionApp.InvokeAsync(async theme =>
+        {
+            var updates = new FixedUpdates(new UpdateStatus(state, "9.9.9", 40, DateTimeOffset.UtcNow));
+            await using AuditHost host = await AuditHost.CreateAsync(theme, sampleData: false, updates: updates);
+            AuditHost.PageRegistration about = host.SettingsPages().Single(page => page.Descriptor.Id == "about");
+            FrameworkElement view = await host.SettingsPageViewAsync(about, TimeSpan.FromSeconds(15));
+            Window window = await host.HostAsync(view, "MailDesk.Audit.About");
+
+            AssertAudited($"about:{state}", window, minimumControls: 6);
+        });
+    }
+
     private static void AssertAudited(string screen, Window window, int minimumControls)
     {
         AssertNoFindings(AutomationAudit.Inspect(screen, window));
@@ -214,4 +234,26 @@ public sealed class WindowAuditTests
             findings.Count == 0,
             $"The automation tree has {findings.Count} accessibility problem(s):{Environment.NewLine}"
                 + string.Join(Environment.NewLine, findings.Select(finding => "  " + finding)));
+
+    /// <summary>有更新來源、狀態固定的更新服務；不連線、不下載。</summary>
+    private sealed class FixedUpdates(UpdateStatus status) : IUpdateService
+    {
+        public event EventHandler? StatusChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool IsAvailable => true;
+
+        public string CurrentVersion => "1.0.0";
+
+        public UpdateStatus Status => status;
+
+        public Task CheckAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task DownloadAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public bool ApplyAndRestart() => false;
+    }
 }
