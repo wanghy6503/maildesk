@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using MailDesk.Core.Contacts;
+using MailDesk.Infrastructure.Contacts.VCard;
 using MailDesk.Infrastructure.Mime;
 
 namespace MailDesk.Infrastructure.Contacts;
@@ -27,19 +28,17 @@ namespace MailDesk.Infrastructure.Contacts;
 /// </remarks>
 public static class VCardReader
 {
-    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
     /// <summary>讀出檔案中的每張卡片，依檔案中的順序；欄位是 <see cref="ContactFields.Normalize"/> 的形式。</summary>
     /// <param name="content">檔案的內容。</param>
     /// <param name="fallback">檔案沒有 BOM、又不是合法的 UTF-8 時使用的編碼。</param>
     public static IReadOnlyList<ContactFields> Read(ReadOnlySpan<byte> content, Encoding fallback)
     {
         ArgumentNullException.ThrowIfNull(fallback);
-        (byte[] bytes, Encoding fileEncoding) = Prepare(content, fallback);
+        (byte[] bytes, Encoding fileEncoding) = VCardSyntax.Prepare(content, fallback);
         var cards = new List<ContactFields>();
         CardBuilder? card = null;
         int nested = 0;
-        foreach (byte[] line in LogicalLines(bytes))
+        foreach (byte[] line in VCardSyntax.LogicalLines(bytes))
         {
             if (Parse(line) is not { } property)
             {
@@ -90,114 +89,9 @@ public static class VCardReader
         return cards;
     }
 
-    /// <summary>依 BOM 或內容決定整個檔案的編碼；UTF-16 的檔案先轉為 UTF-8 的位元組，之後一律以位元組處理。</summary>
-    private static (byte[] Bytes, Encoding Encoding) Prepare(ReadOnlySpan<byte> content, Encoding fallback)
-    {
-        if (content.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]))
-        {
-            return (content[3..].ToArray(), Encoding.UTF8);
-        }
-
-        if (content.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xFE]) || content.StartsWith((ReadOnlySpan<byte>)[0xFE, 0xFF]))
-        {
-            Encoding utf16 = content[0] == 0xFF ? Encoding.Unicode : Encoding.BigEndianUnicode;
-            string text = MailCharsets.Lenient(utf16).GetString(content[2..]);
-            return (Encoding.UTF8.GetBytes(text), Encoding.UTF8);
-        }
-
-        try
-        {
-            _ = StrictUtf8.GetCharCount(content);
-            return (content.ToArray(), Encoding.UTF8);
-        }
-        catch (DecoderFallbackException)
-        {
-            return (content.ToArray(), fallback);
-        }
-    }
-
-    /// <summary>
-    /// 分行並接回折行。Quoted-Printable 的值以行尾的 <c>=</c> 表示下一行是同一個值（2.1 的軟換行），這時整個下一行都接上；
-    /// 其他行以空白或 Tab 開頭時去掉那一個字元後接上。
-    /// </summary>
-    private static List<byte[]> LogicalLines(byte[] bytes)
-    {
-        var lines = new List<byte[]>();
-        List<byte>? current = null;
-        bool currentIsQuotedPrintable = false;
-        int start = 0;
-        while (start <= bytes.Length)
-        {
-            int end = Array.IndexOf(bytes, (byte)'\n', start);
-            int next = end < 0 ? bytes.Length + 1 : end + 1;
-            int length = (end < 0 ? bytes.Length : end) - start;
-            if (length > 0 && bytes[start + length - 1] == '\r')
-            {
-                length--;
-            }
-
-            ReadOnlySpan<byte> physical = bytes.AsSpan(start, length);
-            start = next;
-
-            if (current is not null && currentIsQuotedPrintable && current.Count > 0 && current[^1] == '=')
-            {
-                current.RemoveAt(current.Count - 1);
-                current.AddRange(physical);
-                continue;
-            }
-
-            if (current is not null && physical.Length > 0 && physical[0] is (byte)' ' or (byte)'\t')
-            {
-                current.AddRange(physical[1..]);
-                continue;
-            }
-
-            if (current is not null)
-            {
-                lines.Add([.. current]);
-            }
-
-            current = physical.Length == 0 ? null : [.. physical];
-            currentIsQuotedPrintable = current is not null && IsQuotedPrintable(physical);
-        }
-
-        if (current is not null)
-        {
-            lines.Add([.. current]);
-        }
-
-        return lines;
-    }
-
-    private static bool IsQuotedPrintable(ReadOnlySpan<byte> line)
-    {
-        int colon = HeaderEnd(line);
-        string header = Encoding.Latin1.GetString(colon < 0 ? line : line[..colon]);
-        return header.Contains("QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>名稱與參數之後的冒號（引號中的不算）的位置；沒有時為 -1。</summary>
-    private static int HeaderEnd(ReadOnlySpan<byte> line)
-    {
-        bool quoted = false;
-        for (int i = 0; i < line.Length; i++)
-        {
-            if (line[i] == '"')
-            {
-                quoted = !quoted;
-            }
-            else if (line[i] == ':' && !quoted)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
     private static Property? Parse(byte[] line)
     {
-        int colon = HeaderEnd(line);
+        int colon = VCardSyntax.HeaderEnd(line);
         if (colon <= 0)
         {
             return null;
@@ -205,7 +99,7 @@ public static class VCardReader
 
         // 名稱與參數只有 ASCII；Latin-1 逐位元組對應，不會因為不認得的位元組失敗
         string header = Encoding.Latin1.GetString(line, 0, colon);
-        List<string> parts = SplitOutsideQuotes(header, ';');
+        List<string> parts = VCardSyntax.SplitOutsideQuotes(header, ';');
         string name = parts[0].Trim();
         int dot = name.LastIndexOf('.');
         if (dot >= 0)
@@ -224,113 +118,6 @@ public static class VCardReader
 
     private static bool IsVCard(Property property) =>
         Encoding.Latin1.GetString(property.Value).Trim().Equals("VCARD", StringComparison.OrdinalIgnoreCase);
-
-    private static List<string> SplitOutsideQuotes(string text, char separator)
-    {
-        var parts = new List<string>();
-        var current = new StringBuilder();
-        bool quoted = false;
-        foreach (char c in text)
-        {
-            if (c == '"')
-            {
-                quoted = !quoted;
-                current.Append(c);
-            }
-            else if (c == separator && !quoted)
-            {
-                parts.Add(current.ToString());
-                current.Clear();
-            }
-            else
-            {
-                current.Append(c);
-            }
-        }
-
-        parts.Add(current.ToString());
-        return parts;
-    }
-
-    /// <summary>Quoted-Printable 的解碼：<c>=XX</c> 是一個位元組，其他的 <c>=</c> 保留原樣。</summary>
-    private static byte[] DecodeQuotedPrintable(byte[] value)
-    {
-        var decoded = new List<byte>(value.Length);
-        for (int i = 0; i < value.Length; i++)
-        {
-            if (value[i] == '=' && i + 2 < value.Length && IsHex(value[i + 1]) && IsHex(value[i + 2]))
-            {
-                decoded.Add((byte)((HexValue(value[i + 1]) << 4) | HexValue(value[i + 2])));
-                i += 2;
-            }
-            else
-            {
-                decoded.Add(value[i]);
-            }
-        }
-
-        return [.. decoded];
-
-        static bool IsHex(byte b) => b is >= (byte)'0' and <= (byte)'9' or >= (byte)'A' and <= (byte)'F' or >= (byte)'a' and <= (byte)'f';
-
-        static int HexValue(byte b) => b <= '9' ? b - '0' : (b | 0x20) - 'a' + 10;
-    }
-
-    /// <summary>以分隔字元切開結構化的值（前面是反斜線的分隔字元不切），各部分尚未解除跳脫。</summary>
-    private static List<string> SplitStructured(string value, char separator)
-    {
-        var parts = new List<string>();
-        var current = new StringBuilder();
-        for (int i = 0; i < value.Length; i++)
-        {
-            if (value[i] == '\\' && i + 1 < value.Length)
-            {
-                current.Append(value[i]).Append(value[i + 1]);
-                i++;
-            }
-            else if (value[i] == separator)
-            {
-                parts.Add(current.ToString());
-                current.Clear();
-            }
-            else
-            {
-                current.Append(value[i]);
-            }
-        }
-
-        parts.Add(current.ToString());
-        return parts;
-    }
-
-    /// <summary>3.0 與 4.0 的解除跳脫；2.1 只把 <c>\;</c> 還原為分號。</summary>
-    private static string Unescape(string value, bool escaped)
-    {
-        if (!escaped)
-        {
-            return value.Replace("\\;", ";", StringComparison.Ordinal);
-        }
-
-        var result = new StringBuilder(value.Length);
-        for (int i = 0; i < value.Length; i++)
-        {
-            if (value[i] == '\\' && i + 1 < value.Length)
-            {
-                char next = value[++i];
-                result.Append(next switch
-                {
-                    'n' or 'N' => '\n',
-                    _ => next,
-                });
-            }
-            else
-            {
-                result.Append(value[i]);
-            }
-        }
-
-        return result.ToString();
-    }
 
     private sealed record Property(string Name, Parameters Parameters, byte[] Value);
 
@@ -361,7 +148,7 @@ public static class VCardReader
             switch (key)
             {
                 case "TYPE":
-                    foreach (string type in SplitOutsideQuotes(value, ','))
+                    foreach (string type in VCardSyntax.SplitOutsideQuotes(value, ','))
                     {
                         foreach (string inner in Unquote(type).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                         {
@@ -432,7 +219,7 @@ public static class VCardReader
                 return;
             }
 
-            byte[] raw = property.Parameters.IsQuotedPrintable ? DecodeQuotedPrintable(property.Value) : property.Value;
+            byte[] raw = property.Parameters.IsQuotedPrintable ? VCardSyntax.DecodeQuotedPrintable(property.Value) : property.Value;
             Encoding encoding = property.Parameters.Charset is { } declared && MailCharsets.TryResolve(declared, out Encoding? resolved)
                 ? resolved
                 : fileEncoding;
@@ -460,13 +247,13 @@ public static class VCardReader
                 switch (property.Name)
                 {
                     case "FN" when formatted.Length == 0:
-                        formatted = Unescape(text, _escaped).Trim();
+                        formatted = VCardSyntax.Unescape(text, _escaped).Trim();
                         break;
                     case "N" when name.Count == 0:
-                        name = [.. SplitStructured(text, ';').Select(part => Unescape(part, _escaped).Trim())];
+                        name = [.. VCardSyntax.SplitStructured(text, ';').Select(part => VCardSyntax.Unescape(part, _escaped).Trim())];
                         break;
                     case "EMAIL":
-                        string address = Unescape(text, _escaped).Trim();
+                        string address = VCardSyntax.Unescape(text, _escaped).Trim();
                         if (address.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
                         {
                             address = address["mailto:".Length..];
@@ -475,7 +262,7 @@ public static class VCardReader
                         emails.Add((address, property.Parameters.Preference ?? int.MaxValue, emails.Count));
                         break;
                     case "TEL":
-                        string phone = Unescape(text, _escaped).Trim();
+                        string phone = VCardSyntax.Unescape(text, _escaped).Trim();
                         if (phone.StartsWith("tel:", StringComparison.OrdinalIgnoreCase))
                         {
                             phone = phone["tel:".Length..];
@@ -484,13 +271,13 @@ public static class VCardReader
                         phones.Add(phone);
                         break;
                     case "ORG" when company.Length == 0:
-                        company = string.Join(", ", SplitStructured(text, ';').Select(part => Unescape(part, _escaped).Trim()).Where(part => part.Length > 0));
+                        company = string.Join(", ", VCardSyntax.SplitStructured(text, ';').Select(part => VCardSyntax.Unescape(part, _escaped).Trim()).Where(part => part.Length > 0));
                         break;
                     case "TITLE" when title.Length == 0:
-                        title = Unescape(text, _escaped).Trim();
+                        title = VCardSyntax.Unescape(text, _escaped).Trim();
                         break;
                     case "NOTE":
-                        notes.Add(Unescape(text, _escaped));
+                        notes.Add(VCardSyntax.Unescape(text, _escaped));
                         break;
                 }
             }
