@@ -3620,7 +3620,19 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 
 ### 16.19 驗證
 
-實作完成時依測試類別填寫（Phase 13 交接）。驗收條件：vCard 3.0 與 4.0 的往返（多值屬性、群組前綴、參數、折行與跳脫、未知屬性）；對容器伺服器的探索、多本通訊錄、初次與增量同步、權杖失效、新增、修改、刪除、版本衝突；Google 與 Microsoft 的假服務；來源限制與 https；帳號移除、備份、還原後的暫停與副作用規則。
+驗收條件：vCard 3.0 與 4.0 的往返（多值屬性、群組前綴、參數、折行與跳脫、未知屬性）；對容器伺服器的探索、多本通訊錄、初次與增量同步、權杖失效、新增、修改、刪除、版本衝突；Google 與 Microsoft 的假服務；來源限制與 https；帳號移除、備份、還原後的暫停與副作用規則。
+
+| 範圍 | 測試 |
+|------|------|
+| 欄位與顯示名稱 | Core `Contacts/ContactCardTests` |
+| vCard 的讀寫與保留式寫回、群組的兩種形式 | Infrastructure `Contacts/VCard/VCardDocumentTests`、`VCardContactsTests`、`VCardGroupsTests` |
+| WebDAV 核心：探索（DNS 服務紀錄、固定路徑、主機確認）、傳輸（https、來源限制、XML 的大小與 DTD、轉址）、同步報告與比對、資源的條件寫入、日誌 | Infrastructure `Dav/DavDiscoveryTests`、`DavTransportTests`、`DavSyncTests`、`DavResourceTests`、`DavLoggingTests`；`Contacts/CardDav/CardDavClientTests` |
+| 儲存、移轉、多通訊錄的寫入、合併規則、唯讀、合併重複、匯入匯出、自動完成、群組展開、帳號移除、備份 | Infrastructure `Contacts/AddressBookContactsTests`、`AddressBookMigrationTests`、`AddressBookRecipientsTests`、`ContactBackupTests`、`ContactsRegistrationTests` |
+| 同步協調：拉取、送出、衝突重新套用、需要處理、退避與 `Retry-After`、還原後的暫停、排程 | Infrastructure `Contacts/Sync/ContactSyncTests`、`ContactSyncScheduleTests`、`CardDavProviderTests` |
+| Google 與 Microsoft（假服務）、漸進同意、依範圍的權杖 | Infrastructure `Contacts/Google/GoogleContactsTests`、`CloudContactsOAuthTests`、`Contacts/MicrosoftGraph/MicrosoftContactsTests`、`OAuth/OAuthScopeConsentTests`、`OAuthScopedTokenTests`、`OAuthScopeGrantsTests` |
+| 對 Radicale 的探索、多本通訊錄、初次與增量同步、新增、修改、刪除、衝突、群組、伺服器接受的卡片 | Integration `Dav/CardDavDiscoveryTests`、`CardDavSyncTests`、`CardDavWriteTests`、`Contacts/RadicaleContactSyncTests`、`RadicaleCardAcceptanceTests` |
+| 介面：三欄、表單的能力限制、唯讀的說明、合併、匯入的目的地、命令、帳號設定的同步區段、需要處理、收件者的群組 | Presentation `Contacts/*`、`Accounts/AccountSyncSectionTests`、`Attention/SyncAttentionSourceTests`、`Compose/Recipients/RecipientGroupTests`；WebView `Accessibility/ContactsAuditTests`、`Localization/TruncationTests`；E2E `ContactsJourneyTests`（F6 的三欄是明確執行） |
+| 副作用規則（AI 與 MCP 不能參考寫入服務） | Architecture `SideEffectRules` |
 
 ## 17. 行事曆
 
@@ -3733,12 +3745,12 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 
 1. **進入**：導覽軌的「行事曆」（工作區的模式，取代清單與閱讀區，與聯絡人相同的做法）；快捷鍵與命令面板的「前往行事曆」。
 2. **版面**：左側窗格是迷你月曆與行事曆清單（依帳號分組；每個行事曆有顏色與顯示的核取方塊；右鍵選單：改顏色、恢復伺服器的顏色）；上方是今天、上一段、下一段、目前的期間、檢視的切換（日、週、月、議程）與重新整理；中間是檢視；選取事件時右側顯示詳情。
-3. **日與週**：全天事件列在上方；計時事件依時間排在格線上，重疊的事件分欄並排（同一群互相重疊的事件平分寬度）；目前時間線（每分鐘更新）；開啟時捲到上午 8 點或目前時間；一週的第一天依介面語言的文化。
+3. **日與週**：全天事件列在上方；計時事件依時間排在格線上，重疊的事件分欄並排（同一群互相重疊的事件平分寬度；週檢視最多 4 欄、日檢視最多 12 欄，其餘以「還有 N 個」代表；寬度小於 40 像素的事件只畫顏色，標題在工具提示與自動化名稱中）；每天的全天事件最多 3 列；目前時間線（每分鐘更新）；開啟時捲到上午 8 點或目前時間；一週的第一天依介面語言的文化。
 4. **月**：每格列出當天的事件（全天與多日的在上），放不下時顯示「還有 N 個」，點按開啟那一天的日檢視。
 5. **議程**：從今天起 30 天、依日期分組的清單，可以往後載入；沒有事件的日子不列。
-6. **詳情**（唯讀）：標題、時間（本機時區；原時區不同時另外顯示）、重複的摘要、地點（網址與電話經 5.10 的確認開啟）、行事曆與帳號、主辦人、與會者（前 20 位與總數，含回覆狀態）、我的回覆狀態、描述（純文字，網址經 5.10 的確認開啟）。「重複太頻繁」與「行事曆中的副本較舊」等標示在這裡說明。
-7. **鍵盤**：Ctrl+Alt+左右方向鍵切換到上一段或下一段（作用域是行事曆），T 回到今天（Gmail 範本），1、2、3、4 切換日、週、月、議程（Gmail 範本）；Outlook 範本對應 Ctrl+Alt+1 ～ 4；方向鍵在事件之間移動選取，Enter 開啟詳情，Esc 關閉詳情；F6 在窗格之間循環（2.5）。事件都有自動化名稱（標題、時間、行事曆）。
-8. **效能**：一週 500 個事件、一個月 2,000 個事件時，切換期間與捲動的介面停頓不超過 100 毫秒；展開在背景執行，結果到達前保留上一個畫面。
+6. **詳情**（唯讀）：標題、時間（本機時區；原時區不同時另外顯示）、重複的摘要、地點（網址經 5.10 的確認開啟；電話目前只顯示為文字）、行事曆與帳號、主辦人、與會者（前 20 位與總數，含回覆狀態）、我的回覆狀態、描述（純文字，網址經 5.10 的確認開啟）。「重複太頻繁」等標示在這裡說明（「行事曆中的副本較舊」需要邀請郵件才能判斷，只在邀請卡片顯示）。
+7. **鍵盤**：Ctrl+Alt+左右方向鍵切換到上一段或下一段（作用域是行事曆），T 回到今天（Gmail 範本），1、2、3、4 切換日、週、月、議程（Gmail 範本）；Outlook 範本對應 Ctrl+Alt+1 ～ 4；Ctrl+2 前往行事曆；方向鍵在事件之間移動選取，Enter 開啟詳情，Esc 關閉詳情；F6 在窗格之間循環（2.5）。事件都有自動化名稱（標題、時間、行事曆）。
+8. **效能**：一週 500 個事件、一個月 2,000 個事件時，切換期間與捲動的介面停頓不超過 100 毫秒；展開在背景執行，結果到達前保留上一個畫面。（Phase 13 的量測：捲動符合；切換期間週 500 個事件最長約 590 毫秒、月 2,000 個約 290 毫秒，未達標，停頓來自事件元素的拆除與重建，見 Phase 13 交接。）
 9. 檢視只顯示「這台電腦已同步」的資料，沒有開啟同步的帳號在行事曆清單中顯示「在帳號設定中開啟行事曆同步」。
 
 ### 17.11 與既有機制的接線
@@ -3790,4 +3802,15 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 
 ### 17.15 驗證
 
-實作完成時依測試類別填寫（Phase 13 交接）。驗收條件：時區樣本（Windows 名稱、Outlook 顯示名稱、自訂時區、過期的 `VTIMEZONE`、浮動、跨日光節約時間、全天）；展開（RFC 5545 的樣本、Legacy 測試案例的移植、例外與 `THISANDFUTURE`、惡意樣本在時限內結束）；對容器伺服器的探索、多個行事曆、初次與增量同步、權杖失效；寫入（加入、回覆狀態、衝突時重新套用、只寫自己的副本、單次發生）；檢視的效能、截圖審查與純鍵盤導覽。
+驗收條件：時區樣本（Windows 名稱、Outlook 顯示名稱、自訂時區、過期的 `VTIMEZONE`、浮動、跨日光節約時間、全天）；展開（RFC 5545 的樣本、Legacy 測試案例的移植、例外與 `THISANDFUTURE`、惡意樣本在時限內結束）；對容器伺服器的探索、多個行事曆、初次與增量同步、權杖失效；寫入（加入、回覆狀態、衝突時重新套用、只寫自己的副本、單次發生）；檢視的效能、截圖審查與純鍵盤導覽。
+
+| 範圍 | 測試 |
+|------|------|
+| 時間的表示與視窗 | Core `Calendar/CalendarTimeTests`、`CalendarWindowTests` |
+| 時區層的樣本 | Infrastructure `Calendar/TimeZones/CalendarTimeZoneResolverTests` |
+| 資源的解析、原文的逐行編輯、同一行很多個日期的載入 | Infrastructure `Calendar/ICalendar/CalendarResourceParserTests`、`CalendarResourceEditorTests`、`CalendarResourceEditorLineTests`、`LongDateListLoadingTests` |
+| 展開：標準的範例、移植的案例、例外與 `THISANDFUTURE`、惡意樣本、系列跨度、快取、發生的查詢與衝突 | Infrastructure `Calendar/Expansion/StandardRecurrenceExampleTests`、`ExpansionScenarioTests`、`RecurrenceExpansionTests`、`ExpansionLimitTests`、`CalendarSeriesSpansTests`、`CalendarExpansionCacheTests`、`CalendarOccurrenceQueryTests` |
+| 儲存、移轉、備份；同步（探索、初次與增量、擁有者、退避、驗證與立即重試、暫停、關閉）；寫入（加入、回覆狀態、衝突、拒絕、唯讀、單次發生、自訂時區）；登錄 | Infrastructure `Calendar/Storage/*`、`Calendar/Sync/*`、`Calendar/Writes/*`、`Calendar/CalendarRegistrationTests`、`OAuth/CalendarAccessTokensTests` |
+| 邀請卡片的行事曆部分、收到含行事曆部分的新郵件 | Infrastructure `Invites/InviteCalendarPlannerTests`、`InviteCalendarReplyTests`、`CalendarMailArrivalsTests`；Presentation `Reading/ReadingInviteTests`、`Attention/CalendarWriteAttentionSourceTests` |
+| 對 Radicale 的探索、多個行事曆、初次與增量同步、權杖失效、加入行事曆、寫回回覆狀態、衝突時重新套用、邀請的端對端 | Integration `Dav/CalDavSmokeTests`、`Calendar/CalendarRadicaleTests`、`Invites/InviteCalendarRadicaleTests`、`InviteCalendarCompositionTests` |
+| 檢視：期間、重疊排版、文字、命令、工作區、檢視模型；稽核與截斷；端對端旅程（純鍵盤是明確執行）；停頓量測（明確執行） | Presentation `Calendar/*`；WebView `Calendar/CalendarViewTests`、`CalendarStallMeasurements`；E2E `Calendar/CalendarJourneyTests` |
