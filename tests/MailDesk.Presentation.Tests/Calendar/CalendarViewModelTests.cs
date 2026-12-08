@@ -433,6 +433,26 @@ public sealed class CalendarViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Going_to_an_occurrence_hidden_behind_a_more_entry_opens_its_day_and_selects_it()
+    {
+        List<CalendarOccurrence> crowded = [.. Enumerable.Range(0, 6).Select(index =>
+            CalendarData.Timed(CalendarData.Work, $"擁擠 {index}", new DateTime(2026, 12, 23, 9, 0, 0), new DateTime(2026, 12, 23, 10, 0, 0)))];
+        _harness.Occurrences.Data.AddRange(crowded);
+        await _harness.OpenAsync();
+        Assert.DoesNotContain(Calendar.Items, item => item.Occurrence == crowded[5]);
+
+        Task<bool> found = Calendar.GoToOccurrenceAsync(CalendarViewModel.TargetOf(crowded[5]));
+        await _harness.SettleAsync();
+        await _harness.SettleAsync();
+
+        Assert.True(await found);
+        Assert.Equal(new CalendarPeriod(CalendarViewMode.Day, new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)), Calendar.DisplayedPeriod);
+        Assert.Same(crowded[5], Calendar.SelectedItem?.Occurrence);
+        Assert.True(Calendar.IsDetailsOpen);
+        Assert.Empty(_harness.Notices);
+    }
+
+    [Fact]
     public async Task Going_to_an_occurrence_of_a_hidden_calendar_or_a_missing_event_explains_why_it_is_not_shown()
     {
         CalendarOccurrence family = CalendarData.Timed(CalendarData.Family, "家聚", new DateTime(2026, 12, 26, 18, 0, 0), new DateTime(2026, 12, 26, 20, 0, 0), "uid-family");

@@ -749,6 +749,23 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
         // 選取以事件的識別保存：重新查詢之後選取同一次發生；找不到時清除選取並關閉詳情
         if (_pendingTarget is { } target)
         {
+            // 要前往的那一次在日或週檢視中被「還有 N 個」代表時，改到日檢視（日檢視也放不下時改到那一天起的議程）再選取它
+            if (Find(target, frame.All) is { } behind && !frame.Ordered.Contains(behind) && frame.Period.Mode is CalendarViewMode.Day or CalendarViewMode.Week)
+            {
+                DateOnly day = behind.FirstDay > frame.VisibleStart ? behind.FirstDay : frame.VisibleStart;
+                if (frame.Period.Mode == CalendarViewMode.Week)
+                {
+                    OpenDay(day);
+                }
+                else
+                {
+                    _anchor = day;
+                    Mode = CalendarViewMode.Agenda;
+                }
+
+                return;
+            }
+
             _pendingTarget = null;
             CalendarEventItemViewModel? found = Find(target);
             _selected = null;
@@ -791,9 +808,11 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
         }
     }
 
-    private CalendarEventItemViewModel? Find(CalendarOccurrenceTarget target)
+    private CalendarEventItemViewModel? Find(CalendarOccurrenceTarget target) => Find(target, Items);
+
+    private static CalendarEventItemViewModel? Find(CalendarOccurrenceTarget target, IReadOnlyList<CalendarEventItemViewModel> items)
     {
-        List<CalendarEventItemViewModel> same = [.. Items.Where(item => item.Occurrence.Calendar == target.Calendar && item.Occurrence.Resource == target.Resource)];
+        List<CalendarEventItemViewModel> same = [.. items.Where(item => item.Occurrence.Calendar == target.Calendar && item.Occurrence.Resource == target.Resource)];
         return (target.RecurrenceId is { } id ? same.FirstOrDefault(item => item.Occurrence.RecurrenceId == id) : null)
             ?? same.FirstOrDefault(item => item.Occurrence.StartsAt == target.StartsAt)
             ?? (target.RecurrenceId is null ? same.OrderBy(item => (item.Occurrence.StartsAt - target.StartsAt).Duration()).FirstOrDefault() : null);

@@ -94,7 +94,7 @@ internal sealed class CalendarScreen : IAsyncDisposable
     }
 
     /// <summary>
-    /// 只繪製受測的檢視本身（以 WPF 的繪製，不擷取螢幕），存成 PNG 放在建置輸出的 <c>artifacts/screenshots/calendar</c>。
+    /// 只繪製受測的檢視本身（以 WPF 的繪製，不擷取螢幕），存成 PNG 放在建置輸出的截圖目錄下的行事曆資料夾。
     /// </summary>
     public string Capture(string name)
     {

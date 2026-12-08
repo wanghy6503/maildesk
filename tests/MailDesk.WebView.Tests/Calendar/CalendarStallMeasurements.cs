@@ -15,7 +15,7 @@ namespace MailDesk.WebView.Tests.Calendar;
 /// <summary>
 /// 行事曆檢視的介面停頓：一週 500 個事件與一個月 2,000 個事件時，切換期間與捲動的每一步中，介面執行緒上最長的一個工作的時間。
 /// 以行程內承載的檢視與合成資料的假查詢服務量測（展開與查詢本身不在介面執行緒上）；以 Dispatcher 的掛勾計時每一個工作，
-/// 不依賴計時器的解析度。結果寫入 <c>artifacts/perf/calendar-stalls.json</c>。只在明確要求時執行，不與端對端測試同時跑。
+/// 不依賴計時器的解析度。結果寫入建置輸出的效能資料夾。只在明確要求時執行，不與端對端測試同時跑。
 /// </summary>
 public sealed class CalendarStallMeasurements(ITestOutputHelper output)
 {
@@ -28,8 +28,11 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
     {
         List<object> results = [];
         double baseline = 0;
+        double after = 0;
         await RegionApp.InvokeAsync(async _ =>
         {
+            // 第一次包含第一個視窗與文字排版的暖機，取第二次
+            await BaselineAsync();
             baseline = await BaselineAsync();
             output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"baseline: 2,000 text blocks laid out in {baseline:0} ms"));
             // 每週 500 個事件，連續 6 週；每月 2,000 個事件，連續 3 個月
@@ -94,9 +97,12 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
                     await Rendered();
                 }, 60));
             }
+
+            after = await BaselineAsync();
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"baseline after the scenarios: {after:0} ms"));
         });
 
-        string json = JsonSerializer.Serialize(new { budgetMilliseconds = BudgetMilliseconds, processors = Environment.ProcessorCount, baselineMilliseconds = Math.Round(baseline, 1), results }, Indented);
+        string json = JsonSerializer.Serialize(new { budgetMilliseconds = BudgetMilliseconds, processors = Environment.ProcessorCount, baselineMilliseconds = Math.Round(baseline, 1), baselineAfterMilliseconds = Math.Round(after, 1), results }, Indented);
         output.WriteLine(json);
         string directory = Path.Combine(RepositoryRoot, "artifacts", "perf");
         Directory.CreateDirectory(directory);

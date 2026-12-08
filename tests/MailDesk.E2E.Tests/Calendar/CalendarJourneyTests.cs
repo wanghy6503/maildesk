@@ -70,6 +70,12 @@ public sealed class CalendarJourneyTests
             Assert.Contains("https://meet.example.com/design", detailTexts);
             shell.Capture("calendar-e2e-details-light");
 
+            // 重複的事件：詳情的重複摘要來自原文的規則
+            EventElement(session, CalendarSeed.WeeklySync).Patterns.Invoke.Pattern.Invoke();
+            Assert.True(
+                Wait.UntilTrue(() => session.TryFindElement("MailDesk.Calendar.Details.Recurrence", TimeSpan.FromMilliseconds(300))?.Name == "每週的星期一", Timeout),
+                "The recurrence summary is not shown: " + session.TryFindElement("MailDesk.Calendar.Details.Recurrence", TimeSpan.FromMilliseconds(300))?.Name);
+
             session.FindElement(DetailsClose).Patterns.Invoke.Pattern.Invoke();
             Assert.True(Wait.UntilTrue(() => !shell.IsVisible(Details), Timeout), "The details did not close.");
 

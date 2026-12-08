@@ -15,8 +15,10 @@ internal sealed class CalendarFrame
         DateOnly visibleStart,
         DateOnly visibleEnd,
         string title,
-        IReadOnlyList<CalendarEventItemViewModel> ordered)
+        IReadOnlyList<CalendarEventItemViewModel> ordered,
+        IReadOnlyList<CalendarEventItemViewModel>? all = null)
     {
+        All = all ?? ordered;
         Period = period;
         VisibleStart = visibleStart;
         VisibleEnd = visibleEnd;
@@ -32,7 +34,10 @@ internal sealed class CalendarFrame
 
     public string Title { get; }
 
-    /// <summary>所有事件，依第一天、全天與多日的在前、開始時刻、結束時刻與標題排列：方向鍵依這個順序移動。</summary>
+    /// <summary>期間中所有的事件（包括日與週檢視中以「還有 N 個」代表的），依 <see cref="Ordered"/> 的順序。</summary>
+    public IReadOnlyList<CalendarEventItemViewModel> All { get; }
+
+    /// <summary>畫面上的事件，依第一天、全天與多日的在前、開始時刻、結束時刻與標題排列：方向鍵依這個順序移動。</summary>
     public IReadOnlyList<CalendarEventItemViewModel> Ordered { get; }
 
     public IReadOnlyList<CalendarDayViewModel> Days { get; private init; } = [];
@@ -173,7 +178,7 @@ internal sealed class CalendarFrame
         int columns = period.Mode == CalendarViewMode.Day ? CalendarViewModel.MaxDayColumns : CalendarViewModel.MaxWeekColumns;
         List<CalendarTimedSegment> segments = BuildSegments(period, ordered, zone, columns);
         HashSet<CalendarEventItemViewModel> shown = [.. days.SelectMany(day => day.AllDay), .. segments.Where(segment => segment.Item is not null).Select(segment => segment.Item!)];
-        return new CalendarFrame(period, visibleStart, visibleEnd, title, [.. ordered.Where(shown.Contains)])
+        return new CalendarFrame(period, visibleStart, visibleEnd, title, [.. ordered.Where(shown.Contains)], ordered)
         {
             Days = days,
             Segments = segments,
