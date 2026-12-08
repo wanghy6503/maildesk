@@ -21,4 +21,7 @@
   <data name="NoResults" xml:space="preserve">
     <value>No matching commands</value>
   </data>
+  <data name="ItemWithShortcut" xml:space="preserve">
+    <value>{0}, shortcut {1}</value>
+  </data>
 </root>

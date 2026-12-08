@@ -9,6 +9,7 @@
              xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:palette="clr-namespace:MailDesk.Presentation.CommandPalette;assembly=MailDesk.Presentation"
+             xmlns:local="clr-namespace:MailDesk.Desktop.CommandPalette"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=palette:CommandPaletteViewModel}"
              HorizontalAlignment="Center"
@@ -60,7 +61,7 @@
                  Text="{Binding SelectedItem.UnavailableReason}" />
 
       <Grid Margin="0,8,0,0">
-        <ListBox x:Name="CommandList"
+        <local:CommandPaletteList x:Name="CommandList"
                  MaxHeight="420"
                  Background="Transparent"
                  BorderThickness="0"
@@ -70,7 +71,6 @@
                  SelectedItem="{Binding SelectedItem}">
           <ListBox.InputBindings>
             <KeyBinding Key="Enter" Command="{Binding ExecuteSelectedCommand}" />
-            <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ExecuteSelectedCommand}" />
           </ListBox.InputBindings>
           <ListBox.ItemTemplate>
             <DataTemplate DataType="{x:Type palette:CommandPaletteItem}">
@@ -103,7 +103,7 @@
               </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>
-        </ListBox>
+        </local:CommandPaletteList>
 
         <TextBlock Margin="8,8,8,8"
                    Foreground="{DynamicResource Md.Brush.Text.Secondary}"

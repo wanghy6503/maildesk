@@ -21,4 +21,7 @@
   <data name="NoResults" xml:space="preserve">
     <value>沒有符合的命令</value>
   </data>
+  <data name="ItemWithShortcut" xml:space="preserve">
+    <value>{0}，快捷鍵 {1}</value>
+  </data>
 </root>
