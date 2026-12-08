@@ -3,7 +3,7 @@
 - 日期：2026-12-08
 - 基準：`feat/maildesk-rewrite` 的 `15f606f`（已包含安裝與更新）
 - 依據：[信任邊界](../THREAT_BOUNDARIES.md)、[ADR-0007](../adr/0007-html-rendering-and-compose-editor.md)、[ADR-0008](../adr/0008-ai-architecture-and-trust-boundaries.md)、[ADR-0009](../adr/0009-secrets-oauth-and-security-boundaries.md)、[ADR-0012](../adr/0012-web-content-hosting-and-overlays.md)、[ADR-0014](../adr/0014-oauth-implementation.md)、[ADR-0019](../adr/0019-ai-gateway-agent-tools-and-permissions.md)、[ADR-0020](../adr/0020-windows-integration-and-local-archive.md)、[ADR-0021](../adr/0021-settings-diagnostics-backup-restore.md)、[ADR-0022](../adr/0022-packaging-installation-and-updates.md)，以及 Legacy 歷年安全修正的教訓（禁止 `file:` 與自訂協定、外部字串組成的路徑必須在根目錄內、輔助視窗與主閱讀區同一政策、回覆與轉寄不抓遠端圖片、不提供關閉憑證驗證、日誌遮罩機密、不經 shell 啟動外部程式）
-- 方法：逐面閱讀程式碼；既有的測試與驗證紀錄已經證明的部分引用測試，不重新推導；疑點寫攻擊測試（攻擊樣本）證明實際行為，確認是問題的修正並以同一個測試作為回歸測試。
+- 方法：新增或較少被檢視的面（啟動路由、轉送管道、MCP、OAuth 的回送接收、備份還原、匯出、外部程式的啟動、更新）逐行閱讀程式碼；Phase 5 與 Phase 10 已經以攻擊樣本與紅隊情境驗證過的部分（消毒器的設定、閱讀區瀏覽器政策的細節、撰寫橋接的主機端驗證、AI 的圍欄與提案）以既有的測試與驗證紀錄為證據，只抽查關鍵的程式碼，不重新推導；疑點寫攻擊測試（攻擊樣本）證明實際行為，確認是問題的修正並以同一個測試作為回歸測試。
 
 ## 結論摘要
 
@@ -12,11 +12,11 @@
 
 | # | 風險 | 發現 | 處理 | 回歸測試 |
 |---|------|------|------|----------|
-| F1 | 中 | `mailto:` 協定的命令列是 `"<執行檔>" [--profile "<目錄>"] "%1"`，解析器卻接受網址之後的選項。啟動網址的程式沒有跳脫網址中的引號時，網址可以結束引號再加上選項，例如 `--profile \<遠端主機>\<分享>`：應用程式就以遠端分享資料夾當設定檔目錄啟動（連線時送出 Windows 的登入雜湊、讀取對方準備的資料庫與設定）。九種夾帶的組合在修正前全部被接受 | 修正：`mailto:` 網址必須是最後一個參數，之後有任何參數就拒絕（`StartupArgumentError.ArgumentAfterMailtoLink`，錯誤訊息兩種語言）。登錄的命令列格式不變，既有的註冊不需要重寫 | Presentation 的 `Security/LaunchArgumentInjectionTests` |
-| F2 | 中 | 更新來源只在建置時以參數指定，發行指令稿與執行時都沒有檢查網址的配置。更新套件只以版本清單中的 SHA 驗證，版本清單與套件來自同一個來源、沒有簽章；來源若是明文 `http`，網路上的任何人都能換掉套件 | 修正發行指令稿：只接受 `https` 網址與絕對路徑的目錄（本機或分享資料夾；可攜版的更新驗證使用本機目錄），其他（`http`、`file:`、相對路徑）在發行開始前失敗。執行時的檢查（`UpdateFeed.Read` 拒絕非 `https` 也非絕對路徑的值）屬於更新的程式碼，寫成給 Main 的建議 | 以 PowerShell 逐一代入八種值驗證判斷式（見「更新」一節）；沒有自動化測試 |
+| F1 | 中 | `mailto:` 協定的命令列是 `"<執行檔>" [--profile "<目錄>"] "%1"`，解析器卻接受網址之後的選項。啟動網址的程式沒有跳脫網址中的引號時，網址可以結束引號再加上選項，例如 `--profile \\<遠端主機>\<分享>`：應用程式就以遠端分享資料夾當設定檔目錄啟動（連線時送出 Windows 的登入雜湊、讀取對方準備的資料庫與設定）。九種夾帶的組合在修正前全部被接受 | 修正：`mailto:` 網址必須是最後一個參數，之後有任何參數就拒絕（`StartupArgumentError.ArgumentAfterMailtoLink`，錯誤訊息兩種語言）。登錄的命令列格式不變，既有的註冊不需要重寫 | Presentation 的 `Security/LaunchArgumentInjectionTests` |
+| F2 | 中 | 更新來源只在建置時以參數指定，發行指令稿與執行時都沒有檢查網址的配置。更新套件只以版本清單中的 SHA 驗證，版本清單與套件來自同一個來源、沒有簽章；來源若是明文 `http`，網路上的任何人都能換掉套件 | 修正發行指令稿：只接受 `https` 網址與絕對路徑的目錄（本機或分享資料夾；可攜版的更新驗證使用本機目錄），其他（`http`、`file:`、相對路徑）在發行開始前失敗。執行時的檢查（`UpdateFeed.Read` 拒絕非 `https` 也非絕對路徑的值）屬於更新的程式碼，寫成給 Main 的建議 | 以 PowerShell 逐一代入八種值驗證判斷式，並實際執行發行指令稿確認 `http` 與相對路徑在建置開始前就失敗（見「更新」一節）；沒有自動化測試 |
 | F3 | 低 | 單一執行個體的轉送管道接受含 `null` 的 JSON 陣列（例如 `[null]`），原樣交給啟動路由；解析器對 `null` 擲出例外。依程式碼推論，例外會讓接收轉送的迴圈結束，之後的啟動都無法交給既有的執行個體（結束代碼 3），直到重新啟動。只有同一位使用者的程序能連上管道 | 修正：含 `null` 的陣列與其他不合法的訊息一樣忽略，繼續等下一個 | Infrastructure 的 `SingleInstance/SingleInstanceGuardTests.Malformed_message_is_ignored_and_later_ones_still_arrive`（新增 `[null]` 與 `["mailto:…",null]`） |
 | F4 | 低 | 匯出、另存 EML、mbox 與 PDF 的預設檔名由主旨產生，移除了控制字元卻沒有移除雙向格式字元；主旨可以讓另存對話框顯示的副檔名與實際的不同（例如看起來是 `.pdf` 的 `.eml`）。附件檔名早已移除這些字元 | 修正：`ExportFileNames.ForSubject` 移除雙向格式字元（與附件檔名相同的範圍） | Core 的 `LocalArchive/ExportFileNamesTests.Bidirectional_formatting_characters_are_removed_from_the_subject` |
-| F5 | 低（說明不符） | 更新後端的說明寫「請求中除了架構與作業系統之外不帶任何東西」，既有的測試也只在沒有本機套件時驗證。安裝過的應用程式在套件資料夾中有目前版本的完整套件，框架會再帶上 `id=MailDesk.App` 與 `localVersion=<目前版本>`。兩者都不是使用者、裝置或安裝的識別碼（所有安裝都一樣），沒有 `stagingId`，也沒有 Cookie | 以測試固定實際的請求；說明的更正寫成給 Main 的建議 | WebView 的 `Integration/UpdateFeedRequestTests.An_installed_copy_with_a_local_package_adds_only_the_product_name_and_its_version` |
+| F5 | 低（說明不符） | 更新後端的說明寫「請求中除了架構與作業系統之外不帶任何東西」，既有的測試也只在沒有本機套件時驗證。套件資料夾中有目前版本的完整套件時（安裝過的應用程式通常如此，未在實際的安裝中確認），框架會再帶上 `id=MailDesk.App` 與 `localVersion=<目前版本>`。兩者都不是使用者、裝置或安裝的識別碼（所有安裝都一樣），沒有 `stagingId`，也沒有 Cookie | 以測試固定實際的請求；說明的更正寫成給 Main 的建議 | WebView 的 `Integration/UpdateFeedRequestTests.An_installed_copy_with_a_local_package_adds_only_the_product_name_and_its_version` |
 | F6 | 低 | 封裝框架每次啟動都寫入 `%LOCALAPPDATA%\velopack\velopack.log`，不受 `--profile` 隔離 | 不修改：目前內容只有初始化訊息；套件文件說明自訂記錄器是「附加」在預設的記錄檔之外，只有自訂的位置來源才會取代它，要改 `VelopackStartup`（同時進行的任務的範圍），寫成建議 | — |
 | F7 | 低（剩餘風險） | MCP 的標準輸入輸出模式連到 `127.0.0.1:<連接埠>` 時帶著權杖，但無法確認對方就是 MailDesk。同一台電腦上的**另一位** Windows 使用者可以在 MailDesk 沒有執行時佔用那個連接埠，收到權杖 | 不修改：需要多人共用的電腦與本機攻擊者；徹底解決要改用有存取控制的具名管道，屬於設計變更。寫進信任邊界的剩餘風險 | — |
 | F8 | 低 | 還原時設定檔（AI 端點與外傳同意、規則、MCP 的等級）與資料庫來自備份檔；惡意的備份檔可以預先設定這些狀態。清單最大 256 MiB 會整份讀入記憶體，項目數沒有獨立的上限（由清單大小限制），寫入前不檢查剩餘空間 | 不修改：備份檔是使用者自己選擇的；還原後的暫停讓同步、規則、寄送、背景 AI 與 MCP 在使用者恢復之前都不執行，機密不在備份中（AI 金鑰要重新輸入）；所有項目以串流驗證雜湊與大小，磁碟用盡時以「磁碟已滿」失敗並移除寫入的項目。建議在還原核對中列出 AI 端點 | — |
@@ -56,10 +56,10 @@
 - **證據**：
   - 橋接：`Compose/Editor/ComposeEditorProtocolTests`、`ComposeEditorConnectionTests`；WebView 的 `Editor/EditorBridgeTests`。訊息有型別、工作階段與修訂，未知的型別與欄位雙方都拒絕。
   - 貼上：網頁的 `src/web/src/editor/paste.test.ts`；WebView 的 `Editor/PasteTests`（Word、Excel、網頁、Gmail 的剪貼簿樣本）。程式碼：貼上的 HTML 在惰性文件中解析，只保留 schema 的元素與屬性；遠端圖片與剪貼簿中的 `cid:` 一律丟棄；圖片只接受四種型別、單張 10 MB；具型別的節點（簽名、引文、範本變數）沒有解析規則，貼上不可能產生。
-  - 拖放的檔案以路徑交給主機加入附件，頁面無法指定任意路徑讀取（`ComposeHosting/ComposeBuiltEditorTests`）。
-  - 資源：程式碼：`ComposeBrowserPolicy` 攔下所有請求，只提供編輯器資產（路徑正規化後必須在資產根目錄內）與登記過的內嵌圖片，其他 403；撰寫區的瀏覽器同樣以黑洞代理伺服器啟動，引文中的遠端圖片不會被取得（`Compose/DraftCreationTests` 的引文消毒）。
+  - 拖放：程式碼：頁面的 `filesDropped` 訊息沒有任何欄位；主機只從瀏覽器隨訊息附帶的檔案物件（`CoreWebView2File`，來自使用者實際拖入的檔案）取得路徑，再只接受完整的絕對路徑（`ComposeEditorPage`、`ComposeEditorConnection.OnFilesDropped`）。頁面因此無法以文字指定要讀取的路徑（`ComposeHosting/ComposeBuiltEditorTests`）。
+  - 資源：程式碼：`ComposeBrowserPolicy` 攔下所有請求，只提供編輯器資產（路徑正規化後必須在資產根目錄內）與登記過的內嵌圖片，其他 403；撰寫區的瀏覽器同樣以黑洞代理伺服器啟動；引文的顯示由 `DraftQuoteRenderer` 產生，它的遠端圖片取得器一律拒絕（`NoRemoteImages`），所以回覆與轉寄不會取得遠端圖片（`Compose/DraftCreationTests` 的引文消毒）。
   - 使用者資料夾：閱讀區 `<設定檔>/webview/reader`、撰寫區 `<設定檔>/webview/compose`，不共用 Cookie、儲存與橋接（`ComposeHosting/ComposeHostingTests`）。
-  - `mailto:` 帶入的主旨可以含百分比編碼的換行；新增的 `Security/HeaderInjectionTests`（Infrastructure）證明組裝郵件時換行不會變成 `Bcc` 或其他標頭（MimeKit 把它編碼在主旨之中）。
+  - `mailto:` 帶入的主旨與收件者的顯示名稱可以含百分比編碼的換行；新增的 `Security/HeaderInjectionTests`（Infrastructure）證明組裝寄送的快照與草稿副本時，換行不會變成 `Bcc` 或其他標頭，也不會增加信封的收件者。
 - **結論**：通過。
 
 ### 3. OAuth 與機密
@@ -77,6 +77,7 @@
 - **檢查**：送出內容的範圍與同意、不可信郵件的圍欄、模型輸出的後處理、工具與提案只能經確認才有副作用、金鑰的保存。
 - **證據**：[AI 紅隊驗證紀錄](ai-red-team-verification.md)（以「照做」的假模型重播被郵件誘導的工具呼叫：沒有未經確認的副作用、沒有越權讀取）；架構測試 `NoSideEffectBypassTests`、`ProposalExecutionPathTests`。另外檢查：
   - 端點：程式碼：`AiEndpointAddress` 只接受 `https`，或主機是回送位址的 `http`；不接受使用者資訊、查詢與片段；配接器再檢查一次並且不跟隨轉址，金鑰只送到保存時的來源。
+  - 金鑰：程式碼與測試：AI 金鑰存在機密儲存（DPAPI），只放進請求的 HTTP 標頭；沒有任何工具讀得到設定或機密；沒有金鑰時即使環境變數有權杖也不送出（`AnthropicCredentialTests`、`OpenAiCompatibleRequestTests`）；不在備份與診斷匯出中。
   - 輸出的呈現：程式碼：`RestrictedMarkdown` 解析時就丟棄圖片的位址，連結只留下文字與網址的文字；`MarkdownView` 不使用 `Hyperlink` 與圖片元素。模型輸出因此無法載入遠端資源（例如把郵件內容編進圖片網址外洩），也不能被點擊開啟。
 - **結論**：通過。
 
@@ -114,8 +115,8 @@
 
 - **檢查**（程式碼在基準中，直接檢視）：更新來源的傳輸安全、套件的驗證、請求不帶識別、掛鉤參數的處理、解除安裝清除的範圍。
 - **證據**：
-  - 來源：`UpdateFeed` 從組件中繼資料讀取建置時寫入的值；開發建置沒有中繼資料，更新功能不出現、不連線（`UpdateFeedRequestTests.A_development_build_has_no_update_source`、`A_build_without_an_update_source_never_connects`）。值的配置沒有檢查（**F2**）。發行指令稿的新檢查以 PowerShell 逐一代入驗證：`https://example.com/maildesk/releases`、`HTTPS://example.com/x`、`C:\work\feed`、`\\server\share\feed` 接受；`http://example.com/r`、`file:///C:/feed`、`ftp://example.com/x`、相對的 `feed` 拒絕。
-  - 套件驗證：套件文件（`Velopack.xml`）說明下載的套件以版本清單中的 SHA1／SHA256 比對（`VerifyPackageChecksumAsync`、`ChecksumFailedException`）；沒有簽章驗證。由此推論信任的根是更新來源與它的傳輸（**F2**、**F9**）。.NET 的 `HttpClient` 不跟隨由 `https` 轉到 `http` 的轉址。
+  - 來源：`UpdateFeed` 從組件中繼資料讀取建置時寫入的值；開發建置沒有中繼資料，更新功能不出現、不連線（`UpdateFeedRequestTests.A_development_build_has_no_update_source`、`A_build_without_an_update_source_never_connects`）。值的配置沒有檢查（**F2**）。發行指令稿的新檢查以 PowerShell 逐一代入驗證：`https://example.com/maildesk/releases`、`HTTPS://example.com/x`、`C:\work\feed`、`\\server\share\feed` 接受；`http://example.com/r`、`file:///C:/feed`、`ftp://example.com/x`、相對的 `feed` 拒絕；實際執行 `publish.ps1 -UpdateFeed http://example.com/x` 與 `-UpdateFeed feed`，都在建置開始之前以錯誤結束。`Test-PortableUpdate.ps1` 傳入的是暫存目錄下的絕對路徑，仍然通過。
+  - 套件驗證：套件文件（`Velopack.xml`）說明下載的套件以版本清單中的 SHA1／SHA256 比對（`VerifyPackageChecksumAsync`、`ChecksumFailedException`）；沒有簽章驗證。由此推論信任的根是更新來源與它的傳輸（**F2**、**F9**）。
   - 不帶識別：既有的測試證明沒有本機套件時只有 `arch`、`os`、`rid`，標頭只有 `Velopack/1.2.161` 的 User-Agent、沒有 Cookie；新增的測試證明安裝過的應用程式另外帶 `id=MailDesk.App` 與 `localVersion`（**F5**），沒有 `stagingId` 或其他識別碼。
   - 掛鉤與解除安裝：`VelopackStartup` 關閉啟動時自動套用（只在使用者按下後套用）；解除安裝的掛鉤只呼叫與 `--unregister` 相同的註冊清除，設定檔目錄保留（`Integration/UninstallCleanupTests`）；套用更新時重新啟動不帶參數。
   - 記錄檔：**F6**。
