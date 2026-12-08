@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using MailDesk.Desktop.Updates;
+using Velopack;
 using Velopack.Locators;
 
 namespace MailDesk.WebView.Tests.Integration;
@@ -56,6 +57,45 @@ public sealed class UpdateFeedRequestTests
             // 唯一表明身分的標頭是產品與版本，不含任何識別碼
             Assert.Equal("Velopack/1.2.161", request.Header("user-agent"));
             Assert.False(request.RawUrl.Contains('@', StringComparison.Ordinal), "the request url carried an address");
+        }
+        finally
+        {
+            Directory.Delete(packages, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// 安裝過的應用程式在套件資料夾中有目前版本的完整套件，框架會把它的資訊帶給更新來源。
+    /// 帶出的只有套件的識別碼（產品名稱，所有安裝都一樣）與目前的版本，仍然沒有使用者、裝置或安裝的識別碼。
+    /// </summary>
+    [Fact]
+    public async Task An_installed_copy_with_a_local_package_adds_only_the_product_name_and_its_version()
+    {
+        await using FeedServer server = new();
+        string packages = Path.Combine(Path.GetTempPath(), "MailDesk.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(packages);
+        try
+        {
+            VelopackAsset installed = new()
+            {
+                PackageId = "MailDesk.App",
+                Version = SemanticVersion.Parse("1.0.0"),
+                Type = VelopackAssetType.Full,
+                FileName = "MailDesk.App-1.0.0-full.nupkg",
+            };
+            VelopackUpdateBackend backend = new(
+                server.BaseUri,
+                new TestVelopackLocator("MailDesk.App", "1.0.0", packages, null, null, null, null, null, installed, Path.Combine(packages, "MailDesk.exe")));
+
+            await backend.CheckAsync(TestContext.Current.CancellationToken);
+
+            ReceivedRequest request = Assert.Single(server.Requests);
+            Assert.Equal(["arch", "id", "localVersion", "os", "rid"], request.Query.Keys.Order(StringComparer.Ordinal));
+            Assert.Equal("MailDesk.App", request.Query["id"]);
+            Assert.Equal("1.0.0", request.Query["localVersion"]);
+            Assert.All(
+                ForbiddenHeaders,
+                header => Assert.False(request.Headers.ContainsKey(header), $"the request carried a '{header}' header"));
         }
         finally
         {

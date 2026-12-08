@@ -36,6 +36,9 @@
   <data name="MessageFileInvalid" xml:space="preserve">
     <value>The file path '{0}' isn't a valid path.</value>
   </data>
+  <data name="ArgumentAfterMailtoLink" xml:space="preserve">
+    <value>A mailto: link must be the last argument. Arguments after the link may have been slipped in by the page that opened it, so MailDesk did not start.</value>
+  </data>
   <data name="ConflictingActions" xml:space="preserve">
     <value>Give only one of --compose, a mailto: link or an .eml file.</value>
   </data>

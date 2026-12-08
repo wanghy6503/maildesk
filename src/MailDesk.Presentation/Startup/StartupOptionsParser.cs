@@ -9,7 +9,7 @@ namespace MailDesk.Presentation.Startup;
 /// 不認得的參數一律視為錯誤，避免打錯選項名稱時悄悄落到真實的設定檔。錯誤訊息依目前的介面文化在地化。
 /// </summary>
 /// <remarks>
-/// 不以 <c>--</c> 開頭的參數是位置參數，最多一個：以 <c>mailto:</c>（不分大小寫）開頭的是網址，其餘必須是 <c>.eml</c> 檔案的路徑。
+/// 不以 <c>--</c> 開頭的參數是位置參數，最多一個：以 <c>mailto:</c>（不分大小寫）開頭的是網址，而且必須是最後一個參數；其餘必須是 <c>.eml</c> 檔案的路徑。
 /// 命令列與 <c>mailto:</c> 網址都是不可信的輸入：解析只產生選項，不讀取任何檔案，也不會讓本機檔案成為附件。
 /// </remarks>
 public static class StartupOptionsParser
@@ -49,6 +49,7 @@ public static class StartupOptionsParser
         List<StartupArgumentError> kinds = [];
         bool positionalSeen = false;
         bool unregisterCombined = false;
+        bool argumentAfterMailto = false;
 
         void Fail(StartupArgumentError kind, string message)
         {
@@ -69,6 +70,7 @@ public static class StartupOptionsParser
                 }
 
                 positionalSeen = true;
+                argumentAfterMailto |= index < args.Count - 1 && IsMailto(argument);
                 options = ParsePositional(argument, options, Fail);
                 continue;
             }
@@ -162,6 +164,13 @@ public static class StartupOptionsParser
             Fail(StartupArgumentError.UnregisterWithOtherArguments, StartupText.UnregisterWithOtherArguments);
         }
 
+        // 登錄的命令列把網址放在最後一個位置；網址之後的參數只可能是網址夾帶的（啟動網址的程式沒有跳脫其中的引號），
+        // 例如把設定檔指到遠端的分享資料夾。不論後面是什麼都拒絕，不嘗試分辨哪些無害
+        if (argumentAfterMailto)
+        {
+            Fail(StartupArgumentError.ArgumentAfterMailtoLink, StartupText.ArgumentAfterMailtoLink);
+        }
+
         return new StartupOptionsParseResult(options, errors) { ErrorKinds = kinds };
     }
 
@@ -172,7 +181,7 @@ public static class StartupOptionsParser
     private static StartupOptions ParsePositional(string argument, StartupOptions options, Action<StartupArgumentError, string> fail)
     {
         string text = argument.Trim();
-        if (text.StartsWith(MailtoScheme, StringComparison.OrdinalIgnoreCase))
+        if (IsMailto(text))
         {
             // 以 mailto: 開頭的文字一定解析得出結果：不合法的百分比編碼保留原文，過長的部分捨棄
             _ = Mailto.TryParse(text, out MailtoMessage? message);
@@ -222,6 +231,8 @@ public static class StartupOptionsParser
             return null;
         }
     }
+
+    private static bool IsMailto(string argument) => argument.TrimStart().StartsWith(MailtoScheme, StringComparison.OrdinalIgnoreCase);
 
     private static string NameOf(string argument)
     {

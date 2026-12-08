@@ -104,6 +104,11 @@ public enum StartupArgumentError
 
     /// <summary><c>--unregister</c> 與 <c>--profile</c>、<c>--unattended</c> 以外的參數同時指定。</summary>
     UnregisterWithOtherArguments,
+
+    /// <summary>
+    /// <c>mailto:</c> 網址之後還有參數。登錄的命令列把網址放在最後，網址之後的參數只可能是網址夾帶的（啟動網址的程式沒有跳脫引號）。
+    /// </summary>
+    ArgumentAfterMailtoLink,
 }
 
 /// <summary>命令列解析結果。有任何錯誤時應用程式不應啟動，以免自動化流程在錯誤的設定檔上執行。</summary>

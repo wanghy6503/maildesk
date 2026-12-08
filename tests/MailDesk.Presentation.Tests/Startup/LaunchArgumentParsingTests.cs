@@ -87,7 +87,7 @@ public sealed class LaunchArgumentParsingTests
         StartupOptionsParseResult result = StartupOptionsParser.Parse(["--compose", "mailto:a@example.com", "notes.txt", "--restart-after=x"]);
 
         Assert.Equal(
-            [StartupArgumentError.TooManyPositionalArguments, StartupArgumentError.InvalidProcessId, StartupArgumentError.ConflictingActions],
+            [StartupArgumentError.TooManyPositionalArguments, StartupArgumentError.InvalidProcessId, StartupArgumentError.ConflictingActions, StartupArgumentError.ArgumentAfterMailtoLink],
             result.ErrorKinds);
     }
 

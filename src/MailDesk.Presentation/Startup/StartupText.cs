@@ -34,6 +34,9 @@ public sealed class StartupText
     /// <summary><c>.eml</c> 檔案的路徑含有檔案系統不接受的字元。</summary>
     public static string MessageFileInvalid(string path) => Table.Format("MessageFileInvalid", path);
 
+    /// <summary><c>mailto:</c> 網址之後還有參數。</summary>
+    public static string ArgumentAfterMailtoLink => Table["ArgumentAfterMailtoLink"];
+
     /// <summary>新信、<c>mailto:</c> 網址與檔案同時指定了兩個以上。</summary>
     public static string ConflictingActions => Table["ConflictingActions"];
 

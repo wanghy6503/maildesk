@@ -80,7 +80,7 @@ public static class ExportFileNames
     ];
 
     /// <summary>
-    /// 由主旨產生檔名（不含副檔名）：移除檔名不允許的字元與控制字元，連續的空白合併成一個，去掉前後的空白與結尾的句點，
+    /// 由主旨產生檔名（不含副檔名）：移除檔名不允許的字元、控制字元與雙向格式字元，連續的空白合併成一個，去掉前後的空白與結尾的句點，
     /// 最長 <see cref="MaxLength"/> 個字元（不把代理字組從中間切開）；結果是空的，或第一個句點之前是裝置名稱時使用 <paramref name="fallback"/>。
     /// </summary>
     /// <param name="subject">主旨；沒有時為 <see langword="null"/>。</param>
@@ -92,6 +92,11 @@ public static class ExportFileNames
         bool space = false;
         foreach (char c in subject ?? string.Empty)
         {
+            if (IsBidirectionalFormat(c))
+            {
+                continue;
+            }
+
             if (char.IsWhiteSpace(c) || char.IsControl(c) || IsInvalid(c))
             {
                 space = name.Length > 0;
@@ -143,4 +148,7 @@ public static class ExportFileNames
     }
 
     private static bool IsInvalid(char c) => c is '<' or '>' or ':' or '"' or '/' or '\\' or '|' or '?' or '*';
+
+    /// <summary>雙向格式字元：可以讓另存對話框與檔案總管顯示的檔名（包括副檔名）與實際的不同。</summary>
+    private static bool IsBidirectionalFormat(char c) => c is '\u200E' or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069');
 }

@@ -60,6 +60,17 @@ if (-not $Version) {
     }
 }
 
+if ($UpdateFeed) {
+    # 更新套件的雜湊與版本清單來自同一個來源，沒有另外的簽章：來源若是明文 http，網路上的任何人都能換掉套件。
+    # 只接受 https 網址與絕對路徑的目錄（本機或分享資料夾）
+    $feedUri = $null
+    $isHttps = [Uri]::TryCreate($UpdateFeed, [UriKind]::Absolute, [ref] $feedUri) -and $feedUri.Scheme -eq 'https'
+    $isDirectory = [IO.Path]::IsPathFullyQualified($UpdateFeed) -and -not ($UpdateFeed -match '^[A-Za-z][A-Za-z0-9+.-]+:')
+    if (-not ($isHttps -or $isDirectory)) {
+        throw "The update feed must be an https URL or a fully qualified directory path: $UpdateFeed"
+    }
+}
+
 $publishDir = Join-Path $root "artifacts/publish/$Version"
 $releasesDir = if ($ReleasesDirectory) {
     $PSCmdlet.GetUnresolvedProviderPathFromPSPath($ReleasesDirectory)
