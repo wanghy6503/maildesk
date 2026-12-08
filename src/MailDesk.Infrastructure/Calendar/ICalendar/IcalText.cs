@@ -1,4 +1,3 @@
-using System.Text;
 using Ical.Net;
 using Ical.Net.CalendarComponents;
 using IcalCalendar = Ical.Net.Calendar;
@@ -101,77 +100,6 @@ internal static class IcalText
         }
 
         return facts;
-    }
-
-    /// <summary>
-    /// 原文中所有的主辦人與與會者（任何元件中的 <c>ORGANIZER</c> 與 <c>ATTENDEE</c>）的位址都是 <c>mailto:</c>。Ical.Net 只能照原樣寫出這種位址：
-    /// 其他的（<c>urn:uuid:</c>、主體的路徑、<c>http:</c>）在載入時被清空，或被加上 <c>mailto:</c> 而改變了意義。
-    /// </summary>
-    public static bool HasOnlyMailAddresses(string text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        foreach (string line in Unfolded(text))
-        {
-            int end = line.IndexOfAny([';', ':']);
-            if (end < 0)
-            {
-                continue;
-            }
-
-            ReadOnlySpan<char> name = line.AsSpan(0, end).Trim();
-            if ((name.Equals("ATTENDEE", StringComparison.OrdinalIgnoreCase) || name.Equals("ORGANIZER", StringComparison.OrdinalIgnoreCase))
-                && !ValueOf(line).TrimStart().StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /// <summary>摺行接回之後的每一行：以空白或定位字元開頭的續行接在前一行之後（去掉那個字元）。</summary>
-    private static IEnumerable<string> Unfolded(string text)
-    {
-        StringBuilder? current = null;
-        foreach (string line in Lines(text))
-        {
-            if (line.Length > 0 && line[0] is ' ' or '\t')
-            {
-                current?.Append(line, 1, line.Length - 1);
-                continue;
-            }
-
-            if (current is not null)
-            {
-                yield return current.ToString();
-            }
-
-            current = new StringBuilder(line);
-        }
-
-        if (current is not null)
-        {
-            yield return current.ToString();
-        }
-    }
-
-    /// <summary>一行的值：第一個不在引號中的冒號之後的文字（參數的值可以用引號括住冒號）。</summary>
-    private static string ValueOf(string line)
-    {
-        bool quoted = false;
-        for (int index = 0; index < line.Length; index++)
-        {
-            if (line[index] == '"')
-            {
-                quoted = !quoted;
-            }
-            else if (line[index] == ':' && !quoted)
-            {
-                return line[(index + 1)..];
-            }
-        }
-
-        return string.Empty;
     }
 
     /// <summary>

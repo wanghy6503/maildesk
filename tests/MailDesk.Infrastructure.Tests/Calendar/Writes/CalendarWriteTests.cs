@@ -308,7 +308,7 @@ public sealed partial class CalendarWriteTests
     }
 
     [Fact]
-    public async Task A_copy_that_cannot_be_edited_safely_is_not_written_and_needs_attention()
+    public async Task A_copy_with_an_attendee_that_is_not_a_mail_address_is_written_with_that_line_unchanged()
     {
         var server = new FakeCalDav();
         FakeCalendar work = server.AddCalendar("work");
@@ -320,10 +320,44 @@ public sealed partial class CalendarWriteTests
             new CalendarAnswerRequest(fixture.Account, CalendarTesting.Event("sync-uid", "Sync", "REQUEST"), InviteAnswer.Accepted, null), _cancellationToken);
         await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
 
-        Assert.Equal(CalendarWriteOutcome.UnsafeContent, result.Outcome);
+        Assert.Equal(CalendarWriteOutcome.Queued, result.Outcome);
+        Assert.Single(server.Server.Requests, request => request.Method == "PUT");
+        string stored = work.Resources["copy.ics"].Content;
+        Assert.Contains("\r\nATTENDEE;CN=Room:urn:x-uid:room-1\r\n", stored, StringComparison.Ordinal);
+        Assert.Contains("PARTSTAT=ACCEPTED", MyAttendee(stored), StringComparison.Ordinal);
+        Assert.Empty(await fixture.Writes.GetProblemsAsync(_cancellationToken));
+        Assert.Equal("accepted", fixture.Scalar<string>("SELECT my_participation FROM calendar_event"));
+    }
+
+    [Fact]
+    public async Task A_copy_whose_new_version_has_a_broken_structure_is_not_written_and_needs_attention()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "copy.ics", CalendarTesting.Event("sync-uid", "Sync"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        CalendarWriteResult result = await fixture.Writes.WriteBackAnswerAsync(
+            new CalendarAnswerRequest(fixture.Account, CalendarTesting.Event("sync-uid", "Sync", "REQUEST"), InviteAnswer.Accepted, null), _cancellationToken);
+
+        // 另一個用戶端在寫入之前改成了 BEGIN 與 END 不成對的內容：衝突後讀回的新版本無法逐行修改
+        bool changed = false;
+        server.Intercept = request =>
+        {
+            if (request.Method == "PUT" && !changed)
+            {
+                changed = true;
+                server.Put(work, "copy.ics", CalendarTesting.Event("sync-uid", "Sync").Replace("END:VEVENT\r\n", "END:VEVENT\r\nEND:VEVENT\r\n", StringComparison.Ordinal));
+            }
+
+            return null;
+        };
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+        Assert.Equal(CalendarWriteOutcome.Queued, result.Outcome);
+        Assert.Single(server.Server.Requests, request => request.Method == "PUT");
         Assert.Equal(CalendarWriteProblemReason.UnsafeContent, Assert.Single(await fixture.Writes.GetProblemsAsync(_cancellationToken)).Reason);
-        Assert.DoesNotContain(server.Server.Requests, request => request.Method == "PUT");
-        Assert.Equal("needs_action", fixture.Scalar<string>("SELECT my_participation FROM calendar_event"));
+        Assert.Contains("END:VEVENT\r\nEND:VEVENT\r\n", work.Resources["copy.ics"].Content, StringComparison.Ordinal);
     }
 
     [Fact]
