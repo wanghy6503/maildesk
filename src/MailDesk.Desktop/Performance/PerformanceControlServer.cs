@@ -1,0 +1,159 @@
+using System.Globalization;
+using System.IO;
+using System.IO.Pipes;
+using System.Windows.Threading;
+using MailDesk.Core.Scheduling;
+using MailDesk.Core.Sync;
+using MailDesk.Infrastructure.Storage;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace MailDesk.Desktop.Performance;
+
+/// <summary>
+/// 量測工具用的控制通道：只在環境變數指定管道名稱時建立，一次服務一個連線，每行一個命令、每行一個回覆。
+/// 回覆只有數量與毫秒數，沒有任何郵件內容、位址或路徑。支援的命令：
+/// <list type="bullet">
+///   <item><c>activity &lt;標籤&gt;</c>：設定停頓記錄要附上的標籤。</item>
+///   <item><c>resume</c>：走系統從睡眠恢復時的同一條路（重設退避、捨棄連線、重新評估本機排程），
+///   讓量測不必真的讓電腦睡眠。</item>
+///   <item><c>stats</c>：強制回收後的受管理堆積、各世代的回收次數、變更集的訂閱數、視窗數與停頓的統計。</item>
+/// </list>
+/// </summary>
+internal sealed class PerformanceControlServer(
+    PerformanceSettings settings,
+    UiStallMonitor monitor,
+    ILogger<PerformanceControlServer> logger,
+    IMailSyncService? sync = null,
+    ILocalScheduler? scheduler = null,
+    IChangeSetFeed? changes = null) : IHostedService, IDisposable
+{
+    private static readonly TimeSpan DispatcherTimeout = TimeSpan.FromSeconds(5);
+
+    private readonly CancellationTokenSource _stopping = new();
+    private Task? _loop;
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        if (settings.ControlPipeName is not { } name)
+        {
+            return Task.CompletedTask;
+        }
+
+        Dispatcher dispatcher = System.Windows.Application.Current?.Dispatcher
+            ?? throw new InvalidOperationException("The measurement control channel needs the application's dispatcher, which does not exist yet.");
+        PerformanceLog.ControlStarted(logger);
+        _loop = Task.Run(() => ListenAsync(name, dispatcher, _stopping.Token), CancellationToken.None);
+        return Task.CompletedTask;
+    }
+
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        if (_loop is null)
+        {
+            return;
+        }
+
+        await _stopping.CancelAsync();
+        await _loop.WaitAsync(cancellationToken);
+    }
+
+    public void Dispose() => _stopping.Dispose();
+
+    private async Task ListenAsync(string name, Dispatcher dispatcher, CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                await pipe.WaitForConnectionAsync(cancellationToken);
+                await ServeAsync(pipe, dispatcher, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                PerformanceLog.ControlFailed(logger, exception);
+                return;
+            }
+        }
+    }
+
+    private async Task ServeAsync(NamedPipeServerStream pipe, Dispatcher dispatcher, CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(pipe, leaveOpen: true);
+        using var writer = new StreamWriter(pipe, leaveOpen: true) { AutoFlush = true };
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            string? line = await reader.ReadLineAsync(cancellationToken);
+            if (line is null)
+            {
+                return;
+            }
+
+            await writer.WriteLineAsync(await ExecuteAsync(line.Trim(), dispatcher, cancellationToken));
+        }
+    }
+
+    private async Task<string> ExecuteAsync(string line, Dispatcher dispatcher, CancellationToken cancellationToken)
+    {
+        int space = line.IndexOf(' ', StringComparison.Ordinal);
+        string command = space < 0 ? line : line[..space];
+        string argument = space < 0 ? string.Empty : line[(space + 1)..];
+        switch (command)
+        {
+            case "activity":
+                return "ok " + UiActivity.Set(argument);
+
+            case "resume":
+                // 系統從睡眠恢復時走的就是這兩條；在介面執行緒上呼叫，與事件處理常式相同
+                await dispatcher.InvokeAsync(
+                    () =>
+                    {
+                        sync?.SystemResumed();
+                        scheduler?.Reevaluate();
+                    },
+                    DispatcherPriority.Normal,
+                    cancellationToken);
+                return "ok";
+
+            case "stats":
+                return await StatsAsync(dispatcher, cancellationToken);
+
+            default:
+                return "error unknown command";
+        }
+    }
+
+    private async Task<string> StatsAsync(Dispatcher dispatcher, CancellationToken cancellationToken)
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        long managed = GC.GetTotalMemory(forceFullCollection: false);
+        int windows = await WindowCountAsync(dispatcher, cancellationToken);
+        int subscriptions = changes is StorageWriter writer ? writer.SubscriptionCount : -1;
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"ok managedBytes={managed} gen0={GC.CollectionCount(0)} gen1={GC.CollectionCount(1)} gen2={GC.CollectionCount(2)} "
+            + $"changeSetSubscriptions={subscriptions} windows={windows} stalls={monitor.Stalls} longestStallMs={monitor.LongestMilliseconds}");
+    }
+
+    /// <summary>視窗數只能在介面執行緒上讀；介面執行緒正被佔住時回傳 -1，量測據此記為未知而不是卡住。</summary>
+    private static async Task<int> WindowCountAsync(Dispatcher dispatcher, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await dispatcher
+                .InvokeAsync(static () => System.Windows.Application.Current?.Windows.Count ?? 0, DispatcherPriority.Normal, cancellationToken)
+                .Task.WaitAsync(DispatcherTimeout, cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            return -1;
+        }
+    }
+}
