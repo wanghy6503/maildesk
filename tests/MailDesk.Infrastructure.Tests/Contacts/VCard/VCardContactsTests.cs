@@ -366,6 +366,24 @@ public sealed class VCardContactsTests
     }
 
     [Fact]
+    public void Line_breaks_inside_values_never_break_the_line_structure()
+    {
+        VCardDocument document = Parse(Minimal40);
+        ContactCard card = VCardContacts.Read(document).Card;
+        ContactCard after = card with { Urls = ["https://example.com/a\nb"], JobTitle = "Lead\r\nEngineer", Phones = [new("1\n2")] };
+
+        VCardDocument changed = VCardContacts.Apply(document, card, after);
+
+        AssertDiff(document, changed, [], [@"TEL:1\n2", @"URL:https://example.com/a\nb", @"TITLE:Lead\nEngineer"]);
+        ContactCard read = VCardContacts.Read(Reparse(changed)).Card;
+        Assert.Equal(["https://example.com/a\nb"], read.Urls);
+        Assert.Equal([new ContactPhone("1\n2")], read.Phones);
+
+        // 跳脫只能表示 \n，所以單行欄位中的 CRLF 讀回時是 \n
+        Assert.Equal("Lead\nEngineer", read.JobTitle);
+    }
+
+    [Fact]
     public void A_change_applies_on_a_newer_server_version_and_keeps_the_server_changes()
     {
         VCardDocument original = Parse(Apple30);

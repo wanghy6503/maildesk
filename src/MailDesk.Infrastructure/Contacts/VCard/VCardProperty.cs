@@ -157,9 +157,13 @@ public sealed class VCardProperty
         return new VCardProperty(group, name, parameters, value, header + ":" + value, header.Length + 1, isQuotedPrintable: false);
     }
 
-    /// <summary>新的屬性（或重新組成的屬性）：<c>[群組.]名稱[;參數]*:值</c>。</summary>
+    /// <summary>
+    /// 新的屬性（或重新組成的屬性）：<c>[群組.]名稱[;參數]*:值</c>。值中的換行（例如 Quoted-Printable 解碼出的，或不跳脫的網址中的）
+    /// 在一行中無法表示，改為跳脫的換行，所以組成的一定是單獨的一行。
+    /// </summary>
     internal static VCardProperty Create(string? group, string name, IReadOnlyList<VCardParameter> parameters, string value)
     {
+        value = value.Replace("\r\n", @"\n", StringComparison.Ordinal).Replace("\r", @"\n", StringComparison.Ordinal).Replace("\n", @"\n", StringComparison.Ordinal);
         var header = new StringBuilder();
         if (group is not null)
         {
@@ -177,14 +181,9 @@ public sealed class VCardProperty
 
     /// <summary>
     /// 以新的參數與值重新組成；群組與名稱不變。值是 UTF-8 的文字，所以 Quoted-Printable 與 <c>CHARSET</c> 的參數一併去掉，其他參數保留。
-    /// Quoted-Printable 解碼出的換行在一行中無法表示，改為跳脫的換行。
     /// </summary>
     internal VCardProperty Rebuild(IReadOnlyList<VCardParameter> parameters, string value) =>
-        Create(
-            Group,
-            Name,
-            [.. parameters.Where(parameter => !parameter.IsQuotedPrintable && !parameter.Is("CHARSET"))],
-            value.Replace("\r\n", @"\n", StringComparison.Ordinal).Replace("\r", @"\n", StringComparison.Ordinal).Replace("\n", @"\n", StringComparison.Ordinal));
+        Create(Group, Name, [.. parameters.Where(parameter => !parameter.IsQuotedPrintable && !parameter.Is("CHARSET"))], value);
 
     /// <summary>值改為 <paramref name="value"/>（已跳脫的文字），參數保留（Quoted-Printable 與 <c>CHARSET</c> 除外）。</summary>
     internal VCardProperty WithValue(string value) => Rebuild(Parameters, value);
