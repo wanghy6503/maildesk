@@ -53,8 +53,11 @@ public sealed class SettingsCenterCoverageTests : IDisposable
         ["updates"] = typeof(UpdateSettings),
     };
 
-    /// <summary>不放進設定中心的區段：自動保存的視窗位置、資料夾窗格的收合狀態與需要處理中心略過的項目。</summary>
-    private static readonly HashSet<string> ExcludedSections = new(StringComparer.Ordinal) { "window", "folderPane", "attention" };
+    /// <summary>
+    /// 不放進設定中心的區段：自動保存的視窗位置、資料夾窗格的收合狀態、需要處理中心略過的項目，
+    /// 以及在行事曆清單中設定的每個行事曆的本機顏色與隱藏。
+    /// </summary>
+    private static readonly HashSet<string> ExcludedSections = new(StringComparer.Ordinal) { "window", "folderPane", "attention", "calendarDisplay" };
 
     /// <summary>每個可以寫入的屬性在設定中心的位置（頁面、項目）。</summary>
     private static readonly Dictionary<string, (string Page, string Item)> Mapped = new(StringComparer.Ordinal)
