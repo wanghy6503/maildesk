@@ -133,6 +133,7 @@
                                   TextElement.FontSize="{DynamicResource Md.Icon.Small}"
                                   TextElement.Foreground="{DynamicResource Md.Brush.Text.Tertiary}" />
                 <!-- 文字框本身把 Padding 套用在 PART_ContentHost 內的文字上，預留位置文字以同樣的邊距對齊 -->
+                <!-- 會換行的文字框，預留位置文字也換行，較長的翻譯不被截斷 -->
                 <Grid Grid.Column="1">
                   <TextBlock x:Name="Placeholder"
                              Margin="{TemplateBinding Padding}"
@@ -141,7 +142,8 @@
                              IsHitTestVisible="False"
                              Padding="2,0"
                              Text="{TemplateBinding PlaceholderText}"
-                             TextTrimming="CharacterEllipsis" />
+                             TextTrimming="CharacterEllipsis"
+                             TextWrapping="{TemplateBinding TextWrapping}" />
                   <ScrollViewer x:Name="PART_ContentHost"
                                 VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                 Focusable="False"

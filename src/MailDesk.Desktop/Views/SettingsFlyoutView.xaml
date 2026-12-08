@@ -50,9 +50,23 @@
         <controls:SettingsCard.Icon>
           <ui:SymbolIcon Symbol="TextFont24" />
         </controls:SettingsCard.Icon>
-        <controls:SegmentedControl x:Name="TextSizeChoice"
-                                   AutomationProperties.AutomationId="MailDesk.Settings.TextSize"
-                                   AutomationProperties.LabeledBy="{Binding ElementName=TextSizeCard}" />
+        <!-- 字級有五個選項，放在標題下方：較長的翻譯下放在右側會把標題擠到沒有寬度 -->
+        <controls:SettingsCard.Description>
+          <controls:SegmentedControl x:Name="TextSizeChoice"
+                                     Margin="0,8,0,0"
+                                     HorizontalAlignment="Left"
+                                     AutomationProperties.AutomationId="MailDesk.Settings.TextSize"
+                                     AutomationProperties.LabeledBy="{Binding ElementName=TextSizeCard}"
+                                     FontSize="{DynamicResource Md.Font.Body.Size}"
+                                     Foreground="{DynamicResource Md.Brush.Text.Primary}">
+            <!-- 選項的寬度合計超過卡片時換到下一行，而不是被裁掉 -->
+            <controls:SegmentedControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </controls:SegmentedControl.ItemsPanel>
+          </controls:SegmentedControl>
+        </controls:SettingsCard.Description>
       </controls:SettingsCard>
 
       <controls:SettingsCard x:Name="ReadingPaneCard" Header="{loc:Text {x:Type shell:ShellStrings}, ReadingPaneLabel}">

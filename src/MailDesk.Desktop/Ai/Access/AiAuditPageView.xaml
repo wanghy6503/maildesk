@@ -21,6 +21,8 @@
     <Style x:Key="ColumnHeading" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
       <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
       <Setter Property="Margin" Value="4,8,8,4" />
+      <!-- 欄寬固定，較長的翻譯換行而不被截斷 -->
+      <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style x:Key="Cell" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.BodySmall}">
