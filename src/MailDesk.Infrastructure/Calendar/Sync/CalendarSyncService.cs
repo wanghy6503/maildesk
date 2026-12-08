@@ -269,12 +269,11 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
 
     /// <summary>
     /// 立即執行一輪（不經過排程）並傳回之後的狀態：重新列出行事曆、同步每個行事曆、送出待送出的意圖。
-    /// 同一個帳號同時只有一輪；迴圈正在執行時等它結束。
+    /// 同一個帳號同時只有一輪；迴圈正在執行時等它結束。連續失敗與帳密被拒的計數照常累積（使用者的立即同步是 <see cref="SyncNow"/>）。
     /// </summary>
     public async Task<CalendarSyncStatus> RunOnceAsync(AccountId account, CancellationToken cancellationToken = default)
     {
         AccountState state = State(account);
-        state.ResetBackoff(clearBlock: true);
         await RunRoundAsync(state, cancellationToken).ConfigureAwait(false);
         return state.Status();
     }

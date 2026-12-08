@@ -16,4 +16,5 @@ internal static class CalendarTimeText
         _ => "F:" + time.Floating!.Value.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
     };
 
-    public static string? Format(CalendarTime? time) => time is { } value ? Format(value) : null;}
+    public static string? Format(CalendarTime? time) => time is { } value ? Format(value) : null;
+}
