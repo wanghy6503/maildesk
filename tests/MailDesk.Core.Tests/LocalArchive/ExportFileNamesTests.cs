@@ -30,6 +30,16 @@ public sealed class ExportFileNamesTests
     public void An_empty_or_reserved_subject_uses_the_fallback(string? subject) =>
         Assert.Equal("Mail", ExportFileNames.ForSubject(subject, "Mail"));
 
+    /// <summary>雙向格式字元可以讓另存對話框中顯示的副檔名與實際的不同（例如看起來是 .pdf 的 .eml），一律移除。</summary>
+    [Theory]
+    [InlineData("Invoice\u202Efdp.lme", "Invoicefdp.lme")]
+    [InlineData("\u202Bright\u202C to left", "right to left")]
+    [InlineData("a\u200Eb\u200Fc", "abc")]
+    [InlineData("x\u2066y\u2067z\u2068w\u2069", "xyzw")]
+    [InlineData("\u202E", "Mail")]
+    public void Bidirectional_formatting_characters_are_removed_from_the_subject(string subject, string expected) =>
+        Assert.Equal(expected, ExportFileNames.ForSubject(subject, "Mail"));
+
     [Fact]
     public void A_long_subject_is_cut_without_splitting_a_surrogate_pair()
     {
