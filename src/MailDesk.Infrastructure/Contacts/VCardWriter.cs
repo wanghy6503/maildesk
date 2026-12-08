@@ -1,5 +1,6 @@
 using System.Text;
 using MailDesk.Core.Contacts;
+using MailDesk.Infrastructure.Contacts.VCard;
 
 namespace MailDesk.Infrastructure.Contacts;
 
@@ -13,8 +14,6 @@ namespace MailDesk.Infrastructure.Contacts;
 /// </remarks>
 public static class VCardWriter
 {
-    private const int MaxLineOctets = 75;
-
     /// <summary>依順序輸出每張卡片；欄位應是 <see cref="ContactFields.Normalize"/> 的形式而且至少有一個位址。</summary>
     public static byte[] Write(IEnumerable<ContactFields> cards)
     {
@@ -22,26 +21,26 @@ public static class VCardWriter
         var builder = new StringBuilder();
         foreach (ContactFields card in cards)
         {
-            Line(builder, "BEGIN:VCARD");
-            Line(builder, "VERSION:3.0");
+            VCardSyntax.AppendFolded(builder, "BEGIN:VCARD");
+            VCardSyntax.AppendFolded(builder, "VERSION:3.0");
             string primary = card.EmailAddresses.Count > 0 ? card.EmailAddresses[0] : string.Empty;
-            Line(builder, "FN:" + Escape(card.DisplayName.Length > 0 ? card.DisplayName : primary));
-            Line(builder, "N:;" + Escape(card.DisplayName) + ";;;");
+            VCardSyntax.AppendFolded(builder, "FN:" + VCardSyntax.Escape(card.DisplayName.Length > 0 ? card.DisplayName : primary));
+            VCardSyntax.AppendFolded(builder, "N:;" + VCardSyntax.Escape(card.DisplayName) + ";;;");
             for (int i = 0; i < card.EmailAddresses.Count; i++)
             {
                 string type = i == 0 && card.EmailAddresses.Count > 1 ? "EMAIL;TYPE=INTERNET,PREF:" : "EMAIL;TYPE=INTERNET:";
-                Line(builder, type + Escape(card.EmailAddresses[i]));
+                VCardSyntax.AppendFolded(builder, type + VCardSyntax.Escape(card.EmailAddresses[i]));
             }
 
             foreach (string phone in card.PhoneNumbers)
             {
-                Line(builder, "TEL:" + Escape(phone));
+                VCardSyntax.AppendFolded(builder, "TEL:" + VCardSyntax.Escape(phone));
             }
 
             Optional(builder, "ORG:", card.Company);
             Optional(builder, "TITLE:", card.JobTitle);
             Optional(builder, "NOTE:", card.Note);
-            Line(builder, "END:VCARD");
+            VCardSyntax.AppendFolded(builder, "END:VCARD");
         }
 
         return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(builder.ToString());
@@ -51,57 +50,7 @@ public static class VCardWriter
     {
         if (value.Length > 0)
         {
-            Line(builder, name + Escape(value));
+            VCardSyntax.AppendFolded(builder, name + VCardSyntax.Escape(value));
         }
-    }
-
-    private static string Escape(string value)
-    {
-        var escaped = new StringBuilder(value.Length);
-        foreach (char c in value)
-        {
-            switch (c)
-            {
-                case '\\':
-                    escaped.Append(@"\\");
-                    break;
-                case '\n':
-                    escaped.Append(@"\n");
-                    break;
-                case '\r':
-                    break;
-                case ',':
-                    escaped.Append(@"\,");
-                    break;
-                case ';':
-                    escaped.Append(@"\;");
-                    break;
-                default:
-                    escaped.Append(c);
-                    break;
-            }
-        }
-
-        return escaped.ToString();
-    }
-
-    /// <summary>寫入一行並在需要時折行：第一行最多 75 個位元組，之後每行是一個空白加上最多 74 個位元組。</summary>
-    private static void Line(StringBuilder builder, string content)
-    {
-        int octets = 0;
-        foreach (Rune rune in content.EnumerateRunes())
-        {
-            int length = rune.Utf8SequenceLength;
-            if (octets + length > MaxLineOctets)
-            {
-                builder.Append("\r\n ");
-                octets = 1;
-            }
-
-            builder.Append(rune);
-            octets += length;
-        }
-
-        builder.Append("\r\n");
     }
 }
