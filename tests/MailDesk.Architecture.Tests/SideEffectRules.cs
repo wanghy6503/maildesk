@@ -11,6 +11,8 @@ using MailDesk.Core.Rules;
 using MailDesk.Core.Sending;
 using MailDesk.Core.Sending.Freezing;
 using MailDesk.Core.Snooze;
+using MailDesk.Infrastructure.Contacts.CardDav;
+using MailDesk.Infrastructure.Dav;
 using MailDesk.Presentation.Compose;
 
 namespace MailDesk.Architecture.Tests;
@@ -86,6 +88,10 @@ internal static class SideEffectRules
             typeof(IMailRules),
             [nameof(IMailRules.CreateAsync), nameof(IMailRules.UpdateAsync), nameof(IMailRules.DeleteAsync), nameof(IMailRules.ReorderAsync)]),
         new(typeof(IIdentityManager), [nameof(IIdentityManager.AddAsync), nameof(IIdentityManager.UpdateAsync), nameof(IIdentityManager.DeleteAsync)]),
+
+        // 通訊錄與行事曆在伺服器上的寫入：DAV 核心與 CardDAV 用戶端的建立、修改與刪除（讀取與同步可以使用）
+        new(typeof(DavClient), [nameof(DavClient.CreateAsync), nameof(DavClient.UpdateAsync), nameof(DavClient.DeleteAsync)]),
+        new(typeof(CardDavClient), [nameof(CardDavClient.CreateAsync), nameof(CardDavClient.UpdateAsync), nameof(CardDavClient.DeleteAsync)]),
     ];
 
     /// <summary>命名空間是受約束的命名空間或它的子命名空間。</summary>
