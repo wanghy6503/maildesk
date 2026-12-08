@@ -125,7 +125,7 @@
                            Foreground="{DynamicResource Md.Brush.Text.Primary}"
                            Style="{DynamicResource Md.Text.Body}"
                            Text="{Binding Name}"
-                           TextTrimming="CharacterEllipsis" />
+                           TextWrapping="Wrap" />
                 <ComboBox Grid.Column="1"
                           Margin="0,0,8,0"
                           AutomationProperties.AutomationId="{Binding Action, StringFormat=MailDesk.AiSettings.Features.Action.{0}.Model}"

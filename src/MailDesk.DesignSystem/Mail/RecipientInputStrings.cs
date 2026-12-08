@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using MailDesk.DesignSystem.Controls;
 
 namespace MailDesk.DesignSystem.Mail;
 
@@ -14,9 +15,7 @@ public static class RecipientInputStrings
     public static string Suggestions => Get(nameof(Suggestions));
 
     /// <exception cref="MissingManifestResourceException">索引鍵不存在；缺少的文字是程式錯誤，不以索引鍵代替顯示。</exception>
-    public static string Get(string key) =>
-        Resources.GetString(key, CultureInfo.CurrentUICulture)
-        ?? throw new MissingManifestResourceException($"The resource '{key}' is not defined in '{Resources.BaseName}'.");
+    public static string Get(string key) => InterfaceText.Get(Resources, key);
 
     /// <summary>欄位的輔助名稱：欄位名稱加上位址數量，例如「收件者，2 個位址」。</summary>
     public static string FieldName(string? label, int count) => string.Format(

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Resources;
 
 namespace MailDesk.DesignSystem.Controls;
@@ -53,7 +52,5 @@ public static class ControlStrings
     /// <summary>標題列說明按鈕的輔助名稱。</summary>
     public static string WindowHelp => Get(nameof(WindowHelp));
 
-    private static string Get(string key) =>
-        Resources.GetString(key, CultureInfo.CurrentUICulture)
-        ?? throw new MissingManifestResourceException($"The resource '{key}' is not defined in '{Resources.BaseName}'.");
+    private static string Get(string key) => InterfaceText.Get(Resources, key);
 }

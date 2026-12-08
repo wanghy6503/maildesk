@@ -23,4 +23,26 @@ public static class InterfaceCulture
             _ => systemUiCulture.TwoLetterISOLanguageName == "zh" ? TraditionalChinese : English,
         };
     }
+
+    /// <summary>
+    /// 格式化日期、時間與數字使用的文化：與介面文化一致（台灣繁體中文用台灣的慣例，英文用英文的慣例），
+    /// 不跟隨 Windows 的地區格式，否則英文介面會出現中文的星期與月份。假語系的文字由英文轉換而來，格式也用英文。
+    /// </summary>
+    public static CultureInfo FormattingCulture(CultureInfo interfaceCulture)
+    {
+        ArgumentNullException.ThrowIfNull(interfaceCulture);
+        return interfaceCulture.Equals(PseudoLocalization.Culture) ? PseudoLocalization.SourceCulture : interfaceCulture;
+    }
+
+    /// <summary>
+    /// 讓目前的執行緒與之後建立的執行緒都以介面文化格式化：介面文化決定之後、建立任何介面物件之前呼叫一次。
+    /// 程式碼中顯示用的格式化一律指定 <see cref="CultureInfo.CurrentCulture"/>，因此全部跟著介面文化。
+    /// </summary>
+    public static CultureInfo UseForFormatting(CultureInfo interfaceCulture)
+    {
+        CultureInfo culture = FormattingCulture(interfaceCulture);
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.CurrentCulture = culture;
+        return culture;
+    }
 }
