@@ -77,7 +77,7 @@ public sealed class MessageInvitesTests : IAsyncLifetime
     [Fact]
     public async Task My_answer_in_the_file_is_the_answer_until_I_reply()
     {
-        string accepted = Calendar("REQUEST", Event("u@example.org", 1, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE;PARTSTAT=TENTATIVE:mailto:me@example.com"));
+        string accepted = InviteSamples.Calendar("REQUEST", Event("u@example.org", 1, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE;PARTSTAT=TENTATIVE:mailto:me@example.com"));
         StoredMessage message = await _fixture.ReceiveAsync(accepted);
 
         Assert.Equal(InviteAnswer.Tentative, (await _fixture.Invites.GetAsync(message.Id, Token))?.Answer);
@@ -152,8 +152,8 @@ public sealed class MessageInvitesTests : IAsyncLifetime
     public async Task An_alias_that_is_an_attendee_replies_and_otherwise_the_account_address_replies_and_says_so()
     {
         IdentityId alias = await _fixture.AliasAsync("sales@example.com");
-        string toAlias = Calendar("REQUEST", Event("u@example.org", 0, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE:mailto:SALES@example.com"));
-        string toGroup = Calendar("REQUEST", Event("v@example.org", 0, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE:mailto:team@example.net"));
+        string toAlias = InviteSamples.Calendar("REQUEST", Event("u@example.org", 0, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE:mailto:SALES@example.com"));
+        string toGroup = InviteSamples.Calendar("REQUEST", Event("v@example.org", 0, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:organizer@example.org", "ATTENDEE:mailto:team@example.net"));
         StoredMessage aliasMessage = await _fixture.ReceiveAsync(toAlias);
         StoredMessage groupMessage = await _fixture.ReceiveAsync(toGroup);
 
@@ -173,10 +173,10 @@ public sealed class MessageInvitesTests : IAsyncLifetime
     [Fact]
     public async Task Invites_that_cannot_be_replied_to_say_why_and_a_reply_is_refused()
     {
-        StoredMessage cancelled = await _fixture.ReceiveAsync(Calendar("CANCEL", Event("c@example.org", 1)));
-        StoredMessage reply = await _fixture.ReceiveAsync(Calendar("REPLY", Event("r@example.org")));
-        StoredMessage noOrganizer = await _fixture.ReceiveAsync(Calendar("REQUEST", Event("n@example.org", 0, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ATTENDEE:mailto:me@example.com")));
-        StoredMessage mine = await _fixture.ReceiveAsync(Calendar("REQUEST", Event("m@example.org", 0, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:Me@Example.com", "ATTENDEE:mailto:bob@example.net")));
+        StoredMessage cancelled = await _fixture.ReceiveAsync(InviteSamples.Calendar("CANCEL", Event("c@example.org", 1)));
+        StoredMessage reply = await _fixture.ReceiveAsync(InviteSamples.Calendar("REPLY", Event("r@example.org")));
+        StoredMessage noOrganizer = await _fixture.ReceiveAsync(InviteSamples.Calendar("REQUEST", Event("n@example.org", 0, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ATTENDEE:mailto:me@example.com")));
+        StoredMessage mine = await _fixture.ReceiveAsync(InviteSamples.Calendar("REQUEST", Event("m@example.org", 0, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:Me@Example.com", "ATTENDEE:mailto:bob@example.net")));
 
         Assert.Equal(InviteReplyBlock.Cancelled, (await _fixture.Invites.GetAsync(cancelled.Id, Token))?.ReplyBlock);
         Assert.Equal(InviteReplyBlock.NotARequest, (await _fixture.Invites.GetAsync(reply.Id, Token))?.ReplyBlock);
@@ -226,7 +226,7 @@ public sealed class MessageInvitesTests : IAsyncLifetime
     public async Task A_later_cancellation_is_pointed_to_as_a_cancellation()
     {
         StoredMessage original = await _fixture.ReceiveAsync(Request(sequence: 1));
-        StoredMessage cancel = await _fixture.ReceiveAsync(Calendar("CANCEL", Event("meeting-1@example.org", 2)), inReplyTo: "<invite1@example.org>");
+        StoredMessage cancel = await _fixture.ReceiveAsync(InviteSamples.Calendar("CANCEL", Event("meeting-1@example.org", 2)), inReplyTo: "<invite1@example.org>");
 
         Assert.Equal(new InviteNewerVersion(cancel.Id, cancel.Thread, IsCancellation: true), (await _fixture.Invites.GetAsync(original.Id, Token))?.Newer);
     }
@@ -236,9 +236,9 @@ public sealed class MessageInvitesTests : IAsyncLifetime
     {
         StoredMessage current = await _fixture.ReceiveAsync(Request(sequence: 3));
         await _fixture.ReceiveAsync(Request(sequence: 2), inReplyTo: "<invite1@example.org>");
-        await _fixture.ReceiveAsync(Calendar("REPLY", Event("meeting-1@example.org", 5)), inReplyTo: "<invite1@example.org>");
+        await _fixture.ReceiveAsync(InviteSamples.Calendar("REPLY", Event("meeting-1@example.org", 5)), inReplyTo: "<invite1@example.org>");
         await _fixture.ReceiveAsync(Request(uid: "other@example.org", sequence: 9), inReplyTo: "<invite1@example.org>");
-        string otherOrganizer = Calendar("REQUEST", Event("meeting-1@example.org", 7, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:someone@example.net"));
+        string otherOrganizer = InviteSamples.Calendar("REQUEST", Event("meeting-1@example.org", 7, "20261201T010000Z", "DTSTART;TZID=Asia/Taipei:20261210T090000", "ORGANIZER:mailto:someone@example.net"));
         await _fixture.ReceiveAsync(otherOrganizer, from: "someone@example.net", subject: "無關的郵件");
 
         Assert.Null((await _fixture.Invites.GetAsync(current.Id, Token))?.Newer);

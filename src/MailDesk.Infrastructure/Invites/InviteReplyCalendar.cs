@@ -5,6 +5,7 @@ using Ical.Net.Serialization;
 using MailDesk.Core.Compose;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
+using IcalCalendar = Ical.Net.Calendar;
 
 namespace MailDesk.Infrastructure.Invites;
 
@@ -39,7 +40,7 @@ public static class InviteReplyCalendar
 
         try
         {
-            return Calendar.Load(original) is { } calendar ? Reply(calendar, me, answer, now) : null;
+            return IcalCalendar.Load(original) is { } calendar ? Reply(calendar, me, answer, now) : null;
         }
         catch (Exception exception) when (CalendarInviteParser.IsParseFailure(exception))
         {
@@ -47,7 +48,7 @@ public static class InviteReplyCalendar
         }
     }
 
-    private static string? Reply(Calendar calendar, EmailAddress me, InviteAnswer answer, DateTimeOffset now)
+    private static string? Reply(IcalCalendar calendar, EmailAddress me, InviteAnswer answer, DateTimeOffset now)
     {
         (string? uid, List<CalendarEvent> events) = CalendarInviteParser.EventsOf(calendar);
         if (uid is null)
