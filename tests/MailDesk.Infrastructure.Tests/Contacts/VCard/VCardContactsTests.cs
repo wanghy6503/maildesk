@@ -213,6 +213,35 @@ public sealed class VCardContactsTests
         { "photo given as a url removed", card => card with { HasPhoto = false }, ["PHOTO:https://example.com/amy.jpg"], [] },
     };
 
+    /// <summary>只有必要屬性的卡片上新增每一種欄位：卡片版本、說明、變更、新增的行。</summary>
+    public static TheoryData<string, string, Func<ContactCard, ContactCard>, string[]> MinimalAdditions => new()
+    {
+        { "4.0", "structured name added", card => card with { Name = new ContactName { Family = "Smith", Given = "Bob" } }, ["N:Smith;Bob;;;"] },
+        { "4.0", "nickname added", card => card with { Nickname = "Bobby" }, ["NICKNAME:Bobby"] },
+        { "4.0", "email added", card => card with { Emails = [new("bob@example.com", ContactEmailKind.Work)] }, ["EMAIL;TYPE=work:bob@example.com"] },
+        { "4.0", "phone added", card => card with { Phones = [new("02-1234-5678", ContactPhoneKind.Mobile)] }, ["TEL;TYPE=cell:02-1234-5678"] },
+        { "4.0", "address added", card => card with { Addresses = [new ContactPostalAddress { City = "台北市", Kind = ContactAddressKind.Home }] }, ["ADR;TYPE=home:;;;台北市;;;"] },
+        { "4.0", "url added", card => card with { Urls = ["https://example.com/bob"] }, ["URL:https://example.com/bob"] },
+        { "4.0", "company only added", card => card with { Organization = "Contoso" }, ["ORG:Contoso"] },
+        { "4.0", "department only added", card => card with { Department = "Sales" }, ["ORG:;Sales"] },
+        { "4.0", "job title added", card => card with { JobTitle = "Lead" }, ["TITLE:Lead"] },
+        { "4.0", "birthday with a year added", card => card with { Birthday = new ContactBirthday(1990, 1, 2) }, ["BDAY:19900102"] },
+        { "4.0", "birthday without a year added", card => card with { Birthday = new ContactBirthday(null, 4, 12) }, ["BDAY:--0412"] },
+        { "4.0", "note added", card => card with { Note = "Hello\nWorld" }, ["NOTE:Hello\\nWorld"] },
+        { "3.0", "structured name added", card => card with { Name = new ContactName { Family = "Smith", Given = "Bob" } }, ["N:Smith;Bob;;;"] },
+        { "3.0", "email added", card => card with { Emails = [new("bob@example.com")] }, ["EMAIL;TYPE=INTERNET:bob@example.com"] },
+        { "3.0", "phone added", card => card with { Phones = [new("02-1234-5678", ContactPhoneKind.Pager)] }, ["TEL;TYPE=PAGER:02-1234-5678"] },
+        { "3.0", "birthday with a year added", card => card with { Birthday = new ContactBirthday(1990, 1, 2) }, ["BDAY:1990-01-02"] },
+        { "3.0", "birthday without a year added", card => card with { Birthday = new ContactBirthday(null, 2, 29) }, ["BDAY;X-APPLE-OMIT-YEAR=1604:1604-02-29"] },
+    };
+
+    [Theory]
+    [MemberData(nameof(MinimalAdditions))]
+    public void Adding_a_field_to_a_card_without_it_adds_one_line(string version, string change, Func<ContactCard, ContactCard> edit, string[] added)
+    {
+        AssertWriteBack(Parse(Minimal40.Replace("VERSION:4.0", "VERSION:" + version, StringComparison.Ordinal)), edit, [], added, change);
+    }
+
     [Fact]
     public void An_apple_card_gives_every_field_its_uid_and_no_group()
     {
@@ -384,7 +413,7 @@ public sealed class VCardContactsTests
     }
 
     [Fact]
-    public void A_change_applies_on_a_newer_server_version_and_keeps_the_server_changes()
+    public void A_change_applied_on_a_newer_server_version_takes_each_changed_field_whole_and_keeps_the_other_fields_of_the_server()
     {
         VCardDocument original = Parse(Apple30);
         ContactCard before = VCardContacts.Read(original).Card;
