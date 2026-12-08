@@ -384,7 +384,8 @@
           "MailDesk.Infrastructure": "[0.1.0, )",
           "MailDesk.Presentation": "[0.1.0, )",
           "Microsoft.Extensions.Hosting": "[11.0.0, )",
-          "Serilog.Extensions.Hosting": "[11.0.0, )"
+          "Serilog.Extensions.Hosting": "[11.0.0, )",
+          "Velopack": "[1.2.161, )"
         }
       },
       "maildesk.core": {
@@ -567,6 +568,12 @@
         "dependencies": {
           "Serilog": "4.2.0"
         }
+      },
+      "Velopack": {
+        "type": "CentralTransitive",
+        "requested": "[1.2.161, )",
+        "resolved": "1.2.161",
+        "contentHash": "OpHNacIumnkhaaX3ZlQ/TCR4YPOJvud2/PAOoWb6o+mIrLwIVA275I5wAgt4q/1O2VrJeDwR1qFQyqzG4lUArg=="
       },
       "WPF-UI": {
         "type": "CentralTransitive",

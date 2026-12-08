@@ -34,6 +34,15 @@
     <PackageReference Include="H.NotifyIcon.Wpf" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Velopack" />
+  </ItemGroup>
+
+  <!--
+    更新來源的網址在發行時由封裝指令稿指定，寫進組件的中繼資料。開發建置不指定，
+    中繼資料因此不存在，更新功能在介面上不出現，也不會對外連線。
+  -->
+  <ItemGroup Condition="'$(MailDeskUpdateFeed)' != ''">
+    <AssemblyMetadata Include="MailDeskUpdateFeed" Value="$(MailDeskUpdateFeed)" />
   </ItemGroup>
 
   <PropertyGroup>

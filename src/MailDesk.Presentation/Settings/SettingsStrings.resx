@@ -621,6 +621,27 @@
   <data name="About.Profile.Open" xml:space="preserve">
     <value>開啟資料夾</value>
   </data>
+  <data name="About.Updates.Title" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="About.Updates.Description" xml:space="preserve">
+    <value>檢查有沒有新版本的 MailDesk，並決定要不要自動檢查。</value>
+  </data>
+  <data name="About.Updates.Keywords" xml:space="preserve">
+    <value>更新;升級;新版本;版本檢查;自動更新;update;upgrade</value>
+  </data>
+  <data name="About.Updates.Automatic" xml:space="preserve">
+    <value>啟動後與每天自動檢查一次</value>
+  </data>
+  <data name="About.Updates.Check" xml:space="preserve">
+    <value>檢查更新</value>
+  </data>
+  <data name="About.Updates.Download" xml:space="preserve">
+    <value>下載並重新啟動</value>
+  </data>
+  <data name="About.Updates.Unavailable" xml:space="preserve">
+    <value>這份建置沒有設定更新來源，因此不會檢查更新，也不會為了更新對外連線。</value>
+  </data>
   <data name="About.FileMissing" xml:space="preserve">
     <value>找不到這個檔案。</value>
   </data>

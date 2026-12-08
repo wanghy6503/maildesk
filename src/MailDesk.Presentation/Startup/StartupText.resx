@@ -61,7 +61,7 @@
 重新啟動 MailDesk 即可繼續使用。如果問題一再發生，請提供這個資料夾中的日誌，以協助找出原因。</value>
   </data>
   <data name="MailDatabaseNewerMessage" xml:space="preserve">
-    <value>郵件資料庫是由較新版本的 MailDesk 建立的，這個版本無法開啟它。MailDesk 沒有啟動，也沒有變更郵件資料庫。請改用較新版本的 MailDesk。
+    <value>郵件資料庫是由較新版本的 MailDesk 建立的，這個版本無法開啟它。MailDesk 沒有啟動，也沒有變更郵件資料庫。請安裝較新的版本，或以備份還原到另一個設定檔目錄之後再開啟。
 
 詳細資訊已寫入下列資料夾中的日誌：
 
@@ -75,5 +75,27 @@
 {0}
 
 如果問題一再發生，請提供這個資料夾中的日誌，以協助找出原因。</value>
+  </data>
+  <data name="BrowserRuntimeMissingMessage" xml:space="preserve">
+    <value>這台電腦上找不到 Microsoft Edge WebView2 執行階段。MailDesk 以它顯示郵件內容與編輯器，缺少時無法運作，因此沒有啟動。
+
+請從下列網址安裝「Evergreen 版執行階段」之後再啟動 MailDesk：
+
+{0}</value>
+  </data>
+  <data name="DatabaseEngineUnavailableMessage" xml:space="preserve">
+    <value>MailDesk 無法載入資料庫元件，郵件資料庫因此開不起來。MailDesk 沒有啟動，也沒有變更任何資料。
+
+安裝檔案可能不完整。請重新安裝 MailDesk。</value>
+  </data>
+  <data name="ProfileInsideInstallRootMessage" xml:space="preserve">
+    <value>設定檔目錄位於 MailDesk 的安裝資料夾之內。解除安裝會刪除整個安裝資料夾，郵件、草稿與待寄的郵件會一併消失，因此 MailDesk 沒有啟動，也沒有在那裡建立任何檔案。
+
+請改用安裝資料夾以外的設定檔目錄：
+
+{0}</value>
+  </data>
+  <data name="StartupCheckLogLine" xml:space="preserve">
+    <value>MailDesk: 啟動前置檢查沒有通過（{0}）。</value>
   </data>
 </root>
