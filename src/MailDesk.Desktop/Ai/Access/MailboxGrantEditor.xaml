@@ -73,6 +73,7 @@
                TextWrapping="Wrap"
                Visibility="{Binding AccountsEmpty, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
     <ItemsControl AutomationProperties.AutomationId="MailDesk.MailboxGrant.Accounts"
+                  AutomationProperties.Name="{Binding AccountsLabel}"
                   Focusable="False"
                   ItemsSource="{Binding Accounts}">
       <ItemsControl.ItemTemplate>

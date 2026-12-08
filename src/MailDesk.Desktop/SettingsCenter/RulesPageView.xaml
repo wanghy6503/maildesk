@@ -26,7 +26,10 @@
               Command="{Binding OpenRulesCommand}"
               Content="{loc:Text {x:Type strings:SettingsStrings}, Rules.Open}"
               Style="{StaticResource SettingsAction}" />
-      <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.Rules.Accounts" Focusable="False" ItemsSource="{Binding Accounts}">
+      <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.Rules.Accounts"
+                    AutomationProperties.Name="{loc:Text {x:Type strings:SettingsStrings}, Rules.Summary.Title}"
+                    Focusable="False"
+                    ItemsSource="{Binding Accounts}">
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="{x:Type pages:AccountRulesSummary}">
             <DockPanel Margin="0,0,0,8">

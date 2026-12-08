@@ -161,7 +161,7 @@
           </Grid.ColumnDefinitions>
           <StackPanel>
             <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding SnoozeDateLabel}" />
-            <DatePicker AutomationProperties.AutomationId="MailDesk.AiProposal.SnoozeDate"
+            <controls:DatePicker AutomationProperties.AutomationId="MailDesk.AiProposal.SnoozeDate"
                         AutomationProperties.Name="{Binding SnoozeDateLabel}"
                         SelectedDate="{Binding SnoozeDate, UpdateSourceTrigger=PropertyChanged}" />
           </StackPanel>

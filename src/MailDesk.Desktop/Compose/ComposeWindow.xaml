@@ -4,6 +4,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:compose="clr-namespace:MailDesk.Desktop.Compose"
                  xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
+                 xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  AutomationProperties.AutomationId="MailDesk.ComposeWindow"
                  Width="760"
@@ -15,7 +16,7 @@
                  WindowCornerPreference="Round">
   <feedback:DialogHost x:Name="Dialogs">
     <DockPanel>
-      <ui:TitleBar x:Name="TitleBar"
+      <md:TitleBar x:Name="TitleBar"
                    DockPanel.Dock="Top"
                    Height="{DynamicResource Md.Layout.TitleBarHeight}"
                    ShowMaximize="True"

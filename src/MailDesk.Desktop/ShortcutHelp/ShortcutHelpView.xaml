@@ -48,7 +48,13 @@
                     Focusable="True"
                     VerticalScrollBarVisibility="Auto"
                     AutomationProperties.AutomationId="MailDesk.ShortcutHelp.Groups">
-        <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl AutomationProperties.Name="{Binding Title}" ItemsSource="{Binding Groups}">
+          <!-- 項目的自動化名稱；沒有設定時螢幕助讀程式念出的是資料物件的型別文字 -->
+          <ItemsControl.ItemContainerStyle>
+            <Style TargetType="ContentPresenter">
+              <Setter Property="AutomationProperties.Name" Value="{Binding Category}" />
+            </Style>
+          </ItemsControl.ItemContainerStyle>
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="{x:Type help:ShortcutHelpGroup}">
               <StackPanel Margin="0,0,0,16">
@@ -56,7 +62,13 @@
                            Style="{DynamicResource Md.Text.BodyStrong}"
                            Foreground="{DynamicResource Md.Brush.Accent.Text}"
                            Text="{Binding Category}" />
-                <ItemsControl ItemsSource="{Binding Entries}">
+                <ItemsControl AutomationProperties.Name="{Binding Category}" ItemsSource="{Binding Entries}">
+                  <!-- 項目的自動化名稱；沒有設定時螢幕助讀程式念出的是資料物件的型別文字 -->
+                  <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                      <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                    </Style>
+                  </ItemsControl.ItemContainerStyle>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type help:ShortcutHelpEntry}">
                       <Grid Margin="0,2">
@@ -70,6 +82,7 @@
                                    Text="{Binding Title}" />
                         <ItemsControl Grid.Column="1"
                                       Margin="16,0,0,0"
+                                      AutomationProperties.Name="{Binding Title}"
                                       ItemsSource="{Binding Shortcuts}">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

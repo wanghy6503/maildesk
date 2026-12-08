@@ -35,13 +35,14 @@
 
   <feedback:DialogHost x:Name="Dialogs">
     <DockPanel>
-      <ui:TitleBar DockPanel.Dock="Top"
+      <controls:TitleBar DockPanel.Dock="Top"
                    Height="{DynamicResource Md.Layout.TitleBarHeight}"
                    Title="{Binding Title}"
                    ShowMinimize="False" />
       <TabControl x:Name="Pages"
                   Margin="8,0,8,8"
                   AutomationProperties.AutomationId="MailDesk.ComposeManagement.Pages"
+                  AutomationProperties.Name="{Binding Title}"
                   SelectionChanged="OnPageChanged">
         <!-- 寄件身分 -->
         <TabItem x:Name="IdentitiesTab"

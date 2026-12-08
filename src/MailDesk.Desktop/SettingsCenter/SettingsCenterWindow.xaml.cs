@@ -163,7 +163,18 @@ internal sealed partial class SettingsCenterWindow : IConfirmationPresenter
 
     private void Highlight(SettingsItemHighlight highlight)
     {
-        if (_center.SelectedPage?.Id != highlight.PageId || FindItem(highlight.ItemId) is not { } item)
+        if (_center.SelectedPage?.Id != highlight.PageId)
+        {
+            return;
+        }
+
+        // 自己處理項目的頁面先選取它；清單中的一列要選取之後才會有對應的元素
+        if (_center.CurrentPage is ISettingsCenterItemTarget target && target.ShowItem(highlight.ItemId))
+        {
+            UpdateLayout();
+        }
+
+        if (FindItem(highlight.ItemId) is not { } item)
         {
             return;
         }

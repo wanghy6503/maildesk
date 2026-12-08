@@ -41,7 +41,7 @@
       <ComboBox MinWidth="200"
                 AutomationProperties.AutomationId="MailDesk.Settings.ChineseDisplay.Mode"
                 AutomationProperties.HelpText="{Binding SelectedMode.Description}"
-                AutomationProperties.LabeledBy="{Binding ElementName=ModeCard}"
+                AutomationProperties.Name="{loc:Text {x:Type conversion:ChineseDisplayStrings}, Mode.Label}"
                 DisplayMemberPath="Name"
                 ItemsSource="{Binding ModeOptions}"
                 SelectedItem="{Binding SelectedMode, Mode=TwoWay}" />

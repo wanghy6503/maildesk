@@ -37,8 +37,15 @@
       <!-- 預設選項：名稱與從現在算起的提醒時間；選了就關閉 -->
       <ItemsControl x:Name="Options"
                     AutomationProperties.AutomationId="MailDesk.ReminderPicker.Options"
+                    AutomationProperties.Name="{Binding Title}"
                     Focusable="False"
                     ItemsSource="{Binding Options}">
+        <!-- 項目的自動化名稱；沒有設定時螢幕助讀程式念出的是資料物件的型別文字 -->
+        <ItemsControl.ItemContainerStyle>
+          <Style TargetType="ContentPresenter">
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+          </Style>
+        </ItemsControl.ItemContainerStyle>
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="{x:Type reminders:ReminderOption}">
             <controls:Button Margin="0,0,0,4"
@@ -70,7 +77,7 @@
         </Grid.ColumnDefinitions>
         <StackPanel>
           <TextBlock Margin="0,0,0,4" Style="{DynamicResource Md.Text.Body}" Text="{Binding DateLabel}" />
-          <DatePicker x:Name="CustomDate"
+          <controls:DatePicker x:Name="CustomDate"
                       AutomationProperties.AutomationId="MailDesk.ReminderPicker.Date"
                       AutomationProperties.Name="{Binding DateLabel}"
                       SelectedDate="{Binding CustomDate, UpdateSourceTrigger=PropertyChanged}" />

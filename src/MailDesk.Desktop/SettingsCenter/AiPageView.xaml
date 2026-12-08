@@ -31,7 +31,10 @@
     <StackPanel settings:SettingsCenter.ItemId="management" Style="{StaticResource SettingsItem}">
       <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Ai.Management.Title}" />
       <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Ai.Management.Description}" />
-      <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.Ai.Links" Focusable="False" ItemsSource="{Binding Links}">
+      <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.Ai.Links"
+                    AutomationProperties.Name="{loc:Text {x:Type strings:SettingsStrings}, Ai.Management.Title}"
+                    Focusable="False"
+                    ItemsSource="{Binding Links}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <WrapPanel />

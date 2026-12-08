@@ -183,4 +183,10 @@
   <data name="MessageCommands" xml:space="preserve">
     <value>This message</value>
   </data>
+  <data name="FolderPaneViews" xml:space="preserve">
+    <value>Views across accounts</value>
+  </data>
+  <data name="FolderPaneAccounts" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
 </root>

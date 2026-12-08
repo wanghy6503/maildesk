@@ -164,6 +164,9 @@ public sealed class SettingsCenterViewTests : IDisposable
             window.WindowStartupLocation = WindowStartupLocation.Manual;
             window.Left = -20000;
             window.Top = -20000;
+
+            // 載入時的焦點要求會啟用視窗而搶走使用者的前景：在作業系統層級停用它，邏輯焦點的斷言不受影響
+            Accessibility.AuditHost.KeepInactive(window);
             try
             {
                 // 以深連結開啟到某個項目：視窗載入之後邏輯焦點在那個項目，而不是搜尋框

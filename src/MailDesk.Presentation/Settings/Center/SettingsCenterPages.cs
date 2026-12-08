@@ -70,6 +70,20 @@ public interface ISettingsCenterPage : INotifyPropertyChanged, IDisposable
     Task<bool> ConfirmLeaveAsync();
 }
 
+/// <summary>
+/// 頁面可以選擇實作：讓深連結與搜尋結果不只捲動到項目，而是真的選取它。
+/// </summary>
+/// <remarks>
+/// 設定中心預設的做法是在檢視中找到標示了該項目識別碼的元素、捲動過去並把焦點放在其中第一個可以操作的控制項。
+/// 項目本身是清單中的一列（例如某個帳號或某條規則）時，那個元素要先被選取才會存在，或者選取才是使用者期待的結果；
+/// 這時頁面實作這個介面自己處理。沒有實作的頁面照常運作。
+/// </remarks>
+public interface ISettingsCenterItemTarget
+{
+    /// <summary>把要求的項目設為頁面目前的項目；傳回頁面是否認得這個項目。認得時設定中心仍會捲動到它並短暫標示。</summary>
+    bool ShowItem(string itemId);
+}
+
 /// <summary>頁面從設定中心取得的環境。</summary>
 public sealed class SettingsCenterPageContext
 {

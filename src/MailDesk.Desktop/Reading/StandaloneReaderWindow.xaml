@@ -5,6 +5,7 @@
                  xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
                  xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
                  xmlns:reading="clr-namespace:MailDesk.Desktop.Reading"
+                 xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:web="clr-namespace:MailDesk.DesignSystem.Web;assembly=MailDesk.DesignSystem"
                  AutomationProperties.AutomationId="MailDesk.ReaderWindow"
@@ -17,7 +18,7 @@
                  WindowCornerPreference="Round">
   <feedback:DialogHost x:Name="Dialogs">
     <DockPanel>
-      <ui:TitleBar x:Name="TitleBar"
+      <md:TitleBar x:Name="TitleBar"
                    DockPanel.Dock="Top"
                    Height="{DynamicResource Md.Layout.TitleBarHeight}"
                    ShowMaximize="True"

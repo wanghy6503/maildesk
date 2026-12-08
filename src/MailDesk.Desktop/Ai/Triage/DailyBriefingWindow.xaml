@@ -32,7 +32,7 @@
   </ui:FluentWindow.Resources>
 
   <DockPanel>
-    <ui:TitleBar DockPanel.Dock="Top"
+    <controls:TitleBar DockPanel.Dock="Top"
                  Height="{DynamicResource Md.Layout.TitleBarHeight}"
                  Title="{Binding Title}"
                  ShowMinimize="False" />

@@ -68,15 +68,21 @@
     <ListBox x:Name="Rows"
              Grid.Row="1"
              AutomationProperties.AutomationId="MailDesk.ListPane.Rows"
+             AutomationProperties.Name="{Binding ViewTitle}"
              Background="Transparent"
              BorderThickness="0"
-             ItemContainerStyle="{DynamicResource Md.Mail.RowContainer}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              ScrollViewer.VerticalScrollBarVisibility="Auto"
              VirtualizingPanel.IsVirtualizing="True"
              VirtualizingPanel.IsVirtualizingWhenGrouping="True"
              VirtualizingPanel.ScrollUnit="Pixel"
              VirtualizingPanel.VirtualizationMode="Recycling">
+      <!-- 容器與郵件列同名；沒有設定時螢幕助讀程式念出的是資料物件的型別文字 -->
+      <ListBox.ItemContainerStyle>
+        <Style BasedOn="{StaticResource Md.Mail.RowContainer}" TargetType="ListBoxItem">
+          <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+        </Style>
+      </ListBox.ItemContainerStyle>
       <ListBox.ItemTemplate>
         <DataTemplate DataType="{x:Type mailbox:ThreadRowViewModel}">
           <mail:MailRow x:Name="Row"
@@ -126,6 +132,12 @@
       </ListBox.ItemTemplate>
       <ListBox.GroupStyle>
         <GroupStyle>
+          <!-- 日期群組以標題命名，而不是群組鍵的物件文字 -->
+          <GroupStyle.ContainerStyle>
+            <Style TargetType="GroupItem">
+              <Setter Property="AutomationProperties.Name" Value="{Binding Name.Title}" />
+            </Style>
+          </GroupStyle.ContainerStyle>
           <GroupStyle.HeaderTemplate>
             <DataTemplate>
               <mail:DateGroupHeader Title="{Binding Name.Title}" />

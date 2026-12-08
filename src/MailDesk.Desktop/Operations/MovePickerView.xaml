@@ -61,10 +61,31 @@
               </Style.Triggers>
             </Style>
           </Border.Style>
-          <controls:Button HorizontalAlignment="Stretch"
+          <Grid>
+            <!-- 這一列在清單之外，拿不到清單列的指示條，因此自己放一條同款的 -->
+            <Border Width="{DynamicResource Md.Stroke.Focus}"
+                    Height="{DynamicResource Md.Icon.Small}"
+                    Margin="4,0,0,0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource Md.Brush.Selection.Indicator}"
+                    CornerRadius="{DynamicResource Md.Radius.Small}">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsCreateRowHighlighted}" Value="True">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+            </Border>
+            <controls:Button HorizontalAlignment="Stretch"
                            HorizontalContentAlignment="Left"
                            AutomationProperties.AutomationId="MailDesk.MovePicker.Create"
                            AutomationProperties.HelpText="{Binding CreateRow.DisabledReason}"
+                           AutomationProperties.ItemStatus="{Binding CreateRowStatus}"
                            AutomationProperties.Name="{Binding CreateRow.Text}"
                            Content="{Binding CreateRow.Text}"
                            IsEnabled="{Binding CreateRow.IsEnabled}"
@@ -72,6 +93,7 @@
                            ToolTipService.ShowOnDisabled="True"
                            ToolTip="{Binding CreateRow.DisabledReason}"
                            Click="OnCreateClick" />
+          </Grid>
         </Border>
         <TextBlock Margin="8,2,8,0"
                    AutomationProperties.AutomationId="MailDesk.MovePicker.CreateReason"

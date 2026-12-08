@@ -16,6 +16,8 @@
     <Setter Property="Height" Value="{DynamicResource Md.Density.ControlHeight}" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}" />
+    <!-- 只有圖示的按鈕停用時，外觀只差在顏色；工具提示照常出現，滑鼠使用者仍然看得到按鈕是什麼 -->
+    <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">

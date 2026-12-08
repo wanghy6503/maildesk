@@ -82,9 +82,16 @@
       <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.QuickActions.Title}" />
       <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, Appearance.QuickActions.Description}" />
       <ItemsControl AutomationProperties.AutomationId="MailDesk.Settings.QuickActions"
+                    AutomationProperties.Name="{loc:Text {x:Type strings:SettingsStrings}, Appearance.QuickActions.Title}"
                     Focusable="False"
                     IsEnabled="{Binding QuickActionsAvailable}"
                     ItemsSource="{Binding QuickActionSlots}">
+        <!-- 項目的自動化名稱；沒有設定時螢幕助讀程式念出的是資料物件的型別文字 -->
+        <ItemsControl.ItemContainerStyle>
+          <Style TargetType="ContentPresenter">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+          </Style>
+        </ItemsControl.ItemContainerStyle>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <ComboBox Margin="0,0,0,4"

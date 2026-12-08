@@ -36,4 +36,22 @@
   <data name="MovedTo" xml:space="preserve">
     <value>已移到第 {0} 個，共 {1} 個</value>
   </data>
+  <data name="WindowMinimize" xml:space="preserve">
+    <value>最小化</value>
+  </data>
+  <data name="WindowMaximize" xml:space="preserve">
+    <value>最大化</value>
+  </data>
+  <data name="WindowRestore" xml:space="preserve">
+    <value>向下還原</value>
+  </data>
+  <data name="WindowClose" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="WindowHelp" xml:space="preserve">
+    <value>說明</value>
+  </data>
+  <data name="ChooseDate" xml:space="preserve">
+    <value>選擇日期</value>
+  </data>
 </root>
