@@ -19,6 +19,7 @@ public static class WorkspaceCommands
         string compose = text["Category.Compose"];
         string format = text["Category.Format"];
         string contacts = text["Category.Contacts"];
+        string calendar = text["Category.Calendar"];
 
         // 標題的資源索引鍵就是命令的識別字
         CommandDefinition Define(string id, string category, CommandScope scope, string? icon = null, CommandTargetKind target = CommandTargetKind.None) =>
@@ -74,6 +75,7 @@ public static class WorkspaceCommands
             Define(CommandIds.GoToSent, navigation, CommandScope.Window, "Send24"),
             Define(CommandIds.GoToContacts, navigation, CommandScope.Window, "People24"),
             Define(CommandIds.AiAskOpen, navigation, CommandScope.Window, "BotSparkle24"),
+            Define(CommandIds.GoToCalendar, navigation, CommandScope.Window, "CalendarLtr24"),
 
             Define(CommandIds.ContactsNew, contacts, CommandScope.Window, "PersonAdd24"),
             Define(CommandIds.ContactsEdit, contacts, CommandScope.Window, "Edit24"),
@@ -204,6 +206,16 @@ public static class WorkspaceCommands
 
             // 移除帳號：作用對象是資料夾窗格的帳號節點；需要郵件資料庫，所以與資料夾管理一樣以郵件操作的可用性說明範例資料
             DefineMail(CommandIds.FolderRemoveAccount, CommandTargetKind.Folder, "PersonDelete24", CommandScope.Navigation),
+
+            // 行事曆：在行事曆的作用域中解析按鍵；從命令面板執行時先切換到行事曆
+            Define(CommandIds.CalendarToday, calendar, CommandScope.Calendar, "CalendarToday24"),
+            Define(CommandIds.CalendarPrevious, calendar, CommandScope.Calendar, "ChevronLeft24"),
+            Define(CommandIds.CalendarNext, calendar, CommandScope.Calendar, "ChevronRight24"),
+            Define(CommandIds.CalendarViewDay, calendar, CommandScope.Calendar, "CalendarDay24"),
+            Define(CommandIds.CalendarViewWeek, calendar, CommandScope.Calendar, "CalendarWorkWeek24"),
+            Define(CommandIds.CalendarViewMonth, calendar, CommandScope.Calendar, "CalendarMonth24"),
+            Define(CommandIds.CalendarViewAgenda, calendar, CommandScope.Calendar, "CalendarAgenda24"),
+            Define(CommandIds.CalendarRefresh, calendar, CommandScope.Calendar, "ArrowSync24"),
         ];
     }
 }

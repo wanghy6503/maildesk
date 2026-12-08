@@ -65,6 +65,15 @@ public static class ShortcutTemplates
         Bind(CommandIds.Move, "Ctrl+Shift+V"),
         Bind(CommandIds.DeletePermanently, "Shift+Delete"),
         Bind(CommandIds.Undo, "Ctrl+Z"),
+        Bind(CommandIds.GoToCalendar, "Ctrl+2"),
+
+        // 行事曆作用域：上一段與下一段、切換四種檢視（方向鍵與 Enter 留給行事曆的檢視本身，在事件之間移動與開啟詳情）
+        Bind(CommandIds.CalendarPrevious, "Ctrl+Alt+Left"),
+        Bind(CommandIds.CalendarNext, "Ctrl+Alt+Right"),
+        Bind(CommandIds.CalendarViewDay, "Ctrl+Alt+1"),
+        Bind(CommandIds.CalendarViewWeek, "Ctrl+Alt+2"),
+        Bind(CommandIds.CalendarViewMonth, "Ctrl+Alt+3"),
+        Bind(CommandIds.CalendarViewAgenda, "Ctrl+Alt+4"),
 
         // 導覽作用域：Delete 在資料夾窗格中刪除資料夾，遮蔽視窗作用域的刪除郵件（導覽擁有焦點時它本來就沒有作用對象）
         Bind(CommandIds.FolderCreate, "Ctrl+Shift+E"),
@@ -119,6 +128,11 @@ public static class ShortcutTemplates
         Bind(CommandIds.MarkJunk, "Shift+1"),
         Bind(CommandIds.Label, "L"),
         Bind(CommandIds.Undo, "Z"),
+        Bind(CommandIds.CalendarToday, "T"),
+        Bind(CommandIds.CalendarViewDay, "1"),
+        Bind(CommandIds.CalendarViewWeek, "2"),
+        Bind(CommandIds.CalendarViewMonth, "3"),
+        Bind(CommandIds.CalendarViewAgenda, "4"),
     ];
 
     private static readonly ImmutableArray<CommandShortcut> Gmail = [.. Outlook, .. GmailAdditions];

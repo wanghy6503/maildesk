@@ -107,6 +107,16 @@
       </StackPanel>
     </DataTemplate>
 
+    <!-- 同步區段的容器：沒有區段（沒有選取帳號或沒有同步的服務）時不套用樣板，否則樣板會以空的資料建立出沒有名稱的控制項 -->
+    <Style x:Key="SyncSectionHost" TargetType="ContentControl">
+      <Setter Property="ContentTemplate" Value="{StaticResource SyncSection}" />
+      <Style.Triggers>
+        <Trigger Property="Content" Value="{x:Null}">
+          <Setter Property="ContentTemplate" Value="{x:Null}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
     <Style x:Key="Value" TargetType="TextBox">
       <Setter Property="IsReadOnly" Value="True" />
       <Setter Property="BorderThickness" Value="0" />
@@ -460,13 +470,13 @@
             <!-- 通訊錄與行事曆的同步（有伺服器的帳號，而且容器中有同步的服務時） -->
             <ContentControl Margin="0,0,0,24"
                             Content="{Binding ContactSync}"
-                            ContentTemplate="{StaticResource SyncSection}"
+                            Style="{StaticResource SyncSectionHost}"
                             Focusable="False"
                             IsTabStop="False"
                             Visibility="{Binding ContactSync, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
             <ContentControl Margin="0,0,0,24"
                             Content="{Binding CalendarSync}"
-                            ContentTemplate="{StaticResource SyncSection}"
+                            Style="{StaticResource SyncSectionHost}"
                             Focusable="False"
                             IsTabStop="False"
                             Visibility="{Binding CalendarSync, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />

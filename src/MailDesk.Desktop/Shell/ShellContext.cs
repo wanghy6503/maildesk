@@ -23,6 +23,7 @@ using MailDesk.Presentation.Ai.Ask;
 using MailDesk.Presentation.Ai.Proposals;
 using MailDesk.Presentation.Ai.Reading;
 using MailDesk.Presentation.Ai.Triage;
+using MailDesk.Presentation.Calendar;
 using MailDesk.Presentation.CommandPalette;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Compose;
@@ -145,9 +146,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         LocalArchiveCommands? localArchive = null,
         ReadingPrinting? printing = null,
         IAttachmentPreviews? previews = null,
-        ISettingsCenterLauncher? settingsCenter = null)
+        ISettingsCenterLauncher? settingsCenter = null,
+        CalendarViewModel? calendar = null)
     {
         _settingsCenter = settingsCenter;
+        Calendar = calendar;
         LocalArchive = localArchive;
         _printing = printing;
         _previews = previews;
@@ -285,6 +288,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     /// <summary>聯絡人；以範例資料啟動、沒有郵件資料庫時為 <see langword="null"/>。</summary>
     public ContactsViewModel? Contacts { get; }
 
+    /// <summary>行事曆；以範例資料啟動、沒有郵件資料庫時為 <see langword="null"/>。</summary>
+    public CalendarViewModel? Calendar { get; }
+
     /// <summary>AI 的可用性（「尚未設定 AI」與「設定 AI」）；容器沒有登錄時為 <see langword="null"/>。</summary>
     public IAiAvailability? Ai { get; }
 
@@ -323,6 +329,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
     public string LocationName => (Workspace.IsOutboxShown ? Outbox?.Title
         : Workspace.IsContactsShown ? Contacts?.Title
         : Workspace.IsAssistantShown ? AskMailbox?.Title
+        : Workspace.IsCalendarShown ? Calendar?.Title
         : CurrentItemName())
         ?? ShellStrings.Table["WorkspaceMail"];
 
@@ -357,6 +364,7 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         _accountWizard.Bind(Commands.Registry);
         _accountCommands.Bind(Commands.Registry);
         ContactsCommands.Bind(Commands.Registry, Contacts, ShowUnavailableReason);
+        CalendarCommands.Bind(Commands.Registry, Calendar, ShowUnavailableReason);
         RulesCommands.Bind(Commands.Registry, _rulesLauncher, () => Workspace.CurrentView.Account, ShowUnavailableReason);
         AiProposalCommands.Bind(Commands.Registry, _aiProposals, ShowUnavailableReason);
         _aiProposals?.Start();
@@ -444,7 +452,8 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         // 待寄匣、聯絡人或助手取代清單與閱讀區：位置的名稱與討論串命令的作用對象跟著改變
         Workspace.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or nameof(WorkspaceContext.IsAssistantShown))
+            if (e.PropertyName is nameof(WorkspaceContext.IsOutboxShown) or nameof(WorkspaceContext.IsContactsShown) or nameof(WorkspaceContext.IsAssistantShown)
+                or nameof(WorkspaceContext.IsCalendarShown))
             {
                 OnPropertyChanged(nameof(ViewTitle));
                 OnPropertyChanged(nameof(LocationName));
@@ -465,6 +474,11 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         if (Contacts is not null)
         {
             _folderLoad.Watch(Contacts.ActivateAsync(Closing));
+        }
+
+        if (Calendar is not null)
+        {
+            _folderLoad.Watch(Calendar.ActivateAsync(Closing));
         }
 
         _listLoad.Watch(List.ActivateAsync(Closing));

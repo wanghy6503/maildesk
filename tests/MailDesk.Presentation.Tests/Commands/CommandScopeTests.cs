@@ -10,6 +10,7 @@ public sealed class CommandScopeTests
     [InlineData(CommandScope.Reading)]
     [InlineData(CommandScope.Assistant)]
     [InlineData(CommandScope.Compose)]
+    [InlineData(CommandScope.Calendar)]
     public void A_region_chain_runs_from_the_region_through_the_window_to_the_application(CommandScope region)
     {
         Assert.Equal([region, CommandScope.Window, CommandScope.Application], region.Chain());

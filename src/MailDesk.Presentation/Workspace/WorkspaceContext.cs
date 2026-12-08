@@ -27,6 +27,7 @@ public sealed class WorkspaceContext : ObservableObject
     private bool _isOutboxShown;
     private bool _isContactsShown;
     private bool _isAssistantShown;
+    private bool _isCalendarShown;
     private ReadingTarget _readingTarget = ReadingTarget.Empty;
 
     public WorkspaceContext(MailboxView initialView)
@@ -164,8 +165,24 @@ public sealed class WorkspaceContext : ObservableObject
         }
     }
 
-    /// <summary>待寄匣、聯絡人或助手正取代清單與閱讀區：清單的選取與返回的紀錄都不在畫面上，郵件命令沒有作用對象。</summary>
-    public bool IsListReplaced => IsOutboxShown || IsContactsShown || IsAssistantShown;
+    /// <summary>
+    /// 行事曆取代清單與閱讀區，與聯絡人相同：目前的檢視與它的選取都保留，前往任何檢視或搜尋時回到清單；
+    /// 顯示行事曆時討論串的作用對象都是空的。待寄匣、聯絡人、助手與行事曆同時只會顯示一個。
+    /// </summary>
+    public bool IsCalendarShown
+    {
+        get => _isCalendarShown;
+        private set
+        {
+            if (SetProperty(ref _isCalendarShown, value))
+            {
+                OnPropertyChanged(nameof(IsListReplaced));
+            }
+        }
+    }
+
+    /// <summary>待寄匣、聯絡人、助手或行事曆正取代清單與閱讀區：清單的選取與返回的紀錄都不在畫面上，郵件命令沒有作用對象。</summary>
+    public bool IsListReplaced => IsOutboxShown || IsContactsShown || IsAssistantShown || IsCalendarShown;
 
     /// <summary>閱讀區要顯示的內容；是選取的函式，另加其他來源移除時的保留狀態。</summary>
     public ReadingTarget ReadingTarget
@@ -203,6 +220,7 @@ public sealed class WorkspaceContext : ObservableObject
         IsOutboxShown = false;
         IsContactsShown = false;
         IsAssistantShown = false;
+        IsCalendarShown = false;
         if (view != CurrentView)
         {
             SwitchTo(view);
@@ -246,6 +264,7 @@ public sealed class WorkspaceContext : ObservableObject
         IsOutboxShown = false;
         IsContactsShown = false;
         IsAssistantShown = false;
+        IsCalendarShown = false;
         if (view == CurrentView)
         {
             return;
@@ -453,6 +472,7 @@ public sealed class WorkspaceContext : ObservableObject
         CloseReadingViewOverList();
         IsContactsShown = false;
         IsAssistantShown = false;
+        IsCalendarShown = false;
         IsOutboxShown = true;
     }
 
@@ -469,6 +489,7 @@ public sealed class WorkspaceContext : ObservableObject
         CloseReadingViewOverList();
         IsOutboxShown = false;
         IsAssistantShown = false;
+        IsCalendarShown = false;
         IsContactsShown = true;
     }
 
@@ -486,7 +507,26 @@ public sealed class WorkspaceContext : ObservableObject
         CloseReadingViewOverList();
         IsOutboxShown = false;
         IsContactsShown = false;
+        IsCalendarShown = false;
         IsAssistantShown = true;
+    }
+
+    /// <summary>
+    /// 以行事曆取代清單與閱讀區（顯示中的待寄匣、聯絡人或助手隨之關閉）。在清單位置開啟的閱讀檢視先關閉（與它的返回紀錄一起），
+    /// 回到清單時是清單本身。
+    /// </summary>
+    public void ShowCalendar()
+    {
+        if (IsCalendarShown)
+        {
+            return;
+        }
+
+        CloseReadingViewOverList();
+        IsOutboxShown = false;
+        IsContactsShown = false;
+        IsAssistantShown = false;
+        IsCalendarShown = true;
     }
 
     private void CloseReadingViewOverList()

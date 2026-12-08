@@ -18,6 +18,7 @@ using MailDesk.Desktop.Ai.Reading;
 using MailDesk.Desktop.Ai.Triage;
 using MailDesk.Desktop.Attention;
 using MailDesk.Desktop.Backup;
+using MailDesk.Desktop.Calendar;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
 using MailDesk.Desktop.Contacts;
@@ -383,6 +384,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
         services.AddContactsInterface();
+
+        // 行事曆：導覽軌的項目、日週月與議程的檢視、迷你月曆與行事曆清單、唯讀的詳情（以範例資料啟動時沒有行事曆）
+        services.AddCalendarInterface();
 
         // 「詢問信箱」助手：導覽軌的項目、對話、工具軌跡、引用、提案卡片與存取範圍的編輯（以範例資料啟動時沒有助手）
         services.AddAskMailboxInterface();

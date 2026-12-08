@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>行事曆</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>以範例資料啟動時沒有行事曆</value>
+  </data>
+  <data name="Toolbar.Name" xml:space="preserve">
+    <value>行事曆的工具列</value>
+  </data>
+  <data name="Toolbar.Today" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="Toolbar.Previous" xml:space="preserve">
+    <value>上一段</value>
+  </data>
+  <data name="Toolbar.Next" xml:space="preserve">
+    <value>下一段</value>
+  </data>
+  <data name="Toolbar.Refresh" xml:space="preserve">
+    <value>重新整理</value>
+  </data>
+  <data name="Toolbar.ViewSwitch" xml:space="preserve">
+    <value>檢視</value>
+  </data>
+  <data name="Toolbar.Day" xml:space="preserve">
+    <value>日</value>
+  </data>
+  <data name="Toolbar.Week" xml:space="preserve">
+    <value>週</value>
+  </data>
+  <data name="Toolbar.Month" xml:space="preserve">
+    <value>月</value>
+  </data>
+  <data name="Toolbar.Agenda" xml:space="preserve">
+    <value>議程</value>
+  </data>
+  <data name="Sidebar.Name" xml:space="preserve">
+    <value>迷你月曆與行事曆清單</value>
+  </data>
+  <data name="MiniMonth.Name" xml:space="preserve">
+    <value>迷你月曆</value>
+  </data>
+  <data name="MiniMonth.Previous" xml:space="preserve">
+    <value>上個月</value>
+  </data>
+  <data name="MiniMonth.Next" xml:space="preserve">
+    <value>下個月</value>
+  </data>
+  <data name="Calendars.Name" xml:space="preserve">
+    <value>行事曆清單</value>
+  </data>
+  <data name="Calendars.Header" xml:space="preserve">
+    <value>我的行事曆</value>
+  </data>
+  <data name="Calendars.Show" xml:space="preserve">
+    <value>顯示「{0}」</value>
+  </data>
+  <data name="Calendars.None" xml:space="preserve">
+    <value>還沒有任何帳號。新增帳號並在帳號設定中開啟行事曆同步之後，行事曆會出現在這裡。</value>
+  </data>
+  <data name="Calendars.EnableHint" xml:space="preserve">
+    <value>在帳號設定中開啟行事曆同步</value>
+  </data>
+  <data name="Calendars.OpenSettings" xml:space="preserve">
+    <value>帳號設定</value>
+  </data>
+  <data name="Calendars.OpenSettings.Name" xml:space="preserve">
+    <value>開啟「{0}」的帳號設定</value>
+  </data>
+  <data name="Calendars.ChangeColor" xml:space="preserve">
+    <value>改顏色</value>
+  </data>
+  <data name="Calendars.RestoreColor" xml:space="preserve">
+    <value>恢復伺服器的顏色</value>
+  </data>
+  <data name="Color.Blue" xml:space="preserve">
+    <value>藍</value>
+  </data>
+  <data name="Color.Teal" xml:space="preserve">
+    <value>青</value>
+  </data>
+  <data name="Color.Green" xml:space="preserve">
+    <value>綠</value>
+  </data>
+  <data name="Color.Gold" xml:space="preserve">
+    <value>金</value>
+  </data>
+  <data name="Color.Orange" xml:space="preserve">
+    <value>橘</value>
+  </data>
+  <data name="Color.Pink" xml:space="preserve">
+    <value>桃紅</value>
+  </data>
+  <data name="Color.Purple" xml:space="preserve">
+    <value>紫</value>
+  </data>
+  <data name="Color.Slate" xml:space="preserve">
+    <value>灰藍</value>
+  </data>
+  <data name="Sync.Syncing" xml:space="preserve">
+    <value>正在同步行事曆…</value>
+  </data>
+  <data name="Sync.Failed" xml:space="preserve">
+    <value>有帳號的行事曆無法同步</value>
+  </data>
+  <data name="Sync.Account.Syncing" xml:space="preserve">
+    <value>同步中</value>
+  </data>
+  <data name="Sync.Account.NeedsSignIn" xml:space="preserve">
+    <value>需要重新登入</value>
+  </data>
+  <data name="Sync.Account.Failed" xml:space="preserve">
+    <value>無法同步</value>
+  </data>
+  <data name="Sync.Account.Paused" xml:space="preserve">
+    <value>還原後暫停同步</value>
+  </data>
+  <data name="View.Name" xml:space="preserve">
+    <value>行事曆檢視</value>
+  </data>
+  <data name="View.AllDay.Name" xml:space="preserve">
+    <value>全天的事件</value>
+  </data>
+  <data name="View.Grid.Name" xml:space="preserve">
+    <value>依時間排列的事件</value>
+  </data>
+  <data name="View.Month.Name" xml:space="preserve">
+    <value>月檢視</value>
+  </data>
+  <data name="View.Agenda.Name" xml:space="preserve">
+    <value>議程</value>
+  </data>
+  <data name="View.Loading" xml:space="preserve">
+    <value>正在讀取行事曆</value>
+  </data>
+  <data name="Now.Name" xml:space="preserve">
+    <value>目前時間</value>
+  </data>
+  <data name="Time.AllDay" xml:space="preserve">
+    <value>全天</value>
+  </data>
+  <data name="Time.Range" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Title.Range" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Day.Header" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="Month.More" xml:space="preserve">
+    <value>還有 {0} 個</value>
+  </data>
+  <data name="Month.DayName" xml:space="preserve">
+    <value>{0}，{1} 個事件</value>
+  </data>
+  <data name="Agenda.Today" xml:space="preserve">
+    <value>今天：{0}</value>
+  </data>
+  <data name="Agenda.LoadMore" xml:space="preserve">
+    <value>載入之後 30 天</value>
+  </data>
+  <data name="Agenda.Empty" xml:space="preserve">
+    <value>這段期間沒有事件。</value>
+  </data>
+  <data name="Event.Untitled" xml:space="preserve">
+    <value>（沒有標題）</value>
+  </data>
+  <data name="Event.Name" xml:space="preserve">
+    <value>{0}，{1}，{2}</value>
+  </data>
+  <data name="Event.NameWithMarks" xml:space="preserve">
+    <value>{0}，{1}，{2}，{3}</value>
+  </data>
+  <data name="Mark.Cancelled" xml:space="preserve">
+    <value>已取消</value>
+  </data>
+  <data name="Mark.Unsynced" xml:space="preserve">
+    <value>尚未同步</value>
+  </data>
+  <data name="Mark.TooFrequent" xml:space="preserve">
+    <value>重複太頻繁</value>
+  </data>
+  <data name="Details.Name" xml:space="preserve">
+    <value>事件的詳情</value>
+  </data>
+  <data name="Details.Close" xml:space="preserve">
+    <value>關閉詳情</value>
+  </data>
+  <data name="Details.AllDay" xml:space="preserve">
+    <value>{0}（全天）</value>
+  </data>
+  <data name="Details.AllDayRange" xml:space="preserve">
+    <value>{0} – {1}（全天）</value>
+  </data>
+  <data name="Details.TimeRange" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Details.OriginalTime" xml:space="preserve">
+    <value>原時區（{0}）：{1}</value>
+  </data>
+  <data name="Details.Location" xml:space="preserve">
+    <value>地點</value>
+  </data>
+  <data name="Details.Description" xml:space="preserve">
+    <value>描述</value>
+  </data>
+  <data name="Details.Attendees" xml:space="preserve">
+    <value>與會者</value>
+  </data>
+  <data name="Details.Calendar" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Details.Organizer" xml:space="preserve">
+    <value>主辦人：{0}</value>
+  </data>
+  <data name="Details.Person" xml:space="preserve">
+    <value>{0} &lt;{1}&gt;</value>
+  </data>
+  <data name="Details.Attendee" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Details.AttendeesCount" xml:space="preserve">
+    <value>共 {0} 位與會者</value>
+  </data>
+  <data name="Details.AttendeesMore" xml:space="preserve">
+    <value>共 {0} 位與會者，另有 {1} 位未列出</value>
+  </data>
+  <data name="Details.MyAnswer" xml:space="preserve">
+    <value>我的回覆：{0}</value>
+  </data>
+  <data name="Answer.NeedsAction" xml:space="preserve">
+    <value>尚未回覆</value>
+  </data>
+  <data name="Answer.Accepted" xml:space="preserve">
+    <value>接受</value>
+  </data>
+  <data name="Answer.Tentative" xml:space="preserve">
+    <value>暫定</value>
+  </data>
+  <data name="Answer.Declined" xml:space="preserve">
+    <value>拒絕</value>
+  </data>
+  <data name="Answer.Delegated" xml:space="preserve">
+    <value>已委派</value>
+  </data>
+  <data name="Notice.Cancelled" xml:space="preserve">
+    <value>這個事件已取消。</value>
+  </data>
+  <data name="Notice.Unsynced" xml:space="preserve">
+    <value>這個事件有尚未同步到伺服器的變更。</value>
+  </data>
+  <data name="Notice.Partial" xml:space="preserve">
+    <value>重複太頻繁，只顯示部分的發生。</value>
+  </data>
+  <data name="Notice.FirstOnly" xml:space="preserve">
+    <value>重複太頻繁，只顯示第一次。</value>
+  </data>
+  <data name="Notice.GoToHidden" xml:space="preserve">
+    <value>這個事件所在的行事曆已隱藏，在左側勾選它就會顯示。</value>
+  </data>
+  <data name="Notice.GoToMissing" xml:space="preserve">
+    <value>行事曆中找不到這個事件，可能已經刪除或還沒有同步。</value>
+  </data>
+  <data name="Recurrence.Repeats" xml:space="preserve">
+    <value>重複的事件</value>
+  </data>
+  <data name="Recurrence.Custom" xml:space="preserve">
+    <value>依自訂的規則重複</value>
+  </data>
+  <data name="Recurrence.ListSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="Recurrence.Daily" xml:space="preserve">
+    <value>每天</value>
+  </data>
+  <data name="Recurrence.EveryNDays" xml:space="preserve">
+    <value>每 {0} 天</value>
+  </data>
+  <data name="Recurrence.Weekly" xml:space="preserve">
+    <value>每週的{0}</value>
+  </data>
+  <data name="Recurrence.EveryNWeeks" xml:space="preserve">
+    <value>每 {0} 週的{1}</value>
+  </data>
+  <data name="Recurrence.MonthlyDay" xml:space="preserve">
+    <value>每月 {0} 日</value>
+  </data>
+  <data name="Recurrence.EveryNMonthsDay" xml:space="preserve">
+    <value>每 {0} 個月的 {1} 日</value>
+  </data>
+  <data name="Recurrence.MonthlyWeekday" xml:space="preserve">
+    <value>每月的{0}{1}</value>
+  </data>
+  <data name="Recurrence.EveryNMonthsWeekday" xml:space="preserve">
+    <value>每 {0} 個月的{1}{2}</value>
+  </data>
+  <data name="Recurrence.Ordinal.1" xml:space="preserve">
+    <value>第一個</value>
+  </data>
+  <data name="Recurrence.Ordinal.2" xml:space="preserve">
+    <value>第二個</value>
+  </data>
+  <data name="Recurrence.Ordinal.3" xml:space="preserve">
+    <value>第三個</value>
+  </data>
+  <data name="Recurrence.Ordinal.4" xml:space="preserve">
+    <value>第四個</value>
+  </data>
+  <data name="Recurrence.Ordinal.5" xml:space="preserve">
+    <value>第五個</value>
+  </data>
+  <data name="Recurrence.Ordinal.Last" xml:space="preserve">
+    <value>最後一個</value>
+  </data>
+  <data name="Recurrence.Yearly" xml:space="preserve">
+    <value>每年的{0}</value>
+  </data>
+  <data name="Recurrence.EveryNYears" xml:space="preserve">
+    <value>每 {0} 年的{1}</value>
+  </data>
+  <data name="Recurrence.Count" xml:space="preserve">
+    <value>{0}，共 {1} 次</value>
+  </data>
+  <data name="Recurrence.Until" xml:space="preserve">
+    <value>{0}，到 {1} 為止</value>
+  </data>
+</root>

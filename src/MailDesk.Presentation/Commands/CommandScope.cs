@@ -13,6 +13,9 @@ public enum CommandScope
     Reading,
     Assistant,
     Compose,
+
+    /// <summary>行事曆的檢視（取代清單與閱讀區的工作區模式）擁有焦點。</summary>
+    Calendar,
 }
 
 public static class CommandScopes

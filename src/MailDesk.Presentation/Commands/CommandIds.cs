@@ -98,6 +98,26 @@ public static class CommandIds
     public const string ContactsSyncNow = "contacts.syncNow";
     public const string ContactsCopyToThisComputer = "contacts.copyToThisComputer";
 
+    /// <summary>以行事曆取代清單與閱讀區（工作區的行事曆模式）。</summary>
+    public const string GoToCalendar = "nav.goToCalendar";
+
+    /// <summary>行事曆回到今天。</summary>
+    public const string CalendarToday = "calendar.today";
+
+    /// <summary>行事曆的上一段（前一天、前一週、前一個月或前 30 天）。</summary>
+    public const string CalendarPrevious = "calendar.previous";
+
+    /// <summary>行事曆的下一段。</summary>
+    public const string CalendarNext = "calendar.next";
+
+    public const string CalendarViewDay = "calendar.view.day";
+    public const string CalendarViewWeek = "calendar.view.week";
+    public const string CalendarViewMonth = "calendar.view.month";
+    public const string CalendarViewAgenda = "calendar.view.agenda";
+
+    /// <summary>立即同步行事曆（「重新整理」）。</summary>
+    public const string CalendarRefresh = "calendar.refresh";
+
     public const string ListSelectNext = "list.selectNext";
     public const string ListSelectPrevious = "list.selectPrevious";
     public const string ListExtendNext = "list.extendNext";
