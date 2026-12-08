@@ -15,7 +15,7 @@
 | WebView2 Runtime（Evergreen） | 158.0.4370.45 | 顯示 HTML 郵件與編輯器 | 執行應用程式與網頁內容測試 |
 | Node.js／npm | 24.22.1／11.19.1 | 建置閱讀頁與編輯器的網頁資產（只在建置期使用） | 建置網頁資產 |
 | Docker | 29.9.3（Linux 容器） | 啟動 IMAP 測試伺服器 | 協定整合測試 |
-| Visual Studio 2022 建置工具（含 VC x64） | 17.14 | 建置隨附的原生元件 | 建置原生元件時 |
+| Visual Studio 2022 建置工具（含 VC x64） | 17.14 | 建置隨附的原生元件（`tools/opencc`） | 升級 OpenCC 時 |
 
 ### .NET SDK
 
@@ -35,7 +35,7 @@ winget install --id Microsoft.DotNet.SDK.11 --exact
 # 建置整個方案；任何警告都視為錯誤
 dotnet build MailDesk.slnx
 
-# 執行所有測試專案
+# 執行所有測試專案（包括需要 Docker、WebView2 與互動式桌面的專案；日常改用下方的品質關卡）
 dotnet test --solution MailDesk.slnx
 
 # 只執行單一測試專案
@@ -98,17 +98,25 @@ dotnet build MailDesk.slnx
 
 - 版本集中在 `Directory.Packages.props`，一律釘選確切版本，不使用 prerelease。
 - 每個專案都有 `packages.lock.json`；新增或升級套件後，把更新的鎖定檔一併提交。
-- 新增相依前先確認授權與 GPL-3.0 相容，並登記在 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。
+- 新增相依前先確認授權與 GPL-3.0 相容，之後執行 `pwsh scripts/New-ThirdPartyNotices.ps1` 重新產生 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)；架構測試檢查產品依賴的每個套件與網頁資產都列在其中。
 
 ## 啟動參數
 
+開發與測試常用的參數如下；完整的清單（包括 `--compose`、`mailto:`、`.eml`、`--background`、`--unregister`、`--mcp-stdio`）見 [操作手冊](OPERATIONS.md#啟動參數) 與規格 1.1、13.2。
+
 | 參數 | 說明 |
 |------|------|
-| `--profile <目錄>` | 指定設定檔目錄。所有本機資料都讀寫在這個目錄；未指定時使用 `%LOCALAPPDATA%\MailDesk`。測試與開發一律指定隔離的目錄。 |
-| `--theme <system\|light\|dark>` | 指定本次執行的外觀模式，不改變已保存的偏好。 |
+| `--profile <目錄>` | 指定設定檔目錄。所有本機資料都讀寫在這個目錄；未指定時使用 `%LOCALAPPDATA%MailDesk`。測試與開發一律指定隔離的目錄。 |
+| `--theme <system|light|dark|highcontrast>` | 指定本次執行的外觀模式，不改變已保存的偏好。 |
 | `--sample-data` | 以內建的範例資料啟動，不開啟郵件資料庫。 |
+| `--pseudo-locale` | 以假語系顯示介面，找出沒有經過資源檔的文字與容不下較長翻譯的版面。 |
+| `--unattended` | 不顯示任何等待回應的視窗，只以結束代碼、標準錯誤與日誌表達結果；自動化測試都使用它。 |
 
 參數可寫成 `--name value` 或 `--name=value`。無法辨識的參數會讓應用程式拒絕啟動。
+
+## 發行與封裝
+
+`scripts/publish.ps1` 以自足式 win-x64 發行並以 `vpk` 封裝成安裝程式、更新套件與可攜版；`vpk` 是本機工具，先執行 `dotnet tool restore`。參數、產物與發行前的檢查見 [操作手冊](OPERATIONS.md#發行)。
 
 ## 合成資料
 
