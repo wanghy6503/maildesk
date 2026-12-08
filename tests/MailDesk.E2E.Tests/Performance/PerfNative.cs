@@ -18,6 +18,19 @@ internal static partial class PerfNative
     [LibraryImport("user32.dll", SetLastError = true)]
     public static partial uint GetGuiResources(nint process, uint flags);
 
+    /// <summary>
+    /// 視窗的執行緒是不是已經在處理訊息：送一則不做事的訊息，它被處理完才回來。
+    /// 使用者按下去會不會有反應，看的就是這件事。
+    /// </summary>
+    public static bool RespondsToMessages(nint window, TimeSpan timeout) =>
+        SendMessageTimeout(window, WmNull, 0, 0, SendMessageAbortIfHung, (uint)timeout.TotalMilliseconds, out _) != 0;
+
+    private const uint WmNull = 0x0000;
+    private const uint SendMessageAbortIfHung = 0x0002;
+
+    [LibraryImport("user32.dll", SetLastError = true, EntryPoint = "SendMessageTimeoutW")]
+    private static partial nint SendMessageTimeout(nint window, uint message, nint wParam, nint lParam, uint flags, uint timeout, out nint result);
+
     /// <summary>行程樹中除了根以外的所有行程識別碼（瀏覽器元件的子程序都在其中）。</summary>
     public static int[] Descendants(int root)
     {

@@ -26,16 +26,24 @@ public sealed class ColdStartMeasurements
         PerfCorpus.Prepare(profile);
         MachineLoad load = MachineLoad.Start();
         var window = new List<double>();
+        var folders = new List<double>();
         var interactive = new List<double>();
+        var reading = new List<double>();
         var rows = new List<double>();
+        var firstLog = new List<double>();
+        var shellStarted = new List<double>();
         try
         {
             for (int launch = 0; launch < Launches; launch++)
             {
                 ColdStart measured = ColdStartProbe.Measure(BuildOutput.ExecutablePath, profile);
                 window.Add(measured.Window);
+                folders.Add(measured.Folders);
                 interactive.Add(measured.Interactive);
+                reading.Add(measured.ReadingPane);
                 rows.Add(measured.FirstRows);
+                firstLog.Add(measured.FirstLogLine);
+                shellStarted.Add(measured.ShellStarted);
                 load.Observe();
             }
         }
@@ -52,14 +60,22 @@ public sealed class ColdStartMeasurements
             load = load.ToRecord(),
             corpus = new { messages = PerfCorpus.MessageCount, accounts = PerfCorpus.AccountCount },
             launches = Launches,
+            firstLogLineMilliseconds = PerfSummary.Of(firstLog),
+            shellStartedMilliseconds = PerfSummary.Of(shellStarted),
             mainWindowMilliseconds = PerfSummary.Of(window),
+            folderPaneMilliseconds = PerfSummary.Of(folders),
             interactiveMilliseconds = interactiveSummary,
+            readingPaneMilliseconds = PerfSummary.Of(reading),
             firstPageMilliseconds = PerfSummary.Of(rows),
             targetMilliseconds = TargetMilliseconds,
             samples = new
             {
+                firstLogLine = firstLog.Select(value => Math.Round(value, 1)),
+                shellStarted = shellStarted.Select(value => Math.Round(value, 1)),
                 mainWindow = window.Select(value => Math.Round(value, 1)),
+                folderPane = folders.Select(value => Math.Round(value, 1)),
                 interactive = interactive.Select(value => Math.Round(value, 1)),
+                readingPane = reading.Select(value => Math.Round(value, 1)),
                 firstPage = rows.Select(value => Math.Round(value, 1)),
             },
         });
