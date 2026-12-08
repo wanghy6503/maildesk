@@ -4,22 +4,25 @@
 
 ## 摘要
 
-| 供應者 | 驗證日期 | 狀態 | 備註 |
-|--------|----------|------|------|
-| Google（Gmail） | 2026-12-08 | 讀取路徑、標籤的寫入與本機封存的上傳已驗證 | OAuth、登入檢查、初次與增量同步、IDLE、標籤；應用程式中的新增帳號精靈、內文與附件的下載與閱讀、標籤選擇器加上與去掉標籤；本機封存的郵件上傳到全部郵件、測試郵件刪除到垃圾桶、備份與兩次還原的走查；寄一封給自己、草稿同步與寄件備份恰好一份（2026-12-07）；封存尚未以實帳驗證；新郵件通知與還原後的重新登入待使用者在場 |
-| Microsoft（Outlook.com、Microsoft 365） | — | 待環境驗證 | 需要使用者在 Microsoft Entra 註冊的應用程式識別碼與可登入的帳號 |
-| iCloud | — | 待環境驗證 | 沒有測試帳號 |
-| Yahoo | — | 待環境驗證 | 沒有測試帳號 |
-| Fastmail | — | 待環境驗證 | 沒有測試帳號 |
+驗證分三種來源，彼此不互相代替：**測試伺服器**是容器中的 Dovecot 與行程內的 SMTP 伺服器，驗證與供應者無關的 IMAP／SMTP 路徑；**重播**以錄製或依規格寫成的逐字對話在行程內的假伺服器上重現供應者特有的回應與特例；**真實帳號**是使用者提供的帳號，以 `tools/MailDesk.SyncCli` 與應用程式實際操作。測試名稱見 [測試與驗證](TESTING.md)。
+
+| 供應者 | 測試伺服器 | 重播 | 真實帳號 |
+|--------|------------|------|----------|
+| Google（Gmail） | 不適用：Gmail 的標籤模型與 X-GM 擴充沒有測試伺服器；與一般 IMAP 共用的路徑由 Dovecot 涵蓋 | 標籤、X-GM-LABELS 與特例（Integration 的 `Protocols/ImapGmailReplayTests`）、標籤的寫入（`Operations/ImapWriteReplayTests`）、草稿同步（`Drafts/DraftSyncGmailReplayTests`）、寄件副本由伺服器保存（`Sending/SentCopy/SentCopyGmailReplayTests`）、遠端搜尋（`RemoteSearch/RemoteSearchReplayTests`）；OAuth 以假的授權伺服器驗證 | 已驗證（2026-12-03 ～ 12-08）：OAuth、登入檢查、初次與增量同步、IDLE、標籤；應用程式中的新增帳號精靈、內文與附件的下載與閱讀、標籤選擇器加上與去掉標籤；寄一封給帳號自己（草稿同步、寄件備份恰好一份）；本機封存的郵件上傳到全部郵件；備份與兩次還原的走查。**沒有以真實帳號驗證**：封存、丟到垃圾桶、搬移與永久刪除，寄給其他收件者；**待使用者在場**：新郵件通知與通知的動作、還原後的重新登入與恢復 |
+| Microsoft（Outlook.com、Microsoft 365） | 一般 IMAP／SMTP 的路徑 | LIST 回應 NO 是暫時性的錯誤、BYE 是連線中斷（`Protocols/ImapQuirkReplayTests`）；OAuth 的租用戶端點、範圍、`localhost` 轉址與沒有用戶端密鑰以假的授權伺服器驗證 | 待環境驗證：需要使用者在 Microsoft Entra 註冊的應用程式識別碼與可登入的帳號 |
+| iCloud | 一般 IMAP／SMTP 的路徑 | 只使用 CONDSTORE、不啟用 QRESYNC（`Protocols/ImapQuirkReplayTests`） | 待環境驗證：沒有測試帳號 |
+| Yahoo | 一般 IMAP／SMTP 的路徑 | 伺服器限制單一命令的郵件數（`MESSAGELIMIT`，`Protocols/ImapQuirkReplayTests`）；COPYUID 不可靠的判定 | 待環境驗證：沒有測試帳號 |
+| Fastmail | 一般 IMAP／SMTP 的路徑 | 沒有供應者特有的重播 | 待環境驗證：沒有測試帳號 |
+| 其他 IMAP 伺服器 | Dovecot 驗證全部的讀取、寫入、草稿同步、寄送與寄件副本 | Coremail、hMailServer、home.pl 等的特例（`Protocols/ImapQuirkReplayTests`） | — |
 
 ## 寄送與草稿同步
 
-規則在規格 7.9（草稿同步）與 8.6（寄件副本）。寄件副本的政策依帳號的供應者種類決定：Gmail 是伺服器保存，其他一律核對後附加。下表的「驗證」只指真實帳號；測試伺服器的驗證見 [測試與驗證](TESTING.md) 的 M11、M12、M15。
+規則在規格 7.9（草稿同步）與 8.6（寄件副本）。寄件副本的政策依帳號的供應者種類決定：Gmail 是伺服器保存，其他一律核對後附加。下表的「驗證」分開寫驗證的來源；測試伺服器與重播的測試名稱見 [測試與驗證](TESTING.md) 的 M11、M12、M15。
 
 | 供應者 | 寄件副本 | 草稿同步 | 驗證 |
 |--------|----------|----------|------|
-| Google（Gmail） | 伺服器保存：不附加、不核對；結果待確認時在所有郵件中以 Message-ID 核對 | 附加到草稿標籤的信箱，以 X-GM-MSGID 找到上一份並以 `UID EXPUNGE` 刪除；Gmail 有 UIDPLUS（見下方的能力） | 尚未驗證：只以重播的逐字命令驗證，沒有對真實信箱寄信或上傳草稿 |
-| Microsoft、iCloud、Yahoo、Fastmail 與其他 IMAP | 核對後附加：提交被接受 30 秒後以 Message-ID 核對寄件備份，沒有才附加快照；附加後 10 分鐘內清除伺服器晚到的重複副本，這一步需要 UIDPLUS，沒有時保留重複的副本 | 需要有草稿用途的資料夾與 UIDPLUS；不符合時草稿只保存在本機 | 待環境驗證：以 Dovecot 驗證 |
+| Google（Gmail） | 伺服器保存：不附加、不核對；結果待確認時在所有郵件中以 Message-ID 核對 | 附加到草稿標籤的信箱，以 X-GM-MSGID 找到上一份並以 `UID EXPUNGE` 刪除；Gmail 有 UIDPLUS（見下方的能力） | 真實帳號：2026-12-07 寄給帳號自己一次，草稿先同步到伺服器、寄出後移除，寄件備份恰好一份；寄給其他收件者與結果待確認時的核對只以重播驗證 |
+| Microsoft、iCloud、Yahoo、Fastmail 與其他 IMAP | 核對後附加：提交被接受 30 秒後以 Message-ID 核對寄件備份，沒有才附加快照；附加後 10 分鐘內清除伺服器晚到的重複副本，這一步需要 UIDPLUS，沒有時保留重複的副本 | 需要有草稿用途的資料夾與 UIDPLUS；不符合時草稿只保存在本機 | 測試伺服器：以 Dovecot 驗證；真實帳號待環境驗證 |
 
 ## Google（Gmail）
 
