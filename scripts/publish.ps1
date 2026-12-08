@@ -90,7 +90,8 @@ if (Test-Path $publishDir) {
 $publishArguments = @(
     'publish', $project,
     '-c', 'Release',
-    '-r', 'win-x64',
+    # 執行階段識別碼（win-x64）寫在桌面程式的專案檔中，不在命令列指定：命令列的值會傳給每個參考的專案，
+    # 讓函式庫也以這個識別碼還原，進而改寫它們的套件鎖定檔
     '--self-contained', 'true',
     '-o', $publishDir,
     # 組件的版本要與套件的版本一致：「關於」頁顯示的是組件的版本，更新之後必須跟著改變
