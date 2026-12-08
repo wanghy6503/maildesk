@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 ～ P13-04、P13-03a、P13-06、P13-06a、P13-07、P13-08 完成並整合（`42938255`；重新授權後的觸發與 Google、Microsoft 供應者的登錄 `d447aa04`）；P13-05 完成並整合（`a3500b16`，同意介面已改接 `IOAuthScopeConsent`）；P13-10 完成並整合（`971b1b0c`，含收到含行事曆部分的新郵件時通知同步的 `CalendarMailArrivals`）；P13-09 執行中（worktree `.claude/worktrees/p13-09`、分支 `wt/p13-09`）。整合時 Main 要做：`ICalendarOccurrenceNavigator`（P13-10）轉接到 P13-09 的導覽、`MainWindow` 的合併；之後 P13-11（TESTING 與 PROVIDER_MATRIX 已先同步；空閒時重跑 `ReaderPageTests`／`ReaderRenderingTests` 的回應測試、`Rendering.PerformanceTests`、`LongDateListLoadingTests`、`ExpansionLimitTests`，仍失敗時與合併前的版本比對）。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 13 進行中（2026-12-08 19:17 使用者授權）：P13-01 ～ P13-04、P13-03a、P13-06、P13-06a、P13-07、P13-08 完成並整合（`42938255`；重新授權後的觸發與 Google、Microsoft 供應者的登錄 `d447aa04`）；P13-05 完成並整合（`a3500b16`，同意介面已改接 `IOAuthScopeConsent`）；P13-10 完成並整合（`971b1b0c`，含收到含行事曆部分的新郵件時通知同步的 `CalendarMailArrivals`）；P13-09 執行中（worktree `.claude/worktrees/p13-09`、分支 `wt/p13-09`）。整合時 Main 要做：`ICalendarOccurrenceNavigator`（P13-10）轉接到 P13-09 的導覽、`MainWindow` 的合併；之後 P13-11（TESTING、PROVIDER_MATRIX 與 CHANGELOG 的未發行段落已先寫好，行事曆檢視待補；空閒時重跑 `ReaderPageTests`／`ReaderRenderingTests` 的回應測試、`Rendering.PerformanceTests`、`LongDateListLoadingTests`、`ExpansionLimitTests`，仍失敗時與合併前的版本比對）。** 完成 Phase 13 並提交後暫停。Phase 12 交接的「使用者在場清單」與 Phase 13 新增的在場項目，在 Phase 13 完成並提交後一起提示使用者；驗證資料夾中含權杖與真實郵件的副本不刪，全部 Phase 完成後再提示。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 13 in_progress（開始 2026-12-08 19:17）。
