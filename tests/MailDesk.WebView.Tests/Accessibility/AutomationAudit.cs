@@ -1,6 +1,8 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 
 namespace MailDesk.WebView.Tests.Accessibility;
 
@@ -61,6 +63,62 @@ internal static class AutomationAudit
         peer.ResetChildrenCache();
         Visit(screen, peer, parentPath: string.Empty, findings);
         return findings;
+    }
+
+    /// <summary>
+    /// 可以操作、卻被壓到沒有大小的控制項：字級放大之後仍然要能按得到。
+    /// 收合或還沒有虛擬化出來的控制項不算，它們在使用者看到之前會重新排版。
+    /// </summary>
+    public static IEnumerable<string> UnusableControls(string screen, DependencyObject root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        foreach (FrameworkElement element in Descendants(root).OfType<FrameworkElement>())
+        {
+            if (element is not (ButtonBase or Selector or TextBoxBase)
+                || element.Visibility != Visibility.Visible
+                || !element.IsEnabled)
+            {
+                continue;
+            }
+
+            // 捲軸的組成部件由 WPF 自己排版；空的清單沒有高度是正常的
+            if (IsWithinScrollBar(element) || element is Selector { HasItems: false })
+            {
+                continue;
+            }
+
+            if (element.ActualWidth <= 0 || element.ActualHeight <= 0)
+            {
+                yield return $"{screen}: {element.GetType().Name} '{AutomationProperties.GetAutomationId(element)}' "
+                    + $"is {element.ActualWidth:0.#} by {element.ActualHeight:0.#}";
+            }
+        }
+    }
+
+    private static bool IsWithinScrollBar(DependencyObject element)
+    {
+        for (DependencyObject? node = element; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is ScrollBar)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
+            yield return child;
+            foreach (DependencyObject descendant in Descendants(child))
+            {
+                yield return descendant;
+            }
+        }
     }
 
     /// <summary>自動化樹中每個有名稱的群組：螢幕助讀程式可以在這些區域之間移動。</summary>
