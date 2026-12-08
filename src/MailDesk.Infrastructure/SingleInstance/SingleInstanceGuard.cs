@@ -175,7 +175,9 @@ public sealed class SingleInstanceGuard : IDisposable
 
         try
         {
-            return JsonSerializer.Deserialize<string[]>(payload);
+            // 陣列中的 null 不是任何啟動參數；交出去會讓之後的解析失敗，連帶停止接收之後的轉送
+            string[]? arguments = JsonSerializer.Deserialize<string[]>(payload);
+            return arguments is not null && Array.TrueForAll(arguments, argument => argument is not null) ? arguments : null;
         }
         catch (JsonException)
         {

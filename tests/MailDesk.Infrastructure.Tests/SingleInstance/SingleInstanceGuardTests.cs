@@ -122,6 +122,8 @@ public sealed class SingleInstanceGuardTests
     [InlineData("not json at all", null)]
     [InlineData("{\"an\":\"object\"}", null)]
     [InlineData("null", null)]
+    [InlineData("[null]", null)]
+    [InlineData("[\"mailto:a@example.com\",null]", null)]
     [InlineData("[]", int.MaxValue)]
     [InlineData("[]", -1)]
     [InlineData("", 1000)]
