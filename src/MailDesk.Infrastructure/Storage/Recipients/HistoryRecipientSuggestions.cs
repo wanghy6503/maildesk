@@ -8,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace MailDesk.Infrastructure.Storage.Recipients;
 
 /// <summary>
-/// 以收件者歷史實作的自動完成來源：逐一讀取每個帳號的歷史，比對分詞開頭後跨帳號合併；有本機聯絡人時另外加入手動聯絡人的位址，
-/// 並排除被隱藏的往來擷取位址。
+/// 以收件者歷史實作的自動完成來源：逐一讀取每個帳號的歷史，比對分詞開頭後跨帳號合併；有聯絡人時另外加入所有通訊錄中聯絡人的位址
+/// （「這台電腦」與同步的通訊錄），並排除被隱藏的往來擷取位址。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -18,8 +18,9 @@ namespace MailDesk.Infrastructure.Storage.Recipients;
 /// 數千筆是毫秒等級。
 /// </para>
 /// <para>
-/// 手動聯絡人的位址以聯絡人的名稱比對，分數取那個位址在收件者歷史中的分數（合併時取最大值，沒有往來時是 0），
-/// 所以往來頻率相同時手動聯絡人排在前面。隱藏的位址在每個帳號取前幾筆之前就去掉，不會佔用名額；屬於手動聯絡人的位址不受隱藏影響。
+/// 聯絡人的位址以聯絡人的名稱比對，分數取那個位址在收件者歷史中的分數（合併時取最大值，沒有往來時是 0），
+/// 所以往來頻率相同時聯絡人排在前面；同一個位址只有一位聯絡人的名稱（依「這台電腦」、再依通訊錄的排列）。
+/// 隱藏的位址在每個帳號取前幾筆之前就去掉，不會佔用名額；屬於任何聯絡人的位址不受隱藏影響。
 /// </para>
 /// </remarks>
 public sealed class HistoryRecipientSuggestions : IRecipientSuggestions

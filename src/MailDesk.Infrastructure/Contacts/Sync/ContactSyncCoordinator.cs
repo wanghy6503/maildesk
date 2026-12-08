@@ -669,19 +669,25 @@ public sealed partial class ContactSyncCoordinator : IContactSync, IHostedServic
         }
     }
 
-    /// <summary>依帳號目前的狀態開始或停止它的迴圈：開啟同步、帳號啟用而且沒有暫停時執行，否則停止並發布原因。</summary>
+    /// <summary>
+    /// 依帳號目前的狀態開始或停止它的迴圈：開啟同步、帳號啟用而且沒有暫停時執行，否則停止並發布原因。
+    /// 由背景的通知呼叫時沒有人等待結果，所以讀取失敗（例如結束時資料庫已關閉）只記錄。
+    /// </summary>
     private async Task EvaluateAsync(AccountId account, CancellationToken cancellationToken = default)
     {
-        ContactAccountRow? row;
         try
         {
-            row = await _store.AccountAsync(account, cancellationToken).ConfigureAwait(false);
+            await EvaluateCoreAsync(account, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is SqliteException or ObjectDisposedException or InvalidOperationException)
         {
             EvaluationFailed(_logger, ex, account.Value);
-            return;
         }
+    }
+
+    private async Task EvaluateCoreAsync(AccountId account, CancellationToken cancellationToken)
+    {
+        ContactAccountRow? row = await _store.AccountAsync(account, cancellationToken).ConfigureAwait(false);
 
         bool synced = row is { Settings.Enabled: true, Kind: "server" };
         bool run = synced && row!.Enabled && _deps.RestoreHold?.IsHeld != true;

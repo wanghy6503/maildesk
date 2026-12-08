@@ -1,7 +1,6 @@
 using System.Text;
 using Dapper;
 using MailDesk.Core.Contacts;
-using MailDesk.Core.Mailbox;
 using MailDesk.Infrastructure.Contacts.Sync;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Mail;
