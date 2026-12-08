@@ -249,3 +249,14 @@ Phase 7 與 Phase 8 前段（P08-01 ～ 03、06、07 的設計與整合、P08-04
 
 | Timestamp | Error | Attempt | Resolution |
 |-----------|-------|---------|------------|
+
+## Session: 2026-12-08 10:01 Phase 12 恢復（使用者「使用 planning-with-files 載入專案狀態，完成 phase 12 後暫停」）
+
+### Actions Taken
+
+- 載入狀態：三個 worktree 鎖定且乾淨（P12-04 `26bcc27` 完成、P12-02 `01a4ac7`、P12-01 `56b0613`）；主分支 `a9e119f`。依暫停交接檔的步驟繼續；顧問建議先派兩個接手者、Main 同時整合 P12-04，整合後再派 P12-05 並請接手者合併。
+
+### Errors
+
+| Timestamp | Error | Attempt | Resolution |
+|-----------|-------|---------|------------|
