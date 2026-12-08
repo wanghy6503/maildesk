@@ -1,8 +1,11 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
+using MailDesk.DesignSystem.Interaction;
 
 namespace MailDesk.WebView.Tests.Accessibility;
 
@@ -62,6 +65,7 @@ internal static class AutomationAudit
         // 對等項會快取子項；畫面剛排版完，先讓它重新取得目前的子項
         peer.ResetChildrenCache();
         Visit(screen, peer, parentPath: string.Empty, findings);
+        findings.AddRange(KeyboardProblems(screen, root));
         return findings;
     }
 
@@ -94,6 +98,155 @@ internal static class AutomationAudit
             }
         }
     }
+
+    /// <summary>
+    /// 鍵盤到不了或到了卻看不到焦點的控制項：看得到、可以操作，卻不能取得焦點、被 Tab 略過，或沒有任何焦點框。
+    /// 清單與選單中的項目以方向鍵移動（同一組只有一個 Tab 停駐點），不要求每一個都是 Tab 停駐點；
+    /// 捲軸的組成部件與標題列的視窗按鈕由系統慣例以其他方式操作（捲動、Alt+空白鍵），不列入。
+    /// </summary>
+    public static IEnumerable<AutomationFinding> KeyboardProblems(string screen, DependencyObject root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        foreach (Control control in Descendants(root).OfType<Control>())
+        {
+            if (control is not (ButtonBase or TextBoxBase or PasswordBox or ComboBox or Slider)
+                || !control.IsVisible
+                || !control.IsEnabled
+                || IsWithinScrollBar(control)
+                || HasAncestor<Wpf.Ui.Controls.TitleBar>(control)
+                || HasTemplatedParent<ComboBox>(control)
+                || HasTemplatedParent<System.Windows.Controls.DatePicker>(control) && control is TextBoxBase)
+            {
+                continue;
+            }
+
+            if (HasKeyboardAlternative(control))
+            {
+                continue;
+            }
+
+            string path = $"{control.GetType().Name}#{AutomationProperties.GetAutomationId(control)}('{Trim(AutomationProperties.GetName(control))}')";
+            if (!control.Focusable)
+            {
+                yield return new AutomationFinding(screen, AuditRule.KeyboardUnreachable, path, "the control cannot take the keyboard focus");
+                continue;
+            }
+
+            if (!KeyboardNavigation.GetIsTabStop(control) && !IsArrowNavigated(control))
+            {
+                yield return new AutomationFinding(screen, AuditRule.KeyboardUnreachable, path, "Tab skips the control");
+            }
+
+            if (control.FocusVisualStyle is null && !InteractionState.GetTrack(control) && !HasFocusTrigger(control))
+            {
+                yield return new AutomationFinding(screen, AuditRule.FocusNotVisible, path, "the control shows no focus indicator");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 元件樣板中只給滑鼠用的捷徑按鈕，鍵盤有對等的操作：導覽項目的展開箭頭（左右方向鍵）、
+    /// 搜尋欄的清除（Esc）與以描述搜尋（命令選擇區中的同名命令）、收件者標記的移除（Delete 或退格鍵）、
+    /// 郵件列的勾選方塊（Ctrl+空白鍵與 Shift 加方向鍵）。
+    /// </summary>
+    private static bool HasKeyboardAlternative(FrameworkElement control) =>
+        (control.TemplatedParent, control.Name) switch
+        {
+            (MailDesk.DesignSystem.Mail.NavItem, "PART_Expander") => true,
+            (MailDesk.DesignSystem.Mail.MailSearchBox, "PART_Clear" or "PART_Describe") => true,
+            (MailDesk.DesignSystem.Mail.RecipientChip, "PART_Remove") => true,
+            (MailDesk.DesignSystem.Mail.MailRow, "CheckBox") => true,
+            _ => false,
+        };
+
+    /// <summary>清單、樹狀、選單、工具列或標明以方向鍵移動的群組中的項目。</summary>
+    private static bool IsArrowNavigated(DependencyObject element)
+    {
+        for (DependencyObject? node = VisualTreeHelper.GetParent(element); node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is ListBoxItem or TreeViewItem or MenuItem or ToolBar or Menu)
+            {
+                return true;
+            }
+
+            if (KeyboardNavigation.GetTabNavigation(node) is KeyboardNavigationMode.Once or KeyboardNavigationMode.Local
+                && KeyboardNavigation.GetDirectionalNavigation(node) is not KeyboardNavigationMode.None)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasAncestor<T>(DependencyObject element)
+        where T : DependencyObject
+    {
+        for (DependencyObject? node = VisualTreeHelper.GetParent(element); node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is T)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasTemplatedParent<T>(FrameworkElement element)
+        where T : DependencyObject =>
+        element.TemplatedParent is T || (element.TemplatedParent is FrameworkElement parent && HasTemplatedParent<T>(parent));
+
+    /// <summary>
+    /// 控制項的樣板或樣式在取得鍵盤焦點時改變外觀（自己畫焦點框）；或者它是另一個元件樣板中的零件，
+    /// 由那個元件在焦點進入時畫出整體的焦點框（例如搜尋欄中的文字框）；或者包住它的控制項在焦點進入其中時
+    /// 畫出外框（例如收件者欄位中由程式建立的文字框）。
+    /// </summary>
+    private static bool HasFocusTrigger(Control control)
+    {
+        for (Control? node = control; node is not null; node = node.TemplatedParent as Control)
+        {
+            if (TriggersMentionFocus(node.Template?.Triggers) || StyleMentionsFocus(node.Style))
+            {
+                return true;
+            }
+        }
+
+        for (DependencyObject? node = VisualTreeHelper.GetParent(control); node is not null and not Window; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is Control container && (MentionsFocusWithin(container.Template?.Triggers) || MentionsFocusWithin(container.Style?.Triggers)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool MentionsFocusWithin(TriggerCollection? triggers) =>
+        triggers is not null && triggers.Any(trigger => trigger switch
+        {
+            Trigger single => single.Property == UIElement.IsKeyboardFocusWithinProperty,
+            MultiTrigger multiple => multiple.Conditions.Any(condition => condition.Property == UIElement.IsKeyboardFocusWithinProperty),
+            _ => false,
+        });
+
+    private static bool StyleMentionsFocus(Style? style) =>
+        style is not null && (TriggersMentionFocus(style.Triggers) || StyleMentionsFocus(style.BasedOn));
+
+    private static bool TriggersMentionFocus(TriggerCollection? triggers) =>
+        triggers is not null && triggers.Any(trigger => trigger switch
+        {
+            Trigger single => IsFocusProperty(single.Property),
+            MultiTrigger multiple => multiple.Conditions.Any(condition => IsFocusProperty(condition.Property)),
+            _ => false,
+        });
+
+    private static bool IsFocusProperty(DependencyProperty? property) =>
+        property == UIElement.IsKeyboardFocusedProperty
+        || property == UIElement.IsFocusedProperty
+        || property == UIElement.IsKeyboardFocusWithinProperty
+        || property == InteractionState.IsFocusVisibleProperty;
 
     private static bool IsWithinScrollBar(DependencyObject element)
     {

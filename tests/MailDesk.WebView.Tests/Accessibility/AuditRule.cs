@@ -14,4 +14,10 @@ internal enum AuditRule
 
     /// <summary>只有裝飾作用的元素出現在控制項檢視中，輔助技術會停在沒有意義的節點上。</summary>
     DecorationInControlView,
+
+    /// <summary>看得到、可以操作的控制項不能取得鍵盤焦點，或被 Tab 略過（也不在以方向鍵移動的群組中）。</summary>
+    KeyboardUnreachable,
+
+    /// <summary>控制項取得鍵盤焦點時沒有任何焦點框，使用者看不出焦點在哪裡。</summary>
+    FocusNotVisible,
 }
