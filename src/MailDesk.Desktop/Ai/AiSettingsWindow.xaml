@@ -10,6 +10,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:ai="clr-namespace:MailDesk.Presentation.Ai;assembly=MailDesk.Presentation"
                  xmlns:feedback="clr-namespace:MailDesk.DesignSystem.Feedback;assembly=MailDesk.DesignSystem"
+                 xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  mc:Ignorable="d"
                  d:DataContext="{d:DesignInstance Type=ai:AiSettingsViewModel}"
@@ -26,7 +27,7 @@
                  WindowCornerPreference="Round">
   <feedback:DialogHost x:Name="Dialogs">
     <DockPanel>
-      <ui:TitleBar DockPanel.Dock="Top"
+      <md:TitleBar DockPanel.Dock="Top"
                    Height="{DynamicResource Md.Layout.TitleBarHeight}"
                    Title="{Binding Title}"
                    ShowMinimize="False" />

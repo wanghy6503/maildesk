@@ -33,6 +33,9 @@ internal sealed class AuditHost : IAsyncDisposable
 
     public ServiceProvider Provider => _provider ?? throw new InvalidOperationException("The host has not been built yet.");
 
+    /// <summary>只需要在畫面之外承載視窗、不需要桌面程式的服務時使用。</summary>
+    public static AuditHost ForWindowsOnly() => new();
+
     public static async Task<AuditHost> CreateAsync(ThemeService theme, bool sampleData)
     {
         var host = new AuditHost();

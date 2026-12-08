@@ -14,6 +14,7 @@
                  xmlns:loc="clr-namespace:MailDesk.Desktop.Localization"
                  xmlns:settings="clr-namespace:MailDesk.Presentation.Settings;assembly=MailDesk.Presentation"
                  xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+                 xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  mc:Ignorable="d"
                  d:DataContext="{d:DesignInstance Type=center:SettingsCenterViewModel}"
@@ -46,7 +47,7 @@
 
   <feedback:DialogHost x:Name="Dialogs">
     <DockPanel>
-      <ui:TitleBar DockPanel.Dock="Top"
+      <md:TitleBar DockPanel.Dock="Top"
                    Height="{DynamicResource Md.Layout.TitleBarHeight}"
                    Title="{Binding Title}" />
 

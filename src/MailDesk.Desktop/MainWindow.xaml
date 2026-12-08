@@ -46,7 +46,7 @@
 
       <!-- 標題列只提供視窗按鈕與拖曳區；內容自己排，才能讓搜尋欄對齊整個視窗的中線。
            標題列的內容槽依序排列，放在其中的搜尋欄只會擠在名稱旁邊 -->
-      <ui:TitleBar x:Name="TitleBar"
+      <controls:TitleBar x:Name="TitleBar"
                    Grid.Row="0"
                    Height="{DynamicResource Md.Layout.TitleBarHeight}"
                    ShowMaximize="True"

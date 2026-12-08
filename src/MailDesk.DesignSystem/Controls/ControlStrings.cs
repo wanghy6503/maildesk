@@ -35,6 +35,21 @@ public static class ControlStrings
     /// <summary>項目移到新位置之後的輔助通知格式：<c>{0}</c> 是新的位置（從 1 開始），<c>{1}</c> 是項目數。</summary>
     public static string MovedTo => Get(nameof(MovedTo));
 
+    /// <summary>標題列最小化按鈕的輔助名稱。</summary>
+    public static string WindowMinimize => Get(nameof(WindowMinimize));
+
+    /// <summary>標題列最大化按鈕的輔助名稱。</summary>
+    public static string WindowMaximize => Get(nameof(WindowMaximize));
+
+    /// <summary>視窗已經最大化時，同一個按鈕還原視窗的輔助名稱。</summary>
+    public static string WindowRestore => Get(nameof(WindowRestore));
+
+    /// <summary>標題列關閉按鈕的輔助名稱。</summary>
+    public static string WindowClose => Get(nameof(WindowClose));
+
+    /// <summary>標題列說明按鈕的輔助名稱。</summary>
+    public static string WindowHelp => Get(nameof(WindowHelp));
+
     private static string Get(string key) =>
         Resources.GetString(key, CultureInfo.CurrentUICulture)
         ?? throw new MissingManifestResourceException($"The resource '{key}' is not defined in '{Resources.BaseName}'.");

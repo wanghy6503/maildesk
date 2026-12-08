@@ -36,4 +36,19 @@
   <data name="MovedTo" xml:space="preserve">
     <value>Moved to position {0} of {1}</value>
   </data>
+  <data name="WindowMinimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+  <data name="WindowMaximize" xml:space="preserve">
+    <value>Maximize</value>
+  </data>
+  <data name="WindowRestore" xml:space="preserve">
+    <value>Restore down</value>
+  </data>
+  <data name="WindowClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="WindowHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
 </root>

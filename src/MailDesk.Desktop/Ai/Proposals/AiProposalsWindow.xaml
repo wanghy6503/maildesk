@@ -13,6 +13,7 @@
                  xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
                  xmlns:proposals="clr-namespace:MailDesk.Presentation.Ai.Proposals;assembly=MailDesk.Presentation"
                  xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+                 xmlns:md="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  mc:Ignorable="d"
                  d:DataContext="{d:DesignInstance Type=proposals:AiProposalListViewModel}"
@@ -32,7 +33,7 @@
   </ui:FluentWindow.Resources>
 
   <DockPanel>
-    <ui:TitleBar DockPanel.Dock="Top"
+    <md:TitleBar DockPanel.Dock="Top"
                  Height="{DynamicResource Md.Layout.TitleBarHeight}"
                  Title="{Binding Title}"
                  ShowMinimize="False" />
