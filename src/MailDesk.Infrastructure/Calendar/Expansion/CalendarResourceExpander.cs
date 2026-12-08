@@ -171,7 +171,14 @@ public static class CalendarResourceExpander
 
             }
 
-            series.Add(RecurrenceSeries.Create(group.Uid, master, recurrenceOfMaster, group.Components.Where(component => component.RecurrenceId is not null), zones, local));
+            try
+            {
+                series.Add(RecurrenceSeries.Create(group.Uid, master, recurrenceOfMaster, group.Components.Where(component => component.RecurrenceId is not null), zones, local));
+            }
+            catch (Exception exception) when (CalendarInviteParser.IsParseFailure(exception))
+            {
+                // 無法建立的一組（不合理的時間等）與無法解讀的事件一樣略過，不影響同一個資源的其他組
+            }
         }
 
         return series;

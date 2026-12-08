@@ -8,7 +8,7 @@ using static MailDesk.Infrastructure.Tests.Calendar.Expansion.ExpansionTesting;
 namespace MailDesk.Infrastructure.Tests.Calendar.Expansion;
 
 /// <summary>
-/// iCalendar 標準列出的每一個重複規則範例：系列從美東時間（America/New_York）早上 9 點開始，以預期的牆上時間斷言；
+/// 重複規則的各種組合（每天、每週、每月、每年，間隔、次數、期限、各種 <c>BY</c> 部分與週的開始）：系列從美東時間（America/New_York）早上 9 點開始，以預期的牆上時間斷言；
 /// 跨過日光節約時間的發生牆上時間不變。以秒或分鐘重複的範例依展開的上限只有第一次發生，以系列跨度確認規則本身的最後一次。
 /// </summary>
 public sealed class StandardRecurrenceExampleTests
@@ -275,7 +275,7 @@ public sealed class StandardRecurrenceExampleTests
     }
 
     /// <summary>
-    /// 標準的範例列出 9、12、15 點，但期限是 UTC 17 點（美東夏令時間 13 點）：期限包含在內，15 點已經在期限之後，所以系列只有兩次。
+    /// 期限是 UTC 17 點（美東夏令時間 13 點）而且包含在內：9 點與 12 點在期限之前，15 點已經在期限之後，所以系列只有兩次。
     /// </summary>
     [Fact]
     public void Every_three_hours_on_one_day_stops_at_its_until_in_utc()

@@ -197,16 +197,22 @@ public sealed class ExpansionLimitTests
     [Fact(Timeout = 30_000)]
     public async Task Many_series_in_one_resource_share_one_limit_and_end_at_once()
     {
+        // 每個系列每年要產生與檢查的候選日期估計有兩萬多個（每週的星期一，以週數展開）：前幾個系列用完了資源共用的工作量，之後的只有一部分
+        string weeks = string.Join(',', Enumerable.Range(1, 53).Select(week => week.ToString(CultureInfo.InvariantCulture)));
         List<string> lines = [];
         for (int index = 0; index < 300; index++)
         {
-            lines.AddRange(Event($"series-{index}@example.com", "DTSTART:19700101T000000Z", "RRULE:FREQ=HOURLY;COUNT=190000"));
+            lines.AddRange(Event($"series-{index}@example.com", "DTSTART:20260105T090000Z", $"RRULE:FREQ=YEARLY;BYWEEKNO={weeks};BYMONTH=1,2,3,4,5,6,7,8,9,10,11,12"));
         }
 
-        CalendarResourceExpansion expansion = await Timed([.. lines], "1991-01-01T00:00:00Z", "1991-01-02T00:00:00Z", TestContext.Current.CancellationToken);
+        CalendarResourceExpansion expansion = await Timed([.. lines], "2026-06-01T00:00:00Z", "2026-06-08T00:00:00Z", TestContext.Current.CancellationToken);
 
+        int complete = expansion.Series.Values.Count(flag => flag == CalendarExpansion.Complete);
         Assert.Equal(300, expansion.Series.Count);
-        Assert.Contains(CalendarExpansion.Partial, expansion.Series.Values);
+        Assert.InRange(complete, 1, 20);
+        Assert.Equal(300 - complete, expansion.Series.Values.Count(flag => flag == CalendarExpansion.Partial));
+        Assert.Equal(complete, expansion.Occurrences.Count);
+        Assert.All(expansion.Occurrences, occurrence => Assert.Equal(At("2026-06-01T09:00:00Z"), occurrence.StartsAt));
     }
 
     [Fact(Timeout = 30_000)]

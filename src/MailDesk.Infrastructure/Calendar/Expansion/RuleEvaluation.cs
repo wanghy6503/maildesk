@@ -10,9 +10,9 @@ internal sealed class ExpansionBudget(double units)
 {
     /// <summary>
     /// 一個資源的展開可以使用的工作量：大約數百毫秒。最簡單的規則（沒有 <c>COUNT</c>）快速前進 200,000 次增量之後仍然付得起視窗中的評估；
-    /// 從很久以前逐一走到視窗的 <c>COUNT</c> 規則付得起十多萬次增量。
+    /// 從很久以前逐一走到視窗的 <c>COUNT</c> 規則付得起十萬次以上的增量（每天的約兩百七十年、每小時的約十七年）。
     /// </summary>
-    public const double PerResource = 400_000;
+    public const double PerResource = 300_000;
 
     public double Remaining { get; private set; } = units;
 
@@ -180,17 +180,17 @@ internal sealed class RuleEvaluation
         double cost = counted ? (before + inside) * _workPerIncrement : before + (inside * _workPerIncrement);
         if (!budget.TryCharge(cost))
         {
-            // 只評估付得起的部分（從開始算的增量次數）
+            // 只評估付得起的部分（從開始算的增量次數）；連範圍中的一次都付不起時不評估，也不扣工作量（留給同一個資源的其他規則）
             double remaining = budget.Remaining;
-            budget.Exhaust();
             double affordable = counted
                 ? Math.Floor(remaining / _workPerIncrement) - 1
                 : remaining < before ? 0 : before + Math.Floor((remaining - before) / _workPerIncrement) - 1;
-            if (affordable < 1)
+            if (affordable < 1 || Advance(_start, affordable) <= from)
             {
                 return new RuleSlots(walls, RuleStop.Limited);
             }
 
+            budget.Exhaust();
             end = Min(end, Advance(_start, affordable));
         }
 

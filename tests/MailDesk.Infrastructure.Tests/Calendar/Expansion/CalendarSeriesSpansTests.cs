@@ -146,4 +146,24 @@ public sealed class CalendarSeriesSpansTests
             Assert.All(expansion.Occurrences, occurrence => Assert.True(occurrence.StartsAt >= span.Start && occurrence.EndsAt <= span.End, $"{occurrence.StartsAt:O} in {span.Start:O}..{span.End:O}"));
         }
     }
+
+    /// <summary>期限寫在 9999 年最後一秒：計時、全天與浮動的系列都不會溢位，走不完的期限沒有結束。</summary>
+    [Fact]
+    public void An_until_at_the_end_of_the_last_representable_year_has_no_end_and_does_not_overflow()
+    {
+        string[][] samples =
+        [
+            Event("timed@example.com", "DTSTART;TZID=Asia/Taipei:20261207T090000", "RRULE:FREQ=WEEKLY;UNTIL=99991231T235959Z"),
+            Event("days@example.com", "DTSTART;VALUE=DATE:20261207", "RRULE:FREQ=WEEKLY;UNTIL=99991231T235959Z"),
+            Event("floating@example.com", "DTSTART:20261207T090000", "RRULE:FREQ=WEEKLY;UNTIL=99991231T235959Z"),
+            Event("yearly@example.com", "DTSTART;TZID=Asia/Taipei:99981207T090000", "RRULE:FREQ=YEARLY;UNTIL=99991231T235959Z"),
+        ];
+
+        foreach (string[] lines in samples)
+        {
+            CalendarSeriesSpan span = Assert.Single(new CalendarSeriesSpans().Compute(Text(lines))).Value;
+
+            Assert.True(span.End is null || span.End >= span.Start, $"{span.Start:O}..{span.End:O}");
+        }
+    }
 }

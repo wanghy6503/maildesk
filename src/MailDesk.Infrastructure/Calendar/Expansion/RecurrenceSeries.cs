@@ -135,7 +135,7 @@ internal sealed class RecurrenceSeries
                 DateTimeZone endZone = recurrence?.DtEnd is { HasTime: true } dtEnd ? dtEnd.IsUtc ? DateTimeZone.Utc : zones.Resolve(dtEnd.TzId) ?? zone : zone;
 
                 // 規則從寫在原文中的牆上時間展開（不存在的時間也照原樣，之後每一次再依時區解讀）
-                DateTime wall = start is { HasTime: true } ? start.Value : Instant.FromDateTimeOffset(master.Start.Instant!.Value).InZone(zone).LocalDateTime.ToDateTimeUnspecified();
+                DateTime wall = start is { HasTime: true } ? start.Value : WallIn(Instant.FromDateTimeOffset(master.Start.Instant!.Value), zone);
                 series = new RecurrenceSeries(uid, master, SeriesKind.Instant, zone, endZone, wall, LengthOf(master, recurrence));
                 break;
         }
@@ -269,10 +269,13 @@ internal sealed class RecurrenceSeries
     /// <summary>
     /// 確切的時刻在時區中的牆上時間；用於視窗：計時的系列換到它的時區，浮動與全天的換到本機時區。可以處理的範圍之外的時刻取範圍的兩端。
     /// </summary>
-    private DateTime WallOf(Instant instant, DateTimeZone local) =>
+    private DateTime WallOf(Instant instant, DateTimeZone local) => WallIn(instant, _kind == SeriesKind.Instant ? _zone : local);
+
+    /// <summary>確切的時刻在時區中的牆上時間；可以處理的範圍之外（年份接近 1 或 9999）的時刻取範圍的兩端，不會溢位。</summary>
+    private static DateTime WallIn(Instant instant, DateTimeZone zone) =>
         instant <= Lowest ? RuleEvaluation.MinWall
         : instant >= Highest ? RuleEvaluation.MaxWall
-        : instant.InZone(_kind == SeriesKind.Instant ? _zone : local).LocalDateTime.ToDateTimeUnspecified();
+        : instant.InZone(zone).LocalDateTime.ToDateTimeUnspecified();
 
     /// <summary>檔案中的時間換成系列的牆上時間（例外的識別、<c>RDATE</c>、<c>EXDATE</c>），以 <see cref="Resolved"/> 的形式。</summary>
     private DateTime ToWall(CalendarTime time) => _kind switch
@@ -280,7 +283,7 @@ internal sealed class RecurrenceSeries
         SeriesKind.Date => (time.Date ?? DateOnly.FromDateTime(time.Floating ?? time.Instant!.Value.DateTime)).ToDateTime(TimeOnly.MinValue),
         SeriesKind.Floating => time.Floating ?? time.Instant?.DateTime ?? time.Date!.Value.ToDateTime(TimeOnly.MinValue),
         _ => time.Instant is { } instant
-            ? Instant.FromDateTimeOffset(instant).InZone(_zone).LocalDateTime.ToDateTimeUnspecified()
+            ? WallIn(Instant.FromDateTimeOffset(instant), _zone)
             : Resolved(time.Floating ?? time.Date!.Value.ToDateTime(TimeOnly.MinValue)),
     };
 
@@ -346,7 +349,7 @@ internal sealed class RecurrenceSeries
         if (until.IsUtc)
         {
             Instant instant = Instant.FromDateTimeUtc(DateTime.SpecifyKind(until.Value, DateTimeKind.Utc));
-            return instant.InZone(_kind == SeriesKind.Instant ? _zone : local).LocalDateTime.ToDateTimeUnspecified();
+            return WallIn(instant, _kind == SeriesKind.Instant ? _zone : local);
         }
 
         return until.Value;

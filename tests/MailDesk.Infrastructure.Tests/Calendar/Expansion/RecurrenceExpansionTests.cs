@@ -468,4 +468,18 @@ public sealed class RecurrenceExpansionTests
         Assert.Equal([new(2026, 3, 8, 5, 0, 0), new(2026, 3, 8, 6, 0, 0), new(2026, 3, 8, 8, 0, 0)], Instants(skippedTwo));
         Assert.Equal(Instants(skippedTwo), Instants(skippedThree));
     }
+
+    /// <summary>期限寫在 9999 年最後一秒（換到東八區已經是一萬年）：照常展開，不會溢位。</summary>
+    [Fact]
+    public void An_until_at_the_end_of_the_last_representable_year_expands_without_overflowing()
+    {
+        CalendarResourceExpansion expansion = Expand(
+            Event("forever@example.com", "DTSTART;TZID=Asia/Taipei:20261207T090000", "RRULE:FREQ=WEEKLY;UNTIL=99991231T235959Z", "EXDATE:99991231T235959Z"),
+            "2026-12-01T00:00:00Z",
+            "2027-01-01T00:00:00Z",
+            "Asia/Taipei");
+
+        Assert.Equal(On(2026, 12, 9, 7, 14, 21, 28), Starts(expansion));
+        Assert.Equal(CalendarExpansion.Complete, Flag(expansion));
+    }
 }
