@@ -101,10 +101,16 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
         Assert.Empty(_writes.Calls);
     }
 
-    [Fact]
-    public async Task A_deleted_copy_without_its_invite_can_only_be_discarded()
+    [Theory]
+    [InlineData(CalendarWriteProblemReason.CopyDeleted)]
+    [InlineData(CalendarWriteProblemReason.CalendarDeleted)]
+    [InlineData(CalendarWriteProblemReason.NotWritable)]
+    [InlineData(CalendarWriteProblemReason.NotAnAttendee)]
+    [InlineData(CalendarWriteProblemReason.DifferentEvent)]
+    [InlineData(CalendarWriteProblemReason.UnsafeContent)]
+    public async Task Problems_that_trying_again_cannot_fix_can_only_be_discarded(CalendarWriteProblemReason reason)
     {
-        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.CopyDeleted, CalendarWriteKind.WriteBackAnswer, "產品週會"));
+        _writes.Problems.Add(Problem(1, reason, CalendarWriteKind.WriteBackAnswer, "產品週會"));
         using CalendarWriteAttentionSource source = Source();
         source.Start();
         await source.CurrentLoad;

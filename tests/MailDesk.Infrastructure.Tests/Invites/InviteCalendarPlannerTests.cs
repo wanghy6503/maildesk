@@ -159,9 +159,17 @@ public sealed class InviteCalendarPlannerTests
         InviteCalendar described = await DescribeAsync(planner, fixture, Event(Invitation, "Kickoff", method: "REQUEST", sequence: 1, extra: "DESCRIPTION:New agenda\r\n"));
         InviteCalendar same = await DescribeAsync(planner, fixture, Event(Invitation, "Kickoff", method: "REQUEST"));
 
+        // 序號相同時以時間戳記比較：較新而且地點不同才算較舊；時間戳記較舊的邀請不讓副本變舊
+        InviteCalendar restamped = await DescribeAsync(planner, fixture, Event(Invitation, "Kickoff", method: "REQUEST", stamp: "20261205T000000Z", extra: "LOCATION:Room 7\r\n"));
+        InviteCalendar older = await DescribeAsync(planner, fixture, Event(Invitation, "Kickoff", method: "REQUEST", stamp: "20261120T000000Z", extra: "LOCATION:Room 7\r\n"));
+        InviteCalendar restampedOnly = await DescribeAsync(planner, fixture, Event(Invitation, "Kickoff", method: "REQUEST", stamp: "20261205T000000Z"));
+
         Assert.True(moved.Copy?.IsOutdated);
         Assert.False(described.Copy?.IsOutdated);
         Assert.False(same.Copy?.IsOutdated);
+        Assert.True(restamped.Copy?.IsOutdated);
+        Assert.False(older.Copy?.IsOutdated);
+        Assert.False(restampedOnly.Copy?.IsOutdated);
     }
 
     [Fact]
@@ -249,6 +257,36 @@ public sealed class InviteCalendarPlannerTests
     }
 
     [Fact]
+    public async Task After_my_copy_was_deleted_on_the_server_the_invite_can_be_added_again_to_the_default_calendar()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "copy.ics", Event(Invitation, "Kickoff"));
+        await using var fixture = new CalendarFixture(server, time: Clock());
+        await fixture.EnableAndSyncAsync();
+        using InviteCalendarPlanner planner = Planner(fixture);
+        string text = Event(Invitation, "Kickoff", method: "REQUEST");
+        await planner.RecordAnswerAsync(fixture.Account, text, new MessageId(7), InviteAnswer.Accepted, null, _cancellationToken);
+
+        // 送出之前副本在伺服器被刪除：寫回被放棄並列入需要處理
+        FakeCalDav.Delete(work, "copy.ics");
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+        CalendarWriteProblem problem = Assert.Single(await fixture.Writes.GetProblemsAsync(_cancellationToken));
+        Assert.Equal(CalendarWriteProblemReason.CopyDeleted, problem.Reason);
+        Assert.Null((await DescribeAsync(planner, fixture, text)).Copy);
+
+        CalendarWriteResult? added = await planner.AddToDefaultAsync(fixture.Account, text, new MessageId(7), InviteAnswer.Accepted, _cancellationToken);
+        await fixture.Writes.DiscardAsync(problem.Change, _cancellationToken);
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+        Assert.Equal(CalendarWriteOutcome.Queued, added?.Outcome);
+        Assert.Contains("PARTSTAT=ACCEPTED", Assert.Single(work.Resources).Value.Content, StringComparison.Ordinal);
+        Assert.Empty(await fixture.Writes.GetProblemsAsync(_cancellationToken));
+        Assert.Null(await planner.AddToDefaultAsync(fixture.Account, text, new MessageId(7), InviteAnswer.Declined, _cancellationToken));
+        Assert.Null(await planner.AddToDefaultAsync(fixture.Account, text, new MessageId(7), answer: null, _cancellationToken));
+    }
+
+    [Fact]
     public async Task When_I_am_the_organizer_my_copy_is_not_written_back()
     {
         var server = new FakeCalDav();
@@ -331,10 +369,11 @@ public sealed class InviteCalendarPlannerTests
         string end = "20261210T100000Z",
         string extra = "",
         string myAnswer = "NEEDS-ACTION",
-        string organizer = CalendarTesting.Organizer) =>
+        string organizer = CalendarTesting.Organizer,
+        string stamp = "20261201T000000Z") =>
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MailDesk//Tests//EN\r\n"
         + (method is null ? string.Empty : "METHOD:" + method + "\r\n")
-        + "BEGIN:VEVENT\r\nUID:" + uid + "\r\nDTSTAMP:20261201T000000Z\r\nSEQUENCE:" + sequence.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        + "BEGIN:VEVENT\r\nUID:" + uid + "\r\nDTSTAMP:" + stamp + "\r\nSEQUENCE:" + sequence.ToString(System.Globalization.CultureInfo.InvariantCulture)
         + "\r\nDTSTART" + (start.StartsWith("VALUE=", StringComparison.Ordinal) ? ";" : ":") + start
         + "\r\nDTEND" + (end.StartsWith("VALUE=", StringComparison.Ordinal) ? ";" : ":") + end
         + "\r\nSUMMARY:" + summary

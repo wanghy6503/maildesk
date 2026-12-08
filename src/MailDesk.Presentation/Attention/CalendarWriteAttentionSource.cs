@@ -9,7 +9,9 @@ namespace MailDesk.Presentation.Attention;
 
 /// <summary>
 /// 行事曆的寫入（加入行事曆、寫回回覆狀態）被放棄或暫停而需要使用者處理的項目：每筆一個不能略過的項目，主要的動作以對話框
-/// 讓使用者選擇再試一次或放棄這次寫入；副本已在伺服器刪除時改為以原本的邀請郵件重新加入行事曆。寫入完成或被放棄之後項目消失。
+/// 讓使用者處理：連續衝突與伺服器拒絕可以再試一次或放棄；副本已在伺服器刪除時以原本的邀請郵件重新加入行事曆或放棄；
+/// 其他原因（行事曆已刪除或不可寫入、不再是與會者、副本已是另一個事件、內容無法安全地修改）再試也不會成功，只能放棄。
+/// 寫入完成或被放棄之後項目消失。
 /// </summary>
 /// <remarks>
 /// 啟動時讀取一次（問題可能發生在上一次執行），之後每當待送出或需要處理的寫入改變再讀一次。
@@ -132,14 +134,13 @@ public sealed class CalendarWriteAttentionSource : IDisposable
         _text[$"AttentionReason{problem.Reason}"]);
 
     /// <summary>
-    /// 讓使用者選擇：再試一次（副本已刪除而有原本的邀請郵件時改為重新加入行事曆）或放棄這次寫入。
-    /// 副本已刪除而沒有邀請郵件時再試沒有意義，只提供放棄。重新加入成功排入之後放棄原本的寫入。
+    /// 讓使用者選擇處理方式（見類別的說明）。重新加入成功排入之後放棄原本的寫入；重新加入沒有排入時原本的項目保留。
     /// </summary>
     private async Task ResolveAsync(CalendarWriteProblem problem)
     {
-        bool copyDeleted = problem.Reason == CalendarWriteProblemReason.CopyDeleted;
-        bool addAgain = copyDeleted && problem.SourceMessage is not null && _invites is not null;
-        string primary = addAgain ? "AttentionAddAgain" : copyDeleted ? "AttentionDiscard" : "AttentionRetry";
+        bool addAgain = problem.Reason == CalendarWriteProblemReason.CopyDeleted && problem.SourceMessage is not null && _invites is not null;
+        bool retry = problem.Reason is CalendarWriteProblemReason.RepeatedConflicts or CalendarWriteProblemReason.Rejected;
+        string primary = addAgain ? "AttentionAddAgain" : retry ? "AttentionRetry" : "AttentionDiscard";
         var request = new ConfirmationRequest(_text["AttentionDialogTitle"], Description(problem), _text[primary])
         {
             SecondaryText = primary == "AttentionDiscard" ? null : _text["AttentionDiscard"],

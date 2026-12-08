@@ -80,10 +80,16 @@ internal sealed class ReadingInviteCardBuilder(TimeProvider time)
     }
 
     /// <summary>
-    /// 回覆時要加入的行事曆：卡片上選擇的（仍在清單中時），否則是預設的。沒有可加入的行事曆時為 <see langword="null"/>。
+    /// 回覆時要加入的行事曆：卡片上選擇的，否則是預設的，都必須在卡片列出的行事曆中；都不在時是列出的第一個。
+    /// 沒有可加入的行事曆時為 <see langword="null"/>。
     /// </summary>
-    public static CalendarId? ChosenCalendar(InviteCalendar calendar, CalendarId? chosen) =>
-        chosen is { } id && calendar.Calendars.Take(MaxCalendars).Any(item => item.Id == id) ? id : calendar.DefaultCalendar;
+    public static CalendarId? ChosenCalendar(InviteCalendar calendar, CalendarId? chosen)
+    {
+        List<CalendarId> listed = [.. calendar.Calendars.Take(MaxCalendars).Select(item => item.Id)];
+        return chosen is { } id && listed.Contains(id) ? id
+            : calendar.DefaultCalendar is { } preset && listed.Contains(preset) ? preset
+            : listed.Count > 0 ? listed[0] : null;
+    }
 
     /// <summary>地點是 <c>http</c> 或 <c>https</c> 的網址（整段文字），可以按下開啟。</summary>
     public static bool IsWebLink(string location) =>
