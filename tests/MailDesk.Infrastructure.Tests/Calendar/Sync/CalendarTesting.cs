@@ -16,6 +16,7 @@ using MailDesk.Infrastructure.Calendar.Storage;
 using MailDesk.Infrastructure.Calendar.Sync;
 using MailDesk.Infrastructure.Calendar.Writes;
 using MailDesk.Infrastructure.Dav;
+using MailDesk.Infrastructure.Storage.Mail;
 using MailDesk.Infrastructure.Tests.Dav;
 using MailDesk.Infrastructure.Tests.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -308,12 +309,13 @@ internal sealed class CalendarFixture : IAsyncDisposable
         TimeProvider? time = null,
         ICalendarAccountAccess? access = null,
         string provider = "imap",
-        Func<TestStorage, ICalendarAccountAccess>? createAccess = null)
+        Func<TestStorage, ICalendarAccountAccess>? createAccess = null,
+        MailStore? mail = null)
     {
         Server = server ?? new FakeCalDav();
         Time = time ?? new FixedNow(CalendarTesting.Now);
         Hold = hold;
-        Storage = new TestStorage();
+        Storage = mail is null ? new TestStorage() : new TestStorage(mail);
         Account = CalendarTesting.AddAccount(Storage, CalendarTesting.Me, provider);
         Store = new CalendarStore(Storage, Storage, new SimpleSeriesSpans(), Time, NullLogger<CalendarStore>.Instance);
         Settings = new MemorySettingsStore();

@@ -16,8 +16,12 @@ namespace MailDesk.Infrastructure.Backup;
 /// </remarks>
 internal static class BackupDatabaseSnapshot
 {
-    /// <summary>衍生內容與 AI 結果快取：都可以重新產生，不放進備份。結果快取的來源列與參照由資料庫的外鍵與觸發程序一併清除。</summary>
-    private static readonly string[] ClearedTables = ["derived_content", "ai_result"];
+    /// <summary>
+    /// 衍生內容與 AI 結果快取：都可以重新產生，不放進備份。結果快取的來源列與參照由資料庫的外鍵與觸發程序一併清除。
+    /// 同步的行事曆是伺服器的快取，資源與事件元件由外鍵一併清除；待送出的行事曆意圖也不放進備份，
+    /// 否則還原的設定檔解除暫停之後會送出原來的設定檔可能已經送過的寫入。帳號的行事曆同步設定保留，還原之後重新同步。
+    /// </summary>
+    private static readonly string[] ClearedTables = ["derived_content", "ai_result", "calendar_change", "calendar"];
 
     private static readonly TimeSpan BusyRetryDelay = TimeSpan.FromMilliseconds(50);
 
