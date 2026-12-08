@@ -131,7 +131,7 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
     public async Task<bool> IsEnabledAsync(AccountId account, CancellationToken cancellationToken = default) =>
         (await _store.GetSettingsAsync(account, cancellationToken).ConfigureAwait(false))?.Enabled == true;
 
-    public async Task<CalendarEnableResult> EnableAsync(AccountId account, Uri? userUrl, CancellationToken cancellationToken = default)
+    public async Task<CalendarEnableResult> EnableAsync(AccountId account, Uri? userUrl, string? confirmedHost, CancellationToken cancellationToken = default)
     {
         if (userUrl is not null && !(userUrl.IsAbsoluteUri && userUrl.Scheme == Uri.UriSchemeHttps))
         {
@@ -164,7 +164,7 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
         try
         {
             discovery = await _connector.DiscoverAsync(
-                new DavDiscoveryRequest(DavServiceKind.CalDav, userUrl ?? connection.Endpoint, connection.Domain) { CollectionProperties = CalDavCalendars.Properties },
+                new DavDiscoveryRequest(DavServiceKind.CalDav, userUrl ?? connection.Endpoint, connection.Domain) { CollectionProperties = CalDavCalendars.Properties, ConfirmedHost = confirmedHost },
                 connection.Authentication,
                 connection.TrustedCertificates,
                 cancellationToken).ConfigureAwait(false);
@@ -173,7 +173,7 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
         {
             CalendarEnableOutcome outcome = EnableFailure(ex);
             EnableFailed(_logger, account.Value, ex.Failure);
-            return new CalendarEnableResult(outcome) { Certificate = ex.Error.Certificate };
+            return new CalendarEnableResult(outcome) { Certificate = ex.Error.Certificate, Host = ex.Host };
         }
 
         IReadOnlyList<ListedCalendar> calendars = CalDavCalendars.From(discovery, connection.Provider, connection.Address);
@@ -663,6 +663,7 @@ public sealed partial class CalendarSyncService : ICalendarSync, ICalendarSyncTr
         DavFailure.CredentialRejected when ex.Error.Reason == MailErrorReason.ScopeNotGranted => CalendarEnableOutcome.AuthorizationRequired,
         DavFailure.CredentialRejected => CalendarEnableOutcome.CredentialRejected,
         DavFailure.CertificateUntrusted => CalendarEnableOutcome.CertificateUntrusted,
+        DavFailure.HostConfirmationRequired => CalendarEnableOutcome.HostConfirmationRequired,
         _ => CalendarEnableOutcome.ServiceNotFound,
     };
 

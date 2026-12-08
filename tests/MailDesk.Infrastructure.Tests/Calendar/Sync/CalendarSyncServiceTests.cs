@@ -2,6 +2,8 @@ using System.Net;
 using Dapper;
 using MailDesk.Core.Accounts;
 using MailDesk.Core.Calendar;
+using MailDesk.Infrastructure.Calendar.Sync;
+using MailDesk.Infrastructure.Dav;
 using MailDesk.Infrastructure.Tests.Dav;
 using MailDesk.Infrastructure.Tests.Restore;
 
@@ -26,7 +28,7 @@ public sealed class CalendarSyncServiceTests
         server.Put(work, "b.ics", CalendarTesting.Event("b", "Review"));
         await using var fixture = new CalendarFixture(server);
 
-        CalendarEnableResult enabled = await fixture.Sync.EnableAsync(fixture.Account, null, _cancellationToken);
+        CalendarEnableResult enabled = await fixture.Sync.EnableAsync(fixture.Account, null, null, _cancellationToken);
         CalendarSyncStatus status = await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
 
         Assert.Equal(new CalendarEnableResult(CalendarEnableOutcome.Enabled, 2), enabled);
@@ -250,7 +252,7 @@ public sealed class CalendarSyncServiceTests
         var server = new FakeCalDav();
         await using var fixture = new CalendarFixture(server, new TestRestoreHold(held: true));
 
-        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, _cancellationToken);
+        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, null, _cancellationToken);
 
         Assert.Equal(CalendarEnableOutcome.PausedAfterRestore, result.Outcome);
         Assert.Empty(server.Server.Requests);
@@ -285,10 +287,33 @@ public sealed class CalendarSyncServiceTests
     {
         await using var fixture = new CalendarFixture();
 
-        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, new Uri("http://dav.example.com/"), _cancellationToken);
+        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, new Uri("http://dav.example.com/"), null, _cancellationToken);
 
         Assert.Equal(CalendarEnableOutcome.HttpsRequired, result.Outcome);
         Assert.Empty(fixture.Server.Server.Requests);
+    }
+
+    [Fact]
+    public async Task A_service_record_on_another_domain_stops_before_any_credentials_are_sent()
+    {
+        await using var fixture = OnServiceRecord();
+
+        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, null, _cancellationToken);
+
+        Assert.Equal((CalendarEnableOutcome.HostConfirmationRequired, "dav.example.net"), (result.Outcome, result.Host));
+        Assert.Empty(fixture.Server.Server.Requests);
+        Assert.False(await fixture.Sync.IsEnabledAsync(fixture.Account, _cancellationToken));
+    }
+
+    [Fact]
+    public async Task A_confirmed_host_from_a_service_record_is_used_to_enable_sync()
+    {
+        await using var fixture = OnServiceRecord();
+
+        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, "dav.example.net", _cancellationToken);
+
+        Assert.Equal(CalendarEnableOutcome.Enabled, result.Outcome);
+        Assert.Equal("dav.example.net", fixture.Server.Server.Requests[0].Uri.Host);
     }
 
     [Fact]
@@ -297,11 +322,24 @@ public sealed class CalendarSyncServiceTests
         var server = new FakeCalDav { Intercept = _ => Replies.Status(401) };
         await using var fixture = new CalendarFixture(server);
 
-        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, _cancellationToken);
+        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, null, _cancellationToken);
 
         Assert.Equal(CalendarEnableOutcome.CredentialRejected, result.Outcome);
         Assert.False(await fixture.Sync.IsEnabledAsync(fixture.Account, _cancellationToken));
         Assert.Equal(0, fixture.Count("calendar"));
+    }
+
+    /// <summary>帳號沒有供應者描述的端點，DNS 服務紀錄把行事曆服務指到另一個網域的主機。</summary>
+    private static CalendarFixture OnServiceRecord()
+    {
+        var server = new FakeCalDav(origin: "https://dav.example.net");
+        var dns = new FakeDns();
+        dns.Services["_caldavs._tcp.example.com"] = [new DnsServiceRecord("dav.example.net", 443, 0, 0)];
+        var access = new FakeAccountAccess(server.Start)
+        {
+            Override = new CalendarAccountConnection(CalendarProvider.Generic, CalendarTesting.Me, null, DavTesting.Basic(), []),
+        };
+        return new CalendarFixture(server, access: access, dns: dns);
     }
 
     private static HttpResponseMessage Busy(TimeSpan retryAfter)

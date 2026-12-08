@@ -312,7 +312,8 @@ internal sealed class CalendarFixture : IAsyncDisposable
         string provider = "imap",
         Func<TestStorage, ICalendarAccountAccess>? createAccess = null,
         MailStore? mail = null,
-        ILoggerFactory? loggers = null)
+        ILoggerFactory? loggers = null,
+        IDnsServiceLookup? dns = null)
     {
         loggers ??= NullLoggerFactory.Instance;
         Server = server ?? new FakeCalDav();
@@ -327,7 +328,7 @@ internal sealed class CalendarFixture : IAsyncDisposable
         Sender = new CalendarChangeSender(Store, new Logger<CalendarChangeSender>(loggers), hold);
         Sync = new CalendarSyncService(
             Store,
-            DavTesting.Connector(Server.Server, loggerFactory: loggers, time: Time),
+            DavTesting.Connector(Server.Server, dns: dns, loggerFactory: loggers, time: Time),
             Access,
             Sender,
             Time,
@@ -369,7 +370,7 @@ internal sealed class CalendarFixture : IAsyncDisposable
     /// <summary>開啟同步並完成第一輪。</summary>
     public async Task<CalendarSyncStatus> EnableAndSyncAsync()
     {
-        CalendarEnableResult enabled = await Sync.EnableAsync(Account, null, TestContext.Current.CancellationToken);
+        CalendarEnableResult enabled = await Sync.EnableAsync(Account, null, null, TestContext.Current.CancellationToken);
         Assert.Equal(CalendarEnableOutcome.Enabled, enabled.Outcome);
         return await Sync.RunOnceAsync(Account, TestContext.Current.CancellationToken);
     }

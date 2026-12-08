@@ -31,7 +31,7 @@ public sealed class CalendarAccountAccessTests
         await using var fixture = new CalendarFixture(server, provider: "gmail", createAccess: storage => new CalendarAccountAccess(storage, Settings(storage), secrets, tokens));
         await WriteOAuthSettingsAsync(fixture, secrets, OAuthProvider.Google);
 
-        CalendarEnableResult enabled = await fixture.Sync.EnableAsync(fixture.Account, null, _cancellationToken);
+        CalendarEnableResult enabled = await fixture.Sync.EnableAsync(fixture.Account, null, null, _cancellationToken);
 
         Assert.Equal(CalendarEnableOutcome.Enabled, enabled.Outcome);
         FakeRequest first = server.Server.Requests[0];
@@ -73,7 +73,7 @@ public sealed class CalendarAccountAccessTests
         await using var fixture = new CalendarFixture(server, provider: "gmail", createAccess: storage => new CalendarAccountAccess(storage, Settings(storage), secrets, tokens));
         await WriteOAuthSettingsAsync(fixture, secrets, OAuthProvider.Google);
 
-        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, _cancellationToken);
+        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, null, _cancellationToken);
 
         Assert.Equal(CalendarEnableOutcome.AuthorizationRequired, result.Outcome);
         Assert.Empty(server.Server.Requests);
@@ -86,7 +86,7 @@ public sealed class CalendarAccountAccessTests
         await using var fixture = new CalendarFixture(provider: "gmail", createAccess: storage => new CalendarAccountAccess(storage, Settings(storage), secrets));
         await WriteOAuthSettingsAsync(fixture, secrets, OAuthProvider.Google);
 
-        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, _cancellationToken);
+        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, null, _cancellationToken);
 
         Assert.Equal(CalendarEnableOutcome.AuthorizationRequired, result.Outcome);
     }
@@ -98,7 +98,7 @@ public sealed class CalendarAccountAccessTests
         await using var fixture = new CalendarFixture(provider: "microsoft", createAccess: storage => new CalendarAccountAccess(storage, Settings(storage), secrets, new FakeTokens("token")));
         await WriteOAuthSettingsAsync(fixture, secrets, OAuthProvider.Microsoft);
 
-        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, _cancellationToken);
+        CalendarEnableResult result = await fixture.Sync.EnableAsync(fixture.Account, null, null, _cancellationToken);
 
         Assert.Equal(CalendarEnableOutcome.NotSupported, result.Outcome);
         Assert.Empty(fixture.Server.Server.Requests);

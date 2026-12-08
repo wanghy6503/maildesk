@@ -87,7 +87,7 @@ internal sealed class CalendarRadicaleEnvironment : IAsyncDisposable
     /// <summary>開啟同步（從 <c>/.well-known/caldav</c> 探索）並完成第一輪。</summary>
     public async Task<CalendarEnableResult> EnableAndSyncAsync()
     {
-        CalendarEnableResult result = await Sync.EnableAsync(Account, null, Token);
+        CalendarEnableResult result = await Sync.EnableAsync(Account, null, null, Token);
         Assert.Equal(CalendarEnableOutcome.Enabled, result.Outcome);
         CalendarSyncStatus status = await Sync.RunOnceAsync(Account, Token);
         Assert.Equal(CalendarSyncState.Idle, status.State);

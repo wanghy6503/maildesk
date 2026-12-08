@@ -39,6 +39,12 @@ public enum CalendarEnableOutcome
 
     /// <summary>找不到行事曆服務（沒有主體或首頁），或伺服器的回應無法使用。</summary>
     ServiceNotFound,
+
+    /// <summary>
+    /// DNS 服務紀錄指向與電子郵件不同網域的主機（<see cref="CalendarEnableResult.Host"/>）：DNS 的回應沒有驗證，
+    /// 所以送出帳密之前需要使用者確認那台主機；確認後帶著它再開啟一次。
+    /// </summary>
+    HostConfirmationRequired,
 }
 
 /// <summary>開啟行事曆同步的結果。</summary>
@@ -48,6 +54,9 @@ public sealed record CalendarEnableResult(CalendarEnableOutcome Outcome, int Cal
 {
     /// <summary>憑證不受信任時伺服器的憑證，供使用者檢視後放行；其他情形為 <see langword="null"/>。</summary>
     public ServerCertificateInfo? Certificate { get; init; }
+
+    /// <summary>需要使用者確認的主機（<see cref="CalendarEnableOutcome.HostConfirmationRequired"/>，ASCII 形式）；其他情形為 <see langword="null"/>。</summary>
+    public string? Host { get; init; }
 }
 
 /// <summary>關閉同步之前要讓使用者確認的內容：會從這台電腦移除的資料。</summary>
@@ -123,8 +132,12 @@ public interface ICalendarSync
     /// </summary>
     /// <param name="account">帳號。</param>
     /// <param name="userUrl">使用者輸入的網址（只接受 https）；沒有時為 <see langword="null"/>。</param>
+    /// <param name="confirmedHost">
+    /// 使用者確認過的主機（上一次的結果是 <see cref="CalendarEnableOutcome.HostConfirmationRequired"/> 時它的 <see cref="CalendarEnableResult.Host"/>）；
+    /// 沒有時為 <see langword="null"/>。之後的同步從探索成功的網址開始，不再經過 DNS 服務紀錄，所以不保存這個主機。
+    /// </param>
     /// <param name="cancellationToken">取消。</param>
-    Task<CalendarEnableResult> EnableAsync(AccountId account, Uri? userUrl, CancellationToken cancellationToken = default);
+    Task<CalendarEnableResult> EnableAsync(AccountId account, Uri? userUrl, string? confirmedHost, CancellationToken cancellationToken = default);
 
     /// <summary>關閉之前要讓使用者確認的內容。</summary>
     Task<CalendarDisableImpact> GetDisableImpactAsync(AccountId account, CancellationToken cancellationToken = default);
