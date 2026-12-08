@@ -19,6 +19,10 @@
 - **P13-08 的實際介面**（`src/MailDesk.Core/Calendar/CalendarSyncContracts.cs`）：`ICalendarWrites`：`FindMyCopyAsync(account, invitation)`（我的副本與「副本較舊」的判斷）、`GetWritableCalendarsAsync`、`AddToCalendarAsync(CalendarAddRequest)`、`WriteBackAnswerAsync(CalendarAnswerRequest)`、`HasUnsyncedChangesAsync`、需要處理的寫入 `GetProblemsAsync`、`RetryAsync`、`DiscardAsync`；`ICalendarSync.CalendarMailArrived(account)`（收到含行事曆部分的新郵件時觸發同步）。`ICalendarDirectory`（行事曆清單）在 Core 的 `CalendarContracts.cs`。
 - **需要處理中心的行事曆寫入**：比照 `src/MailDesk.Presentation/Attention/` 的既有來源與 `src/MailDesk.Desktop/Attention/AttentionShell.cs` 的接法，新增 `CalendarWriteAttentionSource`（`GetProblemsAsync` 的項目與再試、捨棄；404 的副本提供「加入行事曆」）。這兩個位置也在你的範圍（`AttentionShell.cs` 只在最後加一段）。行事曆同步狀態的需要處理由 P13-05 負責。
 
+## P13-07 已合併的部分
+
+- **邀請的時段**：邀請的原文不在行事曆的儲存中，用 `src/MailDesk.Infrastructure/Calendar/Expansion/CalendarResourceExpander.cs` 的 `Upcoming(CalendarResourceSnapshot resource, DateTimeOffset now, DateTimeZone localZone, ct)` 取得系列從現在起的下一次發生（正在進行的也算；只往後找 366 天），以邀請的原文組一個 `CalendarResourceSnapshot`（`src/MailDesk.Infrastructure/Calendar/CalendarContracts.cs`）。只針對某一次的邀請取那一次（`Expand` 以那一次附近的視窗，或直接用解析的開始與結束）。
+- **衝突**：Core 的 `ICalendarOccurrenceQuery.FindConflictsAsync(slot, CalendarConflictCriteria(ExcludedUid), ct)`（排除規則依規格 17.9 第 2 點，已實作在查詢服務中）。
 ## 獨佔的範圍
 
 - `src/MailDesk.Infrastructure/Invites/`：在既有的邀請服務中加入行事曆的部分（R1 的回覆流程不變）；可以新增 `Invites/Calendar/` 子資料夾。

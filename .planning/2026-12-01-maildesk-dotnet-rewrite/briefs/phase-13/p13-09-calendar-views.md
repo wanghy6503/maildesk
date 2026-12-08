@@ -15,6 +15,12 @@
 - P13-07 的發生查詢服務（視窗 → 依開始時間排序的發生，可取消、背景執行）。
 - P13-08 的行事曆清單（名稱、顏色、隱藏、能力、同步狀態）、本機顏色與隱藏的設定、立即同步、變更通知。
 
+## 基準中已有的實際介面（P13-07、P13-08 已合併）
+
+- **發生的查詢**：Core `src/MailDesk.Core/Calendar/CalendarContracts.cs` 的 `ICalendarOccurrenceQuery`（`GetOccurrencesAsync(CalendarWindow, CalendarOccurrenceFilter, ct)` 傳回依開始時間排序的 `CalendarOccurrence`，每一個帶 `Expansion`（完整、部分、只有第一次，部分與只有第一次要在事件上標示）與 `HasUnsyncedChange`；`FindConflictsAsync`；`Changed` 事件）。本機時區取自 `TimeProvider.LocalTimeZone`；`CalendarWindow.Overlaps` 是半開區間，長度為零的事件在視窗開始的那一刻也算。實作在 `src/MailDesk.Infrastructure/Calendar/Expansion/`，登錄是 `services.AddCalendarExpansion()`（需要 `AddCalendarSync()` 先登錄）。
+- **行事曆清單與顯示設定**：`ICalendarDirectory`（Core 的 `CalendarContracts.cs`：`GetCalendarsAsync`、`Changed`；`CalendarInfo` 有名稱、顏色、隱藏、唯讀、擁有者）；`ICalendarDisplaySettings`（`src/MailDesk.Core/Calendar/CalendarSyncContracts.cs`：`SetColorAsync`、`SetHiddenAsync`）。
+- **同步**：`ICalendarSync`（同一個檔案）：`ViewOpened()`（開啟行事曆檢視時呼叫，上次同步超過 2 分鐘時同步）、`SyncNow(account?)`、`GetStatuses()` 與 `StatusChanged`。同步狀態的需要處理由 P13-05 負責，你只在檢視中顯示同步中與錯誤的狀態。
+- Desktop 的組合根（`Program.cs` 與服務登錄）由 Main 接上 `AddCalendarSync()`、`AddCalendarExpansion()`；你的測試以假的實作。
 ## 獨佔的範圍
 
 - `src/MailDesk.Presentation/Calendar/`、`src/MailDesk.Desktop/Calendar/`（新）。
