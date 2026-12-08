@@ -49,8 +49,9 @@ BEGIN
     SELECT RAISE(ABORT, 'An address book keeps its identity, source and account');
 END;
 
+-- 建立時間取既有手動聯絡人中最早的（沒有時是 0），不取移轉當下的時間：同樣的資料移轉後的資料庫內容相同
 INSERT INTO address_book (id, account_id, source, remote_id, name, created_at)
-VALUES (1, NULL, 'local', NULL, '', CAST(strftime('%s', 'now') AS INTEGER) * 1000);
+VALUES (1, NULL, 'local', NULL, '', coalesce((SELECT min(created_at) FROM contact), 0));
 
 -- 聯絡人改以完整的欄位（JSON）保存，並加入通訊錄與伺服器的原文。原本的位址至少一個的檢查條件只適用於「這台電腦」
 -- （同步的通訊錄可以有只有電話的聯絡人），由寫入的程式檢查，所以重建資料表。識別碼沿用，既有的參照不受影響
