@@ -19,6 +19,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 睡眠恢復走應用程式在系統恢復事件中呼叫的同一條路（經量測控制通道觸發），不讓這台電腦睡眠。
 /// 前兩輪是暖身，不列入比較的基準。只使用 UI Automation 的設值與叫用，不送出作業系統層級的輸入、不把視窗帶到前景。
 /// </remarks>
+[Collection(PerfSerial.Name)]
 public sealed class EnduranceMeasurements(AccountWizardDovecot dovecot) : IClassFixture<AccountWizardDovecot>
 {
     public const string DurationVariable = "MAILDESK_PERF_ENDURANCE_MINUTES";

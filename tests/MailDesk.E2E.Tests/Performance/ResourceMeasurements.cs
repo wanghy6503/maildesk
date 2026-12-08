@@ -9,6 +9,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 整個行程樹（MailDesk 與它的瀏覽器元件子程序）的記憶體與處理器：啟動後閒置、開過五十封之後、
 /// 一輪搜尋之後。閒置時的處理器使用率以一段閒置期間的累計時間計算，應該接近零。只在明確要求時執行。
 /// </summary>
+[Collection(PerfSerial.Name)]
 public sealed class ResourceMeasurements
 {
     private const int Opens = 50;

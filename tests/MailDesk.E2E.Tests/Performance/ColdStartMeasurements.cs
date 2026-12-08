@@ -11,6 +11,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 數字受同時進行的建置與測試影響，證據中附上期間的處理器使用率與建置相關行程數。
 /// 不送出作業系統層級的輸入，也不主動把視窗帶到前景；每次啟動時視窗會照常出現。
 /// </remarks>
+[Collection(PerfSerial.Name)]
 public sealed class ColdStartMeasurements
 {
     private const int Launches = 10;

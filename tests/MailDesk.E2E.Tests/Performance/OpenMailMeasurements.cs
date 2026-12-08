@@ -14,6 +14,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 每次要數百毫秒，量到的主要是查詢自己，查詢還會造成要量的停頓。
 /// 閱讀頁內郵件框架的載入時間由瀏覽器層的量測（已快取的開信時間）涵蓋。
 /// </remarks>
+[Collection(PerfSerial.Name)]
 public sealed class OpenMailMeasurements
 {
     private const int WarmUp = 5;

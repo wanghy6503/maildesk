@@ -9,12 +9,13 @@ using MailDesk.Presentation.Workspace;
 namespace MailDesk.Desktop.Performance;
 
 /// <summary>
-/// 在行程內量兩種互動的耗時，量測工具經控制通道讀取，不必從外面反覆查詢輔助技術的樹
+/// 在行程內量互動的耗時，量測工具經控制通道讀取，不必從外面反覆查詢輔助技術的樹
 /// （那些查詢由介面執行緒回答，查詢本身就會拖慢、甚至造成要量的停頓）：
 /// <list type="bullet">
 ///   <item><c>open</c>：選取改變到閱讀區顯示選取的討論串（閱讀模型載入完成、標頭與卡片送給閱讀頁），
 ///   再等介面執行緒做完這一輪的版面配置與繪製。閱讀頁內郵件框架的載入不在其中。</item>
 ///   <item><c>search</c>：切換到搜尋的檢視到清單載入結果的第一頁，再等這一輪的版面配置與繪製。</item>
+///   <item><c>view</c>：任何檢視的切換（包含搜尋）到清單載入第一頁並繪製；量測工具以它等待回到一般檢視，不必查詢輔助技術的樹。</item>
 /// </list>
 /// 另外記下啟動的兩個時間點（從程序啟動起算）：主視窗顯示之後介面執行緒第一次能處理輸入
 /// （比輸入優先的工作——版面配置、繪製、資料繫結——都做完了），以及清單的第一頁載入並繪製完成。
@@ -24,6 +25,7 @@ internal sealed class InteractionTimings : IDisposable
 {
     public const string Open = "open";
     public const string Search = "search";
+    public const string View = "view";
 
     private const int MaxSamples = 500;
 
@@ -34,9 +36,11 @@ internal sealed class InteractionTimings : IDisposable
     private readonly Lock _gate = new();
     private readonly List<double> _opens = [];
     private readonly List<double> _searches = [];
+    private readonly List<double> _views = [];
     private long? _openStarted;
-    private long? _searchStarted;
-    private bool _searchSawLoading;
+    private long? _viewStarted;
+    private bool _viewIsSearch;
+    private bool _viewSawLoading;
     private readonly DateTime _processStarted;
     private double _inputReady = -1;
     private double _firstPage = -1;
@@ -76,6 +80,7 @@ internal sealed class InteractionTimings : IDisposable
         {
             Open => _opens,
             Search => _searches,
+            View => _views,
             _ => null,
         };
         if (samples is null)
@@ -114,14 +119,9 @@ internal sealed class InteractionTimings : IDisposable
 
     private void OnViewChanged(object? sender, EventArgs e)
     {
-        if (!_workspace.CurrentView.IsSearch)
-        {
-            _searchStarted = null;
-            return;
-        }
-
-        _searchStarted = Stopwatch.GetTimestamp();
-        _searchSawLoading = _list.IsLoading;
+        _viewStarted = Stopwatch.GetTimestamp();
+        _viewIsSearch = _workspace.CurrentView.IsSearch;
+        _viewSawLoading = _list.IsLoading;
     }
 
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)
@@ -137,22 +137,26 @@ internal sealed class InteractionTimings : IDisposable
             _dispatcher.InvokeAsync(() => SetStartup(ref _firstPage), DispatcherPriority.Loaded);
         }
 
-        if (_searchStarted is not { } started)
+        if (_viewStarted is not { } started)
         {
             return;
         }
 
         if (_list.IsLoading)
         {
-            _searchSawLoading = true;
+            _viewSawLoading = true;
             return;
         }
 
-        // 清單在結果的第一頁加入之後才結束載入
-        if (_searchSawLoading)
+        // 清單在第一頁加入之後才結束載入
+        if (_viewSawLoading)
         {
-            _searchStarted = null;
-            AfterRender(started, _searches);
+            _viewStarted = null;
+            AfterRender(started, _views);
+            if (_viewIsSearch)
+            {
+                AfterRender(started, _searches);
+            }
         }
     }
 

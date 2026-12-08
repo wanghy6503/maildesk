@@ -7,6 +7,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 自足式發行有沒有預先編譯的冷啟動差異，供封裝決定預設值。發行的參數與發行指令稿相同（只有預先編譯的開關不同），
 /// 兩種輸出都發行到建置輸出的 <c>perf/publish</c>，不修改存放庫的發行設定。只在明確要求時執行；發行本身要數分鐘。
 /// </summary>
+[Collection(PerfSerial.Name)]
 public sealed class PublishStartMeasurements
 {
     private const int Launches = 5;

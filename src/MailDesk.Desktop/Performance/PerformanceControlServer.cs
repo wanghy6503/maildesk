@@ -21,7 +21,7 @@ namespace MailDesk.Desktop.Performance;
 ///   <item><c>resume</c>：走系統從睡眠恢復時的同一條路（重設退避、捨棄連線、重新評估本機排程），
 ///   讓量測不必真的讓電腦睡眠。</item>
 ///   <item><c>stats</c>：強制回收後的受管理堆積、各世代的回收次數、變更集的訂閱數、視窗數與停頓的統計。</item>
-///   <item><c>timing open</c>、<c>timing search</c>：行程內量到的開信與搜尋次數及最後一次的毫秒數（見 <see cref="InteractionTimings"/>）；
+///   <item><c>timing open</c>、<c>timing search</c>、<c>timing view</c>：行程內量到的開信、搜尋與檢視切換次數及最後一次的毫秒數（見 <see cref="InteractionTimings"/>）；
 ///   外殼的工作區、閱讀區與清單不在容器中時回傳錯誤。</item>
 ///   <item><c>startup</c>：啟動時介面第一次能處理輸入與清單第一頁繪製完成的時間（從程序啟動起算的毫秒）。</item>
 /// </list>

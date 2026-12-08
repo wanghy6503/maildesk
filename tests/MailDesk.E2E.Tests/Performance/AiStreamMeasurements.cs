@@ -20,6 +20,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 模型是測試程序中只綁回送位址的假伺服器，不連到任何真實的服務。
 /// 只使用 UI Automation 的叫用，不送出作業系統層級的輸入、不把視窗帶到前景。
 /// </remarks>
+[Collection(PerfSerial.Name)]
 public sealed class AiStreamMeasurements
 {
     private const int ThresholdMilliseconds = 100;

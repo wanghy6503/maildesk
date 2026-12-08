@@ -6,7 +6,7 @@ namespace MailDesk.E2E.Tests.Performance;
 
 /// <summary>
 /// 已索引的本機搜尋：兩個帳號一萬封的資料集，四種查詢（常見字、罕見字、兩個詞、沒有結果）各執行二十次，
-/// 量從送出查詢到第一頁結果顯示。每次量測之前先回到統一收件匣，量到的都是「從一般檢視切換到搜尋結果」。
+/// 量從送出查詢到第一頁結果顯示。每次量測之前先回到統一收件匣，量到的都是「從一般檢視切換到搜尋結果」；回到收件匣的時間另外記錄。
 /// 時間在應用程式行程內量（切換到搜尋的檢視到清單載入結果的第一頁、並做完這一輪的版面配置與繪製），經量測控制通道讀回；
 /// 從外面反覆查詢輔助技術的樹來判斷會量到查詢自己的成本。只在明確要求時執行。
 /// </summary>
@@ -14,6 +14,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 查詢以事先建立的已儲存搜尋叫用送出，不以鍵盤輸入：量測不得送出作業系統層級的輸入。
 /// 送出之後走的是與按下 Enter 完全相同的查詢與清單載入路徑；搜尋欄連續輸入造成的負擔另外在停頓的量測中涵蓋。
 /// </remarks>
+[Collection(PerfSerial.Name)]
 public sealed class SearchMeasurements
 {
     private const int Repeats = 20;
@@ -34,35 +35,80 @@ public sealed class SearchMeasurements
         using PerfLaunch app = PerfLaunch.Start();
         try
         {
-            app.Control.Activity("search");
             AutomationElement rows = app.Session.FindElement(ShellIds.ListRows, TimeSpan.FromSeconds(60));
             Assert.True(Wait.UntilTrue(() => PerfUi.FirstRowName(rows) is not null, TimeSpan.FromSeconds(60)), "The list did not show any rows.");
 
+            // 資料夾窗格的項目只找一次：每一輪都從外面搜尋整棵樹，搜尋本身會佔用介面執行緒而被算成停頓
+            var items = new Dictionary<string, AutomationElement>(StringComparer.Ordinal);
+            AutomationElement Item(string name) => items.TryGetValue(name, out AutomationElement? found) ? found : items[name] = PerfUi.RequireNavItem(app.Session, name);
+            void InvokeItem(string name)
+            {
+                try
+                {
+                    Item(name).Patterns.Invoke.Pattern.Invoke();
+                }
+                catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or FlaUI.Core.Exceptions.ElementNotAvailableException)
+                {
+                    // 項目在切換檢視時被重新建立：重新找一次
+                    items.Remove(name);
+                    Item(name).Patterns.Invoke.Pattern.Invoke();
+                }
+            }
+
             var results = new List<object>();
             var failures = new List<string>();
-            foreach ((string name, string query) in PerfCorpus.Queries)
+            bool inSearch = false;
+            for (int index = 0; index < PerfCorpus.Queries.Length; index++)
             {
+                (string name, string query) = PerfCorpus.Queries[index];
                 var samples = new List<double>();
-                int hits = -1;
-                for (int round = 0; round < Repeats; round++)
+                var returns = new List<double>();
+                for (int round = 0; round < Repeats && failures.Count == 0; round++)
                 {
-                    ReturnToInbox(app.Session, rows);
-                    AutomationElement item = PerfUi.RequireNavItem(app.Session, name);
+                    // 停頓分開標記：回到收件匣的那一段與每個查詢各自的那一段（標籤只能是英數字，所以用序號）
+                    if (inSearch)
+                    {
+                        app.Control.Activity("search-return");
+                        (int views, double _) = app.Control.Timing("view");
+                        InvokeItem(PerfUi.UnifiedInbox);
+                        if (app.Control.WaitForTiming("view", views, Timeout) is not { } back)
+                        {
+                            failures.Add($"The unified inbox did not come back within {Timeout.TotalSeconds:0} s.");
+                            break;
+                        }
+
+                        returns.Add(back);
+                        inSearch = false;
+                    }
+
+                    app.Control.Activity(string.Create(CultureInfo.InvariantCulture, $"search-q{index + 1}"));
                     (int before, double _) = app.Control.Timing("search");
-                    item.Patterns.Invoke.Pattern.Invoke();
-                    double? shown = app.Control.WaitForTiming("search", before, Timeout);
-                    if (shown is null)
+                    InvokeItem(name);
+                    if (app.Control.WaitForTiming("search", before, Timeout) is not { } shown)
                     {
                         failures.Add($"'{name}' did not show its first page within {Timeout.TotalSeconds:0} s.");
                         break;
                     }
 
-                    samples.Add(shown.Value);
-
-                    // 結果確實顯示：說明列不再是搜尋中，有結果的第一列或空狀態（量完才查，不算進時間）
-                    Assert.True(Wait.UntilTrue(() => IsShowingResults(app.Session, rows), Timeout), $"'{name}' finished loading but its results are not shown.");
-                    hits = PerfUi.Rows(rows).Length;
+                    samples.Add(shown);
+                    inSearch = true;
+                    Thread.Sleep(300);
                     load.Observe();
+                }
+
+                // 結果確實顯示：說明列不再是搜尋中，有結果的第一列或空狀態（每個查詢最後檢查一次，不算進時間與停頓）
+                app.Control.Activity("search-check");
+                int hits = -1;
+                if (failures.Count == 0)
+                {
+                    if (Wait.UntilTrue(() => IsShowingResults(app.Session, rows), Timeout))
+                    {
+                        hits = PerfUi.Rows(rows).Length;
+                    }
+                    else
+                    {
+                        failures.Add($"'{name}' finished loading but its results are not shown.");
+                    }
                 }
 
                 results.Add(new
@@ -71,6 +117,7 @@ public sealed class SearchMeasurements
                     text = query,
                     rowsOnFirstPage = hits,
                     milliseconds = PerfSummary.Of(samples),
+                    returnToInboxMilliseconds = PerfSummary.Of(returns),
                     samples = samples.Select(value => Math.Round(value, 1)),
                 });
             }
@@ -106,12 +153,4 @@ public sealed class SearchMeasurements
         PerfUi.IsPresent(session, PerfUi.SearchStatus)
         && !PerfUi.IsPresent(session, SearchCancel)
         && (PerfUi.FirstRowName(rows) is not null || PerfUi.IsPresent(session, ShellIds.ListEmpty));
-
-    private static void ReturnToInbox(AppSession session, AutomationElement rows)
-    {
-        PerfUi.RequireNavItem(session, PerfUi.UnifiedInbox).Patterns.Invoke.Pattern.Invoke();
-        Assert.True(
-            Wait.UntilTrue(() => !PerfUi.IsPresent(session, PerfUi.SearchStatus) && PerfUi.FirstRowName(rows) is not null, Timeout),
-            string.Create(CultureInfo.InvariantCulture, $"The unified inbox did not come back within {Timeout.TotalSeconds:0} s."));
-    }
 }

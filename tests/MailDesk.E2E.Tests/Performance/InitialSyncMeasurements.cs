@@ -14,6 +14,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 帳號以新增精靈加入（精靈的步驟另外標記，不算進同步），同步的進度以唯讀方式讀取應用程式的郵件資料庫判斷。
 /// 只使用 UI Automation 的設值與叫用，不送出作業系統層級的輸入、不把視窗帶到前景。
 /// </remarks>
+[Collection(PerfSerial.Name)]
 public sealed class InitialSyncMeasurements(AccountWizardDovecot dovecot) : IClassFixture<AccountWizardDovecot>
 {
     private const int Messages = 3000;

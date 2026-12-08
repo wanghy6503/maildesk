@@ -14,6 +14,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 內容的檢查因此確實檢查到停頓的記錄，而不是在沒有任何記錄時空泛地通過。
 /// 只使用 UI Automation 讀取元素，不送出鍵盤或滑鼠輸入、不把視窗帶到前景。
 /// </remarks>
+[Collection(PerfSerial.Name)]
 public sealed partial class StallMonitorTests
 {
     private const int Messages = 300;

@@ -10,6 +10,7 @@ namespace MailDesk.E2E.Tests.Performance;
 /// 由產品內建的停頓監測（本次啟動以環境變數開啟）記錄超過門檻的停頓，再由日誌讀回來分情境彙整。
 /// 初次同步與 AI 串流回應的停頓在需要伺服器的量測中涵蓋。只在明確要求時執行。
 /// </summary>
+[Collection(PerfSerial.Name)]
 public sealed class StallMeasurements
 {
     private const int ThresholdMilliseconds = 100;
