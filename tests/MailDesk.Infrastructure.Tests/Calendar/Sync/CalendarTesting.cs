@@ -302,17 +302,23 @@ internal sealed class FakeCalDav
 /// <summary>行事曆的儲存、同步與寫入的測試環境：記憶體中的資料庫、一個帳號、假伺服器。</summary>
 internal sealed class CalendarFixture : IAsyncDisposable
 {
-    public CalendarFixture(FakeCalDav? server = null, IRestoreHold? hold = null, TimeProvider? time = null, ICalendarAccountAccess? access = null)
+    public CalendarFixture(
+        FakeCalDav? server = null,
+        IRestoreHold? hold = null,
+        TimeProvider? time = null,
+        ICalendarAccountAccess? access = null,
+        string provider = "imap",
+        Func<TestStorage, ICalendarAccountAccess>? createAccess = null)
     {
         Server = server ?? new FakeCalDav();
         Time = time ?? new FixedNow(CalendarTesting.Now);
         Hold = hold;
         Storage = new TestStorage();
-        Account = CalendarTesting.AddAccount(Storage, CalendarTesting.Me);
+        Account = CalendarTesting.AddAccount(Storage, CalendarTesting.Me, provider);
         Store = new CalendarStore(Storage, Storage, new SimpleSeriesSpans(), Time, NullLogger<CalendarStore>.Instance);
         Settings = new MemorySettingsStore();
         Directory = new CalendarDirectory(Store, Settings);
-        Access = access ?? new FakeAccountAccess(Server.Start);
+        Access = access ?? createAccess?.Invoke(Storage) ?? new FakeAccountAccess(Server.Start);
         Sender = new CalendarChangeSender(Store, NullLogger<CalendarChangeSender>.Instance, hold);
         Sync = new CalendarSyncService(
             Store,
