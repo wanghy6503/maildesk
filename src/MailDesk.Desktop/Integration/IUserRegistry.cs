@@ -33,6 +33,9 @@ public interface IUserRegistry
     /// <summary>鍵中所有值的名稱（預設值是空字串）；鍵不存在時是空的清單。</summary>
     IReadOnlyList<string> GetValueNames(string path);
 
+    /// <summary>鍵中所有子鍵的名稱（只有一層）；鍵不存在時是空的清單，也不建立它。</summary>
+    IReadOnlyList<string> GetSubKeyNames(string path);
+
     /// <summary>刪除一個值；鍵或值不存在時不做任何事。</summary>
     void DeleteValue(string path, string name);
 

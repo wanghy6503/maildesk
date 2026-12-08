@@ -76,6 +76,12 @@ public sealed class WindowsUserRegistry : IUserRegistry
         return key?.GetValueNames() ?? [];
     }
 
+    public IReadOnlyList<string> GetSubKeyNames(string path)
+    {
+        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(Full(path));
+        return key?.GetSubKeyNames() ?? [];
+    }
+
     public void DeleteValue(string path, string name)
     {
         ArgumentNullException.ThrowIfNull(name);

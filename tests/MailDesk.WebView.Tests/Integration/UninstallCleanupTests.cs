@@ -57,6 +57,72 @@ public sealed class UninstallCleanupTests : IDisposable
         Assert.Empty(_failures);
     }
 
+    /// <summary>
+    /// 以 <c>--profile</c> 用過的其他設定檔也有自己的開機啟動項目與通知的應用程式識別；解除安裝以預設設定檔的身分執行，
+    /// 仍然要把它們一併移除。
+    /// </summary>
+    [Fact]
+    public void The_startup_entries_and_notification_identities_of_other_profiles_are_removed_too()
+    {
+        AppIdentity other = new(Executable, @"D:\Mail\Work", Profile);
+        RegisterEverything();
+        Assert.True(new StartupOnLoginRegistration(_root.Registry, other, NullLogger<StartupOnLoginRegistration>.Instance).Enable());
+        AppUserModelRegistration otherIdentity = new(_root.Registry, other, NullLogger<AppUserModelRegistration>.Instance);
+        otherIdentity.Ensure();
+        string otherStartupValue = "MailDesk (" + other.ProfileHash[..8] + ")";
+        Assert.NotNull(_root.Read(StartupOnLoginRegistration.RunKey, otherStartupValue));
+        Assert.True(_root.Registry.KeyExists(otherIdentity.Key));
+
+        Assert.True(Clean());
+
+        Assert.Empty(_failures);
+        Assert.Empty(_root.Registry.GetValueNames(StartupOnLoginRegistration.RunKey));
+        Assert.Empty(_root.SubKeys(AppUserModelRegistration.KeyPrefix.TrimEnd('\\')));
+    }
+
+    /// <summary>
+    /// 其他設定檔的項目只能從名稱辨識，所以只移除完全符合 MailDesk 格式的名稱；
+    /// 同一個鍵中其他程式的項目，以及只是相似的名稱都保留。
+    /// </summary>
+    [Fact]
+    public void Entries_of_other_programs_in_the_same_keys_are_left_alone()
+    {
+        string[] keptValues =
+        [
+            "Contoso Mail",
+            "MailDesk (1234567)",
+            "MailDesk (123456789)",
+            "MailDesk (abcdef12)",
+            "MailDesk (1234ABCD) copy",
+            "MailDesk Helper",
+        ];
+        string[] keptKeys =
+        [
+            "Contoso.Mail",
+            "MailDesk.Desktop.P0123456789ABCDE",
+            "MailDesk.DesktopX.P0123456789ABCDEF",
+            "MailDesk.Desktop.P0123456789ABCDEF0",
+        ];
+        foreach (string name in keptValues)
+        {
+            _root.Write(StartupOnLoginRegistration.RunKey, name, @"C:\Program Files\Other\other.exe");
+        }
+
+        foreach (string key in keptKeys)
+        {
+            _root.Write(AppUserModelRegistration.KeyPrefix + key, AppUserModelRegistration.DisplayNameValue, "Other");
+        }
+
+        _root.Write(StartupOnLoginRegistration.RunKey, "MailDesk (0123ABCD)", Executable);
+        _root.Write(AppUserModelRegistration.KeyPrefix + "MailDesk.Desktop.P0123456789ABCDEF", AppUserModelRegistration.DisplayNameValue, "MailDesk (Work)");
+
+        Assert.True(Clean());
+
+        Assert.Empty(_failures);
+        Assert.Equal(keptValues.Order(StringComparer.Ordinal), _root.Registry.GetValueNames(StartupOnLoginRegistration.RunKey).Order(StringComparer.Ordinal));
+        Assert.Equal(keptKeys.Order(StringComparer.Ordinal), _root.Registry.GetSubKeyNames(AppUserModelRegistration.KeyPrefix).Order(StringComparer.Ordinal));
+    }
+
     /// <summary>設定檔目錄不在清除的範圍內：使用者的郵件、草稿與待寄保留。</summary>
     [Fact]
     public void The_profile_directory_is_left_alone()

@@ -3369,7 +3369,7 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
    - 掛鉤參數不是啟動參數：萬一處理後沒有結束程序，解析啟動參數之前先移除掛鉤參數與緊接在後的版本號（下一個參數以 `--` 開頭時不移除它），其餘參數維持原本的順序。名稱只是相似的參數不移除。
    - 掛鉤在有時間限制的背景程序中執行：不顯示視窗、不等待使用者、沒有日誌。
 3. 安裝與更新的掛鉤不寫入任何系統註冊。更新後執行檔的路徑改變，由啟動時的路徑更新處理（13.4 第 4 點、13.5 第 4 點）。
-4. **解除安裝的掛鉤**在刪除檔案之前，以預設設定檔的身分執行與 `--unregister` 相同的移除（13.2）：預設郵件程式的註冊（整個使用者只有一份），以及預設設定檔的開機啟動項目與通知的應用程式識別。一項失敗不影響其他項目，失敗只寫到標準錯誤。開機啟動與通知的應用程式識別是每個設定檔各自的，其他設定檔的這兩項不在解除安裝的清除範圍內，以 `--profile <目錄> --unregister` 移除。
+4. **解除安裝的掛鉤**在刪除檔案之前，以預設設定檔的身分執行與 `--unregister` 相同的移除（13.2）：預設郵件程式的註冊（整個使用者只有一份），以及預設設定檔的開機啟動項目與通知的應用程式識別。開機啟動與通知的應用程式識別是每個設定檔各自的；以 `--profile` 用過的其他設定檔留下的這兩項也一併移除：`Run` 鍵中名稱為 `MailDesk (<設定檔雜湊的前 8 個大寫十六進位字元>)` 的值，以及 `Software\Classes\AppUserModelId` 下名稱為 `MailDesk.Desktop.P<設定檔雜湊的前 16 個大寫十六進位字元>` 的鍵。只移除完全符合這兩種格式的名稱，同一個鍵中其他程式的項目不受影響。一項失敗不影響其他項目，失敗只寫到標準錯誤。`--unregister` 仍然只移除指定設定檔的這兩項。
 5. 解除安裝保留設定檔目錄；操作手冊說明如何手動刪除。
 6. 封裝框架每次啟動寫入 `%LOCALAPPDATA%\velopack\velopack.log`，不受 `--profile` 隔離；內容只有框架的初始化訊息。
 
@@ -3410,7 +3410,7 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 |------|------|
 | 15.2 啟動前置檢查 | WebView 的 `Integration/StartupCheckTests`（三項的順序、設定檔目錄在安裝根目錄之內與旁邊、開發建置略過位置的檢查、這份建置的資料庫元件可以載入） |
 | 15.3 第 2 點 掛鉤參數 | WebView 的 `Integration/VelopackArgumentTests` |
-| 15.3 第 4、5 點 解除安裝的清除 | WebView 的 `Integration/UninstallCleanupTests`（測試自己的登錄位置：註冊移除、重複清除無害、設定檔目錄不變） |
+| 15.3 第 4、5 點 解除安裝的清除 | WebView 的 `Integration/UninstallCleanupTests`（測試自己的登錄位置：註冊移除、其他設定檔的開機啟動與通知的應用程式識別一併移除、同一個鍵中其他程式的項目保留、重複清除無害、設定檔目錄不變） |
 | 15.4 第 1 ～ 3 點 更新來源與請求 | WebView 的 `Integration/UpdateFeedSourceTests`、`UpdateFeedRequestTests`（本機的假伺服器：一個請求、沒有識別碼與 Cookie、安裝過的程式只多產品名稱與版本、沒有來源時不連線） |
 | 15.4 第 4 ～ 7 點 檢查、狀態、告知與套用 | Core 的 `Updates/UpdateServiceTests`；Presentation 的 `Updates/UpdateNoticeTests`、`AboutPageUpdateTests` |
 | 15.5 升級與降級 | Infrastructure 的 `Storage/Core/MigrationRunnerTests`；`scripts/Test-PortableUpdate.ps1`（在暫存目錄以可攜版：舊版建立資料、更新到含新移轉的版本、資料保留且移轉前的備份存在；降級時結束代碼 1、資料庫沒有被修改；登錄與開始功能表沒有變化） |
