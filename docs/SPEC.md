@@ -827,7 +827,7 @@
 
 1. 伺服器宣告 `X-GM-EXT-1` 時帳號使用標籤；在帳號第一次連線、建立任何集合之前寫入（3.16 第 2 點），之後不再改變。
 2. 只有三個資料夾被同步：屬性為 `\All`（所有郵件）、`\Junk`（垃圾郵件）、`\Trash`（垃圾桶）的資料夾。其他可選取的項目都建立為**標籤**：`INBOX` 是角色為收件匣的標籤；`\Sent`、`\Drafts` 屬性的項目是寄件備份與草稿的標籤；`\Important` 屬性的項目是一般的標籤；`\Flagged` 屬性的項目不建立（星號由旗標表達）。
-3. 郵件的標籤取自 X-GM-LABELS：`\Inbox`、`\Sent`、`\Draft` 對應同角色的標籤；`\Important` 對應 `\Important` 屬性的標籤；`\Starred`、`\Trash`、`\Spam` 略過（星號由 `\Flagged` 表達，垃圾桶與垃圾郵件由副本所在的資料夾表達）；其他值是標籤的名稱，對應路徑相同的標籤。不認得的名稱（例如上次列出資料夾之後才建立的標籤）以該名稱新增標籤集合，分隔字元沿用帳號其他標籤的分隔字元，並排定列出資料夾。Gmail 可以在 IMAP 中隱藏標籤：LIST 不列出它，X-GM-LABELS 卻仍然帶著它；所以列出資料夾時，伺服器沒有列出的標籤只在沒有任何郵件指派時刪除，否則它會在每次寫入時重新建立、下次列出時又被刪除，指派隨之遺失。伺服器上真的刪除的標籤，在郵件的標籤更新之後沒有指派，下一次列出時刪除。Gmail 的 LIST（含 SPECIAL-USE）不回報 `Important` 屬性，所以重要郵件的標籤無法由屬性辨識，`Important` 暫時沒有對應的標籤而略過；辨識方式在 Phase 5 的標籤介面決定。
+3. 郵件的標籤取自 X-GM-LABELS：`\Inbox`、`\Sent`、`\Draft` 對應同角色的標籤；`\Important` 對應 `\Important` 屬性的標籤；`\Starred`、`\Trash`、`\Spam` 略過（星號由 `\Flagged` 表達，垃圾桶與垃圾郵件由副本所在的資料夾表達）；其他值是標籤的名稱，對應路徑相同的標籤。不認得的名稱（例如上次列出資料夾之後才建立的標籤）以該名稱新增標籤集合，分隔字元沿用帳號其他標籤的分隔字元，並排定列出資料夾。Gmail 可以在 IMAP 中隱藏標籤：LIST 不列出它，X-GM-LABELS 卻仍然帶著它；所以列出資料夾時，伺服器沒有列出的標籤只在沒有任何郵件指派時刪除，否則它會在每次寫入時重新建立、下次列出時又被刪除，指派隨之遺失。伺服器上真的刪除的標籤，在郵件的標籤更新之後沒有指派，下一次列出時刪除。Gmail 的 LIST（含 SPECIAL-USE）不回報 `Important` 屬性，所以重要郵件的標籤無法由屬性辨識，`Important` 沒有對應的標籤而略過；資料夾窗格以「系統容器之下唯一沒有角色的信箱」辨識重要郵件的標籤並隱藏它，標籤選擇器也不提供它（6.10 第 3 點）。
 4. 識別鍵使用 X-GM-MSGID，歸入討論串使用 X-GM-THRID（3.5、3.6）；每封郵件只有一份副本（3.7 第 3 點）。所以郵件被移到垃圾桶時，所有郵件中的副本消失、垃圾桶中出現新的副本，郵件識別碼與內容不變。
 5. IDLE 在所有郵件上。
 6. Gmail 沒有 QRESYNC：三個資料夾都走只有 CONDSTORE 的路徑（4.12 第 4、5 點）。P04-11 以真實帳號確認標籤的改變會推進 MODSEQ：封存（移除收件匣標籤）、重要標記與星號的改變，`CHANGEDSINCE` 都帶回新的 X-GM-LABELS，所以標籤不需要另外的淺掃與深掃；使用者標籤的改變沒有直接觀察到，每日的核對掃描（4.12 第 8 點）是最後的保障。
@@ -945,7 +945,7 @@
 | Gmail 的標籤變更推進 MODSEQ | 使用標籤的帳號 | 標籤以 `CHANGEDSINCE` 取得，不另外掃描（4.10 第 6 點） | P04-11 實測 |
 | Gmail 的 LIST-STATUS 對所有郵件多算郵件數（`MESSAGES` 比開啟時的 `EXISTS` 多） | 所有伺服器 | 開啟資料夾後以開啟時的狀態重新規劃（4.12 第 1 點），否則每一輪都做一次存在核對 | P04-11 實測 |
 | Gmail 可以在 IMAP 中隱藏標籤（LIST 不列出，X-GM-LABELS 仍帶著） | 使用標籤的帳號 | 沒有列出但仍有指派的標籤不刪除（4.9 第 5 點、4.10 第 3 點） | P04-11 實測 |
-| Gmail 的 LIST 不回報 `Important` 屬性 | 使用標籤的帳號 | 重要郵件的標籤無法辨識，`Important` 暫時略過；辨識方式在 Phase 5 決定（4.10 第 3 點） | P04-11 實測 |
+| Gmail 的 LIST 不回報 `Important` 屬性 | 使用標籤的帳號 | `Important` 略過；資料夾窗格以系統容器之下唯一沒有角色的信箱辨識並隱藏重要郵件的標籤（4.10 第 3 點） | P04-11 實測 |
 | 命令列的長度 | 所有伺服器 | UID 集合壓縮成區間，單一命令不超過 8,000 位元組（RFC 7162 的建議） | — |
 
 ### 4.17 命令列診斷
@@ -2160,7 +2160,7 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 
 ### 8.8 本機排程
 
-1. 一個**排程**有種類（寄送；Phase 9 加入稍後處理與提醒）、擁有者的識別碼、到期時間、狀態（等待、已觸發、已錯過、已取消）、建立與觸發的時間，保存在郵件資料庫。
+1. 一個**排程**有種類（寄送、稍後處理的喚回、提醒的期限）、擁有者的識別碼、到期時間、狀態（等待、已觸發、已錯過、已取消）、建立與觸發的時間，保存在郵件資料庫。
 2. 排程服務以注入的時間來源計時，只為最早到期的等待中排程設一個計時器；排程新增、取消、系統從睡眠恢復與時間改變時重新評估。
 3. **觸發與錯過**：到期時間到時，若現在不晚於到期時間加 60 秒，排程改為已觸發並通知擁有者的處理常式；晚於 60 秒（應用程式沒有執行、電腦睡眠或程式停住）時改為已錯過並通知擁有者，由擁有者決定如何呈現。應用程式啟動時，到期時間早於現在減 60 秒的等待中排程一律改為已錯過。
 4. 狀態轉換以目前的狀態為條件（同 8.5 第 1 點）；觸發與取消同時發生時只有一個成功。
@@ -2266,7 +2266,7 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 
 - 傳送狀態通知（DSN）與讀取回條；國際化位址（SMTPUTF8）；S/MIME 與 OpenPGP。
 - 每位收件者不同的內容（追蹤）；以 Microsoft Graph 或 Gmail API 寄送。
-- 規則的自動轉寄（Phase 9）與未回覆提醒（Phase 9，使用本章的排程）。
+- 未回覆提醒（10.5，使用本章的排程）；規則沒有轉寄（10.2 第 4 點）。
 
 ### 8.16 驗證
 
@@ -2485,10 +2485,10 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 | 規則 | 測試 |
 |------|------|
 | 9.2 查詢語言 | Core 的 `Search/SearchQueryParserTests`、`SearchRoundTripPropertyTests`（語法樹轉回文字再解析得到同一棵樹）、`SearchConditionTests`、`SearchValuesTests`、`SearchTextNormalizerExtensionsTests` |
-| 9.3 本機查詢 | Infrastructure 的 `Storage/Search/SearchQueryTests`、`LocalSearchConditionTests`、`LocalSearchTextTests`（一到二字與三字以上、混合詞）、`LocalSearchOrderTests`、`LocalSearchOracleTests`（與從頭計算的結果比對）、`SearchListLiveTests`（即時更新）、`Storage/ChineseFullTextSearchTests` |
+| 9.3 本機查詢 | Infrastructure 的 `Storage/Search/SearchQueryTests`、`LocalSearchConditionTests`、`LocalSearchTextTests`（一到二字與三字以上、混合詞）、`LocalSearchOrderTests`、`LocalSearchOracleTests`（多種查詢、範圍與頁大小下的分頁順序）、`SearchListLiveTests`（即時更新）、`Storage/ChineseFullTextSearchTests` |
 | 9.4 範圍 | Core 的 `Search/SearchLocationCatalogTests`；Infrastructure 的 `Storage/Search/LocalSearchScopeTests` |
 | 9.5 索引；D32、D33 | Infrastructure 的 `Storage/Search/SearchIndexTests`、`SearchIndexContentTests`、`SearchDocumentTests`、`SearchIndexStateTests`、`SearchIndexBackfillTests`、`SearchBackfillTests`、`SearchRebuildTests`、`Maintenance/SearchIndexRebuildServiceTests`；Integration 的 `SyncCli/RebuildSearchCommandTests` |
-| 9.6 遠端搜尋 | Infrastructure 的 `RemoteSearch/RemoteSearchPlannerTests`、`RemoteSearchSupersetPropertyTests`（伺服器的條件是本機條件的超集）、`RemoteSearchStatusTests`、`RemoteSearchCompositionTests`；Integration 的 `RemoteSearch/RemoteSearchDovecotTests`、`RemoteSearchReplayTests`（Gmail 的 `X-GM-RAW`）、`MailKit/ImapSearchTests` |
+| 9.6 遠端搜尋 | Infrastructure 的 `RemoteSearch/RemoteSearchPlannerTests`、`RemoteSearchSupersetPropertyTests`（本機查詢符合的郵件都在遠端查詢的結果中）、`RemoteSearchStatusTests`、`RemoteSearchCompositionTests`；Integration 的 `RemoteSearch/RemoteSearchDovecotTests`、`RemoteSearchReplayTests`（Gmail 的 `X-GM-RAW`）、`MailKit/ImapSearchTests` |
 | 9.7 涵蓋範圍 | Infrastructure 的 `Storage/Search/SearchCoverageTests`、`SearchCoverageDeliveryTests`；Presentation 的 `Search/SearchStatusTests`、`Mailbox/SearchEmptyStateTests` |
 | 9.8 搜尋介面 | Presentation 的 `Search/SearchBarTests`、`SearchSuggestionTests`、`SearchHighlighterTests`、`SearchDescribeTests`、`SavedSearchTests`、`Workspace/SearchAndBackTests`；DesignSystem 的 `Mail/MailSearchBoxTests`、`SearchChipTests`；Infrastructure 的 `Storage/SavedSearches/SavedSearchStoreTests`；端對端 `SearchJourneyTests` |
 | 9.9 信內尋找 | Presentation 的 `Reading/ReadingFindViewModelTests`；WebView 的 `ReaderHosting/ReaderFindTests`；網頁資產的 `reader/find` 單元測試（`agent`、`coordinator`、`text-index`） |
@@ -2532,7 +2532,7 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 5. **失敗**：正規表示式逾時或錯誤、目的資料夾或標籤不存在時，該規則被停用並記錄原因（規則版本因此加一）；通知列顯示「規則「名稱」已停用」與原因，提供「開啟規則」（開啟規則的管理視窗並選到那條規則；按它不移除通知，規則重新啟用或被刪除時才移除）。其他規則照常。
 6. **復原**：規則的動作不進入復原堆疊（使用者沒有直接要求）；活動明細記錄「封存（規則「名稱」）：N 個討論串」，使用者可以從那裡前往討論串。
 7. **模擬執行**：對指定的資料夾以目前的條件比對既有的郵件，列出會符合的討論串數與前 50 個，不寫入任何東西、不送出伺服器命令。
-8. **對資料夾重跑**：使用者對指定的資料夾以目前的規則重新執行，每批 50 個討論串、背景優先級，顯示進度、可以取消；動作經操作日誌，來源範圍是被重跑的資料夾。已在目前規則版本評估過的郵件略過（D36）；規則改變後重跑會再評估全部。等待評估中的郵件留給新到達的評估；在垃圾桶重跑時不執行「移到垃圾桶」（那會是永久刪除）。
+8. **對資料夾重跑**：使用者對指定的資料夾以目前的規則重新執行，每批 50 個討論串、背景優先級，顯示進度、可以取消；動作經操作日誌，來源範圍是被重跑的資料夾。已在目前規則版本評估過的郵件略過（D42）；規則改變後重跑會再評估全部。等待評估中的郵件留給新到達的評估；在垃圾桶重跑時不執行「移到垃圾桶」（那會是永久刪除）。
 
 ### 10.4 稍後處理
 
@@ -3193,7 +3193,7 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 
 | 規則 | 測試 |
 |------|------|
-| 13.2 啟動參數；D36 | Presentation 的 `Startup/StartupOptionsParserTests`（含 `mailto:` 之後的參數被拒絕）、`LaunchArgumentParsingTests`、`RestartWaitTests`、`Security/LaunchArgumentInjectionTests`（惡意的網址與參數不讓本機檔案成為附件、不直接寄出）；Core 的 `Compose/MailtoTests`；WebView 的 `Integration/ApplicationRestartTests` |
+| 13.2 啟動參數；D36 | Presentation 的 `Startup/StartupOptionsParserTests`、`LaunchArgumentParsingTests`（含 `mailto:` 之後的參數被拒絕）、`RestartWaitTests`、`Security/LaunchArgumentInjectionTests`（惡意的網址與參數不讓本機檔案成為附件、不直接寄出）；Core 的 `Compose/MailtoTests`；WebView 的 `Integration/ApplicationRestartTests` |
 | 13.3 啟動路由 | Presentation 的 `Launch/LaunchRouterTests`、`MailtoLaunchSendTests`、`Compose/ComposeLauncherTests`、`Reading/Files/MessageFileViewerTests`；WebView 的 `ReaderHosting/MessageFilePolicyTests`；端對端 `LaunchRoutingJourneyTests`、`MessageFileJourneyTests` |
 | 13.4 預設郵件程式 | WebView 的 `Integration/DefaultMailProgramRegistryTests`（測試自己的登錄位置）；Presentation 的 `Integration/DefaultMailProgramPageTests`；實機註冊：WebView 的 `Integration/DefaultMailProgramSystemTests`（明確執行，需要使用者在場） |
 | 13.5 開機啟動 | WebView 的 `Integration/StartupOnLoginRegistryTests`；Presentation 的 `Tray/TrayAndStartupPageTests`；端對端 `TrayAndStartupTests` |
@@ -3330,7 +3330,7 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 
 | 規則 | 測試 |
 |------|------|
-| 14.2 設定中心 | Presentation 的 `Settings/Center/SettingsCenterViewModelTests`、`Settings/Pages/*`（各頁的項目與搜尋）；Architecture 的 `SettingsCenterCoverageTests`（每個使用者可以調整的設定都有頁面）；WebView 的 `SettingsCenterHosting/SettingsCenterViewTests`、`AccountsSettings/AccountsSettingsViewTests`（實際的視窗）；端對端 `SettingsCenter/SettingsCenterJourneyTests`（明確執行） |
+| 14.2 設定中心 | Presentation 的 `Settings/Center/SettingsCenterViewModelTests`、`Settings/Pages/*`（各頁的項目與搜尋）；Architecture 的 `SettingsCenterCoverageTests`（每個設定區段的可寫入項目都在設定中心找得到，或明確排除）；WebView 的 `SettingsCenterHosting/SettingsCenterViewTests`、`AccountsSettings/AccountsSettingsViewTests`（實際的視窗）；端對端 `SettingsCenter/SettingsCenterJourneyTests`（明確執行） |
 | 14.4 需要處理中心 | Presentation 的 `Attention/*`（每個來源、排序、略過與數量）、`Feedback/AttentionServiceTests`；端對端 `Attention/AttentionCenterJourneyTests` |
 | 14.5 診斷 | Infrastructure 的 `Diagnostics/HealthCheckServiceTests`、`DiagnosticsExportTests`、`DiagnosticSettingsMaskerTests`、`VerboseLoggingServiceTests`；Integration 的 `Diagnostics/VerboseLoggingHostTests`；Presentation 的 `Diagnostics/DiagnosticsPageTests`、`Attention/HealthAttentionSourceTests` |
 | 14.6 快取與帳號資料；D41 | Infrastructure 的 `Maintenance/StorageMaintenanceServiceTests`、`Storage/Maintenance/StorageMaintenanceTests`、`Maintenance/SearchIndexRebuildServiceTests`、`AccountRemovalServiceTests`、`AccountSettingsCleanerTests`；Integration 的 `Maintenance/ClearDownloadedContentDovecotTests`；Presentation 的 `Maintenance/StoragePageViewModelTests`、`AccountRemovalFlowTests`、`InterfaceSettingsCleanerTests` |
@@ -3357,7 +3357,7 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
    1. **設定檔目錄不在安裝根目錄之內**：正規化後與安裝根目錄相同，或是它的子路徑，就不通過（同一層名稱相近的目錄，例如 `MailDesk.App2`，不算在內）。沒有安裝根目錄的建置（開發建置）略過這一項。
    2. **瀏覽器元件已安裝**：找得到 WebView2 執行階段的版本。版本低於支援的最低版本不在這裡阻擋，由健康檢查警告（14.5 第 1 點）。
    3. **資料庫元件可以載入**：開啟一個記憶體中的資料庫並執行一個查詢，不碰任何檔案。
-3. 不通過時：在標準錯誤寫一行說明哪一項沒有通過（依介面語言在地化），有人操作時以訊息視窗說明原因與處理方式（瀏覽器元件附上官方下載頁的網址；設定檔目錄附上目前的路徑），以結束代碼 1 結束。不建立設定檔目錄、不寫日誌。以 `--unattended` 啟動時不顯示訊息視窗（1.1 第 7 點）。
+3. 不通過時：在標準錯誤寫一行說明哪一項沒有通過；這時還沒有讀取語言偏好，訊息使用系統的介面語言（1.1 第 8 點）。有人操作時以訊息視窗說明原因與處理方式（瀏覽器元件附上官方下載頁的網址；設定檔目錄附上目前的路徑），以結束代碼 1 結束。不建立設定檔目錄、不寫日誌。以 `--unattended` 啟動時不顯示訊息視窗（1.1 第 7 點）。
 4. 台灣繁體顯示的轉換元件缺少或損毀時照常啟動，顯示退回原文（12.10 第 4 點）。
 5. 郵件資料庫的版本比程式新（降級）不是前置檢查：它在建立設定檔目錄與日誌之後、開啟資料庫時發現，依 15.5 第 3 點處理。
 
