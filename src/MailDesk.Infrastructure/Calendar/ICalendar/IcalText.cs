@@ -65,8 +65,9 @@ internal static class IcalText
     /// <remarks>
     /// Ical.Net 載入一行時把每個值與同一行已讀到的值逐一比對是否重複，時間是值的數量的平方；原文來自伺服器與郵件，
     /// 一行數千個值就要數秒、接近大小上限時要數分鐘。同名的屬性可以重複出現，拆開之後意義不變。
-    /// 名稱與參數照原樣（參數的引號中的逗號在值之前，不會被當作分隔）；值以不在引號中的逗號分開。有空的值的行不拆：
-    /// 程式庫無法讀取這種行，拆開去掉空的值會讓原本無法解讀的原文變成可以解讀。
+    /// 名稱與參數照原樣（參數在第一個不在引號中的冒號之前，引號中的逗號與冒號不會被當作分隔）；值以逗號分開，每一段照原樣
+    /// （不去掉空白）：日期與期間的值中沒有引號與逗號。程式庫對空的值的處理是：整行都是空的值可以讀取（沒有值），
+    /// 空的值與其他值在同一行時無法讀取；拆開時保留這兩種結果。
     /// 拆開的行換行統一為 CRLF、不再摺行。
     /// </remarks>
     public static string SingleValuedDates(string text)
@@ -104,8 +105,15 @@ internal static class IcalText
         int end = logical.IndexOfAny([';', ':']);
         ReadOnlySpan<char> name = end < 0 ? [] : logical.AsSpan(0, end).Trim();
         int colon = (name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase) || name.Equals("RDATE", StringComparison.OrdinalIgnoreCase)) ? ValueStart(logical) : -1;
-        List<string>? values = colon < 0 ? null : Values(logical[(colon + 1)..]);
-        if (values is null || values.Count <= 1)
+        string[]? values = colon < 0 ? null : logical[(colon + 1)..].Split(',');
+        if (values is { Length: > 1 } && values.Any(value => value.Length == 0) && values.FirstOrDefault(value => value.Length > 0) is { } first)
+        {
+            // 同一行有空的值也有其他值時程式庫無法讀取（整份原文無法解讀）：只留下一個同樣形狀的短行，結果相同而不必先讀完整行
+            output.Append(logical, 0, colon + 1).Append(first).Append(",\r\n");
+            return true;
+        }
+
+        if (values is not { Length: > 1 } || values.All(value => value.Length == 0))
         {
             foreach (string line in physical)
             {
@@ -140,35 +148,6 @@ internal static class IcalText
         }
 
         return -1;
-    }
-
-    /// <summary>以不在引號中的逗號分開的值，去掉前後空白；有空的值時為 <see langword="null"/>。</summary>
-    private static List<string>? Values(string value)
-    {
-        List<string> values = [];
-        bool quoted = false;
-        int start = 0;
-        for (int index = 0; index <= value.Length; index++)
-        {
-            if (index < value.Length && value[index] == '"')
-            {
-                quoted = !quoted;
-            }
-            else if (index == value.Length || (value[index] == ',' && !quoted))
-            {
-                string item = value[start..index].Trim();
-                if (item.Length == 0)
-                {
-                    return null;
-                }
-
-                values.Add(item);
-
-                start = index + 1;
-            }
-        }
-
-        return values;
     }
 
     /// <summary>

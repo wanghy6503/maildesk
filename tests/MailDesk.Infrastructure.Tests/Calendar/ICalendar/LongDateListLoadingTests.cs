@@ -94,14 +94,72 @@ public sealed class LongDateListLoadingTests
     }
 
     [Fact]
-    public void A_date_list_with_an_empty_value_stays_unreadable_as_the_library_reads_it()
+    public void Empty_values_among_thousands_of_dates_stay_unreadable_as_the_library_reads_them_and_are_rejected_quickly()
     {
-        string text = DateList("EXDATE;TZID=Many Dates:20260713T090000,,20260720T090000");
+        // 程式庫無法讀取同一行有空的值與其他值的原文；數量少時直接載入原文確認
+        Assert.ThrowsAny<Exception>(() => IcalCalendar.Load(DateList("EXDATE;TZID=Many Dates:20260713T090000,,20260720T090000")));
+        string inEvent = DateList("EXDATE;TZID=Many Dates:" + Joined(Many) + ",,");
+        string inZone = Text([.. Zone(Many, oneLine: true).Select(line => line.StartsWith("RDATE:", StringComparison.Ordinal) ? line + "," : line), .. Event("weekly@example.org", ["DTSTART;TZID=Many Dates:20260706T090000", "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@example.com"])]);
+        _ = CalendarResourceParser.Parse(inEvent, Me);
 
-        Assert.ThrowsAny<Exception>(() => IcalCalendar.Load(text));
-        Assert.Equal(CalendarResourceStatus.Unreadable, CalendarResourceParser.Parse(text, Me).Status);
-        Assert.Null(CalendarInviteParser.Parse(text, TimeZoneInfo.Utc));
+        var watch = Stopwatch.StartNew();
+        CalendarParseResult resource = CalendarResourceParser.Parse(inEvent, Me);
+        CalendarInvite? invite = CalendarInviteParser.Parse(inEvent, TimeZoneInfo.Utc);
+        CalendarParseResult zone = CalendarResourceParser.Parse(inZone, Me);
+        watch.Stop();
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), $"Parsing took {watch.Elapsed}.");
+        Assert.Equal(CalendarResourceStatus.Unreadable, resource.Status);
+        Assert.Null(invite);
+        Assert.Equal(CalendarResourceStatus.Unreadable, zone.Status);
     }
+
+    [Fact]
+    public void A_date_list_of_only_empty_values_stays_readable_as_the_library_reads_it()
+    {
+        string text = DateList("EXDATE;TZID=Many Dates:,,");
+
+        Assert.NotNull(IcalCalendar.Load(text));
+        Assert.Equal(CalendarResourceStatus.Readable, CalendarResourceParser.Parse(text, Me).Status);
+        Assert.NotNull(CalendarInviteParser.Parse(text, TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public void Repeated_dates_on_one_line_give_the_same_zone_and_times_as_the_library_loading_the_original_line()
+    {
+        string text = Text(
+        [
+            "BEGIN:VTIMEZONE",
+            "TZID:Switching",
+            "BEGIN:STANDARD",
+            "DTSTART:19700101T000000",
+            "RDATE:19800101T000000,19800101T000000,19900101T000000",
+            "TZOFFSETFROM:+0200",
+            "TZOFFSETTO:+0130",
+            "END:STANDARD",
+            "BEGIN:DAYLIGHT",
+            "DTSTART:19700101T000000",
+            "RDATE:19850101T000000,19850101T000000",
+            "TZOFFSETFROM:+0130",
+            "TZOFFSETTO:+0200",
+            "END:DAYLIGHT",
+            "END:VTIMEZONE",
+            .. Event("weekly@example.org", ["DTSTART;TZID=Switching:19870706T090000", "RRULE:FREQ=WEEKLY", "EXDATE;TZID=Switching:19870713T090000,19870713T090000", "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@example.com"]),
+        ]);
+        IcalCalendar original = IcalCalendar.Load(text)!;
+        var zones = new CalendarTimeZoneResolver(original);
+        CalendarTime expected = zones.TimeOf(original.Events.Single().DtStart!);
+
+        CalendarEventComponent parsed = Assert.Single(Assert.Single(CalendarResourceParser.Parse(text, Me).Groups).Components);
+
+        Assert.Equal(TimeSpan.FromHours(2), expected.Instant!.Value.Offset);
+        Assert.Equal(expected, parsed.Start);
+        Assert.Equal(zones.Resolve("Switching")!.Id, parsed.ResolvedTimeZone);
+        Assert.True(parsed.IsRecurring);
+    }
+
+    private static string Joined(int count) =>
+        string.Join(',', Enumerable.Range(1, count).Select(week => new DateTime(2026, 7, 6, 9, 0, 0).AddDays(7 * week).ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture)));
 
     private static string DateList(string line) =>
         Text(
