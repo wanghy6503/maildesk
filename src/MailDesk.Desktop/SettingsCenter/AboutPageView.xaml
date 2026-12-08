@@ -27,6 +27,35 @@
                Text="{Binding Version, Mode=OneWay}" />
     </StackPanel>
 
+    <StackPanel settings:SettingsCenter.ItemId="updates" Style="{StaticResource SettingsItem}">
+      <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.Updates.Title}" />
+      <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.Updates.Description}" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.About.UpdateStatus"
+                 Style="{StaticResource SettingsItemDescription}"
+                 Text="{Binding UpdateStatusText, Mode=OneWay}"
+                 TextWrapping="Wrap" />
+      <TextBlock AutomationProperties.AutomationId="MailDesk.Settings.About.UpdateLastChecked"
+                 Style="{StaticResource SettingsItemDescription}"
+                 Text="{Binding LastCheckedText, Mode=OneWay}"
+                 Visibility="{Binding IsUpdateAvailable, Converter={StaticResource SettingsVisibleWhenTrue}}" />
+      <CheckBox Margin="0,0,0,8"
+                AutomationProperties.AutomationId="MailDesk.Settings.About.AutomaticUpdateCheck"
+                Content="{loc:Text {x:Type strings:SettingsStrings}, About.Updates.Automatic}"
+                IsChecked="{Binding AutomaticCheck, Mode=TwoWay}"
+                Visibility="{Binding IsUpdateAvailable, Converter={StaticResource SettingsVisibleWhenTrue}}" />
+      <StackPanel Orientation="Horizontal" Visibility="{Binding IsUpdateAvailable, Converter={StaticResource SettingsVisibleWhenTrue}}">
+        <Button AutomationProperties.AutomationId="MailDesk.Settings.About.CheckForUpdates"
+                Command="{Binding CheckForUpdatesCommand}"
+                Content="{loc:Text {x:Type strings:SettingsStrings}, About.Updates.Check}"
+                Style="{StaticResource SettingsAction}" />
+        <Button Margin="8,0,0,0"
+                AutomationProperties.AutomationId="MailDesk.Settings.About.DownloadUpdate"
+                Command="{Binding DownloadUpdateCommand}"
+                Content="{loc:Text {x:Type strings:SettingsStrings}, About.Updates.Download}"
+                Style="{StaticResource SettingsAction}" />
+      </StackPanel>
+    </StackPanel>
+
     <StackPanel settings:SettingsCenter.ItemId="license" Style="{StaticResource SettingsItem}">
       <TextBlock Style="{StaticResource SettingsItemTitle}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.License.Title}" />
       <TextBlock Style="{StaticResource SettingsItemDescription}" Text="{loc:Text {x:Type strings:SettingsStrings}, About.License.Description}" />

@@ -6,6 +6,7 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Core.Rules;
 using MailDesk.Core.Settings;
+using MailDesk.Core.Updates;
 using MailDesk.Desktop.Conversion;
 using MailDesk.Desktop.Integration;
 using MailDesk.Desktop.Operations;
@@ -21,6 +22,7 @@ using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Settings.Pages;
 using MailDesk.Presentation.Shell;
 using MailDesk.Presentation.Startup;
+using MailDesk.Presentation.Tray;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -114,14 +116,48 @@ internal static class SettingsCenterInterfaceServiceCollectionExtensions
                 Reporter(provider)));
         services.AddSettingsCenterPage<AboutPage, AboutPageView>(
             AboutPage.Descriptor,
-            (provider, _) => new AboutPage(new AboutInfo(
-                typeof(SettingsCenterShell).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown",
-                provider.GetRequiredService<ProfileLayout>().Root,
-                Path.Combine(AppContext.BaseDirectory, "LICENSE"),
-                Path.Combine(AppContext.BaseDirectory, "THIRD_PARTY_NOTICES.md"),
-                File.Exists,
-                ShellLauncher.Open)));
+            (provider, _) => new AboutPage(
+                new AboutInfo(
+                    typeof(SettingsCenterShell).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown",
+                    provider.GetRequiredService<ProfileLayout>().Root,
+                    Path.Combine(AppContext.BaseDirectory, "LICENSE"),
+                    Path.Combine(AppContext.BaseDirectory, "THIRD_PARTY_NOTICES.md"),
+                    File.Exists,
+                    ShellLauncher.Open),
+                Updates(provider),
+                provider.GetRequiredService<SynchronizationContext>(),
+                Reporter(provider)));
         return services;
+    }
+
+    /// <summary>
+    /// 「關於」頁上更新的部分。更新來源未設定時傳回 <see langword="null"/>，頁面因此只說明這份建置不檢查更新。
+    /// 下載完成後走應用程式共同的結束流程重新啟動。
+    /// </summary>
+    private static AboutUpdates? Updates(IServiceProvider provider)
+    {
+        if (provider.GetService<IUpdateService>() is not { IsAvailable: true } updates)
+        {
+            return null;
+        }
+
+        IApplicationShutdown shutdown = provider.GetRequiredService<IApplicationShutdown>();
+        return new AboutUpdates(
+            updates,
+            provider.GetRequiredService<ISettingsStore>(),
+            async () =>
+            {
+                if (updates.Status.State == UpdateState.UpdateAvailable)
+                {
+                    await updates.DownloadAsync(CancellationToken.None).ConfigureAwait(true);
+                }
+
+                if (updates.ApplyAndRestart())
+                {
+                    shutdown.BeginExit();
+                }
+            },
+            provider.GetService<TimeProvider>() ?? TimeProvider.System);
     }
 
     private static Action<Exception> Reporter(IServiceProvider provider)

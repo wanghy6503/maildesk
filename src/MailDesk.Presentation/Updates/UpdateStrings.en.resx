@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Notice.Title" xml:space="preserve">
+    <value>An update is available</value>
+  </data>
+  <data name="Notice.Description" xml:space="preserve">
+    <value>MailDesk {0} has been released; you are running {1}. The update is applied after a restart.</value>
+  </data>
+  <data name="Notice.Action" xml:space="preserve">
+    <value>Download and restart</value>
+  </data>
+  <data name="Status.Idle" xml:space="preserve">
+    <value>Not checked yet.</value>
+  </data>
+  <data name="Status.Checking" xml:space="preserve">
+    <value>Checking for updates…</value>
+  </data>
+  <data name="Status.UpToDate" xml:space="preserve">
+    <value>MailDesk is up to date.</value>
+  </data>
+  <data name="Status.UpdateAvailable" xml:space="preserve">
+    <value>Version {0} is available.</value>
+  </data>
+  <data name="Status.Downloading" xml:space="preserve">
+    <value>Downloading {0} ({1}%).</value>
+  </data>
+  <data name="Status.ReadyToApply" xml:space="preserve">
+    <value>{0} has been downloaded and is applied after a restart.</value>
+  </data>
+  <data name="Status.Failed" xml:space="preserve">
+    <value>This check did not finish; try again later. The reason is in the log.</value>
+  </data>
+  <data name="LastChecked" xml:space="preserve">
+    <value>Last checked: {0}</value>
+  </data>
+  <data name="LastCheckedNever" xml:space="preserve">
+    <value>Last checked: never</value>
+  </data>
+</root>

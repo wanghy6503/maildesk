@@ -8,11 +8,13 @@
 
 ## Next Step
 
+**已恢復（12-08 10:0x 新的 session；使用者「完成 phase 12 後暫停」）。** 依 `handoffs/pause-2026-12-08.md` 的「繼續時的步驟」：先派新的 Subagent 接手 P12-02（`01a4ac7`）與 P12-01（`56b0613`）的 worktree（解鎖後接手，不重設），Main 同時整合 P12-04（`26bcc27`）；整合後第三個位置派 P12-05，並請兩個接手者合併整合後的 `feat/maildesk-rewrite`。Subagent 的回報一到就保存到暫停交接檔，以防再次中斷。
+
 **Phase 12 進行中（2026-12-08 08:28 開始；使用者 08:1x「繼續下一個 phase」）。** 設計定稿：ADR-0022（封裝、安裝與更新）、`briefs/phase-12/`。Wave 1 派 P12-04、P12-02、P12-01；第一個空出的位置派 P12-05，再來是 P12-03；P12-04 與 P12-05 整合後派 P12-06。每次整合依整合層檢查並提交。P12-07 在這台電腦只做不改變系統的部分（可攜版、清掉開發工具的環境變數、原生相依），安裝程式的完整驗證待乾淨環境或使用者在場；P12-08 在沒有 Subagent 時以 P12-01 的工具做最終量測，並做全情境回歸與矩陣稽核；P12-09 發行與交接。**Phase 12 完成並提交後**，提示使用者開始在場清單（Phase 11 交接的清單加上 Phase 12 新增的項目），並一次提出累積的問題（最多 3 題）。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`（通知已關閉、關閉主視窗即結束），還原的兩個設定檔（`p11-15\restored-1`、`restored-2`）使用者要保留；驗證資料夾的其他副本也先不動；絕不複製進存放庫或 Planning Files。
 
 ## Current Phase
 
-Phase 12 in_progress（Wave 1）。
+Phase 12 in_progress（12-08 10:0x 恢復：P12-04 整合中；P12-02、P12-01 由新的 Subagent 接手）。
 
 ## 計畫讀法
 
