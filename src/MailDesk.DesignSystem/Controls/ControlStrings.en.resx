@@ -51,4 +51,7 @@
   <data name="WindowHelp" xml:space="preserve">
     <value>Help</value>
   </data>
+  <data name="ChooseDate" xml:space="preserve">
+    <value>Choose a date</value>
+  </data>
 </root>

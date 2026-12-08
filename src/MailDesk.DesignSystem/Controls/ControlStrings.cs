@@ -14,6 +14,9 @@ public static class ControlStrings
     /// <summary>文字框內清除按鈕的輔助名稱。</summary>
     public static string Clear => Get(nameof(Clear));
 
+    /// <summary>日期選擇器中開啟月曆的按鈕的輔助名稱。</summary>
+    public static string ChooseDate => Get(nameof(ChooseDate));
+
     /// <summary>密碼框內顯示密碼按鈕的輔助名稱。</summary>
     public static string RevealPassword => Get(nameof(RevealPassword));
 

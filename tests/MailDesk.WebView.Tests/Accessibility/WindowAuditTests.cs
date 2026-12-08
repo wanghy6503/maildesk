@@ -4,6 +4,7 @@ using MailDesk.Core.Updates;
 using MailDesk.Presentation.Accounts;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Attention;
+using MailDesk.Presentation.Backup;
 using MailDesk.Presentation.Compose.Management;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.LocalArchive;
@@ -200,6 +201,75 @@ public sealed class WindowAuditTests
             await host.ShowAsync(window);
 
             AssertAudited("uploadDestination", window, minimumControls: 4);
+        });
+    }
+
+    /// <summary>
+    /// 備份與還原自己的對話框：還原前的確認（在設定中心視窗中以對話框呈現）與還原核對頁選擇寄送時間的視窗。
+    /// 選擇備份檔與資料夾的是系統的檔案對話框，不在本稽核的範圍內。
+    /// </summary>
+    [Fact]
+    public async Task The_backup_and_restore_dialogs_name_their_message_and_choices()
+    {
+        await RegionApp.InvokeAsync(async theme =>
+        {
+            await using AuditHost host = await AuditHost.CreateAsync(theme, sampleData: false);
+            IReadOnlyList<AuditHost.PageRegistration> pages = host.SettingsPages();
+            var center = new SettingsCenterViewModel(pages.Select(page =>
+                new SettingsCenterPageSource(page.Descriptor, context => page.Create(host.Provider, context))));
+            Window window = AuditHost.Create<Window>(
+                "MailDesk.Desktop.SettingsCenter.SettingsCenterWindow",
+                center,
+                (IReadOnlyDictionary<string, Type>)pages.ToDictionary(page => page.Descriptor.Id, page => page.View),
+                (Action<Task>)(_ => { }));
+            await host.ShowAsync(window);
+            Assert.NotNull(center.Confirmations);
+            _ = center.Confirmations.ConfirmAsync(new ConfirmationRequest(
+                BackupStrings.Get("Restore.Confirm.Title"),
+                BackupStrings.Get("Restore.Confirm.Message"),
+                BackupStrings.Get("Restore.Confirm.Primary"))
+            {
+                IsDestructive = true,
+            });
+            await AuditHost.SettleAsync();
+            List<AutomationFinding> findings = [.. AutomationAudit.Inspect("restore:confirm", window)];
+
+            var picker = new MailDesk.Presentation.Sending.SendLaterPickerViewModel(TimeProvider.System);
+            Window sendTime = AuditHost.Create<Window>("MailDesk.Desktop.Sending.SendLaterWindow", picker);
+            await host.ShowAsync(sendTime);
+            findings.AddRange(AutomationAudit.Inspect("restore:sendTime", sendTime));
+
+            AssertNoFindings(findings);
+            Assert.True(AutomationAudit.InteractiveCount(sendTime) >= 3);
+        });
+    }
+
+    [Fact]
+    public async Task The_snooze_and_reminder_pickers_name_each_choice()
+    {
+        await RegionApp.InvokeAsync(async theme =>
+        {
+            await using AuditHost host = await AuditHost.CreateAsync(theme, sampleData: false);
+            var presenter = host.Provider.GetRequiredService<MailDesk.Presentation.Commands.IOverlayPresenter>();
+            var snooze = new MailDesk.Presentation.Snooze.SnoozePickerViewModel(presenter, TimeProvider.System, (_, _) => { });
+            snooze.Open([new ThreadId(1)]);
+            var snoozeView = AuditHost.Create<FrameworkElement>("MailDesk.Desktop.Snooze.SnoozePickerView");
+            snoozeView.DataContext = snooze;
+            Window snoozeWindow = await host.HostAsync(snoozeView, "MailDesk.Audit.Snooze");
+
+            var reminder = new MailDesk.Presentation.Reminders.ReminderPickerViewModel(presenter, TimeProvider.System);
+            reminder.Open(_ => { });
+            var reminderView = AuditHost.Create<FrameworkElement>("MailDesk.Desktop.Reminders.ReminderPickerView");
+            reminderView.DataContext = reminder;
+            Window reminderWindow = await host.HostAsync(reminderView, "MailDesk.Audit.Reminder");
+
+            AssertNoFindings(
+            [
+                .. AutomationAudit.Inspect("snoozePicker", snoozeWindow),
+                .. AutomationAudit.Inspect("reminderPicker", reminderWindow),
+            ]);
+            Assert.True(AutomationAudit.InteractiveCount(snoozeWindow) >= 4);
+            Assert.True(AutomationAudit.InteractiveCount(reminderWindow) >= 4);
         });
     }
 

@@ -36,8 +36,11 @@ public sealed class MainWindowAuditTests
 
             workspace.Toggle(list.Rows[1].Id);
             workspace.Toggle(list.Rows[2].Id);
+            await WaitUntilAsync(
+                () => AuditHost.Descendants(window).OfType<FrameworkElement>()
+                    .Any(element => System.Windows.Automation.AutomationProperties.GetAutomationId(element) == "MailDesk.ReadingPane.Batch" && element.IsVisible),
+                "the batch panel did not appear");
             await AuditHost.SettleAsync();
-            Assert.True(workspace.SelectionCount >= 2);
             findings.AddRange(AutomationAudit.Inspect("main:batch", window));
 
             AssertNoFindings(findings);
