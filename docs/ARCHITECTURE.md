@@ -1,6 +1,6 @@
 # 架構
 
-本文件描述 MailDesk **目前已經實作**的結構，以及尚未實作的部分記錄在哪一份決策紀錄。每一項選擇的理由在 [架構決策紀錄](adr/README.md)，這裡只說明現況。
+本文件描述 MailDesk **目前已經實作**的結構。每一項選擇的理由在 [架構決策紀錄](adr/README.md)，這裡只說明現況。
 
 ## 概觀
 
@@ -26,11 +26,11 @@ flowchart TD
 
 | 專案 | 目標框架 | 責任 | 可以相依 |
 |------|----------|------|----------|
-| `MailDesk.Core` | `net11.0` | 讀取契約與它的模型、設定儲存的介面；之後的領域模型、狀態機與用例 | 只有基礎類別庫與 `Microsoft.Extensions.*` 的抽象套件 |
-| `MailDesk.Infrastructure` | `net11.0` | 設定檔目錄、日誌、單一執行個體、設定儲存、範例資料，以及之後的儲存、協定、OAuth、AI 等實作 | Core |
+| `MailDesk.Core` | `net11.0` | 領域模型、狀態機、純規則與用例，以及對外部能力（儲存、協定、AI、系統）的介面 | 只有基礎類別庫與 `Microsoft.Extensions.*` 的抽象套件 |
+| `MailDesk.Infrastructure` | `net11.0` | 設定檔目錄、日誌、單一執行個體、設定儲存、範例資料、本機儲存、郵件協定、OAuth、AI 供應者與閘道、MCP 伺服器、診斷、備份與還原等實作 | Core |
 | `MailDesk.Presentation` | `net11.0` | 啟動參數、在地化、偏好、命令系統、工作脈絡、ViewModel；不含任何 WPF 型別 | Core |
-| `MailDesk.DesignSystem` | `net11.0-windows` | 設計 tokens、主題服務、樣式與共用的 WPF 元件 | 沒有專案相依 |
-| `MailDesk.Desktop` | `net11.0-windows` | 進入點、視窗、把按鍵與 ViewModel 接到介面的轉接、Windows 整合、相依注入組裝 | 以上全部 |
+| `MailDesk.DesignSystem` | `net11.0-windows10.0.19041.0` | 設計 tokens、主題服務、樣式與共用的 WPF 元件 | 沒有專案相依 |
+| `MailDesk.Desktop` | `net11.0-windows10.0.19041.0` | 進入點、安裝與更新的掛鉤、前置檢查、視窗、把按鍵與 ViewModel 接到介面的轉接、WebView2 承載、Windows 整合、相依注入組裝 | 以上全部 |
 
 這張表由 `tests/MailDesk.Architecture.Tests` 強制執行：同時檢查專案檔宣告的參考與編譯後組件的實際參考。新增產品專案而沒有對應規則時測試會失敗。規則的來源是 [ADR-0004](adr/0004-solution-structure-and-dependency-rules.md)。
 
@@ -38,33 +38,36 @@ flowchart TD
 
 | 專案 | 資料夾 |
 |------|--------|
-| Core | `Mailbox`（讀取契約）、`Mail`（郵件識別碼的配置、識別鍵、參照取樣）、`Accounts`（帳號連線設定與 OAuth 用戶端、機密與連線憑證的介面、錯誤分類、OAuth 登入與用戶端登錄的介面、帳號用例與登入檢查的介面、帳號狀態的投影；`Providers` 供應者描述與自動帶入）、`Sync`（同步的契約型別、同步規劃器、帳號同步的狀態與控制介面）、`Content`（內文、附件與原始郵件的下載請求與結果）、`Settings`、`Compose`（寄件身分與我的位址、回覆與轉寄的推導、主旨前綴、References、`mailto:`、Message-ID、送出前檢查等純函式；`Drafts` 草稿服務的契約、`Identities`、`Recipients`、`Signatures`、`Templates`）、`Sending`（提交與寄件副本的狀態表、待寄匣的讀取與命令的介面；`Freezing` 凍結的介面）、`Scheduling`（本機排程的模型、讀取與重新評估的介面） |
-| Infrastructure | `Profiles`、`Logging`、`SingleInstance`、`Settings`、`SampleData`、`Storage`（`Core` 儲存核心、`Mail` 郵件儲存、`Content` 內容檔案區、`Search` 全文索引、`Recipients` 收件者歷史與自動完成、`Drafts` 本機草稿與草稿同步的記錄、`Identities` 寄件身分、`Signatures` 簽名與內嵌圖片、`Templates` 範本、`Migrations` 移轉指令稿）、`Accounts`（帳號設定與連線憑證的來源、帳號用例、登入檢查、機密清理）、`Secrets`、`OAuth`（授權碼流程、轉址接收器、權杖管理、用戶端登錄）、`Protocols`（IMAP 配接器與 IMAP、SMTP 的連線建立）、`Mime`（摘要到寫入模型的對應、部分的角色、解碼與摘要；`Composing` MIME 組裝與規範形式）、`Sync`（同步執行者、帳號監督者、同步檢查點的讀寫、伺服器與資料庫的比對；`Outbound` 寄出類工作的掛勾）、`Downloads`（內文與附件的按需下載、背景預抓）、`Compose`（草稿服務：建立與推導、引文的下載與消毒、附件；`Sync` 草稿同步）、`Sending`（寄送的儲存與狀態轉換、寄送排程的處理常式；`Freezing` 凍結、`Transport` SMTP 傳輸與寄送工作者、`SentCopy` 寄件副本與核對、`PostSend` 送出後的處理）、`Scheduling`（本機排程服務與儲存） |
-| Presentation | `Startup`、`Localization`、`Settings`、`Commands`、`CommandPalette`、`ShortcutHelp`、`Workspace`、`Mailbox`、`Reading`、`Compose`（撰寫檢視的 ViewModel、自動儲存、撰寫與格式命令、開啟撰寫檢視的入口；`Editor` 編輯器頁面的協定與連線、`Recipients` 收件者欄位、`Management` 身分、簽名與範本的管理）、`Drafts`（草稿卡片的動作、當機復原的通知）、`Sending`（送出前檢查與凍結的協調、倒數、延後寄送的選擇器）、`Outbox`（待寄匣） |
-| DesignSystem | `Tokens`、`Theming`、`Themes`、`Interaction`、`Overlays`，以及各類元件的樣式 |
-| Desktop | `Startup`、`Localization`、`Input`、`CommandPalette`、`ShortcutHelp`、`Compose`（內嵌撰寫區與獨立撰寫視窗、編輯器的 WebView2 主機、收件者欄位的檢視、`Management` 管理視窗）、`Sending`（延後寄送的視窗）、`Outbox`（待寄匣的檢視） |
+| Core | `Mailbox`（讀取契約）、`Mail`（郵件識別碼的配置、識別鍵、參照取樣）、`Accounts`（帳號連線設定與 OAuth 用戶端、錯誤分類、帳號用例與狀態的介面；`Providers` 供應者描述與自動帶入）、`Sync`（同步的契約與規劃器）、`Content`（下載的請求與結果）、`Operations`（郵件操作的動作規劃）、`Compose`（回覆與轉寄的推導、`mailto:`、送出前檢查等純函式與草稿、身分、簽名、範本、收件者的服務介面）、`Sending`（提交與寄件副本的狀態表、待寄匣的介面）、`Scheduling`（本機排程）、`Search`（查詢語言與範圍）、`Rules`、`Snooze`、`Reminders`、`Contacts`、`Invites`、`Reading`（退訂與可疑郵件的判斷）、`Conversion`（台灣繁體顯示的保護與介面）、`Ai`（閘道、提案、信箱存取政策的模型與介面）、`Notifications`、`Integration`、`LocalArchive`（本機封存與匯出檔名）、`Diagnostics`、`Maintenance`、`Backup`、`Restore`、`Settings`、`Updates`（更新的狀態機） |
+| Infrastructure | `Profiles`、`Logging`、`SingleInstance`、`Settings`、`SampleData`、`Storage`（`Core` 儲存核心、`Mail` 郵件儲存、`Content` 內容檔案區、`Lists` 與 `Reading` 讀取契約的實作、`Search` 全文索引與本機查詢、`SavedSearches`、`Operations` 操作日誌、`Recipients`、`Drafts`、`Identities`、`Signatures`、`Templates`、`Maintenance`、`Migrations` 移轉指令稿）、`Accounts`、`Secrets`、`OAuth`、`Protocols`（IMAP 配接器、IMAP 與 SMTP 的連線、伺服器特例）、`Mime`（解碼與摘要；`Composing` MIME 組裝）、`Sync`（同步執行者、帳號監督者、檢查點；`Outbound` 寄出類工作）、`Folders`（資料夾管理）、`Downloads`、`Rendering`（消毒與閱讀頁的內容管線）、`Compose`、`Sending`（`Freezing`、`Transport`、`SentCopy`、`PostSend`）、`Scheduling`、`RemoteSearch`、`Rules`、`Snooze`、`Reminders`、`Contacts`、`Invites`、`Reading`（一鍵退訂）、`Conversion`（OpenCC）、`Ai`（供應者配接器、閘道、信箱存取工具、智慧整理）、`Mcp`（MCP 伺服器）、`Notifications`（新郵件的偵測）、`LocalArchive`、`Export`（EML 與 mbox）、`Diagnostics`（健康檢查、診斷匯出、詳細記錄）、`Maintenance`（快取清除、重建索引、帳號移除）、`Backup`、`Restore`（還原後的暫停與核對） |
+| Presentation | `Startup`、`Launch`（啟動路由）、`Localization`、`Settings`（設定中心與各頁）、`Commands`、`CommandPalette`、`ShortcutHelp`、`Shell`、`Workspace`、`Feedback`、`Status`、`ActivityDetails`、`Attention`（需要處理中心）、`Mailbox`、`Folders`、`Reading`、`Search`、`Operations`、`Compose`、`Drafts`、`Sending`、`Outbox`、`Rules`、`Snooze`、`Reminders`、`Contacts`、`Conversion`、`Ai`、`Accounts`、`Notifications`、`Integration`、`Tray`、`Windows`、`Printing`、`Preview`、`RawMessage`、`LocalArchive`、`Diagnostics`、`Maintenance`、`Backup`、`Restore`、`Updates` |
+| DesignSystem | `Tokens`、`Theming`、`Themes`、`Styles`、`Interaction`、`Overlays`、`Feedback`、`Controls`、`Mail`（郵件專用元件）、`Markdown`、`Web`（承載 WebView2 的網頁區與它的環境設定） |
+| Desktop | `Startup`、`Installation`（安裝與更新的掛鉤、掛鉤參數、前置檢查、解除安裝的清除）、`Updates`（更新的後端與來源）、`Shell`、`Views`、`Input`、`Localization`、`SettingsCenter`，以及與 Presentation 同名的各功能資料夾（檢視、視窗與 WebView2 主機）、`Integration`（預設郵件程式與系統註冊）、`Taskbar`、`Tray`、`Notifications` |
 
 ## 啟動流程
 
 進入點是 `MailDesk.Desktop` 的 `Program.Main`。順序是刻意安排的：任何一步不成立，都在碰到使用者資料之前結束。
 
-1. **解析啟動參數。** 無法辨識的參數讓啟動直接失敗（結束代碼 2），避免打錯選項名稱時悄悄落到真實的設定檔。錯誤寫到標準錯誤並以訊息視窗列出；這時還讀不到語言偏好，訊息使用系統的介面語言。
-2. **決定設定檔目錄。** 由 `--profile` 指定，否則是 `%LOCALAPPDATA%\MailDesk`；路徑正規化後作為識別同一個設定檔的鍵。
-3. **確認單一執行個體。** 以設定檔目錄為範圍。已有執行個體時，把自己的啟動參數交給它並等它確認，然後結束（結束代碼 0）；既有的執行個體把主視窗帶到前面。不同的設定檔可以各自執行。
-4. **建立設定檔目錄、開啟日誌。**
-5. **建立主機與相依注入容器，讀取設定檔。** 設定檔損壞或由較新的版本寫入時改名保留為備份並以預設值繼續；讀不到（例如被其他程式鎖住）時不繼續啟動。
-   郵件資料庫在這一步之後、主視窗出現之前以移轉執行器升到最新版本（升級前備份）；資料庫的版本比應用程式新或移轉失敗時不繼續啟動（結束代碼 1），資料庫不被修改。程式一開始就設定 MIME 解析（登錄字碼頁的編碼提供者、放寬單一標頭的長度上限），Big5、GB18030 的郵件才能解碼。
-   主機在移轉之後才啟動，它的背景服務依序是儲存的維護、同步的監督者（為每個啟用的帳號啟動同步執行者）、內容的預抓與機密的清理、本機排程（先把錯過的排程標為已錯過）與寄送工作者（先把上次在提交中結束的寄送標為結果待確認）；範例資料沒有郵件資料庫，也沒有帳號、同步、草稿與寄送。
-6. **決定介面文化。** 依語言偏好，在建立任何介面物件之前決定；執行期間不再切換。
-7. **套用外觀、顯示主視窗、進入訊息迴圈。** 外觀由主題服務依保存的偏好套用；`--theme` 只影響本次執行。系統從睡眠恢復時通知同步重設退避並重新連線；恢復與系統時間改變時也讓本機排程重新評估，睡眠跨過的排程因此是已錯過，不會在醒來後補做。
-8. **主視窗關閉後**停止接收喚起通知、停止背景服務（與啟動相反的順序：寄送工作者（正在提交的寄送最多等 10 秒，仍未完成時中斷，下次啟動時是結果待確認）、本機排程、機密的清理、內容的預抓、帳號同步（IDLE 以 DONE 結束、連線登出）、內容檔案的清理與每小時的快取回收；孤兒郵件由同步執行者依帳號清除），在背景執行緒上把寫入佇列中剩下的請求執行完再關閉資料庫，記錄結束代碼。
+1. **安裝與更新的掛鉤。** 安裝、更新與解除安裝的工具以掛鉤參數啟動執行檔；掛鉤的處理是第一件事，處理完即結束程序（解除安裝時移除系統註冊）。之後移除殘留的掛鉤參數，它們不是啟動參數。
+2. **MIME 的設定。** 登錄字碼頁的編碼提供者、放寬單一標頭的長度上限，Big5、GB18030 的郵件才能解碼。
+3. **解析啟動參數。** 無法辨識的參數讓啟動直接失敗（結束代碼 2），避免打錯選項名稱時悄悄落到真實的設定檔。錯誤寫到標準錯誤並以訊息視窗列出；這時還讀不到語言偏好，訊息使用系統的介面語言。
+4. **決定設定檔目錄。** 由 `--profile` 指定，否則是 `%LOCALAPPDATA%\MailDesk`；路徑正規化後作為識別同一個設定檔的鍵。
+5. **分流。** `--unregister` 移除系統註冊後結束；`--mcp-stdio` 只轉送給執行中的執行個體。兩者都不取得單一執行個體、不建立目錄與日誌。
+6. **前置檢查。** 設定檔目錄不在安裝根目錄之內、瀏覽器元件已安裝、資料庫元件可以載入；不通過時說明並結束（結束代碼 1），這時還沒有建立任何視窗或目錄（規格 15.2）。
+7. **設定應用程式識別、確認單一執行個體。** 工作列與通知歸屬的應用程式識別在建立任何視窗之前設定。單一執行個體以設定檔目錄為範圍：已有執行個體時，把自己的啟動參數交給它並等它確認，然後結束（結束代碼 0）；既有的執行個體把主視窗帶到前面。不同的設定檔可以各自執行。以 `--restart-after` 重新啟動時先等舊的程序結束。
+8. **建立設定檔目錄、開啟日誌**，再換入「還原到目前的設定檔」準備好的暫存區（有的話）。
+9. **建立主機與相依注入容器，讀取設定檔。** 設定檔損壞或由較新的版本寫入時改名保留為備份並以預設值繼續；讀不到（例如被其他程式鎖住）時不繼續啟動。介面文化依語言偏好在建立任何介面物件之前決定，執行期間不再切換。
+10. **移轉郵件資料庫。** 主視窗出現之前以移轉執行器升到最新版本（升級前備份）；資料庫的版本比應用程式新或移轉失敗時不繼續啟動（結束代碼 1），資料庫不被修改。範例資料沒有郵件資料庫，也沒有帳號、同步、草稿與寄送。
+11. **啟動主機。** 背景服務包括儲存的維護、同步的監督者（為每個啟用的帳號啟動同步執行者）、內容的預抓與機密的清理、本機排程（先把錯過的排程標為已錯過）、寄送工作者（先把上次在提交中結束的寄送標為結果待確認）、規則、AI 閘道與 MCP 伺服器等；還原後的暫停期間會產生遠端副作用的服務不啟動。之後更新預設郵件程式與開機啟動中已存在項目的執行檔路徑。
+12. **套用外觀、接上外殼與系統整合、顯示主視窗、進入訊息迴圈。** 外觀由主題服務依保存的偏好套用；`--theme` 只影響本次執行。系統匣、新郵件通知、需要處理中心（含更新的告知）與啟動路由在主視窗顯示前接上；以 `--background` 啟動時只顯示系統匣圖示。系統從睡眠恢復時通知同步重設退避並重新連線；恢復與系統時間改變時也讓本機排程重新評估，睡眠跨過的排程因此是已錯過，不會在醒來後補做。
+13. **結束。** 關閉主視窗預設縮到系統匣，完全結束一律經過共同的結束流程。訊息迴圈結束後停止通知與喚起通知、停止背景服務（與啟動相反的順序；正在提交的寄送最多等 10 秒，仍未完成時中斷，下次啟動時是結果待確認），在背景執行緒上把寫入佇列中剩下的請求執行完再關閉資料庫，記錄結束代碼。下載完成的更新在程序結束之後由封裝框架套用。
 
 以 `--unattended` 啟動時，任何一步都不顯示會等待使用者回應的視窗，只以結束代碼、標準錯誤與日誌表達結果；自動化測試都使用它。
 
 | 結束代碼 | 意義 |
 |----------|------|
 | 0 | 正常結束，或已把啟動參數交給既有的執行個體 |
-| 1 | 發生未處理的例外，或在主視窗出現之前啟動失敗；已記錄並結束 |
+| 1 | 發生未處理的例外、前置檢查沒有通過，或在主視窗出現之前啟動失敗 |
 | 2 | 啟動參數或設定檔目錄不合法；沒有建立或修改任何資料 |
 | 3 | 同一個設定檔已有執行個體，但它沒有在時限內回應 |
 
@@ -91,6 +94,10 @@ flowchart TD
 | `content/` | 以內容雜湊定址的郵件內容與附件 |
 | `secrets/` | 逐項以 DPAPI 加密的機密，一個機密一個檔案 |
 | `backups/` | schema 移轉之前的資料庫備份，保留最近三份 |
+| `webview/` | 閱讀區與撰寫區各自的 WebView2 使用者資料夾 |
+| `before-restore-<時間>/` | 還原到目前的設定檔時，原有的檔案 |
+
+安裝根目錄（`%LOCALAPPDATA%\MailDesk.App`）與設定檔目錄分開，程式拒絕位於安裝根目錄之內的設定檔目錄；見 [操作手冊](OPERATIONS.md)。
 
 ## 設定
 
@@ -194,7 +201,7 @@ flowchart LR
 - **草稿。** `Compose` 的草稿服務建立草稿（下載並消毒引文、複製來源的附件與內嵌資源）、保存修訂、捨棄與當機復原；資料在 `Storage/Drafts`。本機草稿郵件與被取代的伺服器副本由郵件儲存的重算維護，所以清單、計數與閱讀區不需要另一個來源。
 - **寄出類工作。** 需要 IMAP 的工作由帳號的同步執行者在操作日誌與資料夾命令之後執行，不另外建立連線：每一種工作實作 `IOutboundWorkSource`（`Sync/Outbound`），依 `OutboundWorkOrder` 先草稿同步（`Compose/Sync`）、再寄件副本（`Sending/SentCopy`，含結果待確認的核對與 `Sending/PostSend` 的送出後的處理）。送出後的已回覆、已轉寄與封存是來源為自動的批次，經過操作日誌送出。
 - **寄送。** `Sending/Freezing` 在一個交易中組裝規範形式的 MIME（`Mime/Composing`）、寫入快照、建立寄送並把草稿改為已提交；`Sending` 的儲存以目前的狀態為條件執行每一個轉換，介面與排程的要求都是這樣的轉換。`Sending/Transport` 的寄送工作者（主機服務）逐帳號依序、每次以新的 SMTP 連線提交，並依傳送進度分類結果。
-- **本機排程。** `Scheduling` 的排程服務（主機服務）只為最早到期的排程設一個計時器；處理常式依種類以 `IScheduleHandler` 登錄（寄送的是 `Sending` 的寄送排程處理常式），排程的狀態與擁有者的轉換在同一個交易中寫入。之後的稍後處理與提醒以新的種類加入。
+- **本機排程。** `Scheduling` 的排程服務（主機服務）只為最早到期的排程設一個計時器；處理常式依種類以 `IScheduleHandler` 登錄（寄送、稍後處理的喚回、提醒的期限），排程的狀態與擁有者的轉換在同一個交易中寫入。
 - **介面。** Presentation 的 `ComposeLauncher` 是開啟撰寫檢視的唯一入口（`IComposeLauncher`），擁有所有開啟中的撰寫檢視；顯示由 Desktop 的 `Compose` 承載（閱讀區下方的內嵌撰寫區、獨立撰寫視窗）。`Sending` 的寄送協調處理送出前檢查、等待附件、凍結與倒數通知；`Outbox` 是待寄匣。編輯器以標準的 WebView2 控制項承載 `src/web/src/editor` 的網頁資產，使用自己的使用者資料夾，只提供編輯器的資產與已登錄的圖片，其他請求與導覽一律拒絕；收件者欄位的控制項在 DesignSystem 的 `Mail`。
 
 ## 介面
@@ -203,17 +210,25 @@ flowchart LR
 - **網頁內容**（郵件閱讀區與撰寫編輯器）使用標準的 WebView2 控制項。它是獨立的子視窗，同一個視窗內的 WPF 元素無法畫在它上面；需要出現在上方的介面以彈出層呈現，或在開啟前把網頁區換成快照。見 [ADR-0012](adr/0012-web-content-hosting-and-overlays.md)。
 - **閱讀與撰寫是兩個信任區**：閱讀區承載不可信的郵件 HTML，以沙箱框架與內容安全政策隔離，而且閱讀區的瀏覽器沒有對外網路，它需要的資源都由主機提供；編輯器只載入應用程式自己的資產。見 [ADR-0007](adr/0007-html-rendering-and-compose-editor.md)。網頁資產以 TypeScript 撰寫，放在 `src/web/`，建置期打包，執行期不載入任何外部資源。
 
-## 尚未實作的部分
+## 其他功能的位置
 
-| 範圍 | 設計紀錄 |
-|------|----------|
-| AI | [ADR-0008](adr/0008-ai-architecture-and-trust-boundaries.md) |
-| OAuth（機密保存已實作，見「本機儲存」） | [ADR-0009](adr/0009-secrets-oauth-and-security-boundaries.md) |
-| 搜尋介面與查詢語法（全文索引已實作） | [ADR-0005](adr/0005-local-storage-and-reactive-data.md) |
+下列功能的規則與理由在對應的規格章節與決策紀錄，程式依上方的資料夾表分在各專案：
+
+| 範圍 | 規格 | 決策紀錄 |
+|------|------|----------|
+| 郵件操作與操作日誌 | 第 6 章 | [ADR-0015](adr/0015-mail-operations-journal.md) |
+| 搜尋與台灣繁體顯示 | 第 9、12 章 | [ADR-0017](adr/0017-search-and-taiwan-traditional-display.md) |
+| 規則、稍後處理、提醒與聯絡人 | 第 10 章 | [ADR-0018](adr/0018-rules-snooze-reminders-contacts.md) |
+| AI 閘道、信箱存取工具與 MCP 伺服器 | 第 11 章 | [ADR-0008](adr/0008-ai-architecture-and-trust-boundaries.md)、[ADR-0019](adr/0019-ai-gateway-agent-tools-and-permissions.md) |
+| Windows 整合、多視窗與本機封存 | 第 13 章 | [ADR-0020](adr/0020-windows-integration-and-local-archive.md) |
+| 設定中心、診斷與備份還原 | 第 14 章 | [ADR-0021](adr/0021-settings-diagnostics-backup-restore.md) |
+| 封裝、安裝與更新 | 第 15 章 | [ADR-0022](adr/0022-packaging-installation-and-updates.md) |
+
+R1 之後的擴充（例如通訊錄與行事曆的同步）見 [功能取捨矩陣](FEATURE_MATRIX.md)。
 
 ## 建置
 
 - 目標框架、分析規則與警告視為錯誤集中在根目錄的 `Directory.Build.props`。
 - 套件版本集中在 `Directory.Packages.props`，一律釘選確切版本；每個專案都有鎖定檔。
 - 所有專案的建置輸出集中在根目錄的 `artifacts/`；以環境變數 `ArtifactsPath` 可以導向別處。
-- 指令與前置需求見 [開發指南](DEVELOPMENT.md)，測試見 [測試與驗證](TESTING.md)。
+- 指令與前置需求見 [開發指南](DEVELOPMENT.md)，測試見 [測試與驗證](TESTING.md)，發行與封裝見 [操作手冊](OPERATIONS.md#發行)。
