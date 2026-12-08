@@ -2,6 +2,7 @@ using MailDesk.Core.Updates;
 using MailDesk.Presentation.Settings.Pages;
 using MailDesk.Presentation.Tests.Mailbox;
 using MailDesk.Presentation.Tests.Shell;
+using MailDesk.Presentation.Updates;
 
 namespace MailDesk.Presentation.Tests.Updates;
 
@@ -133,7 +134,7 @@ public sealed class AboutPageUpdateTests
             new AboutInfo("1.0.0", @"C:\profile", @"C:\app\LICENSE", @"C:\app\THIRD_PARTY_NOTICES.md", _ => true, _ => true),
             new AboutUpdates(
                 _updates,
-                _settings,
+                new UpdatePreferences(_settings),
                 () =>
                 {
                     _restarts++;

@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.Input;
-using MailDesk.Core.Settings;
 using MailDesk.Core.Updates;
 using MailDesk.Presentation.Diagnostics;
 using MailDesk.Presentation.Settings.Center;
@@ -26,12 +25,12 @@ public sealed record AboutInfo(
 /// 「關於」頁上更新的部分需要的服務。更新來源未設定的建置不提供這一組，頁面因此不顯示任何更新的項目。
 /// </summary>
 /// <param name="Service">更新服務。</param>
-/// <param name="Settings">自動檢查的偏好。</param>
+/// <param name="Preferences">自動檢查的偏好；與排程自動檢查的地方是同一個執行個體，開關因此立即生效。</param>
 /// <param name="DownloadAndRestart">下載並經由共同的結束流程重新啟動。</param>
 /// <param name="Time">顯示上次檢查時間用。</param>
 public sealed record AboutUpdates(
     IUpdateService Service,
-    ISettingsStore Settings,
+    UpdatePreferences Preferences,
     Func<Task> DownloadAndRestart,
     TimeProvider Time);
 
@@ -106,7 +105,7 @@ public sealed class AboutPage : SettingsPage
     /// <summary>啟動後與每天自動檢查一次。</summary>
     public bool AutomaticCheck
     {
-        get => _updates is null || _updates.Settings.Read(UpdateSettings.SectionName, UpdateSettings.Default).AutomaticCheck;
+        get => _updates is null || _updates.Preferences.AutomaticCheck;
         set
         {
             if (_updates is not { } updates || value == AutomaticCheck)
@@ -114,9 +113,7 @@ public sealed class AboutPage : SettingsPage
                 return;
             }
 
-            Run(() => updates.Settings.Write(
-                UpdateSettings.SectionName,
-                updates.Settings.Read(UpdateSettings.SectionName, UpdateSettings.Default) with { AutomaticCheck = value }));
+            Run(() => updates.Preferences.SetAutomaticCheck(value));
             OnPropertyChanged();
         }
     }

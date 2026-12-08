@@ -1,6 +1,7 @@
 using MailDesk.Core.Updates;
 using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Settings.Pages;
 using MailDesk.Presentation.Tests.Attention;
 using MailDesk.Presentation.Tests.Mailbox;
 using MailDesk.Presentation.Tests.Shell;
@@ -19,12 +20,14 @@ public sealed class UpdateNoticeTests : IDisposable
     private readonly RecordingShutdown _shutdown = new();
     private readonly FakeUpdateService _updates = new();
     private readonly AttentionService _attention;
+    private readonly UpdatePreferences _preferences;
     private readonly UpdateNotice _notice;
 
     public UpdateNoticeTests()
     {
         _attention = new AttentionService(_settings, _clock);
-        _notice = new UpdateNotice(_attention, _updates, _settings, _shutdown, _clock, new InlineSynchronizationContext());
+        _preferences = new UpdatePreferences(_settings);
+        _notice = new UpdateNotice(_attention, _updates, _preferences, _shutdown, _clock, new InlineSynchronizationContext());
     }
 
     public void Dispose() => _notice.Dispose();
@@ -55,6 +58,59 @@ public sealed class UpdateNoticeTests : IDisposable
         Assert.Equal(0, _updates.Checks);
         _clock.Advance(TimeSpan.FromDays(3));
         Assert.Equal(0, _updates.Checks);
+    }
+
+    /// <summary>執行中關閉自動檢查立即生效：之後不再每天檢查，已列出的項目保留到使用者略過或處理。</summary>
+    [Fact]
+    public void Turning_automatic_checking_off_while_running_stops_the_daily_check_and_keeps_the_item()
+    {
+        _notice.Start();
+        _updates.Publish(UpdateState.UpdateAvailable, "2.0.0");
+        Assert.Equal(1, _updates.Checks);
+
+        _preferences.SetAutomaticCheck(false);
+
+        Assert.Equal(0, _clock.ActiveTimers);
+        _clock.Advance(TimeSpan.FromDays(3));
+        Assert.Equal(1, _updates.Checks);
+        Assert.Single(_attention.Items);
+    }
+
+    /// <summary>執行中開啟自動檢查立即生效：立刻檢查一次，之後每天一次，與啟動時開啟的規則相同。</summary>
+    [Fact]
+    public void Turning_automatic_checking_on_while_running_checks_at_once_and_then_once_a_day()
+    {
+        _preferences.SetAutomaticCheck(false);
+        _notice.Start();
+        Assert.Equal(0, _updates.Checks);
+
+        _preferences.SetAutomaticCheck(true);
+        Assert.Equal(1, _updates.Checks);
+        Assert.Equal(1, _clock.ActiveTimers);
+
+        _clock.Advance(TimeSpan.FromDays(1));
+        Assert.Equal(2, _updates.Checks);
+    }
+
+    /// <summary>「關於」頁的開關與自動檢查的排程是同一個偏好：在頁面上切換，排程立即跟著改變。</summary>
+    [Fact]
+    public void The_switch_on_the_about_page_takes_effect_without_a_restart()
+    {
+        using AboutPage page = new(
+            new AboutInfo("1.0.0", @"C:\profile", @"C:\app\LICENSE", @"C:\app\THIRD_PARTY_NOTICES.md", _ => true, _ => true),
+            new AboutUpdates(_updates, _preferences, () => Task.CompletedTask, _clock),
+            new InlineSynchronizationContext());
+        _notice.Start();
+        Assert.Equal(1, _updates.Checks);
+
+        page.AutomaticCheck = false;
+        _clock.Advance(TimeSpan.FromDays(2));
+        Assert.Equal(1, _updates.Checks);
+
+        page.AutomaticCheck = true;
+        Assert.Equal(2, _updates.Checks);
+        _clock.Advance(TimeSpan.FromDays(1));
+        Assert.Equal(3, _updates.Checks);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using MailDesk.Core.Settings;
 using MailDesk.Core.Updates;
 using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.Feedback;
@@ -12,6 +11,8 @@ namespace MailDesk.Presentation.Updates;
 /// <remarks>
 /// <para>
 /// 自動檢查在啟動後做一次，之後每天一次；在設定中心關閉之後就只剩手動的「檢查更新」。
+/// 開關立即生效：執行中關閉時停止每天的檢查（已列出的項目保留到使用者略過或處理），
+/// 執行中開啟時立刻檢查一次，之後每天一次。
 /// 由備份還原之後的暫停不影響更新：暫停擋的是會寄出或改變郵件的動作，檢查版本不是其中之一。
 /// </para>
 /// <para>
@@ -36,43 +37,44 @@ public sealed class UpdateNotice : IDisposable
 
     private readonly AttentionService _attention;
     private readonly IUpdateService _updates;
-    private readonly ISettingsStore _settings;
+    private readonly UpdatePreferences _preferences;
     private readonly IApplicationShutdown _shutdown;
     private readonly TimeProvider _time;
     private readonly SynchronizationContext _ui;
     private readonly CancellationTokenSource _stopping = new();
     private ITimer? _timer;
+    private bool _started;
     private bool _disposed;
 
     /// <param name="attention">登記項目的地方。</param>
     /// <param name="updates">更新服務。</param>
-    /// <param name="settings">自動檢查的偏好。</param>
+    /// <param name="preferences">自動檢查的偏好；與「關於」頁的開關是同一個執行個體，變更立即生效。</param>
     /// <param name="shutdown">共同的結束流程；套用更新時走它。</param>
     /// <param name="time">自動檢查的計時。</param>
     /// <param name="ui">介面執行緒的同步內容；更新服務在背景執行緒上通知狀態改變。</param>
     public UpdateNotice(
         AttentionService attention,
         IUpdateService updates,
-        ISettingsStore settings,
+        UpdatePreferences preferences,
         IApplicationShutdown shutdown,
         TimeProvider time,
         SynchronizationContext ui)
     {
         ArgumentNullException.ThrowIfNull(attention);
         ArgumentNullException.ThrowIfNull(updates);
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(preferences);
         ArgumentNullException.ThrowIfNull(shutdown);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(ui);
         _attention = attention;
         _updates = updates;
-        _settings = settings;
+        _preferences = preferences;
         _shutdown = shutdown;
         _time = time;
         _ui = ui;
     }
 
-    /// <summary>開始追蹤更新的狀態，並在開啟自動檢查時立刻檢查一次。只呼叫一次。</summary>
+    /// <summary>開始追蹤更新的狀態與自動檢查的開關，並在開啟自動檢查時立刻檢查一次。只呼叫一次。</summary>
     public void Start()
     {
         if (_disposed || !_updates.IsAvailable)
@@ -80,16 +82,11 @@ public sealed class UpdateNotice : IDisposable
             return;
         }
 
+        _started = true;
         _updates.StatusChanged += OnStatusChanged;
+        _preferences.Changed += OnPreferencesChanged;
         Apply();
-        if (!_settings.Read(UpdateSettings.SectionName, UpdateSettings.Default).AutomaticCheck)
-        {
-            return;
-        }
-
-        // 啟動後的那一次直接做，不等計時器：之後才是每天一次
-        _timer = _time.CreateTimer(_ => _ui.Post(_ => CheckInBackground(), null), null, CheckInterval, CheckInterval);
-        CheckInBackground();
+        ScheduleAutomaticChecks();
     }
 
     public void Dispose()
@@ -101,11 +98,50 @@ public sealed class UpdateNotice : IDisposable
 
         _disposed = true;
         _updates.StatusChanged -= OnStatusChanged;
+        _preferences.Changed -= OnPreferencesChanged;
         _timer?.Dispose();
         _stopping.Cancel();
         _stopping.Dispose();
         _attention.Withdraw(Source);
     }
+
+    /// <summary>
+    /// 依開關開始或停止自動檢查。開始時立刻檢查一次，不等計時器，之後才是每天一次；
+    /// 停止時只取消計時器，已列出的項目保留，手動的「檢查更新」照常可用。
+    /// </summary>
+    private void ScheduleAutomaticChecks()
+    {
+        if (_disposed || !_started)
+        {
+            return;
+        }
+
+        if (!_preferences.AutomaticCheck)
+        {
+            _timer?.Dispose();
+            _timer = null;
+            return;
+        }
+
+        if (_timer is not null)
+        {
+            return;
+        }
+
+        // 關閉之前已經排進介面執行緒的那一次不再檢查
+        _timer = _time.CreateTimer(_ => _ui.Post(_ => CheckIfStillScheduled(), null), null, CheckInterval, CheckInterval);
+        CheckInBackground();
+    }
+
+    private void CheckIfStillScheduled()
+    {
+        if (_timer is not null)
+        {
+            CheckInBackground();
+        }
+    }
+
+    private void OnPreferencesChanged(object? sender, EventArgs e) => ScheduleAutomaticChecks();
 
     private void CheckInBackground()
     {

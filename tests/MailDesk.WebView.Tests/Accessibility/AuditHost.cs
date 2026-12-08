@@ -17,6 +17,7 @@ using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Startup;
+using MailDesk.Presentation.Updates;
 using MailDesk.WebView.Tests.ReaderHosting;
 using MailDesk.WebView.Tests.WebRegion;
 using Microsoft.Extensions.DependencyInjection;
@@ -307,6 +308,7 @@ internal sealed partial class AuditHost : IAsyncDisposable
         if (updates is not null)
         {
             services.AddSingleton(updates);
+            services.AddSingleton(provider => new UpdatePreferences(provider.GetRequiredService<ISettingsStore>()));
         }
 
         if (!shellPresenters)
