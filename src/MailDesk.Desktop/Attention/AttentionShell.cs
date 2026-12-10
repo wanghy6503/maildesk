@@ -193,6 +193,14 @@ internal sealed partial class AttentionShell : IDisposable
                 source => source.Start);
         }
 
+        // MailDesk 代寄的邀請郵件沒有寄出時（例如沒有可以寄送的身分）：再試一次或不寄了
+        if (provider.GetService<ICalendarInvitations>() is { } invitations)
+        {
+            shell.Add(
+                new CalendarInvitationAttentionSource(attention, invitations, provider.GetRequiredService<ConfirmationService>(), ui, failed),
+                source => source.Start);
+        }
+
         return shell;
     }
 

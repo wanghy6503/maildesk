@@ -357,4 +357,25 @@
   <data name="NoteRemoveFailed" xml:space="preserve">
     <value>The event could not be removed: it no longer exists or cannot be changed.</value>
   </data>
+  <data name="InvitationAttentionTitle" xml:space="preserve">
+    <value>Invitation not sent</value>
+  </data>
+  <data name="InvitationAttentionDescription" xml:space="preserve">
+    <value>This invitation was not sent: {0}</value>
+  </data>
+  <data name="InvitationAttentionReasonIdentityUnavailable" xml:space="preserve">
+    <value>There is no identity to send it from (the identity was deleted or the account is disabled); add one and try again.</value>
+  </data>
+  <data name="InvitationAttentionReasonFailed" xml:space="preserve">
+    <value>It could not be handed to sending.</value>
+  </data>
+  <data name="InvitationAttentionAction" xml:space="preserve">
+    <value>Resolve</value>
+  </data>
+  <data name="InvitationAttentionRetry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="InvitationAttentionDiscard" xml:space="preserve">
+    <value>Do not send</value>
+  </data>
 </root>

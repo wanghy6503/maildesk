@@ -357,4 +357,25 @@
   <data name="NoteRemoveFailed" xml:space="preserve">
     <value>無法從行事曆移除：事件已不存在或無法修改。</value>
   </data>
+  <data name="InvitationAttentionTitle" xml:space="preserve">
+    <value>邀請郵件沒有寄出</value>
+  </data>
+  <data name="InvitationAttentionDescription" xml:space="preserve">
+    <value>這封邀請郵件沒有寄出：{0}</value>
+  </data>
+  <data name="InvitationAttentionReasonIdentityUnavailable" xml:space="preserve">
+    <value>沒有可以寄送的身分（身分已刪除或帳號已停用），補上之後可以再試一次。</value>
+  </data>
+  <data name="InvitationAttentionReasonFailed" xml:space="preserve">
+    <value>無法交給寄送。</value>
+  </data>
+  <data name="InvitationAttentionAction" xml:space="preserve">
+    <value>處理</value>
+  </data>
+  <data name="InvitationAttentionRetry" xml:space="preserve">
+    <value>再試一次</value>
+  </data>
+  <data name="InvitationAttentionDiscard" xml:space="preserve">
+    <value>不寄了</value>
+  </data>
 </root>
