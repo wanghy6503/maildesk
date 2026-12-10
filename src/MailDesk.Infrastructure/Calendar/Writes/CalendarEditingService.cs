@@ -19,9 +19,9 @@ public sealed class CalendarEditingChoices
 }
 
 /// <summary>
-/// 事件的建立、修改與刪除（<see cref="ICalendarEditing"/>）與行事曆的復原與重做（<see cref="ICalendarUndo"/>）：
-/// 檢查同步是否開啟、行事曆是否可寫入、角色與範圍，在本機顯示的內容上先以引擎判斷（本機的顯示已不是看到的值時是事件不存在），
-/// 再在一個交易中更新本機的顯示並新增意圖、叫醒帳號的同步送出；成功排入時加入復原堆疊。
+/// 事件的建立、修改與刪除（<see cref="ICalendarEditing"/>）、移除被取消的事件（<see cref="ICalendarCancellations"/>）與行事曆的復原與重做
+/// （<see cref="ICalendarUndo"/>）：檢查同步是否開啟、行事曆是否可寫入、角色與範圍，在本機顯示的內容上先以引擎判斷
+/// （本機的顯示已不是看到的值時是事件不存在），再在一個交易中更新本機的顯示並新增意圖、叫醒帳號的同步送出；成功排入時加入復原堆疊。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -30,11 +30,11 @@ public sealed class CalendarEditingChoices
 /// </para>
 /// <para>
 /// 復原堆疊在記憶體中、只屬於行事曆，最多 50 個項目，重新啟動後是空的；新的動作清空重做。每個項目記下每個受影響的資源在動作之前與之後
-/// 顯示的內容，復原與重做以復原的意圖寫回（伺服器的內容已被其他地方修改時不覆寫，列入需要處理）；動作的寫入在伺服器上確認後，
+/// 顯示的內容，復原與重做以一筆復原的意圖寫回（伺服器的內容已被其他地方修改時不覆寫，列入需要處理）；動作的寫入在伺服器上確認後，
 /// 快照改為伺服器確認的內容，伺服器改寫內容時復原仍然對得上。日誌只記錄識別碼與結果。可以從任何執行緒呼叫。
 /// </para>
 /// </remarks>
-public sealed partial class CalendarEditingService : ICalendarEditing, ICalendarUndo, IDisposable
+public sealed partial class CalendarEditingService : ICalendarEditing, ICalendarCancellations, ICalendarUndo, IDisposable
 {
     /// <summary>上次成功建立事件的行事曆記在設定的這個區段。</summary>
     public const string SettingsSection = "calendarEditing";
@@ -216,6 +216,18 @@ public sealed partial class CalendarEditingService : ICalendarEditing, ICalendar
         return Finish(CalendarEditKind.Delete, await QueuedAsync(queued, CalendarIntentKinds.Delete, unsafePayload, cancellationToken).ConfigureAwait(false));
     }
 
+    public async Task<CalendarEventEditResult> RemoveCancelledAsync(CalendarResourceId resource, CalendarTime? occurrence, CancellationToken cancellationToken = default)
+    {
+        if (await CheckAsync(resource, cancellationToken).ConfigureAwait(false) is { } refused)
+        {
+            return Finish(CalendarEditKind.RemoveCancelled, refused);
+        }
+
+        DateTimeOffset now = _time.GetUtcNow();
+        CalendarQueuedEdit queued = await _store.QueueEditAsync(resource, view => DecideCancel(view, occurrence, now), cancellationToken).ConfigureAwait(false);
+        return Finish(CalendarEditKind.RemoveCancelled, await QueuedAsync(queued, CalendarIntentKinds.Cancel, null, cancellationToken).ConfigureAwait(false));
+    }
+
     public async Task OverwriteAsync(CalendarChangeId change, CancellationToken cancellationToken = default)
     {
         AccountId? account = await _store.OverwriteAsync(change, cancellationToken).ConfigureAwait(false);
@@ -304,6 +316,23 @@ public sealed partial class CalendarEditingService : ICalendarEditing, ICalendar
             : (CalendarEditDecision.Refuse(Outcome(applied.Status)), payload);
     }
 
+    /// <summary>
+    /// 移除被取消的事件：在本機顯示的內容上以引擎判斷（不比較看到的值、不改序號與時間戳記）。那一次所屬的 <c>UID</c>
+    /// （一個資源有多個 <c>UID</c> 時）由讀出事件決定，讀不出來時（例如那一次已經移除）用資源中第一個事件的。
+    /// </summary>
+    private static CalendarEditDecision DecideCancel(CalendarResourceView view, CalendarTime? occurrence, DateTimeOffset now)
+    {
+        if (view.Display is not { } text || (Read(view, text, occurrence, now)?.Uid ?? view.Uid) is not { } uid)
+        {
+            return CalendarEditDecision.Refuse(CalendarEditOutcome.EventNotFound);
+        }
+
+        CalendarApplyResult applied = CalendarEventEditor.ApplyCancellation(text, uid, occurrence, view.Context.For(now, force: false));
+        return applied.Status == CalendarApplyStatus.Applied
+            ? CalendarEditDecision.Queue(CalendarIntentKinds.Cancel, CalendarEditIntents.Write(new CalendarCancelIntent(uid, occurrence, now, SummaryOf(text))))
+            : CalendarEditDecision.Refuse(Outcome(applied.Status));
+    }
+
     /// <summary>修改與刪除之前的檢查：資源存在、帳號開啟同步、行事曆是自己的、可寫入的。可以繼續時為 <see langword="null"/>。</summary>
     private async Task<CalendarEventEditResult?> CheckAsync(CalendarResourceId resource, CancellationToken cancellationToken)
     {
@@ -351,8 +380,9 @@ public sealed partial class CalendarEditingService : ICalendarEditing, ICalendar
     }
 
     /// <summary>
-    /// 復原（以動作之後的快照為預期、之前的為目標）或重做（相反）一個項目：每個資源一筆復原的意圖。復原依記錄的順序（分割先恢復原系列、
-    /// 再刪除剩下的部分，失敗時看到重複而不是缺少），重做相反。成功排入時項目移到另一個堆疊；本機的顯示已不是預期的內容時不排入並捨棄項目，
+    /// 復原（以動作之後的快照為預期、之前的為目標）或重做（相反）一個項目：一筆復原的意圖涵蓋項目的所有資源。建設性的資源在前
+    /// （重新建立、再來是修改），破壞性的在後（刪除）：分割的復原先恢復原系列、再刪除剩下的部分，重做先建立剩下的部分、再截止原系列，
+    /// 送出時前一個確認之後才送出下一個，失敗時看到重複而不是缺少。成功排入時項目移到另一個堆疊；本機的顯示已不是預期的內容時不排入並捨棄項目，
     /// 已經是目標的內容時視為已完成。
     /// </summary>
     private async Task<CalendarEventEditResult?> ReplayAsync(CalendarUndoEntry? entry, bool undo, CancellationToken cancellationToken)
@@ -363,33 +393,19 @@ public sealed partial class CalendarEditingService : ICalendarEditing, ICalendar
         }
 
         RaiseChanged();
-        DateTimeOffset now = _time.GetUtcNow();
-        CalendarEventEditResult? first = null;
-        CalendarEditOutcome outcome = CalendarEditOutcome.NoChange;
-        AccountId? account = null;
-        foreach (CalendarUndoPart part in undo ? entry.Parts : entry.Parts.Reverse())
+        List<RestorePart> parts =
+        [
+            .. entry.Parts
+                .Select(part => undo ? new RestorePart(part, part.After, part.Before) : new RestorePart(part, part.Before, part.After))
+                .OrderBy(part => part.Target is null ? 2 : part.Expected is null ? 0 : 1),
+        ];
+        (CalendarEventEditResult result, AccountId? account) = await RestoreAsync(parts, undo, _time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        if (result.Outcome is not (CalendarEditOutcome.Queued or CalendarEditOutcome.NoChange))
         {
-            (string? expected, string? target) = undo ? (part.After, part.Before) : (part.Before, part.After);
-            (CalendarEventEditResult result, AccountId? owner) = await RestoreAsync(part, expected, target, now, cancellationToken).ConfigureAwait(false);
-            account ??= owner;
-            if (result.Outcome == CalendarEditOutcome.Queued)
-            {
-                part.Pending(result.Change!.Value, result.Resource, undo ? CalendarUndoSide.Before : CalendarUndoSide.After);
-                first ??= result;
-                outcome = CalendarEditOutcome.Queued;
-            }
-            else if (result.Outcome != CalendarEditOutcome.NoChange)
-            {
-                // 不能復原（已在其他地方修改、行事曆已不可寫入）：項目捨棄，不移到另一個堆疊
-                UndoRefused(_logger, entry.Id, result.Outcome);
-                if (account is { } queuedAccount && outcome == CalendarEditOutcome.Queued)
-                {
-                    _trigger?.ChangesQueued(queuedAccount);
-                }
-
-                RaiseChanged();
-                return result;
-            }
+            // 不能復原（已在其他地方修改、行事曆已不可寫入）：項目捨棄，不移到另一個堆疊
+            UndoRefused(_logger, entry.Id, result.Outcome);
+            RaiseChanged();
+            return result;
         }
 
         if (undo)
@@ -401,19 +417,22 @@ public sealed partial class CalendarEditingService : ICalendarEditing, ICalendar
             _history.PushUndo(entry);
         }
 
-        if (account is { } changed && outcome == CalendarEditOutcome.Queued)
+        if (account is { } changed)
         {
             _trigger?.ChangesQueued(changed);
         }
 
         RaiseChanged();
-        return first ?? new CalendarEventEditResult(outcome);
+        return result;
     }
 
-    /// <summary>一個資源的復原：本機還有這個網址的資源時在它上面排入，沒有時以原來的網址重新建立。</summary>
-    private async Task<(CalendarEventEditResult Result, AccountId? Account)> RestoreAsync(CalendarUndoPart part, string? expected, string? target, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <summary>
+    /// 排入一個項目的復原的意圖（一個項目的資源都在同一個行事曆）。本機已不在的資源：預期它存在時不能復原，目標也是不存在時不用處理；
+    /// 其他的在本機還有這個網址的資源時在它上面排入，沒有時以原來的網址重新建立。
+    /// </summary>
+    private async Task<(CalendarEventEditResult Result, AccountId? Account)> RestoreAsync(IReadOnlyList<RestorePart> parts, bool undo, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        StoredCalendar? calendar = await _store.GetCalendarAsync(part.Calendar, cancellationToken).ConfigureAwait(false);
+        StoredCalendar? calendar = await _store.GetCalendarAsync(parts[0].Part.Calendar, cancellationToken).ConfigureAwait(false);
         if (calendar is null || !calendar.AcceptsWrites)
         {
             return (new CalendarEventEditResult(CalendarEditOutcome.CalendarNotWritable), null);
@@ -424,41 +443,75 @@ public sealed partial class CalendarEditingService : ICalendarEditing, ICalendar
             return (new CalendarEventEditResult(CalendarEditOutcome.NotSyncing), null);
         }
 
-        string summary = SummaryOf(target ?? expected);
-        string payload = CalendarEditIntents.Write(new CalendarRestoreIntent(expected, target, expected is null ? part.Href.AbsoluteUri : null, now, false, summary));
-        CalendarResourceId? existing = await _store.FindResourceAsync(calendar.Id, part.Href, cancellationToken).ConfigureAwait(false);
-        CalendarQueuedEdit queued;
-        if (existing is not { } resource)
+        var included = new List<RestorePart>(parts.Count);
+        foreach (RestorePart part in parts)
         {
-            if (expected is not null)
+            if (await _store.FindResourceAsync(calendar.Id, part.Part.Href, cancellationToken).ConfigureAwait(false) is null)
             {
-                return (new CalendarEventEditResult(CalendarEditOutcome.EventNotFound), null);
-            }
-
-            if (target is null)
-            {
-                return (new CalendarEventEditResult(CalendarEditOutcome.NoChange), null);
-            }
-
-            queued = await _store.QueueNewResourceAsync(calendar, part.Href, CalendarIntentKinds.Restore, payload, cancellationToken).ConfigureAwait(false);
-        }
-        else
-        {
-            queued = await _store.QueueEditAsync(
-                resource,
-                view =>
+                if (part.Expected is not null)
                 {
-                    CalendarApplyResult applied = CalendarEventEditor.Restore(view.Display, expected, target, view.Context.For(now, force: false));
-                    return applied.Status == CalendarApplyStatus.Applied
-                        ? CalendarEditDecision.Queue(CalendarIntentKinds.Restore, payload)
-                        : CalendarEditDecision.Refuse(applied.Status == CalendarApplyStatus.Diverged ? CalendarEditOutcome.EventNotFound : Outcome(applied.Status));
-                },
-                cancellationToken).ConfigureAwait(false);
+                    return (new CalendarEventEditResult(CalendarEditOutcome.EventNotFound), null);
+                }
+
+                if (part.Target is null)
+                {
+                    continue;
+                }
+            }
+
+            included.Add(part);
         }
 
-        return queued is { Outcome: CalendarEditOutcome.Queued, Change: { } change, Resource: { } queuedResource }
-            ? (new CalendarEventEditResult(CalendarEditOutcome.Queued, change, queuedResource), calendar.Account)
-            : (new CalendarEventEditResult(queued.Outcome), null);
+        if (included.Count == 0)
+        {
+            return (new CalendarEventEditResult(CalendarEditOutcome.NoChange), null);
+        }
+
+        RestorePart first = included[0];
+        string payload = CalendarEditIntents.Write(
+            new CalendarRestoreIntent(first.Expected, first.Target, first.Recreates, now, false, SummaryOf(first.Target ?? first.Expected))
+            {
+                Then = included.Count > 1 ? new CalendarRestorePart(included[1].Expected, included[1].Target, included[1].Recreates) : null,
+            });
+        CalendarQueuedRestore queued = await _store.QueueRestoreAsync(
+            calendar,
+            [.. included.Select(part => new CalendarRestoreTarget(part.Part.Href, part.Expected, part.Target))],
+            payload,
+            (shown, context) => DecideRestore(included, shown, context.For(now, force: false)),
+            cancellationToken).ConfigureAwait(false);
+        if (queued is not { Outcome: CalendarEditOutcome.Queued, Change: { } change })
+        {
+            return (new CalendarEventEditResult(queued.Outcome), null);
+        }
+
+        for (int index = 0; index < included.Count; index++)
+        {
+            included[index].Part.Pending(change, queued.Resources[index], undo ? CalendarUndoSide.Before : CalendarUndoSide.After);
+        }
+
+        return (new CalendarEventEditResult(CalendarEditOutcome.Queued, change, queued.Resources[0]), calendar.Account);
+    }
+
+    /// <summary>復原在本機顯示的內容上的判斷：有資源要改變時排入；都已經是目標的內容時沒有改變；有資源已不是預期的內容時是事件不存在。</summary>
+    private static CalendarEditOutcome DecideRestore(IReadOnlyList<RestorePart> parts, IReadOnlyList<string?> shown, CalendarEditContext context)
+    {
+        bool changes = false;
+        for (int index = 0; index < parts.Count; index++)
+        {
+            CalendarApplyResult applied = CalendarEventEditor.Restore(shown[index], parts[index].Expected, parts[index].Target, context);
+            switch (applied.Status)
+            {
+                case CalendarApplyStatus.Applied:
+                    changes = true;
+                    break;
+                case CalendarApplyStatus.AlreadyApplied:
+                    break;
+                default:
+                    return Outcome(applied.Status);
+            }
+        }
+
+        return changes ? CalendarEditOutcome.Queued : CalendarEditOutcome.NoChange;
     }
 
     private long Push(IReadOnlyList<CalendarUndoPart> parts)
@@ -538,5 +591,13 @@ public sealed partial class CalendarEditingService : ICalendarEditing, ICalendar
         Create,
         Update,
         Delete,
+        RemoveCancelled,
+    }
+
+    /// <summary>復原的一個資源：項目中的資源、預期本機顯示的內容與目標的內容（不存在時為 <see langword="null"/>）。</summary>
+    private sealed record RestorePart(CalendarUndoPart Part, string? Expected, string? Target)
+    {
+        /// <summary>要重新建立時（預期不存在）原來的網址。</summary>
+        public string? Recreates => Expected is null ? Part.Href.AbsoluteUri : null;
     }
 }

@@ -5,8 +5,8 @@ namespace MailDesk.Infrastructure.Tests.Calendar.Storage;
 
 /// <summary>
 /// 行事曆的移轉：既有的帳號得到空的同步設定、同一個帳號的同一個網址只有一個行事曆、資源的版本與等待建立的條件、
-/// 刪除帳號時一路串聯刪除，而行事曆或資源消失時意圖保留下來。編輯的移轉之後：既有的意圖原樣保留（識別碼與遞增序號不變）、
-/// 五種編輯的意圖與已分歧的原因、分割的步驟與剩下的部分、本機已刪除的資源與要寄的邀請。
+/// 刪除帳號時一路串聯刪除，而行事曆或資源消失時意圖保留下來。編輯的移轉之後：既有的意圖原樣保留（識別碼與遞增序號不變，都沒有送出寫入）、
+/// 六種編輯的意圖與已分歧的原因、分割與兩個資源的復原的步驟、本機已刪除的資源，以及要寄的邀請（一定要寫明狀態：等待寫入或待寄等）。
 /// </summary>
 public sealed class CalendarSchemaTests
 {
@@ -67,10 +67,15 @@ public sealed class CalendarSchemaTests
     [InlineData("INSERT INTO calendar_change (account_id, kind, payload, state, step, created_at) VALUES (1, 'edit', '{}', 'pending', 1, 0)")]
     [InlineData("INSERT INTO calendar_change (account_id, kind, payload, state, related_resource_id, created_at) VALUES (1, 'delete', '{}', 'pending', 1, 0)")]
     [InlineData("INSERT INTO calendar_change (account_id, kind, payload, state, step, created_at) VALUES (1, 'split', '{}', 'pending', 2, 0)")]
+    [InlineData("INSERT INTO calendar_change (account_id, kind, payload, state, step, created_at) VALUES (1, 'cancel', '{}', 'pending', 1, 0)")]
+    [InlineData("INSERT INTO calendar_change (account_id, kind, payload, state, related_resource_id, created_at) VALUES (1, 'cancel', '{}', 'pending', 1, 0)")]
+    [InlineData("INSERT INTO calendar_change (account_id, kind, payload, state, written, created_at) VALUES (1, 'edit', '{}', 'pending', 2, 0)")]
     [InlineData("INSERT INTO calendar_resource (calendar_id, href, status, size, local_deleted, updated_at) VALUES (1, 'https://dav.example.com/a/work/2.ics', 'readable', 0, 2, 0)")]
-    [InlineData("INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, created_at) VALUES (1, 1, 'reply', '[]', 'x', 's', 't', 0)")]
-    [InlineData("INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, created_at) VALUES (1, 1, 'request', '{}', 'x', 's', 't', 0)")]
+    [InlineData("INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, state, created_at) VALUES (1, 1, 'reply', '[]', 'x', 's', 't', 'pending', 0)")]
+    [InlineData("INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, state, created_at) VALUES (1, 1, 'request', '{}', 'x', 's', 't', 'pending', 0)")]
     [InlineData("INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, state, created_at) VALUES (1, 1, 'request', '[]', 'x', 's', 't', 'sent', 0)")]
+    [InlineData("INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, created_at) VALUES (1, 1, 'request', '[]', 'x', 's', 't', 0)")]
+    [InlineData("INSERT INTO calendar_invitation (account_id, change_id, step, method, recipients, calendar_text, subject, summary, state, created_at) VALUES (1, 1, 2, 'request', '[]', 'x', 's', 't', 'awaiting_write', 0)")]
     public void Rows_that_break_an_invariant_are_rejected(string sql)
     {
         using SqliteConnection connection = OpenMigrated();
@@ -137,6 +142,7 @@ public sealed class CalendarSchemaTests
                                     || ifnull(attention_at, '') || '|' || step || '|' || ifnull(related_resource_id, '') || '|' || created_at, ';')
                 FROM (SELECT * FROM calendar_change ORDER BY id)
                 """));
+        Assert.Equal("0", Scalar(connection, "SELECT max(written) FROM calendar_change"));
         Execute(connection, "INSERT INTO calendar_change (account_id, kind, payload, state, created_at) VALUES (1, 'edit', '{}', 'pending', 9)");
         Assert.Equal("4", Scalar(connection, "SELECT max(id) FROM calendar_change"));
         Assert.Equal("0", Scalar(connection, "SELECT local_deleted FROM calendar_resource"));
@@ -156,17 +162,19 @@ public sealed class CalendarSchemaTests
         Execute(connection, Resource);
         Execute(connection, "INSERT INTO calendar_resource (calendar_id, href, local_content, uid, status, size, updated_at) VALUES (1, 'https://dav.example.com/a/work/rest.ics', 'x', 'u2', 'readable', 1, 0)");
 
-        foreach (string kind in new[] { "create", "edit", "delete", "restore" })
+        foreach (string kind in new[] { "create", "edit", "delete", "restore", "cancel" })
         {
             Execute(connection, "INSERT INTO calendar_change (account_id, calendar_id, resource_id, kind, payload, state, created_at) VALUES (1, 1, 1, '" + kind + "', '{}', 'pending', 0)");
         }
 
         Execute(connection, "INSERT INTO calendar_change (account_id, calendar_id, resource_id, kind, payload, state, step, related_resource_id, created_at) VALUES (1, 1, 1, 'split', '{}', 'pending', 1, 2, 0)");
+        Execute(connection, "INSERT INTO calendar_change (account_id, calendar_id, resource_id, kind, payload, state, step, related_resource_id, written, created_at) VALUES (1, 1, 1, 'restore', '{}', 'pending', 1, 2, 1, 0)");
         Execute(connection, "INSERT INTO calendar_change (account_id, kind, payload, state, attention_reason, attention_at, diverged_fields, created_at) VALUES (1, 'edit', '{}', 'attention', 'diverged', 0, '[\"summary\"]', 0)");
-        Execute(connection, "INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, created_at) VALUES (1, 5, 'request', '[\"guest@example.org\"]', 'x', 's', 't', 0)");
+        Execute(connection, "INSERT INTO calendar_invitation (account_id, change_id, step, method, recipients, calendar_text, subject, summary, state, created_at) VALUES (1, 7, 1, 'request', '[\"guest@example.org\"]', 'x', 's', 't', 'awaiting_write', 0)");
+        Execute(connection, "INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, state, created_at) VALUES (1, 7, 'cancel', '[\"guest@example.org\"]', 'x', 's', 't', 'pending', 0)");
 
-        Assert.Equal("6", Scalar(connection, "SELECT count(*) FROM calendar_change"));
-        Assert.Equal("pending", Scalar(connection, "SELECT state FROM calendar_invitation"));
+        Assert.Equal("8", Scalar(connection, "SELECT count(*) FROM calendar_change"));
+        Assert.Equal("1:awaiting_write,0:pending", Scalar(connection, "SELECT group_concat(step || ':' || state, ',') FROM (SELECT * FROM calendar_invitation ORDER BY id)"));
     }
 
     [Fact]
@@ -178,7 +186,7 @@ public sealed class CalendarSchemaTests
         Execute(connection, Resource);
         Execute(connection, Event);
         Execute(connection, Change);
-        Execute(connection, "INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, created_at) VALUES (1, 1, 'cancel', '[]', 'x', 's', 't', 0)");
+        Execute(connection, "INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, state, created_at) VALUES (1, 1, 'cancel', '[]', 'x', 's', 't', 'awaiting_write', 0)");
 
         Execute(connection, "DELETE FROM account WHERE id = 1");
 

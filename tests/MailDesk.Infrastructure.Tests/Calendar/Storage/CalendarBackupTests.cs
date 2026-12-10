@@ -49,7 +49,7 @@ public sealed class CalendarBackupTests : IAsyncLifetime
                 "INSERT INTO calendar_change (account_id, calendar_id, resource_id, kind, payload, state, created_at) VALUES (@Account, @Calendar, @Resource, 'edit', '{}', 'pending', 0)",
                 new { Account = account, Calendar = calendar, Resource = resource });
             connection.Execute(
-                "INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, created_at) VALUES (@Account, 9, 'request', '[\"guest@example.org\"]', 'x', 's', 't', 0)",
+                "INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, state, created_at) VALUES (@Account, 9, 'request', '[\"guest@example.org\"]', 'x', 's', 't', 'pending', 0)",
                 new { Account = account });
         }
 

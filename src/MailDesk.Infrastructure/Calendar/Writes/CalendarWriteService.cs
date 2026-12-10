@@ -254,7 +254,8 @@ public sealed class CalendarWriteService : ICalendarWrites, IDisposable
         CalendarIntentKinds.Add => CalendarWriteKind.AddToCalendar,
         CalendarIntentKinds.Create => CalendarWriteKind.Create,
         CalendarIntentKinds.Edit => CalendarWriteKind.Edit,
-        CalendarIntentKinds.Delete => CalendarWriteKind.Delete,
+        // 移除被取消的事件是刪除我的副本或其中的一次
+        CalendarIntentKinds.Delete or CalendarIntentKinds.Cancel => CalendarWriteKind.Delete,
         CalendarIntentKinds.Split => CalendarWriteKind.Split,
         CalendarIntentKinds.Restore => CalendarWriteKind.Restore,
         _ => CalendarWriteKind.WriteBackAnswer,

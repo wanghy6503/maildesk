@@ -271,9 +271,10 @@ public sealed partial class CalendarStore
             "SELECT id FROM calendar_resource WHERE calendar_id IN (SELECT value FROM json_each(@Ids))",
             reader => reader.GetInt64(0),
             ("@Ids", ids));
+        DropAwaitingOf(transaction, "calendar_id IN (SELECT value FROM json_each(@Ids)) AND state = 'pending'", ("@Ids", ids));
         transaction.Execute(
             """
-            UPDATE calendar_change SET state = 'attention', attention_reason = 'calendar_deleted', attention_at = @Now
+            UPDATE calendar_change SET state = 'attention', attention_reason = 'calendar_deleted', attention_at = @Now, written = 0
             WHERE calendar_id IN (SELECT value FROM json_each(@Ids)) AND state = 'pending'
             """,
             ("@Now", now),
