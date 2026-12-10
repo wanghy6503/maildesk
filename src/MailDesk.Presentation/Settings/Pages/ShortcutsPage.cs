@@ -32,6 +32,7 @@ public sealed class ShortcutsPage : SettingsPage
         CommandScope.Assistant,
         CommandScope.Compose,
         CommandScope.Calendar,
+        CommandScope.CalendarEvents,
     ];
 
     private readonly ShortcutService _shortcuts;

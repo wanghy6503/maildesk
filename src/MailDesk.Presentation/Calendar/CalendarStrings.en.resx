@@ -342,4 +342,118 @@
   <data name="Recurrence.Until" xml:space="preserve">
     <value>{0}, until {1}</value>
   </data>
+  <data name="Toolbar.NewEvent" xml:space="preserve">
+    <value>New event</value>
+  </data>
+  <data name="Details.Actions" xml:space="preserve">
+    <value>Event actions</value>
+  </data>
+  <data name="Details.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Details.EditAlarms" xml:space="preserve">
+    <value>Edit reminders</value>
+  </data>
+  <data name="Details.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Details.Remove" xml:space="preserve">
+    <value>Remove from my calendar</value>
+  </data>
+  <data name="Drag.AllDay" xml:space="preserve">
+    <value>{0} (all day)</value>
+  </data>
+  <data name="Drag.AllDayRange" xml:space="preserve">
+    <value>{0} – {1} (all day)</value>
+  </data>
+  <data name="Drag.Timed" xml:space="preserve">
+    <value>{0}, {1} – {2}</value>
+  </data>
+  <data name="Drag.TimedRange" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Move.Confirm" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Move.GuestsUpdate" xml:space="preserve">
+    <value>Guests will get an update.</value>
+  </data>
+  <data name="Move.Guest" xml:space="preserve">
+    <value>You're a guest of this event, so you can't move it. To change the time, propose a new time.</value>
+  </data>
+  <data name="Edit.ReadOnly" xml:space="preserve">
+    <value>This event is read-only and can't be changed or deleted.</value>
+  </data>
+  <data name="Move.NotFound" xml:space="preserve">
+    <value>This event is no longer in the calendar.</value>
+  </data>
+  <data name="Move.Changed" xml:space="preserve">
+    <value>This event was changed or deleted somewhere else.</value>
+  </data>
+  <data name="Move.AllDayByDay" xml:space="preserve">
+    <value>All-day events move by day. Use Alt+Left or Alt+Right.</value>
+  </data>
+  <data name="Move.TooShort" xml:space="preserve">
+    <value>The end must be later than the start.</value>
+  </data>
+  <data name="Move.NotApplied" xml:space="preserve">
+    <value>Not moved: {0}</value>
+  </data>
+  <data name="Delete.NotApplied" xml:space="preserve">
+    <value>Not deleted: {0}</value>
+  </data>
+  <data name="Change.Failed" xml:space="preserve">
+    <value>The change couldn't be made. Try again.</value>
+  </data>
+  <data name="Toast.Moved" xml:space="preserve">
+    <value>Moved "{0}"</value>
+  </data>
+  <data name="Toast.Deleted" xml:space="preserve">
+    <value>Deleted "{0}"</value>
+  </data>
+  <data name="Toast.Removed" xml:space="preserve">
+    <value>Removed "{0}" from your calendar</value>
+  </data>
+  <data name="Toast.Created" xml:space="preserve">
+    <value>Created "{0}"</value>
+  </data>
+  <data name="Toast.Saved" xml:space="preserve">
+    <value>Saved "{0}"</value>
+  </data>
+  <data name="Toast.Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Toast.Undone" xml:space="preserve">
+    <value>Undone</value>
+  </data>
+  <data name="Toast.Redone" xml:space="preserve">
+    <value>Redone</value>
+  </data>
+  <data name="Undo.Nothing" xml:space="preserve">
+    <value>There's nothing in the calendar to undo</value>
+  </data>
+  <data name="Redo.Nothing" xml:space="preserve">
+    <value>There's nothing in the calendar to redo</value>
+  </data>
+  <data name="Redo.CalendarOnly" xml:space="preserve">
+    <value>Redo is only available in the calendar</value>
+  </data>
+  <data name="Undo.NotApplied" xml:space="preserve">
+    <value>Not undone: {0}</value>
+  </data>
+  <data name="Redo.NotApplied" xml:space="preserve">
+    <value>Not redone: {0}</value>
+  </data>
+  <data name="Unavailable.ViewOnly" xml:space="preserve">
+    <value>The calendar is view-only right now</value>
+  </data>
+  <data name="Unavailable.SelectEvent" xml:space="preserve">
+    <value>Select an event first</value>
+  </data>
+  <data name="Unavailable.EditorOpen" xml:space="preserve">
+    <value>Close the event editor first</value>
+  </data>
+  <data name="Unavailable.Busy" xml:space="preserve">
+    <value>The previous change is still in progress</value>
+  </data>
 </root>

@@ -20,7 +20,8 @@ internal static partial class CalendarServiceCollectionExtensions
     /// <remarks>
     /// 行事曆的同步與展開（<c>AddCalendarSync</c>、<c>AddCalendarExpansion</c>）在容器中時才有行事曆；以範例資料啟動時沒有郵件資料庫，
     /// <see cref="CalendarViewModel"/> 解析為 <see langword="null"/>，導覽軌不顯示行事曆。容器中必須另有工作脈絡、帳號清單、短暫通知、
-    /// 連結的確認與介面執行緒的同步內容；有設定中心時，沒有開啟行事曆同步的帳號的提示可以開啟帳號設定；有事件編輯器時可以新增與編輯事件。
+    /// 連結的確認與介面執行緒的同步內容；有設定中心時，沒有開啟行事曆同步的帳號的提示可以開啟帳號設定；有事件編輯器時可以新增與編輯事件；
+    /// 有事件的編輯服務、時區與確認對話框時可以拖曳、以鍵盤移動與刪除事件；有行事曆的復原堆疊時可以復原與重做。
     /// </remarks>
     public static IServiceCollection AddCalendarInterface(this IServiceCollection services)
     {
@@ -53,6 +54,13 @@ internal static partial class CalendarServiceCollectionExtensions
                 OpenLink = address => links.HandleAsync(new LinkRequest(address, IsUserInitiated: true)),
                 OpenAccountSettings = settingsCenter is null ? null : account => settingsCenter.Open(AccountsSettingsPage.PageId, AccountsSettingsPage.ItemFor(account)),
                 Editor = provider.GetService<CalendarEventEditorFactory>(),
+
+                // 拖曳與鍵盤的移動、刪除與復原：沒有事件的編輯服務（或時區、復原堆疊）時那些動作不可用，行事曆仍可以檢視
+                Editing = provider.GetService<ICalendarEditing>(),
+                TimeZones = provider.GetService<ICalendarTimeZones>(),
+                Undo = provider.GetService<ICalendarUndo>(),
+                Confirmations = provider.GetService<ConfirmationService>(),
+                ShowToast = toasts.Show,
                 ShowNotice = message => toasts.Show(new Toast(message)),
                 ReportFailure = exception => CalendarWorkFailed(logger, exception),
             });

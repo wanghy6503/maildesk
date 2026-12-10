@@ -23,6 +23,9 @@ public sealed partial class CalendarDetailsViewModel : ObservableObject
     private readonly Func<string, Task>? _openLink;
     private readonly TimeZoneInfo _zone;
     private CalendarEventDetails? _details;
+    private CalendarEventRole? _role;
+    private bool _canEdit;
+    private bool _canDelete;
 
     internal CalendarDetailsViewModel(CalendarEventItemViewModel item, TimeZoneInfo zone, Func<string, Task>? openLink)
     {
@@ -126,6 +129,38 @@ public sealed partial class CalendarDetailsViewModel : ObservableObject
 
     /// <summary>詳情已讀到原文。</summary>
     public bool IsComplete => _details is not null;
+
+    /// <summary>我在事件中的角色；還沒讀到時為 <see langword="null"/>（不顯示動作）。</summary>
+    public CalendarEventRole? Role => _role;
+
+    /// <summary>
+    /// 「編輯」（主辦人）或「編輯提醒」（來賓）；唯讀的事件、角色還沒讀到或不能編輯事件時不顯示。
+    /// </summary>
+    public bool CanEdit => _canEdit && _role is CalendarEventRole.Organizer or CalendarEventRole.Guest;
+
+    /// <summary>「刪除」（主辦人）或「從我的行事曆移除」（來賓）；唯讀的事件、角色還沒讀到或不能刪除事件時不顯示。</summary>
+    public bool CanDelete => _canDelete && _role is CalendarEventRole.Organizer or CalendarEventRole.Guest;
+
+    /// <summary>有任何動作的按鈕。</summary>
+    public bool HasActions => CanEdit || CanDelete;
+
+    public string EditLabel => CalendarStrings.Get(_role == CalendarEventRole.Guest ? "Details.EditAlarms" : "Details.Edit");
+
+    public string DeleteLabel => CalendarStrings.Get(_role == CalendarEventRole.Guest ? "Details.Remove" : "Details.Delete");
+
+    /// <summary>讀到角色之後顯示依角色的動作（主辦人：編輯、刪除；來賓：編輯提醒、從我的行事曆移除；唯讀：沒有）。</summary>
+    internal void ApplyRole(CalendarEventRole role, bool canEdit, bool canDelete)
+    {
+        _role = role;
+        _canEdit = canEdit;
+        _canDelete = canDelete;
+        OnPropertyChanged(nameof(Role));
+        OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanDelete));
+        OnPropertyChanged(nameof(HasActions));
+        OnPropertyChanged(nameof(EditLabel));
+        OnPropertyChanged(nameof(DeleteLabel));
+    }
 
     /// <summary>本機時間：全天的是日期（多天時是範圍），計時的是日期加上開始與結束的時刻（跨日時兩邊都有日期）。</summary>
     internal static string DescribeTime(CalendarOccurrence occurrence, TimeZoneInfo zone, CultureInfo culture)

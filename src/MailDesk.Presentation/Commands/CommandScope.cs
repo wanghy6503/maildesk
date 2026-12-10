@@ -16,6 +16,12 @@ public enum CommandScope
 
     /// <summary>行事曆的檢視（取代清單與閱讀區的工作區模式）擁有焦點。</summary>
     Calendar,
+
+    /// <summary>
+    /// 行事曆中間的事件（日、週、月與議程）擁有焦點；外層是行事曆。移動、調整、編輯與刪除事件的按鍵只在這裡解析，
+    /// 右側的編輯器與詳情中的 Alt 加方向鍵、F2 與 Delete 因此留給那裡的控制項（例如展開下拉清單）。
+    /// </summary>
+    CalendarEvents,
 }
 
 public static class CommandScopes
@@ -25,6 +31,7 @@ public static class CommandScopes
     {
         CommandScope.Application => null,
         CommandScope.Window => CommandScope.Application,
+        CommandScope.CalendarEvents => CommandScope.Calendar,
         _ => CommandScope.Window,
     };
 

@@ -70,6 +70,24 @@ public sealed record CalendarServices(
     /// <summary>事件的編輯器（新增事件、編輯既有的事件）；沒有事件的編輯服務時為 <see langword="null"/>，行事曆只能檢視。</summary>
     public CalendarEventEditorFactory? Editor { get; init; }
 
+    /// <summary>
+    /// 事件的讀取與修改：拖曳與鍵盤的移動、調整與刪除直接使用它（新增與編輯經過 <see cref="Editor"/>）。
+    /// 沒有時（或沒有 <see cref="TimeZones"/> 時）事件不能拖曳或以鍵盤移動，也不能從檢視刪除。
+    /// </summary>
+    public ICalendarEditing? Editing { get; init; }
+
+    /// <summary>牆上時間與確切時刻的換算（放下的位置是本機時區的牆上時間）；沒有時事件不能拖曳或以鍵盤移動。</summary>
+    public ICalendarTimeZones? TimeZones { get; init; }
+
+    /// <summary>行事曆的復原堆疊：工作區是行事曆時的復原與重做，以及短暫通知的「復原」；沒有時兩者都不可用。</summary>
+    public ICalendarUndo? Undo { get; init; }
+
+    /// <summary>刪除的確認（主視窗的對話框）；沒有時不能從檢視刪除事件。</summary>
+    public Feedback.ConfirmationService? Confirmations { get; init; }
+
+    /// <summary>顯示帶有動作的短暫通知（移動、刪除與儲存之後的「復原」）；沒有時改以 <see cref="ShowNotice"/> 只說明結果。</summary>
+    public Action<Feedback.Toast>? ShowToast { get; init; }
+
     /// <summary>以短暫通知說明一件事（例如要前往的事件已不在行事曆中）；預設不顯示。</summary>
     public Action<string>? ShowNotice { get; init; }
 

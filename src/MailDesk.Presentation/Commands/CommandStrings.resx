@@ -192,6 +192,33 @@
   <data name="calendar.refresh" xml:space="preserve">
     <value>重新整理行事曆</value>
   </data>
+  <data name="calendar.newEvent" xml:space="preserve">
+    <value>新增事件</value>
+  </data>
+  <data name="calendar.editEvent" xml:space="preserve">
+    <value>編輯事件</value>
+  </data>
+  <data name="calendar.deleteEvent" xml:space="preserve">
+    <value>刪除事件</value>
+  </data>
+  <data name="calendar.moveEarlier" xml:space="preserve">
+    <value>事件提早 15 分鐘</value>
+  </data>
+  <data name="calendar.moveLater" xml:space="preserve">
+    <value>事件延後 15 分鐘</value>
+  </data>
+  <data name="calendar.movePreviousDay" xml:space="preserve">
+    <value>事件移到前一天</value>
+  </data>
+  <data name="calendar.moveNextDay" xml:space="preserve">
+    <value>事件移到後一天</value>
+  </data>
+  <data name="calendar.endEarlier" xml:space="preserve">
+    <value>事件提早結束</value>
+  </data>
+  <data name="calendar.endLater" xml:space="preserve">
+    <value>事件延後結束</value>
+  </data>
   <data name="ai.ask.open" xml:space="preserve">
     <value>詢問信箱</value>
   </data>
@@ -275,6 +302,9 @@
   </data>
   <data name="edit.undo" xml:space="preserve">
     <value>復原</value>
+  </data>
+  <data name="edit.redo" xml:space="preserve">
+    <value>重做</value>
   </data>
   <data name="mail.compose" xml:space="preserve">
     <value>新增郵件</value>

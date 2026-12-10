@@ -47,10 +47,16 @@ internal sealed class CalendarScreen : IAsyncDisposable
     public Window Window { get; }
 
     /// <summary>建立檢視模型與檢視、放進畫面之外的視窗並開啟行事曆，等第一次查詢完成。</summary>
-    public static async Task<CalendarScreen> OpenAsync(IReadOnlyList<CalendarOccurrence> occurrences, double width = 1232, double height = 760, CalendarEventEditorFactory? editor = null)
+    public static async Task<CalendarScreen> OpenAsync(
+        IReadOnlyList<CalendarOccurrence> occurrences,
+        double width = 1232,
+        double height = 760,
+        CalendarEventEditorFactory? editor = null,
+        Func<CalendarServices, CalendarServices>? configure = null)
     {
         var fakes = new CalendarServicesFakes(occurrences);
-        var calendar = new CalendarViewModel(new CalendarServices(
+        configure ??= services => services;
+        var calendar = new CalendarViewModel(configure(new CalendarServices(
             fakes.Query,
             fakes.Directory,
             fakes.Directory,
@@ -64,7 +70,7 @@ internal sealed class CalendarScreen : IAsyncDisposable
             OpenLink = _ => Task.CompletedTask,
             OpenAccountSettings = _ => { },
             Editor = editor,
-        });
+        }));
         // 與應用程式物件相同的資源：設計系統的入口字典（測試環境已合併）再加上外殼自己的轉換器
         if (!Application.Current.Resources.Contains("MailDesk.BooleanToVisibility"))
         {

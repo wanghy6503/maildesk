@@ -4,6 +4,7 @@ using MailDesk.Desktop.Reminders;
 using MailDesk.Desktop.Search;
 using MailDesk.Desktop.Snooze;
 using MailDesk.Presentation.Ai;
+using MailDesk.Presentation.Calendar;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Contacts;
 using MailDesk.Presentation.Folders;
@@ -35,7 +36,8 @@ internal sealed class ShellCommandContext(
     ReminderShell reminders,
     IAiAvailability ai,
     LocalArchiveCommands? localArchive = null,
-    ContactsViewModel? contacts = null) : ICommandContext
+    ContactsViewModel? contacts = null,
+    CalendarViewModel? calendar = null) : ICommandContext
 {
     public MailAccountState AccountState => options.SampleData
         ? MailAccountState.SampleData
@@ -50,8 +52,12 @@ internal sealed class ShellCommandContext(
         _ => null,
     };
 
+    /// <remarks>
+    /// 行事曆先決定：行事曆的編輯命令與重做，以及工作區是行事曆時的復原（郵件的「沒有可以復原的操作」不能擋住行事曆的復原）。
+    /// </remarks>
     public string? FindUnavailableReason(string commandId, CommandTarget? target) =>
-        mail.FindUnavailableReason(commandId, target)
+        CalendarCommands.TryFindUnavailableReason(calendar, commandId, out string? calendarReason) ? calendarReason
+        : mail.FindUnavailableReason(commandId, target)
         ?? folderStatus.FindUnavailableReason(commandId, target)
         ?? compose.Commands.FindUnavailableReason(commandId, target)
         ?? search.SavedSearches.FindUnavailableReason(commandId)

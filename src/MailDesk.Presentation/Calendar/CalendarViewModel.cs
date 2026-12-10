@@ -637,6 +637,7 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
             // 編輯中右側只顯示編輯器；離開編輯器時右側關閉，選取不變
             CloseDetails();
             editor.Closed += OnEditorClosed;
+            editor.Saved += OnEditorSaved;
             Editor = editor;
             return true;
         }
@@ -672,6 +673,7 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
         if (sender is CalendarEventEditorViewModel editor)
         {
             editor.Closed -= OnEditorClosed;
+            editor.Saved -= OnEditorSaved;
             if (ReferenceEquals(_editor, editor))
             {
                 Editor = null;
@@ -1030,7 +1032,22 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
         var details = new CalendarDetailsViewModel(item, _services.Time.LocalTimeZone, _services.OpenLink);
         Details = details;
         _detailLoad = CancellationTokenSource.CreateLinkedTokenSource(_cancellation);
-        CurrentDetailLoad = LoadDetailsAsync(details, _detailLoad.Token);
+        CurrentDetailLoad = Task.WhenAll(LoadDetailsAsync(details, _detailLoad.Token), LoadDetailsRoleAsync(details, _detailLoad.Token));
+    }
+
+    /// <summary>詳情的動作依我的角色：讀到角色之後才顯示（記住的角色立即可用）。</summary>
+    private async Task LoadDetailsRoleAsync(CalendarDetailsViewModel details, CancellationToken cancellationToken)
+    {
+        if (!CanEditEvents && !CanDeleteEvents)
+        {
+            return;
+        }
+
+        CalendarEventRole role = await GetRoleAsync(details.Item);
+        if (ReferenceEquals(_details, details) && !cancellationToken.IsCancellationRequested)
+        {
+            details.ApplyRole(role, CanEditEvents, CanDeleteEvents);
+        }
     }
 
     private async Task LoadDetailsAsync(CalendarDetailsViewModel details, CancellationToken cancellationToken)
@@ -1092,7 +1109,14 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
         }
     }
 
-    private void OnDataChanged(object? sender, EventArgs e) => _services.Ui.Post(_ => Reload(), null);
+    /// <summary>行事曆的內容改變：重新查詢；記住的角色（主辦人可能已經改變）重新讀取。</summary>
+    private void OnDataChanged(object? sender, EventArgs e) => _services.Ui.Post(
+        _ =>
+        {
+            _roles.Clear();
+            Reload();
+        },
+        null);
 
     private void OnCalendarsChanged(object? sender, EventArgs e) => _services.Ui.Post(_ => RefreshCalendars(), null);
 
