@@ -2,12 +2,16 @@ using MailDesk.Core.Compose;
 using MailDesk.Core.Compose.Drafts;
 using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Compose;
+using MailDesk.Presentation.Compose.Recipients;
 using MailDesk.Presentation.Tests.Mailbox;
 using static MailDesk.Presentation.Tests.Compose.ComposeTest;
 
 namespace MailDesk.Presentation.Tests.Compose;
 
-/// <summary>回覆時撰寫檢視在收件者旁顯示「回覆地址與寄件者不同」：來源郵件的回覆地址與寄件者的可註冊網域不同時。</summary>
+/// <summary>
+/// 回覆時撰寫檢視在收件者旁顯示「回覆地址與寄件者不同」：來源郵件的回覆地址與寄件者的可註冊網域不同時；
+/// 那些位址都已不在收件者中時消失。
+/// </summary>
 public sealed class ComposeReplyAddressTests : IDisposable
 {
     private static readonly EmailAddress Sender = new("好物商店", "news@mail.shop.example.com");
@@ -30,6 +34,28 @@ public sealed class ComposeReplyAddressTests : IDisposable
         Assert.True(compose.HasReplyAddressWarning);
         Assert.Equal("回覆地址與寄件者不同", compose.ReplyAddressWarning);
         Assert.Equal("這封回覆會寄到 claims@prize.example.org，原始郵件的寄件者是 news@mail.shop.example.com", compose.ReplyAddressDetail);
+    }
+
+    [Fact]
+    public async Task The_warning_follows_the_recipients_and_leaves_once_those_addresses_are_removed()
+    {
+        GivenSource([new EmailAddress(null, "claims@prize.example.org"), new EmailAddress(null, "desk@prize.example.org")]);
+        ComposeViewModel compose = await OpenAsync(State(1, DraftKind.ReplyAll, WorkAccount.Id, To("claims@prize.example.org", "desk@prize.example.org"), "Re: 中獎通知"));
+        Assert.Equal("這封回覆會寄到 claims@prize.example.org, desk@prize.example.org，原始郵件的寄件者是 news@mail.shop.example.com", compose.ReplyAddressDetail);
+
+        compose.Recipients.To.Remove(compose.Recipients.To.Tokens[0], RecipientChangeSource.User);
+        Assert.True(compose.HasReplyAddressWarning);
+        Assert.Equal("這封回覆會寄到 desk@prize.example.org，原始郵件的寄件者是 news@mail.shop.example.com", compose.ReplyAddressDetail);
+
+        compose.Recipients.To.Remove(compose.Recipients.To.Tokens[0], RecipientChangeSource.User);
+        Assert.False(compose.HasReplyAddressWarning);
+        Assert.Null(compose.ReplyAddressWarning);
+        Assert.Null(compose.ReplyAddressDetail);
+
+        // 加回到副本（大小寫不同）時再出現
+        compose.Recipients.Cc.Add([new EmailAddress(null, "DESK@prize.example.org")], RecipientChangeSource.User);
+        Assert.Equal("回覆地址與寄件者不同", compose.ReplyAddressWarning);
+        Assert.Equal("這封回覆會寄到 desk@prize.example.org，原始郵件的寄件者是 news@mail.shop.example.com", compose.ReplyAddressDetail);
     }
 
     [Fact]

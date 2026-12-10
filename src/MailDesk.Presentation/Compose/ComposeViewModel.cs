@@ -130,6 +130,8 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     private string? _notice;
     private string? _replyAddressWarning;
     private string? _replyAddressDetail;
+    private IReadOnlyList<EmailAddress> _replyOutside = [];
+    private EmailAddress? _replySender;
     private DateTimeOffset? _savedAt;
     private long _revision;
     private bool _showSubjectByDefault = true;
@@ -366,7 +368,8 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// 回覆與全部回覆的來源郵件的回覆地址，可註冊網域與寄件者不同時是「回覆地址與寄件者不同」（顯示在收件者旁）；
-    /// 其他種類、相同、或讀不到來源郵件時為 <see langword="null"/>。開啟之後在背景判斷，結果出來時才改變。
+    /// 其他種類、相同、或讀不到來源郵件時為 <see langword="null"/>。開啟之後在背景判斷，結果出來時才改變；
+    /// 之後隨收件者改變：那些位址都已不在收件者（含副本與密件副本）中時消失，再加回時再出現。
     /// </summary>
     public string? ReplyAddressWarning
     {
@@ -1096,7 +1099,7 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 回覆與全部回覆：讀取來源郵件所在的討論串，回覆地址中有可註冊網域與寄件者不同的位址時顯示警示。
+    /// 回覆與全部回覆：讀取來源郵件所在的討論串，記下回覆地址中可註冊網域與寄件者不同的位址，依目前的收件者顯示警示。
     /// 讀不到來源郵件（已被刪除、不在同一個討論串）時不顯示。
     /// </summary>
     private async Task CheckReplyAddressAsync(DraftEditState state, CancellationToken cancellationToken)
@@ -1115,14 +1118,29 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
             return;
         }
 
-        IReadOnlyList<EmailAddress> outside = RegistrableDomains.ReplyToOutsideSender(original.From, original.ReplyTo);
-        if (outside.Count == 0)
+        _replyOutside = RegistrableDomains.ReplyToOutsideSender(original.From, original.ReplyTo);
+        _replySender = original.From;
+        UpdateReplyAddressWarning();
+    }
+
+    /// <summary>
+    /// 回覆地址的警示只針對還在收件者（收件者、副本、密件副本）中的那些位址：都已移除時消失，說明只列出還在的位址。
+    /// 位址的比較不分大小寫。
+    /// </summary>
+    private void UpdateReplyAddressWarning()
+    {
+        if (_replySender is not { } sender)
         {
             return;
         }
 
-        ReplyAddressDetail = _safetyText.Format("ReplyToDiffersDetail", string.Join(", ", outside.Select(address => address.Address)), original.From.Address);
-        ReplyAddressWarning = _safetyText["ReplyToDiffers"];
+        DraftAddresses addresses = Recipients.Addresses;
+        HashSet<string> recipients = new(
+            addresses.To.Concat(addresses.Cc).Concat(addresses.Bcc).Select(address => address.Address.Trim()),
+            StringComparer.OrdinalIgnoreCase);
+        string[] remaining = [.. _replyOutside.Select(address => address.Address).Where(address => recipients.Contains(address.Trim()))];
+        ReplyAddressDetail = remaining.Length == 0 ? null : _safetyText.Format("ReplyToDiffersDetail", string.Join(", ", remaining), sender.Address);
+        ReplyAddressWarning = remaining.Length == 0 ? null : _safetyText["ReplyToDiffers"];
     }
 
     private void SetFormat(DraftFormat format)
@@ -1167,6 +1185,9 @@ public sealed class ComposeViewModel : ObservableObject, IDisposable
         {
             MarkUserModified();
         }
+
+        // 不論來源（使用者編輯、回覆與全部回覆互轉之後重新讀取）都重算
+        UpdateReplyAddressWarning();
     }
 
     private async Task OnIdentityChangedAsync(ComposeIdentityOption? previous, ComposeIdentityOption current)
