@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 14 進行中（2026-12-10 20:55 起）。** P14-01 完成（ADR-0025、規格第 18 章、Core 的編輯契約、`briefs/phase-14/`）。下一步：派 W1（P14-01a、P14-02、P14-03，各自的 worktree）；P14-03 整合後派 P14-05、P14-06，P14-01a 整合後派 P14-04，P14-05 整合後派 P14-07。Phase 14 完成後做整個專案的完整性稽核；需要使用者的事全部留到專案開發完成後一次提出（含 Phase 12、13 的在場清單、驗證資料夾的副本）。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 14 進行中（2026-12-10 20:55 起）。** P14-01 完成（ADR-0025、規格第 18 章、Core 的編輯契約、`briefs/phase-14/`）。P14-02 已整合；編輯器已由 Main 接進右側（`66c45471`）。P14-01a 已整合第一部分（`a8edbd24`），切換停頓未達 100 ms，同一個 Subagent 續做中；P14-03 進行中。下一步：P14-03 整合後派 P14-05（P14-06 等有空位）；P14-01a 續完成並整合後派 P14-04；P14-05 整合後派 P14-07。完工時要交給使用者的清單草稿在 `handoffs/project-completion-user-items.md`。Phase 14 完成後做整個專案的完整性稽核；需要使用者的事全部留到專案開發完成後一次提出（含 Phase 12、13 的在場清單、驗證資料夾的副本）。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 14 in_progress（2026-12-10 20:55 開始）。
