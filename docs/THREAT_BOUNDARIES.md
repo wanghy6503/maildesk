@@ -1,3 +1,8 @@
+| T38 | 惡意郵件中的 `COUNTER` 或 `CANCEL` 改動或刪除本機與伺服器上的事件 | B19 | 卡片只顯示；接受提議與從行事曆移除都要使用者按下，接受只在我是主辦人而且我的行事曆中有那個事件時提供，經過一般的編輯（看到的值與衝突的比較）；移除只作用在我的副本、不寄任何郵件 | 18.14 第 7、8 點 |
+| T39 | 寄給來賓的邀請帶出個人的內容 | B19 | 去掉 `VALARM`（提醒是個人的）；收件者只有事件的來賓；我是來賓時不寄（只有提議寄給主辦人，只含我的 `ATTENDEE`） | 18.14 第 1 ～ 3、6 點 |
+| T40 | 當機或重送造成邀請漏寄或重複寄送 | B19 | 送出寫入之前記為等待寫入、確認時改為待寄；寄送服務在一個交易中建立草稿並記下，之後由提交狀態機保證不重送；仍會重複或不寄的情形列在規格 | 18.14 第 4 點 |
+| T41 | 提醒通知在鎖定畫面或分享畫面時洩漏事件的標題與地點 | B12 | 沿用新郵件通知的隱私選項（不是完整顯示時只顯示「行事曆提醒」）；勿擾由 Windows 處理，不使用會穿過勿擾的提醒情境 | 18.13 第 6 點 |
+| B19 行事曆的邀請郵件 ↔ 主程序 | 收到的 `REQUEST`、`CANCEL`、`COUNTER`、`DECLINECOUNTER`；寄出的邀請、更新、取消與提議 | 收到的 iTIP 只顯示在卡片上，改動自己的行事曆一律要使用者按下（接受提議只在我是主辦人而且我的行事曆中有那個事件時提供，移除只作用在我的副本）；寄出的 iTIP 以寫入的原文為基礎、去掉提醒，收件者只有事件的來賓（不含自己），只在我是主辦人、伺服器不代寄時寄出（18.14） |
 # 信任邊界
 
 本文件列出 MailDesk 的信任區、它們之間的資料流，以及每條邊界上的威脅與對策。行為的細節以 [規格](SPEC.md) 為準（本文件引用章節編號），決策的理由見 [ADR-0007](adr/0007-html-rendering-and-compose-editor.md)、[ADR-0008](adr/0008-ai-architecture-and-trust-boundaries.md)、[ADR-0009](adr/0009-secrets-oauth-and-security-boundaries.md)、[ADR-0012](adr/0012-web-content-hosting-and-overlays.md)、[ADR-0014](adr/0014-oauth-implementation.md)、[ADR-0019](adr/0019-ai-gateway-agent-tools-and-permissions.md)、[ADR-0020](adr/0020-windows-integration-and-local-archive.md)、[ADR-0021](adr/0021-settings-diagnostics-backup-restore.md) 與 [ADR-0022](adr/0022-packaging-installation-and-updates.md)。

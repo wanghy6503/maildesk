@@ -2570,7 +2570,7 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 3. **回覆**：接受、暫定、拒絕——以 iTIP 的 `REPLY`（只含我自己的 `ATTENDEE` 與答案、`SEQUENCE` 沿用邀請）組成一封寄給主辦人的郵件（主旨前綴「已接受：」「暫定：」「已拒絕：」依介面語言），經寄送的管線送出（凍結、提交、寄件副本，第 8 章）；「我」是帳號的所有身分中出現在與會者裡的那一個，都不在時以帳號的位址回覆並說明。答案記錄在本機，按鈕保持狀態；可以再次改變答案。
 4. **新版本與取消**：同一個 `UID` 有 `SEQUENCE`（相同時比較 `DTSTAMP`）較新的邀請在同一個討論串或來自同一個主辦人時（同一個帳號中有行事曆部分的郵件，依收信時間由新到舊最多 20 封，再以 `ORGANIZER` 確認；只有邀請與取消算版本），舊的卡片提示「有較新的版本」並可前往（同一個討論串時展開並捲到它，其他討論串時開啟獨立閱讀視窗）；取消的邀請顯示已取消、不提供回覆。
 5. **匯出**：「匯出為行事曆檔」把事件存成 `.ics` 並以系統的預設程式開啟；不宣稱已寫入任何行事曆。
-6. 帳號開啟行事曆同步時，卡片另有衝突、加入行事曆、在行事曆中檢視與回覆狀態的寫回（17.9）。不支援：提議新時間（`COUNTER`）、委派。
+6. 帳號開啟行事曆同步時，卡片另有衝突、加入行事曆、在行事曆中檢視與回覆狀態的寫回（17.9），以及提議新時間（`COUNTER`）的顯示、接受與拒絕、取消的「從行事曆移除」（18.14 第 6 ～ 8 點；主視窗的閱讀區，獨立閱讀視窗的卡片沒有行事曆的按鈕）。不支援：委派。
 
 ### 10.8 退訂與安全提示
 
@@ -2631,7 +2631,7 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 
 - 規則的自動轉寄與自動回覆；伺服器端的規則（Sieve、Gmail 篩選器）。
 - 稍後處理與提醒的跨裝置同步。
-- 通訊錄的同步與群組（第 16 章）、行事曆（第 17 章）、`COUNTER`（擴充 Phase 14）。
+- 通訊錄的同步與群組（第 16 章）、行事曆（第 17 章）、`COUNTER`（第 18 章）。
 
 ### 10.13 驗證
 
@@ -3966,9 +3966,9 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
    - 只改提醒或「顯示為」：不寄。
 3. iTIP 的內容：行事曆檔以寫入的原文為基礎，加上 `METHOD`，去掉 `VALARM`（提醒是個人的）；郵件的主旨是「邀請：」「已更新的邀請：」「已取消：」加上標題，內文是時間、地點與描述的純文字摘要，行事曆部分是 `text/calendar; method=…`（與 R1 的回覆相同的組裝方式）。收件者是來賓的位址（不含我自己）。
 4. **恰好一次**：送出寫入之前（`PUT` 或 `DELETE` 之前）的同一個交易中，以這次要寫入的內容規劃要寄的邀請並記為「等待寫入」，同時標示意圖已送出寫入；寫入確認時（包括已送出寫入的意圖在之後是早已套用）改為待寄；412 之後重新套用時以新的規劃取代；已分歧、被拒或放棄時刪除。這樣寫入與確認之間當機時不會漏寄，最壞是同一個序號的邀請寄出兩次（漏寄比重複嚴重）。帳密被拒等確定沒有到達伺服器的失敗不算已送出寫入。仍會重複的情形：不確定的寫入（逾時、暫時錯誤）其實沒有到達，而其他用戶端做了完全相同的修改。不寄的情形：寫入已到達伺服器，但確認之前他人又改了同一個欄位（已分歧，伺服器上已是對方的版本）、行事曆或副本被刪除、或使用者放棄。邀請列的狀態：等待寫入、待寄、已建立草稿、完成、需要處理。寄送服務只處理待寄的記錄：在一個交易中建立草稿並記下草稿，再凍結交給寄送（之後由提交狀態機保證不重送）。啟動與每次記錄之後處理待寄的記錄：有草稿而未凍結的凍結它、已凍結的標示完成。失敗（例如寄件身分已不存在）列入需要處理。
-5. 邀請郵件不顯示在撰寫中，寄出後在寄件備份中可見（與 R1 的回覆相同）。
-6. **提議新時間**（來賓）：詳情與邀請卡片的「提議新時間」開啟時間選擇（開始與結束、可加一段說明），寄 `COUNTER`（只有我的 `ATTENDEE`、`PARTSTAT=TENTATIVE`、新的 `DTSTART` 與 `DTEND`、`COMMENT`）給主辦人；本機的副本不變。
-7. **收到提議**（主辦人）：邀請卡片顯示 `COUNTER`：「某某提議改成⋯⋯」加上說明；「接受提議」以一般的編輯改時間（有 `RECURRENCE-ID` 時是「只有這一次」，否則「所有的發生」），然後依第 1、2 點寄出更新；「拒絕提議」對提議的人寄 `DECLINECOUNTER`。我不是那個事件的主辦人、或在我的行事曆中找不到它時只顯示提議。
+5. 邀請郵件不顯示在撰寫中，寄出後在寄件備份中可見（與 R1 的回覆相同）。刪除整個事件的 `CANCEL` 以寫入之前的原文為基礎、序號加一；刪除沒有例外的某一次時，`CANCEL` 的那一次只有 `RECURRENCE-ID` 與 `DTSTART`（沒有 `DTEND`）。新增的來賓與其他來賓收到同一封（主旨依整體是新邀請或更新）。主旨與摘要以寄出當時的介面語言產生。寄送失敗（例如寄件身分已不存在）列入需要處理，提供「再試一次」與「不寄了」。
+6. **提議新時間**（來賓）：詳情與邀請卡片的「提議新時間」開啟時間選擇（開始與結束、可加一段說明），寄 `COUNTER`（只有我的 `ATTENDEE`、`PARTSTAT=TENTATIVE`、新的 `DTSTART` 與 `DTEND`、`COMMENT`）給主辦人；本機的副本不變。從系列的邀請卡片提議時針對整個系列（保留 `RRULE`）。
+7. **收到提議**（主辦人）：邀請卡片顯示 `COUNTER`：「某某提議改成⋯⋯」加上說明；「接受提議」以一般的編輯改時間（有 `RECURRENCE-ID` 時是「只有這一次」，否則「所有的發生」），然後依第 1、2 點寄出更新；「拒絕提議」對提議的人寄 `DECLINECOUNTER`（沿用對方提議的時間）。提議與拒絕的郵件也經過寄送服務（待寄的記錄，沒有來源意圖）。我不是那個事件的主辦人、或在我的行事曆中找不到它時只顯示提議。
 8. **收到取消**（來賓）：17.9 第 6 點的取消的邀請，有我的副本時卡片提供「從行事曆移除」：整個事件時刪除我的副本，某一次時以 18.8 第 5 點刪除那一次（不改序號，來賓自己的副本）。
 
 ### 18.15 介面
@@ -4025,4 +4025,17 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 
 ### 18.20 驗證
 
-驗收條件：每種編輯範圍對原文的變更規則以純函式測試（未改動的行逐字相同、無法表示的內容保留）；18.7 的三種結果（含同步先取回衝突的修改時沒有寫入送出）；對容器伺服器的建立、修改、刪除、分割、復原與重做之後伺服器與本機一致；跨日光節約時間的拖曳；提醒重新啟動不重複、錯過的提醒；伺服器不代寄時寄出邀請、當機後不重寄也不漏寄；檢視的停頓不超過 100 毫秒（17.10 第 8 點）。測試的對照在 Phase 14 驗收時填入。
+驗收條件：每種編輯範圍對原文的變更規則以純函式測試（未改動的行逐字相同、無法表示的內容保留）；18.7 的三種結果（含同步先取回衝突的修改時沒有寫入送出）；對容器伺服器的建立、修改、刪除、分割、復原與重做之後伺服器與本機一致；跨日光節約時間的拖曳；提醒重新啟動不重複、錯過的提醒；伺服器不代寄時寄出邀請、當機後不重寄也不漏寄；檢視的停頓不超過 100 毫秒（17.10 第 8 點）。
+
+| 驗收條件 | 測試 |
+|----------|------|
+| 每種範圍對原文的變更規則、未改動的行逐字相同、無法表示的內容保留 | Infrastructure `Calendar/Editing` 的 `CalendarEventScopeTableTests`、`CalendarEventThisOccurrenceTests`、`CalendarEventAllOccurrencesTests`、`CalendarEventSplitTests`、`CalendarEventDeleteTests`、`CalendarEventRoundTripTests`、`CalendarEventReadTests`；時限 `CalendarEventLimitTests` |
+| 三種結果，同步先取回衝突的修改時沒有寫入送出 | `CalendarEventOutcomeTests`；`Calendar/Writes` 的 `CalendarEditSendTests`、`CalendarDeleteSendTests`、`CalendarSplitSendTests`、`CalendarOverwriteAndInvitationTests` |
+| 對容器伺服器的建立、修改、刪除、分割、復原與重做之後伺服器與本機一致；他人修改同一個欄位時不覆寫 | Integration `CalendarEditingRadicaleTests`；`CalendarUndoTests`、`CalendarSplitUndoOrderTests`、`CalendarCancellationTests` |
+| 介面與寫入的接縫（真正的檢視模型與編輯器接上真正的編輯服務） | Integration `CalendarEditingSeamTests` |
+| 跨日光節約時間的拖曳與鍵盤移動 | Presentation `CalendarMovesTests`、`CalendarEventChangesTests`；WebView `CalendarDragViewTests`；E2E `CalendarMoveJourneyTests`（明確執行） |
+| 編輯器：不能表示的規則唯讀、範圍的詢問、捨棄修改 | Presentation `Calendar/Editing` 的 `CalendarEventEditorTests`、`CalendarRecurrenceAndScopeTests`；`CalendarEditorPaneTests`；WebView `CalendarEventEditorViewTests`、`CalendarEditorPaneViewTests` |
+| 提醒重新啟動不重複、錯過的提醒、稍後提醒 | Infrastructure `Calendar/Reminders` 的 `CalendarReminderTriggerTests`、`CalendarReminderSchedulerTests`、`CalendarAlarmSchemaTests`；Presentation `Calendar/Reminders` 的 `CalendarReminderNotificationTests`、`CalendarReminderNotifierTests` |
+| 伺服器不代寄時寄出邀請，當機後不重寄也不漏寄 | `CalendarInvitationRecordingTests`、`Calendar/Invitations` 的 `CalendarInvitationPlannerTests`、`CalendarInvitationSenderTests`；Integration `CalendarInvitationRadicaleTests` |
+| 提議新時間、接受與拒絕、取消的移除 | Integration `CalendarProposalRadicaleTests`；Infrastructure `CounterParsingTests`；Presentation `CalendarProposalViewModelTests`、`CalendarDetailsProposalTests`、`ReadingInviteTests` |
+| 檢視的停頓不超過 100 毫秒 | WebView `CalendarStallMeasurements`（明確執行，Release）；沿用元素 `CalendarReuseTests`、`CalendarViewTests` |

@@ -1,4 +1,4 @@
-# 測試與驗證
+、行事曆的同步與寫入、事件的編輯（三種範圍、分割、刪除、復原與重做、衝突）、介面與寫入的接縫（真正的檢視模型與編輯器接上真正的編輯服務）、邀請的寄送與提議新時間（Radicale 加上行程內的 SMTP 伺服器）（`Calendar`） |# 測試與驗證
 
 本文件說明 MailDesk 有哪些測試、怎麼執行、怎麼寫，以及高風險情境與測試之間的對應。測試策略的理由記錄在 [ADR-0010](adr/0010-testing-and-verification-strategy.md)。
 
@@ -79,6 +79,12 @@ dotnet test --project tests/MailDesk.WebView.Tests -- --filter-namespace "*Acces
 
 # J01 ～ J08 的純鍵盤旅程（明確執行，需要前景與模擬按鍵，規則同鍵盤走訪）
 dotnet test --project tests/MailDesk.E2E.Tests -- --filter-class "*KeyboardJourneyTests" --explicit only
+
+# 行事曆：純鍵盤的檢視旅程、滑鼠拖曳全天事件、拖曳中 Esc 只取消拖曳、鍵盤移動並復原與重做（明確執行，需要前景與模擬按鍵，規則同鍵盤走訪）
+dotnet test --project tests/MailDesk.E2E.Tests -- --filter-namespace "*Calendar*" --explicit only
+
+# 行事曆檢視切換與捲動的停頓（明確執行；Release 建置、工作階段未鎖定、電腦閒置時量，記下處理器負載）
+dotnet test --project tests/MailDesk.WebView.Tests -c Release -- --filter-class "*CalendarStallMeasurements" --explicit only
 
 # 效能量測（明確執行的應用程式層級量測與儲存層的 PerfLab；啟動真正的執行檔量測，執行期間不要使用這台電腦；
 # 長時間執行預設 30 分鐘，以 MAILDESK_PERF_ENDURANCE_MINUTES 縮短；結果寫在建置輸出的 e2e/perf）
