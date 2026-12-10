@@ -10,6 +10,8 @@ using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Mail;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
+using NodaTime;
+using NodaTime.TimeZones;
 
 namespace MailDesk.Infrastructure.Calendar.Storage;
 
@@ -102,6 +104,9 @@ public sealed partial class CalendarStore
 {
     /// <summary>提醒數量的上限沒有回報時使用的值。</summary>
     public const int DefaultMaxAlarms = 5;
+
+    // 引擎情境的本機時區，依目前的 TimeZoneInfo 建立一次（替換整個物件，不同執行緒讀到的一定是完整的一組）
+    private LocalZoneCache? _localZone;
 
     /// <summary>事件編輯的寫入（或早已套用）在伺服器上確認時引發；可能在任何執行緒上引發。</summary>
     public event EventHandler<CalendarWriteConfirmedEventArgs>? WriteConfirmed;
@@ -671,8 +676,9 @@ public sealed partial class CalendarStore
     /// <summary>
     /// 行事曆的意圖情境：帳號的身分；我的位址另加行事曆使用者位址；主辦人是帳號的身分（名稱與位址）；擁有者是自己、不是唯讀、
     /// 能力描述允許寫入時可寫入；提醒的上限取能力描述（沒有時 5 個）；Google 的行事曆移除所有提醒時寫入佔位。行事曆不存在時不可寫入。
+    /// 引擎以本機時區解讀浮動與全天的系列以 UTC 寫的截止（與檢視的展開相同）。
     /// </summary>
-    internal static CalendarIntentContext IntentContext(SqliteConnection connection, SqliteTransaction? transaction, long calendar)
+    internal CalendarIntentContext IntentContext(SqliteConnection connection, SqliteTransaction? transaction, long calendar)
     {
         ContextRow? row = connection.QuerySingleOrDefault<ContextRow>(
             """
@@ -686,7 +692,7 @@ public sealed partial class CalendarStore
             transaction);
         if (row is null)
         {
-            return new CalendarIntentContext([], new CalendarEditContext([], null, default, CalendarWritable: false));
+            return new CalendarIntentContext([], new CalendarEditContext([], null, default, CalendarWritable: false) { LocalZone = LocalZone() });
         }
 
         IReadOnlyList<string> identities = MyAddresses(connection, transaction, row.Account);
@@ -705,8 +711,24 @@ public sealed partial class CalendarStore
         var organizer = new InvitePerson(string.IsNullOrWhiteSpace(name) ? null : name, row.Address);
         return new CalendarIntentContext(
             identities,
-            new CalendarEditContext(mine, organizer, default, writable, capabilities.MaxAlarms ?? DefaultMaxAlarms, IsGoogle(new Uri(row.Href))));
+            new CalendarEditContext(mine, organizer, default, writable, capabilities.MaxAlarms ?? DefaultMaxAlarms, IsGoogle(new Uri(row.Href))) { LocalZone = LocalZone() });
     }
+
+    /// <summary>本機時區（時區改變時重新建立）。</summary>
+    private DateTimeZone LocalZone()
+    {
+        TimeZoneInfo info = _time.LocalTimeZone;
+        if (_localZone is { } cached && ReferenceEquals(cached.Info, info))
+        {
+            return cached.Zone;
+        }
+
+        var zone = new LocalZoneCache(info, BclDateTimeZone.FromTimeZoneInfo(info));
+        _localZone = zone;
+        return zone.Zone;
+    }
+
+    private sealed record LocalZoneCache(TimeZoneInfo Info, DateTimeZone Zone);
 
     /// <summary>Google 的行事曆：沒有提醒時伺服器會套用它自己的預設提醒，所以提醒全部移除時要寫入佔位。</summary>
     internal static bool IsGoogle(Uri calendar) =>
@@ -844,7 +866,7 @@ public sealed partial class CalendarStore
         return id;
     }
 
-    private static CalendarResourceView? View(SqliteConnection connection, SqliteTransaction? transaction, long id)
+    private CalendarResourceView? View(SqliteConnection connection, SqliteTransaction? transaction, long id)
     {
         StoredResource? resource = ReadResource(connection, transaction, id);
         if (resource is null)

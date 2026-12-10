@@ -91,7 +91,7 @@ internal static class EventSplits
         ComponentTimes series = resource.MasterTimes!;
         TimeOnly seriesTime = TimeOnly.FromDateTime(series.StartWall);
         DateTime wall = series.Form.Wall(slot, seriesTime);
-        return RecurrenceRules.UntilOf(until, series.Form) is { } end
+        return RecurrenceRules.UntilOf(until, series.Form, resource.Context.LocalZone) is { } end
             && series.Form.Wall(end, TimeOnly.MaxValue) < wall
             && series.StartWall < wall
             && !resource.Reader.Dates(resource.Master, "RDATE").Any(item => series.Form.Wall(item.Time, seriesTime) >= wall);
@@ -105,7 +105,7 @@ internal static class EventSplits
     {
         IcalBlock probe = resource.Master!.Block.Copy();
         probe.Items.RemoveAll(item => item is IcalLine line && (line.Is("RDATE") || line.Is("EXDATE")));
-        if (SeriesSlots.Create(resource.Zones, probe) is not { } slots
+        if (SeriesSlots.Create(resource.Zones, probe, untilZone: resource.Context.LocalZone) is not { } slots
             || slots.Members(SeriesSlots.Key(resource.MasterTimes!.Start), SeriesSlots.Key(slot)) is not { } before)
         {
             return null;
