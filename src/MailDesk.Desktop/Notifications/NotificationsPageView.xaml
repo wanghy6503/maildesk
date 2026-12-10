@@ -1,6 +1,6 @@
 <!--
-  設定中心「通知與提醒」的「通知」頁面：新郵件通知的開關、顯示的內容、音效，以及 Windows 關閉通知時的說明。
-  資料內容是 NotificationsPage；四個外框以 SettingsCenter.ItemId 標示可以搜尋的項目。
+  設定中心「通知與提醒」的「通知」頁面：新郵件通知的開關、顯示的內容、音效、行事曆提醒的開關，以及 Windows 關閉通知時的說明。
+  資料內容是 NotificationsPage；五個外框以 SettingsCenter.ItemId 標示可以搜尋的項目。
 -->
 <UserControl x:Class="MailDesk.Desktop.Notifications.NotificationsPageView"
              x:ClassModifier="internal"
@@ -70,6 +70,21 @@
       <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Notifications.Sound"
                 Content="{loc:Text {x:Type notifications:NotificationStrings}, Sound}"
                 IsChecked="{Binding Sound}" />
+    </StackPanel>
+
+    <StackPanel Margin="0,0,0,24" settings:SettingsCenter.ItemId="calendarReminders">
+      <TextBlock Margin="0,0,0,4"
+                 Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                 Style="{DynamicResource Md.Text.Subtitle}"
+                 Text="{loc:Text {x:Type notifications:NotificationStrings}, CalendarRemindersItemTitle}" />
+      <TextBlock Margin="0,0,0,8"
+                 Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                 Style="{DynamicResource Md.Text.Body}"
+                 Text="{loc:Text {x:Type notifications:NotificationStrings}, CalendarRemindersItemDescription}"
+                 TextWrapping="Wrap" />
+      <CheckBox AutomationProperties.AutomationId="MailDesk.Settings.Notifications.CalendarReminders"
+                Content="{loc:Text {x:Type notifications:NotificationStrings}, CalendarReminders}"
+                IsChecked="{Binding CalendarReminders}" />
     </StackPanel>
 
     <StackPanel settings:SettingsCenter.ItemId="system">

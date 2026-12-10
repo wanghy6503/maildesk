@@ -96,4 +96,16 @@
   <data name="SystemSettingsFailed" xml:space="preserve">
     <value>The Windows notification settings could not be opened.</value>
   </data>
+  <data name="CalendarRemindersItemTitle" xml:space="preserve">
+    <value>Calendar reminders</value>
+  </data>
+  <data name="CalendarRemindersItemDescription" xml:space="preserve">
+    <value>Show a Windows notification when an event reminder is due; the content and sound settings above apply too.</value>
+  </data>
+  <data name="CalendarRemindersItemKeywords" xml:space="preserve">
+    <value>calendar;event;reminder;snooze</value>
+  </data>
+  <data name="CalendarReminders" xml:space="preserve">
+    <value>Show calendar reminders</value>
+  </data>
 </root>

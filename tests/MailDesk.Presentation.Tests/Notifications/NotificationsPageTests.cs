@@ -19,6 +19,7 @@ public sealed class NotificationSettingsServiceTests
 
         Assert.True(settings.Current.Enabled);
         Assert.True(settings.Current.Sound);
+        Assert.True(settings.Current.CalendarReminders);
         Assert.Equal(NotificationPrivacy.SenderSubjectAndSummary, settings.Current.Privacy);
         Assert.True(settings.Current.IsEnabledFor(Account));
         Assert.False(_store.Writes.ContainsKey(NotificationPreferences.SectionName));
@@ -91,7 +92,7 @@ public sealed class NotificationsPageTests : IDisposable
     public void Dispose() => _page.Dispose();
 
     [Fact]
-    public void The_page_belongs_to_notifications_and_reminders_and_can_be_searched_by_its_four_items()
+    public void The_page_belongs_to_notifications_and_reminders_and_can_be_searched_by_its_five_items()
     {
         Assert.Equal("notifications", NotificationsPage.Descriptor.Id);
         Assert.Equal(SettingsCategory.NotificationsAndReminders, NotificationsPage.Descriptor.Category);
@@ -99,7 +100,7 @@ public sealed class NotificationsPageTests : IDisposable
         Assert.Equal(NotificationStrings.Get("PageTitle"), NotificationsPage.Descriptor.Title());
 
         IReadOnlyList<SettingsSearchEntry> entries = NotificationsPage.Descriptor.SearchEntries();
-        Assert.Equal(["enabled", "privacy", "sound", "system"], entries.Select(entry => entry.ItemId));
+        Assert.Equal(["enabled", "privacy", "sound", "calendarReminders", "system"], entries.Select(entry => entry.ItemId));
         Assert.All(entries, entry =>
         {
             Assert.NotEmpty(entry.Title);
@@ -133,6 +134,23 @@ public sealed class NotificationsPageTests : IDisposable
         Assert.False(_settings.Current.Sound);
         Assert.Equal(NotificationPrivacy.AccountOnly, _settings.Current.Privacy);
         Assert.Equal(NotificationPrivacy.AccountOnly, new NotificationSettingsService(_store).Current.Privacy);
+    }
+
+    [Fact]
+    public async Task The_calendar_reminder_switch_starts_on_and_turning_it_off_is_saved_on_its_own()
+    {
+        await _page.LoadAsync();
+        Assert.True(_page.CalendarReminders);
+        var changed = new List<string?>();
+        _page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        _page.CalendarReminders = false;
+
+        Assert.False(_settings.Current.CalendarReminders);
+        Assert.False(new NotificationSettingsService(_store).Current.CalendarReminders);
+        Assert.True(_settings.Current.Enabled);
+        Assert.True(_settings.Current.Sound);
+        Assert.Contains(nameof(NotificationsPage.CalendarReminders), changed);
     }
 
     [Fact]

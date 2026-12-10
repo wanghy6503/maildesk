@@ -12,6 +12,7 @@ using MailDesk.Core.Rules;
 using MailDesk.Core.Sending;
 using MailDesk.Core.Sending.Freezing;
 using MailDesk.Core.Snooze;
+using MailDesk.Infrastructure.Calendar.Reminders;
 using MailDesk.Infrastructure.Calendar.Storage;
 using MailDesk.Infrastructure.Calendar.Writes;
 using MailDesk.Infrastructure.Contacts.CardDav;
@@ -142,6 +143,10 @@ internal static class SideEffectRules
         new(typeof(ICalendarSync), [nameof(ICalendarSync.EnableAsync), nameof(ICalendarSync.DisableAsync)]),
         new(typeof(ICalendarDisplaySettings)),
         new(typeof(CalendarChangeSender)),
+
+        // 行事曆提醒：稍後提醒與提醒的記錄（讀取與重新計算可以使用）
+        new(typeof(ICalendarReminders), [nameof(ICalendarReminders.SnoozeAsync)]),
+        new(typeof(CalendarAlarmStore), [nameof(CalendarAlarmStore.RecordFiredAsync), nameof(CalendarAlarmStore.SnoozeAsync), nameof(CalendarAlarmStore.PurgeAsync)]),
         new(
             typeof(CalendarStore),
             [
