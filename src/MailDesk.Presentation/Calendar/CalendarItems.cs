@@ -274,8 +274,8 @@ public sealed class CalendarMonthCellViewModel(
     public string? MoreText { get; } = moreCount > 0 ? CalendarStrings.Format("Month.More", moreCount) : null;
 }
 
-/// <summary>議程的一列：日期的標題，或那一天的一個事件。</summary>
-public sealed class CalendarAgendaRow
+/// <summary>議程的一列：日期的標題，或那一天的一個事件。以值比較：重新建立之後內容相同的列與原本的相等，畫面可以沿用它。</summary>
+public sealed record CalendarAgendaRow
 {
     private CalendarAgendaRow(DateOnly date, string? header, CalendarEventItemViewModel? item)
     {

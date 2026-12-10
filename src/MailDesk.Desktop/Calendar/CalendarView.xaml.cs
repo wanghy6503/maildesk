@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -26,9 +27,15 @@ internal sealed partial class CalendarView : UserControl
     /// <summary>右側編輯器的寬度（編輯器本身可以在 320 到 400 之間）。</summary>
     private const double EditorWidth = 380;
 
+    /// <summary>議程的列改變超過這麼多時整份換掉（只建立看得到的列），否則只換掉不同的那一段。</summary>
+    private const int AgendaPatchLimit = 200;
+
+    private ObservableCollection<CalendarAgendaRow> _agendaRows = [];
+
     public CalendarView()
     {
         InitializeComponent();
+        Agenda.ItemsSource = _agendaRows;
         DataContextChanged += OnDataContextChanged;
         TimeScroll.SizeChanged += (_, _) => UpdateNowLine();
         IsVisibleChanged += (_, _) => UpdateDetails();
@@ -98,6 +105,7 @@ internal sealed partial class CalendarView : UserControl
 
         UpdateDetails();
         UpdateNowLine();
+        UpdateAgenda();
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -132,9 +140,13 @@ internal sealed partial class CalendarView : UserControl
                 }
 
                 break;
+            case nameof(CalendarViewModel.AgendaRows):
+                UpdateAgenda();
+                break;
             case null or "":
                 UpdateDetails();
                 UpdateNowLine();
+                UpdateAgenda();
                 break;
         }
     }
@@ -196,6 +208,50 @@ internal sealed partial class CalendarView : UserControl
 
         button.BringIntoView();
         return button.Focus();
+    }
+
+    /// <summary>
+    /// 議程的清單：換上新的畫面時不整份換掉（那會拆除並重建所有看得到的列），只換掉與原本不同的那一段；內容相同時什麼都不動。
+    /// 不是議程時保留原本的列（隱藏的清單不更新），切換回議程時再比對。
+    /// </summary>
+    private void UpdateAgenda()
+    {
+        if (Calendar is not { IsAgenda: true } calendar)
+        {
+            return;
+        }
+
+        IReadOnlyList<CalendarAgendaRow> rows = calendar.AgendaRows;
+        int prefix = 0;
+        while (prefix < rows.Count && prefix < _agendaRows.Count && Equals(rows[prefix], _agendaRows[prefix]))
+        {
+            prefix++;
+        }
+
+        int suffix = 0;
+        while (suffix < rows.Count - prefix && suffix < _agendaRows.Count - prefix && Equals(rows[^(suffix + 1)], _agendaRows[_agendaRows.Count - suffix - 1]))
+        {
+            suffix++;
+        }
+
+        int removed = _agendaRows.Count - prefix - suffix;
+        int added = rows.Count - prefix - suffix;
+        if (removed + added > AgendaPatchLimit)
+        {
+            _agendaRows = new ObservableCollection<CalendarAgendaRow>(rows);
+            Agenda.ItemsSource = _agendaRows;
+            return;
+        }
+
+        for (int index = 0; index < removed; index++)
+        {
+            _agendaRows.RemoveAt(prefix);
+        }
+
+        for (int index = 0; index < added; index++)
+        {
+            _agendaRows.Insert(prefix + index, rows[prefix + index]);
+        }
     }
 
     private void OnScrollRequested(object? sender, double minute) =>

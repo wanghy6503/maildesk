@@ -25,8 +25,18 @@ internal sealed class CalendarTimeGridPanel : CalendarItemsPanel
     public static readonly DependencyProperty IsNarrowProperty = DependencyProperty.RegisterAttached(
         "IsNarrow", typeof(bool), typeof(CalendarTimeGridPanel), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
 
+    /// <summary>
+    /// 事件比一行標題（含外框）還矮（例如 15 分鐘的事件）：改用精簡的一行，標題以較小的字整行顯示，不被外框裁掉一半。
+    /// 由面板在量測之前設定，子元素繼承。
+    /// </summary>
+    public static readonly DependencyProperty IsCompactProperty = DependencyProperty.RegisterAttached(
+        "IsCompact", typeof(bool), typeof(CalendarTimeGridPanel), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+
     /// <summary>事件的寬度小於這個值時只畫出顏色。</summary>
     public const double NarrowWidth = 40;
+
+    /// <summary>事件的高度小於這個值時改用精簡的一行（一行標題加上外框的高度）。</summary>
+    public const double CompactHeight = 22;
 
     private static readonly object EventKind = new();
     private static readonly object MoreKind = new();
@@ -34,6 +44,10 @@ internal sealed class CalendarTimeGridPanel : CalendarItemsPanel
     public static bool GetIsNarrow(DependencyObject element) => (bool)element.GetValue(IsNarrowProperty);
 
     public static void SetIsNarrow(DependencyObject element, bool value) => element.SetValue(IsNarrowProperty, value);
+
+    public static bool GetIsCompact(DependencyObject element) => (bool)element.GetValue(IsCompactProperty);
+
+    public static void SetIsCompact(DependencyObject element, bool value) => element.SetValue(IsCompactProperty, value);
 
     /// <summary>畫面上的天數（日檢視是 1，週檢視是 7）。</summary>
     public int DayCount
@@ -70,6 +84,12 @@ internal sealed class CalendarTimeGridPanel : CalendarItemsPanel
             if (GetIsNarrow(child) != narrow)
             {
                 SetIsNarrow(child, narrow);
+            }
+
+            bool compact = slot.Height < CompactHeight;
+            if (GetIsCompact(child) != compact)
+            {
+                SetIsCompact(child, compact);
             }
 
             child.Measure(new Size(slot.Width, slot.Height));
