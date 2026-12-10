@@ -354,6 +354,15 @@
   <data name="Scope.TimesLockedNoOption" xml:space="preserve">
     <value>Part of this series was rescheduled separately from one event onward, so the time of the whole series can't be changed, and a new repeat rule can't apply to this event alone. Change the time and the repeat rule separately.</value>
   </data>
+  <data name="Scope.RangeStart" xml:space="preserve">
+    <value>This event starts a part of the series that was rescheduled separately, so changing this event alone would also change the ones after it. Only all events can be changed.</value>
+  </data>
+  <data name="Scope.RangeStartNoOption" xml:space="preserve">
+    <value>This event starts a part of the series that was rescheduled separately: changing this event alone would also change the ones after it, and the time of the whole series can't be changed. Change the time in the app that created it.</value>
+  </data>
+  <data name="Scope.RangeStartDelete" xml:space="preserve">
+    <value>This event starts a part of the series that was rescheduled separately. Deleting this event alone would move the ones after it back to their original time, so it can't be deleted alone.</value>
+  </data>
   <data name="Scope.GuestsCancel" xml:space="preserve">
     <value>Guests will get a cancellation.</value>
   </data>

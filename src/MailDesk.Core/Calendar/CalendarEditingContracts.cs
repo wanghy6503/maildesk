@@ -195,10 +195,17 @@ public sealed record EditableCalendarEvent
     public bool CanMoveSeriesDates { get; init; }
 
     /// <summary>
-    /// 以「所有的發生」或「這一次及之後」改時間（移動或改長度，不論日期是否改變）都不可以，只能修改這一次：
-    /// 系列有從某一次起另外改過時間的例外（<c>RANGE=THISANDFUTURE</c>），整個系列一起移動時那些發生不會跟著移動。
+    /// 系列有從某一次起另外改過時間的例外（<c>RANGE=THISANDFUTURE</c>）：以「所有的發生」改時間（移動或改長度，不論日期是否改變）不可以，
+    /// 整個系列一起移動時那些發生不會跟著移動；以「這一次及之後」做任何修改也不可以，分割會讓範圍中的發生回到原本的時間。
+    /// 「這一次及之後」的刪除不受影響。
     /// </summary>
     public bool SeriesTimesLocked { get; init; }
+
+    /// <summary>
+    /// 這一次是從某一次起另外改過時間的起點（帶 <c>RANGE=THISANDFUTURE</c> 的例外本身）：以「只有這一次」修改（任何欄位）或刪除都不可以，
+    /// 兩者都會改到之後的發生。
+    /// </summary>
+    public bool ThisOccurrenceLocked { get; init; }
 
     /// <summary>提醒的數量上限。</summary>
     public int MaxAlarms { get; init; } = 5;

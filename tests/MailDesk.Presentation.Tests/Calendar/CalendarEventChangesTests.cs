@@ -126,6 +126,55 @@ public sealed class CalendarEventChangesTests : IDisposable
         Assert.Equal(CalendarEditScope.ThisOccurrence, Assert.Single(_editing.Updated).Scope);
     }
 
+    [Theory]
+    [InlineData(CalendarKeyMove.Later)]
+    [InlineData(CalendarKeyMove.EndLater)]
+    public async Task The_occurrence_where_such_a_reschedule_starts_cannot_be_moved_here_and_the_reason_is_explained(CalendarKeyMove move)
+    {
+        CalendarEventItemViewModel item = await OpenWithAsync(Meeting("Stand-up", 9));
+        _editing.Load(item, Organizer(item) with
+        {
+            IsRecurring = true,
+            Occurrence = item.Occurrence.Start,
+            IsException = true,
+            CanSplit = true,
+            SeriesTimesLocked = true,
+            ThisOccurrenceLocked = true,
+        });
+
+        Assert.False(await _harness.Calendar.MoveSelectedAsync(move));
+
+        Assert.False(_harness.Calendar.ScopePrompt.IsOpen);
+        Assert.Equal(CalendarEditingStrings.Get("Scope.RangeStartNoOption"), _harness.Notices[^1]);
+        Assert.Empty(_editing.Updated);
+    }
+
+    [Fact]
+    public async Task Deleting_the_occurrence_where_such_a_reschedule_starts_does_not_offer_this_occurrence_only()
+    {
+        CalendarEventItemViewModel item = await OpenWithAsync(Meeting("Stand-up", 9));
+        _editing.Load(item, Organizer(item) with
+        {
+            IsRecurring = true,
+            Occurrence = item.Occurrence.Start,
+            IsException = true,
+            CanSplit = true,
+            SeriesTimesLocked = true,
+            ThisOccurrenceLocked = true,
+        });
+
+        Task<bool> deleting = _harness.Calendar.DeleteAsync();
+        await WaitUntilAsync(() => _harness.Calendar.ScopePrompt.IsOpen);
+
+        Assert.Equal(
+            [CalendarEditScope.ThisAndFollowing, CalendarEditScope.AllOccurrences],
+            _harness.Calendar.ScopePrompt.Options.Select(option => option.Scope));
+        Assert.Equal(CalendarEditingStrings.Get("Scope.RangeStartDelete"), _harness.Calendar.ScopePrompt.Reason);
+        _harness.Calendar.ScopePrompt.Choose(CalendarEditScope.ThisAndFollowing);
+        Assert.True(await deleting);
+        Assert.Equal(CalendarEditScope.ThisAndFollowing, Assert.Single(_editing.Deleted).Scope);
+    }
+
     [Fact]
     public async Task Only_the_part_holding_the_start_or_the_end_of_an_event_past_midnight_resizes_that_end()
     {

@@ -64,6 +64,13 @@ internal static class EventDeletes
             return new CalendarApplyResult(CalendarApplyStatus.ScopeNotAvailable);
         }
 
+        // 範圍的起點：只刪除這一次會去掉 THISANDFUTURE 的例外本身，之後的發生回到系列原本的時間與欄位。
+        // 截止（這一次及之後）連同範圍一起去掉，結果正確，不受影響
+        if (effective == CalendarEditScope.ThisOccurrence && EditableResource.StartsRange(target))
+        {
+            return new CalendarApplyResult(CalendarApplyStatus.ScopeNotAvailable);
+        }
+
         if (!context.Force && Diverged(resource, target, seen) is { Count: > 0 } diverged)
         {
             return new CalendarApplyResult(CalendarApplyStatus.Diverged) { DivergedFields = diverged };

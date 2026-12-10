@@ -13,6 +13,13 @@ namespace MailDesk.Infrastructure.Tests.Calendar.Writes;
 /// </summary>
 public sealed partial class CalendarEditingServiceTests
 {
+    /// <summary>每天 10:00（UTC）共 7 次的系列，第三次（12-09）起以 <c>THISANDFUTURE</c> 改到 12:00；沒有主辦人（我是主辦人）。</summary>
+    private const string DailyWithRange =
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Other//Client//EN\r\n"
+        + "BEGIN:VEVENT\r\nUID:daily\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261207T100000Z\r\nDTEND:20261207T110000Z\r\nRRULE:FREQ=DAILY;COUNT=7\r\nSUMMARY:Daily\r\nEND:VEVENT\r\n"
+        + "BEGIN:VEVENT\r\nUID:daily\r\nDTSTAMP:20261201T000000Z\r\nRECURRENCE-ID;RANGE=THISANDFUTURE:20261209T100000Z\r\nDTSTART:20261209T120000Z\r\nDTEND:20261209T130000Z\r\nSUMMARY:Daily\r\nEND:VEVENT\r\n"
+        + "END:VCALENDAR\r\n";
+
     private readonly CancellationToken _cancellationToken = TestContext.Current.CancellationToken;
 
     [Fact]
@@ -217,16 +224,9 @@ public sealed partial class CalendarEditingServiceTests
     [Fact]
     public async Task A_series_rescheduled_from_one_occurrence_on_keeps_its_time_for_all_occurrences_and_moves_one_from_the_time_it_shows()
     {
-        // 每天 10:00（UTC）共 7 次，第三次（12-09）起以 THISANDFUTURE 改到 12:00
         var server = new FakeCalDav();
         FakeCalendar work = server.AddCalendar("work");
-        server.Put(
-            work,
-            "daily.ics",
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Other//Client//EN\r\n"
-            + "BEGIN:VEVENT\r\nUID:daily\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261207T100000Z\r\nDTEND:20261207T110000Z\r\nRRULE:FREQ=DAILY;COUNT=7\r\nSUMMARY:Daily\r\nEND:VEVENT\r\n"
-            + "BEGIN:VEVENT\r\nUID:daily\r\nDTSTAMP:20261201T000000Z\r\nRECURRENCE-ID;RANGE=THISANDFUTURE:20261209T100000Z\r\nDTSTART:20261209T120000Z\r\nDTEND:20261209T130000Z\r\nSUMMARY:Daily\r\nEND:VEVENT\r\n"
-            + "END:VCALENDAR\r\n");
+        server.Put(work, "daily.ics", DailyWithRange);
         await using var fixture = new CalendarFixture(server);
         await fixture.EnableAndSyncAsync();
         CalendarResourceId resource = Resource(fixture, "daily.ics");
@@ -257,6 +257,38 @@ public sealed partial class CalendarEditingServiceTests
         string stored = Content(work, "daily.ics");
         Assert.Equal(["RECURRENCE-ID;RANGE=THISANDFUTURE:20261209T100000Z", "RECURRENCE-ID:20261210T100000Z"], Lines(stored, "RECURRENCE-ID"));
         Assert.Contains("DTSTART:20261210T130000Z", Lines(stored, "DTSTART"));
+    }
+
+    [Fact]
+    public async Task The_occurrence_where_a_reschedule_starts_changes_and_is_deleted_only_with_the_scopes_that_keep_the_later_ones()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "daily.ics", DailyWithRange);
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        CalendarResourceId resource = Resource(fixture, "daily.ics");
+        EditableCalendarEvent third = await LoadAsync(fixture, resource, At("2026-12-09T10:00:00Z"));
+        EditableCalendarEvent fifth = await LoadAsync(fixture, resource, At("2026-12-11T10:00:00Z"));
+        Assert.True(third.ThisOccurrenceLocked);
+        Assert.False(fifth.ThisOccurrenceLocked);
+
+        CalendarEventEditResult onlyThis = await fixture.Editing.UpdateAsync(Update(third, fields => fields with { Location = "Room 9" }, CalendarEditScope.ThisOccurrence), _cancellationToken);
+        CalendarEventEditResult deleteThis = await fixture.Editing.DeleteAsync(Delete(third, CalendarEditScope.ThisOccurrence), _cancellationToken);
+        CalendarEventEditResult following = await fixture.Editing.UpdateAsync(Update(fifth, fields => fields with { Location = "Room 9" }, CalendarEditScope.ThisAndFollowing), _cancellationToken);
+
+        Assert.Equal(CalendarEditOutcome.ScopeNotAvailable, onlyThis.Outcome);
+        Assert.Equal(CalendarEditOutcome.ScopeNotAvailable, deleteThis.Outcome);
+        Assert.Equal(CalendarEditOutcome.ScopeNotAvailable, following.Outcome);
+        Assert.Equal(0, fixture.Count("calendar_change"));
+
+        CalendarEventEditResult all = await fixture.Editing.UpdateAsync(Update(third, fields => fields with { Location = "Room 9" }), _cancellationToken);
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+        Assert.Equal(CalendarEditOutcome.Queued, all.Outcome);
+        EditableCalendarEvent later = await LoadAsync(fixture, resource, At("2026-12-12T10:00:00Z"));
+        Assert.Equal(("Room 9", At("2026-12-12T12:00:00Z")), (later.Fields.Location, later.Fields.Start));
+        Assert.Equal(["RECURRENCE-ID;RANGE=THISANDFUTURE:20261209T100000Z"], Lines(Content(work, "daily.ics"), "RECURRENCE-ID"));
     }
 
     [GeneratedRegex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.ics$")]

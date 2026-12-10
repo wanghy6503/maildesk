@@ -160,7 +160,13 @@ public sealed record CalendarEventSnapshot(
     public CalendarTime? SeriesStart { get; init; }
 
     /// <summary>
-    /// 系列有 <c>THISANDFUTURE</c> 的例外：以「所有的發生」或「這一次及之後」改時間（移動或改長度）都不可以，只能修改那一次。
+    /// 系列有 <c>THISANDFUTURE</c> 的例外：以「所有的發生」改時間（移動或改長度）不可以，以「這一次及之後」做任何修改也不可以
+    /// （這一次及之後的刪除不受影響）。
     /// </summary>
     public bool SeriesTimesLocked { get; init; }
+
+    /// <summary>
+    /// 目標是 <c>THISANDFUTURE</c> 的例外本身（範圍的起點）：以「只有這一次」修改或刪除都不可以，兩者都會改到之後的發生。
+    /// </summary>
+    public bool ThisOccurrenceLocked { get; init; }
 }
