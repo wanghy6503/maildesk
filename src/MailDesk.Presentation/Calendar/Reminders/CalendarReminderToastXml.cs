@@ -6,7 +6,8 @@ namespace MailDesk.Presentation.Calendar.Reminders;
 /// 把一則行事曆提醒的通知寫成 Windows 通知的 XML。所有文字都以 XML 的寫入者輸出，因此一定經過跳脫；內容中不放任何圖片元素。
 /// </summary>
 /// <remarks>
-/// 以提醒的情境顯示（停留在畫面上直到使用者處理），按鈕是通知的動作加上系統的「關閉」（系統處理，不回報給應用程式）。
+/// 與新郵件通知相同，以一般的通知顯示：不使用提醒的情境，因為那個情境可以穿過系統的勿擾（使用者的優先通知設定中「顯示提醒」），
+/// 勿擾要與新郵件通知一樣完全由 Windows 處理。
 /// 按通知本身與每個按鈕都帶回動作的識別字（<see cref="CalendarReminderActions"/>）；通知是哪一則由呈現層以識別字（<c>Tag</c>）判斷。
 /// </remarks>
 public static class CalendarReminderToastXml
@@ -21,28 +22,22 @@ public static class CalendarReminderToastXml
             binding.Add(new XElement("text", line));
         }
 
-        var actions = new XElement(
-            "actions",
-            notification.Actions.Select(action => new XElement(
-                "action",
-                new XAttribute("content", action.Label),
-                new XAttribute("arguments", action.Id),
-                new XAttribute("activationType", "foreground"))));
-
-        // 系統的「關閉」：文字由 Windows 以介面語言提供
-        actions.Add(new XElement(
-            "action",
-            new XAttribute("content", string.Empty),
-            new XAttribute("arguments", "dismiss"),
-            new XAttribute("activationType", "system")));
-
         var toast = new XElement(
             "toast",
             new XAttribute("launch", CalendarReminderActions.Open),
             new XAttribute("activationType", "foreground"),
-            new XAttribute("scenario", "reminder"),
-            new XElement("visual", binding),
-            actions);
+            new XElement("visual", binding));
+
+        if (notification.Actions.Count > 0)
+        {
+            toast.Add(new XElement(
+                "actions",
+                notification.Actions.Select(action => new XElement(
+                    "action",
+                    new XAttribute("content", action.Label),
+                    new XAttribute("arguments", action.Id),
+                    new XAttribute("activationType", "foreground")))));
+        }
 
         // 音效開啟時不寫 audio 元素，通知使用系統的預設音效
         if (!notification.Sound)

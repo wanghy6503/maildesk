@@ -24,7 +24,7 @@ public static class CalendarReminderActions
 /// <param name="Reminders">這則通知涵蓋的提醒；合併的錯過提醒有多個，依觸發時刻排序。</param>
 /// <param name="Title">第一行。</param>
 /// <param name="Body">其餘的行，依序；是空的時只有第一行。</param>
-/// <param name="Actions">按鈕（稍後提醒）；合併的通知沒有。通知另有系統的「關閉」。</param>
+/// <param name="Actions">按鈕（稍後提醒）；合併的通知沒有（按通知本身就是開啟）。</param>
 /// <param name="Sound">顯示時發出預設音效；為否時無聲。</param>
 public sealed record CalendarReminderNotification(
     string Tag,

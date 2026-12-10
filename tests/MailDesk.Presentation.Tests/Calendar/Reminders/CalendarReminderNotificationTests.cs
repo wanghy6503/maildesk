@@ -8,7 +8,7 @@ namespace MailDesk.Presentation.Tests.Calendar.Reminders;
 
 /// <summary>
 /// 行事曆提醒的通知的文字：標題、時間與地點；隱私選項只顯示「行事曆提醒」；全天；沒有地點；不是今天的加上日期；錯過的提醒合併；
-/// 以及通知的 XML（跳脫、提醒的情境、稍後提醒與系統的關閉、無聲）。
+/// 以及通知的 XML（跳脫、與新郵件相同的一般通知、稍後提醒的按鈕、合併的沒有按鈕、無聲）。
 /// </summary>
 public sealed class CalendarReminderNotificationTests
 {
@@ -99,6 +99,7 @@ public sealed class CalendarReminderNotificationTests
             new[] { "One", "Two", "Three" }.Select(title => CalendarReminderStrings.Format("Missed.Line", title, "10:00 – 11:00")),
             notification.Body);
         Assert.Empty(notification.Actions);
+        Assert.Null(XElement.Parse(CalendarReminderToastXml.Build(notification)).Element("actions"));
     }
 
     [Fact]
@@ -124,7 +125,7 @@ public sealed class CalendarReminderNotificationTests
     }
 
     [Fact]
-    public void Every_piece_of_text_is_escaped_and_the_notification_is_a_reminder_with_snooze_and_dismiss()
+    public void Every_piece_of_text_is_escaped_and_the_notification_is_an_ordinary_one_with_a_snooze_button()
     {
         CalendarReminderNotification notification = Assert.Single(Decide([Timed(summary: "<script>&", location: "\"Hall\"")]));
 
@@ -132,10 +133,10 @@ public sealed class CalendarReminderNotificationTests
 
         Assert.Equal("<script>&", toast.Element("visual")!.Element("binding")!.Elements("text").First().Value);
         Assert.Equal("\"Hall\"", toast.Element("visual")!.Element("binding")!.Elements("text").Last().Value);
-        Assert.Equal("reminder", (string?)toast.Attribute("scenario"));
+        Assert.Null(toast.Attribute("scenario"));
         Assert.Equal(CalendarReminderActions.Open, (string?)toast.Attribute("launch"));
         Assert.Equal(
-            [(CalendarReminderActions.Snooze, "foreground"), ("dismiss", "system")],
+            [(CalendarReminderActions.Snooze, "foreground")],
             toast.Element("actions")!.Elements("action").Select(action => ((string)action.Attribute("arguments")!, (string)action.Attribute("activationType")!)));
         Assert.Empty(toast.Descendants("image"));
         Assert.Empty(toast.Elements("audio"));
