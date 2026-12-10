@@ -109,9 +109,9 @@ public sealed record CalendarEditContext(
 /// <param name="Seen">看到的值：讀出事件時的欄位。</param>
 /// <param name="Changed">改成的值。</param>
 /// <param name="SeriesStart">
-/// 讀出事件時系列的開始（<see cref="CalendarEventSnapshot.SeriesStart"/>）。以「所有的發生」移動重複事件的時間時，
-/// 引擎以它分辨系列是否已經移動過：移動的距離剛好是重複的間隔（例如每天的系列移到隔天）時，只看那一次發生無法分辨。
-/// 沒有時只以那一次發生判斷。
+/// 讀出事件時系列的開始（<see cref="CalendarEventSnapshot.SeriesStart"/>）。以「所有的發生」移動重複事件某一次的時間時必須有它：
+/// 引擎以它分辨系列是否已經被這筆編輯移動過（移動的距離剛好是重複的間隔，例如每天的系列移到隔天時，只看那一次發生無法分辨），
+/// 沒有時不套用（改成的值不合法）。其他編輯用不到它。
 /// </param>
 public sealed record CalendarEventUpdate(
     string Uid,

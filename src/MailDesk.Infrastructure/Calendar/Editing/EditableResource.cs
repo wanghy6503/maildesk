@@ -29,6 +29,28 @@ internal sealed class EventTarget
 }
 
 /// <summary>
+/// 元件的時間：用到時才讀取並記下（有數千個例外時，大多數的操作只需要其中幾個）。值無法讀取時擲出格式的例外，引擎以無法解讀回答。
+/// </summary>
+internal sealed class ComponentTimesLookup(EventReader reader)
+{
+    private readonly Dictionary<IcalBlock, ComponentTimes> _times = new(ReferenceEqualityComparer.Instance);
+
+    public ComponentTimes this[IcalBlock block]
+    {
+        get
+        {
+            if (!_times.TryGetValue(block, out ComponentTimes? times))
+            {
+                times = reader.Times(new EventComponent(block)) ?? throw new FormatException("A time of the event cannot be read.");
+                _times[block] = times;
+            }
+
+            return times;
+        }
+    }
+}
+
+/// <summary>
 /// 一份可以編輯的原文：逐行的模型（寫出用）、一個 <c>UID</c> 的系列與例外、檔案的時區層，以及我的角色。
 /// </summary>
 /// <remarks>
@@ -38,7 +60,6 @@ internal sealed class EventTarget
 /// </remarks>
 internal sealed class EditableResource
 {
-    private readonly List<EventComponent> _components;
     private CalendarRecurrenceRule? _rule;
     private bool _ruleRead;
     private SeriesSlots? _slots;
@@ -46,14 +67,15 @@ internal sealed class EditableResource
     private HashSet<DateTime>? _excludedWalls;
     private HashSet<DateOnly>? _excludedDays;
 
-    private EditableResource(IcalDocument document, string uid, CalendarEditContext context, EventReader reader, List<EventComponent> components, Dictionary<IcalBlock, ComponentTimes> times)
+    private readonly Dictionary<IcalBlock, CalendarTime> _identifiers = new(ReferenceEqualityComparer.Instance);
+
+    private EditableResource(IcalDocument document, string uid, CalendarEditContext context, EventReader reader, List<EventComponent> components)
     {
         Document = document;
         Uid = uid;
         Context = context;
         Reader = reader;
-        _components = components;
-        Times = times;
+        Times = new ComponentTimesLookup(reader);
         Master = components.Where(component => !component.HasRecurrenceId)
             .Select((component, index) => (component, index))
             .OrderBy(item => item.component.Sequence).ThenBy(item => item.index)
@@ -72,8 +94,8 @@ internal sealed class EditableResource
 
     public EventReader Reader { get; }
 
-    /// <summary>每個元件的時間（讀取時的內容）。</summary>
-    public Dictionary<IcalBlock, ComponentTimes> Times { get; }
+    /// <summary>每個元件的時間（讀取時的內容），用到時才讀取。</summary>
+    public ComponentTimesLookup Times { get; }
 
     /// <summary>系列（沒有 <c>RECURRENCE-ID</c> 的元件；有多個時取序號最大的、序號相同取較後面的）；只有例外的資源為 <see langword="null"/>。</summary>
     public EventComponent? Master { get; }
@@ -135,27 +157,23 @@ internal sealed class EditableResource
 
         var reader = new EventReader(zones);
         List<EventComponent> components = [];
-        Dictionary<IcalBlock, ComponentTimes> times = new(ReferenceEqualityComparer.Instance);
         foreach (IcalBlock block in document.Root.Blocks.Where(block => block.Is("VEVENT")))
         {
             var component = new EventComponent(block);
-            if (!string.Equals(component.Uid, uid, StringComparison.Ordinal) || component.First("DTSTART") is null)
+            if (string.Equals(component.Uid, uid, StringComparison.Ordinal) && component.First("DTSTART") is not null)
             {
-                continue;
+                components.Add(component);
             }
-
-            if (reader.Times(component) is not { } read)
-            {
-                return (null, CalendarApplyStatus.Unreadable);
-            }
-
-            components.Add(component);
-            times[block] = read;
         }
 
-        return components.Count == 0
-            ? (null, CalendarApplyStatus.NotFound)
-            : (new EditableResource(document, uid, context, reader, components, times), CalendarApplyStatus.Applied);
+        if (components.Count == 0)
+        {
+            return (null, CalendarApplyStatus.NotFound);
+        }
+
+        // 系列的時間一定用得到，先讀取：無法讀取的原文在這裡就是無法解讀；例外的時間用到時才讀取
+        var resource = new EditableResource(document, uid, context, reader, components);
+        return resource.Master is { } master && reader.Times(master) is null ? (null, CalendarApplyStatus.Unreadable) : (resource, CalendarApplyStatus.Applied);
     }
 
     /// <summary>
@@ -221,7 +239,7 @@ internal sealed class EditableResource
 
         SeriesOccurrence shown = Display(slot) ?? found;
         EventComponent source = shown.Component.RecurrenceId is { } rangeId
-            ? Exceptions.LastOrDefault(item => Times[item.Block] is { IsThisAndFuture: true, RecurrenceId: { } id } && FieldComparison.SameOccurrence(id, rangeId)) ?? Master
+            ? Exceptions.LastOrDefault(item => item.First("RECURRENCE-ID") is { } line && EventReader.IsThisAndFuture(line) && FieldComparison.SameOccurrence(IdentifierOf(item), rangeId)) ?? Master
             : Master;
         return new EventTarget { Occurrence = found.RecurrenceId, Source = source, Form = Times[source.Block].Form, Start = shown.Start, End = shown.End };
     }
@@ -284,12 +302,26 @@ internal sealed class EditableResource
     /// <summary>那一次的例外（同一個識別有多個時取序號最大的、序號相同取較後面的；只寫日期的識別只在沒有更確切的時採用）。</summary>
     public EventComponent? ExceptionAt(CalendarTime slot) =>
         Exceptions
-            .Select((component, index) => (component, index, times: Times[component.Block]))
-            .Where(item => FieldComparison.SameOccurrence(item.times.RecurrenceId!.Value, slot))
-            .OrderBy(item => item.times.RecurrenceId!.Value.Kind == slot.Kind || slot.Kind == CalendarTimeKind.Date ? 1 : 0)
+            .Select((component, index) => (component, index, id: IdentifierOf(component)))
+            .Where(item => FieldComparison.SameOccurrence(item.id, slot))
+            .OrderBy(item => item.id.Kind == slot.Kind || slot.Kind == CalendarTimeKind.Date ? 1 : 0)
             .ThenBy(item => item.component.Sequence)
             .ThenBy(item => item.index)
             .LastOrDefault().component;
+
+    /// <summary>
+    /// 例外的識別（<c>RECURRENCE-ID</c>）：只讀取這一行，有數千個例外時比讀取每個例外的所有時間快得多。值無法讀取時擲出格式的例外（無法解讀）。
+    /// </summary>
+    public CalendarTime IdentifierOf(EventComponent exception)
+    {
+        if (!_identifiers.TryGetValue(exception.Block, out CalendarTime id))
+        {
+            id = (exception.First("RECURRENCE-ID") is { } line ? Reader.TimeOf(line) : null) ?? throw new FormatException("The identifier of an exception cannot be read.");
+            _identifiers[exception.Block] = id;
+        }
+
+        return id;
+    }
 
     /// <summary>
     /// 目標是系列的第一次：系列的開始（沒有被排除時）或 <c>RDATE</c> 中沒有比它更早的發生，規則的位置中也沒有。
@@ -324,7 +356,7 @@ internal sealed class EditableResource
     /// </summary>
     private SeriesOccurrence? Display(CalendarTime slot)
     {
-        List<EventComponent> ranges = [.. Exceptions.Where(item => Times[item.Block].IsThisAndFuture)];
+        List<EventComponent> ranges = [.. Exceptions.Where(item => item.First("RECURRENCE-ID") is { } line && EventReader.IsThisAndFuture(line))];
         if (ranges.Count == 0)
         {
             return null;

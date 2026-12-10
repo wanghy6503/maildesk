@@ -6,6 +6,7 @@ using MailDesk.Core.Calendar;
 using MailDesk.Infrastructure.Calendar.ICalendar;
 using MailDesk.Infrastructure.Calendar.TimeZones;
 using MailDesk.Infrastructure.Mime;
+using NodaTime;
 using IcalDuration = Ical.Net.DataTypes.Duration;
 
 namespace MailDesk.Infrastructure.Calendar.Editing;
@@ -53,44 +54,73 @@ internal sealed partial class EventReader(CalendarTimeZoneResolver zones)
     public CalendarTimeZoneResolver Zones { get; } = zones;
 
     /// <summary>
-    /// 一個日期或日期時間的值：沒有時刻的是日期；帶 <c>Z</c> 的是 UTC（忽略 <c>TZID</c>）；其他依 <paramref name="tzid"/> 解析。值無法讀取時為 <see langword="null"/>。
+    /// 一個日期或日期時間的值：沒有時刻的是日期；帶 <c>Z</c> 的是 UTC（忽略 <c>TZID</c>）；時區可以由檔案的時區層解析的是那個時區中的時刻
+    /// （不存在的牆上時間往後移、重複的取較早的一次）；其他是浮動的牆上時間。與時區層讀取程式庫的時間的結果相同，但不必為每個值建立程式庫的物件
+    /// （有數千個例外的原文中這是主要的成本）。值無法讀取時為 <see langword="null"/>。
     /// </summary>
-    public CalendarTime? TimeOf(string value, string? tzid) => ValueOf(value, tzid) is { } parsed ? Zones.TimeOf(parsed) : null;
+    public CalendarTime? TimeOf(string value, string? tzid)
+    {
+        if (!IcalValues.TryParse(value, out DateTime wall, out bool hasTime, out bool isUtc))
+        {
+            return null;
+        }
+
+        if (!hasTime)
+        {
+            return CalendarTime.OnDate(DateOnly.FromDateTime(wall));
+        }
+
+        if (isUtc)
+        {
+            return CalendarTime.At(new DateTimeOffset(wall, TimeSpan.Zero));
+        }
+
+        return Zones.Resolve(tzid) is { } zone
+            ? CalendarTime.At(CalendarTimeZoneResolver.Moment(zone.AtLeniently(LocalDateTime.FromDateTime(wall))))
+            : CalendarTime.FloatingAt(wall);
+    }
 
     /// <summary>屬性行的第一個值（<c>DTSTART</c>、<c>RECURRENCE-ID</c> 等）。</summary>
     public CalendarTime? TimeOf(IcalLine line) => line.Value is { } value ? TimeOf(value, ZoneOf(line)) : null;
 
     /// <summary>
     /// 元件的時間；沒有 <c>DTSTART</c> 或任何時間的值無法讀取時為 <see langword="null"/>（程式庫也無法讀取這樣的原文）。
+    /// 結束與資源的解析相同：沒有 <c>DTEND</c> 時以 <c>DURATION</c> 計算（交給時區層），兩者都沒有時計時的等於開始、全天的是隔天；
+    /// 結束早於開始（或種類不同）時以開始為準，全天的至少一天。
     /// </summary>
     public ComponentTimes? Times(EventComponent component)
     {
         if (component.First("DTSTART") is not { Value: { } startText } startLine
             || TimeForm.Of(startLine, Zones) is not { } form
-            || ValueOf(startText, ZoneOf(startLine)) is not { } start)
+            || TimeOf(startLine) is not { } start)
         {
             return null;
         }
 
-        CalDateTime? end = null;
-        IcalDuration? duration = null;
+        CalendarTime end;
+        bool usesDuration = false;
         if (component.First("DTEND") is { } endLine)
         {
-            if (endLine.Value is not { } endText || ValueOf(endText, ZoneOf(endLine)) is not { } parsed)
+            if (endLine.Value is not { } endText || TimeOf(endText, ZoneOf(endLine)) is not { } parsed)
             {
                 return null;
             }
 
-            end = parsed;
+            end = EndAfter(start, parsed);
         }
         else if (component.First("DURATION") is { } durationLine)
         {
-            if (durationLine.Value is not { } durationText || IcalDuration.Parse(durationText.Trim()) is not { } parsed)
+            if (durationLine.Value is not { } durationText || IcalDuration.Parse(durationText.Trim()) is not { } duration || ValueOf(startText, ZoneOf(startLine)) is not { } value)
             {
                 return null;
             }
 
-            duration = parsed;
+            end = Zones.EndOf(value, null, duration);
+            usesDuration = true;
+        }
+        else
+        {
+            end = start.Date is { } day ? CalendarTime.OnDate(day.AddDays(1)) : start;
         }
 
         CalendarTime? recurrenceId = null;
@@ -103,11 +133,15 @@ internal sealed partial class EventReader(CalendarTimeZoneResolver zones)
             }
 
             recurrenceId = value;
-            thisAndFuture = identifier.ParameterValues("RANGE").Any(range => string.Equals(range.Trim(), "THISANDFUTURE", StringComparison.OrdinalIgnoreCase));
+            thisAndFuture = IsThisAndFuture(identifier);
         }
 
-        return new ComponentTimes(form, Zones.TimeOf(start), Zones.EndOf(start, end, duration), recurrenceId, thisAndFuture, end is null && duration is not null);
+        return new ComponentTimes(form, start, end, recurrenceId, thisAndFuture, usesDuration);
     }
+
+    /// <summary>例外的識別帶 <c>RANGE=THISANDFUTURE</c>。</summary>
+    public static bool IsThisAndFuture(IcalLine identifier) =>
+        identifier.ParameterValues("RANGE").Any(range => string.Equals(range.Trim(), "THISANDFUTURE", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// <c>EXDATE</c> 或 <c>RDATE</c> 的每個值（期間取開始）與它所在的行；無法讀取的值略過。
@@ -164,6 +198,26 @@ internal sealed partial class EventReader(CalendarTimeZoneResolver zones)
     public static string? ZoneOf(IcalLine line) => line.ParameterValues("TZID").FirstOrDefault() is { } tzid && tzid.Trim().Length > 0 ? tzid : null;
 
     private static string Text(IcalLine? line) => line?.Value is { } value ? IcalValues.Unescape(value) : string.Empty;
+
+    /// <summary>
+    /// 有 <c>DTEND</c> 時的結束：全天的事件取結束的日期（晚於開始日時，否則是隔天）；計時的事件取結束，早於開始或種類不同時以開始為準。
+    /// </summary>
+    private static CalendarTime EndAfter(CalendarTime start, CalendarTime end)
+    {
+        if (start.Date is { } startDate)
+        {
+            DateOnly endDate = end.Date ?? DateOnly.FromDateTime(end.Floating ?? end.Instant!.Value.DateTime);
+            return CalendarTime.OnDate(endDate > startDate ? endDate : startDate.AddDays(1));
+        }
+
+        bool later = (start.Kind, end.Kind) switch
+        {
+            (CalendarTimeKind.Instant, CalendarTimeKind.Instant) => end.Instant >= start.Instant,
+            (CalendarTimeKind.Floating, CalendarTimeKind.Floating) => end.Floating >= start.Floating,
+            _ => false,
+        };
+        return later ? end : start;
+    }
 
     /// <summary>值換成程式庫的時間物件，交給時區層解讀；值無法讀取時為 <see langword="null"/>。</summary>
     private static CalDateTime? ValueOf(string value, string? tzid)

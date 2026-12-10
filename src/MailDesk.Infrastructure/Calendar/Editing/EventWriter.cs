@@ -217,7 +217,7 @@ internal sealed class EventWriter(EditableResource resource)
             Changes.Insert(block, anchor + 1, IcalLine.Compose(["EXDATE", .. parameters], value), visible: true);
         }
 
-        RemoveBlocks(Resource.Exceptions.Where(item => FieldComparison.SameOccurrence(Resource.Times[item.Block].RecurrenceId!.Value, slot)).Select(item => item.Block));
+        RemoveBlocks(Resource.Exceptions.Where(item => FieldComparison.SameOccurrence(Resource.IdentifierOf(item), slot)).Select(item => item.Block));
         Changes.Mark(block, visible: true);
     }
 
@@ -235,7 +235,7 @@ internal sealed class EventWriter(EditableResource resource)
         RewriteRules(block, rule => rule.With("COUNT", null).With("UNTIL", until));
         FilterDates(block, "EXDATE", value => form.Wall(value, seriesTime) < wall);
         FilterDates(block, "RDATE", value => form.Wall(value, seriesTime) < wall);
-        RemoveBlocks(Resource.Exceptions.Where(item => form.Wall(Resource.Times[item.Block].RecurrenceId!.Value, seriesTime) >= wall).Select(item => item.Block));
+        RemoveBlocks(Resource.Exceptions.Where(item => form.Wall(Resource.IdentifierOf(item), seriesTime) >= wall).Select(item => item.Block));
         Changes.Mark(block, visible: true);
     }
 
@@ -251,7 +251,7 @@ internal sealed class EventWriter(EditableResource resource)
         DateTime wall = form.Wall(slot, seriesTime);
         FilterDates(master.Block, "EXDATE", value => form.Wall(value, seriesTime) >= wall);
         FilterDates(master.Block, "RDATE", value => form.Wall(value, seriesTime) >= wall);
-        RemoveBlocks(Resource.Exceptions.Where(item => form.Wall(Resource.Times[item.Block].RecurrenceId!.Value, seriesTime) < wall).Select(item => item.Block));
+        RemoveBlocks(Resource.Exceptions.Where(item => form.Wall(Resource.IdentifierOf(item), seriesTime) < wall).Select(item => item.Block));
 
         CalendarTime start = form.Time(wall);
         SetSpan(master.Block, form, start, EventLength.Between(series.Start, series.End).After(start, form));

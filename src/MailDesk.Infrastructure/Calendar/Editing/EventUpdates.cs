@@ -242,7 +242,7 @@ internal static class EventUpdates
         HashSet<ICalendar.IcalBlock> present = writer.PresentBlocks();
         foreach (EventComponent exception in resource.Exceptions.Where(item => present.Contains(item.Block)))
         {
-            bool exceptionAllDay = resource.Times[exception.Block].Start.Kind == CalendarTimeKind.Date;
+            bool exceptionAllDay = exception.First("DTSTART")?.Value?.Length == 8;
             IEnumerable<CalendarFieldKind> kinds = ReferenceEquals(exception, shown)
                 ? others
                 : others.Where(kind => kind == CalendarFieldKind.Guests || SameAsSeries(exception, kind, before, exceptionAllDay, allDay));
