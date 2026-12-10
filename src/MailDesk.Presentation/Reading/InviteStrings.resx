@@ -312,4 +312,49 @@
   <data name="AttentionDiscard" xml:space="preserve">
     <value>放棄這次寫入</value>
   </data>
+  <data name="MethodCounter" xml:space="preserve">
+    <value>提議新時間</value>
+  </data>
+  <data name="MethodDeclineCounter" xml:space="preserve">
+    <value>提議的時間未被接受</value>
+  </data>
+  <data name="NoteProposal" xml:space="preserve">
+    <value>{0} 提議改成 {1}</value>
+  </data>
+  <data name="NoteProposalComment" xml:space="preserve">
+    <value>說明：{0}</value>
+  </data>
+  <data name="NoteDeclineCounter" xml:space="preserve">
+    <value>主辦人沒有接受提議的時間，事件維持原來的時間。</value>
+  </data>
+  <data name="CommandProposeNewTime" xml:space="preserve">
+    <value>提議新時間</value>
+  </data>
+  <data name="CommandAcceptProposal" xml:space="preserve">
+    <value>接受提議</value>
+  </data>
+  <data name="CommandDeclineProposal" xml:space="preserve">
+    <value>拒絕提議</value>
+  </data>
+  <data name="CommandRemoveFromCalendar" xml:space="preserve">
+    <value>從行事曆移除</value>
+  </data>
+  <data name="NoteProposalAccepted" xml:space="preserve">
+    <value>已接受提議：事件改到新的時間，來賓會收到更新。</value>
+  </data>
+  <data name="NoteProposalAcceptFailed" xml:space="preserve">
+    <value>無法接受提議：行事曆中的事件已不存在或無法修改。</value>
+  </data>
+  <data name="NoteProposalDeclined" xml:space="preserve">
+    <value>已拒絕提議，提議的人會收到通知。</value>
+  </data>
+  <data name="NoteProposalDeclineFailed" xml:space="preserve">
+    <value>無法拒絕提議。</value>
+  </data>
+  <data name="NoteRemoved" xml:space="preserve">
+    <value>已從行事曆移除。</value>
+  </data>
+  <data name="NoteRemoveFailed" xml:space="preserve">
+    <value>無法從行事曆移除：事件已不存在或無法修改。</value>
+  </data>
 </root>

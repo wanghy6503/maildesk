@@ -417,4 +417,37 @@
   <data name="Error.Failed" xml:space="preserve">
     <value>That didn't work. Try again.</value>
   </data>
+  <data name="Proposal.Title" xml:space="preserve">
+    <value>Propose a new time</value>
+  </data>
+  <data name="Proposal.Heading" xml:space="preserve">
+    <value>Propose a new time for &quot;{0}&quot;</value>
+  </data>
+  <data name="Proposal.Comment" xml:space="preserve">
+    <value>Note (optional)</value>
+  </data>
+  <data name="Proposal.Send" xml:space="preserve">
+    <value>Send proposal</value>
+  </data>
+  <data name="Proposal.Help" xml:space="preserve">
+    <value>The proposal goes to the organizer; your calendar does not change.</value>
+  </data>
+  <data name="Proposal.NoTitle" xml:space="preserve">
+    <value>(No title)</value>
+  </data>
+  <data name="Proposal.Result.Queued" xml:space="preserve">
+    <value>Your proposal was sent to the organizer.</value>
+  </data>
+  <data name="Proposal.Result.NotAllowed" xml:space="preserve">
+    <value>You are not a guest of this event, so you cannot propose a new time.</value>
+  </data>
+  <data name="Proposal.Result.EventNotFound" xml:space="preserve">
+    <value>This event could not be found.</value>
+  </data>
+  <data name="Proposal.Result.NoRecipient" xml:space="preserve">
+    <value>This event has no organizer to send to.</value>
+  </data>
+  <data name="Proposal.Result.InvalidTime" xml:space="preserve">
+    <value>The proposed time is not valid.</value>
+  </data>
 </root>

@@ -22,6 +22,7 @@ import type {
   PageMessage,
   ThreadItem,
 } from './protocol';
+import { inviteCommandIds } from './protocol';
 import { stringKeys, type StringKey, type StringTable } from './string-keys';
 
 type ShowThread = Extract<HostMessage, { type: 'showThread' }>;
@@ -732,6 +733,13 @@ class CardView implements ItemView {
         actions.append(this.renderInviteAddition(invite.calendar.add, invite.busy));
       }
     }
+    for (const command of invite.commands) {
+      const button = this.inviteButton('button invite-command', command.label, command.id);
+      if (invite.busy) {
+        button.setAttribute('aria-disabled', 'true');
+      }
+      actions.append(button);
+    }
     actions.append(this.inviteButton('button invite-export', invite.exportLabel, 'export'));
     parts.push(actions);
     this.invite.replaceChildren(...parts);
@@ -818,14 +826,14 @@ class CardView implements ItemView {
     return rows;
   }
 
-  /** 邀請卡片上的按鈕；回覆送出中時回覆按鈕不再送出（頁面不重複送出，主機也會忽略）。 */
+  /** 邀請卡片上的按鈕；回覆或行事曆的動作進行中時，回覆與行事曆的按鈕不再送出（頁面不重複送出，主機也會忽略）。 */
   private inviteButton(className: string, label: string, action: InviteActionId): HTMLButtonElement {
     const button = this.create('button', className, label);
     button.type = 'button';
     button.dataset.focusKey = `invite:${action}`;
     button.addEventListener('click', () => {
       const busy = this.card.invite?.busy ?? false;
-      if (busy && (action === 'accept' || action === 'tentative' || action === 'decline')) {
+      if (busy && (action === 'accept' || action === 'tentative' || action === 'decline' || (inviteCommandIds as readonly string[]).includes(action))) {
         return;
       }
       this.owner.post({ type: 'inviteAction', messageId: this.card.messageId, action });

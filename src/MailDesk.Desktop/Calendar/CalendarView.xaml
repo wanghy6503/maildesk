@@ -797,7 +797,7 @@
                        Text="{Binding Details.Title}"
                        TextWrapping="Wrap" />
           </DockPanel>
-          <!-- 依我的角色的動作：主辦人是編輯與刪除，來賓是編輯提醒與從我的行事曆移除，唯讀沒有 -->
+          <!-- 依我的角色的動作：主辦人是編輯與刪除，來賓是編輯提醒、提議新時間與從我的行事曆移除，唯讀沒有 -->
           <shell:AutomationGroup Margin="16,8,16,0"
                                  AutomationProperties.AutomationId="MailDesk.Calendar.Details.Actions"
                                  AutomationProperties.Name="{Binding DetailsActionsName}"
@@ -811,6 +811,13 @@
                                Content="{Binding Details.EditLabel}"
                                Style="{DynamicResource Md.Button.Standard}"
                                Visibility="{Binding Details.CanEdit, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
+              <controls:Button x:Name="ProposeTime"
+                               Margin="0,0,8,4"
+                               AutomationProperties.AutomationId="MailDesk.Calendar.Details.ProposeTime"
+                               Command="{Binding ProposeSelectedCommand}"
+                               Content="{Binding Details.ProposeLabel}"
+                               Style="{DynamicResource Md.Button.Standard}"
+                               Visibility="{Binding Details.CanProposeNewTime, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
               <controls:Button x:Name="DeleteEvent"
                                Margin="0,0,8,4"
                                AutomationProperties.AutomationId="MailDesk.Calendar.Details.Delete"

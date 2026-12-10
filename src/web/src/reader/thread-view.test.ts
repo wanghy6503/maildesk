@@ -758,6 +758,34 @@ describe('ThreadView invites', () => {
     expect(posted).toEqual(['accept', 'tentative', 'decline', 'export', 'openLocation', 'showNewer'].map((action) => ({ type: 'inviteAction', messageId: '1005', action })));
   });
 
+  it('shows the calendar commands as named buttons that report only the action and wait while busy', () => {
+    const { list, view, posted } = setup();
+    showFixture(view, (message) => {
+      const invite = ((message.items as Record<string, unknown>[])[4] as Record<string, unknown>).invite as Record<string, unknown>;
+      invite.method = 'counter';
+      invite.commands = [
+        { id: 'acceptProposal', label: '接受提議' },
+        { id: 'declineProposal', label: '拒絕提議' },
+      ];
+    });
+    const card = cardElement(list, '1005');
+    expect(inviteOf(card)?.classList.contains('invite-counter')).toBe(true);
+    const accept = byFocusKey(card, 'invite:acceptProposal');
+    expect(accept.tagName).toBe('BUTTON');
+    expect(accept.textContent).toBe('接受提議');
+    accept.click();
+    byFocusKey(card, 'invite:declineProposal').click();
+    expect(posted).toEqual(['acceptProposal', 'declineProposal'].map((action) => ({ type: 'inviteAction', messageId: '1005', action })));
+
+    showFixture(view, (message) => {
+      const invite = ((message.items as Record<string, unknown>[])[4] as Record<string, unknown>).invite as Record<string, unknown>;
+      invite.busy = true;
+      invite.commands = [{ id: 'removeFromCalendar', label: '從行事曆移除' }];
+    });
+    byFocusKey(cardElement(list, '1005'), 'invite:removeFromCalendar').click();
+    expect(posted).toHaveLength(2);
+  });
+
   it('keeps the answers reachable but does not send them while a reply is being sent', () => {
     const { list, view, posted } = setup();
     showFixture(view, (message) => {
@@ -791,7 +819,7 @@ describe('ThreadView invites', () => {
     ]);
     // 核取方塊與行事曆的選擇在回覆的按鈕旁邊
     const actions = inviteOf(card)?.children.find((child) => child.classList.contains('invite-actions'));
-    expect(actions?.children.map((child) => child.className)).toEqual(['invite-answers', 'invite-add', 'button invite-export']);
+    expect(actions?.children.map((child) => child.className)).toEqual(['invite-answers', 'invite-add', 'button invite-command', 'button invite-export']);
   });
 
   it('reports the calendar view, a conflict and the calendar choice to the host without any calendar data', () => {

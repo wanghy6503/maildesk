@@ -24,6 +24,12 @@ internal sealed record ReadingInviteContext(ThreadId? Thread, bool CanOpenThread
 
     /// <summary>上一次回覆時行事曆寫入的結果說明；沒有時為 <see langword="null"/>。</summary>
     public string? CalendarNote { get; init; }
+
+    /// <summary>可以執行卡片上與行事曆有關的動作（接受或拒絕提議、從行事曆移除）。</summary>
+    public bool CanActOnCalendar { get; init; }
+
+    /// <summary>可以提議新時間（有時間的選擇與寄出提議的服務）。</summary>
+    public bool CanProposeNewTime { get; init; }
 }
 
 /// <summary>
@@ -76,7 +82,45 @@ internal sealed class ReadingInviteCardBuilder(TimeProvider time)
                 : null,
             ExportLabel = _text["ExportLabel"],
             Calendar = Calendar(invite, context),
+            Commands = Commands(invite, context),
         };
+    }
+
+    /// <summary>
+    /// 與行事曆有關的按鈕：可以回覆的邀請（我是與會者）提供「提議新時間」；主辦人收到的提議而且行事曆中有那個事件時提供「接受提議」與「拒絕提議」；
+    /// 取消的邀請而且行事曆中有我的副本時提供「從行事曆移除」。
+    /// </summary>
+    private List<ReadingInviteCommand> Commands(MessageInvite invite, ReadingInviteContext context)
+    {
+        List<ReadingInviteCommand> commands = [];
+        CalendarInvite item = invite.Invite;
+        if (context.CanProposeNewTime && item.Method == InviteMethod.Request && invite.ReplyTarget is { IsAttendee: true })
+        {
+            commands.Add(new ReadingInviteCommand(ReadingInviteAction.ProposeNewTime, _text["CommandProposeNewTime"]));
+        }
+
+        if (context.CanActOnCalendar && item.Method == InviteMethod.Counter && invite.OrganizerIsMe && invite.Calendar?.Copy is not null)
+        {
+            commands.Add(new ReadingInviteCommand(ReadingInviteAction.AcceptProposal, _text["CommandAcceptProposal"]));
+            commands.Add(new ReadingInviteCommand(ReadingInviteAction.DeclineProposal, _text["CommandDeclineProposal"]));
+        }
+
+        if (context.CanActOnCalendar && item.Method == InviteMethod.Cancel && !invite.OrganizerIsMe && invite.Calendar?.Copy is not null)
+        {
+            commands.Add(new ReadingInviteCommand(ReadingInviteAction.RemoveFromCalendar, _text["CommandRemoveFromCalendar"]));
+        }
+
+        return commands;
+    }
+
+    /// <summary>提議新時間的對話框的預設值：事件的標題與邀請的時間。</summary>
+    public static Calendar.Editing.CalendarProposalRequest ProposalRequest(CalendarInvite invite)
+    {
+        ArgumentNullException.ThrowIfNull(invite);
+        InviteTime time = invite.Time;
+        return time.IsAllDay
+            ? new(invite.Summary, CalendarTime.OnDate(DateOnly.FromDateTime(time.Start.DateTime)), CalendarTime.OnDate(DateOnly.FromDateTime(time.End.DateTime)))
+            : new(invite.Summary, CalendarTime.At(time.Start), CalendarTime.At(time.End));
     }
 
     /// <summary>
@@ -116,6 +160,8 @@ internal sealed class ReadingInviteCardBuilder(TimeProvider time)
         InviteMethod.Request => invite.Sequence > 0 ? ReadingInviteMethod.Update : ReadingInviteMethod.Request,
         InviteMethod.Cancel => ReadingInviteMethod.Cancel,
         InviteMethod.Reply => ReadingInviteMethod.Reply,
+        InviteMethod.Counter => ReadingInviteMethod.Counter,
+        InviteMethod.DeclineCounter => ReadingInviteMethod.DeclineCounter,
         _ => ReadingInviteMethod.Other,
     };
 
@@ -180,6 +226,21 @@ internal sealed class ReadingInviteCardBuilder(TimeProvider time)
         {
             InviteAttendee replier = item.Attendees[0];
             notes.Add(_text.Format($"NoteReply{ReplyKey(replier.Participation)}", Clip(NameOf(replier.Person), MaxName)));
+        }
+
+        // 提議新時間：誰提議改成什麼時間，加上提議的說明；拒絕提議：說明事件維持原來的時間
+        if (item.Method == InviteMethod.Counter)
+        {
+            string who = item.Attendees.Count > 0 ? Clip(NameOf(item.Attendees[0].Person), MaxName) : _text["NoTitle"];
+            notes.Add(_text.Format("NoteProposal", who, When(item.Time)));
+            if (item.Comment.Trim().Length > 0)
+            {
+                notes.Add(_text.Format("NoteProposalComment", Clip(item.Comment, MaxText)));
+            }
+        }
+        else if (item.Method == InviteMethod.DeclineCounter)
+        {
+            notes.Add(_text["NoteDeclineCounter"]);
         }
 
         string? block = invite.ReplyBlock switch

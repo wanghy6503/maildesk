@@ -1,0 +1,121 @@
+<UserControl x:Class="MailDesk.Desktop.Calendar.Editing.CalendarProposalView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:editing="clr-namespace:MailDesk.Presentation.Calendar.Editing;assembly=MailDesk.Presentation"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=editing:CalendarProposalViewModel}"
+             MinWidth="320"
+             MaxWidth="420"
+             AutomationProperties.AutomationId="MailDesk.Calendar.Proposal"
+             AutomationProperties.Name="{Binding Title}"
+             Background="{DynamicResource Md.Brush.Surface.Content}"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}">
+  <!-- 提議新時間：開始與結束（全天只有日期）、說明，下方是寄出與取消；時間有問題時說明而不關閉 -->
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible" />
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Caption}">
+      <Setter Property="Margin" Value="0,12,0,4" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Resources>
+  <StackPanel Margin="16">
+    <TextBlock AutomationProperties.HeadingLevel="Level1"
+               Style="{DynamicResource Md.Text.Subtitle}"
+               Text="{Binding Heading}"
+               TextWrapping="Wrap" />
+    <TextBlock Margin="0,4,0,0"
+               Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+               Style="{DynamicResource Md.Text.Caption}"
+               Text="{Binding Help}"
+               TextWrapping="Wrap" />
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="8" />
+        <ColumnDefinition Width="96" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding StartDateLabel}" />
+      <TextBlock Grid.Column="2"
+                 Style="{StaticResource FieldLabel}"
+                 Text="{Binding StartTimeLabel}"
+                 Visibility="{Binding IsTimed, Converter={StaticResource Visible}}" />
+      <controls:DatePicker x:Name="StartDate"
+                           Grid.Row="1"
+                           AutomationProperties.AutomationId="MailDesk.Calendar.Proposal.StartDate"
+                           AutomationProperties.Name="{Binding StartDateLabel}"
+                           SelectedDate="{Binding StartDate, UpdateSourceTrigger=PropertyChanged}" />
+      <ui:TextBox Grid.Row="1"
+                  Grid.Column="2"
+                  AutomationProperties.AutomationId="MailDesk.Calendar.Proposal.StartTime"
+                  AutomationProperties.HelpText="{Binding TimeHint}"
+                  AutomationProperties.Name="{Binding StartTimeLabel}"
+                  ClearButtonEnabled="False"
+                  Text="{Binding StartTime, UpdateSourceTrigger=PropertyChanged}"
+                  ToolTip="{Binding TimeHint}"
+                  Visibility="{Binding IsTimed, Converter={StaticResource Visible}}" />
+      <TextBlock Grid.Row="2" Style="{StaticResource FieldLabel}" Text="{Binding EndDateLabel}" />
+      <TextBlock Grid.Row="2"
+                 Grid.Column="2"
+                 Style="{StaticResource FieldLabel}"
+                 Text="{Binding EndTimeLabel}"
+                 Visibility="{Binding IsTimed, Converter={StaticResource Visible}}" />
+      <controls:DatePicker Grid.Row="3"
+                           AutomationProperties.AutomationId="MailDesk.Calendar.Proposal.EndDate"
+                           AutomationProperties.Name="{Binding EndDateLabel}"
+                           SelectedDate="{Binding EndDate, UpdateSourceTrigger=PropertyChanged}" />
+      <ui:TextBox Grid.Row="3"
+                  Grid.Column="2"
+                  AutomationProperties.AutomationId="MailDesk.Calendar.Proposal.EndTime"
+                  AutomationProperties.HelpText="{Binding TimeHint}"
+                  AutomationProperties.Name="{Binding EndTimeLabel}"
+                  ClearButtonEnabled="False"
+                  Text="{Binding EndTime, UpdateSourceTrigger=PropertyChanged}"
+                  ToolTip="{Binding TimeHint}"
+                  Visibility="{Binding IsTimed, Converter={StaticResource Visible}}" />
+    </Grid>
+    <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Proposal.Error"
+               AutomationProperties.LiveSetting="Assertive"
+               Margin="0,4,0,0"
+               Foreground="{DynamicResource Md.Brush.Status.Danger.Text}"
+               Style="{DynamicResource Md.Text.Caption}"
+               Text="{Binding Error}"
+               TextWrapping="Wrap"
+               Visibility="{Binding HasError, Converter={StaticResource Visible}}" />
+    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CommentLabel}" />
+    <ui:TextBox MinHeight="72"
+                AcceptsReturn="True"
+                AutomationProperties.AutomationId="MailDesk.Calendar.Proposal.Comment"
+                AutomationProperties.Name="{Binding CommentLabel}"
+                ClearButtonEnabled="False"
+                Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}"
+                TextWrapping="Wrap"
+                VerticalContentAlignment="Top"
+                VerticalScrollBarVisibility="Auto" />
+    <WrapPanel Margin="0,16,0,0" HorizontalAlignment="Right">
+      <controls:Button Margin="0,0,8,0"
+                       AutomationProperties.AutomationId="MailDesk.Calendar.Proposal.Send"
+                       Command="{Binding SendCommand}"
+                       Content="{Binding SendText}"
+                       IsDefault="True"
+                       Style="{DynamicResource Md.Button.Primary}" />
+      <controls:Button AutomationProperties.AutomationId="MailDesk.Calendar.Proposal.Cancel"
+                       Command="{Binding CancelCommand}"
+                       Content="{Binding CancelText}"
+                       IsCancel="True"
+                       Style="{DynamicResource Md.Button.Standard}" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

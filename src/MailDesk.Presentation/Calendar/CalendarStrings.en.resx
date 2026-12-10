@@ -456,4 +456,7 @@
   <data name="Unavailable.Busy" xml:space="preserve">
     <value>The previous change is still in progress</value>
   </data>
+  <data name="Details.ProposeTime" xml:space="preserve">
+    <value>Propose new time</value>
+  </data>
 </root>

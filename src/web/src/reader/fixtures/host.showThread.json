@@ -198,7 +198,8 @@
               { "id": "13", "name": "家庭", "selected": true }
             ]
           }
-        }
+        },
+        "commands": [{ "id": "proposeNewTime", "label": "提議新時間" }]
       },
       "attachments": [],
       "actions": [{ "id": "unsubscribe", "unavailableReason": null }],

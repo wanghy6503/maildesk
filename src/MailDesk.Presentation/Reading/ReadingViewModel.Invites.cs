@@ -3,6 +3,7 @@ using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Presentation.Calendar;
+using MailDesk.Presentation.Calendar.Editing;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
 
@@ -17,6 +18,8 @@ public sealed partial class ReadingViewModel
     private readonly StringTable _inviteText = InviteStrings.Table;
     private readonly IMessageInvites? _invites;
     private readonly ICalendarOccurrenceNavigator? _calendarNavigator;
+    private readonly IInviteCalendarActions? _inviteActions;
+    private readonly ICalendarProposalDialog? _proposalDialog;
     private ReadingInviteCardBuilder? _inviteCardBuilder;
     private Action<ThreadId>? _openThread;
     private bool _inviteCalendarRefreshing;
@@ -122,6 +125,10 @@ public sealed partial class ReadingViewModel
                     calendar.Occurrence?.RecurrenceId,
                     calendar.Occurrence?.StartsAt ?? invite.Invite.Time.Start));
                 break;
+            case ReadingInviteAction.ProposeNewTime or ReadingInviteAction.AcceptProposal or ReadingInviteAction.DeclineProposal or ReadingInviteAction.RemoveFromCalendar
+                when _inviteActions is not null && InviteCards.Build(invite, InviteContext(state)).Commands.Any(command => command.Action == action):
+                await CalendarActionAsync(state, invite, action, cancellationToken);
+                break;
             default:
                 break;
         }
@@ -154,18 +161,62 @@ public sealed partial class ReadingViewModel
     /// <summary>以目前的邀請與進行狀態重新產生卡片並通知外觀層。</summary>
     private void UpdateInviteCard(ReadingMessageState state)
     {
-        state.InviteCard = state.Invite is { } invite
-            ? InviteCards.Build(
-                invite,
-                new ReadingInviteContext(_thread, _openThread is not null, state.InviteBusy, state.InviteNote)
-                {
-                    AddToCalendar = state.InviteAddToCalendar,
-                    ChosenCalendar = state.InviteCalendarChoice,
-                    CanShowInCalendar = _calendarNavigator is not null,
-                    CalendarNote = state.InviteCalendarNote,
-                })
-            : null;
+        state.InviteCard = state.Invite is { } invite ? InviteCards.Build(invite, InviteContext(state)) : null;
         RaiseCardChanged(state);
+    }
+
+    private ReadingInviteContext InviteContext(ReadingMessageState state) =>
+        new(_thread, _openThread is not null, state.InviteBusy, state.InviteNote)
+        {
+            AddToCalendar = state.InviteAddToCalendar,
+            ChosenCalendar = state.InviteCalendarChoice,
+            CanShowInCalendar = _calendarNavigator is not null,
+            CalendarNote = state.InviteCalendarNote,
+            CanActOnCalendar = _inviteActions is not null,
+            CanProposeNewTime = _inviteActions is not null && _proposalDialog is not null,
+        };
+
+    /// <summary>
+    /// 卡片上與行事曆有關的動作：提議新時間（先以對話框選擇時間，取消時不做任何事）、接受或拒絕提議、從行事曆移除。
+    /// 進行中按鈕不能再按，完成後卡片以說明顯示結果並重新讀取邀請（我的副本可能改變）。
+    /// </summary>
+    private async Task CalendarActionAsync(ReadingMessageState state, MessageInvite invite, ReadingInviteAction action, CancellationToken cancellationToken)
+    {
+        CalendarProposal? proposal = null;
+        if (action == ReadingInviteAction.ProposeNewTime && (proposal = await _proposalDialog!.AskAsync(ReadingInviteCardBuilder.ProposalRequest(invite.Invite))) is null)
+        {
+            return;
+        }
+
+        state.InviteBusy = true;
+        state.InviteNote = null;
+        UpdateInviteCard(state);
+        try
+        {
+            IInviteCalendarActions actions = _inviteActions!;
+            state.InviteNote = action switch
+            {
+                ReadingInviteAction.ProposeNewTime => CalendarEditingStrings.Get("Proposal.Result." + await actions.ProposeAsync(state.Id, proposal!, cancellationToken)),
+                ReadingInviteAction.AcceptProposal => (await actions.AcceptProposalAsync(state.Id, cancellationToken))?.Outcome is CalendarEditOutcome.Queued or CalendarEditOutcome.NoChange
+                    ? _inviteText["NoteProposalAccepted"]
+                    : _inviteText["NoteProposalAcceptFailed"],
+                ReadingInviteAction.DeclineProposal => await actions.DeclineProposalAsync(state.Id, cancellationToken) == CalendarProposalOutcome.Queued
+                    ? _inviteText["NoteProposalDeclined"]
+                    : _inviteText["NoteProposalDeclineFailed"],
+                _ => (await actions.RemoveCancelledAsync(state.Id, cancellationToken))?.Outcome is CalendarEditOutcome.Queued or CalendarEditOutcome.NoChange
+                    ? _inviteText["NoteRemoved"]
+                    : _inviteText["NoteRemoveFailed"],
+            };
+            if (await _invites!.GetAsync(state.Id, cancellationToken) is { } updated)
+            {
+                state.Invite = updated;
+            }
+        }
+        finally
+        {
+            state.InviteBusy = false;
+            UpdateInviteCard(state);
+        }
     }
 
     /// <summary>行事曆改變：在介面執行緒上重新讀取顯示中的邀請卡片的行事曆部分；讀取進行中時再改變的合併成之後的一輪。</summary>

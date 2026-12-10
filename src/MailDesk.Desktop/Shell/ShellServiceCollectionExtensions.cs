@@ -390,8 +390,9 @@ internal static class ShellServiceCollectionExtensions
         // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
         services.AddContactsInterface();
 
-        // 行事曆的事件編輯器（右側窗格）：沒有事件的編輯服務時不建立，行事曆只能檢視
-        services.AddCalendarEditorInterface();
+        // 行事曆的事件編輯器（右側窗格）：沒有事件的編輯服務時不建立，行事曆只能檢視；來賓的「提議新時間」以對話框選擇時間後寄給主辦人
+        services.AddCalendarProposalInterface();
+        services.AddCalendarEditorInterface(CalendarProposalServiceCollectionExtensions.ProposeNewTime);
 
         // 行事曆：導覽軌的項目、日週月與議程的檢視、迷你月曆與行事曆清單、唯讀的詳情（以範例資料啟動時沒有行事曆）
         services.AddCalendarInterface();

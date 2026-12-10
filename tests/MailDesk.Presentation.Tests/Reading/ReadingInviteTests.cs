@@ -5,6 +5,7 @@ using MailDesk.Core.Compose;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Calendar;
+using MailDesk.Presentation.Calendar.Editing;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
@@ -38,6 +39,9 @@ public sealed class ReadingInviteTests : IDisposable
     private readonly FakeInvites _invites = new();
     private readonly ManualTimeProvider _time = new(FixedTimeProvider.Thursday);
     private readonly RecordingNavigator _navigator = new();
+    private readonly FakeInviteActions _actions = new();
+    private readonly FakeProposalDialog _dialog = new();
+    private bool _calendarActions;
     private long _threads = 10;
 
     public void Dispose() => _culture.Dispose();
@@ -500,6 +504,114 @@ public sealed class ReadingInviteTests : IDisposable
         Assert.Equal([new MessageId(11)], _invites.CalendarRequests);
     }
 
+    [Fact]
+    public async Task A_proposal_to_me_shows_who_proposed_what_time_and_its_note_and_offers_to_accept_or_decline_when_my_calendar_has_the_event()
+    {
+        _calendarActions = true;
+        CalendarInvite counter = Invite() with
+        {
+            Method = InviteMethod.Counter,
+            Comment = "週四比較方便",
+            Attendees = [new InviteAttendee(new InvitePerson("陳小明", "ming@example.net"), InviteParticipation.Tentative)],
+        };
+        var copy = new InviteCalendar { Copy = new CalendarCopy(new CalendarResourceId(5), new CalendarId(2), "工作", IsOutdated: false, HasUnsyncedChange: false) };
+
+        ReadingInvite respondable = await BuildAsync(new MessageInvite(new MessageId(1), counter) { OrganizerIsMe = true, Calendar = copy });
+        ReadingInvite notInCalendar = await BuildAsync(new MessageInvite(new MessageId(1), counter) { OrganizerIsMe = true });
+        ReadingInvite notMine = await BuildAsync(new MessageInvite(new MessageId(1), counter) { Calendar = copy });
+
+        CultureInfo zh = CultureInfo.GetCultureInfo("zh-TW");
+        Assert.Equal((ReadingInviteMethod.Counter, "提議新時間"), (respondable.Method, respondable.MethodText));
+        Assert.Equal(
+            [$"陳小明 提議改成 {new DateTime(2026, 12, 10, 9, 0, 0).ToString("f", zh)} – {new DateTime(2026, 12, 10, 10, 0, 0).ToString("t", zh)}", "說明：週四比較方便"],
+            respondable.Notes);
+        Assert.Equal(
+            [new ReadingInviteCommand(ReadingInviteAction.AcceptProposal, "接受提議"), new ReadingInviteCommand(ReadingInviteAction.DeclineProposal, "拒絕提議")],
+            respondable.Commands);
+        Assert.Empty(respondable.Answers);
+        Assert.Empty(notInCalendar.Commands);
+        Assert.Equal(respondable.Notes, notInCalendar.Notes);
+        Assert.Empty(notMine.Commands);
+    }
+
+    [Fact]
+    public async Task Accepting_and_declining_a_proposal_run_the_calendar_actions_and_explain_the_result()
+    {
+        _calendarActions = true;
+        Thread(1, [Message(11)]);
+        _invites.Add(11, new MessageInvite(new MessageId(11), Invite() with { Method = InviteMethod.Counter })
+        {
+            OrganizerIsMe = true,
+            Calendar = new InviteCalendar { Copy = new CalendarCopy(new CalendarResourceId(5), new CalendarId(2), "工作", IsOutdated: false, HasUnsyncedChange: false) },
+        });
+        using Opened opened = await OpenAsync(1);
+
+        await opened.Reading.InviteActionAsync(new MessageId(11), ReadingInviteAction.AcceptProposal, _cancellationToken);
+        Assert.Contains("已接受提議：事件改到新的時間，來賓會收到更新。", InviteOf(opened, 11).Notes);
+        _actions.Accepted = new CalendarEventEditResult(CalendarEditOutcome.EventNotFound);
+        await opened.Reading.InviteActionAsync(new MessageId(11), ReadingInviteAction.AcceptProposal, _cancellationToken);
+        Assert.Contains("無法接受提議：行事曆中的事件已不存在或無法修改。", InviteOf(opened, 11).Notes);
+        await opened.Reading.InviteActionAsync(new MessageId(11), ReadingInviteAction.DeclineProposal, _cancellationToken);
+        Assert.Contains("已拒絕提議，提議的人會收到通知。", InviteOf(opened, 11).Notes);
+
+        Assert.Equal(["accept 11", "accept 11", "decline 11"], _actions.Calls);
+        Assert.False(InviteOf(opened, 11).Busy);
+    }
+
+    [Fact]
+    public async Task A_cancellation_of_an_event_in_my_calendar_offers_to_remove_it_and_removes_it()
+    {
+        _calendarActions = true;
+        Thread(1, [Message(11), Message(12)]);
+        var copy = new InviteCalendar { Copy = new CalendarCopy(new CalendarResourceId(5), new CalendarId(2), "工作", IsOutdated: false, HasUnsyncedChange: false) };
+        _invites.Add(11, new MessageInvite(new MessageId(11), Invite() with { Method = InviteMethod.Cancel, IsCancelled = true }) { Calendar = copy });
+        _invites.Add(12, new MessageInvite(new MessageId(12), Invite() with { Method = InviteMethod.Cancel, IsCancelled = true }));
+        using Opened opened = await OpenAsync(1, expandAll: true);
+
+        Assert.Equal([new ReadingInviteCommand(ReadingInviteAction.RemoveFromCalendar, "從行事曆移除")], InviteOf(opened, 11).Commands);
+        Assert.Empty(InviteOf(opened, 12).Commands);
+        await opened.Reading.InviteActionAsync(new MessageId(11), ReadingInviteAction.RemoveFromCalendar, _cancellationToken);
+        await opened.Reading.InviteActionAsync(new MessageId(12), ReadingInviteAction.RemoveFromCalendar, _cancellationToken);
+
+        Assert.Equal(["remove 11"], _actions.Calls);
+        Assert.Contains("已從行事曆移除。", InviteOf(opened, 11).Notes);
+    }
+
+    [Fact]
+    public async Task Proposing_a_new_time_asks_for_the_time_and_sends_the_proposal_unless_cancelled()
+    {
+        _calendarActions = true;
+        Thread(1, [Message(11)]);
+        _invites.Add(11, Replyable(Invite()));
+        using Opened opened = await OpenAsync(1);
+        Assert.Equal([new ReadingInviteCommand(ReadingInviteAction.ProposeNewTime, "提議新時間")], InviteOf(opened, 11).Commands);
+
+        await opened.Reading.InviteActionAsync(new MessageId(11), ReadingInviteAction.ProposeNewTime, _cancellationToken);
+        Assert.Empty(_actions.Calls);
+
+        var proposal = new CalendarProposal(CalendarTime.At(Slot.AddHours(2)), CalendarTime.At(Slot.AddHours(3)), "改下午");
+        _dialog.Next = proposal;
+        await opened.Reading.InviteActionAsync(new MessageId(11), ReadingInviteAction.ProposeNewTime, _cancellationToken);
+
+        CalendarProposalRequest asked = _dialog.Asked[0];
+        Assert.Equal(("產品週會", CalendarTime.At(Slot), CalendarTime.At(Slot.AddHours(1))), (asked.Title, asked.Start, asked.End));
+        Assert.Equal(["propose 11"], _actions.Calls);
+        Assert.Same(proposal, _actions.Proposed);
+        Assert.Contains("已把提議寄給主辦人。", InviteOf(opened, 11).Notes);
+    }
+
+    [Fact]
+    public async Task Without_the_calendar_actions_the_card_has_no_calendar_commands_and_ignores_them()
+    {
+        Thread(1, [Message(11)]);
+        _invites.Add(11, Replyable(Invite()));
+        using Opened opened = await OpenAsync(1);
+
+        Assert.Empty(InviteOf(opened, 11).Commands);
+        await opened.Reading.InviteActionAsync(new MessageId(11), ReadingInviteAction.ProposeNewTime, _cancellationToken);
+        Assert.Empty(_dialog.Asked);
+    }
+
     private static readonly DateTimeOffset Slot = new(2026, 12, 10, 9, 0, 0, TimeSpan.FromHours(8));
 
     private static CalendarInfo Calendar(long id, string name) => new(new CalendarId(id), new AccountId(1), name, null, IsHidden: false, IsReadOnly: false, CalendarOwnership.Mine);
@@ -606,7 +718,9 @@ public sealed class ReadingInviteTests : IDisposable
             _time,
             new InlineSynchronizationContext(),
             invites: _invites,
-            calendarNavigator: navigator ? _navigator : null);
+            calendarNavigator: navigator ? _navigator : null,
+            inviteActions: _calendarActions ? _actions : null,
+            proposalDialog: _calendarActions ? _dialog : null);
         if (changedCard is not null)
         {
             reading.CardChanged += (_, e) =>
@@ -726,6 +840,55 @@ public sealed class ReadingInviteTests : IDisposable
 
             await destination.WriteAsync(CalendarBytes, cancellationToken);
             return true;
+        }
+    }
+
+    /// <summary>卡片的行事曆動作的替身：記錄呼叫，結果由測試設定。</summary>
+    private sealed class FakeInviteActions : IInviteCalendarActions
+    {
+        public List<string> Calls { get; } = [];
+
+        public CalendarProposal? Proposed { get; private set; }
+
+        public CalendarEventEditResult? Accepted { get; set; } = new(CalendarEditOutcome.Queued);
+
+        public Task<CalendarProposalOutcome> ProposeAsync(MessageId message, CalendarProposal proposal, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"propose {message.Value}");
+            Proposed = proposal;
+            return Task.FromResult(CalendarProposalOutcome.Queued);
+        }
+
+        public Task<CalendarEventEditResult?> AcceptProposalAsync(MessageId message, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"accept {message.Value}");
+            return Task.FromResult(Accepted);
+        }
+
+        public Task<CalendarProposalOutcome> DeclineProposalAsync(MessageId message, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"decline {message.Value}");
+            return Task.FromResult(CalendarProposalOutcome.Queued);
+        }
+
+        public Task<CalendarEventEditResult?> RemoveCancelledAsync(MessageId message, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"remove {message.Value}");
+            return Task.FromResult<CalendarEventEditResult?>(new CalendarEventEditResult(CalendarEditOutcome.Queued));
+        }
+    }
+
+    /// <summary>提議新時間的對話框的替身：記下詢問，傳回測試設定的提議（沒有設定時是取消）。</summary>
+    private sealed class FakeProposalDialog : ICalendarProposalDialog
+    {
+        public List<CalendarProposalRequest> Asked { get; } = [];
+
+        public CalendarProposal? Next { get; set; }
+
+        public Task<CalendarProposal?> AskAsync(CalendarProposalRequest request)
+        {
+            Asked.Add(request);
+            return Task.FromResult(Next);
         }
     }
 }

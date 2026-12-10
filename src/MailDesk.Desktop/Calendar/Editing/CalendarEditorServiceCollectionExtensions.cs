@@ -19,7 +19,7 @@ internal static partial class CalendarEditorServiceCollectionExtensions
     /// </summary>
     /// <param name="services">容器。</param>
     /// <param name="proposeNewTime">來賓的「提議新時間」；沒有時編輯器不提供這個入口。</param>
-    public static IServiceCollection AddCalendarEditorInterface(this IServiceCollection services, Func<IServiceProvider, Func<EditableCalendarEvent, Task>>? proposeNewTime = null)
+    public static IServiceCollection AddCalendarEditorInterface(this IServiceCollection services, Func<IServiceProvider, Func<EditableCalendarEvent, Task>?>? proposeNewTime = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton(provider =>
