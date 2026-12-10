@@ -130,6 +130,32 @@ public sealed class MailRowTests
     }
 
     [Fact]
+    public void Selecting_through_assistive_technology_asks_for_this_row_alone_even_when_it_is_already_selected()
+    {
+        (int selects, int toggles, bool stillSelected) = WpfThread.Invoke(_ =>
+        {
+            var row = new MailRow { Sender = "Ming", IsSelected = true };
+            int selectCount = 0;
+            int toggleCount = 0;
+            row.SelectRequested += (_, _) => selectCount++;
+            row.SelectionToggleRequested += (_, _) => toggleCount++;
+            var selection = (ISelectionItemProvider)Peer(row).GetPattern(PatternInterface.SelectionItem);
+
+            // 這一列已在多選之中：「選取」要取代整個選取，不能因為它已被選取就不做事，也不能當成切換
+            selection.Select();
+            row.IsSelected = false;
+            selection.Select();
+            return (selectCount, toggleCount, row.IsSelected);
+        });
+
+        Assert.Equal(2, selects);
+        Assert.Equal(0, toggles);
+
+        // 元件自己不改變選取狀態，由呼叫端的選取模型決定
+        Assert.False(stillSelected);
+    }
+
+    [Fact]
     public void Invoking_the_row_asks_the_caller_to_open_it_without_changing_its_selection()
     {
         (int opens, int toggles, bool selected) = WpfThread.Invoke(_ =>

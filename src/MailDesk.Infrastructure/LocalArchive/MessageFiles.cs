@@ -123,6 +123,7 @@ public sealed partial class MessageFiles : IMessageFiles
                     Section = part.Section,
                     IsDownloaded = true,
                     IsMessage = MediaType(part.ContentType) is "message/rfc822" or "message/global",
+                    Charset = part.Charset,
                 }),
         ];
 

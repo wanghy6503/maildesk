@@ -26,6 +26,12 @@ public sealed record AttachmentInfo(string FileName, long Size, string ContentTy
 
     /// <summary>附件是另一封郵件（`message/rfc822` 或 `message/global`）。</summary>
     public bool IsMessage { get; init; }
+
+    /// <summary>
+    /// 附件部分宣告的字元集；沒有宣告、或讀取來源沒有提供時為 <see langword="null"/>（文字預覽改向郵件儲存查詢，再沒有時依內文的偵測規則）。
+    /// 開啟的郵件檔不在郵件儲存中，所以只能由它提供。
+    /// </summary>
+    public string? Charset { get; init; }
 }
 
 /// <summary>討論串中的一封郵件。</summary>
@@ -103,6 +109,13 @@ public sealed record ThreadContent(ThreadId Id, AccountId Account, string Subjec
     /// 討論串在本機封存中：郵件只在這台電腦上，不能回覆或轉寄（本機封存沒有寄件身分），可以上傳到有伺服器的帳號。
     /// </summary>
     public bool IsLocalArchive { get; init; }
+
+    /// <summary>
+    /// 討論串的郵件帶有的標籤的識別碼，不重複，依識別碼排列：只計有副本在所有郵件中的郵件（與成員關係的規則相同），
+    /// 依套上未完成操作之後的有效標籤。不使用標籤的帳號、或讀取來源沒有提供時是空的。
+    /// 名稱、順序與要排除哪些（目前檢視的標籤、不顯示的系統標籤）由介面依資料夾窗格的快照決定。
+    /// </summary>
+    public IReadOnlyList<FolderId> Labels { get; init; } = [];
 }
 
 /// <summary>內文的格式。</summary>

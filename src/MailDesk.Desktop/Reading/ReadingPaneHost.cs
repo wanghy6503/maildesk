@@ -313,6 +313,9 @@ public sealed class ReadingPaneHost : IDisposable
             case ReaderPageMessages.CardFocused:
                 _reading.SetFocusedMessage(action.FocusedMessage);
                 break;
+            case ReaderPageMessages.QuoteToggled:
+                _reading.SetQuoteExpanded(action.Message, action.Expanded);
+                break;
             case ReaderPageMessages.CardAction:
                 await _reading.CardActionAsync(action.Message, action.CardAction, token);
                 break;

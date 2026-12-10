@@ -35,7 +35,8 @@ internal static class ActivityServiceCollectionExtensions
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<SynchronizationContext>(),
             provider.GetRequiredService<ILogger<ActivityShell>>(),
-            provider.GetService<IOperationActivity>()));
+            provider.GetService<IOperationActivity>(),
+            provider.GetService<IThreadReader>()));
         return services;
     }
 }

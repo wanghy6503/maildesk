@@ -7,7 +7,7 @@ namespace MailDesk.Presentation.Reading;
 public sealed partial class ReadingViewModel
 {
     /// <summary>
-    /// 要列印的郵件與它們目前的框架內容：與畫面上相同的消毒、資源政策、遠端內容的放行與台灣繁體顯示。
+    /// 要列印的郵件與它們目前的框架內容：與畫面上相同的消毒、資源政策、遠端內容的放行、台灣繁體顯示與末端引文的展開狀態。
     /// 指定 <paramref name="message"/> 時只取那一封（內文還沒有載入時先載入，卡片不展開）；
     /// 否則取討論串中已展開並載入內文的郵件，依顯示順序。草稿卡片不列印。
     /// </summary>
@@ -43,7 +43,7 @@ public sealed partial class ReadingViewModel
             PrintSubject,
             [.. states
                 .Where(state => state.Phase == BodyPhase.Ready && state.Rendered is not null)
-                .Select(state => new PrintableMessage(state.Message, state.Rendered!))]);
+                .Select(state => new PrintableMessage(state.Message, state.Rendered!) { QuoteCollapsed = state.QuoteCollapsed })]);
     }
 
     /// <summary>畫面上顯示的主旨；沒有主旨時是空字串，由列印文件寫入「沒有主旨」。</summary>

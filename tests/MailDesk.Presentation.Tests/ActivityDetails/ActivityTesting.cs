@@ -107,10 +107,14 @@ internal sealed class ActivityHarness : IDisposable
             Failures.Add)
         {
             ShowUnavailableReason = Reasons.Add,
+            Threads = ThreadReader,
         };
     }
 
     public FakeOperationActivity Log { get; } = new();
+
+    /// <summary>討論串的內容；沒有放進去的討論串視為已經不存在。</summary>
+    public FakeThreadReader ThreadReader { get; } = new();
 
     public FakeDirectory Directory { get; } = new();
 

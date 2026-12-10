@@ -40,6 +40,7 @@ internal sealed partial class ListPaneView : UserControl
         InitializeComponent();
         AddHandler(MailRow.SelectionToggleRequestedEvent, new RoutedEventHandler(OnSelectionToggleRequested));
         AddHandler(MailRow.OpenRequestedEvent, new RoutedEventHandler(OnOpenRequested));
+        AddHandler(MailRow.SelectRequestedEvent, new RoutedEventHandler(OnSelectRequested));
         Rows.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnScrollChanged));
         Filters.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnFilterClick));
         DataContextChanged += OnDataContextChanged;
@@ -107,6 +108,12 @@ internal sealed partial class ListPaneView : UserControl
         if (e.PropertyName is nameof(ThreadListViewModel.EmptyKind) or null or "")
         {
             UpdateEmptyAction();
+        }
+
+        // 清單自己開始的載入（例如已載入的列全被移除之後的下一批）失敗時，與捲動觸發的載入一樣要讓使用者知道
+        if (e.PropertyName is nameof(ThreadListViewModel.CurrentLoad))
+        {
+            Context?.WatchCurrentLoads();
         }
 
         // 已全部載入之後才到達、排在最後一列之後的討論串（例如日期較舊的新郵件）讓清單又有更多可以載入；
@@ -356,6 +363,16 @@ internal sealed partial class ListPaneView : UserControl
         if (e.OriginalSource is MailRow { DataContext: ThreadRowViewModel row } && Context is { } context)
         {
             context.Workspace.Toggle(row.Id);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>輔助技術要求只選取一列：取代原本的選取，不開啟。</summary>
+    private void OnSelectRequested(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is MailRow { DataContext: ThreadRowViewModel row } && Context is { } context)
+        {
+            context.Workspace.SelectOnly(row.Id);
             e.Handled = true;
         }
     }

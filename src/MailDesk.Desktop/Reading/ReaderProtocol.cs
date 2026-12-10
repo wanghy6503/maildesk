@@ -108,6 +108,9 @@ public static class ReaderPageMessages
     public const string SaveAllAttachments = "saveAllAttachments";
     public const string DetailsToggled = "detailsToggled";
 
+    /// <summary>使用者在頁面中切換了一封郵件的末端引文；帶切換之後是否展開。</summary>
+    public const string QuoteToggled = "quoteToggled";
+
     /// <summary>鍵盤焦點移到某一張卡片之內，或離開所有卡片（郵件識別碼為 null）。</summary>
     public const string CardFocused = "cardFocused";
 
@@ -218,6 +221,7 @@ public static class ReaderProtocol
         [ReaderPageMessages.AttachmentAction] = ["messageId", "attachmentId", "action"],
         [ReaderPageMessages.SaveAllAttachments] = ["messageId"],
         [ReaderPageMessages.DetailsToggled] = ["messageId", "open"],
+        [ReaderPageMessages.QuoteToggled] = ["messageId", "expanded"],
         [ReaderPageMessages.CardFocused] = ["messageId"],
         [ReaderPageMessages.CardAction] = ["messageId", "action"],
         [ReaderPageMessages.FindResult] = ["generation", "total", "current", "limitReached"],

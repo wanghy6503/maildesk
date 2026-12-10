@@ -86,7 +86,14 @@ public static class AttachmentPreviewKinds
 /// <param name="FileName">顯示與寫到磁碟用的檔名（已淨化）。</param>
 /// <param name="ContentType">宣告的型別。</param>
 /// <param name="Size">大小；未知時為 0。</param>
-public sealed record AttachmentPreviewItem(string Section, string FileName, string ContentType, long Size);
+public sealed record AttachmentPreviewItem(string Section, string FileName, string ContentType, long Size)
+{
+    /// <summary>
+    /// 附件宣告的字元集（讀取來源提供時）；有值時文字預覽直接以它解碼，沒有時才向郵件儲存查詢。
+    /// 開啟的郵件檔不在郵件儲存中，宣告只能由這裡帶進來。
+    /// </summary>
+    public string? Charset { get; init; }
+}
 
 /// <summary>開啟一個附件預覽的要求：同一封郵件的附件、目前的那一個，以及取得內容與外部開啟的方式。</summary>
 /// <param name="Message">郵件；只用於字元集的查詢與日誌。</param>

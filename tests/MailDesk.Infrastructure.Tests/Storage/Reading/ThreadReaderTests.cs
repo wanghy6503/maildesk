@@ -74,6 +74,35 @@ public sealed class ThreadReaderTests : IDisposable
         Assert.Equal([new EmailAddress(null, "carol@example.com")], newest.Cc);
         Assert.All(content.Messages, m => Assert.Equal(BodyAvailability.HeadersOnly, m.Body));
         Assert.All(content.Messages, m => Assert.Empty(m.Attachments));
+
+        // 不使用標籤的帳號沒有標籤
+        Assert.Empty(content.Labels);
+    }
+
+    [Fact]
+    public async Task A_label_account_lists_each_label_of_the_messages_in_all_mail_once_and_ignores_the_trash()
+    {
+        _account = await _mail.AddAccountAsync("g@example.com", usesLabels: true);
+        FolderId allMail = await _mail.CollectionAsync(_account, "[Gmail]/All Mail", CollectionRole.All);
+        FolderId trash = await _mail.CollectionAsync(_account, "[Gmail]/Trash", CollectionRole.Trash);
+        FolderId inbox = await _mail.CollectionAsync(_account, "INBOX", CollectionRole.Inbox, CollectionKind.Label);
+        FolderId work = await _mail.CollectionAsync(_account, "Projects/Work", kind: CollectionKind.Label);
+        FolderId travel = await _mail.CollectionAsync(_account, "Travel", kind: CollectionKind.Label);
+        (StoredMessage first, _) = await DeliverAsync("first", minute: 10, PlacementFlagSet.Seen, folder: allMail);
+        (StoredMessage second, _) = await DeliverAsync("second", minute: 20, PlacementFlagSet.None, replyTo: "first", folder: allMail);
+        (StoredMessage deleted, _) = await DeliverAsync("deleted", minute: 30, PlacementFlagSet.None, replyTo: "first", folder: trash);
+        await _mail.WriteAsync(t =>
+        {
+            Store.SetLabels(t, first.Id, [inbox, work]);
+            Store.SetLabels(t, second.Id, [work]);
+            Store.SetLabels(t, deleted.Id, [travel]);
+        });
+        Assert.Equal(first.Thread, deleted.Thread);
+
+        ThreadContent content = Assert.IsType<ThreadContent>(await _reader.GetThreadAsync(first.Thread, Token));
+
+        // 同一個標籤只出現一次；只在垃圾桶中的郵件的標籤不算（所有郵件看不到它）
+        Assert.Equal([inbox, work], content.Labels);
     }
 
     [Fact]

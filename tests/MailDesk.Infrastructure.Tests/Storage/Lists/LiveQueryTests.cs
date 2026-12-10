@@ -219,6 +219,34 @@ public sealed class LiveQueryTests : IDisposable
     }
 
     [Fact]
+    public async Task Removing_every_loaded_thread_still_reports_more_and_loading_more_continues_after_the_boundary()
+    {
+        await SetUpAsync();
+        StoredMessage t10 = await DeliverAsync("t10", 10);
+        StoredMessage t20 = await DeliverAsync("t20", 20);
+        StoredMessage t30 = await DeliverAsync("t30", 30);
+        StoredMessage t40 = await DeliverAsync("t40", 40);
+        (IThreadListQuery query, List<ThreadListChange> changes, ListMirror mirror) = await OpenInboxAsync(count: 2);
+        using (query)
+        {
+            await _fixture.RemoveAsync(t40, _inbox);
+            await _fixture.RemoveAsync(t30, _inbox);
+            _fixture.Settle();
+
+            // 清單變空，但界線之後還有討論串：清單依這個結果接著載入下一批，而不是顯示「沒有郵件」
+            ThreadListChange emptied = changes[^1];
+            Assert.Empty(emptied.Order);
+            Assert.True(emptied.HasMore);
+
+            ThreadListPage next = await query.LoadMoreAsync(2, TestContext.Current.CancellationToken);
+            mirror.Append(next);
+            Assert.Equal([t20.Thread, t10.Thread], next.Items.Select(i => i.Id));
+            Assert.False(next.HasMore);
+            await Summaries.AssertMatchesFreshAsync(_fixture, InboxView, mirror);
+        }
+    }
+
+    [Fact]
     public async Task HasMore_changes_when_threads_appear_or_disappear_beyond_the_boundary()
     {
         await SetUpAsync();

@@ -105,6 +105,26 @@ public sealed class PrintDocumentTests : IDisposable
     }
 
     [Fact]
+    public void A_quote_follows_what_the_reading_area_shows_now_rather_than_the_default()
+    {
+        PrintableThread thread = new(
+            "主旨",
+            [
+                // 預設摺疊、使用者在閱讀頁上展開：印出
+                Message(1, "<p>a</p>") with { Rendered = Rendered(1, "<p>a</p>") with { HasQuote = true, QuoteFoldedByDefault = true }, QuoteCollapsed = false },
+
+                // 預設展開、使用者在閱讀頁上摺疊：不印出
+                Message(2, "<p>b</p>") with { Rendered = Rendered(2, "<p>b</p>") with { HasQuote = true, QuoteFoldedByDefault = false }, QuoteCollapsed = true },
+            ]);
+
+        string html = PrintDocument.Build(thread, TimeZoneInfo.Utc, CultureInfo.GetCultureInfo("zh-TW"));
+
+        Assert.Equal(1, Count(html, ".md-quote{display:none!important}"));
+        int hidden = html.IndexOf(".md-quote{display:none!important}", StringComparison.Ordinal);
+        Assert.True(hidden > html.IndexOf("<p>a</p>", StringComparison.Ordinal) && hidden < html.IndexOf("<p>b</p>", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_document_without_messages_is_refused()
     {
         Assert.Throws<ArgumentException>(() => PrintDocument.Build(new PrintableThread("主旨", []), TimeZoneInfo.Utc, CultureInfo.InvariantCulture));

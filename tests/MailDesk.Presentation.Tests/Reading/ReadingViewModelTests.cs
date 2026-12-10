@@ -786,6 +786,34 @@ public sealed class ReadingViewModelTests : IDisposable
         Assert.Equal([new MessageId(11)], scrolled);
     }
 
+    [Fact]
+    public async Task The_header_shows_the_labels_of_the_thread_except_the_current_one_with_a_name_for_assistive_technology()
+    {
+        MailFolder inbox = new(new FolderId(301), "INBOX", FolderRole.Inbox, IsLabel: true, default, []);
+        MailFolder work = new(new FolderId(304), "Work", FolderRole.General, IsLabel: true, default, []);
+        MailFolder travel = new(new FolderId(305), "Travel", FolderRole.General, IsLabel: true, default, []);
+        _directory.Value = new MailboxDirectory(
+            [new AccountFolders(Mail.WorkAccount, [inbox, work, travel]), new AccountFolders(Mail.PersonalAccount, [])],
+            new Dictionary<MailboxViewKind, FolderCounts>());
+        Thread(1, [Message(11, Alice)]);
+        _reader.Threads[T(1)] = _reader.Threads[T(1)] with { Labels = [inbox.Id, work.Id, travel.Id] };
+        Thread(2, [Message(21, Alice)]);
+
+        // 目前的檢視是統一收件匣：收件匣標籤不顯示
+        using Opened opened = await OpenAsync(1);
+
+        Assert.Equal(["Work", "Travel"], opened.Reading.HeaderLabels);
+        Assert.True(opened.Reading.HasHeaderLabels);
+        Assert.Equal("標籤：Work、Travel", opened.Reading.HeaderLabelsName);
+
+        _workspace.Click(T(2));
+        await opened.Reading.CurrentLoad;
+
+        Assert.Empty(opened.Reading.HeaderLabels);
+        Assert.False(opened.Reading.HasHeaderLabels);
+        Assert.Null(opened.Reading.HeaderLabelsName);
+    }
+
     private static IReadOnlyList<ReadingCard> Cards(Opened opened) =>
         [.. opened.Reading.Items.OfType<ReadingCardItem>().Select(item => item.Card)];
 

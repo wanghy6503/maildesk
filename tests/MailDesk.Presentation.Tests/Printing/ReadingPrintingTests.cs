@@ -78,6 +78,39 @@ public sealed class ReadingPrintingTests : IDisposable
     }
 
     [Fact]
+    public async Task A_quote_the_reader_expanded_on_the_page_is_printed_and_stays_expanded_in_later_cards()
+    {
+        _renderer.Render = request => new RenderedMessage(request.Message)
+        {
+            FrameContent = "<p>" + string.Concat(request.Bodies.Select(body => body.Text)) + "</p><div class=\"md-quote\">引文</div>",
+            FrameCsp = "default-src 'none'",
+            HasQuote = true,
+            QuoteFoldedByDefault = true,
+        };
+        Thread(1, [Message(11, unread: true), Message(12)]);
+        using ThreadListViewModel list = await ListAsync();
+        using ReadingViewModel reading = Reading(list);
+        await reading.CurrentLoad;
+
+        // 閱讀頁回報使用者展開了第一封郵件的引文；第二封維持預設的摺疊
+        reading.SetQuoteExpanded(new MessageId(11), expanded: true);
+        await Printing().PrintAsync(reading, null, _cancellationToken);
+
+        string document = Assert.Single(_printer.Printed);
+        Assert.Equal(1, Occurrences(document, ".md-quote{display:none!important}"));
+        int hidden = document.IndexOf(".md-quote{display:none!important}", StringComparison.Ordinal);
+        Assert.True(hidden > document.IndexOf("內文 11", StringComparison.Ordinal) && hidden < document.IndexOf("內文 12", StringComparison.Ordinal));
+
+        // 之後重送的卡片也帶著使用者的選擇：頁面重新載入或卡片重建時與畫面相同
+        Assert.False(Card(reading, 11).Body.QuoteCollapsed);
+        Assert.True(Card(reading, 12).Body.QuoteCollapsed);
+
+        reading.SetQuoteExpanded(new MessageId(11), expanded: false);
+        await Printing().PrintAsync(reading, null, _cancellationToken);
+        Assert.Equal(2, Occurrences(_printer.Printed[^1], ".md-quote{display:none!important}"));
+    }
+
+    [Fact]
     public async Task The_print_shortcut_prints_the_focused_card_and_otherwise_the_whole_thread()
     {
         Thread(1, [Message(11, unread: true), Message(12)]);
@@ -268,7 +301,10 @@ public sealed class ReadingPrintingTests : IDisposable
     }
 
     private static string CardFrame(ReadingViewModel reading, long message) =>
-        reading.Items.OfType<ReadingCardItem>().Single(item => item.Card.Message.Value == message).Card.Body.FrameContent!;
+        Card(reading, message).Body.FrameContent!;
+
+    private static ReadingCard Card(ReadingViewModel reading, long message) =>
+        reading.Items.OfType<ReadingCardItem>().Single(item => item.Card.Message.Value == message).Card;
 
     private static int Occurrences(string text, string value) => text.Split(value).Length - 1;
 

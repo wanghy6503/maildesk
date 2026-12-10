@@ -52,6 +52,12 @@
   <data name="Me" xml:space="preserve">
     <value>我</value>
   </data>
+  <data name="HeaderLabels" xml:space="preserve">
+    <value>標籤：{0}</value>
+  </data>
+  <data name="LabelSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
   <data name="RecipientSeparator" xml:space="preserve">
     <value>、</value>
   </data>

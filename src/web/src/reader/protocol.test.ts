@@ -309,6 +309,7 @@ describe('page message fixtures', () => {
         'inviteCalendar',
         'inviteConflict',
         'noticeAction',
+        'quoteToggled',
         'ready',
         'rejected',
         'saveAllAttachments',

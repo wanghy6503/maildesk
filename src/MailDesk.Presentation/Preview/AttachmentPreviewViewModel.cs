@@ -329,7 +329,8 @@ public sealed class AttachmentPreviewViewModel : ObservableObject
 
             default:
                 (byte[] bytes, bool truncated) = await ReadTextBytesAsync(path, cancellationToken).ConfigureAwait(true);
-                string? charset = await _textReader.GetDeclaredCharsetAsync(_request.Message, item.Section, cancellationToken).ConfigureAwait(true);
+                string? charset = item.Charset
+                    ?? await _textReader.GetDeclaredCharsetAsync(_request.Message, item.Section, cancellationToken).ConfigureAwait(true);
                 Text = _textReader.Decode(bytes, charset, _request.Message, item.Section);
                 Notice = (kind == AttachmentPreviewKind.HtmlSource, truncated) switch
                 {

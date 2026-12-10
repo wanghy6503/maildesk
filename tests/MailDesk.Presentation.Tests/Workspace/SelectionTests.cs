@@ -332,6 +332,34 @@ public sealed class SelectionTests
     }
 
     [Fact]
+    public void Selecting_only_one_item_replaces_a_multiple_selection_that_already_contains_it()
+    {
+        WorkspaceContext workspace = Loaded(5);
+        workspace.Click(T(1));
+        workspace.Toggle(T(3));
+        workspace.Toggle(T(4));
+
+        workspace.SelectOnly(T(3));
+
+        Assert.Equal(Ids(3), workspace.SelectedThreads);
+        Assert.Equal(T(3), workspace.Anchor);
+        Assert.Equal(T(3), workspace.Lead);
+    }
+
+    [Fact]
+    public void Selecting_only_one_item_never_opens_it()
+    {
+        WorkspaceContext workspace = Loaded(5);
+        workspace.ReadingPanePosition = ReadingPanePosition.Off;
+
+        workspace.SelectOnly(T(2));
+
+        Assert.Equal(Ids(2), workspace.SelectedThreads);
+        Assert.False(workspace.IsReadingViewOverList);
+        Assert.Empty(workspace.BackStack);
+    }
+
+    [Fact]
     public void Dragging_a_selected_item_drags_the_whole_selection_and_otherwise_only_that_item()
     {
         WorkspaceContext workspace = Loaded(5);

@@ -51,6 +51,12 @@
   <data name="Me" xml:space="preserve">
     <value>me</value>
   </data>
+  <data name="HeaderLabels" xml:space="preserve">
+    <value>Labels: {0}</value>
+  </data>
+  <data name="LabelSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
   <data name="RecipientSeparator" xml:space="preserve">
     <value>, </value>
   </data>

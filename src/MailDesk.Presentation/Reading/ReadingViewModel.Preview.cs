@@ -47,6 +47,9 @@ public sealed partial class ReadingViewModel
             section,
             FileNameFor(state, section),
             attachment?.ContentType ?? inline?.ContentType ?? string.Empty,
-            attachment?.Size ?? inline?.Size ?? 0);
+            attachment?.Size ?? inline?.Size ?? 0)
+        {
+            Charset = attachment?.Charset,
+        };
     }
 }

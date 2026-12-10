@@ -113,6 +113,12 @@ public sealed class ActivityViewModel : ObservableObject, IDisposable
     /// </summary>
     public Func<MailboxView, IReadOnlyList<ThreadId>, CancellationToken, Task>? ShowThreads { get; set; }
 
+    /// <summary>
+    /// 討論串內容的讀取；「顯示郵件」以它判斷受影響的郵件是否只在垃圾桶或垃圾郵件中。
+    /// 沒有設定時「顯示郵件」一律切到帳號的所有郵件。
+    /// </summary>
+    public IThreadReader? Threads { get; init; }
+
     /// <summary>使用者啟動了不可用的動作（不能重試的批次）時，以它說明原因；沒有設定時不說明。</summary>
     public Action<string>? ShowUnavailableReason { get; set; }
 
@@ -175,8 +181,9 @@ public sealed class ActivityViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 顯示一列受影響的郵件：關閉活動明細，切到那個帳號的所有郵件檢視並選取這些討論串。
-    /// 受影響的郵件可能分散在多個集合，也可能已經離開原本的檢視，所有郵件是一定看得到它們的檢視。
+    /// 顯示一列受影響的郵件：關閉活動明細，切到看得到這些討論串的檢視並選取它們。
+    /// 受影響的郵件可能分散在多個集合，也可能已經離開原本的檢視，所以通常切到那個帳號的所有郵件；
+    /// 但所有郵件不含只在垃圾桶或垃圾郵件中的郵件，這些討論串全都只在同一個垃圾桶或垃圾郵件資料夾中時改切到那個資料夾。
     /// </summary>
     public async Task ShowMessagesAsync(ActivityBatch batch)
     {
@@ -187,7 +194,7 @@ public sealed class ActivityViewModel : ObservableObject, IDisposable
         }
 
         IsOpen = false;
-        await Guard(() => show(new MailboxView(MailboxViewKind.AllMail, batch.Account), batch.Threads, _cancellation));
+        await Guard(async () => await show(await ViewForAsync(batch), batch.Threads, _cancellation));
     }
 
     public void Dispose()
@@ -345,6 +352,59 @@ public sealed class ActivityViewModel : ObservableObject, IDisposable
         _sync.For(account).State is not (AccountSyncState.Syncing or AccountSyncState.Synced);
 
     private bool IsDisabled(AccountId account) => _sync.For(account).State == AccountSyncState.Disabled;
+
+    /// <summary>
+    /// 「顯示郵件」要切到的檢視。還存在的受影響討論串全都只在垃圾桶或垃圾郵件中（所有郵件看不到它們），
+    /// 而且都在同一個這種資料夾時，是那個資料夾；其他情形（有任何一個在所有郵件看得到、分散在垃圾桶與垃圾郵件、
+    /// 沒有讀取來源）是帳號的所有郵件。
+    /// </summary>
+    private async Task<MailboxView> ViewForAsync(ActivityBatch batch)
+    {
+        var allMail = new MailboxView(MailboxViewKind.AllMail, batch.Account);
+        if (Threads is not { } reader)
+        {
+            return allMail;
+        }
+
+        MailboxDirectory directory = await _directory.GetAsync(_cancellation);
+        List<MailFolder> discarded =
+        [
+            .. directory.Accounts
+                .Where(entry => entry.Account.Id == batch.Account)
+                .SelectMany(entry => Flatten(entry.Folders))
+                .Where(folder => folder.Role is FolderRole.Trash or FolderRole.Junk),
+        ];
+
+        MailFolder? target = null;
+        foreach (ThreadId thread in batch.Threads)
+        {
+            if (await reader.GetThreadAsync(thread, _cancellation) is not { } content)
+            {
+                // 已經不存在的討論串在哪個檢視都找不到，不影響要切到哪裡
+                continue;
+            }
+
+            if (content.Messages.Any(message => !message.OnlyInJunkOrTrash))
+            {
+                return allMail;
+            }
+
+            List<MailFolder> holding = [.. discarded.Where(folder => content.Messages.Any(message => message.Collections.Contains(folder.Id)))];
+            if (holding.Count != 1 || (target is not null && target.Id != holding[0].Id))
+            {
+                return allMail;
+            }
+
+            target = holding[0];
+        }
+
+        return target is null
+            ? allMail
+            : new MailboxView(target.IsLabel ? MailboxViewKind.Label : MailboxViewKind.Folder, batch.Account, target.Id);
+    }
+
+    private static IEnumerable<MailFolder> Flatten(IEnumerable<MailFolder> folders) =>
+        folders.SelectMany(folder => Flatten(folder.Children).Prepend(folder));
 
     private async Task Guard(Func<Task> work)
     {

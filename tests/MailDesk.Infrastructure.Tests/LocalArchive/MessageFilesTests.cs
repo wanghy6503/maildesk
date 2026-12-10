@@ -60,6 +60,43 @@ public sealed class MessageFilesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_text_attachment_keeps_its_declared_charset_so_the_preview_can_decode_it()
+    {
+        byte[] big5 = [0xA4, 0xA4, 0xA4, 0xE5];
+        string path = _fixture.File("big5.eml", Eml.Lines(
+        [
+            "From: Alice <alice@example.com>",
+            "To: Bob <bob@example.org>",
+            "Subject: Big5",
+            "Date: Tue, 01 Dec 2026 08:00:00 +0000",
+            "Message-ID: <big5@example.com>",
+            "MIME-Version: 1.0",
+            "Content-Type: multipart/mixed; boundary=\"outer\"",
+            string.Empty,
+            "--outer",
+            "Content-Type: text/plain; charset=utf-8",
+            string.Empty,
+            "Body",
+            "--outer",
+            "Content-Type: text/plain; charset=Big5; name=\"notes.txt\"",
+            "Content-Disposition: attachment; filename=\"notes.txt\"",
+            "Content-Transfer-Encoding: base64",
+            string.Empty,
+            Convert.ToBase64String(big5),
+            "--outer--",
+            string.Empty,
+        ]));
+
+        MessageFile file = (await _files.OpenAsync(path, Token)).File!;
+
+        AttachmentInfo attachment = Assert.Single(Assert.Single(file.Thread.Messages).Attachments);
+        Assert.Equal("big5", attachment.Charset);
+        Assert.Equal(
+            "中文",
+            new BodyTextDecoder(NullLogger<BodyTextDecoder>.Instance).Decode(file.Parts[attachment.Section].Span, attachment.Charset, file.Message, attachment.Section).Text);
+    }
+
+    [Fact]
     public async Task Missing_too_large_and_non_mail_files_are_explained()
     {
         string tooLarge = Path.Combine(_fixture.Root, "large.eml");

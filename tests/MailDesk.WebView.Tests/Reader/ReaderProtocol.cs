@@ -18,6 +18,7 @@ public static partial class ReaderProtocol
         "attachmentAction",
         "saveAllAttachments",
         "detailsToggled",
+        "quoteToggled",
         "cardFocused",
         "cardAction",
         "findResult",
@@ -124,6 +125,10 @@ public static partial class ReaderProtocol
                 BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "open")
                 && IsIdentifier(message, "messageId")
                 && IsBoolean(message, "open"),
+            "quoteToggled" =>
+                BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId", "expanded")
+                && IsIdentifier(message, "messageId")
+                && IsBoolean(message, "expanded"),
             "cardFocused" =>
                 BridgeEnvelope.HasOnlyKeys(message, "type", "session", "revision", "messageId")
                 && message.TryGetProperty("messageId", out JsonElement focused)
