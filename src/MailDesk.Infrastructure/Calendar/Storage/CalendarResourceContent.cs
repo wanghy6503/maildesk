@@ -21,13 +21,23 @@ internal sealed record CalendarEventRow(CalendarEventComponent Component, long S
 internal sealed record PreparedContent(CalendarResourceStatus Status, string? Uid, long Size, IReadOnlyList<CalendarEventRow> Events)
 {
     public static PreparedContent TooLarge { get; } = new(CalendarResourceStatus.TooLarge, null, 0, []);
+
+    /// <summary>本機已刪除的資源：沒有事件元件，所以不出現在檢視、衝突與副本的查詢中。</summary>
+    public static PreparedContent Deleted { get; } = new(CalendarResourceStatus.Readable, null, 0, []);
 }
 
 /// <summary>本機的內容：伺服器的原文套用待送出的意圖之後的結果，以及它的解析。</summary>
-/// <param name="Local">與原文不同的本機內容；沒有待送出的意圖或套用之後沒有改變時為 <see langword="null"/>。</param>
-/// <param name="Display">解析的是本機內容（沒有時是原文）。</param>
+/// <param name="Local">與原文不同的本機內容；沒有待送出的意圖、套用之後沒有改變或本機已刪除時為 <see langword="null"/>。</param>
+/// <param name="Display">解析的是本機內容（沒有時是原文）；本機已刪除時沒有事件元件。</param>
 /// <param name="Pending">套用時看到的待送出的意圖；寫入時以它確認期間沒有新的意圖。</param>
-internal sealed record ProjectedContent(string? Local, PreparedContent Display, IReadOnlyList<long> Pending);
+internal sealed record ProjectedContent(string? Local, PreparedContent Display, IReadOnlyList<long> Pending)
+{
+    /// <summary>待送出的意圖讓資源在本機沒有任何內容（刪除，或伺服器上沒有它而意圖都不在待送出）。</summary>
+    public bool Deleted { get; init; }
+
+    /// <summary>伺服器上沒有原文，而待送出的意圖也沒有產生內容（套用失敗）：保留原本的本機內容，送出時再列入需要處理。</summary>
+    public bool KeepsStoredContent { get; init; }
+}
 
 /// <summary>解析資源的內容、計算系列跨度，以及把待送出的意圖投影到原文上。</summary>
 internal static class CalendarResourceContent
@@ -63,14 +73,16 @@ internal static class CalendarResourceContent
     }
 
     /// <summary>
-    /// 依建立的順序把待送出的意圖套用到原文上（新資源沒有原文）。套用失敗的意圖略過（送出時會被列入需要處理），
-    /// 所以本機的顯示永遠是可以解讀的內容。
+    /// 依建立的順序把待送出的意圖套用到原文上（伺服器上沒有的資源沒有原文）。<paramref name="resource"/> 是要投影的資源：
+    /// 分割的意圖同時涉及原系列與剩下的部分。已分歧、目標不存在或無法套用的意圖略過（送出時會被列入需要處理），
+    /// 所以本機的顯示永遠是可以解讀的內容；刪除的意圖讓資源在本機沒有內容，之後的意圖（例如復原）可以再建立它。
     /// </summary>
     public static ProjectedContent Project(
+        CalendarResourceId resource,
         string? content,
         bool tooLarge,
         IReadOnlyList<StoredChange> pending,
-        IReadOnlyList<string> myAddresses,
+        CalendarIntentContext context,
         ICalendarSeriesSpans spans)
     {
         long[] ids = [.. pending.Select(change => change.Id)];
@@ -80,27 +92,30 @@ internal static class CalendarResourceContent
         }
 
         string? text = content;
+        bool deleted = false;
         foreach (StoredChange change in pending)
         {
-            CalendarIntentPayload payload;
-            try
+            ProjectionStep step = CalendarIntentEdits.Project(change, resource, text, context);
+            if (step.Outcome == ProjectionOutcome.Text)
             {
-                payload = CalendarIntentPayload.Parse(change.Payload);
+                (text, deleted) = (step.Text, false);
             }
-            catch (JsonException)
+            else if (step.Outcome == ProjectionOutcome.Deleted)
             {
-                continue;
-            }
-
-            if (CalendarIntentEdits.Apply(change.Kind, payload, text, myAddresses) is { Status: CalendarEditStatus.Edited, Text: { } edited })
-            {
-                text = edited;
+                (text, deleted) = (null, true);
             }
         }
 
-        string? local = text is not null && !string.Equals(text, content, StringComparison.Ordinal) ? text : null;
-        string? display = local ?? content;
-        return new ProjectedContent(local, display is null ? new PreparedContent(CalendarResourceStatus.Unreadable, null, 0, []) : Prepare(display, myAddresses, spans), ids);
+        if (text is null)
+        {
+            // 伺服器上沒有原文，待送出的意圖也沒有產生內容：加入行事曆的新資源保留原本的內容（建立意圖時已經產生，送出時再列入需要處理）；
+            // 其他情形（事件編輯的意圖都沒有產生內容、伺服器上已消失的資源、意圖都在需要處理中）在本機隱藏
+            bool keep = content is null && !deleted && pending.Any(change => change.Kind == CalendarIntentKinds.Add);
+            return new ProjectedContent(null, PreparedContent.Deleted, ids) { Deleted = !keep, KeepsStoredContent = keep };
+        }
+
+        string? local = !string.Equals(text, content, StringComparison.Ordinal) ? text : null;
+        return new ProjectedContent(local, Prepare(text, context.Identities, spans), ids);
     }
 
     public static string StatusName(CalendarEventStatus status) => status switch

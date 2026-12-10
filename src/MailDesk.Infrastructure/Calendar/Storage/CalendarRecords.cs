@@ -50,11 +50,21 @@ public sealed record StoredCalendar(
 /// <param name="Id">識別碼。</param>
 /// <param name="Account">帳號。</param>
 /// <param name="Calendar">行事曆；行事曆已刪除時為 <see langword="null"/>。</param>
-/// <param name="Resource">資源；資源已刪除時為 <see langword="null"/>。</param>
-/// <param name="Kind">種類（<c>add</c> 或 <c>answer</c>）。</param>
-/// <param name="Payload">內容的 JSON。</param>
+/// <param name="Resource">資源（分割時是原系列）；資源已刪除時為 <see langword="null"/>。</param>
+/// <param name="Kind">種類（<see cref="Writes.CalendarIntentKinds"/>）。</param>
+/// <param name="Payload">內容的 JSON（依種類區分）。</param>
 /// <param name="Attempts">連續衝突的輪數。</param>
-public sealed record StoredChange(long Id, AccountId Account, CalendarId? Calendar, CalendarResourceId? Resource, string Kind, string Payload, int Attempts);
+public sealed record StoredChange(long Id, AccountId Account, CalendarId? Calendar, CalendarResourceId? Resource, string Kind, string Payload, int Attempts)
+{
+    /// <summary>分割的步驟：0 是剩下的部分還沒有建立，1 是已經建立；其他種類一律是 0。</summary>
+    public int Step { get; init; }
+
+    /// <summary>分割的剩下的部分；其他種類或剩下的部分已刪除時為 <see langword="null"/>。</summary>
+    public CalendarResourceId? RelatedResource { get; init; }
+
+    /// <summary>建立意圖時資源的版本（診斷用）；新資源沒有。</summary>
+    public string? BaseETag { get; init; }
+}
 
 /// <summary>保存的資源：伺服器最後確認的原文與版本，以及本機的內容。</summary>
 public sealed record StoredResource(
@@ -64,7 +74,14 @@ public sealed record StoredResource(
     string? ETag,
     string? Content,
     string? LocalContent,
-    long Revision);
+    long Revision)
+{
+    /// <summary>本機已刪除：待送出的意圖讓這個資源在本機沒有事件（或還沒有建立就被刪除、只有需要處理的意圖）。</summary>
+    public bool LocalDeleted { get; init; }
+
+    /// <summary>本機顯示的內容：本機已刪除時為 <see langword="null"/>，否則是本機內容，沒有時是伺服器的原文。</summary>
+    public string? Display => LocalDeleted ? null : LocalContent ?? Content;
+}
 
 /// <summary>資源的狀態在資料表中的名稱。</summary>
 internal static class CalendarResourceStatusNames

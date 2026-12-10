@@ -1,11 +1,46 @@
+using System.Text.Json;
+using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
+using MailDesk.Infrastructure.Calendar.Editing;
 using MailDesk.Infrastructure.Calendar.ICalendar;
+using MailDesk.Infrastructure.Calendar.Storage;
 
 namespace MailDesk.Infrastructure.Calendar.Writes;
 
 /// <summary>
-/// 以原文的編輯器套用一筆意圖：加入行事曆是「邀請 → 新資源 → 設定我的答案」，寫回回覆狀態是「（副本較舊時先以邀請的版本取代）→ 設定我的答案」。
-/// 本機的顯示與送出都經過這裡，所以兩者的內容一致；副本是否較舊在每次套用時以當時的副本判斷，不在建立意圖時凍結。
+/// 套用意圖需要的情境：加入行事曆與寫回回覆狀態以帳號的身分找出「我」；事件的編輯另以引擎的情境判斷角色
+/// （帳號的身分加上行事曆使用者位址、主辦人、行事曆是否可寫入、提醒的上限與佔位）。時刻與是否強制取自每一筆意圖。
+/// </summary>
+/// <param name="Identities">帳號的身分的位址（帳號本身的位址在最前面）。</param>
+/// <param name="Editing">事件編輯的情境；它的 <see cref="CalendarEditContext.Now"/> 與 <see cref="CalendarEditContext.Force"/> 由每一筆意圖取代。</param>
+public sealed record CalendarIntentContext(IReadOnlyList<string> Identities, CalendarEditContext Editing)
+{
+    /// <summary>一筆意圖的引擎情境：建立意圖的時刻與是否強制。</summary>
+    public CalendarEditContext For(DateTimeOffset now, bool force) => Editing with { Now = now, Force = force };
+}
+
+/// <summary>投影一筆意圖的結果：沒有改變、新的內容，或資源在本機刪除。</summary>
+internal readonly record struct ProjectionStep(ProjectionOutcome Outcome, string? Text = null)
+{
+    public static ProjectionStep Unchanged { get; } = new(ProjectionOutcome.Unchanged);
+
+    public static ProjectionStep Deleted { get; } = new(ProjectionOutcome.Deleted);
+
+    public static ProjectionStep With(string text) => new(ProjectionOutcome.Text, text);
+}
+
+/// <summary>投影的結果種類。</summary>
+internal enum ProjectionOutcome
+{
+    Unchanged,
+    Text,
+    Deleted,
+}
+
+/// <summary>
+/// 以原文的編輯器與事件編輯的引擎套用一筆意圖，依種類明確分派：加入行事曆是「邀請 → 新資源 → 設定我的答案」，寫回回覆狀態是
+/// 「（副本較舊時先以邀請的版本取代）→ 設定我的答案」；建立是意圖中的原文；修改、刪除、分割與復原經過引擎的三種結果，
+/// 已分歧、目標不存在或無法套用時不投影。本機的顯示與送出都經過這裡，所以兩者的內容一致。
 /// </summary>
 internal static class CalendarIntentEdits
 {
@@ -37,11 +72,79 @@ internal static class CalendarIntentEdits
     }
 
     /// <summary>
-    /// 套用一筆意圖：<paramref name="current"/> 是目前的內容（新資源還沒有內容時為 <see langword="null"/>）。
-    /// 加入行事曆的意圖遇到已有內容（例如同一個行事曆已有相同 <c>UID</c> 的副本）時改為寫回答案。
+    /// 投影一筆意圖：<paramref name="current"/> 是目前的內容（資源不在伺服器或已在本機刪除時為 <see langword="null"/>），
+    /// <paramref name="resource"/> 是要投影的資源（分割同時涉及原系列與剩下的部分）。內容無法讀取的意圖不投影（送出時列入需要處理）。
     /// </summary>
-    public static CalendarEditResult Apply(string kind, CalendarIntentPayload payload, string? current, IReadOnlyList<string> myAddresses) =>
+    public static ProjectionStep Project(StoredChange change, CalendarResourceId resource, string? current, CalendarIntentContext context)
+    {
+        try
+        {
+            return change.Kind switch
+            {
+                CalendarIntentKinds.Add => AddStep(CalendarIntentPayload.Parse(change.Payload), current, context),
+                CalendarIntentKinds.Answer => AnswerStep(CalendarIntentPayload.Parse(change.Payload), current, context),
+                CalendarIntentKinds.Create => current is null ? ProjectionStep.With(CalendarEditIntents.ReadCreate(change.Payload).Text) : ProjectionStep.Unchanged,
+                CalendarIntentKinds.Edit => EditStep(CalendarEditIntents.ReadEdit(change.Payload), current, context),
+                CalendarIntentKinds.Delete => DeleteStep(CalendarEditIntents.ReadDelete(change.Payload), current, context),
+                CalendarIntentKinds.Split => SplitStep(change, CalendarEditIntents.ReadSplit(change.Payload), resource, current, context),
+                CalendarIntentKinds.Restore => RestoreStep(CalendarEditIntents.ReadRestore(change.Payload), current, context),
+                _ => ProjectionStep.Unchanged,
+            };
+        }
+        catch (JsonException)
+        {
+            return ProjectionStep.Unchanged;
+        }
+    }
+
+    /// <summary>
+    /// 加入行事曆：新資源還沒有內容時以邀請建立；已經有內容（寫入成功而讀不回來，同步之後取得伺服器的版本）時在它上面寫入答案。
+    /// </summary>
+    private static ProjectionStep AddStep(CalendarIntentPayload payload, string? current, CalendarIntentContext context) =>
+        Edited(current is null ? Add(payload.Invitation, context.Identities, payload.Answer) : Answer(current, payload.Invitation, context.Identities, payload.Answer));
+
+    /// <summary>寫回回覆狀態：只在副本有內容時。</summary>
+    private static ProjectionStep AnswerStep(CalendarIntentPayload payload, string? current, CalendarIntentContext context) =>
+        current is null ? ProjectionStep.Unchanged : Edited(Answer(current, payload.Invitation, context.Identities, payload.Answer));
+
+    private static ProjectionStep Edited(CalendarEditResult result) =>
+        result is { Status: CalendarEditStatus.Edited, Text: { } text } ? ProjectionStep.With(text) : ProjectionStep.Unchanged;
+
+    private static ProjectionStep EditStep(CalendarEditIntent intent, string? current, CalendarIntentContext context) =>
+        current is null ? ProjectionStep.Unchanged : Applied(CalendarEventEditor.Update(current, intent.Update, context.For(intent.Now, intent.Force)));
+
+    private static ProjectionStep DeleteStep(CalendarDeleteIntent intent, string? current, CalendarIntentContext context) =>
         current is null
-            ? kind == CalendarIntentKinds.Add ? Add(payload.Invitation, myAddresses, payload.Answer) : new CalendarEditResult(CalendarEditStatus.Unreadable, null)
-            : Answer(current, payload.Invitation, myAddresses, payload.Answer);
+            ? ProjectionStep.Unchanged
+            : Applied(CalendarEventEditor.Delete(current, intent.Uid, intent.Occurrence, intent.Scope, intent.Seen, context.For(intent.Now, intent.Force)));
+
+    /// <summary>
+    /// 分割：原系列是截止之後的內容；剩下的部分在建立之前（第一步還沒有完成、伺服器上還沒有它）是建立意圖時的原文，建立之後是伺服器的版本。
+    /// </summary>
+    private static ProjectionStep SplitStep(StoredChange change, CalendarSplitIntent intent, CalendarResourceId resource, string? current, CalendarIntentContext context)
+    {
+        if (change.RelatedResource == resource)
+        {
+            return change.Step == 0 && current is null ? ProjectionStep.With(intent.Remainder) : ProjectionStep.Unchanged;
+        }
+
+        if (current is null)
+        {
+            return ProjectionStep.Unchanged;
+        }
+
+        CalendarSplitResult split = CalendarEventEditor.Split(current, intent.Update, intent.NewUid, context.For(intent.Now, intent.Force));
+        return split is { Status: CalendarApplyStatus.Applied, Original: { } original } ? ProjectionStep.With(original) : ProjectionStep.Unchanged;
+    }
+
+    /// <summary>復原：強制時不比較預期的內容（以目前的內容當作預期），直接寫入目標的內容。</summary>
+    private static ProjectionStep RestoreStep(CalendarRestoreIntent intent, string? current, CalendarIntentContext context) =>
+        Applied(CalendarEventEditor.Restore(current, intent.Force ? current : intent.Expected, intent.Target, context.For(intent.Now, intent.Force)));
+
+    private static ProjectionStep Applied(CalendarApplyResult result) => result switch
+    {
+        { Status: CalendarApplyStatus.Applied, DeletesResource: true } => ProjectionStep.Deleted,
+        { Status: CalendarApplyStatus.Applied, Text: { } text } => ProjectionStep.With(text),
+        _ => ProjectionStep.Unchanged,
+    };
 }

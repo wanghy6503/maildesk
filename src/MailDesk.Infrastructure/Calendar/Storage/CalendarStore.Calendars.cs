@@ -96,7 +96,7 @@ public sealed partial class CalendarStore
     }
 
     /// <summary>
-    /// 關閉同步：在一個交易中刪除帳號的行事曆（連同資源與事件元件）與所有意圖（含需要處理的），並保存關閉的設定。
+    /// 關閉同步：在一個交易中刪除帳號的行事曆（連同資源與事件元件）、所有意圖（含需要處理的）與要寄的邀請，並保存關閉的設定。
     /// </summary>
     public async Task DisableAsync(AccountId account, CancellationToken cancellationToken = default)
     {
@@ -110,6 +110,7 @@ public sealed partial class CalendarStore
                     reader => reader.GetInt64(0),
                     ("@Account", account.Value));
                 transaction.Execute("DELETE FROM calendar_change WHERE account_id = @Account", ("@Account", account.Value));
+                transaction.Execute("DELETE FROM calendar_invitation WHERE account_id = @Account", ("@Account", account.Value));
                 transaction.Execute("DELETE FROM calendar WHERE account_id = @Account", ("@Account", account.Value));
                 // 關閉同步不撤銷授權：已授予的範圍保留
                 CalendarAccountSettings disabled = CalendarAccountSettings.Disabled with { GrantedScopes = StoredSettings(transaction, account).GrantedScopes };

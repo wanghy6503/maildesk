@@ -197,8 +197,26 @@ internal sealed class FakeCalDav
             "REPORT" when Calendars.TryGetValue(path, out FakeCalendar? calendar) => Multiget(calendar, body),
             "GET" => Get(path),
             "PUT" => Put(request, path),
+            "DELETE" => Remove(request, path),
             _ => Replies.Status(405),
         };
+    }
+
+    /// <summary>條件式的 <c>DELETE</c>：不存在時 404，版本不符時 412。</summary>
+    private HttpResponseMessage Remove(FakeRequest request, string path)
+    {
+        if (!TryResource(path, out FakeCalendar? calendar, out string name) || !calendar.Resources.TryGetValue(name, out (string ETag, string Content) current))
+        {
+            return Replies.Status(404);
+        }
+
+        if (request.Header("If-Match") is { } expected && expected != current.ETag)
+        {
+            return Replies.Status(412);
+        }
+
+        Delete(calendar, name);
+        return Replies.Status(204);
     }
 
     private HttpResponseMessage ListCalendars()
@@ -313,7 +331,8 @@ internal sealed class CalendarFixture : IAsyncDisposable
         Func<TestStorage, ICalendarAccountAccess>? createAccess = null,
         MailStore? mail = null,
         ILoggerFactory? loggers = null,
-        IDnsServiceLookup? dns = null)
+        IDnsServiceLookup? dns = null,
+        ICalendarInvitationPlanner? planner = null)
     {
         loggers ??= NullLoggerFactory.Instance;
         Server = server ?? new FakeCalDav();
@@ -325,7 +344,7 @@ internal sealed class CalendarFixture : IAsyncDisposable
         Settings = new MemorySettingsStore();
         Directory = new CalendarDirectory(Store, Settings);
         Access = access ?? createAccess?.Invoke(Storage) ?? new FakeAccountAccess(Server.Start);
-        Sender = new CalendarChangeSender(Store, new Logger<CalendarChangeSender>(loggers), hold);
+        Sender = new CalendarChangeSender(Store, new Logger<CalendarChangeSender>(loggers), hold, planner);
         Sync = new CalendarSyncService(
             Store,
             DavTesting.Connector(Server.Server, dns: dns, loggerFactory: loggers, time: Time),
@@ -337,9 +356,13 @@ internal sealed class CalendarFixture : IAsyncDisposable
             hold,
             () => 0.5);
         Writes = new CalendarWriteService(Store, Directory, Sync);
+        Editing = new CalendarEditingService(Store, Directory, Settings, Time, new Logger<CalendarEditingService>(loggers), Sync);
     }
 
     public FakeCalDav Server { get; }
+
+    /// <summary>事件的編輯與復原。</summary>
+    public CalendarEditingService Editing { get; }
 
     public TimeProvider Time { get; }
 
@@ -377,6 +400,7 @@ internal sealed class CalendarFixture : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        Editing.Dispose();
         Writes.Dispose();
         Directory.Dispose();
         await Sync.DisposeAsync();

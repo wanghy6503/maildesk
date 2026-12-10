@@ -1,6 +1,8 @@
+using System.Text.Json;
 using Dapper;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Calendar.Editing;
 using MailDesk.Infrastructure.Calendar.Writes;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Storage.Mail;
@@ -27,12 +29,27 @@ public enum CalendarAttentionReason
     CalendarDeleted,
     Rejected,
     Conflicts,
+
+    /// <summary>他人修改了使用者也修改的欄位，或目標已不存在：沒有寫入，等使用者覆寫或放棄。</summary>
+    Diverged,
 }
+
+/// <summary>一筆需要處理的意圖。</summary>
+/// <param name="Change">意圖。</param>
+/// <param name="Reason">原因。</param>
+/// <param name="At">列入需要處理的時間。</param>
+/// <param name="Detail">診斷用的狀態碼與條件；沒有時為 <see langword="null"/>。</param>
+/// <param name="DivergedFields">已分歧時衝突的欄位（目標已不存在時是空的）；其他原因為 <see langword="null"/>。</param>
+public sealed record StoredProblem(StoredChange Change, CalendarAttentionReason Reason, DateTimeOffset At, string? Detail, IReadOnlyList<CalendarFieldKind>? DivergedFields);
 
 public sealed partial class CalendarStore
 {
     private const string ChangeColumns =
-        "SELECT id AS Id, account_id AS Account, calendar_id AS Calendar, resource_id AS Resource, kind AS Kind, payload AS Payload, attempts AS Attempts FROM calendar_change";
+        """
+        SELECT id AS Id, account_id AS Account, calendar_id AS Calendar, resource_id AS Resource, kind AS Kind, payload AS Payload, attempts AS Attempts,
+               step AS Step, related_resource_id AS Related, base_etag AS BaseETag
+        FROM calendar_change
+        """;
 
     /// <summary>
     /// 帳號中 <c>UID</c> 相同的副本（任何一個事件元件的 <c>UID</c> 相同），依行事曆的排列與資源的識別碼。
@@ -45,9 +62,9 @@ public sealed partial class CalendarStore
                 List<(long Resource, long Calendar, string Text, long Unsynced)> rows = connection.Query<(long, long, string, long)>(
                     """
                     SELECT r.id, r.calendar_id, coalesce(r.local_content, r.content),
-                           EXISTS (SELECT 1 FROM calendar_change x WHERE x.resource_id = r.id AND x.state = 'pending')
+                           EXISTS (SELECT 1 FROM calendar_change x WHERE (x.resource_id = r.id OR x.related_resource_id = r.id) AND x.state = 'pending')
                     FROM calendar_resource r JOIN calendar c ON c.id = r.calendar_id
-                    WHERE c.account_id = @Account AND r.status = 'readable'
+                    WHERE c.account_id = @Account AND r.status = 'readable' AND r.local_deleted = 0
                       AND EXISTS (SELECT 1 FROM calendar_event e WHERE e.resource_id = r.id AND e.uid = @Uid)
                     ORDER BY c.sort_order, c.id, r.id
                     """,
@@ -104,7 +121,7 @@ public sealed partial class CalendarStore
                     ("@Size", display.Size),
                     ("@Now", now));
                 InsertEvents(transaction, id, calendar.Id.Value, display);
-                long changeId = InsertChange(transaction, calendar.Account, calendar.Id, new CalendarResourceId(id), CalendarIntentKinds.Add, payload, null, null, now);
+                long changeId = InsertChange(transaction, calendar.Account, calendar.Id, new CalendarResourceId(id), CalendarIntentKinds.Add, payload.Serialize(), null, null, now);
                 return (changeId, id);
             },
             cancellationToken).ConfigureAwait(false);
@@ -123,14 +140,13 @@ public sealed partial class CalendarStore
     {
         ArgumentNullException.ThrowIfNull(copy);
         ArgumentNullException.ThrowIfNull(payload);
-        IReadOnlyList<string> addresses = await GetMyAddressesAsync(copy.Calendar.Account, cancellationToken).ConfigureAwait(false);
         for (int attempt = 0; attempt < 3; attempt++)
         {
-            (StoredResource? stored, List<StoredChange> pending) = await _reader.ReadAsync(
+            (StoredResource? stored, List<StoredChange> pending, CalendarIntentContext context) = await _reader.ReadAsync(
                 (connection, transaction) =>
                 {
                     StoredResource? row = ReadResource(connection, transaction, copy.Resource.Value);
-                    return (row, row is null ? [] : PendingChanges(connection, transaction, "resource_id = @Key", copy.Resource.Value));
+                    return (row, row is null ? [] : PendingChanges(connection, transaction, copy.Resource.Value), IntentContext(connection, transaction, copy.Calendar.Id.Value));
                 },
                 cancellationToken).ConfigureAwait(false);
             if (stored is null)
@@ -142,11 +158,8 @@ public sealed partial class CalendarStore
             {
                 new(long.MaxValue, copy.Calendar.Account, copy.Calendar.Id, copy.Resource, CalendarIntentKinds.Answer, payload.Serialize(), 0),
             };
-            ProjectedContent projection = CalendarResourceContent.Project(stored.Content, false, withNew, addresses, _spans);
-            string? local = stored.Content is null && projection.Local is null ? stored.LocalContent : projection.Local;
-            PreparedContent display = stored.Content is null && projection.Local is null && local is not null
-                ? CalendarResourceContent.Prepare(local, addresses, _spans)
-                : projection.Display;
+            ProjectedContent projection = CalendarResourceContent.Project(copy.Resource, stored.Content, false, withNew, context, _spans);
+            (string? local, bool deleted, PreparedContent display) = Displayed(stored, projection, context);
             long now = Now();
             long? change = await _writer.ExecuteAsync(
                 WritePriority.Interactive,
@@ -159,8 +172,8 @@ public sealed partial class CalendarStore
                         return (long?)null;
                     }
 
-                    long id = InsertChange(transaction, copy.Calendar.Account, copy.Calendar.Id, copy.Resource, CalendarIntentKinds.Answer, payload, stored.ETag, null, now);
-                    ReplaceDisplay(transaction, copy.Resource.Value, copy.Calendar.Id.Value, local, display, now);
+                    long id = InsertChange(transaction, copy.Calendar.Account, copy.Calendar.Id, copy.Resource, CalendarIntentKinds.Answer, payload.Serialize(), stored.ETag, null, now);
+                    ReplaceDisplay(transaction, copy.Resource.Value, copy.Calendar.Id.Value, local, deleted, display, now);
                     return id;
                 },
                 cancellationToken).ConfigureAwait(false);
@@ -177,12 +190,26 @@ public sealed partial class CalendarStore
     }
 
     /// <summary>新增一筆直接列入需要處理的意圖（內容無法安全地修改等）：沒有寫入，也不改變本機的顯示。</summary>
-    public async Task<CalendarChangeId> RecordProblemAsync(
+    public Task<CalendarChangeId> RecordProblemAsync(
         AccountId account,
         CalendarId? calendar,
         CalendarResourceId? resource,
         string kind,
         CalendarIntentPayload payload,
+        CalendarAttentionReason reason,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        return RecordProblemAsync(account, calendar, resource, kind, payload.Serialize(), reason, cancellationToken);
+    }
+
+    /// <summary>新增一筆直接列入需要處理的意圖（內容是已經寫好的 JSON）：沒有寫入，也不改變本機的顯示。</summary>
+    public async Task<CalendarChangeId> RecordProblemAsync(
+        AccountId account,
+        CalendarId? calendar,
+        CalendarResourceId? resource,
+        string kind,
+        string payload,
         CalendarAttentionReason reason,
         CancellationToken cancellationToken = default)
     {
@@ -200,7 +227,7 @@ public sealed partial class CalendarStore
     /// <summary>帳號待送出的意圖，依建立的順序。</summary>
     public Task<IReadOnlyList<StoredChange>> GetPendingAsync(AccountId account, CancellationToken cancellationToken = default) =>
         _reader.ReadAsync<IReadOnlyList<StoredChange>>(
-            (connection, transaction) => PendingChanges(connection, transaction, "account_id = @Key", account.Value),
+            (connection, transaction) => [.. connection.Query<ChangeRow>(ChangeColumns + " WHERE account_id = @Key AND state = 'pending' ORDER BY id", new { Key = account.Value }, transaction).Select(row => row.ToStored())],
             cancellationToken);
 
     /// <summary>一筆意圖；不存在時為 <see langword="null"/>。</summary>
@@ -210,39 +237,57 @@ public sealed partial class CalendarStore
             cancellationToken);
 
     /// <summary>
-    /// 意圖被放棄並列入需要處理：本機的顯示回到伺服器的版本（重新投影其他的意圖）；加入行事曆的新資源還沒有建立時一併刪除。
+    /// 意圖被放棄並列入需要處理：本機的顯示回到伺服器的版本（重新投影其他的意圖）。加入行事曆的新資源還沒有建立時一併刪除；
+    /// 事件編輯的新資源（建立、分割的剩下的部分、重新建立）保留在本機但不顯示，使用者以我的修改覆寫或再試一次時再出現，放棄時刪除。
     /// </summary>
-    public async Task MarkAttentionAsync(CalendarChangeId change, CalendarAttentionReason reason, string? detail, CancellationToken cancellationToken = default)
+    public Task MarkAttentionAsync(CalendarChangeId change, CalendarAttentionReason reason, string? detail, CancellationToken cancellationToken = default) =>
+        MarkAsync(change, reason, detail, null, cancellationToken);
+
+    /// <summary>
+    /// 意圖已分歧並列入需要處理（同 <see cref="MarkAttentionAsync"/>）：<paramref name="fields"/> 是他人改成不同值的欄位，
+    /// 目標已不存在（他人刪除或移走那一次）時是空的，這時不能以我的修改覆寫。
+    /// </summary>
+    public Task MarkDivergedAsync(CalendarChangeId change, IReadOnlyList<CalendarFieldKind> fields, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        return MarkAsync(change, CalendarAttentionReason.Diverged, fields.Count == 0 ? "missing" : null, fields, cancellationToken);
+    }
+
+    private async Task MarkAsync(CalendarChangeId change, CalendarAttentionReason reason, string? detail, IReadOnlyList<CalendarFieldKind>? diverged, CancellationToken cancellationToken)
     {
         long now = Now();
-        (long? resource, bool removed, long account) = await _writer.ExecuteAsync(
+        (long? resource, long? related, bool removed, long account) = await _writer.ExecuteAsync(
             WritePriority.Sync,
             ChangeOrigin.Sync,
             transaction =>
             {
-                List<(long? Resource, long Account)> rows = transaction.Query(
-                    "SELECT resource_id, account_id FROM calendar_change WHERE id = @Id",
-                    reader => (reader.Int64OrNull(0), reader.GetInt64(1)),
+                List<(long? Resource, long? Related, long Account, string Kind)> rows = transaction.Query(
+                    "SELECT resource_id, related_resource_id, account_id, kind FROM calendar_change WHERE id = @Id",
+                    reader => (reader.Int64OrNull(0), reader.Int64OrNull(1), reader.GetInt64(2), reader.GetString(3)),
                     ("@Id", change.Value));
                 if (rows.Count == 0)
                 {
-                    return (null, false, 0L);
+                    return (null, null, false, 0L);
                 }
 
-                (long? Resource, long Account) row = rows[0];
-
+                (long? Resource, long? Related, long Account, string Kind) row = rows[0];
                 transaction.Execute(
-                    "UPDATE calendar_change SET state = 'attention', attention_reason = @Reason, attention_at = @Now, last_error = @Detail WHERE id = @Id",
+                    """
+                    UPDATE calendar_change SET state = 'attention', attention_reason = @Reason, attention_at = @Now, last_error = @Detail, diverged_fields = @Fields
+                    WHERE id = @Id
+                    """,
                     ("@Reason", ReasonName(reason)),
                     ("@Now", now),
                     ("@Detail", detail),
+                    ("@Fields", reason == CalendarAttentionReason.Diverged ? FieldsJson(diverged ?? []) : null),
                     ("@Id", change.Value));
-                bool deleted = row.Resource is { } id && RemoveUncreated(transaction, id);
-                return (row.Resource, deleted, row.Account);
+                bool deleted = !CalendarIntentKinds.IsEditing(row.Kind) && row.Resource is { } id && RemoveUncreated(transaction, id);
+                return (row.Resource, row.Related, deleted, row.Account);
             },
             cancellationToken).ConfigureAwait(false);
         IntentAbandoned(_logger, change.Value, account, reason);
         await AfterResourceChangeAsync(resource, removed, cancellationToken).ConfigureAwait(false);
+        await AfterResourceChangeAsync(related, false, cancellationToken).ConfigureAwait(false);
         RaiseChanges();
     }
 
@@ -290,26 +335,8 @@ public sealed partial class CalendarStore
     /// <summary>
     /// 意圖已寫入伺服器：在一個交易中以伺服器確認的網址、版本與原文更新資源並刪除意圖，再重新投影其他待送出的意圖。
     /// </summary>
-    public async Task ConfirmAsync(CalendarChangeId change, CalendarResourceId resource, Uri href, string etag, string content, CancellationToken cancellationToken = default)
-    {
-        await _writer.ExecuteAsync(
-            WritePriority.Sync,
-            ChangeOrigin.Sync,
-            transaction =>
-            {
-                transaction.Execute(
-                    "UPDATE calendar_resource SET href = @Href, etag = @ETag, content = @Content WHERE id = @Id",
-                    ("@Href", href.AbsoluteUri),
-                    ("@ETag", etag),
-                    ("@Content", content),
-                    ("@Id", resource.Value));
-                transaction.Execute("DELETE FROM calendar_change WHERE id = @Id", ("@Id", change.Value));
-            },
-            cancellationToken).ConfigureAwait(false);
-        IntentSent(_logger, change.Value);
-        await RecomputeAsync(resource, cancellationToken).ConfigureAwait(false);
-        RaiseChanges();
-    }
+    public Task ConfirmAsync(CalendarChangeId change, CalendarResourceId resource, Uri href, string etag, string content, CancellationToken cancellationToken = default) =>
+        ConfirmWrittenAsync(change, resource, href, etag, content, null, cancellationToken);
 
     /// <summary>
     /// 加入行事曆時發現行事曆中已有相同 <c>UID</c> 的副本：等待建立的新資源刪除，意圖改為寫回那份副本的回覆狀態。
@@ -368,68 +395,83 @@ public sealed partial class CalendarStore
     }
 
     /// <summary>需要處理的意圖，依時間由新到舊。</summary>
-    public Task<IReadOnlyList<(StoredChange Change, CalendarAttentionReason Reason, DateTimeOffset At, string? Detail)>> GetProblemsAsync(CancellationToken cancellationToken = default) =>
-        _reader.ReadAsync<IReadOnlyList<(StoredChange, CalendarAttentionReason, DateTimeOffset, string?)>>(
+    public Task<IReadOnlyList<StoredProblem>> GetProblemsAsync(CancellationToken cancellationToken = default) =>
+        _reader.ReadAsync<IReadOnlyList<StoredProblem>>(
             (connection, transaction) =>
             [
                 .. connection.Query<ProblemRow>(
                     """
                     SELECT id AS Id, account_id AS Account, calendar_id AS Calendar, resource_id AS Resource, kind AS Kind, payload AS Payload,
-                           attempts AS Attempts, attention_reason AS Reason, attention_at AS At, last_error AS Detail
+                           attempts AS Attempts, step AS Step, related_resource_id AS Related, base_etag AS BaseETag,
+                           attention_reason AS Reason, attention_at AS At, last_error AS Detail, diverged_fields AS DivergedFields
                     FROM calendar_change WHERE state = 'attention' ORDER BY attention_at DESC, id DESC
                     """,
-                    transaction: transaction).Select(row => (
-                        new ChangeRow(row.Id, row.Account, row.Calendar, row.Resource, row.Kind, row.Payload, row.Attempts).ToStored(),
+                    transaction: transaction).Select(row => new StoredProblem(
+                        new ChangeRow(row.Id, row.Account, row.Calendar, row.Resource, row.Kind, row.Payload, row.Attempts, row.Step, row.Related, row.BaseETag).ToStored(),
                         ParseReason(row.Reason),
                         DateTimeOffset.FromUnixTimeMilliseconds(row.At),
-                        row.Detail)),
+                        row.Detail,
+                        row.DivergedFields is { } fields ? ParseFields(fields) : null)),
             ],
             cancellationToken);
 
     /// <summary>再試一次：回到待送出、連續衝突的輪數歸零，並重新投影本機的顯示。</summary>
     public async Task RetryAsync(CalendarChangeId change, CancellationToken cancellationToken = default)
     {
-        long? resource = await _writer.ExecuteAsync(
+        (long? Resource, long? Related)? row = await _writer.ExecuteAsync(
             WritePriority.Interactive,
             ChangeOrigin.LocalAction,
-            transaction => transaction.Int64OrNull(
+            transaction => transaction.Query(
                 """
-                UPDATE calendar_change SET state = 'pending', attention_reason = NULL, attention_at = NULL, attempts = 0
-                WHERE id = @Id AND state = 'attention' RETURNING resource_id
+                UPDATE calendar_change SET state = 'pending', attention_reason = NULL, attention_at = NULL, diverged_fields = NULL, attempts = 0
+                WHERE id = @Id AND state = 'attention' RETURNING resource_id, related_resource_id
                 """,
-                ("@Id", change.Value)),
+                reader => ((long? Resource, long? Related)?)(reader.Int64OrNull(0), reader.Int64OrNull(1)),
+                ("@Id", change.Value)).FirstOrDefault(),
             cancellationToken).ConfigureAwait(false);
-        await AfterResourceChangeAsync(resource, false, cancellationToken).ConfigureAwait(false);
+        await AfterResourceChangeAsync(row?.Resource, false, cancellationToken).ConfigureAwait(false);
+        await AfterResourceChangeAsync(row?.Related, false, cancellationToken).ConfigureAwait(false);
         RaiseChanges();
     }
 
-    /// <summary>放棄意圖：刪除它，本機的顯示回到伺服器的版本；加入行事曆的新資源還沒有建立時一併刪除。</summary>
+    /// <summary>
+    /// 放棄意圖：刪除它，本機的顯示回到伺服器的版本。還沒有建立在伺服器、也沒有其他意圖的新資源一併刪除
+    /// （加入行事曆、建立、分割還沒有建立的剩下的部分、重新建立）；已經建立的剩下的部分保留。
+    /// </summary>
     public async Task DiscardAsync(CalendarChangeId change, CancellationToken cancellationToken = default)
     {
-        (long? resource, bool removed) = await _writer.ExecuteAsync(
+        (long? resource, bool removed, long? related, bool relatedRemoved) = await _writer.ExecuteAsync(
             WritePriority.Interactive,
             ChangeOrigin.LocalAction,
             transaction =>
             {
-                List<long?> rows = transaction.Query("SELECT resource_id FROM calendar_change WHERE id = @Id", reader => reader.Int64OrNull(0), ("@Id", change.Value));
+                List<(long? Resource, long? Related, string Kind)> rows = transaction.Query(
+                    "SELECT resource_id, related_resource_id, kind FROM calendar_change WHERE id = @Id",
+                    reader => (reader.Int64OrNull(0), reader.Int64OrNull(1), reader.GetString(2)),
+                    ("@Id", change.Value));
                 if (rows.Count == 0)
                 {
-                    return ((long?)null, false);
+                    return ((long?)null, false, (long?)null, false);
                 }
 
+                (long? Resource, long? Related, string Kind) row = rows[0];
                 transaction.Execute("DELETE FROM calendar_change WHERE id = @Id", ("@Id", change.Value));
-                return (rows[0], rows[0] is { } id && RemoveUncreated(transaction, id));
+                bool editing = CalendarIntentKinds.IsEditing(row.Kind);
+                bool gone = row.Resource is { } id && (editing ? RemoveOrphan(transaction, id) : RemoveUncreated(transaction, id));
+                bool relatedGone = row.Related is { } other && RemoveOrphan(transaction, other);
+                return (row.Resource, gone, row.Related, relatedGone);
             },
             cancellationToken).ConfigureAwait(false);
         await AfterResourceChangeAsync(resource, removed, cancellationToken).ConfigureAwait(false);
+        await AfterResourceChangeAsync(related, relatedRemoved, cancellationToken).ConfigureAwait(false);
         RaiseChanges();
     }
 
-    /// <summary>資源有待送出的意圖。</summary>
+    /// <summary>資源有待送出的意圖（包括以它為分割的剩下的部分的）。</summary>
     public Task<bool> HasUnsyncedAsync(CalendarResourceId resource, CancellationToken cancellationToken = default) =>
         _reader.ReadAsync(
             (connection, transaction) => connection.ExecuteScalar<long>(
-                "SELECT EXISTS (SELECT 1 FROM calendar_change WHERE resource_id = @Id AND state = 'pending')",
+                "SELECT EXISTS (SELECT 1 FROM calendar_change WHERE (resource_id = @Id OR related_resource_id = @Id) AND state = 'pending')",
                 new { Id = resource.Value },
                 transaction) != 0,
             cancellationToken);
@@ -456,7 +498,19 @@ public sealed partial class CalendarStore
         transaction.Execute(
             """
             DELETE FROM calendar_resource WHERE id = @Id AND etag IS NULL
-              AND NOT EXISTS (SELECT 1 FROM calendar_change WHERE resource_id = @Id AND state = 'pending')
+              AND NOT EXISTS (SELECT 1 FROM calendar_change WHERE (resource_id = @Id OR related_resource_id = @Id) AND state = 'pending')
+            """,
+            ("@Id", resource)) > 0;
+
+    /// <summary>
+    /// 伺服器上沒有、也沒有任何意圖（待送出或需要處理）參照的資源：刪除。需要處理的意圖的新資源要保留，覆寫或再試一次時才能再送出。
+    /// 傳回是否刪除。
+    /// </summary>
+    private static bool RemoveOrphan(IWriteTransaction transaction, long resource) =>
+        transaction.Execute(
+            """
+            DELETE FROM calendar_resource WHERE id = @Id AND etag IS NULL
+              AND NOT EXISTS (SELECT 1 FROM calendar_change WHERE resource_id = @Id OR related_resource_id = @Id)
             """,
             ("@Id", resource)) > 0;
 
@@ -466,28 +520,34 @@ public sealed partial class CalendarStore
         CalendarId? calendar,
         CalendarResourceId? resource,
         string kind,
-        CalendarIntentPayload payload,
+        string payload,
         string? baseETag,
         CalendarAttentionReason? reason,
-        long now) =>
+        long now,
+        CalendarResourceId? related = null) =>
         transaction.Int64(
             """
-            INSERT INTO calendar_change (account_id, calendar_id, resource_id, kind, payload, base_etag, state, attention_reason, attention_at, created_at)
-            VALUES (@Account, @Calendar, @Resource, @Kind, @Payload, @Base, @State, @Reason, @At, @Now) RETURNING id
+            INSERT INTO calendar_change (account_id, calendar_id, resource_id, kind, payload, base_etag, related_resource_id, state, attention_reason, attention_at, created_at)
+            VALUES (@Account, @Calendar, @Resource, @Kind, @Payload, @Base, @Related, @State, @Reason, @At, @Now) RETURNING id
             """,
             ("@Account", account.Value),
             ("@Calendar", calendar?.Value),
             ("@Resource", resource?.Value),
             ("@Kind", kind),
-            ("@Payload", payload.Serialize()),
+            ("@Payload", payload),
             ("@Base", baseETag),
+            ("@Related", related?.Value),
             ("@State", reason is null ? "pending" : "attention"),
             ("@Reason", reason is { } value ? ReasonName(value) : null),
             ("@At", reason is null ? null : now),
             ("@Now", now));
 
-    private static List<StoredChange> PendingChanges(SqliteConnection connection, SqliteTransaction transaction, string condition, long key) =>
-        [.. connection.Query<ChangeRow>(ChangeColumns + " WHERE " + condition + " AND state = 'pending' ORDER BY id", new { Key = key }, transaction).Select(row => row.ToStored())];
+    /// <summary>資源的待送出的意圖（它自己的，以及以它為分割的剩下的部分的），依建立的順序。</summary>
+    private static List<StoredChange> PendingChanges(SqliteConnection connection, SqliteTransaction? transaction, long resource) =>
+        [.. connection.Query<ChangeRow>(
+            ChangeColumns + " WHERE (resource_id = @Key OR related_resource_id = @Key) AND state = 'pending' ORDER BY id",
+            new { Key = resource },
+            transaction).Select(row => row.ToStored())];
 
     internal static string ReasonName(CalendarAttentionReason reason) => reason switch
     {
@@ -498,6 +558,7 @@ public sealed partial class CalendarStore
         CalendarAttentionReason.CopyDeleted => "copy_deleted",
         CalendarAttentionReason.CalendarDeleted => "calendar_deleted",
         CalendarAttentionReason.Rejected => "rejected",
+        CalendarAttentionReason.Diverged => "diverged",
         _ => "conflicts",
     };
 
@@ -510,8 +571,27 @@ public sealed partial class CalendarStore
         "copy_deleted" => CalendarAttentionReason.CopyDeleted,
         "calendar_deleted" => CalendarAttentionReason.CalendarDeleted,
         "rejected" => CalendarAttentionReason.Rejected,
+        "diverged" => CalendarAttentionReason.Diverged,
         _ => CalendarAttentionReason.Conflicts,
     };
+
+    /// <summary>已分歧的欄位在資料表中的形式：欄位名稱（小寫開頭）的 JSON 字串陣列。</summary>
+    private static string FieldsJson(IEnumerable<CalendarFieldKind> fields) =>
+        JsonSerializer.Serialize(fields.Select(field => JsonNamingPolicy.CamelCase.ConvertName(field.ToString())));
+
+    private static IReadOnlyList<CalendarFieldKind> ParseFields(string json)
+    {
+        try
+        {
+            return [.. (JsonSerializer.Deserialize<string[]>(json) ?? [])
+                .Select(name => Enum.TryParse(name, ignoreCase: true, out CalendarFieldKind kind) ? kind : (CalendarFieldKind?)null)
+                .OfType<CalendarFieldKind>()];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Calendar intent {ChangeId} ({Kind}) queued for account {AccountId}")]
     private static partial void IntentQueued(ILogger logger, long changeId, long accountId, string kind);
@@ -522,7 +602,7 @@ public sealed partial class CalendarStore
     [LoggerMessage(Level = LogLevel.Information, Message = "Calendar intent {ChangeId} written to the server")]
     private static partial void IntentSent(ILogger logger, long changeId);
 
-    private sealed record ChangeRow(long Id, long Account, long? Calendar, long? Resource, string Kind, string Payload, long Attempts)
+    private sealed record ChangeRow(long Id, long Account, long? Calendar, long? Resource, string Kind, string Payload, long Attempts, long Step, long? Related, string? BaseETag)
     {
         public StoredChange ToStored() => new(
             Id,
@@ -531,8 +611,27 @@ public sealed partial class CalendarStore
             Resource is { } resource ? new CalendarResourceId(resource) : null,
             Kind,
             Payload,
-            (int)Attempts);
+            (int)Attempts)
+        {
+            Step = (int)Step,
+            RelatedResource = Related is { } related ? new CalendarResourceId(related) : null,
+            BaseETag = BaseETag,
+        };
     }
 
-    private sealed record ProblemRow(long Id, long Account, long? Calendar, long? Resource, string Kind, string Payload, long Attempts, string Reason, long At, string? Detail);
+    private sealed record ProblemRow(
+        long Id,
+        long Account,
+        long? Calendar,
+        long? Resource,
+        string Kind,
+        string Payload,
+        long Attempts,
+        long Step,
+        long? Related,
+        string? BaseETag,
+        string Reason,
+        long At,
+        string? Detail,
+        string? DivergedFields);
 }

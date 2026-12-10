@@ -132,6 +132,23 @@ public sealed record CalendarEventFields
     public bool IsAllDay => Start.Kind == CalendarTimeKind.Date;
 }
 
+/// <summary>事件可以編輯的欄位（比較看到的值、改成的值與伺服器的值的單位）；已分歧的寫入以它列出衝突的欄位。</summary>
+public enum CalendarEditableField
+{
+    Summary,
+    Location,
+    Description,
+
+    /// <summary>開始、結束、全天與時區一起。</summary>
+    Time,
+
+    /// <summary>顯示為忙碌或空閒。</summary>
+    Transparency,
+    Guests,
+    Alarms,
+    Recurrence,
+}
+
 /// <summary>一個要編輯的事件（或重複事件的某一次）：看到的值與可以做的事。</summary>
 public sealed record EditableCalendarEvent
 {
