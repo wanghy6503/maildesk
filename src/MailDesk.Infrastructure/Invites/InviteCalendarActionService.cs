@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Dapper;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
@@ -19,7 +18,7 @@ namespace MailDesk.Infrastructure.Invites;
 /// </summary>
 public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalendarProposals
 {
-    private readonly IMessageInvites _invites;
+    private readonly StorageMessageInvites _invites;
     private readonly IStorageReader _reader;
     private readonly CalendarStore _store;
     private readonly ICalendarEditing _editing;
@@ -28,7 +27,7 @@ public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalen
     private readonly TimeProvider _time;
     private readonly CultureInfo? _culture;
 
-    /// <param name="invites">郵件中的邀請：卡片的狀態與行事曆檔的原文。</param>
+    /// <param name="invites">郵件中的邀請：卡片的狀態與行事曆檔的原文（依那個部分宣告的字元集解碼）。</param>
     /// <param name="reader">郵件所在的帳號。</param>
     /// <param name="store">行事曆的資源與我的位址。</param>
     /// <param name="editing">事件的讀取與修改（接受提議、判斷我的角色）。</param>
@@ -37,7 +36,7 @@ public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalen
     /// <param name="culture">主旨與摘要的語言；沒有時是每次動作時的介面文化。</param>
     /// <param name="cancellations">移除被取消的事件；沒有時卡片不能移除。</param>
     public InviteCalendarActionService(
-        IMessageInvites invites,
+        StorageMessageInvites invites,
         IStorageReader reader,
         CalendarStore store,
         ICalendarEditing editing,
@@ -240,13 +239,11 @@ public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalen
         long? account = await _reader.ReadAsync(
             (connection, transaction) => connection.ExecuteScalar<long?>("SELECT account_id FROM message WHERE id = @id", new { id = message.Value }, transaction),
             cancellationToken).ConfigureAwait(false);
-        using var buffer = new MemoryStream();
-        if (account is not { } owner || !await _invites.ExportAsync(message, buffer, cancellationToken).ConfigureAwait(false))
+        if (account is not { } owner || await _invites.ReadCalendarTextAsync(message, cancellationToken).ConfigureAwait(false) is not { } text)
         {
             return null;
         }
 
-        string text = Encoding.UTF8.GetString(buffer.ToArray()).TrimStart('﻿');
         return new Loaded(invite, new AccountId(owner), text);
     }
 

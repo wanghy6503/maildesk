@@ -209,14 +209,18 @@ internal sealed class CalendarInvitationEnvironment : IAsyncDisposable
         }
     }
 
-    /// <summary>一封收到的郵件：純文字內文與行事曆的部分（都已下載），寄件者是 <paramref name="from"/>。</summary>
-    public async Task<MessageId> ReceiveAsync(string calendar, string from, string subject)
+    /// <summary>
+    /// 一封收到的郵件：純文字內文與行事曆的部分（都已下載），寄件者是 <paramref name="from"/>。
+    /// 行事曆的部分以 <paramref name="charset"/> 編碼並宣告它；沒有指定時是 UTF-8。
+    /// </summary>
+    public async Task<MessageId> ReceiveAsync(string calendar, string from, string subject, Encoding? charset = null)
     {
+        Encoding encoding = charset ?? Encoding.UTF8;
         IServiceProvider services = _host.Services;
         MailStore mail = services.GetRequiredService<MailStore>();
         ContentStore content = services.GetRequiredService<ContentStore>();
         StoredContent text = await content.WriteAsync(Encoding.UTF8.GetBytes(subject), Token);
-        StoredContent part = await content.WriteAsync(Encoding.UTF8.GetBytes(calendar), Token);
+        StoredContent part = await content.WriteAsync(encoding.GetBytes(calendar), Token);
         long uid = ++_received;
         return await services.GetRequiredService<IStorageWriter>().ExecuteAsync(
             WritePriority.Interactive,
@@ -234,7 +238,7 @@ internal sealed class CalendarInvitationEnvironment : IAsyncDisposable
                     Parts =
                     [
                         new MessagePart("1", "text/plain", PartRole.Body) { Charset = "utf-8" },
-                        new MessagePart("2", "text/calendar", PartRole.Other) { Charset = "utf-8" },
+                        new MessagePart("2", "text/calendar", PartRole.Other) { Charset = encoding.WebName },
                     ],
                 });
                 mail.UpsertPlacement(t, written.Id, inbox, 1, uid, PlacementFlagSet.None);

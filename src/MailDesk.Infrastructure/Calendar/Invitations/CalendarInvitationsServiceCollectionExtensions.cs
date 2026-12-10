@@ -53,8 +53,9 @@ public static class CalendarInvitationsServiceCollectionExtensions
             provider.GetService<IRestoreHold>()));
         services.TryAddSingleton<ICalendarInvitations>(provider => provider.GetRequiredService<CalendarInvitationSender>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CalendarInvitationSender>(provider => provider.GetRequiredService<CalendarInvitationSender>()));
+        // 卡片上的動作要用邀請所在部分依宣告的字元集解碼的原文，只有郵件資料庫的實作（AddInvites 註冊的）有它
         services.TryAddSingleton(provider => new InviteCalendarActionService(
-            provider.GetRequiredService<IMessageInvites>(),
+            (StorageMessageInvites)provider.GetRequiredService<IMessageInvites>(),
             provider.GetRequiredService<IStorageReader>(),
             provider.GetRequiredService<CalendarStore>(),
             provider.GetRequiredService<ICalendarEditing>(),

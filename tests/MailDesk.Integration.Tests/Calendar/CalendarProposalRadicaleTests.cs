@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
@@ -163,6 +164,67 @@ public sealed class CalendarProposalRadicaleTests(RadicaleFixture fixture) : IDi
         CalendarEditContext context = new([environment.Me], null, DateTimeOffset.UtcNow, CalendarWritable: true);
         Assert.Equal(CalendarApplyStatus.AlreadyApplied, CalendarEventEditor.Restore(server, local.Content, local.Content, context).Status);
         Assert.Empty(await environment.QueryAsync<long>("SELECT id FROM calendar_change"));
+    }
+
+    [Fact]
+    public async Task A_guest_proposal_and_removal_from_an_invitation_declared_in_big5_keep_its_title_and_location()
+    {
+        await using ScriptedSmtpServer smtp = ScriptedSmtpServer.Start(new SmtpServerOptions { EightBitMime = false });
+        await using CalendarInvitationEnvironment environment = await CalendarInvitationEnvironment.CreateAsync(Server, _root);
+        Uri work = await Server.CreateCalendarAsync(environment.Dav, "work", "Work", Token);
+        await Server.PutAsync(environment.Dav, new Uri(work, "review.ics"), CalendarFiles.Event(environment.Me, "review@example.org", "週會"), "text/calendar", Token);
+        await environment.EnableAndSyncAsync();
+        Encoding big5 = CodePagesEncodingProvider.Instance.GetEncoding("big5")!;
+        MessageId invitation = await environment.ReceiveAsync(
+            CalendarFiles.Event(environment.Me, "review@example.org", "週會", "REQUEST", "LOCATION:三樓會議室\r\n"), CalendarFiles.Organizer, "Invitation", big5);
+        MessageId cancelled = await environment.ReceiveAsync(CalendarFiles.Event(environment.Me, "review@example.org", "週會", "CANCEL"), CalendarFiles.Organizer, "Canceled", big5);
+
+        CalendarProposalOutcome outcome = await environment.Actions.ProposeAsync(
+            invitation,
+            new CalendarProposal(At("2026-12-10T13:00:00Z"), At("2026-12-10T14:00:00Z"), string.Empty),
+            Token);
+        Assert.Equal(CalendarProposalOutcome.Queued, outcome);
+        await environment.DeliverAsync(smtp);
+
+        MimeMessage counter = Parse(Assert.Single(smtp.Messages));
+        Assert.Equal("New time proposed: 週會", counter.Subject);
+        string text = Calendar(counter, "COUNTER");
+        Assert.Equal(["SUMMARY:週會"], CalendarFiles.Lines(text, "SUMMARY"));
+        Assert.Equal(["LOCATION:三樓會議室"], CalendarFiles.Lines(text, "LOCATION"));
+
+        Assert.Equal(CalendarEditOutcome.Queued, (await environment.Actions.RemoveCancelledAsync(cancelled, Token))?.Outcome);
+        await environment.SyncAsync();
+        Assert.Empty(await environment.ListAsync(work));
+    }
+
+    [Fact]
+    public async Task The_organizer_accepts_and_declines_a_proposal_declared_in_windows_1252_with_its_title_intact()
+    {
+        await using ScriptedSmtpServer smtp = ScriptedSmtpServer.Start(new SmtpServerOptions { EightBitMime = false });
+        await using CalendarInvitationEnvironment environment = await CalendarInvitationEnvironment.CreateAsync(Server, _root);
+        Uri work = await Server.CreateCalendarAsync(environment.Dav, "work", "Work", Token);
+        await environment.EnableAndSyncAsync();
+        CalendarInfo calendar = Assert.Single(await environment.Editing.GetWritableCalendarsAsync(Token));
+        await environment.Editing.CreateAsync(new CalendarCreateRequest(calendar.Id, Planning() with { Summary = "Café" }), Token);
+        await environment.SyncAndSendAsync(smtp);
+        string uid = Assert.Single(await environment.QueryAsync<string>("SELECT uid FROM calendar_resource"));
+        MessageId proposal = await environment.ReceiveAsync(
+            Counter(uid, environment.Me).Replace("SUMMARY:Planning", "SUMMARY:Café", StringComparison.Ordinal),
+            Bob,
+            "New time proposed",
+            CodePagesEncodingProvider.Instance.GetEncoding(1252)!);
+
+        Assert.Equal(CalendarEditOutcome.Queued, (await environment.Actions.AcceptProposalAsync(proposal, Token))?.Outcome);
+        await environment.SyncAndSendAsync(smtp);
+        Uri resource = new(work, Assert.Single(await environment.QueryAsync<string>("SELECT href FROM calendar_resource")));
+        Assert.Equal(["DTSTART;TZID=Asia/Taipei:20261211T160000"], CalendarFiles.Lines(await environment.ServerContentAsync(resource), "DTSTART;TZID"));
+
+        Assert.Equal(CalendarProposalOutcome.Queued, await environment.Actions.DeclineProposalAsync(proposal, Token));
+        await environment.DeliverAsync(smtp);
+
+        MimeMessage declined = Parse(smtp.Messages[^1]);
+        Assert.Equal("Proposed time declined: Café", declined.Subject);
+        Assert.Equal(["SUMMARY:Café"], CalendarFiles.Lines(Calendar(declined, "DECLINECOUNTER"), "SUMMARY"));
     }
 
     private static CalendarTime At(string value) => CalendarTime.At(DateTimeOffset.Parse(value, CultureInfo.InvariantCulture));
