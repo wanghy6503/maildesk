@@ -19,6 +19,7 @@ using MailDesk.Desktop.Ai.Triage;
 using MailDesk.Desktop.Attention;
 using MailDesk.Desktop.Backup;
 using MailDesk.Desktop.Calendar;
+using MailDesk.Desktop.Calendar.Editing;
 using MailDesk.Desktop.Compose;
 using MailDesk.Desktop.Compose.Management;
 using MailDesk.Desktop.Contacts;
@@ -57,6 +58,7 @@ using MailDesk.Infrastructure.Ai.Triage;
 using MailDesk.Infrastructure.Backup;
 using MailDesk.Infrastructure.Calendar.Expansion;
 using MailDesk.Infrastructure.Calendar.Sync;
+using MailDesk.Infrastructure.Calendar.TimeZones;
 using MailDesk.Infrastructure.Compose;
 using MailDesk.Infrastructure.Compose.Sync;
 using MailDesk.Infrastructure.Contacts;
@@ -195,6 +197,7 @@ internal static class ShellServiceCollectionExtensions
             // 以及重複事件的展開與發生的查詢
             services.AddCalendarSync();
             services.AddCalendarExpansion();
+            services.AddCalendarTimeZones();
             services.AddScheduling();
             services.AddSmtpSending();
             services.AddSentCopy();
@@ -384,6 +387,9 @@ internal static class ShellServiceCollectionExtensions
 
         // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
         services.AddContactsInterface();
+
+        // 行事曆的事件編輯器（右側窗格）：沒有事件的編輯服務時不建立，行事曆只能檢視
+        services.AddCalendarEditorInterface();
 
         // 行事曆：導覽軌的項目、日週月與議程的檢視、迷你月曆與行事曆清單、唯讀的詳情（以範例資料啟動時沒有行事曆）
         services.AddCalendarInterface();

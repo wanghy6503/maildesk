@@ -1,6 +1,7 @@
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Calendar.Editing;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Presentation.Calendar;
@@ -65,6 +66,9 @@ public sealed record CalendarServices(
 
     /// <summary>開啟帳號設定（沒有開啟行事曆同步的帳號的提示）；沒有時提示不提供按鈕。</summary>
     public Action<AccountId>? OpenAccountSettings { get; init; }
+
+    /// <summary>事件的編輯器（新增事件、編輯既有的事件）；沒有事件的編輯服務時為 <see langword="null"/>，行事曆只能檢視。</summary>
+    public CalendarEventEditorFactory? Editor { get; init; }
 
     /// <summary>以短暫通知說明一件事（例如要前往的事件已不在行事曆中）；預設不顯示。</summary>
     public Action<string>? ShowNotice { get; init; }

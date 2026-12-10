@@ -2,6 +2,7 @@ using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Calendar;
+using MailDesk.Presentation.Calendar.Editing;
 using MailDesk.Presentation.Tests.Mailbox;
 using MailDesk.Presentation.Workspace;
 
@@ -196,7 +197,7 @@ internal sealed class CalendarHarness : IDisposable
 {
     private readonly CultureScope _culture = CultureScope.Chinese();
 
-    public CalendarHarness(DayOfWeek firstDayOfWeek = DayOfWeek.Sunday)
+    public CalendarHarness(DayOfWeek firstDayOfWeek = DayOfWeek.Sunday, CalendarEventEditorFactory? editor = null)
     {
         Directory.Calendars.AddRange([CalendarData.WorkCalendar, CalendarData.TeamCalendar, CalendarData.FamilyCalendar]);
         Sync.Enabled.Add(Mail.Work);
@@ -221,6 +222,7 @@ internal sealed class CalendarHarness : IDisposable
             OpenAccountSettings = SettingsOpened.Add,
             ShowNotice = Notices.Add,
             ReportFailure = Failures.Add,
+            Editor = editor,
         });
     }
 

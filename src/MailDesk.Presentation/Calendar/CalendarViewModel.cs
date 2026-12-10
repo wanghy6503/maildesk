@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Mailbox;
+using MailDesk.Presentation.Calendar.Editing;
 using MailDesk.Presentation.Workspace;
 
 namespace MailDesk.Presentation.Calendar;
@@ -54,6 +55,7 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
     private Dictionary<AccountId, string> _accountNames = [];
     private CalendarEventItemViewModel? _selected;
     private CalendarDetailsViewModel? _details;
+    private CalendarEventEditorViewModel? _editor;
     private CalendarOccurrenceTarget? _pendingTarget;
     private TaskCompletionSource<bool>? _pendingResult;
     private int _monthCellCapacity = DefaultMonthCellCapacity;
@@ -318,12 +320,36 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
             if (SetProperty(ref _details, value))
             {
                 OnPropertyChanged(nameof(IsDetailsOpen));
+                OnPropertyChanged(nameof(IsSidePaneOpen));
             }
         }
     }
 
     /// <summary>右側顯示詳情。</summary>
     public bool IsDetailsOpen => _details is not null;
+
+    /// <summary>右側的事件編輯器；沒有開啟時為 <see langword="null"/>。開著時右側顯示它而不是詳情。</summary>
+    public CalendarEventEditorViewModel? Editor
+    {
+        get => _editor;
+        private set
+        {
+            if (SetProperty(ref _editor, value))
+            {
+                OnPropertyChanged(nameof(IsEditorOpen));
+                OnPropertyChanged(nameof(IsSidePaneOpen));
+            }
+        }
+    }
+
+    /// <summary>右側顯示事件編輯器。</summary>
+    public bool IsEditorOpen => _editor is not null;
+
+    /// <summary>右側有內容（詳情或編輯器）。</summary>
+    public bool IsSidePaneOpen => _details is not null || _editor is not null;
+
+    /// <summary>可以新增與編輯事件（有事件的編輯服務）。</summary>
+    public bool CanEditEvents => _services.Editor is not null;
 
     /// <summary>最近一次詳情的讀取；供呼叫端等待，這個工作本身不會失敗。</summary>
     public Task CurrentDetailLoad { get; private set; } = Task.CompletedTask;
@@ -538,12 +564,119 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
         }
     }
 
-    /// <summary>按下事件：選取它並開啟詳情。</summary>
+    /// <summary>按下事件：選取它並開啟詳情。編輯器開著時先離開編輯器（有修改時確認），使用者選擇繼續編輯時不改變。</summary>
     public void Activate(CalendarEventItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
+        if (_editor is not null)
+        {
+            CurrentEditorChange = ActivateAfterEditorAsync(item);
+            return;
+        }
+
         Select(item);
         OpenDetails();
+    }
+
+    /// <summary>最近一次開啟或離開編輯器的工作；供呼叫端與測試等待，這個工作本身不會失敗。</summary>
+    public Task CurrentEditorChange { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// 新增事件：在右側開啟新事件的編輯器。<paramref name="start"/> 與 <paramref name="end"/> 是選取的時間格（全天列與月的格子是日期，結束不含）；
+    /// 沒有時由編輯器決定預設的時間。已有編輯器時先離開它（有修改時確認）。傳回是否開啟了編輯器。
+    /// </summary>
+    public Task<bool> NewEventAsync(CalendarTime? start = null, CalendarTime? end = null)
+    {
+        Task<bool> opening = OpenEditorAsync(factory => factory.CreateAsync(start, end, _cancellation)!);
+        CurrentEditorChange = opening;
+        return opening;
+    }
+
+    /// <summary>
+    /// 編輯事件（沒有指定時是選取的事件）：在右側開啟它的編輯器。事件已不存在或唯讀時不開啟並以短暫通知說明。
+    /// 已有編輯器時先離開它（有修改時確認）。傳回是否開啟了編輯器。
+    /// </summary>
+    public Task<bool> EditAsync(CalendarEventItemViewModel? item = null)
+    {
+        CalendarOccurrence? occurrence = (item ?? _selected)?.Occurrence;
+        if (occurrence is null)
+        {
+            return Task.FromResult(false);
+        }
+
+        Task<bool> opening = OpenEditorAsync(factory => factory.OpenAsync(occurrence.Resource, occurrence.RecurrenceId, _cancellation));
+        CurrentEditorChange = opening;
+        return opening;
+    }
+
+    /// <summary>離開編輯器（換事件、新增事件之前）：有修改時先確認。沒有編輯器時傳回 <see langword="true"/>；使用者選擇繼續編輯時傳回 <see langword="false"/>。</summary>
+    public Task<bool> TryCloseEditorAsync() => _editor is { } editor ? editor.TryCloseAsync() : Task.FromResult(true);
+
+    /// <summary>
+    /// Esc：編輯器開著時交給編輯器（依序關閉它的彈出內容，最後關閉編輯器，有修改時先確認），否則關閉詳情。
+    /// 右側沒有內容時回傳 <see langword="false"/>。
+    /// </summary>
+    public bool HandleEscape() => _editor is { } editor ? editor.HandleEscape() : CloseDetails();
+
+    private async Task<bool> OpenEditorAsync(Func<CalendarEventEditorFactory, Task<CalendarEventEditorViewModel?>> open)
+    {
+        try
+        {
+            if (_services.Editor is not { } factory || !await TryCloseEditorAsync())
+            {
+                return false;
+            }
+
+            CalendarEventEditorViewModel? editor = await open(factory);
+            if (editor is null)
+            {
+                _services.ShowNotice?.Invoke(CalendarStrings.Get("Notice.NotEditable"));
+                return false;
+            }
+
+            // 編輯中右側只顯示編輯器；離開編輯器時右側關閉，選取不變
+            CloseDetails();
+            editor.Closed += OnEditorClosed;
+            Editor = editor;
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            _services.ReportFailure?.Invoke(exception);
+            return false;
+        }
+    }
+
+    private async Task ActivateAfterEditorAsync(CalendarEventItemViewModel item)
+    {
+        try
+        {
+            if (await TryCloseEditorAsync())
+            {
+                Select(item);
+                OpenDetails();
+            }
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            _services.ReportFailure?.Invoke(exception);
+        }
+    }
+
+    private void OnEditorClosed(object? sender, EventArgs e)
+    {
+        if (sender is CalendarEventEditorViewModel editor)
+        {
+            editor.Closed -= OnEditorClosed;
+            if (ReferenceEquals(_editor, editor))
+            {
+                Editor = null;
+            }
+        }
     }
 
     /// <summary>Enter：開啟選取的事件的詳情；沒有選取時不做任何事。</summary>

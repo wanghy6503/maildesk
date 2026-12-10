@@ -144,10 +144,10 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         context.Workspace.PropertyChanged += OnWorkspaceChanged;
         if (context.Calendar is { } calendar)
         {
-            // 行事曆的詳情開啟或關閉時，閱讀區域是否在區域的循環中跟著改變
+            // 行事曆右側的詳情或編輯器開啟或關閉時，閱讀區域是否在區域的循環中跟著改變
             calendar.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName is nameof(CalendarViewModel.IsDetailsOpen) or nameof(CalendarViewModel.Details))
+                if (e.PropertyName is nameof(CalendarViewModel.IsSidePaneOpen) or nameof(CalendarViewModel.Details) or nameof(CalendarViewModel.Editor))
                 {
                     ApplyLayout();
                 }
@@ -191,10 +191,10 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
         : SearchBoxState.FocusedEmpty;
 
     /// <inheritdoc/>
-    public bool FocusedControlHasTransientState => ReadingPane.HasFocusedFind || ReadingPane.HasFocusedAssistant || IsCalendarDetailsOpen;
+    public bool FocusedControlHasTransientState => ReadingPane.HasFocusedFind || ReadingPane.HasFocusedAssistant || IsCalendarSidePaneOpen;
 
-    /// <summary>行事曆顯示中而且開著詳情：Esc 先關閉詳情。</summary>
-    private bool IsCalendarDetailsOpen => Context.Workspace.IsCalendarShown && Context.Calendar is { IsDetailsOpen: true };
+    /// <summary>行事曆顯示中而且右側開著詳情或編輯器：Esc 先交給它們。</summary>
+    private bool IsCalendarSidePaneOpen => Context.Workspace.IsCalendarShown && Context.Calendar is { IsSidePaneOpen: true };
 
     /// <inheritdoc/>
     public int SelectionCount => Context.Workspace.IsListReplaced ? 0 : Context.Workspace.SelectionCount;
@@ -258,8 +258,15 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
     /// <inheritdoc/>
     public void CancelTransientState()
     {
+        // 行事曆的編輯器：交給編輯器（依序關閉它的彈出內容，最後關閉編輯器；關閉時行事曆的檢視把焦點送回選取的事件）
+        if (IsCalendarSidePaneOpen && Context.Calendar!.IsEditorOpen)
+        {
+            Context.Calendar.HandleEscape();
+            return;
+        }
+
         // 行事曆的詳情：關閉，焦點在詳情中時回到選取的事件
-        if (IsCalendarDetailsOpen)
+        if (IsCalendarSidePaneOpen)
         {
             bool hadFocus = CalendarPane.DetailsArea.IsKeyboardFocusWithin;
             Context.Calendar!.CloseDetails();
@@ -977,7 +984,7 @@ public partial class MainWindow : FluentWindow, IAnnouncer, IOverlayPresenter, I
             CalendarPane.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
 
             context.Workspace.Focus.SetAvailable(FocusRegion.Navigation, true);
-            context.Workspace.Focus.SetAvailable(FocusRegion.Reading, (!replaced && ReadingPane.Visibility == Visibility.Visible) || (calendar && context.Calendar!.IsDetailsOpen));
+            context.Workspace.Focus.SetAvailable(FocusRegion.Reading, (!replaced && ReadingPane.Visibility == Visibility.Visible) || (calendar && context.Calendar!.IsSidePaneOpen));
             context.Workspace.Focus.SetAvailable(FocusRegion.List, replaced || ListPane.Visibility == Visibility.Visible);
             context.Workspace.Focus.SetAvailable(FocusRegion.Assistant, ReadingPane.IsAssistantOpen && !replaced && ReadingPane.Visibility == Visibility.Visible);
             if (contacts)

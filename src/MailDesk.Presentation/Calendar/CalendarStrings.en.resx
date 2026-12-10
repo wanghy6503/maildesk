@@ -276,6 +276,9 @@
   <data name="Notice.GoToMissing" xml:space="preserve">
     <value>This event is not in the calendar. It may have been deleted or not synced yet.</value>
   </data>
+  <data name="Notice.NotEditable" xml:space="preserve">
+    <value>This event can't be edited. It is no longer in the calendar, or you can only view it.</value>
+  </data>
   <data name="Recurrence.Repeats" xml:space="preserve">
     <value>Repeating event</value>
   </data>

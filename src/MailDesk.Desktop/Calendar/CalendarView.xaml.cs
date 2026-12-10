@@ -23,6 +23,9 @@ internal sealed partial class CalendarView : UserControl
 
     private const double DetailsWidth = 340;
 
+    /// <summary>右側編輯器的寬度（編輯器本身可以在 320 到 400 之間）。</summary>
+    private const double EditorWidth = 380;
+
     public CalendarView()
     {
         InitializeComponent();
@@ -36,8 +39,8 @@ internal sealed partial class CalendarView : UserControl
     /// <summary>左側窗格的範圍（導覽區域）。</summary>
     public FrameworkElement SidebarArea => Sidebar;
 
-    /// <summary>詳情的範圍（閱讀區域）。</summary>
-    public FrameworkElement DetailsArea => DetailsPane;
+    /// <summary>右側的範圍（閱讀區域）：詳情或事件的編輯器。</summary>
+    public FrameworkElement DetailsArea => SidePane;
 
     /// <summary>詳情正顯示。</summary>
     public bool IsDetailsOpen => DetailsPane.Visibility == Visibility.Visible;
@@ -67,8 +70,17 @@ internal sealed partial class CalendarView : UserControl
         return Sidebar.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
 
-    /// <summary>詳情的預設元素：關閉詳情的按鈕。</summary>
-    public bool FocusDetails() => IsDetailsOpen && CloseDetails.Focus();
+    /// <summary>右側的預設元素：編輯器開著時是它的第一個欄位，否則是關閉詳情的按鈕。</summary>
+    public bool FocusDetails()
+    {
+        if (EditorPane.Visibility == Visibility.Visible)
+        {
+            EditorView.FocusFirstField();
+            return true;
+        }
+
+        return IsDetailsOpen && CloseDetails.Focus();
+    }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
@@ -94,6 +106,20 @@ internal sealed partial class CalendarView : UserControl
         {
             case nameof(CalendarViewModel.Details) or nameof(CalendarViewModel.IsDetailsOpen):
                 UpdateDetails();
+                break;
+            case nameof(CalendarViewModel.Editor):
+                // 開啟編輯器時焦點移到它的第一個欄位；編輯器關閉時焦點在它之中的話回到選取的事件
+                bool hadFocus = EditorPane.IsKeyboardFocusWithin;
+                UpdateDetails();
+                if (Calendar?.Editor is not null)
+                {
+                    EditorView.FocusFirstField();
+                }
+                else if (hadFocus)
+                {
+                    _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => FocusDefault());
+                }
+
                 break;
             case nameof(CalendarViewModel.NowMinute) or nameof(CalendarViewModel.TodayIndex) or nameof(CalendarViewModel.Days):
                 UpdateNowLine();
@@ -192,9 +218,11 @@ internal sealed partial class CalendarView : UserControl
 
     private void UpdateDetails()
     {
-        bool open = Calendar?.IsDetailsOpen == true;
+        bool editing = Calendar?.IsEditorOpen == true;
+        bool open = !editing && Calendar?.IsDetailsOpen == true;
         DetailsPane.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        DetailsColumn.Width = open ? new GridLength(DetailsWidth) : new GridLength(0);
+        EditorPane.Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
+        DetailsColumn.Width = editing ? new GridLength(EditorWidth) : open ? new GridLength(DetailsWidth) : new GridLength(0);
     }
 
     /// <summary>月檢視的格子高度改變時，重新算出每格放得下的列數（含「還有 N 個」）。</summary>

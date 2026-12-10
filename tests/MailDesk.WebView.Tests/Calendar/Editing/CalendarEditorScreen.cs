@@ -125,11 +125,11 @@ internal sealed class CalendarEditorScreen : IAsyncDisposable
     private static string RepositoryRoot =>
         typeof(CalendarEditorScreen).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(attribute => attribute.Key == "RepositoryRoot").Value!;
 
-    private static async Task<CalendarEditorScreen> OpenAsync(EditableCalendarEvent? target, double width)
+    /// <summary>編輯器的工廠：替身的編輯服務（載入 <paramref name="editing"/> 的事件）、真正的時區清單、沒有建議、確認一律取消、台北的固定時間。</summary>
+    public static CalendarEventEditorFactory CreateFactory(Editing editing)
     {
-        var editing = new Editing { Loaded = target };
         var time = new FixedTime(Now);
-        var factory = new CalendarEventEditorFactory(new CalendarEditorServices(
+        return new CalendarEventEditorFactory(new CalendarEditorServices(
             editing,
             new CalendarTimeZoneCatalog(time),
             new NoSuggestions(),
@@ -138,6 +138,12 @@ internal sealed class CalendarEditorScreen : IAsyncDisposable
         {
             ProposeNewTime = _ => Task.CompletedTask,
         });
+    }
+
+    private static async Task<CalendarEditorScreen> OpenAsync(EditableCalendarEvent? target, double width)
+    {
+        var editing = new Editing { Loaded = target };
+        CalendarEventEditorFactory factory = CreateFactory(editing);
         CalendarEventEditorViewModel editor = target is null
             ? await factory.CreateAsync(cancellationToken: TestContext.Current.CancellationToken)
             : await factory.OpenAsync(target.Resource, target.Occurrence, TestContext.Current.CancellationToken) ?? throw new InvalidOperationException("The editor did not open.");

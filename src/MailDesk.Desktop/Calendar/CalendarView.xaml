@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:calendar="clr-namespace:MailDesk.Desktop.Calendar"
+             xmlns:editing="clr-namespace:MailDesk.Desktop.Calendar.Editing"
              xmlns:model="clr-namespace:MailDesk.Presentation.Calendar;assembly=MailDesk.Presentation"
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
              xmlns:input="clr-namespace:MailDesk.Desktop.Input"
@@ -741,136 +742,144 @@
       </Grid>
     </DockPanel>
 
-    <!-- 詳情（唯讀） -->
-    <shell:AutomationGroup x:Name="DetailsPane"
-                           Grid.Column="2"
-                           AutomationProperties.AutomationId="MailDesk.Calendar.Details"
-                           AutomationProperties.Name="{Binding DetailsName}"
-                           Visibility="Collapsed">
-      <Border BorderBrush="{DynamicResource Md.Brush.Border.Subtle}" BorderThickness="1,0,0,0">
-      <DockPanel>
-        <DockPanel Margin="16,12,8,0" DockPanel.Dock="Top">
-          <controls:Button x:Name="CloseDetails"
-                           VerticalAlignment="Top"
-                           AutomationProperties.AutomationId="MailDesk.Calendar.Details.Close"
-                           AutomationProperties.Name="{Binding CloseDetailsLabel}"
-                           Command="{Binding CloseDetailsCommand}"
-                           DockPanel.Dock="Right"
-                           Style="{DynamicResource Md.Button.Icon}"
-                           ToolTip="{Binding CloseDetailsLabel}">
-            <ui:SymbolIcon Symbol="Dismiss24" />
-          </controls:Button>
-          <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Title"
-                     AutomationProperties.HeadingLevel="Level2"
-                     Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                     Style="{DynamicResource Md.Text.Subtitle}"
-                     Text="{Binding Details.Title}"
-                     TextWrapping="Wrap" />
+    <!-- 右側：選取的事件的詳情（唯讀），或事件的編輯器；編輯器開著時只顯示編輯器 -->
+    <Grid x:Name="SidePane" Grid.Column="2">
+      <shell:AutomationGroup x:Name="DetailsPane"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Details"
+                             AutomationProperties.Name="{Binding DetailsName}"
+                             Visibility="Collapsed">
+        <Border BorderBrush="{DynamicResource Md.Brush.Border.Subtle}" BorderThickness="1,0,0,0">
+        <DockPanel>
+          <DockPanel Margin="16,12,8,0" DockPanel.Dock="Top">
+            <controls:Button x:Name="CloseDetails"
+                             VerticalAlignment="Top"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Details.Close"
+                             AutomationProperties.Name="{Binding CloseDetailsLabel}"
+                             Command="{Binding CloseDetailsCommand}"
+                             DockPanel.Dock="Right"
+                             Style="{DynamicResource Md.Button.Icon}"
+                             ToolTip="{Binding CloseDetailsLabel}">
+              <ui:SymbolIcon Symbol="Dismiss24" />
+            </controls:Button>
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Title"
+                       AutomationProperties.HeadingLevel="Level2"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.Subtitle}"
+                       Text="{Binding Details.Title}"
+                       TextWrapping="Wrap" />
+          </DockPanel>
+          <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="16,8,16,16" DataContext="{Binding Details}">
+              <calendar:CalendarItemsControl Focusable="False" IsTabStop="False" ItemsSource="{Binding Notices}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <mail:InlineNotice Margin="0,0,0,8"
+                                       AutomationProperties.AutomationId="MailDesk.Calendar.Details.Notice"
+                                       Message="{Binding}"
+                                       Severity="Warning" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </calendar:CalendarItemsControl>
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Time"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding TimeText}"
+                         TextWrapping="Wrap" />
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.OriginalTime"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding OriginalTimeText}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding OriginalTimeText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Recurrence"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding RecurrenceText}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding RecurrenceText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+              <TextBlock Margin="0,12,0,2"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding DataContext.LocationLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                         Visibility="{Binding HasLocation, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Location"
+                         calendar:CalendarText.LinkCommand="{Binding OpenLinkCommand}"
+                         calendar:CalendarText.Segments="{Binding LocationSegments}"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding HasLocation, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+
+              <TextBlock Margin="0,12,0,0"
+                         AutomationProperties.AutomationId="MailDesk.Calendar.Details.Calendar"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding CalendarText}"
+                         TextWrapping="Wrap" />
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Organizer"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding OrganizerText}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding OrganizerText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.MyAnswer"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         Text="{Binding MyAnswerText}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding MyAnswerText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+              <TextBlock Margin="0,12,0,2"
+                         AutomationProperties.HeadingLevel="Level3"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding DataContext.AttendeesLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                         Visibility="{Binding AttendeesSummary, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+              <calendar:CalendarItemsControl AutomationProperties.AutomationId="MailDesk.Calendar.Details.Attendees"
+                            Focusable="False"
+                            IsTabStop="False"
+                            ItemsSource="{Binding Attendees}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type model:CalendarAttendeeRow}">
+                    <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                               Style="{DynamicResource Md.Text.BodySmall}"
+                               Text="{Binding Text}"
+                               TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </calendar:CalendarItemsControl>
+              <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding AttendeesSummary}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding AttendeesSummary, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+              <TextBlock Margin="0,12,0,2"
+                         AutomationProperties.HeadingLevel="Level3"
+                         Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                         Style="{DynamicResource Md.Text.Caption}"
+                         Text="{Binding DataContext.DescriptionLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                         Visibility="{Binding HasDescription, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Description"
+                         calendar:CalendarText.LinkCommand="{Binding OpenLinkCommand}"
+                         calendar:CalendarText.Segments="{Binding DescriptionSegments}"
+                         Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                         Style="{DynamicResource Md.Text.Body}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding HasDescription, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
+            </StackPanel>
+          </ScrollViewer>
         </DockPanel>
-        <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-          <StackPanel Margin="16,8,16,16" DataContext="{Binding Details}">
-            <calendar:CalendarItemsControl Focusable="False" IsTabStop="False" ItemsSource="{Binding Notices}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <mail:InlineNotice Margin="0,0,0,8"
-                                     AutomationProperties.AutomationId="MailDesk.Calendar.Details.Notice"
-                                     Message="{Binding}"
-                                     Severity="Warning" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </calendar:CalendarItemsControl>
-            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Time"
-                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                       Style="{DynamicResource Md.Text.Body}"
-                       Text="{Binding TimeText}"
-                       TextWrapping="Wrap" />
-            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.OriginalTime"
-                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                       Style="{DynamicResource Md.Text.Caption}"
-                       Text="{Binding OriginalTimeText}"
-                       TextWrapping="Wrap"
-                       Visibility="{Binding OriginalTimeText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Recurrence"
-                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                       Style="{DynamicResource Md.Text.Caption}"
-                       Text="{Binding RecurrenceText}"
-                       TextWrapping="Wrap"
-                       Visibility="{Binding RecurrenceText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+        </Border>
+      </shell:AutomationGroup>
 
-            <TextBlock Margin="0,12,0,2"
-                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                       Style="{DynamicResource Md.Text.Caption}"
-                       Text="{Binding DataContext.LocationLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                       Visibility="{Binding HasLocation, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
-            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Location"
-                       calendar:CalendarText.LinkCommand="{Binding OpenLinkCommand}"
-                       calendar:CalendarText.Segments="{Binding LocationSegments}"
-                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                       Style="{DynamicResource Md.Text.Body}"
-                       TextWrapping="Wrap"
-                       Visibility="{Binding HasLocation, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
-
-            <TextBlock Margin="0,12,0,0"
-                       AutomationProperties.AutomationId="MailDesk.Calendar.Details.Calendar"
-                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                       Style="{DynamicResource Md.Text.Body}"
-                       Text="{Binding CalendarText}"
-                       TextWrapping="Wrap" />
-            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Organizer"
-                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                       Style="{DynamicResource Md.Text.Body}"
-                       Text="{Binding OrganizerText}"
-                       TextWrapping="Wrap"
-                       Visibility="{Binding OrganizerText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.MyAnswer"
-                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                       Style="{DynamicResource Md.Text.Body}"
-                       Text="{Binding MyAnswerText}"
-                       TextWrapping="Wrap"
-                       Visibility="{Binding MyAnswerText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-
-            <TextBlock Margin="0,12,0,2"
-                       AutomationProperties.HeadingLevel="Level3"
-                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                       Style="{DynamicResource Md.Text.Caption}"
-                       Text="{Binding DataContext.AttendeesLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                       Visibility="{Binding AttendeesSummary, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-            <calendar:CalendarItemsControl AutomationProperties.AutomationId="MailDesk.Calendar.Details.Attendees"
-                          Focusable="False"
-                          IsTabStop="False"
-                          ItemsSource="{Binding Attendees}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type model:CalendarAttendeeRow}">
-                  <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                             Style="{DynamicResource Md.Text.BodySmall}"
-                             Text="{Binding Text}"
-                             TextWrapping="Wrap" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </calendar:CalendarItemsControl>
-            <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                       Style="{DynamicResource Md.Text.Caption}"
-                       Text="{Binding AttendeesSummary}"
-                       TextWrapping="Wrap"
-                       Visibility="{Binding AttendeesSummary, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-
-            <TextBlock Margin="0,12,0,2"
-                       AutomationProperties.HeadingLevel="Level3"
-                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                       Style="{DynamicResource Md.Text.Caption}"
-                       Text="{Binding DataContext.DescriptionLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                       Visibility="{Binding HasDescription, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
-            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Details.Description"
-                       calendar:CalendarText.LinkCommand="{Binding OpenLinkCommand}"
-                       calendar:CalendarText.Segments="{Binding DescriptionSegments}"
-                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
-                       Style="{DynamicResource Md.Text.Body}"
-                       TextWrapping="Wrap"
-                       Visibility="{Binding HasDescription, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
-          </StackPanel>
-        </ScrollViewer>
-      </DockPanel>
+      <Border x:Name="EditorPane"
+              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="1,0,0,0"
+              Visibility="Collapsed">
+        <editing:CalendarEventEditorView x:Name="EditorView" DataContext="{Binding Editor}" />
       </Border>
-    </shell:AutomationGroup>
+    </Grid>
   </Grid>
 </UserControl>

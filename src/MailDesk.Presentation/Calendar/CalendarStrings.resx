@@ -276,6 +276,9 @@
   <data name="Notice.GoToMissing" xml:space="preserve">
     <value>行事曆中找不到這個事件，可能已經刪除或還沒有同步。</value>
   </data>
+  <data name="Notice.NotEditable" xml:space="preserve">
+    <value>這個事件不能編輯：它已經不在行事曆中，或你只能檢視。</value>
+  </data>
   <data name="Recurrence.Repeats" xml:space="preserve">
     <value>重複的事件</value>
   </data>
