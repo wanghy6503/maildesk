@@ -122,7 +122,28 @@ public sealed partial class CalendarEditingServiceTests
     }
 
     [Fact]
-    public async Task Read_only_calendars_and_accounts_that_are_not_syncing_are_refused()
+    public async Task An_account_whose_calendar_sync_is_off_is_not_syncing()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "mine.ics", Personal("mine", "Planning"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        CalendarInfo calendar = Assert.Single(await fixture.Directory.GetCalendarsAsync(_cancellationToken));
+        EditableCalendarEvent target = await LoadAsync(fixture, Resource(fixture, "mine.ics"));
+
+        // 同步的設定是關閉的，行事曆還在（例如設定由較新的版本寫入而讀不懂）：不排入任何寫入
+        Dapper.SqlMapper.Execute(fixture.Storage.Connection, "UPDATE account SET calendar_sync = '{}'");
+
+        Assert.Equal(CalendarEditOutcome.NotSyncing, (await fixture.Editing.CreateAsync(new CalendarCreateRequest(calendar.Id, NewFields("New")), _cancellationToken)).Outcome);
+        Assert.Equal(CalendarEditOutcome.NotSyncing, (await fixture.Editing.UpdateAsync(Update(target, fields => fields with { Summary = "Changed" }), _cancellationToken)).Outcome);
+        Assert.Equal(CalendarEditOutcome.NotSyncing, (await fixture.Editing.DeleteAsync(Delete(target), _cancellationToken)).Outcome);
+        Assert.Empty(await fixture.Editing.GetWritableCalendarsAsync(_cancellationToken));
+        Assert.Equal(0, fixture.Count("calendar_change"));
+    }
+
+    [Fact]
+    public async Task Read_only_calendars_and_calendars_removed_by_turning_sync_off_are_refused()
     {
         var server = new FakeCalDav();
         FakeCalendar locked = server.AddCalendar("locked");
@@ -142,8 +163,10 @@ public sealed partial class CalendarEditingServiceTests
         Assert.Empty(await fixture.Editing.GetWritableCalendarsAsync(_cancellationToken));
         Assert.Null(await fixture.Editing.GetDefaultCalendarAsync(_cancellationToken));
 
+        // 關閉同步會刪除行事曆與資源：之後的要求找不到它們
         await fixture.Sync.DisableAsync(fixture.Account, _cancellationToken);
         Assert.Equal(CalendarEditOutcome.CalendarNotWritable, (await fixture.Editing.CreateAsync(new CalendarCreateRequest(calendar.Id, NewFields("New")), _cancellationToken)).Outcome);
+        Assert.Equal(CalendarEditOutcome.EventNotFound, (await fixture.Editing.UpdateAsync(Update(target, fields => fields with { Summary = "Changed" }), _cancellationToken)).Outcome);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using MailDesk.Core.Calendar;
 using MailDesk.Infrastructure.Calendar.Storage;
+using MailDesk.Infrastructure.Calendar.Writes;
 using MailDesk.Infrastructure.Tests.Calendar.Sync;
 using MailDesk.Infrastructure.Tests.Dav;
 using MailDesk.Infrastructure.Tests.Restore;
@@ -136,6 +137,53 @@ public sealed class CalendarEditSendTests
         Assert.Empty(planner.Inputs);
         Assert.Equal(0, fixture.Count("calendar_invitation"));
         Assert.Equal("Mine", fixture.Scalar<string>("SELECT summary FROM calendar_event"));
+    }
+
+    [Fact]
+    public async Task Moving_all_occurrences_by_exactly_the_interval_is_not_applied_twice_when_the_write_could_not_be_read_back()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "weekly.ics", Weekly("weekly", "Standup"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        EditableCalendarEvent second = await LoadAsync(fixture, Resource(fixture, "weekly.ics"), At("2026-12-14T09:00:00Z"));
+
+        // 以所有的發生把 12-14 那一次往後移 7 天（剛好是重複的間隔）：系列的開始從 12-07 移到 12-14
+        CalendarEventEditResult queued = await fixture.Editing.UpdateAsync(
+            Update(second, fields => fields with { Start = At("2026-12-21T09:00:00Z"), End = At("2026-12-21T10:00:00Z") }),
+            _cancellationToken);
+        Assert.Equal(CalendarEditOutcome.Queued, queued.Outcome);
+        Assert.Equal(At("2026-12-07T09:00:00Z"), CalendarEditIntents.ReadEdit(fixture.Scalar<string>("SELECT payload FROM calendar_change")).SeriesStart);
+
+        bool written = false;
+        bool readFailed = false;
+        server.Intercept = request =>
+        {
+            if (request.Method == "PUT" && !written)
+            {
+                written = true;
+                server.Put(work, "weekly.ics", request.Body!);
+                return Replies.Status(204);
+            }
+
+            if (request.Method == "GET" && written && !readFailed)
+            {
+                readFailed = true;
+                return Replies.Status(503);
+            }
+
+            return null;
+        };
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+        Assert.Equal(["DTSTART:20261214T090000Z"], Lines(Content(work, "weekly.ics"), "DTSTART"));
+
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+        Assert.Single(server.Server.Requests, request => request.Method == "PUT");
+        Assert.Equal(["DTSTART:20261214T090000Z"], Lines(Content(work, "weekly.ics"), "DTSTART"));
+        Assert.Equal(0, fixture.Count("calendar_change"));
+        Assert.Empty(await fixture.Writes.GetProblemsAsync(_cancellationToken));
     }
 
     [Fact]

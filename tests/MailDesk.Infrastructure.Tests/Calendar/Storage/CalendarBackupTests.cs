@@ -9,7 +9,7 @@ using Microsoft.Data.Sqlite;
 namespace MailDesk.Infrastructure.Tests.Calendar.Storage;
 
 /// <summary>
-/// 備份不包含同步的行事曆（伺服器的快取）與待送出的行事曆意圖；帳號的行事曆同步設定隨帳號保留，還原之後重新同步。
+/// 備份不包含同步的行事曆（伺服器的快取）、待送出的行事曆意圖（含事件的編輯）與要寄的邀請；帳號的行事曆同步設定隨帳號保留，還原之後重新同步。
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class CalendarBackupTests : IAsyncLifetime
@@ -45,13 +45,19 @@ public sealed class CalendarBackupTests : IAsyncLifetime
             connection.Execute(
                 "INSERT INTO calendar_change (account_id, calendar_id, resource_id, kind, payload, state, created_at) VALUES (@Account, @Calendar, @Resource, 'answer', '{}', 'pending', 0)",
                 new { Account = account, Calendar = calendar, Resource = resource });
+            connection.Execute(
+                "INSERT INTO calendar_change (account_id, calendar_id, resource_id, kind, payload, state, created_at) VALUES (@Account, @Calendar, @Resource, 'edit', '{}', 'pending', 0)",
+                new { Account = account, Calendar = calendar, Resource = resource });
+            connection.Execute(
+                "INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, created_at) VALUES (@Account, 9, 'request', '[\"guest@example.org\"]', 'x', 's', 't', 0)",
+                new { Account = account });
         }
 
         string backup = await _profile.CreateBackupAsync(BackupScope.UserData);
         RestoredProfile restored = await _profile.Restore().RestoreToNewFolderAsync(backup, _profile.PathIn("restored"), cancellationToken: TestContext.Current.CancellationToken);
 
         string database = ProfileLayout.Resolve(restored.ProfileDirectory).DatabaseFile;
-        foreach (string table in new[] { "calendar", "calendar_resource", "calendar_event", "calendar_change" })
+        foreach (string table in new[] { "calendar", "calendar_resource", "calendar_event", "calendar_change", "calendar_invitation" })
         {
             Assert.Equal("0", BackupInspector.Scalar(database, "SELECT count(*) FROM " + table));
         }

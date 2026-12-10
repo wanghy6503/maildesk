@@ -62,19 +62,26 @@ public sealed class CalendarEditingRadicaleTests(RadicaleFixture fixture)
         string afterOne = (await environment.GetAsync(new Uri(work, "weekly.ics"))).Content!;
         Assert.Equal(["RECURRENCE-ID:20261214T090000Z"], CalendarFiles.Lines(afterOne, "RECURRENCE-ID"));
 
-        EditableCalendarEvent first = await LoadAsync(environment, series, At("2026-12-07T09:00:00Z"));
-        await environment.Editing.UpdateAsync(Update(first, fields => fields with { Location = "Room 4" }, CalendarEditScope.AllOccurrences), _cancellationToken);
+        // 從第三次以所有的發生改地點並晚一小時：系列與沒有移動過的例外一起平移
+        EditableCalendarEvent third = await LoadAsync(environment, series, At("2026-12-21T09:00:00Z"));
+        CalendarEventEditResult moved = await environment.Editing.UpdateAsync(
+            Update(third, fields => fields with { Location = "Room 4", Start = Shift(fields.Start, 1), End = Shift(fields.End, 1) }, CalendarEditScope.AllOccurrences),
+            _cancellationToken);
+        Assert.Equal(CalendarEditOutcome.Queued, moved.Outcome);
         await SyncAsync(environment);
         await AssertMatchesServerAsync(environment, work);
-        Assert.Equal(2, CalendarFiles.Lines((await environment.GetAsync(new Uri(work, "weekly.ics"))).Content!, "LOCATION:Room 4").Count);
+        string afterAll = (await environment.GetAsync(new Uri(work, "weekly.ics"))).Content!;
+        Assert.Equal(2, CalendarFiles.Lines(afterAll, "LOCATION:Room 4").Count);
+        Assert.Equal(["DTSTART:20261207T100000Z", "DTSTART:20261214T100000Z"], CalendarFiles.Lines(afterAll, "DTSTART"));
+        Assert.Equal(["RECURRENCE-ID:20261214T100000Z"], CalendarFiles.Lines(afterAll, "RECURRENCE-ID"));
 
-        EditableCalendarEvent third = await LoadAsync(environment, series, At("2026-12-21T09:00:00Z"));
-        await environment.Editing.UpdateAsync(Update(third, fields => fields with { Summary = "Standup (new)" }, CalendarEditScope.ThisAndFollowing), _cancellationToken);
+        EditableCalendarEvent fourth = await LoadAsync(environment, series, At("2026-12-28T10:00:00Z"));
+        await environment.Editing.UpdateAsync(Update(fourth, fields => fields with { Summary = "Standup (new)" }, CalendarEditScope.ThisAndFollowing), _cancellationToken);
         await SyncAsync(environment);
 
         await AssertMatchesServerAsync(environment, work);
         Assert.Equal(2, (await environment.ListAsync(work)).Count);
-        Assert.Equal(["RRULE:FREQ=WEEKLY;UNTIL=20261221T085959Z"], CalendarFiles.Lines((await environment.GetAsync(new Uri(work, "weekly.ics"))).Content!, "RRULE"));
+        Assert.Equal(["RRULE:FREQ=WEEKLY;UNTIL=20261228T095959Z"], CalendarFiles.Lines((await environment.GetAsync(new Uri(work, "weekly.ics"))).Content!, "RRULE"));
     }
 
     [Fact]
