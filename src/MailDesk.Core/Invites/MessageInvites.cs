@@ -59,6 +59,9 @@ public sealed record MessageInvite(MessageId Message, CalendarInvite Invite)
     /// <summary>不能回覆的原因；可以回覆時是 <see cref="InviteReplyBlock.None"/>。</summary>
     public InviteReplyBlock ReplyBlock { get; init; }
 
+    /// <summary>事件的主辦人是帳號的身分之一（不論方法）：提議新時間只有主辦人可以接受或拒絕。</summary>
+    public bool OrganizerIsMe { get; init; }
+
     /// <summary>較新的版本；這就是最新的版本（或方法不是邀請與取消）時為 <see langword="null"/>。</summary>
     public InviteNewerVersion? Newer { get; init; }
 

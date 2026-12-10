@@ -19,6 +19,12 @@ public enum ReadingInviteMethod
 
     /// <summary>其他（只顯示事件）。</summary>
     Other,
+
+    /// <summary>與會者提議新時間。</summary>
+    Counter,
+
+    /// <summary>主辦人拒絕提議的時間。</summary>
+    DeclineCounter,
 }
 
 /// <summary>邀請卡片上一列資料的種類。</summary>
@@ -66,6 +72,18 @@ public enum ReadingInviteAction
 
     /// <summary>在行事曆中檢視我的副本。</summary>
     ShowInCalendar,
+
+    /// <summary>來賓提議新時間（開啟時間的選擇）。</summary>
+    ProposeNewTime,
+
+    /// <summary>主辦人接受收到的提議（事件改到提議的時間）。</summary>
+    AcceptProposal,
+
+    /// <summary>主辦人拒絕收到的提議。</summary>
+    DeclineProposal,
+
+    /// <summary>來賓把被取消的事件從行事曆移除。</summary>
+    RemoveFromCalendar,
 }
 
 /// <summary>邀請卡片上的一列資料。</summary>
@@ -74,6 +92,11 @@ public enum ReadingInviteAction
 /// <param name="Value">已在地化的值。</param>
 /// <param name="IsLink">值是可以按下的網址（只有地點會是）。</param>
 public sealed record ReadingInviteRow(ReadingInviteRowKind Kind, string Label, string Value, bool IsLink = false);
+
+/// <summary>卡片上與行事曆有關的一個按鈕（提議新時間、接受或拒絕提議、從行事曆移除）。</summary>
+/// <param name="Action">動作。</param>
+/// <param name="Label">已在地化的文字。</param>
+public sealed record ReadingInviteCommand(ReadingInviteAction Action, string Label);
 
 /// <summary>回覆的一個按鈕。</summary>
 /// <param name="Answer">答案。</param>
@@ -167,6 +190,9 @@ public sealed record ReadingInvite
 
     /// <summary>「匯出為行事曆檔」的文字。</summary>
     public required string ExportLabel { get; init; }
+
+    /// <summary>與行事曆有關的按鈕（提議新時間、接受或拒絕提議、從行事曆移除），依呈現的順序；沒有時是空的。</summary>
+    public IReadOnlyList<ReadingInviteCommand> Commands { get; init; } = [];
 
     /// <summary>行事曆的區塊；帳號沒有開啟行事曆同步時為 <see langword="null"/>（卡片與沒有行事曆時相同）。</summary>
     public ReadingInviteCalendar? Calendar { get; init; }

@@ -26,6 +26,7 @@ public sealed partial class CalendarDetailsViewModel : ObservableObject
     private CalendarEventRole? _role;
     private bool _canEdit;
     private bool _canDelete;
+    private bool _canPropose;
 
     internal CalendarDetailsViewModel(CalendarEventItemViewModel item, TimeZoneInfo zone, Func<string, Task>? openLink)
     {
@@ -141,22 +142,31 @@ public sealed partial class CalendarDetailsViewModel : ObservableObject
     /// <summary>「刪除」（主辦人）或「從我的行事曆移除」（來賓）；唯讀的事件、角色還沒讀到或不能刪除事件時不顯示。</summary>
     public bool CanDelete => _canDelete && _role is CalendarEventRole.Organizer or CalendarEventRole.Guest;
 
+    /// <summary>「提議新時間」：只有來賓，而且可以提議時。</summary>
+    public bool CanProposeNewTime => _canPropose && _role == CalendarEventRole.Guest;
+
     /// <summary>有任何動作的按鈕。</summary>
-    public bool HasActions => CanEdit || CanDelete;
+    public bool HasActions => CanEdit || CanDelete || CanProposeNewTime;
+
+    public string ProposeLabel { get; } = CalendarStrings.Get("Details.ProposeTime");
 
     public string EditLabel => CalendarStrings.Get(_role == CalendarEventRole.Guest ? "Details.EditAlarms" : "Details.Edit");
 
     public string DeleteLabel => CalendarStrings.Get(_role == CalendarEventRole.Guest ? "Details.Remove" : "Details.Delete");
 
-    /// <summary>讀到角色之後顯示依角色的動作（主辦人：編輯、刪除；來賓：編輯提醒、從我的行事曆移除；唯讀：沒有）。</summary>
-    internal void ApplyRole(CalendarEventRole role, bool canEdit, bool canDelete)
+    /// <summary>
+    /// 讀到角色之後顯示依角色的動作（主辦人：編輯、刪除；來賓：編輯提醒、提議新時間、從我的行事曆移除；唯讀：沒有）。
+    /// </summary>
+    internal void ApplyRole(CalendarEventRole role, bool canEdit, bool canDelete, bool canPropose = false)
     {
         _role = role;
         _canEdit = canEdit;
         _canDelete = canDelete;
+        _canPropose = canPropose;
         OnPropertyChanged(nameof(Role));
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(CanDelete));
+        OnPropertyChanged(nameof(CanProposeNewTime));
         OnPropertyChanged(nameof(HasActions));
         OnPropertyChanged(nameof(EditLabel));
         OnPropertyChanged(nameof(DeleteLabel));

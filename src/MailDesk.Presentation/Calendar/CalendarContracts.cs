@@ -70,6 +70,9 @@ public sealed record CalendarServices(
     /// <summary>事件的編輯器（新增事件、編輯既有的事件）；沒有事件的編輯服務時為 <see langword="null"/>，行事曆只能檢視。</summary>
     public CalendarEventEditorFactory? Editor { get; init; }
 
+    /// <summary>來賓的「提議新時間」（選擇時間並寄給主辦人）；沒有時詳情不提供這個動作。</summary>
+    public Func<EditableCalendarEvent, Task>? ProposeNewTime { get; init; }
+
     /// <summary>
     /// 事件的讀取與修改：拖曳與鍵盤的移動、調整與刪除直接使用它（新增與編輯經過 <see cref="Editor"/>）。
     /// 沒有時（或沒有 <see cref="TimeZones"/> 時）事件不能拖曳或以鍵盤移動，也不能從檢視刪除。

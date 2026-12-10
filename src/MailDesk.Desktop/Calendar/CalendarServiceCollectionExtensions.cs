@@ -1,5 +1,6 @@
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Mailbox;
+using MailDesk.Desktop.Calendar.Editing;
 using MailDesk.Infrastructure.Calendar.Storage;
 using MailDesk.Presentation.Accounts.Settings;
 using MailDesk.Presentation.Calendar;
@@ -54,6 +55,7 @@ internal static partial class CalendarServiceCollectionExtensions
                 OpenLink = address => links.HandleAsync(new LinkRequest(address, IsUserInitiated: true)),
                 OpenAccountSettings = settingsCenter is null ? null : account => settingsCenter.Open(AccountsSettingsPage.PageId, AccountsSettingsPage.ItemFor(account)),
                 Editor = provider.GetService<CalendarEventEditorFactory>(),
+                ProposeNewTime = CalendarProposalServiceCollectionExtensions.ProposeNewTime(provider),
 
                 // 拖曳與鍵盤的移動、刪除與復原：沒有事件的編輯服務（或時區、復原堆疊）時那些動作不可用，行事曆仍可以檢視
                 Editing = provider.GetService<ICalendarEditing>(),

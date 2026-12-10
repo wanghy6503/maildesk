@@ -1038,7 +1038,7 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
     /// <summary>詳情的動作依我的角色：讀到角色之後才顯示（記住的角色立即可用）。</summary>
     private async Task LoadDetailsRoleAsync(CalendarDetailsViewModel details, CancellationToken cancellationToken)
     {
-        if (!CanEditEvents && !CanDeleteEvents)
+        if (!CanEditEvents && !CanDeleteEvents && !CanProposeTimes)
         {
             return;
         }
@@ -1046,7 +1046,7 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
         CalendarEventRole role = await GetRoleAsync(details.Item);
         if (ReferenceEquals(_details, details) && !cancellationToken.IsCancellationRequested)
         {
-            details.ApplyRole(role, CanEditEvents, CanDeleteEvents);
+            details.ApplyRole(role, CanEditEvents, CanDeleteEvents, CanProposeTimes);
         }
     }
 

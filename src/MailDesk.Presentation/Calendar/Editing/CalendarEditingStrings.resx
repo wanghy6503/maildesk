@@ -417,4 +417,37 @@
   <data name="Error.Failed" xml:space="preserve">
     <value>無法完成，請再試一次。</value>
   </data>
+  <data name="Proposal.Title" xml:space="preserve">
+    <value>提議新時間</value>
+  </data>
+  <data name="Proposal.Heading" xml:space="preserve">
+    <value>為「{0}」提議新的時間</value>
+  </data>
+  <data name="Proposal.Comment" xml:space="preserve">
+    <value>說明（選填）</value>
+  </data>
+  <data name="Proposal.Send" xml:space="preserve">
+    <value>寄出提議</value>
+  </data>
+  <data name="Proposal.Help" xml:space="preserve">
+    <value>提議會寄給主辦人，你的行事曆不會改變。</value>
+  </data>
+  <data name="Proposal.NoTitle" xml:space="preserve">
+    <value>（沒有標題）</value>
+  </data>
+  <data name="Proposal.Result.Queued" xml:space="preserve">
+    <value>已把提議寄給主辦人。</value>
+  </data>
+  <data name="Proposal.Result.NotAllowed" xml:space="preserve">
+    <value>你不是這個事件的來賓，不能提議新時間。</value>
+  </data>
+  <data name="Proposal.Result.EventNotFound" xml:space="preserve">
+    <value>找不到這個事件。</value>
+  </data>
+  <data name="Proposal.Result.NoRecipient" xml:space="preserve">
+    <value>這個事件沒有可以寄給的主辦人。</value>
+  </data>
+  <data name="Proposal.Result.InvalidTime" xml:space="preserve">
+    <value>提議的時間不正確。</value>
+  </data>
 </root>

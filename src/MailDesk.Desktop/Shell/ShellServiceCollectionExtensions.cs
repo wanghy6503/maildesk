@@ -57,6 +57,7 @@ using MailDesk.Infrastructure.Ai.Search;
 using MailDesk.Infrastructure.Ai.Triage;
 using MailDesk.Infrastructure.Backup;
 using MailDesk.Infrastructure.Calendar.Expansion;
+using MailDesk.Infrastructure.Calendar.Invitations;
 using MailDesk.Infrastructure.Calendar.Sync;
 using MailDesk.Infrastructure.Calendar.TimeZones;
 using MailDesk.Infrastructure.Compose;
@@ -194,8 +195,9 @@ internal static class ShellServiceCollectionExtensions
             services.AddInvites();
 
             // 行事曆：帳號的 CalDAV 行事曆的同步（預設關閉，每個帳號分別開啟；同步迴圈是主機服務）、加入行事曆與寫回回覆狀態的意圖，
-            // 以及重複事件的展開與發生的查詢
+            // 伺服器不代寄時由 MailDesk 寄出的邀請，以及重複事件的展開與發生的查詢
             services.AddCalendarSync();
+            services.AddCalendarInvitations();
             services.AddCalendarExpansion();
             services.AddCalendarTimeZones();
             services.AddScheduling();
@@ -388,8 +390,9 @@ internal static class ShellServiceCollectionExtensions
         // 聯絡人：導覽軌的項目、清單、詳情、編輯表單與 vCard 的匯入匯出（以範例資料啟動時沒有聯絡人）
         services.AddContactsInterface();
 
-        // 行事曆的事件編輯器（右側窗格）：沒有事件的編輯服務時不建立，行事曆只能檢視
-        services.AddCalendarEditorInterface();
+        // 行事曆的事件編輯器（右側窗格）：沒有事件的編輯服務時不建立，行事曆只能檢視；來賓的「提議新時間」以對話框選擇時間後寄給主辦人
+        services.AddCalendarProposalInterface();
+        services.AddCalendarEditorInterface(CalendarProposalServiceCollectionExtensions.ProposeNewTime);
 
         // 行事曆：導覽軌的項目、日週月與議程的檢視、迷你月曆與行事曆清單、唯讀的詳情（以範例資料啟動時沒有行事曆）
         services.AddCalendarInterface();

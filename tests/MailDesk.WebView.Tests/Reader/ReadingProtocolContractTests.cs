@@ -229,7 +229,11 @@ public sealed class ReadingProtocolContractTests
             Assert.Throws<ReaderProtocolException>(() => HostProtocol.Validate(ReaderHostMessages.ShowThread, edited));
         }
 
-        Rejects(invite => invite["method"] = "counter");
+        Rejects(invite => invite["method"] = "publish");
+        Rejects(invite => invite.Remove("commands"));
+        Rejects(invite => invite["commands"]!.AsArray()[0]!["id"] = "export");
+        Rejects(invite => invite["commands"]!.AsArray().Add(new JsonObject { ["id"] = "proposeNewTime", ["label"] = "x" }));
+        Rejects(invite => invite["commands"]!.AsArray()[0]!["label"] = " ");
         Rejects(invite => invite["script"] = "x");
         Rejects(invite => invite["title"] = " ");
         Rejects(invite => invite["rows"]!.AsArray()[1]!["kind"] = "time");
@@ -496,6 +500,9 @@ public sealed class ReadingProtocolContractTests
             Newer = newer is null ? null : new ReadingInviteNewer((string)newer["text"]!, (string?)newer["actionLabel"]),
             ExportLabel = (string)invite["exportLabel"]!,
             Calendar = ReadInviteCalendar(invite["calendar"]),
+            Commands = [.. invite["commands"]!.AsArray().Select(command => new ReadingInviteCommand(
+                Enum.Parse<ReadingInviteAction>((string)command!["id"]!, ignoreCase: true),
+                (string)command["label"]!))],
         };
     }
 

@@ -312,4 +312,70 @@
   <data name="AttentionDiscard" xml:space="preserve">
     <value>Discard this update</value>
   </data>
+  <data name="MethodCounter" xml:space="preserve">
+    <value>New time proposed</value>
+  </data>
+  <data name="MethodDeclineCounter" xml:space="preserve">
+    <value>Proposed time declined</value>
+  </data>
+  <data name="NoteProposal" xml:space="preserve">
+    <value>{0} proposed changing it to {1}</value>
+  </data>
+  <data name="NoteProposalComment" xml:space="preserve">
+    <value>Note: {0}</value>
+  </data>
+  <data name="NoteDeclineCounter" xml:space="preserve">
+    <value>The organizer did not accept the proposed time; the event keeps its original time.</value>
+  </data>
+  <data name="CommandProposeNewTime" xml:space="preserve">
+    <value>Propose new time</value>
+  </data>
+  <data name="CommandAcceptProposal" xml:space="preserve">
+    <value>Accept proposal</value>
+  </data>
+  <data name="CommandDeclineProposal" xml:space="preserve">
+    <value>Decline proposal</value>
+  </data>
+  <data name="CommandRemoveFromCalendar" xml:space="preserve">
+    <value>Remove from calendar</value>
+  </data>
+  <data name="NoteProposalAccepted" xml:space="preserve">
+    <value>Proposal accepted: the event moves to the new time and guests will get an update.</value>
+  </data>
+  <data name="NoteProposalAcceptFailed" xml:space="preserve">
+    <value>The proposal could not be accepted: the event no longer exists in your calendar or cannot be changed.</value>
+  </data>
+  <data name="NoteProposalDeclined" xml:space="preserve">
+    <value>Proposal declined; the person who proposed it will be notified.</value>
+  </data>
+  <data name="NoteProposalDeclineFailed" xml:space="preserve">
+    <value>The proposal could not be declined.</value>
+  </data>
+  <data name="NoteRemoved" xml:space="preserve">
+    <value>Removed from your calendar.</value>
+  </data>
+  <data name="NoteRemoveFailed" xml:space="preserve">
+    <value>The event could not be removed: it no longer exists or cannot be changed.</value>
+  </data>
+  <data name="InvitationAttentionTitle" xml:space="preserve">
+    <value>Invitation not sent</value>
+  </data>
+  <data name="InvitationAttentionDescription" xml:space="preserve">
+    <value>This invitation was not sent: {0}</value>
+  </data>
+  <data name="InvitationAttentionReasonIdentityUnavailable" xml:space="preserve">
+    <value>There is no identity to send it from (the identity was deleted or the account is disabled); add one and try again.</value>
+  </data>
+  <data name="InvitationAttentionReasonFailed" xml:space="preserve">
+    <value>It could not be handed to sending.</value>
+  </data>
+  <data name="InvitationAttentionAction" xml:space="preserve">
+    <value>Resolve</value>
+  </data>
+  <data name="InvitationAttentionRetry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="InvitationAttentionDiscard" xml:space="preserve">
+    <value>Do not send</value>
+  </data>
 </root>

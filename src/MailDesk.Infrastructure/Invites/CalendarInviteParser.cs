@@ -133,6 +133,7 @@ public static partial class CalendarInviteParser
             Attendees = [.. main.Attendees.Select(attendee => new InviteAttendee(
                 new InvitePerson(NameOf(attendee.CommonName), AddressOf(attendee.Value)),
                 ParticipationOf(attendee.ParticipationStatus)))],
+            Comment = string.Join('\n', main.Comments.Select(comment => comment.Trim()).Where(comment => comment.Length > 0)),
             IsCancelled = method == InviteMethod.Cancel || string.Equals(main.Status?.Trim(), "CANCELLED", StringComparison.OrdinalIgnoreCase),
         };
     }
@@ -142,6 +143,8 @@ public static partial class CalendarInviteParser
         "REQUEST" => InviteMethod.Request,
         "CANCEL" => InviteMethod.Cancel,
         "REPLY" => InviteMethod.Reply,
+        "COUNTER" => InviteMethod.Counter,
+        "DECLINECOUNTER" => InviteMethod.DeclineCounter,
         _ => InviteMethod.Other,
     };
 

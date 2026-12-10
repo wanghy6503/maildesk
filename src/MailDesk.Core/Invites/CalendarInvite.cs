@@ -12,8 +12,14 @@ public enum InviteMethod
     /// <summary>與會者的回覆（<c>REPLY</c>）。</summary>
     Reply,
 
-    /// <summary>其他（<c>PUBLISH</c>、<c>COUNTER</c>、<c>REFRESH</c> 或沒有方法）：只顯示事件，不提供回覆。</summary>
+    /// <summary>其他（<c>PUBLISH</c>、<c>REFRESH</c> 或沒有方法）：只顯示事件，不提供回覆。</summary>
     Other,
+
+    /// <summary>與會者提議新時間（<c>COUNTER</c>）：事件的時間是提議的時間，與會者是提議的人。</summary>
+    Counter,
+
+    /// <summary>主辦人拒絕提議的時間（<c>DECLINECOUNTER</c>）。</summary>
+    DeclineCounter,
 }
 
 /// <summary>與會者的答覆狀態（<c>PARTSTAT</c>）。</summary>
@@ -150,6 +156,9 @@ public sealed record CalendarInvite
 
     /// <summary>與會者，依檔案中的順序。</summary>
     public IReadOnlyList<InviteAttendee> Attendees { get; init; } = [];
+
+    /// <summary>說明（<c>COMMENT</c>，多個時以換行連接）；沒有時是空字串。提議新時間的說明在這裡。</summary>
+    public string Comment { get; init; } = string.Empty;
 
     /// <summary>事件已取消：方法是取消，或事件的狀態是 <c>CANCELLED</c>。取消的邀請不提供回覆。</summary>
     public bool IsCancelled { get; init; }

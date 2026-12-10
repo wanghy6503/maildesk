@@ -48,7 +48,11 @@ public static partial class ReaderProtocol
     private static readonly string[] NoticeKinds = ["suspicious", "remoteContent", "truncated", "bodyUnavailable", "dataProblem"];
     private static readonly string[] AttachmentActions = ["open", "save", "cancel"];
     private static readonly string[] CardActions = ["reply", "replyAll", "forward", "more", "continueDraft", "discardDraft", "unsubscribe"];
-    private static readonly string[] InviteActions = ["accept", "tentative", "decline", "export", "openLocation", "showNewer", "showInCalendar"];
+    private static readonly string[] InviteActions =
+    [
+        "accept", "tentative", "decline", "export", "openLocation", "showNewer", "showInCalendar",
+        "proposeNewTime", "acceptProposal", "declineProposal", "removeFromCalendar",
+    ];
 
     /// <summary>
     /// 同一程序配置的每封郵件政策：預設全部拒絕；圖片只允許這封郵件的權杖路徑，以及使用者對這封郵件明確允許的遠端網址；

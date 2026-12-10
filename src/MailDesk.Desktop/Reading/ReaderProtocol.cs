@@ -66,6 +66,9 @@ public static class ReaderLimits
 
     /// <summary>邀請卡片「同時加入行事曆」可以選擇的行事曆。</summary>
     public const int InviteCalendars = 50;
+
+    /// <summary>邀請卡片上與行事曆有關的按鈕（提議新時間、接受或拒絕提議、從行事曆移除）。</summary>
+    public const int InviteCommands = 4;
 }
 
 /// <summary>主機送給閱讀頁的訊息型別。</summary>
@@ -166,7 +169,7 @@ public static class ReaderProtocol
     ];
 
     /// <summary>邀請卡片的種類在頁面上的名稱，依 <see cref="ReadingInviteMethod"/> 的順序。</summary>
-    private static readonly string[] InviteMethods = ["request", "update", "cancel", "reply", "other"];
+    private static readonly string[] InviteMethods = ["request", "update", "cancel", "reply", "other", "counter", "declineCounter"];
 
     /// <summary>邀請卡片資料列的種類在頁面上的名稱，依 <see cref="ReadingInviteRowKind"/> 的順序。</summary>
     private static readonly string[] InviteRowKinds = ["time", "originalTime", "recurrence", "location", "organizer", "attendees"];
@@ -175,7 +178,14 @@ public static class ReaderProtocol
     private static readonly string[] InviteAnswerIds = ["accept", "tentative", "decline"];
 
     /// <summary>邀請卡片的動作在頁面上的名稱，依 <see cref="ReadingInviteAction"/> 的順序。</summary>
-    private static readonly string[] InviteActionNames = ["accept", "tentative", "decline", "export", "openLocation", "showNewer", "showInCalendar"];
+    private static readonly string[] InviteActionNames =
+    [
+        "accept", "tentative", "decline", "export", "openLocation", "showNewer", "showInCalendar",
+        "proposeNewTime", "acceptProposal", "declineProposal", "removeFromCalendar",
+    ];
+
+    /// <summary>與行事曆有關的按鈕的識別（<see cref="InviteActionNames"/> 的最後四個）。</summary>
+    private static readonly string[] InviteCommandIds = ["proposeNewTime", "acceptProposal", "declineProposal", "removeFromCalendar"];
 
     /// <summary>卡片動作在頁面上的名稱，依 <see cref="ReadingCardAction"/> 的順序。</summary>
     private static readonly string[] CardActionNames = ["reply", "replyAll", "forward", "more", "continueDraft", "discardDraft", "unsubscribe"];
@@ -436,6 +446,11 @@ public static class ReaderProtocol
         ["newer"] = invite.Newer is { } newer ? new JsonObject { ["text"] = newer.Text, ["actionLabel"] = newer.ActionLabel } : null,
         ["exportLabel"] = invite.ExportLabel,
         ["calendar"] = InviteCalendar(invite.Calendar),
+        ["commands"] = new JsonArray([.. invite.Commands.Select(command => (JsonNode)new JsonObject
+        {
+            ["id"] = InviteActionNames[(int)command.Action],
+            ["label"] = command.Label,
+        })]),
     };
 
     private static JsonObject? InviteCalendar(ReadingInviteCalendar? calendar) => calendar is null ? null : new JsonObject
@@ -756,7 +771,7 @@ public static class ReaderProtocol
         }
 
         JsonObject invite = node as JsonObject ?? throw new ReaderProtocolException("The invite must be an object or null.");
-        Keys(invite, "invite", ["method", "methodText", "title", "cancelled", "label", "rows", "notes", "answersLabel", "answers", "busy", "newer", "exportLabel", "calendar"]);
+        Keys(invite, "invite", ["method", "methodText", "title", "cancelled", "label", "rows", "notes", "answersLabel", "answers", "busy", "newer", "exportLabel", "calendar", "commands"]);
         OneOf(invite, "method", InviteMethods);
         NonEmpty(invite, "methodText", ReaderLimits.ShortText);
         NonEmpty(invite, "title", ReaderLimits.Text);
@@ -816,6 +831,14 @@ public static class ReaderProtocol
 
         NonEmpty(invite, "exportLabel", ReaderLimits.ShortText);
         ValidateInviteCalendar(invite);
+        var commands = new HashSet<string>(StringComparer.Ordinal);
+        foreach (JsonNode? item in Array(invite, "commands", ReaderLimits.InviteCommands))
+        {
+            JsonObject command = item as JsonObject ?? throw new ReaderProtocolException("Every invite command must be an object.");
+            Keys(command, "invite command", ["id", "label"]);
+            Unique(commands, OneOf(command, "id", InviteCommandIds));
+            NonEmpty(command, "label", ReaderLimits.ShortText);
+        }
     }
 
     /// <summary>

@@ -236,7 +236,7 @@ public sealed class CalendarInviteParserTests
 
     [Theory]
     [InlineData("PUBLISH")]
-    [InlineData("COUNTER")]
+    [InlineData("REFRESH")]
     [InlineData(null)]
     public void Other_methods_are_other(string? method)
     {

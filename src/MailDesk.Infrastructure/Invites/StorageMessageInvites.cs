@@ -356,7 +356,7 @@ public sealed partial class StorageMessageInvites : IMessageInvites, IDisposable
     }
 
     /// <summary>編輯器的文件模型：每一行一個段落（空行是沒有內容的段落）。返回草稿時撰寫檢視以它開啟。</summary>
-    private static string PlainDocument(string text)
+    internal static string PlainDocument(string text)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
@@ -511,6 +511,7 @@ public sealed partial class StorageMessageInvites : IMessageInvites, IDisposable
             Answer = answer,
             ReplyTarget = target,
             ReplyBlock = block,
+            OrganizerIsMe = parsed.Invite.Organizer is { Address.Length: > 0 } organizer && MyAddresses.From(identities).IsMe(organizer.Address),
         };
         string[] addresses = [.. identities.Where(item => item.Account == account).Select(item => item.Address)];
         return new Loaded(facts.ToFacts(), parsed.Bytes, parsed.Text, invite, identity, addresses);

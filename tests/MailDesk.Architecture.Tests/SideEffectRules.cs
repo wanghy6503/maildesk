@@ -12,6 +12,7 @@ using MailDesk.Core.Rules;
 using MailDesk.Core.Sending;
 using MailDesk.Core.Sending.Freezing;
 using MailDesk.Core.Snooze;
+using MailDesk.Infrastructure.Calendar.Invitations;
 using MailDesk.Infrastructure.Calendar.Reminders;
 using MailDesk.Infrastructure.Calendar.Storage;
 using MailDesk.Infrastructure.Calendar.Writes;
@@ -169,6 +170,12 @@ internal static class SideEffectRules
                 nameof(CalendarStore.DisableAsync),
                 nameof(CalendarStore.SetGrantedScopesAsync),
             ]),
+
+        // MailDesk 代寄的邀請郵件（寄送、再試一次與放棄；需要處理的清單可以讀取）、提議新時間、接受與拒絕提議、從卡片移除被取消的事件
+        new(typeof(ICalendarInvitations), [nameof(ICalendarInvitations.RetryAsync), nameof(ICalendarInvitations.DiscardAsync)]),
+        new(typeof(CalendarInvitationSender)),
+        new(typeof(ICalendarProposals)),
+        new(typeof(IInviteCalendarActions)),
     ];
 
     /// <summary>命名空間是受約束的命名空間或它的子命名空間。</summary>

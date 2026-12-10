@@ -125,6 +125,7 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
     /// <c>unsubscribe</c> 指定時，有退訂方式的郵件卡片提供「退訂」（不需要逐封命令的執行者）；沒有指定時不提供。
     /// <c>invites</c> 指定時，有會議邀請的郵件在卡片中、內文的上方顯示邀請卡片（回覆、匯出、較新版本的提示）；沒有指定時（以範例資料啟動）不顯示。
     /// <c>calendarNavigator</c> 指定時，邀請卡片的「在行事曆中檢視」與衝突的標題以它前往行事曆；沒有指定時不提供「在行事曆中檢視」。
+    /// <c>inviteActions</c> 指定時，卡片提供接受與拒絕提議、從行事曆移除；再有 <c>proposalDialog</c> 時另有「提議新時間」。
     /// </remarks>
     public ReadingViewModel(
         WorkspaceContext workspace,
@@ -146,7 +147,9 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         ITextClipboard? clipboard = null,
         UnsubscribeActions? unsubscribe = null,
         Core.Invites.IMessageInvites? invites = null,
-        Calendar.ICalendarOccurrenceNavigator? calendarNavigator = null)
+        Calendar.ICalendarOccurrenceNavigator? calendarNavigator = null,
+        Core.Invites.IInviteCalendarActions? inviteActions = null,
+        Calendar.Editing.ICalendarProposalDialog? proposalDialog = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(list);
@@ -179,6 +182,8 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         _unsubscribe = unsubscribe;
         _invites = invites;
         _calendarNavigator = calendarNavigator;
+        _inviteActions = inviteActions;
+        _proposalDialog = proposalDialog;
         if (_invites is not null)
         {
             _invites.CalendarChanged += OnInviteCalendarChanged;

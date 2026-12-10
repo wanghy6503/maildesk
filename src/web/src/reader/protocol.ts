@@ -42,6 +42,8 @@ export const limits = {
   /** 邀請卡片列出的時間衝突，與「同時加入行事曆」可以選擇的行事曆。 */
   inviteConflicts: 3,
   inviteCalendars: 50,
+  /** 邀請卡片上與行事曆有關的按鈕（提議新時間、接受或拒絕提議、從行事曆移除）。 */
+  inviteCommands: 4,
 } as const;
 
 export const noticeKinds = ['suspicious', 'remoteContent', 'truncated', 'bodyUnavailable', 'dataProblem', 'converted'] as const;
@@ -82,17 +84,20 @@ export type ColorMode = (typeof colorModes)[number];
 export type AvatarColor = (typeof avatarColors)[number];
 
 /** 邀請卡片的種類：決定標示的樣式。 */
-export const inviteMethods = ['request', 'update', 'cancel', 'reply', 'other'] as const;
+export const inviteMethods = ['request', 'update', 'cancel', 'reply', 'other', 'counter', 'declineCounter'] as const;
 /** 邀請卡片資料列的種類；地點是網址時可以按下（主機經連結的確認開啟）。 */
 export const inviteRowKinds = ['time', 'originalTime', 'recurrence', 'location', 'organizer', 'attendees'] as const;
 export const inviteAnswerIds = ['accept', 'tentative', 'decline'] as const;
-/** 邀請卡片上的動作：三種回覆、匯出行事曆檔、開啟地點的連結、前往較新的版本、在行事曆中檢視我的副本。 */
-export const inviteActionIds = ['accept', 'tentative', 'decline', 'export', 'openLocation', 'showNewer', 'showInCalendar'] as const;
+/** 與行事曆有關的按鈕：提議新時間、接受或拒絕收到的提議、把被取消的事件從行事曆移除。 */
+export const inviteCommandIds = ['proposeNewTime', 'acceptProposal', 'declineProposal', 'removeFromCalendar'] as const;
+/** 邀請卡片上的動作：三種回覆、匯出行事曆檔、開啟地點的連結、前往較新的版本、在行事曆中檢視我的副本，以及與行事曆有關的按鈕。 */
+export const inviteActionIds = ['accept', 'tentative', 'decline', 'export', 'openLocation', 'showNewer', 'showInCalendar', ...inviteCommandIds] as const;
 
 export type InviteMethod = (typeof inviteMethods)[number];
 export type InviteRowKind = (typeof inviteRowKinds)[number];
 export type InviteAnswerId = (typeof inviteAnswerIds)[number];
 export type InviteActionId = (typeof inviteActionIds)[number];
+export type InviteCommandId = (typeof inviteCommandIds)[number];
 
 export interface InviteRow {
   readonly kind: InviteRowKind;
@@ -158,6 +163,8 @@ export interface Invite {
   readonly newer: { readonly text: string; readonly actionLabel: string | null } | null;
   readonly exportLabel: string;
   readonly calendar: InviteCalendar | null;
+  /** 與行事曆有關的按鈕，依呈現的順序；按下時頁面只送出動作。 */
+  readonly commands: readonly { readonly id: InviteCommandId; readonly label: string }[];
 }
 
 export interface DetailRow {
@@ -467,7 +474,7 @@ function readInvite(value: unknown): Invite | null {
   if (value === null) {
     return null;
   }
-  const invite = object(value, ['method', 'methodText', 'title', 'cancelled', 'label', 'rows', 'notes', 'answersLabel', 'answers', 'busy', 'newer', 'exportLabel', 'calendar']);
+  const invite = object(value, ['method', 'methodText', 'title', 'cancelled', 'label', 'rows', 'notes', 'answersLabel', 'answers', 'busy', 'newer', 'exportLabel', 'calendar', 'commands']);
   const rows = list(required(invite, 'rows'), limits.inviteRows, (item) => {
     const row = object(item, ['kind', 'label', 'value', 'link']);
     return {
@@ -484,6 +491,10 @@ function readInvite(value: unknown): Invite | null {
       label: nonEmptyText(required(answer, 'label'), limits.shortText),
       selected: bool(required(answer, 'selected')),
     };
+  });
+  const commands = list(required(invite, 'commands'), limits.inviteCommands, (item) => {
+    const command = object(item, ['id', 'label']);
+    return { id: oneOf(required(command, 'id'), inviteCommandIds), label: nonEmptyText(required(command, 'label'), limits.shortText) };
   });
   const newer = required(invite, 'newer');
   let readNewer: Invite['newer'] = null;
@@ -509,6 +520,7 @@ function readInvite(value: unknown): Invite | null {
     newer: readNewer,
     exportLabel: nonEmptyText(required(invite, 'exportLabel'), limits.shortText),
     calendar: readInviteCalendar(required(invite, 'calendar')),
+    commands: unique(commands, (command) => command.id),
   };
 }
 
