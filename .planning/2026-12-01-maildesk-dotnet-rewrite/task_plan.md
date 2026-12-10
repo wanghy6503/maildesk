@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 14 進行中（2026-12-10 20:55 起）。** P14-01 完成（ADR-0025、規格第 18 章、Core 的編輯契約、`briefs/phase-14/`）。P14-02 已整合；編輯器已由 Main 接進右側（`66c45471`）。P14-01a 已整合（`a8edbd24`、續做 `aa94b1c3`，切換停頓 51～86 ms）；P14-03 已整合（`c961fc8b`）；P14-06 已整合並接線（`a402f7a7`）；P14-04 已整合（`6c136c02`）；P14-05 已整合（`871fad2a`、續做 `5411bcad`）；接縫測試 `36145511`。P14-07 進行中。下一步：P14-07 整合後做 P14-08（文件同步、閒置時重量停頓與引擎時限、完整檢查、交接）。完工時要交給使用者的清單草稿在 `handoffs/project-completion-user-items.md`。Phase 14 完成後做整個專案的完整性稽核；需要使用者的事全部留到專案開發完成後一次提出（含 Phase 12、13 的在場清單、驗證資料夾的副本）。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 14 進行中（2026-12-10 20:55 起）。** P14-01 完成（ADR-0025、規格第 18 章、Core 的編輯契約、`briefs/phase-14/`）。P14-02 已整合；編輯器已由 Main 接進右側（`66c45471`）。P14-01a 已整合（`a8edbd24`、續做 `aa94b1c3`，切換停頓 51～86 ms）；P14-03 已整合（`c961fc8b`）；P14-06 已整合並接線（`a402f7a7`）；P14-04 已整合（`6c136c02`）；P14-05 已整合（`871fad2a`、續做 `5411bcad`）；接縫測試 `36145511`。P14-07 已整合（`cd8b3eff`）；P14-08 進行中：文件同步完成（`512a2f26`）；完整檢查在鎖定的工作階段中：Build、Format、Integration 560 通過，Test 只有 `Rendering.PerformanceTests` 的計時（Phase 14 沒有改渲染），Web 失敗待解鎖後看類別。下一步：等工作階段解鎖後重跑 Web、E2E 與那兩個計時類別、閒置時重量停頓與引擎時限，定稿交接；同時審查完工稽核的盤點（`audit/completeness-inventory.md`）。完工時要交給使用者的清單草稿在 `handoffs/project-completion-user-items.md`。Phase 14 完成後做整個專案的完整性稽核；需要使用者的事全部留到專案開發完成後一次提出（含 Phase 12、13 的在場清單、驗證資料夾的副本）。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 14 in_progress（2026-12-10 20:55 開始）。
@@ -494,7 +494,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 - [x] **P14-06 提醒通知**（Sub·W2｜`high`｜依賴：P11-02、P14-03；移轉 `0026`）
   - 內容：事件提醒的系統通知、已觸發紀錄、稍後提醒。
   - AC：應用程式重啟後不重複提醒；錯過的提醒有合理處理。
-- [ ] **P14-07 邀請寄送與提議新時間**（Sub·W3｜`high`｜依賴：P14-05、P07-11）
+- [x] **P14-07 邀請寄送與提議新時間**（Sub·W3｜`high`｜依賴：P14-05、P07-11）
   - 內容：依供應者能力決定由用戶端寄出邀請與取消通知、提議新時間與接受提議。
   - AC：伺服器不代寄時來賓仍會收到邀請；不重複寄送。
 - [ ] **P14-08 Phase 驗收與交接**（Main｜`medium`｜依賴：全部）
