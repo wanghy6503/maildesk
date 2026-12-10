@@ -137,6 +137,96 @@ public sealed class CalendarEventScopeTableTests
         Assert.Contains("RECURRENCE-ID;RANGE=THISANDFUTURE:20260720T010000Z", output, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("2026-12-07T10:00:00Z", "move")]
+    [InlineData("2026-12-07T10:00:00Z", "length")]
+    [InlineData("2026-12-07T10:00:00Z", "next day")]
+    [InlineData("2026-12-07T10:00:00Z", "move and rule")]
+    [InlineData("2026-12-10T10:00:00Z", "move")]
+    public void The_time_of_a_series_with_a_this_and_future_exception_cannot_change_for_all_occurrences(string occurrence, string change)
+    {
+        string text = DailyWithRange();
+        CalendarEventSnapshot snapshot = Read(text, "daily@example.org", At(occurrence));
+        Assert.True(snapshot.SeriesTimesLocked);
+
+        (CalendarApplyResult result, _) = Edit(text, "daily@example.org", At(occurrence), CalendarEditScope.AllOccurrences, fields => change switch
+        {
+            "move" => fields with { Start = Later(fields.Start, 1), End = Later(fields.End, 1) },
+            "length" => fields with { End = Later(fields.End, 0.5) },
+            "next day" => fields with { Start = Later(fields.Start, 24), End = Later(fields.End, 24) },
+            _ => fields with { Start = Later(fields.Start, 1), End = Later(fields.End, 1), Recurrence = fields.Recurrence! with { Interval = 2 } },
+        });
+
+        Assert.Equal(CalendarApplyStatus.ScopeNotAvailable, result.Status);
+        Assert.Null(result.Text);
+    }
+
+    [Fact]
+    public void This_and_following_cannot_change_the_time_of_a_series_with_a_this_and_future_exception()
+    {
+        string text = DailyWithRange();
+        CalendarEventSnapshot snapshot = Read(text, "daily@example.org", At("2026-12-11T10:00:00Z"));
+        var update = new CalendarEventUpdate(
+            "daily@example.org",
+            snapshot.Occurrence,
+            CalendarEditScope.ThisAndFollowing,
+            snapshot.Fields,
+            snapshot.Fields with { Start = Later(snapshot.Fields.Start, 1), End = Later(snapshot.Fields.End, 1) },
+            snapshot.SeriesStart);
+
+        CalendarSplitResult result = CalendarEventEditor.Split(text, update, "rest@example.org", Context());
+
+        Assert.Equal(CalendarApplyStatus.ScopeNotAvailable, result.Status);
+        Assert.False(Read(Weekly(), WeeklyUid, November9).SeriesTimesLocked);
+    }
+
+    [Fact]
+    public void Other_fields_of_a_series_with_a_this_and_future_exception_still_change_for_all_occurrences()
+    {
+        string text = DailyWithRange();
+
+        (CalendarApplyResult result, CalendarEventUpdate update) = Edit(text, "daily@example.org", At("2026-12-07T10:00:00Z"), CalendarEditScope.AllOccurrences, fields => fields with { Location = "Room 9" });
+
+        string output = Applied(result, update);
+        Assert.Equal("Room 9", Read(output, "daily@example.org", At("2026-12-11T10:00:00Z")).Fields.Location);
+        Assert.Equal(DailyWalls(10, 10, 12, 12, 12, 12, 12), Walls(Occurrences(output, "2026-12-07T00:00:00Z", "2026-12-14T00:00:00Z")));
+    }
+
+    [Fact]
+    public void Only_this_occurrence_after_a_this_and_future_exception_moves_from_the_time_it_shows()
+    {
+        string text = DailyWithRange();
+        CalendarTime fourth = At("2026-12-10T10:00:00Z");
+        Assert.Equal(At("2026-12-10T12:00:00Z"), Read(text, "daily@example.org", fourth).Fields.Start);
+
+        (CalendarApplyResult result, CalendarEventUpdate update) = Edit(text, "daily@example.org", fourth, CalendarEditScope.ThisOccurrence, fields => fields with
+        {
+            Start = Later(fields.Start, 1),
+            End = Later(fields.End, 1),
+        });
+
+        string output = Applied(result, update);
+        List<string> added = Diff(text, output).Added;
+        Assert.Contains("RECURRENCE-ID:20261210T100000Z", added);
+        Assert.Contains("DTSTART:20261210T130000Z", added);
+        Assert.DoesNotContain(added, line => line.Contains("THISANDFUTURE", StringComparison.Ordinal));
+        Assert.Contains("RECURRENCE-ID;RANGE=THISANDFUTURE:20261209T100000Z\r\nDTSTART:20261209T120000Z\r\nDTEND:20261209T130000Z", output, StringComparison.Ordinal);
+        Assert.Equal(At("2026-12-10T13:00:00Z"), Read(output, "daily@example.org", fourth).Fields.Start);
+        Assert.Equal(DailyWalls(10, 10, 12, 13, 12, 12, 12), Walls(Occurrences(output, "2026-12-07T00:00:00Z", "2026-12-14T00:00:00Z")));
+    }
+
+    /// <summary>每天 10:00（UTC）的系列，從 2026-12-07 起共 7 次；第三次（12-09）起以 <c>THISANDFUTURE</c> 改到 12:00。</summary>
+    private static string DailyWithRange() => Text(
+    [
+        .. Event("daily@example.org", "DTSTART:20261207T100000Z", "DTEND:20261207T110000Z", "RRULE:FREQ=DAILY;COUNT=7", "SUMMARY:Daily"),
+        .. Event("daily@example.org", "RECURRENCE-ID;RANGE=THISANDFUTURE:20261209T100000Z", "DTSTART:20261209T120000Z", "DTEND:20261209T130000Z", "SUMMARY:Daily"),
+    ]);
+
+    /// <summary>從 2026-12-07 起每天一次的牆上時間（UTC），依序是那一天的時。</summary>
+    private static List<DateTime> DailyWalls(params int[] hours) => [.. hours.Select((hour, index) => W(2026, 12, 7 + index, hour))];
+
+    private static CalendarTime Later(CalendarTime time, double hours) => CalendarTime.At(time.Instant!.Value.AddHours(hours));
+
     private static Func<CalendarEventFields, CalendarEventFields> Change(string kind) => kind switch
     {
         "summary" => fields => fields with { Summary = "New title" },

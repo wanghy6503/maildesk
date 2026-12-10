@@ -126,6 +126,9 @@
   <data name="BodyAccountProblem" xml:space="preserve">
     <value>This account can't download mail right now; check its status in the folder pane</value>
   </data>
+  <data name="BodyAccountStatus" xml:space="preserve">
+    <value>This account can't download mail right now</value>
+  </data>
   <data name="BodyNotOnServer" xml:space="preserve">
     <value>This message is no longer on the server</value>
   </data>

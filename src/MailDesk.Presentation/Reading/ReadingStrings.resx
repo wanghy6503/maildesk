@@ -127,6 +127,9 @@
   <data name="BodyAccountProblem" xml:space="preserve">
     <value>這個帳號目前無法下載郵件；請查看資料夾窗格中的帳號狀態</value>
   </data>
+  <data name="BodyAccountStatus" xml:space="preserve">
+    <value>這個帳號目前無法下載郵件</value>
+  </data>
   <data name="BodyNotOnServer" xml:space="preserve">
     <value>伺服器上已找不到這封郵件</value>
   </data>

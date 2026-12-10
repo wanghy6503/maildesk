@@ -1,17 +1,22 @@
 using System.Globalization;
 using System.Text;
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Content;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
 using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading.Safety;
+using MailDesk.Presentation.Status;
 
 namespace MailDesk.Presentation.Reading;
 
 /// <summary>卡片的動作識別；使用者按下後原樣送回主機。</summary>
 internal static class ReadingActions
 {
+    /// <summary>內文因帳號問題無法下載時，帳號狀態的動作（例如重新登入）的識別：前綴加上動作的名稱。</summary>
+    public static string Account(AccountAction action) => "account-" + action;
+
     public const string ShowRemoteOnce = "remote-once";
     public const string ShowRemoteAlways = "remote-always";
     public const string ShowFullContent = "show-full";
@@ -46,6 +51,19 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
 
     /// <summary>台灣繁體顯示的標示提供複製原文與複製顯示的文字（有內文文字的來源與剪貼簿時）。</summary>
     public bool CanCopyText { get; set; }
+
+    /// <summary>顯示中的討論串所屬帳號的同步狀態（與資料夾窗格的帳號節點是同一個）；沒有同步狀態時為 <see langword="null"/>。</summary>
+    public AccountStatusViewModel? AccountStatus { get; set; }
+
+    /// <summary>
+    /// 帳號目前的狀態本身就說明了問題（停用、需要設定、需要重新登入、需要處理、離線、還原後暫停）時是那個狀態；
+    /// 內文因帳號問題無法下載的卡片顯示它的說明與動作。狀態還不知道，或是連線中、同步中、已是最新
+    /// （例如下載的連線被拒而同步的連線正常）時為 <see langword="null"/>：卡片只說明帳號目前無法下載，不附動作。
+    /// </summary>
+    public AccountStatusViewModel? AccountProblem =>
+        AccountStatus is { State: { } state } status && AccountStatusText.Icon(state) is not (AccountStatusIcon.None or AccountStatusIcon.Syncing)
+            ? status
+            : null;
 
     public ReadingCard Build(ReadingMessageState state, bool collapsible, bool lastDisplayed)
     {
@@ -321,6 +339,16 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
         if (state.Phase != BodyPhase.Unavailable || state.Outcome is not { } outcome)
         {
             return null;
+        }
+
+        // 帳號層級的問題不逐封重試：顯示帳號狀態的說明與它可以執行的動作（與資料夾窗格的帳號節點相同）
+        if (outcome is ContentOutcome.AccountNotSyncing or ContentOutcome.AccountError && AccountProblem is { } account)
+        {
+            return new ReadingNotice(
+                ReadingNoticeKind.BodyUnavailable,
+                text["BodyAccountStatus"],
+                [account.Message],
+                [.. account.Actions.Select(item => new ReadingNoticeAction(ReadingActions.Account(item.Action), item.Label))]);
         }
 
         (string key, bool retry) = outcome switch

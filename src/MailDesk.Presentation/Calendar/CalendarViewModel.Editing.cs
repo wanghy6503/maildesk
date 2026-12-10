@@ -347,7 +347,7 @@ public sealed partial class CalendarViewModel
         CalendarEditScope scope = CalendarEditScope.AllOccurrences;
         if (target.IsRecurring)
         {
-            CalendarScopeChoice choice = CalendarScopeChoices.ForSave(target, ruleChanged: false, CalendarMoves.DateChanged(seen, changed, zones));
+            CalendarScopeChoice choice = CalendarScopeChoices.ForSave(target, ruleChanged: false, CalendarMoves.DateChanged(seen, changed, zones), timeChanged: true);
             if (choice.Options.Count == 0)
             {
                 _services.ShowNotice?.Invoke(choice.Reason ?? CalendarStrings.Get("Change.Failed"));

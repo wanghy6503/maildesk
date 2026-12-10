@@ -983,7 +983,11 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
             CalendarEditScope scope = CalendarEditScope.AllOccurrences;
             if (_event.IsRecurring)
             {
-                CalendarScopeChoice choice = CalendarScopeChoices.ForSave(_event, differences.Contains(CalendarEditField.Recurrence), DateChanged(changed));
+                CalendarScopeChoice choice = CalendarScopeChoices.ForSave(
+                    _event,
+                    differences.Contains(CalendarEditField.Recurrence),
+                    DateChanged(changed),
+                    differences.Contains(CalendarEditField.Time));
                 if (await ScopePrompt.AskAsync(CalendarEditingStrings.Get("Scope.SaveTitle"), choice, SaveText, SaveHelp) is not { } chosen)
                 {
                     return;

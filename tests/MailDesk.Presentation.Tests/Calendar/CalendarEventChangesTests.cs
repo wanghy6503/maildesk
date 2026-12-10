@@ -1,6 +1,7 @@
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Presentation.Calendar;
+using MailDesk.Presentation.Calendar.Editing;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Tests.Calendar.Editing;
 
@@ -105,6 +106,24 @@ public sealed class CalendarEventChangesTests : IDisposable
         Assert.NotNull(_harness.Calendar.ScopePrompt.Reason);
         _harness.Calendar.ScopePrompt.Confirm();
         Assert.True(await moving);
+    }
+
+    [Theory]
+    [InlineData(CalendarKeyMove.Later)]
+    [InlineData(CalendarKeyMove.EndLater)]
+    public async Task A_series_rescheduled_from_one_occurrence_on_offers_only_this_occurrence_for_any_move(CalendarKeyMove move)
+    {
+        CalendarEventItemViewModel item = await OpenWithAsync(Meeting("Stand-up", 9));
+        _editing.Load(item, Organizer(item) with { IsRecurring = true, Occurrence = item.Occurrence.Start, CanSplit = true, SeriesTimesLocked = true });
+
+        Task<bool> moving = _harness.Calendar.MoveSelectedAsync(move);
+        await WaitUntilAsync(() => _harness.Calendar.ScopePrompt.IsOpen);
+
+        Assert.Equal([CalendarEditScope.ThisOccurrence], _harness.Calendar.ScopePrompt.Options.Select(option => option.Scope));
+        Assert.Equal(CalendarEditingStrings.Get("Scope.TimesLocked"), _harness.Calendar.ScopePrompt.Reason);
+        _harness.Calendar.ScopePrompt.Confirm();
+        Assert.True(await moving);
+        Assert.Equal(CalendarEditScope.ThisOccurrence, Assert.Single(_editing.Updated).Scope);
     }
 
     [Fact]

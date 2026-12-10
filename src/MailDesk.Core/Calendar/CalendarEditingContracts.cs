@@ -194,6 +194,12 @@ public sealed record EditableCalendarEvent
     /// <summary>以「所有的發生」或「這一次及之後」移動到其他日期是可以的（規則沒有不能輪轉的 <c>BY</c> 部分）。</summary>
     public bool CanMoveSeriesDates { get; init; }
 
+    /// <summary>
+    /// 以「所有的發生」或「這一次及之後」改時間（移動或改長度，不論日期是否改變）都不可以，只能修改這一次：
+    /// 系列有從某一次起另外改過時間的例外（<c>RANGE=THISANDFUTURE</c>），整個系列一起移動時那些發生不會跟著移動。
+    /// </summary>
+    public bool SeriesTimesLocked { get; init; }
+
     /// <summary>提醒的數量上限。</summary>
     public int MaxAlarms { get; init; } = 5;
 

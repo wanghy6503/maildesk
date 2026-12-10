@@ -110,6 +110,9 @@ internal sealed class EditableResource
     /// <summary>系列有重複的規則或日期。</summary>
     public bool IsRecurring => Master?.IsRecurring == true;
 
+    /// <summary>有涵蓋那一次及之後所有發生的例外（<c>RANGE=THISANDFUTURE</c>）。</summary>
+    public bool HasThisAndFuture => Exceptions.Any(item => item.First("RECURRENCE-ID") is { } line && EventReader.IsThisAndFuture(line));
+
     /// <summary>檔案中的時區定義。</summary>
     public IEnumerable<IcalBlock> Zones => Root.Blocks.Where(block => block.Is("VTIMEZONE"));
 

@@ -239,6 +239,45 @@ public sealed class AutoMarkReadTests
     }
 
     [Fact]
+    public async Task An_open_standalone_reader_window_follows_a_new_delay_at_once_without_saving_it_again()
+    {
+        using var harness = new AutoHarness(AutoMarkReadDelay.Manual);
+        harness.Put(3, unread: true);
+        using ReadingViewModel window = harness.CreateReading(Ops.T(3));
+        using var auto = new AutoMarkRead(window, harness.Ui.Service, harness.Ui.Settings, harness.Time, new InlineSynchronizationContext(), null, harness.Ui.Failures.Add, owner: harness.Auto);
+        await window.CurrentLoad;
+        harness.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.Empty(harness.Ui.Operations.Calls);
+
+        // 設定改變的是主視窗的自動標已讀：開著的視窗依新的延遲重新計時
+        harness.Auto.Setting = AutoMarkReadDelay.TwoSeconds;
+
+        Assert.Equal(AutoMarkReadDelay.TwoSeconds, auto.Setting);
+        harness.Time.Advance(TimeSpan.FromMilliseconds(1999));
+        Assert.Empty(harness.Ui.Operations.Calls);
+        harness.Time.Advance(TimeSpan.FromMilliseconds(1));
+        Assert.Equal(Ops.Ids(3), Assert.Single(harness.Ui.Operations.Calls).Threads);
+        Assert.Equal(1, harness.Ui.Settings.Writes[ReadingPreferences.SectionName]);
+    }
+
+    [Fact]
+    public async Task A_closed_standalone_reader_window_no_longer_follows_the_delay()
+    {
+        using var harness = new AutoHarness(AutoMarkReadDelay.Manual);
+        harness.Put(3, unread: true);
+        using ReadingViewModel window = harness.CreateReading(Ops.T(3));
+        var auto = new AutoMarkRead(window, harness.Ui.Service, harness.Ui.Settings, harness.Time, new InlineSynchronizationContext(), null, harness.Ui.Failures.Add, owner: harness.Auto);
+        await window.CurrentLoad;
+
+        auto.Dispose();
+        harness.Auto.Setting = AutoMarkReadDelay.Immediate;
+        harness.Time.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.Equal(AutoMarkReadDelay.Manual, auto.Setting);
+        Assert.Empty(harness.Ui.Operations.Calls);
+    }
+
+    [Fact]
     public async Task In_the_unread_filter_the_conversation_marked_read_here_stays_until_the_view_changes()
     {
         using var harness = new AutoHarness(view: Ops.Unified with { Filter = ThreadFilter.Unread });

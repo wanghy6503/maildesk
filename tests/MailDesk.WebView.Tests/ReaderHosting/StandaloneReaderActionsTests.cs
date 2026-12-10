@@ -1,11 +1,14 @@
 using System.Windows;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
+using MailDesk.Core.Settings;
 using MailDesk.Presentation.Calendar.Editing;
 using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Operations;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Reading.Safety;
+using MailDesk.Presentation.Status;
 using MailDesk.WebView.Tests.Accessibility;
 using MailDesk.WebView.Tests.WebRegion;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,6 +52,41 @@ public sealed class StandaloneReaderActionsTests
                 Assert.Same(confirmations, AuditHost.Field<ConfirmationService>(unsubscribe, "_confirmations"));
                 Assert.Same(confirmations, AuditHost.Field<ConfirmationService>(AuditHost.Field<LinkConfirmation>(unsubscribe, "_links"), "_confirmations"));
                 Assert.NotSame(AuditHost.Field<ConfirmationService>(main, "_confirmations"), confirmations);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public async Task The_standalone_reader_follows_the_auto_mark_read_delay_and_the_account_status_of_the_main_window()
+    {
+        await RegionApp.InvokeAsync(async theme =>
+        {
+            await using AuditHost host = await AuditHost.CreateAsync(theme, sampleData: false, shellPresenters: true);
+            await host.ShowMainWindowAsync(theme);
+            ReadingViewModel main = host.Provider.GetRequiredService<ReadingViewModel>();
+            SyncStatusViewModel status = host.Provider.GetRequiredService<SyncStatusViewModel>();
+            object shell = host.Service("MailDesk.Desktop.Operations.MailOperationsShell");
+            var owner = (AutoMarkRead?)shell.GetType().GetProperty("AutoMarkRead")!.GetValue(shell);
+            Assert.NotNull(owner);
+
+            var window = (Window)host.Provider.GetRequiredService<IStandaloneReaderPlatform>().Create(new ThreadId(1), fullContent: null);
+            try
+            {
+                // 內文因帳號問題無法下載時，兩個閱讀區都以同一個帳號狀態說明並提供動作
+                ReadingViewModel reading = AuditHost.Field<ReadingViewModel>(window, "_reading");
+                Assert.Same(status, AuditHost.Field<SyncStatusViewModel>(main, "_accountStatus"));
+                Assert.Same(status, AuditHost.Field<SyncStatusViewModel>(reading, "_accountStatus"));
+
+                // 設定改變主視窗的延遲時，開著的視窗立即跟著改
+                AutoMarkRead follower = Assert.IsType<AutoMarkRead>(AuditHost.Field<IDisposable>(window, "_autoMarkRead"));
+                Assert.Same(owner, AuditHost.Field<AutoMarkRead>(follower, "_owner"));
+                AutoMarkReadDelay changed = owner.Setting == AutoMarkReadDelay.TwoSeconds ? AutoMarkReadDelay.Immediate : AutoMarkReadDelay.TwoSeconds;
+                owner.Setting = changed;
+                Assert.Equal(changed, follower.Setting);
             }
             finally
             {
