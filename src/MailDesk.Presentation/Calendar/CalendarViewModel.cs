@@ -700,6 +700,9 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
             CultureInfo culture = CultureInfo.CurrentCulture;
             DayOfWeek firstDay = FirstDayOfWeek;
 
+            // 只有最新的一次查詢會換上，所以它開始時畫面上的事件就是換上時畫面上的事件
+            IReadOnlyDictionary<CalendarEventKey, CalendarEventItemViewModel>? previous = _frame?.ByKey;
+
             // 查詢與排版都在背景執行，介面執行緒只換上排好的畫面
             CalendarFrame frame = await Task.Run(
                 async () =>
@@ -709,7 +712,7 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
                         CalendarPeriods.ToWindow(start, end, zone),
                         CalendarOccurrenceFilter.Visible,
                         cancellationToken).ConfigureAwait(false);
-                    return CalendarFrame.Build(period, firstDay, occurrences, calendars, accounts, zone, today, capacity, culture);
+                    return CalendarFrame.Build(period, firstDay, occurrences, calendars, accounts, zone, today, capacity, culture, previous);
                 },
                 cancellationToken).ConfigureAwait(false);
             await OnUiAsync(() => Apply(generation, frame)).ConfigureAwait(false);
@@ -739,7 +742,15 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
         }
 
         CalendarFrame? previous = _frame;
+        CalendarEventItemViewModel? previousSelection = _selected;
         CalendarOccurrenceTarget? keep = _selected is { } selected ? TargetOf(selected.Occurrence) : null;
+
+        // 沿用的事件先換上新的內容（只通知改變的屬性），畫面上原本的元素跟著更新而不重建
+        foreach ((CalendarEventItemViewModel reused, CalendarEventItemViewModel content) in frame.Updates)
+        {
+            reused.Update(content);
+        }
+
         _frame = frame;
         IsLoading = false;
         UpdateClock();
@@ -798,6 +809,12 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
                 OnPropertyChanged(nameof(SelectedItem));
                 CloseDetails();
             }
+        }
+
+        // 事件會被下一個畫面沿用：不再選取的那一個要清掉標示，不然它再出現時仍然顯示為選取
+        if (previousSelection is not null && !ReferenceEquals(previousSelection, _selected))
+        {
+            previousSelection.IsSelected = false;
         }
 
         if (IsDayOrWeek && (previous is null || previous.Period != frame.Period || previous.Period.Mode != frame.Period.Mode))
@@ -1123,7 +1140,11 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
                 period.Contains(day)));
         }
 
-        MiniDays = days;
+        // 內容相同時保留原本的清單，畫面不必比對
+        if (!days.SequenceEqual(_miniDays))
+        {
+            MiniDays = days;
+        }
     }
 
     private void StartClock()

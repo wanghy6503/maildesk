@@ -6,10 +6,11 @@ using MailDesk.Presentation.Calendar;
 namespace MailDesk.Desktop.Calendar;
 
 /// <summary>
-/// 日與週檢視的格線：每個子元素的內容是一個 <see cref="CalendarTimedSegment"/>，依它的日子、開始與結束的分鐘與分欄的位置排列；
-/// 高度是 24 小時乘上每小時的高度。只排列查詢結果中的段落，元素的數量與事件數相同，不為空白的時段建立元素。
+/// 日與週檢視的格線：每個項目是一個 <see cref="CalendarTimedSegment"/>，依它的日子、開始與結束的分鐘與分欄的位置排列；
+/// 高度是 24 小時乘上每小時的高度。只排列查詢結果中的段落，不為空白的時段建立元素。
+/// 同一個事件在同一天的段落（「還有 N 個」是同一天的同一群）沿用同一個元素，只移動位置與大小。
 /// </summary>
-internal sealed class CalendarTimeGridPanel : Panel
+internal sealed class CalendarTimeGridPanel : CalendarItemsPanel
 {
     public static readonly DependencyProperty DayCountProperty = DependencyProperty.Register(
         nameof(DayCount), typeof(int), typeof(CalendarTimeGridPanel), new FrameworkPropertyMetadata(7, FrameworkPropertyMetadataOptions.AffectsMeasure));
@@ -45,11 +46,18 @@ internal sealed class CalendarTimeGridPanel : Panel
         set => SetValue(HourHeightProperty, value);
     }
 
-    protected override Size MeasureOverride(Size availableSize)
+    /// <summary>
+    /// 事件以它與那一天的日期為鍵（週與日檢視互換時同一天的同一個事件沿用同一個元素）；「還有 N 個」以那一天與那一群為鍵。
+    /// </summary>
+    protected override object KeyOf(object item) => item is CalendarTimedSegment segment
+        ? segment.Item is { } occurrence ? (object)(occurrence, segment.Date) : (segment.Date, segment.Slot.Group)
+        : item;
+
+    protected override Size MeasureItems(Size availableSize)
     {
         double width = double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width;
         double dayWidth = width / Math.Max(1, DayCount);
-        foreach (UIElement child in InternalChildren)
+        foreach (ContentPresenter child in Shown)
         {
             Rect slot = SlotOf(child, dayWidth);
             bool narrow = slot.Width < NarrowWidth;
@@ -67,7 +75,7 @@ internal sealed class CalendarTimeGridPanel : Panel
     protected override Size ArrangeOverride(Size finalSize)
     {
         double dayWidth = finalSize.Width / Math.Max(1, DayCount);
-        foreach (UIElement child in InternalChildren)
+        foreach (ContentPresenter child in Shown)
         {
             child.Arrange(SlotOf(child, dayWidth));
         }
@@ -75,9 +83,9 @@ internal sealed class CalendarTimeGridPanel : Panel
         return new Size(finalSize.Width, 24 * HourHeight);
     }
 
-    private Rect SlotOf(UIElement child, double dayWidth)
+    private Rect SlotOf(ContentPresenter child, double dayWidth)
     {
-        if (child is not FrameworkElement { DataContext: CalendarTimedSegment segment })
+        if (child.Content is not CalendarTimedSegment segment)
         {
             return new Rect(0, 0, 0, 0);
         }
@@ -88,6 +96,49 @@ internal sealed class CalendarTimeGridPanel : Panel
         double top = segment.StartMinute / 60 * HourHeight;
         double height = Math.Max(1, ((segment.EndMinute - segment.StartMinute) / 60 * HourHeight) - 1);
         return new Rect(left, top, Math.Max(1, columnWidth - 3), height);
+    }
+}
+
+/// <summary>
+/// 事件中的文字行（標題、時間、標示）由上而下排列，只顯示完整放得下的行：放不下的那一行與之後的行整行不顯示，
+/// 不會出現只露出一半的字；省略的內容仍在工具提示與自動化名稱中。第一行（標題）一定顯示，事件比一行還矮時由事件的外框裁切。
+/// 高度沒有限制時（議程）所有的行都顯示。
+/// </summary>
+internal sealed class CalendarLinesPanel : Panel
+{
+    // 版面捨入的誤差
+    private const double Tolerance = 0.5;
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double width = 0;
+        double height = 0;
+        foreach (UIElement child in InternalChildren)
+        {
+            child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+            width = Math.Max(width, child.DesiredSize.Width);
+            height += child.DesiredSize.Height;
+        }
+
+        return new Size(width, Math.Min(height, availableSize.Height));
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        double top = 0;
+        bool fits = true;
+        for (int index = 0; index < InternalChildren.Count; index++)
+        {
+            UIElement child = InternalChildren[index];
+            double height = child.DesiredSize.Height;
+            fits = fits && (index == 0 || top + height <= finalSize.Height + Tolerance);
+
+            // 放不下的行排成沒有大小，整行都被裁掉
+            child.Arrange(fits ? new Rect(0, top, finalSize.Width, height) : new Rect(0, top, 0, 0));
+            top += height;
+        }
+
+        return finalSize;
     }
 }
 

@@ -104,7 +104,8 @@ public sealed class CalendarViewTests
             List<Core.Calendar.CalendarOccurrence> data = CalendarScreen.Synthetic(new DateOnly(2026, 11, 29), 35, 2000);
             await using CalendarScreen screen = await CalendarScreen.OpenAsync(data);
 
-            int weekButtons = AuditHost.Descendants(screen.View).OfType<Button>().Count(button => button.DataContext is CalendarEventItemViewModel);
+            // 備用的元素收起來、保留最後的內容，不算畫面上的事件
+            int weekButtons = AuditHost.Descendants(screen.View).OfType<Button>().Count(button => button.DataContext is CalendarEventItemViewModel && button.IsVisible);
             Assert.InRange(weekButtons, screen.Calendar.Segments.Count, screen.Calendar.Segments.Count + screen.Calendar.Days.Sum(day => day.AllDay.Count));
 
             screen.Calendar.Mode = CalendarViewMode.Month;

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation;
@@ -18,7 +19,7 @@ namespace MailDesk.WebView.Tests.Calendar;
 /// 以行程內承載的檢視與合成資料的假查詢服務量測（展開與查詢本身不在介面執行緒上）；以 Dispatcher 的掛勾計時每一個工作，
 /// 不依賴計時器的解析度。結果寫入建置輸出的效能資料夾。只在明確要求時執行，不與端對端測試同時跑。
 /// </summary>
-public sealed class CalendarStallMeasurements(ITestOutputHelper output)
+public sealed partial class CalendarStallMeasurements(ITestOutputHelper output)
 {
     private const double BudgetMilliseconds = 100;
 
@@ -108,10 +109,13 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
     {
         List<object> results = [];
         double baseline = 0;
+        double baselineMegacycles = 0;
         await RegionApp.InvokeAsync(async _ =>
         {
             await BaselineAsync();
+            double cycles = Megacycles();
             baseline = await BaselineAsync();
+            baselineMegacycles = Megacycles() - cycles;
             await using (CalendarScreen screen = await CalendarScreen.OpenAsync(WeekData()))
             {
                 DateOnly full = screen.Calendar.DisplayedPeriod.Start;
@@ -149,7 +153,7 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
             }
         });
 
-        await WriteAsync("calendar-stall-phases.json", new { processors = Environment.ProcessorCount, baselineMilliseconds = Math.Round(baseline, 1), results });
+        await WriteAsync("calendar-stall-phases.json", new { processors = Environment.ProcessorCount, baselineMilliseconds = Math.Round(baseline, 1), baselineMegacycles = Math.Round(baselineMegacycles, 1), results });
     }
 
     /// <summary>每週 500 個事件，連續 4 週（12 月 20 日、27 日、1 月 3 日與 12 月 13 日起的週）。</summary>
@@ -196,6 +200,7 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
         List<double> stalls = [];
         for (int index = warmup; index < warmup + steps; index++)
         {
+            double cycles = Megacycles();
             long begin = Stopwatch.GetTimestamp();
             Task changing = change(index);
             double start = Stopwatch.GetElapsedTime(begin).TotalMilliseconds;
@@ -208,6 +213,7 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
             screen.Window.UpdateLayout();
             double layout = Stopwatch.GetElapsedTime(begin).TotalMilliseconds;
             double other = await hooks.LongestWhileAsync(screen.SettleAsync);
+            cycles = Megacycles() - cycles;
             HashSet<Button> after = EventButtons(screen);
             rows.Add(new
             {
@@ -215,6 +221,7 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
                 apply = Math.Round(apply, 1),
                 layout = Math.Round(layout, 1),
                 other = Math.Round(other, 1),
+                megacycles = Math.Round(cycles, 1),
                 created = after.Count(button => !before.Contains(button)),
                 removed = before.Count(button => !after.Contains(button)),
                 buttons = after.Count,
@@ -279,6 +286,19 @@ public sealed class CalendarStallMeasurements(ITestOutputHelper output)
         await host.DisposeAsync();
         return elapsed;
     }
+
+    /// <summary>
+    /// 介面執行緒到目前為止用掉的處理器週期（百萬）：不受其他行程搶走處理器的影響，電腦忙碌時用來比較改善前後的工作量
+    /// （同一台電腦上與校準的週期數對照）。
+    /// </summary>
+    private static double Megacycles() => QueryThreadCycleTime(GetCurrentThread(), out ulong cycles) ? cycles / 1e6 : double.NaN;
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool QueryThreadCycleTime(nint thread, out ulong cycles);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial nint GetCurrentThread();
 
     private static async Task Rendered()
     {
