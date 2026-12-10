@@ -6,7 +6,7 @@ using MailDesk.Presentation.Settings.Center;
 namespace MailDesk.Presentation.Notifications;
 
 /// <summary>
-/// 設定中心「通知與提醒」分類的「通知」頁面：新郵件通知的全域開關、隱私選項與音效，
+/// 設定中心「通知與提醒」分類的「通知」頁面：新郵件通知的全域開關、隱私選項與音效、行事曆提醒的開關，
 /// 並在 Windows 關閉了 MailDesk 的通知時說明並提供開啟系統設定的連結。逐帳號的開關在帳號的詳細設定中。
 /// </summary>
 /// <remarks>變更立即保存，沒有「套用」按鈕。只能在介面執行緒上使用。</remarks>
@@ -26,6 +26,9 @@ public sealed class NotificationsPage : ObservableObject, ISettingsCenterPage
 
     /// <summary>可以搜尋的項目：Windows 的通知設定。</summary>
     public const string SystemItemId = "system";
+
+    /// <summary>可以搜尋的項目：行事曆提醒。</summary>
+    public const string CalendarRemindersItemId = "calendarReminders";
 
     private static readonly StringTable Text = NotificationStrings.Table;
 
@@ -55,6 +58,7 @@ public sealed class NotificationsPage : ObservableObject, ISettingsCenterPage
             new SettingsSearchEntry(EnabledItemId, Text["EnabledItemTitle"], Text["EnabledItemDescription"], Keywords("EnabledItemKeywords")),
             new SettingsSearchEntry(PrivacyItemId, Text["PrivacyItemTitle"], Text["PrivacyItemDescription"], Keywords("PrivacyItemKeywords")),
             new SettingsSearchEntry(SoundItemId, Text["SoundItemTitle"], Text["SoundItemDescription"], Keywords("SoundItemKeywords")),
+            new SettingsSearchEntry(CalendarRemindersItemId, Text["CalendarRemindersItemTitle"], Text["CalendarRemindersItemDescription"], Keywords("CalendarRemindersItemKeywords")),
             new SettingsSearchEntry(SystemItemId, Text["SystemItemTitle"], Text["SystemItemDescription"], Keywords("SystemItemKeywords")),
         ]);
 
@@ -93,6 +97,13 @@ public sealed class NotificationsPage : ObservableObject, ISettingsCenterPage
     {
         get => _settings.Current.Sound;
         set => Save(_settings.Current with { Sound = value });
+    }
+
+    /// <summary>以通知提醒行事曆中的事件。</summary>
+    public bool CalendarReminders
+    {
+        get => _settings.Current.CalendarReminders;
+        set => Save(_settings.Current with { CalendarReminders = value });
     }
 
     /// <summary>Windows 關閉了 MailDesk 的通知時的說明；沒有關閉時為 <see langword="null"/>。</summary>
@@ -142,5 +153,6 @@ public sealed class NotificationsPage : ObservableObject, ISettingsCenterPage
         OnPropertyChanged(nameof(IsSenderOnly));
         OnPropertyChanged(nameof(IsAccountOnly));
         OnPropertyChanged(nameof(Sound));
+        OnPropertyChanged(nameof(CalendarReminders));
     }
 }

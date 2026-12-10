@@ -90,6 +90,7 @@ public sealed class SettingsCenterCoverageTests : IDisposable
         ["notifications.Enabled"] = (NotificationsPage.PageId, NotificationsPage.EnabledItemId),
         ["notifications.Privacy"] = (NotificationsPage.PageId, NotificationsPage.PrivacyItemId),
         ["notifications.Sound"] = (NotificationsPage.PageId, NotificationsPage.SoundItemId),
+        ["notifications.CalendarReminders"] = (NotificationsPage.PageId, NotificationsPage.CalendarRemindersItemId),
         ["links.TrustedDomains"] = (ReadingPage.PageId, ReadingPage.TrustedLinksItem),
         ["sending.UndoSeconds"] = (ComposePage.PageId, ComposePage.UndoSendItem),
         ["appearance.Theme"] = (AppearancePage.PageId, AppearancePage.ThemeItem),

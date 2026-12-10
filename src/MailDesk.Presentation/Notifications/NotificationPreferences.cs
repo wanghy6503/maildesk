@@ -21,7 +21,7 @@ public enum NotificationPrivacy
 }
 
 /// <summary>
-/// 新郵件通知的偏好，保存在設定的 <see cref="SectionName"/> 區段。全域開關與音效預設開啟，
+/// 新郵件通知與行事曆提醒的偏好，保存在設定的 <see cref="SectionName"/> 區段。全域開關、音效與行事曆提醒預設開啟，
 /// 隱私選項的預設是列舉的第一個成員；逐帳號的開關以帳號識別碼為鍵，沒有列出的帳號是開啟。
 /// </summary>
 public sealed record NotificationPreferences
@@ -40,6 +40,9 @@ public sealed record NotificationPreferences
 
     /// <summary>通知是否發出預設音效。</summary>
     public bool Sound { get; init; } = true;
+
+    /// <summary>行事曆提醒：以通知提醒自己的行事曆中的事件。隱私選項與音效同樣套用。</summary>
+    public bool CalendarReminders { get; init; } = true;
 
     /// <summary>
     /// 逐帳號的開關，鍵是帳號識別碼的十進位字串；沒有列出的帳號是開啟。
@@ -172,6 +175,7 @@ public sealed class NotificationSettingsService : INotificationSettings
         first.Enabled == second.Enabled
         && first.Privacy == second.Privacy
         && first.Sound == second.Sound
+        && first.CalendarReminders == second.CalendarReminders
         && first.Accounts.Count == second.Accounts.Count
         && first.Accounts.All(entry => second.Accounts.TryGetValue(entry.Key, out bool value) && value == entry.Value);
 }
