@@ -53,7 +53,18 @@ public interface ISyncAuthorization
     /// 為帳號要求授權範圍；使用者在瀏覽器中完成或取消之後才傳回。帳號的設定顯示已授予時仍可能在同步時回報未授予
     /// （使用者在供應者的網站撤銷），所以區段在同步回報未授予時一律重新要求，不先查狀態。
     /// </summary>
-    Task<SyncAuthorizationOutcome> RequestAsync(AccountId account, SyncAuthorizationScope scope, CancellationToken cancellationToken);
+    /// <param name="account">帳號。</param>
+    /// <param name="scope">要求的範圍。</param>
+    /// <param name="authorizationStarted">
+    /// 授權網址產生、嘗試開啟瀏覽器之後呼叫一次（可能在介面執行緒以外的執行緒上），讓介面顯示等待的說明並提供複製網址；
+    /// 沒有開啟瀏覽器就結束的要求不呼叫。
+    /// </param>
+    /// <param name="cancellationToken">取消等待。</param>
+    Task<SyncAuthorizationOutcome> RequestAsync(
+        AccountId account,
+        SyncAuthorizationScope scope,
+        Action<OAuthAuthorizationStarted>? authorizationStarted,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -79,6 +90,9 @@ public abstract class SyncSectionViewModel : ObservableObject, IDisposable
     private bool _needsAuthorization;
     private bool _showsUrlEntry;
     private string _urlText = string.Empty;
+    private object? _authorizing;
+    private Uri? _authorizationAddress;
+    private bool _browserOpened;
 
     private protected SyncSectionViewModel(AccountsSettingsServices services, SettingsCenterPageContext context, AccountId account, SyncAuthorizationScope scope)
     {
@@ -92,6 +106,7 @@ public abstract class SyncSectionViewModel : ObservableObject, IDisposable
         CancelHostCommand = new RelayCommand(CancelHost, () => _pendingHost is not null);
         AuthorizeCommand = new AsyncRelayCommand(AuthorizeAsync, () => _needsAuthorization && !_isBusy);
         UseUrlCommand = new AsyncRelayCommand(UseUrlAsync, () => !_isBusy);
+        CopyAuthorizationAddressCommand = new RelayCommand(CopyAuthorizationAddress, () => _authorizationAddress is not null && Services.Platform is not null);
     }
 
     public AccountId Account { get; }
@@ -195,6 +210,20 @@ public abstract class SyncSectionViewModel : ObservableObject, IDisposable
     public string? AuthorizationText => _needsAuthorization ? Text("AuthorizationNeeded") : null;
 
     public string AuthorizeLabel => Text("Authorize");
+
+    /// <summary>正在等待使用者在瀏覽器中完成授權。</summary>
+    public bool IsAuthorizing => _authorizing is not null;
+
+    /// <summary>等待授權時的說明：準備中、已在瀏覽器開啟，或瀏覽器沒有開啟而要複製網址；沒有在等待時為 <see langword="null"/>。</summary>
+    public string? AuthorizationWaitingText => _authorizing is null ? null
+        : _authorizationAddress is null ? AccountsSettingsStrings.Get("Sync.Authorization.Waiting.Starting")
+        : _browserOpened ? AccountsSettingsStrings.Get("Sync.Authorization.Waiting.Opened")
+        : AccountsSettingsStrings.Get("Sync.Authorization.Waiting.NotOpened");
+
+    public string CopyAuthorizationAddressLabel { get; } = AccountsSettingsStrings.Get("Sync.Authorization.Copy");
+
+    /// <summary>把授權網址複製到剪貼簿，讓使用者自行在瀏覽器開啟。</summary>
+    public IRelayCommand CopyAuthorizationAddressCommand { get; }
 
     /// <summary>找不到服務（密碼類帳號）：讓使用者輸入 https 網址。</summary>
     public bool ShowsUrlEntry
@@ -403,13 +432,17 @@ public abstract class SyncSectionViewModel : ObservableObject, IDisposable
 
         Message = null;
         IsBusy = true;
+        var request = new object();
+        SynchronizationContext? ui = SynchronizationContext.Current;
+        SetAuthorizing(request, null, browserOpened: false);
         SyncAuthorizationOutcome outcome;
         try
         {
-            outcome = await _authorization.RequestAsync(Account, _scope, Context.Lifetime);
+            outcome = await _authorization.RequestAsync(Account, _scope, started => OnAuthorizationStarted(ui, request, started), Context.Lifetime);
         }
         finally
         {
+            SetAuthorizing(null, null, browserOpened: false);
             IsBusy = false;
         }
 
@@ -421,6 +454,45 @@ public abstract class SyncSectionViewModel : ObservableObject, IDisposable
 
         Message = AccountsSettingsStrings.Get("Sync.Authorization." + outcome);
     });
+
+    /// <summary>授權網址產生、瀏覽器嘗試開啟之後：可能在介面執行緒以外的執行緒上被呼叫；要求已經結束時忽略。</summary>
+    private void OnAuthorizationStarted(SynchronizationContext? ui, object request, OAuthAuthorizationStarted started)
+    {
+        void Apply()
+        {
+            if (ReferenceEquals(_authorizing, request))
+            {
+                SetAuthorizing(request, started.AuthorizationUri, started.BrowserOpened);
+            }
+        }
+
+        if (ui is null || ui == SynchronizationContext.Current)
+        {
+            Apply();
+        }
+        else
+        {
+            ui.Post(_ => Apply(), null);
+        }
+    }
+
+    private void SetAuthorizing(object? request, Uri? address, bool browserOpened)
+    {
+        _authorizing = request;
+        _authorizationAddress = address;
+        _browserOpened = browserOpened;
+        OnPropertyChanged(nameof(IsAuthorizing));
+        OnPropertyChanged(nameof(AuthorizationWaitingText));
+        CopyAuthorizationAddressCommand.NotifyCanExecuteChanged();
+    }
+
+    private void CopyAuthorizationAddress()
+    {
+        if (_authorizationAddress is { } address && Services.Platform is { } platform)
+        {
+            Message = platform.CopyText(address.AbsoluteUri) ? AccountsSettingsStrings.Get("Sync.Authorization.AddressCopied") : null;
+        }
+    }
 
     private void SyncNow()
     {
@@ -500,6 +572,9 @@ public sealed class ContactSyncSectionViewModel : SyncSectionViewModel
         {
             ContactSyncEnableOutcome.Enabled => new EnableResult(EnableKind.Enabled),
             ContactSyncEnableOutcome.HostConfirmationRequired => new EnableResult(EnableKind.HostConfirmation, Host: result.Host),
+            ContactSyncEnableOutcome.PausedAfterRestore => new EnableResult(
+                EnableKind.Failed,
+                AccountsSettingsStrings.Format("Sync.EnableFailed", AccountsSettingsStrings.Get("Contacts.Outcome.PausedAfterRestore"))),
             _ when result.Failure == ContactSyncFailure.ScopeNotGranted && IsOAuth => new EnableResult(EnableKind.AuthorizationRequired),
             _ => new EnableResult(
                 EnableKind.Failed,

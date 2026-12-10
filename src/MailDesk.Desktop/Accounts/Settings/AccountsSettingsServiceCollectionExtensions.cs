@@ -147,13 +147,20 @@ internal sealed class DesktopAccountSettingsNavigation(IServiceProvider provider
         provider.GetService<IAiSettingsLauncher>()?.Open(AiSettingsPageIds.SmartTriage);
 }
 
-/// <summary>以 OAuth 的漸進同意取得通訊錄或行事曆的授權範圍：在系統瀏覽器中要求，結果對應到區段的分類。</summary>
+/// <summary>
+/// 以 OAuth 的漸進同意取得通訊錄或行事曆的授權範圍：在系統瀏覽器中要求（授權網址交給區段，瀏覽器沒有開啟時可以複製），
+/// 結果對應到區段的分類。
+/// </summary>
 internal sealed class OAuthSyncAuthorization(IOAuthScopeConsent consent) : ISyncAuthorization
 {
-    public async Task<SyncAuthorizationOutcome> RequestAsync(AccountId account, SyncAuthorizationScope scope, CancellationToken cancellationToken)
+    public async Task<SyncAuthorizationOutcome> RequestAsync(
+        AccountId account,
+        SyncAuthorizationScope scope,
+        Action<OAuthAuthorizationStarted>? authorizationStarted,
+        CancellationToken cancellationToken)
     {
         OAuthScopeKind kind = scope == SyncAuthorizationScope.Calendar ? OAuthScopeKind.Calendar : OAuthScopeKind.Contacts;
-        OAuthConsentResult result = await consent.RequestAsync(account, kind, authorizationStarted: null, cancellationToken);
+        OAuthConsentResult result = await consent.RequestAsync(account, kind, authorizationStarted, cancellationToken);
         return result.Outcome switch
         {
             OAuthConsentOutcome.Granted => SyncAuthorizationOutcome.Granted,
@@ -169,7 +176,11 @@ internal sealed class OAuthSyncAuthorization(IOAuthScopeConsent consent) : ISync
 /// <summary>沒有登錄漸進同意的服務時（範例資料與測試的組合）的授權：一律回報不支援（說明這個版本還不能取得授權），不開啟瀏覽器。</summary>
 internal sealed class UnavailableSyncAuthorization : ISyncAuthorization
 {
-    public Task<SyncAuthorizationOutcome> RequestAsync(AccountId account, SyncAuthorizationScope scope, CancellationToken cancellationToken) =>
+    public Task<SyncAuthorizationOutcome> RequestAsync(
+        AccountId account,
+        SyncAuthorizationScope scope,
+        Action<OAuthAuthorizationStarted>? authorizationStarted,
+        CancellationToken cancellationToken) =>
         Task.FromResult(SyncAuthorizationOutcome.NotSupported);
 }
 

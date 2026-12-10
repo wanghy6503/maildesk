@@ -456,6 +456,9 @@
   <data name="Calendar.Outcome.PausedAfterRestore" xml:space="preserve">
     <value>還原後暫停同步中，解除暫停之後再開啟</value>
   </data>
+  <data name="Contacts.Outcome.PausedAfterRestore" xml:space="preserve">
+    <value>還原後暫停同步中，解除暫停之後再開啟</value>
+  </data>
   <data name="Calendar.Outcome.AuthorizationRequired" xml:space="preserve">
     <value>無法讀取帳號的密碼，請先重新登入</value>
   </data>
@@ -518,5 +521,20 @@
   </data>
   <data name="Sync.Authorization.Failed" xml:space="preserve">
     <value>沒有取得授權（被拒絕或無法完成），維持關閉。</value>
+  </data>
+  <data name="Sync.Authorization.Waiting.Starting" xml:space="preserve">
+    <value>正在準備授權…</value>
+  </data>
+  <data name="Sync.Authorization.Waiting.Opened" xml:space="preserve">
+    <value>請在瀏覽器中完成授權。</value>
+  </data>
+  <data name="Sync.Authorization.Waiting.NotOpened" xml:space="preserve">
+    <value>瀏覽器沒有開啟。請複製授權網址，在瀏覽器中開啟並完成授權。</value>
+  </data>
+  <data name="Sync.Authorization.Copy" xml:space="preserve">
+    <value>複製授權網址</value>
+  </data>
+  <data name="Sync.Authorization.AddressCopied" xml:space="preserve">
+    <value>已複製授權網址。</value>
   </data>
 </root>

@@ -187,6 +187,9 @@ public enum ContactSyncEnableOutcome
 
     /// <summary>送出帳密之前需要使用者確認服務的主機（<see cref="ContactSyncEnableResult.Host"/>）；確認後帶著它再開啟一次。</summary>
     HostConfirmationRequired,
+
+    /// <summary>還原後的暫停期間不連線（不探索、不開啟），維持關閉；解除暫停之後再開啟。</summary>
+    PausedAfterRestore,
 }
 
 /// <summary>開啟同步的結果。</summary>
@@ -277,7 +280,8 @@ public interface IContactSync
 
     /// <summary>
     /// 開啟同步：先探索服務，成功後在一個交易中建立通訊錄並保存設定，再開始第一次同步。探索失敗時維持關閉並說明原因。
-    /// 已開啟時重新探索並更新設定（例如使用者輸入了新的網址）。
+    /// 已開啟時重新探索並更新設定（例如使用者輸入了新的網址）。還原後的暫停期間不探索，以
+    /// <see cref="ContactSyncEnableOutcome.PausedAfterRestore"/> 回報，設定不變。
     /// </summary>
     /// <exception cref="KeyNotFoundException">帳號不存在。</exception>
     Task<ContactSyncEnableResult> EnableAsync(AccountId account, ContactSyncEnableRequest request, CancellationToken cancellationToken = default);

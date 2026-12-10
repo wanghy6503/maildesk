@@ -61,6 +61,29 @@ public sealed class ContactSyncTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Turning_sync_on_while_the_restored_profile_is_paused_reports_the_pause_and_does_not_discover()
+    {
+        _f.Server.AddCollection("work", "Work");
+        _f.Hold.Hold();
+
+        // 探索若被執行，這個失敗會成為結果
+        _f.Server.DiscoveryFailure = new ContactSyncException(ContactSyncFailure.Unreachable);
+        ContactSyncEnableResult held = await _f.Sync.EnableAsync(ContactSyncFixture.Account, new ContactSyncEnableRequest { Url = new Uri("https://dav.example.com/") }, Token);
+
+        Assert.Equal((ContactSyncEnableOutcome.PausedAfterRestore, ContactSyncFailure.None), (held.Outcome, held.Failure));
+        ContactSyncSettings settings = (await _f.Sync.GetSettingsAsync(ContactSyncFixture.Account, Token))!;
+        Assert.False(settings.Enabled);
+        Assert.Null(settings.UserUrl);
+        Assert.Single(await _f.Book.ListAddressBooksAsync(Token));
+        Assert.Equal(0, _f.Server.Sessions);
+
+        _f.Server.DiscoveryFailure = null;
+        await _f.Hold.ReleaseAsync(Token);
+        await _f.EnableAsync();
+        Assert.Equal(2, (await _f.Book.ListAddressBooksAsync(Token)).Count);
+    }
+
+    [Fact]
     public async Task Changes_on_the_server_are_pulled_incrementally()
     {
         FakeCollection work = _f.Server.AddCollection("work", "Work");
