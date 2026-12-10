@@ -562,25 +562,30 @@
                             DayCount="{Binding Days.Count}"
                             HourHeight="48"
                             ItemsSource="{Binding Segments}">
-                <calendar:CalendarTimeGridPanel.ItemTemplate>
-                  <DataTemplate DataType="{x:Type model:CalendarTimedSegment}">
-                    <Grid>
-                      <Button Content="{Binding}"
-                              ContentTemplate="{StaticResource Calendar.EventContent}"
-                              DataContext="{Binding Item}"
-                              Style="{StaticResource Calendar.EventChip}"
-                              VerticalContentAlignment="Top"
-                              Visibility="{Binding Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-                      <Button VerticalAlignment="Top"
-                              AutomationProperties.AutomationId="MailDesk.Calendar.More"
-                              Command="{Binding DataContext.OpenOverflowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                              CommandParameter="{Binding Date}"
-                              Content="{Binding MoreText}"
-                              Style="{StaticResource Calendar.CellButton}"
-                              Visibility="{Binding MoreText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-                    </Grid>
-                  </DataTemplate>
-                </calendar:CalendarTimeGridPanel.ItemTemplate>
+                <!-- 事件與「還有 N 個」各自的範本：事件的元素不必帶著一個隱藏的「還有 N 個」 -->
+                <calendar:CalendarTimeGridPanel.ItemTemplateSelector>
+                  <calendar:CalendarSegmentTemplateSelector>
+                    <calendar:CalendarSegmentTemplateSelector.Event>
+                      <DataTemplate DataType="{x:Type model:CalendarTimedSegment}">
+                        <Button Content="{Binding}"
+                                ContentTemplate="{StaticResource Calendar.EventContent}"
+                                DataContext="{Binding Item}"
+                                Style="{StaticResource Calendar.EventChip}"
+                                VerticalContentAlignment="Top" />
+                      </DataTemplate>
+                    </calendar:CalendarSegmentTemplateSelector.Event>
+                    <calendar:CalendarSegmentTemplateSelector.More>
+                      <DataTemplate DataType="{x:Type model:CalendarTimedSegment}">
+                        <Button VerticalAlignment="Top"
+                                AutomationProperties.AutomationId="MailDesk.Calendar.More"
+                                Command="{Binding DataContext.OpenOverflowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding Date}"
+                                Content="{Binding MoreText}"
+                                Style="{StaticResource Calendar.CellButton}" />
+                      </DataTemplate>
+                    </calendar:CalendarSegmentTemplateSelector.More>
+                  </calendar:CalendarSegmentTemplateSelector>
+                </calendar:CalendarTimeGridPanel.ItemTemplateSelector>
               </calendar:CalendarTimeGridPanel>
               <Canvas x:Name="NowLayer" Grid.Column="1" IsHitTestVisible="False">
                 <Border x:Name="NowLine"

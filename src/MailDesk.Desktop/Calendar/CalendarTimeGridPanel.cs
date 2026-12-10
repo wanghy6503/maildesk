@@ -28,6 +28,9 @@ internal sealed class CalendarTimeGridPanel : CalendarItemsPanel
     /// <summary>事件的寬度小於這個值時只畫出顏色。</summary>
     public const double NarrowWidth = 40;
 
+    private static readonly object EventKind = new();
+    private static readonly object MoreKind = new();
+
     public static bool GetIsNarrow(DependencyObject element) => (bool)element.GetValue(IsNarrowProperty);
 
     public static void SetIsNarrow(DependencyObject element, bool value) => element.SetValue(IsNarrowProperty, value);
@@ -52,6 +55,9 @@ internal sealed class CalendarTimeGridPanel : CalendarItemsPanel
     protected override object KeyOf(object item) => item is CalendarTimedSegment segment
         ? segment.Item is { } occurrence ? (object)(occurrence, segment.Date) : (segment.Date, segment.Slot.Group)
         : item;
+
+    /// <summary>事件與「還有 N 個」使用不同的範本。</summary>
+    protected override object KindOf(object item) => item is CalendarTimedSegment { Item: null } ? MoreKind : EventKind;
 
     protected override Size MeasureItems(Size availableSize)
     {
@@ -97,6 +103,17 @@ internal sealed class CalendarTimeGridPanel : CalendarItemsPanel
         double height = Math.Max(1, ((segment.EndMinute - segment.StartMinute) / 60 * HourHeight) - 1);
         return new Rect(left, top, Math.Max(1, columnWidth - 3), height);
     }
+}
+
+/// <summary>格線上的段落的範本：事件是 <see cref="Event"/>，「還有 N 個」是 <see cref="More"/>。</summary>
+internal sealed class CalendarSegmentTemplateSelector : DataTemplateSelector
+{
+    public DataTemplate? Event { get; set; }
+
+    public DataTemplate? More { get; set; }
+
+    public override DataTemplate? SelectTemplate(object item, DependencyObject container) =>
+        item is CalendarTimedSegment { Item: null } ? More : Event;
 }
 
 /// <summary>

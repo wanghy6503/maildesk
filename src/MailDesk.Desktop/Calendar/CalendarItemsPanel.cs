@@ -38,6 +38,9 @@ internal class CalendarItemsPanel : Panel
     public static readonly DependencyProperty ItemTemplateProperty = DependencyProperty.Register(
         nameof(ItemTemplate), typeof(DataTemplate), typeof(CalendarItemsPanel), new PropertyMetadata(null, (owner, _) => ((CalendarItemsPanel)owner).OnItemTemplateChanged()));
 
+    public static readonly DependencyProperty ItemTemplateSelectorProperty = DependencyProperty.Register(
+        nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(CalendarItemsPanel), new PropertyMetadata(null, (owner, _) => ((CalendarItemsPanel)owner).OnItemTemplateChanged()));
+
     private readonly List<ContentPresenter> _shown = [];
     private readonly List<ContentPresenter> _spare = [];
     private bool _stale;
@@ -54,6 +57,15 @@ internal class CalendarItemsPanel : Panel
     {
         get => (DataTemplate?)GetValue(ItemTemplateProperty);
         set => SetValue(ItemTemplateProperty, value);
+    }
+
+    /// <summary>
+    /// 依項目選擇範本（例如事件與「還有 N 個」）；空出來的元素優先給同一種（<see cref="KindOf"/>）的項目，範本不必重新建立。
+    /// </summary>
+    public DataTemplateSelector? ItemTemplateSelector
+    {
+        get => (DataTemplateSelector?)GetValue(ItemTemplateSelectorProperty);
+        set => SetValue(ItemTemplateSelectorProperty, value);
     }
 
     /// <summary>顯示中的元素，依項目的順序；每個元素的 <see cref="ContentPresenter.Content"/> 是它的項目。</summary>
@@ -76,6 +88,9 @@ internal class CalendarItemsPanel : Panel
         CalendarMonthCellViewModel cell => cell.Date,
         _ => item,
     };
+
+    /// <summary>項目的種類（使用不同範本的項目是不同的種類）；預設只有一種。</summary>
+    protected virtual object KindOf(object item) => string.Empty;
 
     protected sealed override Size MeasureOverride(Size availableSize)
     {
@@ -151,14 +166,26 @@ internal class CalendarItemsPanel : Panel
             }
         }
 
-        // 其餘的項目依原本的順序使用空出來的元素（同一個位置的格子沿用同一個元素），再來是備用的，都沒有時才建立
+        // 其餘的項目依原本的順序使用空出來的同一種元素（同一個位置的格子沿用同一個元素），再來是備用的；
+        // 沒有同一種時才用另一種（要換範本），都沒有時才建立
         var taken = new HashSet<ContentPresenter>(assigned.OfType<ContentPresenter>());
-        var freed = new Queue<ContentPresenter>(_shown.Concat(_spare).Where(element => !taken.Contains(element)));
+        var freed = new Dictionary<object, Queue<ContentPresenter>>();
+        foreach (ContentPresenter element in _shown.Concat(_spare).Where(element => !taken.Contains(element)))
+        {
+            object kind = element.Content is { } content ? KindOf(content) : string.Empty;
+            if (!freed.TryGetValue(kind, out Queue<ContentPresenter>? queue))
+            {
+                freed[kind] = queue = new Queue<ContentPresenter>();
+            }
+
+            queue.Enqueue(element);
+        }
+
         _shown.Clear();
         _spare.Clear();
         for (int index = 0; index < items.Count; index++)
         {
-            ContentPresenter element = assigned[index] ?? (freed.Count > 0 ? freed.Dequeue() : Create());
+            ContentPresenter element = assigned[index] ?? Take(KindOf(items[index])) ?? Create();
             if (!Equals(element.Content, items[index]))
             {
                 element.Content = items[index];
@@ -172,9 +199,8 @@ internal class CalendarItemsPanel : Panel
             _shown.Add(element);
         }
 
-        while (freed.Count > 0)
+        foreach (ContentPresenter element in freed.Values.SelectMany(queue => queue))
         {
-            ContentPresenter element = freed.Dequeue();
             if (element.Visibility != Visibility.Collapsed)
             {
                 element.Visibility = Visibility.Collapsed;
@@ -182,11 +208,21 @@ internal class CalendarItemsPanel : Panel
 
             _spare.Add(element);
         }
+
+        ContentPresenter? Take(object kind)
+        {
+            if (freed.TryGetValue(kind, out Queue<ContentPresenter>? same) && same.Count > 0)
+            {
+                return same.Dequeue();
+            }
+
+            return freed.Values.FirstOrDefault(queue => queue.Count > 0)?.Dequeue();
+        }
     }
 
     private ContentPresenter Create()
     {
-        var element = new ContentPresenter { ContentTemplate = ItemTemplate };
+        var element = new ContentPresenter { ContentTemplate = ItemTemplate, ContentTemplateSelector = ItemTemplateSelector };
         Children.Add(element);
         return element;
     }
@@ -195,7 +231,9 @@ internal class CalendarItemsPanel : Panel
     {
         foreach (UIElement child in Children)
         {
-            ((ContentPresenter)child).ContentTemplate = ItemTemplate;
+            var element = (ContentPresenter)child;
+            element.ContentTemplate = ItemTemplate;
+            element.ContentTemplateSelector = ItemTemplateSelector;
         }
     }
 

@@ -700,8 +700,8 @@ public sealed partial class CalendarViewModel : ObservableObject, ICalendarOccur
             CultureInfo culture = CultureInfo.CurrentCulture;
             DayOfWeek firstDay = FirstDayOfWeek;
 
-            // 只有最新的一次查詢會換上，所以它開始時畫面上的事件就是換上時畫面上的事件
-            IReadOnlyDictionary<CalendarEventKey, CalendarEventItemViewModel>? previous = _frame?.ByKey;
+            // 只有最新的一次查詢會換上，所以它開始時的畫面就是換上時的畫面；沿用的是那個畫面與之前幾個畫面中的事件
+            IReadOnlyDictionary<CalendarEventKey, CalendarKnownEvent>? previous = _frame?.Known;
 
             // 查詢與排版都在背景執行，介面執行緒只換上排好的畫面
             CalendarFrame frame = await Task.Run(
