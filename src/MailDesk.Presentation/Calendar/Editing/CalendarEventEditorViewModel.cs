@@ -186,6 +186,9 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
     /// <summary>主辦人：可以改所有欄位。</summary>
     public bool CanEditDetails => Role == CalendarEventRole.Organizer;
 
+    /// <summary>標題、時間、地點、描述、來賓與重複唯讀（來賓）。</summary>
+    public bool IsDetailsReadOnly => !CanEditDetails;
+
     /// <summary>來賓：只能改提醒與顯示為。</summary>
     public bool IsGuest => Role == CalendarEventRole.Guest;
 

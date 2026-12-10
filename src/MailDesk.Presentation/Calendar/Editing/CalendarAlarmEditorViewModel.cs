@@ -247,6 +247,7 @@ public sealed class CalendarAlarmEditorViewModel : ObservableObject
         {
             if (SetProperty(ref _isEditable, value))
             {
+                OnPropertyChanged(nameof(IsReadOnly));
                 AddCommand.NotifyCanExecuteChanged();
                 foreach (CalendarAlarmRowViewModel row in _rows)
                 {
@@ -255,6 +256,9 @@ public sealed class CalendarAlarmEditorViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>唯讀：只顯示提醒的摘要。</summary>
+    public bool IsReadOnly => !IsEditable;
 
     /// <summary>提醒不能以介面表示：唯讀顯示並說明。</summary>
     public bool IsUnrepresentable { get; init; }

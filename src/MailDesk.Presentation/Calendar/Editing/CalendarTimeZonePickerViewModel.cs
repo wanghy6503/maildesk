@@ -253,7 +253,11 @@ public sealed partial class CalendarTimeZonePickerViewModel : ObservableObject
 
     private void Filter()
     {
-        _results = [.. _all.Where(choice => Matches(choice.Zone, _searchText))];
+        // 許多時區共用同一個 Windows 的顯示名稱（例如「大阪、札幌、東京」也是其他城市的名稱），名稱本身符合的排在前面
+        string text = _searchText.Trim();
+        _results = [.. _all
+            .Where(choice => Matches(choice.Zone, text))
+            .OrderBy(choice => text.Length > 0 && !choice.Id.Replace('_', ' ').Contains(text, StringComparison.OrdinalIgnoreCase))];
         SelectedResult = _results.FirstOrDefault(choice => choice.Id == _id) ?? (_results.Count > 0 ? _results[0] : null);
         OnPropertyChanged(nameof(Results));
         OnPropertyChanged(nameof(HasNoResults));

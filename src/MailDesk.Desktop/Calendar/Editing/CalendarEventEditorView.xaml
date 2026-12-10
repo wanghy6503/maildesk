@@ -1,0 +1,639 @@
+<UserControl x:Class="MailDesk.Desktop.Calendar.Editing.CalendarEventEditorView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:calendar="clr-namespace:MailDesk.Desktop.Calendar"
+             xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
+             xmlns:editing="clr-namespace:MailDesk.Presentation.Calendar.Editing;assembly=MailDesk.Presentation"
+             xmlns:mail="clr-namespace:MailDesk.DesignSystem.Mail;assembly=MailDesk.DesignSystem"
+             xmlns:presentationRecipients="clr-namespace:MailDesk.Presentation.Compose.Recipients;assembly=MailDesk.Presentation"
+             xmlns:recipients="clr-namespace:MailDesk.Desktop.Compose.Recipients"
+             xmlns:shell="clr-namespace:MailDesk.Desktop.Shell"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=editing:CalendarEventEditorViewModel}"
+             d:DesignWidth="360"
+             d:DesignHeight="900"
+             MinWidth="320"
+             MaxWidth="400"
+             AutomationProperties.AutomationId="MailDesk.Calendar.Editor"
+             AutomationProperties.Name="{Binding Title}"
+             Background="{DynamicResource Md.Brush.Surface.Content}"
+             FontFamily="{DynamicResource Md.Font.Family.Ui}">
+  <!--
+    事件編輯器：行事曆右側窗格中的表單（寬 320 ～ 400）。欄位由上而下是標題、行事曆（新事件）、全天、開始與結束、時區、重複、地點、
+    來賓、顯示為、提醒與描述；下方固定儲存、取消、刪除與來賓的提議新時間。重複的事件儲存或刪除時，範圍的詢問蓋在表單上方，
+    表單在詢問期間停用，焦點只在詢問之中
+  -->
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible" />
+    <recipients:HiddenWhenTrueConverter x:Key="Hidden" />
+    <recipients:RecipientProblemConverter x:Key="ProblemConverter" />
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Caption}">
+      <Setter Property="Margin" Value="0,12,0,4" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Caption}">
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Secondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Md.Text.Caption}">
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Status.Danger.Text}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+    </Style>
+
+    <!-- 選項的自動化名稱：沒有設定時螢幕助讀程式念出的是資料物件的型別文字 -->
+    <Style x:Key="OptionItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+    </Style>
+
+    <Style x:Key="Options" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="ItemTemplate">
+        <Setter.Value>
+          <DataTemplate>
+            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="ItemContainerStyle" Value="{StaticResource OptionItem}" />
+    </Style>
+
+    <DataTemplate x:Key="ChipTemplate" DataType="{x:Type presentationRecipients:RecipientToken}">
+      <mail:RecipientChip Margin="0,2,4,2"
+                          Address="{Binding Address, Mode=OneTime}"
+                          DisplayName="{Binding DisplayName, Mode=OneTime}"
+                          IsSelected="{Binding IsSelected, Mode=OneWay}"
+                          IsTabStop="False"
+                          Problem="{Binding Problem, Mode=OneTime, Converter={StaticResource ProblemConverter}}" />
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <DockPanel x:Name="EditorContent">
+      <!-- 標題與關閉 -->
+      <DockPanel Margin="16,12,8,0" DockPanel.Dock="Top">
+        <controls:Button VerticalAlignment="Top"
+                         AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Close"
+                         AutomationProperties.Name="{Binding CloseLabel}"
+                         Command="{Binding CloseCommand}"
+                         DockPanel.Dock="Right"
+                         Style="{DynamicResource Md.Button.Icon}"
+                         ToolTip="{Binding CloseLabel}">
+          <ui:SymbolIcon Symbol="Dismiss24" />
+        </controls:Button>
+        <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Title"
+                   AutomationProperties.HeadingLevel="Level2"
+                   Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                   Style="{DynamicResource Md.Text.Subtitle}"
+                   Text="{Binding Title}"
+                   TextWrapping="Wrap" />
+      </DockPanel>
+
+      <!-- 動作：一行放不下時換行，英文較長的文字也不截斷 -->
+      <Border Padding="16,8,16,12"
+              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="0,1,0,0"
+              DockPanel.Dock="Bottom">
+        <StackPanel>
+          <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.SaveHelp"
+                     Margin="0,0,0,8"
+                     Style="{StaticResource Note}"
+                     Text="{Binding SaveHelp}"
+                     Visibility="{Binding SaveHelp, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+          <WrapPanel>
+            <controls:Button x:Name="SaveButton"
+                             Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Save"
+                             AutomationProperties.HelpText="{Binding SaveHelp}"
+                             Command="{Binding SaveCommand}"
+                             Content="{Binding SaveText}"
+                             Style="{DynamicResource Md.Button.Primary}" />
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Cancel"
+                             Command="{Binding CloseCommand}"
+                             Content="{Binding CloseText}"
+                             Style="{DynamicResource Md.Button.Standard}" />
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Delete"
+                             Command="{Binding DeleteCommand}"
+                             Content="{Binding DeleteText}"
+                             Style="{DynamicResource Md.Button.Danger}"
+                             Visibility="{Binding CanDelete, Converter={StaticResource Visible}}" />
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.ProposeTime"
+                             Command="{Binding ProposeNewTimeCommand}"
+                             Content="{Binding ProposeNewTimeText}"
+                             Style="{DynamicResource Md.Button.Standard}"
+                             Visibility="{Binding CanProposeNewTime, Converter={StaticResource Visible}}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <ScrollViewer x:Name="Scroller"
+                    Focusable="False"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16,4,16,16">
+          <calendar:CalendarItemsControl Focusable="False" IsTabStop="False" ItemsSource="{Binding Notices}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <mail:InlineNotice Margin="0,8,0,0"
+                                   AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Notice"
+                                   Message="{Binding}"
+                                   Severity="Info" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </calendar:CalendarItemsControl>
+          <mail:InlineNotice Margin="0,8,0,0"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Problem"
+                             AutomationProperties.LiveSetting="Assertive"
+                             Message="{Binding Problem}"
+                             Severity="Error"
+                             Visibility="{Binding Problem, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+          <!-- 標題 -->
+          <TextBlock x:Name="SummaryLabel" Style="{StaticResource FieldLabel}" Text="{Binding SummaryLabel}" />
+          <ui:TextBox x:Name="SummaryBox"
+                      AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Summary"
+                      AutomationProperties.Name="{Binding SummaryLabel}"
+                      IsReadOnly="{Binding IsDetailsReadOnly}"
+                      PlaceholderText="{Binding SummaryPlaceholder}"
+                      Text="{Binding Summary, UpdateSourceTrigger=PropertyChanged}" />
+
+          <!-- 行事曆：只有新事件可以選 -->
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CalendarLabel}" />
+          <ComboBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Calendar"
+                    AutomationProperties.Name="{Binding CalendarLabel}"
+                    ItemsSource="{Binding Calendars}"
+                    SelectedItem="{Binding SelectedCalendar}"
+                    Style="{StaticResource Options}"
+                    Visibility="{Binding IsNew, Converter={StaticResource Visible}}" />
+          <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.CalendarName"
+                     Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                     Style="{DynamicResource Md.Text.Body}"
+                     Text="{Binding CalendarText}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding CalendarText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+          <!-- 時間 -->
+          <CheckBox Margin="0,12,0,0"
+                    AutomationProperties.AutomationId="MailDesk.Calendar.Editor.AllDay"
+                    Content="{Binding AllDayLabel}"
+                    IsChecked="{Binding IsAllDay}"
+                    IsEnabled="{Binding CanEditDetails}" />
+          <Grid Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="8" />
+              <ColumnDefinition Width="96" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding StartDateLabel}" />
+            <TextBlock Grid.Column="2"
+                       Style="{StaticResource FieldLabel}"
+                       Text="{Binding StartTimeLabel}"
+                       Visibility="{Binding IsTimed, Converter={StaticResource Visible}}" />
+            <controls:DatePicker Grid.Row="1"
+                                 AutomationProperties.AutomationId="MailDesk.Calendar.Editor.StartDate"
+                                 AutomationProperties.Name="{Binding StartDateLabel}"
+                                 IsEnabled="{Binding CanEditDetails}"
+                                 SelectedDate="{Binding StartDate, UpdateSourceTrigger=PropertyChanged}" />
+            <ui:TextBox Grid.Row="1"
+                        Grid.Column="2"
+                        AutomationProperties.AutomationId="MailDesk.Calendar.Editor.StartTime"
+                        AutomationProperties.HelpText="{Binding TimeHint}"
+                        AutomationProperties.Name="{Binding StartTimeLabel}"
+                        ClearButtonEnabled="False"
+                        IsReadOnly="{Binding IsDetailsReadOnly}"
+                        Text="{Binding StartTime, UpdateSourceTrigger=LostFocus}"
+                        ToolTip="{Binding TimeHint}"
+                        Visibility="{Binding IsTimed, Converter={StaticResource Visible}}" />
+            <TextBlock Grid.Row="2" Style="{StaticResource FieldLabel}" Text="{Binding EndDateLabel}" />
+            <TextBlock Grid.Row="2"
+                       Grid.Column="2"
+                       Style="{StaticResource FieldLabel}"
+                       Text="{Binding EndTimeLabel}"
+                       Visibility="{Binding IsTimed, Converter={StaticResource Visible}}" />
+            <controls:DatePicker Grid.Row="3"
+                                 AutomationProperties.AutomationId="MailDesk.Calendar.Editor.EndDate"
+                                 AutomationProperties.Name="{Binding EndDateLabel}"
+                                 IsEnabled="{Binding CanEditDetails}"
+                                 SelectedDate="{Binding EndDate, UpdateSourceTrigger=PropertyChanged}" />
+            <ui:TextBox Grid.Row="3"
+                        Grid.Column="2"
+                        AutomationProperties.AutomationId="MailDesk.Calendar.Editor.EndTime"
+                        AutomationProperties.HelpText="{Binding TimeHint}"
+                        AutomationProperties.Name="{Binding EndTimeLabel}"
+                        ClearButtonEnabled="False"
+                        IsReadOnly="{Binding IsDetailsReadOnly}"
+                        Text="{Binding EndTime, UpdateSourceTrigger=LostFocus}"
+                        ToolTip="{Binding TimeHint}"
+                        Visibility="{Binding IsTimed, Converter={StaticResource Visible}}" />
+          </Grid>
+          <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.TimeError"
+                     Style="{StaticResource ErrorText}"
+                     Text="{Binding TimeError}"
+                     Visibility="{Binding TimeError, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+          <!-- 時區：按鈕顯示目前的時區，展開後可以搜尋名稱、城市與位移 -->
+          <StackPanel DataContext="{Binding TimeZone}" Visibility="{Binding DataContext.IsTimed, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding Label}" />
+            <controls:Button x:Name="TimeZoneButton"
+                             HorizontalAlignment="Stretch"
+                             HorizontalContentAlignment="Left"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.TimeZone"
+                             AutomationProperties.HelpText="{Binding ChangeLabel}"
+                             AutomationProperties.Name="{Binding Text}"
+                             Command="{Binding ToggleCommand}"
+                             Style="{DynamicResource Md.Button.Standard}"
+                             ToolTip="{Binding ChangeLabel}">
+              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+            </controls:Button>
+            <StackPanel Margin="0,8,0,0" Visibility="{Binding IsOpen, Converter={StaticResource Visible}}">
+              <ui:TextBox x:Name="TimeZoneSearch"
+                          AutomationProperties.AutomationId="MailDesk.Calendar.Editor.TimeZoneSearch"
+                          AutomationProperties.Name="{Binding SearchLabel}"
+                          PlaceholderText="{Binding SearchLabel}"
+                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+              <ListBox x:Name="TimeZoneList"
+                       MaxHeight="220"
+                       Margin="0,4,0,0"
+                       AutomationProperties.AutomationId="MailDesk.Calendar.Editor.TimeZoneList"
+                       AutomationProperties.Name="{Binding ResultsLabel}"
+                       ItemsSource="{Binding Results}"
+                       SelectedItem="{Binding SelectedResult}"
+                       VirtualizingPanel.IsVirtualizing="True"
+                       Visibility="{Binding HasNoResults, Converter={StaticResource Hidden}}">
+                <ListBox.ItemContainerStyle>
+                  <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                  </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                  <DataTemplate DataType="{x:Type editing:CalendarTimeZoneChoice}">
+                    <StackPanel Margin="0,2">
+                      <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}" Style="{DynamicResource Md.Text.Body}" Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                      <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}" Style="{DynamicResource Md.Text.Caption}" Text="{Binding Detail}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.TimeZoneNoMatch"
+                         Style="{StaticResource Note}"
+                         Text="{Binding NoResultsText}"
+                         Visibility="{Binding HasNoResults, Converter={StaticResource Visible}}" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- 重複 -->
+          <StackPanel DataContext="{Binding Recurrence}">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding Label}" />
+            <ComboBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Recurrence"
+                      AutomationProperties.Name="{Binding Label}"
+                      IsEnabled="{Binding IsEnabled}"
+                      ItemsSource="{Binding Choices}"
+                      SelectedItem="{Binding SelectedChoice}"
+                      Style="{StaticResource Options}"
+                      Visibility="{Binding IsPickerVisible, Converter={StaticResource Visible}}" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.RecurrenceSummary"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{Binding ReadOnlySummary}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding ReadOnlySummary, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.RecurrenceRule"
+                       Style="{StaticResource Note}"
+                       Text="{Binding RawText}"
+                       Visibility="{Binding RawText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.RecurrenceExplanation"
+                       Style="{StaticResource Note}"
+                       Text="{Binding Explanation}"
+                       Visibility="{Binding Explanation, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+            <!-- 自訂的規則：按下套用才取代規則 -->
+            <Border x:Name="CustomRecurrence"
+                    Margin="0,8,0,0"
+                    Padding="12"
+                    BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Visibility="{Binding IsCustomOpen, Converter={StaticResource Visible}}">
+              <shell:AutomationGroup AutomationProperties.AutomationId="MailDesk.Calendar.Editor.CustomRecurrence" AutomationProperties.Name="{Binding CustomTitle}">
+                <StackPanel>
+                  <TextBlock AutomationProperties.HeadingLevel="Level3" Style="{DynamicResource Md.Text.BodyStrong}" Text="{Binding CustomTitle}" />
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="80" />
+                      <ColumnDefinition Width="8" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding IntervalLabel}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource FieldLabel}" Text="{Binding FrequencyLabel}" />
+                    <ui:TextBox x:Name="IntervalBox"
+                                Grid.Row="1"
+                                AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Interval"
+                                AutomationProperties.Name="{Binding IntervalLabel}"
+                                ClearButtonEnabled="False"
+                                Text="{Binding IntervalText, UpdateSourceTrigger=PropertyChanged}" />
+                    <ComboBox Grid.Row="1"
+                              Grid.Column="2"
+                              AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Frequency"
+                              AutomationProperties.Name="{Binding FrequencyLabel}"
+                              ItemsSource="{Binding Frequencies}"
+                              SelectedItem="{Binding SelectedFrequency}"
+                              Style="{StaticResource Options}" />
+                  </Grid>
+
+                  <StackPanel Visibility="{Binding IsWeekly, Converter={StaticResource Visible}}">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding WeekdaysLabel}" />
+                    <shell:AutomationGroup AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Weekdays" AutomationProperties.Name="{Binding WeekdaysLabel}">
+                      <calendar:CalendarItemsControl Focusable="False" IsTabStop="False" ItemsSource="{Binding Weekdays}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <WrapPanel />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="{x:Type editing:CalendarWeekdayChoice}">
+                            <CheckBox Margin="0,0,8,4"
+                                      MinWidth="0"
+                                      AutomationProperties.Name="{Binding Label}"
+                                      Content="{Binding ShortLabel}"
+                                      IsChecked="{Binding IsChecked}"
+                                      ToolTip="{Binding Label}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </calendar:CalendarItemsControl>
+                    </shell:AutomationGroup>
+                  </StackPanel>
+
+                  <StackPanel Visibility="{Binding IsYearly, Converter={StaticResource Visible}}">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding MonthLabel}" />
+                    <ComboBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Month"
+                              AutomationProperties.Name="{Binding MonthLabel}"
+                              ItemsSource="{Binding Months}"
+                              SelectedItem="{Binding SelectedMonth}"
+                              Style="{StaticResource Options}" />
+                  </StackPanel>
+
+                  <StackPanel Visibility="{Binding IsMonthlyOrYearly, Converter={StaticResource Visible}}">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding MonthlyLabel}" />
+                    <ComboBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.MonthlyOption"
+                              AutomationProperties.Name="{Binding MonthlyLabel}"
+                              ItemsSource="{Binding MonthlyOptions}"
+                              SelectedItem="{Binding SelectedMonthlyOption}"
+                              Style="{StaticResource Options}" />
+                  </StackPanel>
+
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding EndLabel}" />
+                  <ComboBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.RecurrenceEnd"
+                            AutomationProperties.Name="{Binding EndLabel}"
+                            ItemsSource="{Binding Ends}"
+                            SelectedItem="{Binding SelectedEnd}"
+                            Style="{StaticResource Options}" />
+                  <StackPanel Visibility="{Binding EndsAfterCount, Converter={StaticResource Visible}}">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CountLabel}" />
+                    <ui:TextBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Count"
+                                AutomationProperties.Name="{Binding CountLabel}"
+                                ClearButtonEnabled="False"
+                                Text="{Binding CountText, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                  <StackPanel Visibility="{Binding EndsOnDate, Converter={StaticResource Visible}}">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding UntilLabel}" />
+                    <controls:DatePicker AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Until"
+                                         AutomationProperties.Name="{Binding UntilLabel}"
+                                         SelectedDate="{Binding UntilDate, UpdateSourceTrigger=PropertyChanged}" />
+                  </StackPanel>
+                  <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.RecurrenceError"
+                             Style="{StaticResource ErrorText}"
+                             Text="{Binding CustomError}"
+                             Visibility="{Binding CustomError, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                  <WrapPanel Margin="0,12,0,0">
+                    <controls:Button Margin="0,0,8,0"
+                                     AutomationProperties.AutomationId="MailDesk.Calendar.Editor.ApplyRecurrence"
+                                     Command="{Binding ApplyCustomCommand}"
+                                     Content="{Binding ApplyText}"
+                                     Style="{DynamicResource Md.Button.Primary}" />
+                    <controls:Button AutomationProperties.AutomationId="MailDesk.Calendar.Editor.CancelRecurrence"
+                                     Command="{Binding CancelCustomCommand}"
+                                     Content="{Binding CancelText}"
+                                     Style="{DynamicResource Md.Button.Standard}" />
+                  </WrapPanel>
+                </StackPanel>
+              </shell:AutomationGroup>
+            </Border>
+          </StackPanel>
+
+          <!-- 地點 -->
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding LocationLabel}" />
+          <ui:TextBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Location"
+                      AutomationProperties.Name="{Binding LocationLabel}"
+                      IsReadOnly="{Binding IsDetailsReadOnly}"
+                      Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}" />
+
+          <!-- 來賓：與撰寫的收件者相同的輸入與自動完成，欄位本身顯示名稱；來賓（不能修改）看不到欄位，名稱另外顯示 -->
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding GuestsLabel}" Visibility="{Binding CanEditDetails, Converter={StaticResource Hidden}}" />
+          <mail:RecipientInput x:Name="GuestsInput"
+                               Margin="0,12,0,0"
+                               AllowDrop="False"
+                               AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Guests"
+                               DataContext="{Binding Guests}"
+                               IsSuggestionListOpen="{Binding Suggestions.IsOpen, Mode=OneWay}"
+                               ItemTemplate="{StaticResource ChipTemplate}"
+                               ItemsSource="{Binding Tokens}"
+                               Label="{Binding DataContext.GuestsLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               SelectedSuggestionIndex="{Binding Suggestions.SelectedIndex, Mode=TwoWay}"
+                               Suggestions="{Binding Suggestions.Items}"
+                               Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                               Visibility="{Binding DataContext.CanEditDetails, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}" />
+          <calendar:CalendarItemsControl Margin="0,4,0,0"
+                                         AutomationProperties.AutomationId="MailDesk.Calendar.Editor.GuestAnswers"
+                                         Focusable="False"
+                                         IsTabStop="False"
+                                         ItemsSource="{Binding GuestRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type editing:CalendarGuestRow}">
+                <TextBlock Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                           Style="{DynamicResource Md.Text.BodySmall}"
+                           Text="{Binding Text}"
+                           TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </calendar:CalendarItemsControl>
+          <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.GuestsError"
+                     Style="{StaticResource ErrorText}"
+                     Text="{Binding GuestsError}"
+                     Visibility="{Binding GuestsError, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+
+          <!-- 顯示為 -->
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding ShowAsLabel}" />
+          <ComboBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.ShowAs"
+                    AutomationProperties.Name="{Binding ShowAsLabel}"
+                    ItemsSource="{Binding ShowAsChoices}"
+                    SelectedItem="{Binding SelectedShowAs}"
+                    Style="{StaticResource Options}" />
+
+          <!-- 提醒 -->
+          <StackPanel DataContext="{Binding Alarms}">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding Label}" />
+            <calendar:CalendarItemsControl Focusable="False" IsTabStop="False" ItemsSource="{Binding Rows}" Visibility="{Binding IsEditable, Converter={StaticResource Visible}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type editing:CalendarAlarmRowViewModel}">
+                  <StackPanel Margin="0,0,0,8">
+                    <DockPanel>
+                      <controls:Button Margin="4,0,0,0"
+                                       AutomationProperties.AutomationId="MailDesk.Calendar.Editor.RemoveAlarm"
+                                       AutomationProperties.Name="{Binding RemoveLabel}"
+                                       Command="{Binding RemoveCommand}"
+                                       DockPanel.Dock="Right"
+                                       Style="{DynamicResource Md.Button.Icon}"
+                                       ToolTip="{Binding RemoveLabel}">
+                        <ui:SymbolIcon Symbol="Dismiss24" />
+                      </controls:Button>
+                      <ComboBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Alarm"
+                                AutomationProperties.Name="{Binding Name}"
+                                ItemsSource="{Binding Choices}"
+                                SelectedItem="{Binding SelectedChoice}"
+                                Style="{StaticResource Options}" />
+                    </DockPanel>
+                    <Grid Margin="0,4,40,0" Visibility="{Binding IsCustom, Converter={StaticResource Visible}}">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <ui:TextBox AutomationProperties.AutomationId="MailDesk.Calendar.Editor.AlarmAmount"
+                                  AutomationProperties.Name="{Binding AmountLabel}"
+                                  ClearButtonEnabled="False"
+                                  Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" />
+                      <ComboBox Grid.Column="2"
+                                AutomationProperties.AutomationId="MailDesk.Calendar.Editor.AlarmUnit"
+                                AutomationProperties.Name="{Binding UnitLabel}"
+                                ItemsSource="{Binding Units}"
+                                SelectedItem="{Binding SelectedUnit}"
+                                Style="{StaticResource Options}" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource ErrorText}"
+                               Text="{Binding Error}"
+                               Visibility="{Binding Error, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </calendar:CalendarItemsControl>
+            <controls:Button HorizontalAlignment="Left"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.AddAlarm"
+                             Command="{Binding AddCommand}"
+                             Content="{Binding AddText}"
+                             Style="{DynamicResource Md.Button.Subtle}"
+                             Visibility="{Binding IsEditable, Converter={StaticResource Visible}}" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.AlarmLimit"
+                       Style="{StaticResource Note}"
+                       Text="{Binding LimitText}"
+                       Visibility="{Binding LimitText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.AlarmSummary"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{Binding Summary}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding IsReadOnly, Converter={StaticResource Visible}}" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.AlarmNotice"
+                       Style="{StaticResource Note}"
+                       Text="{Binding ReadOnlyNotice}"
+                       Visibility="{Binding ReadOnlyNotice, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+          </StackPanel>
+
+          <!-- 描述（純文字） -->
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding DescriptionLabel}" />
+          <ui:TextBox MinHeight="96"
+                      AcceptsReturn="True"
+                      AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Description"
+                      AutomationProperties.Name="{Binding DescriptionLabel}"
+                      ClearButtonEnabled="False"
+                      IsReadOnly="{Binding IsDetailsReadOnly}"
+                      Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                      TextWrapping="Wrap"
+                      VerticalContentAlignment="Top"
+                      VerticalScrollBarVisibility="Auto" />
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- 範圍的詢問：蓋住表單，焦點只在詢問之中；Esc 等於取消 -->
+    <Border x:Name="ScopeOverlay"
+            Background="{DynamicResource Md.Brush.Surface.Scrim}"
+            DataContext="{Binding ScopePrompt}"
+            KeyboardNavigation.TabNavigation="Cycle"
+            Visibility="{Binding IsOpen, Converter={StaticResource Visible}}">
+      <Border Margin="12"
+              Padding="16"
+              VerticalAlignment="Center"
+              Style="{DynamicResource Md.FloatingSurface}">
+        <shell:AutomationGroup AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Scope" AutomationProperties.Name="{Binding Title}">
+          <StackPanel>
+            <TextBlock AutomationProperties.HeadingLevel="Level2"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.Subtitle}"
+                       Text="{Binding Title}"
+                       TextWrapping="Wrap" />
+            <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.ScopeReason"
+                       Margin="0,8,0,0"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{Binding Reason}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding Reason, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            <shell:AutomationGroup Margin="0,8,0,0" AutomationProperties.AutomationId="MailDesk.Calendar.Editor.ScopeOptions" AutomationProperties.Name="{Binding OptionsLabel}">
+              <calendar:CalendarItemsControl x:Name="ScopeOptions" Focusable="False" IsTabStop="False" ItemsSource="{Binding Options}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type editing:CalendarScopeOption}">
+                    <RadioButton Margin="0,4,0,0"
+                                 AutomationProperties.AutomationId="{Binding Scope, StringFormat=MailDesk.Calendar.Editor.Scope.{0}}"
+                                 Content="{Binding Label}"
+                                 GroupName="CalendarEditScope"
+                                 IsChecked="{Binding IsSelected}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </calendar:CalendarItemsControl>
+            </shell:AutomationGroup>
+            <TextBlock Margin="0,8,0,0"
+                       Style="{StaticResource Note}"
+                       Text="{Binding Message}"
+                       Visibility="{Binding Message, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            <WrapPanel Margin="0,16,0,0" HorizontalAlignment="Right">
+              <controls:Button x:Name="ScopeConfirm"
+                               Margin="0,0,8,0"
+                               AutomationProperties.AutomationId="MailDesk.Calendar.Editor.ScopeConfirm"
+                               Command="{Binding ConfirmCommand}"
+                               Content="{Binding ConfirmText}"
+                               Style="{DynamicResource Md.Button.Primary}" />
+              <controls:Button x:Name="ScopeCancel"
+                               AutomationProperties.AutomationId="MailDesk.Calendar.Editor.ScopeCancel"
+                               Command="{Binding CancelCommand}"
+                               Content="{Binding CancelText}"
+                               Style="{DynamicResource Md.Button.Standard}" />
+            </WrapPanel>
+          </StackPanel>
+        </shell:AutomationGroup>
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

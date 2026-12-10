@@ -176,6 +176,9 @@ public sealed class CalendarRecurrenceEditorViewModel : ObservableObject
     /// <summary>規則不能以介面表示：唯讀顯示，儲存其他欄位時逐字保留。</summary>
     public bool IsUnrepresentable { get; }
 
+    /// <summary>顯示選擇器（規則可以表示）；不能表示時只顯示摘要與原文。</summary>
+    public bool IsPickerVisible => !IsUnrepresentable;
+
     /// <summary>選擇器可以使用。</summary>
     public bool IsEnabled => _isEnabled && !IsUnrepresentable;
 
