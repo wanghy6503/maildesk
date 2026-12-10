@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace MailDesk.Integration.Tests.Accounts;
 
 /// <summary>
-/// M19：兩個帳號都同步過之後移除帳號 A——A 的郵件、集合、檢查點、收件者歷史、全文索引、設定與機密都被刪除，
+/// 兩個帳號都同步過之後移除帳號 A——A 的郵件、集合、檢查點、收件者歷史、全文索引、設定與機密都被刪除，
 /// 只有 A 參照的內容檔案被刪除；B 的資料、設定、機密、內容檔案與 OAuth 用戶端登錄完全不變（以前後的完整內容比對）。
 /// </summary>
 [Collection(nameof(ProcessWideMimeSettings))]

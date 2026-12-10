@@ -64,7 +64,7 @@ internal static class MailOracle
                 problems.Add($"message {m.Id}: orphaned_at {m.OrphanedAt?.ToString(CultureInfo.InvariantCulture) ?? "null"} with {effective[m.Id].Copies.Count} effective copies");
             }
 
-            // D10：下載完整性
+            // 下載完整性
             PartRow[] bodies = [.. db.PartsByMessage[m.Id].Where(p => p.Role == "body")];
             long state = m.RawContentHash is not null ? 2 : bodies.Length > 0 && bodies.All(p => p.ContentHash is not null) ? 1 : 0;
             if (m.DownloadState != state)
@@ -338,13 +338,13 @@ internal static class MailOracle
             ? copy.PendingFrom == 0 && copy.Folder == operation.FolderId && copy.Epoch == epoch && copy.Uid == uid
             : operation.DependsOn is { } producer && copy.PendingFrom == producer;
 
-    /// <summary>D18、D20、D21、D22 與批次的參照。</summary>
+    /// <summary>操作的帳號歸屬、相依、未結束操作的目標、送出中的搬移，以及批次的參照。</summary>
     private static void CheckOperations(Database db, Dictionary<long, Projection> effective, List<string> problems)
     {
         ILookup<long, TargetRow> byOperation = db.Targets.ToLookup(t => t.OperationId);
         foreach (OperationRow o in db.Operations.Values)
         {
-            // D18：操作的目標、相依的操作、資料夾、目的地與標籤都和操作屬於同一個帳號
+            // 操作的目標、相依的操作、資料夾、目的地與標籤都和操作屬於同一個帳號
             foreach (long collection in new[] { o.FolderId, o.DestinationId, o.LabelId }.Where(c => c is not null).Select(c => c!.Value))
             {
                 if (db.Folders[collection].AccountId != o.AccountId)
@@ -369,13 +369,13 @@ internal static class MailOracle
                 continue;
             }
 
-            // D21：有未結束操作的郵件不被清除，所以未結束的操作一定還有目標
+            // 有未結束操作的郵件不被清除，所以未結束的操作一定還有目標
             if (targets.Length == 0)
             {
                 problems.Add($"operation {o.Id}: unfinished with no target");
             }
 
-            // D20：目標是待定副本的操作相依於產生它的操作；繫結之前沒有世代與 UID，繫結之後都有
+            // 目標是待定副本的操作相依於產生它的操作；繫結之前沒有世代與 UID，繫結之後都有
             if (o.UidValidity is null)
             {
                 if (o.DependsOn is null)
@@ -393,7 +393,7 @@ internal static class MailOracle
                 problems.Add($"operation {o.Id}: a target has no uid although the operation has an epoch");
             }
 
-            // D22：送出中的搬移有核對需要的資料
+            // 送出中的搬移有核對需要的資料
             if (o is { Kind: "move", State: "sending", DestinationUidNext: null })
             {
                 problems.Add($"operation {o.Id}: a move that is being sent has no destination UIDNEXT");

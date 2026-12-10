@@ -429,7 +429,7 @@ internal sealed partial class SyncHarness : IAsyncDisposable
         }
     }
 
-    /// <summary>每個資料夾的副本都屬於檢查點的世代（D14），檢查點的範圍合法（D15）。</summary>
+    /// <summary>每個資料夾的副本都屬於檢查點的世代，檢查點的範圍合法。</summary>
     private async Task AssertCheckpointsCoverCopiesAsync()
     {
         List<(long Folder, long Validity)> mismatched = await QueryAsync<(long, long)>(

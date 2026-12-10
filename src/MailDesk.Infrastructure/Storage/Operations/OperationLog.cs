@@ -593,7 +593,7 @@ public sealed class OperationLog
         _ => throw new ArgumentOutOfRangeException(nameof(intent), intent, null),
     };
 
-    /// <summary>D18：操作的資料夾、目的地與標籤都屬於它的帳號。</summary>
+    /// <summary>操作的資料夾、目的地與標籤都屬於它的帳號。</summary>
     private static void Verify(IWriteTransaction transaction, long account, params FolderId?[] collections)
     {
         long[] ids = [.. collections.Where(c => c.HasValue).Select(c => c!.Value.Value).Distinct()];
@@ -606,7 +606,7 @@ public sealed class OperationLog
         }
     }
 
-    /// <summary>D18：目標的郵件都屬於操作的帳號。</summary>
+    /// <summary>目標的郵件都屬於操作的帳號。</summary>
     private static void VerifyMessages(IWriteTransaction transaction, long account, IEnumerable<long> messages)
     {
         long[] ids = [.. messages.Distinct()];

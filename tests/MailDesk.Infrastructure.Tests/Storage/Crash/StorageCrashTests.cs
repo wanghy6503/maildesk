@@ -239,7 +239,7 @@ public sealed class StorageCrashTests : IDisposable
             Cancellation);
     }
 
-    /// <summary>D11：資料庫參照的每個內容檔案都存在。</summary>
+    /// <summary>資料庫參照的每個內容檔案都存在。</summary>
     private void AssertReferencedContentExists(ContentStore content)
     {
         using SqliteConnection connection = Open();

@@ -50,7 +50,7 @@ public sealed class ShellScreenshotTests
     }
 
     /// <summary>
-    /// 選取第一個討論串。單一窗格的版面中選取不會開啟閱讀檢視（規格把開啟留給明確的動作），
+    /// 選取第一個討論串。單一窗格的版面中選取不會開啟閱讀檢視（開啟要明確的動作），
     /// 因此只有閱讀窗格存在時才等待標頭出現。
     /// </summary>
     private static void SelectFirstThread(Shell shell)

@@ -90,7 +90,7 @@ public sealed record CalendarRecurrenceRule
 public readonly record struct CalendarAlarm(TimeSpan Offset);
 
 /// <summary>
-/// 事件可以編輯的欄位：看到的值與改成的值都以它表示。比較兩份欄位以規格的比較方式（文字逐字、時間以確切的時刻、
+/// 事件可以編輯的欄位：看到的值與改成的值都以它表示。比較兩份欄位的方式（文字逐字、時間以確切的時刻、
 /// 來賓以位址與角色的集合、提醒與規則以正規化的值），不以記錄的相等比較（清單是參考相等）。
 /// </summary>
 public sealed record CalendarEventFields

@@ -11,7 +11,7 @@ namespace MailDesk.Infrastructure.Tests.Storage.Operations;
 
 /// <summary>
 /// 操作的狀態轉換：每一種轉換寫入的已確認狀態與投影、相依操作的取消、同一封郵件的順序、
-/// 世代重設與刪除集合讓相關操作失敗，以及 D18、D20、D21、D22。
+/// 世代重設與刪除集合讓相關操作失敗，以及操作的帳號歸屬、相依、未結束操作的目標與送出中的搬移的不變條件。
 /// </summary>
 public sealed class OperationTransitionTests : IDisposable
 {
