@@ -70,7 +70,7 @@
 | ID | 功能 | 處置 | 說明 | Phase | 狀態 |
 |----|------|------|------|-------|------|
 | X01 | 聯絡人同步與完整管理 | 擴充 | CardDAV、Google、Microsoft 的通訊錄同步；編輯、群組、保留式 vCard 寫回 | 13 | 完成：[Phase 13 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-13-contacts-calendar.md)（對 Radicale 的雙向同步、Google 與 Microsoft 以假服務驗證；真實帳號待使用者在場） |
-| X02 | 行事曆檢視與同步 | 擴充 | 資料模型、重複事件展開、CalDAV 與 Google 同步、日／週／月／議程檢視、邀請卡片的衝突提示與加入行事曆 | 13 | 完成：[Phase 13 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-13-contacts-calendar.md)（對 Radicale 的同步與兩種寫入、重複事件與時區的回歸測試集；Microsoft 行事曆不支援；檢視切換的停頓未達標；真實帳號待使用者在場） |
+| X02 | 行事曆檢視與同步 | 擴充 | 資料模型、重複事件展開、CalDAV 與 Google 同步、日／週／月／議程檢視、邀請卡片的衝突提示與加入行事曆 | 13 | 完成：[Phase 13 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-13-contacts-calendar.md)（對 Radicale 的同步與兩種寫入、重複事件與時區的回歸測試集；Microsoft 行事曆不支援；檢視切換的停頓在 Phase 14 改善後達標；真實帳號待使用者在場） |
 | X03 | 行事曆編輯 | 擴充 | 事件編輯器、重複事件編輯、拖曳、提醒通知、邀請寄送與提議新時間 | 14 | 完成：[Phase 14 交接](../.planning/2026-12-01-maildesk-dotnet-rewrite/handoffs/phase-14-calendar-editing.md)（對 Radicale 的建立、三種範圍的修改與刪除、分割、復原與重做、衝突；邀請以 Radicale 與行程內的 SMTP 驗證；真正的系統通知、需要前景的拖曳與鍵盤、真實帳號的邀請收送待使用者在場） |
 | C01 | Microsoft Graph 郵件配接器 | 候選 | 只有在要使用的 Microsoft 帳號不允許 IMAP／SMTP 時才納入 | — | 候選 |
 | C02 | 代理撰寫的自訂檢視 | 候選 | Legacy 2.0 的實驗性功能，安全面積大，待 R1 之後評估 | — | 候選 |
