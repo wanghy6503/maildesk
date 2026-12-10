@@ -30,6 +30,7 @@ public sealed class AutoMarkRead : IDisposable
     private readonly SynchronizationContext _ui;
     private readonly WorkspaceContext? _workspace;
     private readonly Action<Exception> _onFailure;
+    private readonly AutoMarkRead? _owner;
     private ReadingPreferences _preferences;
     private ITimer? _timer;
     private ThreadId? _shown;
@@ -45,6 +46,10 @@ public sealed class AutoMarkRead : IDisposable
     /// 獨立閱讀視窗一直顯示它的討論串，傳 <see langword="null"/>。
     /// </param>
     /// <param name="onFailure">標記失敗時呼叫。</param>
+    /// <param name="owner">
+    /// 延遲的擁有者（主視窗閱讀區的自動標已讀，設定以它改變延遲）：獨立閱讀視窗傳入它，開著的視窗在延遲改變時立即跟著改並重新計時，
+    /// 不必重新開啟。省略時這個執行個體自己就是擁有者。
+    /// </param>
     public AutoMarkRead(
         ReadingViewModel reading,
         MailOperationService operations,
@@ -52,7 +57,8 @@ public sealed class AutoMarkRead : IDisposable
         TimeProvider time,
         SynchronizationContext uiContext,
         WorkspaceContext? workspace,
-        Action<Exception> onFailure)
+        Action<Exception> onFailure,
+        AutoMarkRead? owner = null)
     {
         ArgumentNullException.ThrowIfNull(reading);
         ArgumentNullException.ThrowIfNull(operations);
@@ -67,7 +73,13 @@ public sealed class AutoMarkRead : IDisposable
         _ui = uiContext;
         _workspace = workspace;
         _onFailure = onFailure;
-        _preferences = settings.Read(ReadingPreferences.SectionName, ReadingPreferences.Default);
+        _owner = owner;
+        _preferences = owner?._preferences ?? settings.Read(ReadingPreferences.SectionName, ReadingPreferences.Default);
+        if (_owner is not null)
+        {
+            _owner.SettingChanged += OnOwnerSettingChanged;
+        }
+
         _reading.ThreadShown += OnThreadShown;
         _reading.Cleared += OnCleared;
         _operations.Completed += OnCompleted;
@@ -90,6 +102,9 @@ public sealed class AutoMarkRead : IDisposable
     /// <summary>延遲在設定中顯示的名稱。</summary>
     public static string ChoiceName(AutoMarkReadDelay delay) => StringTable.For<MailOperationStrings>()["AutoMarkRead." + delay];
 
+    /// <summary>延遲改變並保存之後引發；跟隨這個執行個體的獨立閱讀視窗以它套用新的延遲。</summary>
+    public event EventHandler? SettingChanged;
+
     /// <summary>自動標已讀的延遲；設為手動就不再自動標記。改變時立即保存，正在計時的顯示依新的延遲重新計時。</summary>
     public AutoMarkReadDelay Setting
     {
@@ -103,10 +118,8 @@ public sealed class AutoMarkRead : IDisposable
 
             _preferences = _preferences with { AutoMarkRead = value };
             _settings.Write(ReadingPreferences.SectionName, _preferences);
-            if (!_done && _shown is not null)
-            {
-                Start();
-            }
+            Restart();
+            SettingChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -115,6 +128,11 @@ public sealed class AutoMarkRead : IDisposable
 
     public void Dispose()
     {
+        if (_owner is not null)
+        {
+            _owner.SettingChanged -= OnOwnerSettingChanged;
+        }
+
         _reading.ThreadShown -= OnThreadShown;
         _reading.Cleared -= OnCleared;
         _operations.Completed -= OnCompleted;
@@ -150,6 +168,13 @@ public sealed class AutoMarkRead : IDisposable
 
     private void OnCleared(object? sender, EventArgs e) => Forget();
 
+    // 擁有者已經保存了新的延遲：這裡只套用，不再寫入設定
+    private void OnOwnerSettingChanged(object? sender, EventArgs e)
+    {
+        _preferences = _preferences with { AutoMarkRead = _owner!.Setting };
+        Restart();
+    }
+
     // 閱讀區離開畫面就不再算是顯示中；回到畫面時是新的一次顯示
     private void OnWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -181,6 +206,15 @@ public sealed class AutoMarkRead : IDisposable
         _shown = null;
         _done = false;
         Stop();
+    }
+
+    // 延遲改變：還沒標記的顯示依新的延遲重新計時
+    private void Restart()
+    {
+        if (!_done && _shown is not null)
+        {
+            Start();
+        }
     }
 
     private void Start()

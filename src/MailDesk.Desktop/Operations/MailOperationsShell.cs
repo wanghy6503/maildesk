@@ -121,9 +121,10 @@ internal sealed class MailOperationsShell : IDisposable
 
     /// <summary>
     /// 為獨立閱讀視窗的閱讀區接上自動標已讀；沒有操作日誌時為 <see langword="null"/>。視窗關閉時處置傳回的物件。
+    /// 延遲跟隨主視窗的自動標已讀：在設定中改變時，開著的視窗立即套用。
     /// </summary>
     public IDisposable? CreateAutoMarkRead(ReadingViewModel reading) =>
-        Operations is null ? null : new AutoMarkRead(reading, Operations, _settings, _time, _ui, workspace: null, ReportFailure);
+        Operations is null ? null : new AutoMarkRead(reading, Operations, _settings, _time, _ui, workspace: null, ReportFailure, owner: AutoMarkRead);
 
     /// <summary>
     /// 清單右鍵選單的內容：依目前的選取決定已讀與星號的項目，垃圾郵件的檢視放「不是垃圾郵件」；
