@@ -75,13 +75,15 @@ public sealed class ShortcutTemplateTests
     }
 
     /// <summary>
-    /// 範本中只有三個遮蔽，而且都是允許的那一種：上一個討論串的 Ctrl+, 在閱讀作用域中遮蔽開啟設定中心（閱讀區以外仍開啟設定中心），
-    /// 刪除資料夾的 Delete 在導覽作用域中遮蔽刪除郵件（導覽擁有焦點時刪除郵件本來就沒有作用對象），底線的 Ctrl+U 在撰寫作用域中遮蔽標為未讀。
+    /// 範本中的遮蔽都是允許的那一種：上一個討論串的 Ctrl+, 在閱讀作用域中遮蔽開啟設定中心（閱讀區以外仍開啟設定中心），
+    /// 刪除資料夾的 Delete 在導覽作用域中遮蔽刪除郵件（導覽擁有焦點時刪除郵件本來就沒有作用對象），底線的 Ctrl+U 在撰寫作用域中遮蔽標為未讀；
+    /// 行事曆中新增事件的 Ctrl+N（Gmail 另有 C）遮蔽新增郵件，事件上的 Delete 遮蔽刪除郵件、Alt+Left（移到前一天）遮蔽返回
+    /// （行事曆中沒有郵件的選取，也沒有可以返回的檢視）。
     /// </summary>
     [Theory]
     [InlineData(ShortcutTemplate.Outlook)]
     [InlineData(ShortcutTemplate.Gmail)]
-    public void Only_the_previous_conversation_deleting_a_folder_and_underlining_shadow_outer_bindings(ShortcutTemplate template)
+    public void Only_the_intended_inner_bindings_shadow_outer_bindings(ShortcutTemplate template)
     {
         CommandHarness harness = new(new ShortcutSettings { Template = template });
 
@@ -89,12 +91,22 @@ public sealed class ShortcutTemplateTests
 
         Assert.All(conflicts, conflict => Assert.Equal(ShortcutConflictKind.Shadowed, conflict.Kind));
         Assert.All(conflicts, conflict => Assert.False(conflict.IsError));
+        (string, CommandScope, string, CommandScope)[] expected =
+        [
+            (CommandIds.ReadingPreviousConversation, CommandScope.Reading, CommandIds.Settings, CommandScope.Application),
+            (CommandIds.FolderDelete, CommandScope.Navigation, CommandIds.Delete, CommandScope.Window),
+            (CommandIds.FormatUnderline, CommandScope.Compose, CommandIds.MarkUnread, CommandScope.Window),
+            (CommandIds.CalendarNewEvent, CommandScope.Calendar, CommandIds.Compose, CommandScope.Window),
+            (CommandIds.CalendarDeleteEvent, CommandScope.CalendarEvents, CommandIds.Delete, CommandScope.Window),
+            (CommandIds.CalendarMovePreviousDay, CommandScope.CalendarEvents, CommandIds.Back, CommandScope.Window),
+
+            // Gmail 範本的 C 也遮蔽新增郵件的 C
+            .. template == ShortcutTemplate.Gmail
+                ? [(CommandIds.CalendarNewEvent, CommandScope.Calendar, CommandIds.Compose, CommandScope.Window)]
+                : Array.Empty<(string, CommandScope, string, CommandScope)>(),
+        ];
         Assert.Equal(
-            [
-                (CommandIds.ReadingPreviousConversation, CommandScope.Reading, CommandIds.Settings, CommandScope.Application),
-                (CommandIds.FolderDelete, CommandScope.Navigation, CommandIds.Delete, CommandScope.Window),
-                (CommandIds.FormatUnderline, CommandScope.Compose, CommandIds.MarkUnread, CommandScope.Window),
-            ],
-            conflicts.Select(conflict => (conflict.Binding.CommandId, conflict.Binding.Scope, conflict.Other.CommandId, conflict.Other.Scope)));
+            expected.Order(),
+            conflicts.Select(conflict => (conflict.Binding.CommandId, conflict.Binding.Scope, conflict.Other.CommandId, conflict.Other.Scope)).Order());
     }
 }

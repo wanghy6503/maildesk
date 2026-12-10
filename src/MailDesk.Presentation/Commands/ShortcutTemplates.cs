@@ -75,6 +75,20 @@ public static class ShortcutTemplates
         Bind(CommandIds.CalendarViewMonth, "Ctrl+Alt+3"),
         Bind(CommandIds.CalendarViewAgenda, "Ctrl+Alt+4"),
 
+        // 行事曆的編輯：重做與新增事件在整個行事曆中解析（Ctrl+N 在行事曆中遮蔽新增郵件）；
+        // 作用在選取的事件的按鍵只在中間的事件中解析（Delete 遮蔽刪除郵件，Alt+Left 遮蔽返回，行事曆中沒有可以返回的檢視）
+        Bind(CommandIds.Redo, "Ctrl+Y"),
+        Bind(CommandIds.Redo, "Ctrl+Shift+Z"),
+        Bind(CommandIds.CalendarNewEvent, "Ctrl+N"),
+        Bind(CommandIds.CalendarEditEvent, "F2"),
+        Bind(CommandIds.CalendarDeleteEvent, "Delete"),
+        Bind(CommandIds.CalendarMoveEarlier, "Alt+Up"),
+        Bind(CommandIds.CalendarMoveLater, "Alt+Down"),
+        Bind(CommandIds.CalendarMovePreviousDay, "Alt+Left"),
+        Bind(CommandIds.CalendarMoveNextDay, "Alt+Right"),
+        Bind(CommandIds.CalendarEndEarlier, "Alt+Shift+Up"),
+        Bind(CommandIds.CalendarEndLater, "Alt+Shift+Down"),
+
         // 導覽作用域：Delete 在資料夾窗格中刪除資料夾，遮蔽視窗作用域的刪除郵件（導覽擁有焦點時它本來就沒有作用對象）
         Bind(CommandIds.FolderCreate, "Ctrl+Shift+E"),
         Bind(CommandIds.FolderRename, "F2"),
@@ -133,6 +147,7 @@ public static class ShortcutTemplates
         Bind(CommandIds.CalendarViewWeek, "2"),
         Bind(CommandIds.CalendarViewMonth, "3"),
         Bind(CommandIds.CalendarViewAgenda, "4"),
+        Bind(CommandIds.CalendarNewEvent, "C"),
     ];
 
     private static readonly ImmutableArray<CommandShortcut> Gmail = [.. Outlook, .. GmailAdditions];

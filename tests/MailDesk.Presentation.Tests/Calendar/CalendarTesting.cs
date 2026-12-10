@@ -197,12 +197,16 @@ internal sealed class CalendarHarness : IDisposable
 {
     private readonly CultureScope _culture = CultureScope.Chinese();
 
-    public CalendarHarness(DayOfWeek firstDayOfWeek = DayOfWeek.Sunday, CalendarEventEditorFactory? editor = null)
+    public CalendarHarness(
+        DayOfWeek firstDayOfWeek = DayOfWeek.Sunday,
+        CalendarEventEditorFactory? editor = null,
+        Func<CalendarServices, CalendarServices>? configure = null)
     {
         Directory.Calendars.AddRange([CalendarData.WorkCalendar, CalendarData.TeamCalendar, CalendarData.FamilyCalendar]);
         Sync.Enabled.Add(Mail.Work);
         Occurrences = new FakeOccurrenceQuery(Directory);
-        Calendar = new CalendarViewModel(new CalendarServices(
+        configure ??= services => services;
+        Calendar = new CalendarViewModel(configure(new CalendarServices(
             Occurrences,
             Directory,
             Directory,
@@ -223,7 +227,7 @@ internal sealed class CalendarHarness : IDisposable
             ShowNotice = Notices.Add,
             ReportFailure = Failures.Add,
             Editor = editor,
-        });
+        }));
     }
 
     public FakeCalendarDirectory Directory { get; } = new();

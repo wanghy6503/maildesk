@@ -513,6 +513,9 @@
   <data name="Shortcuts.Scope.Calendar" xml:space="preserve">
     <value>行事曆</value>
   </data>
+  <data name="Shortcuts.Scope.CalendarEvents" xml:space="preserve">
+    <value>行事曆的事件</value>
+  </data>
   <data name="Rules.Page" xml:space="preserve">
     <value>規則</value>
   </data>

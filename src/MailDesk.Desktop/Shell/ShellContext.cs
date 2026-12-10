@@ -386,6 +386,9 @@ internal sealed class ShellContext : ObservableObject, IDisposable
         Reading.OpenFullContent = (thread, message) => _readerWindows.Open(thread, message);
         AttachReadingCards();
         _folderLoad.Watch(MailOperations.StartAsync(Commands.Registry, Closing));
+
+        // 復原依工作區分派：行事曆顯示中時復原行事曆，否則是上一行綁定的郵件的復原
+        CalendarCommands.BindUndo(Commands.Registry, Calendar);
         MailOperations.Availability.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         MailOperations.Facts.Changed += (_, _) => RaiseCommandAvailabilityChanged();
         FolderManagement.Start(Commands.Registry);

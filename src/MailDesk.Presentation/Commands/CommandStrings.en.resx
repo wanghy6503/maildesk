@@ -192,6 +192,33 @@
   <data name="calendar.refresh" xml:space="preserve">
     <value>Refresh calendar</value>
   </data>
+  <data name="calendar.newEvent" xml:space="preserve">
+    <value>New event</value>
+  </data>
+  <data name="calendar.editEvent" xml:space="preserve">
+    <value>Edit event</value>
+  </data>
+  <data name="calendar.deleteEvent" xml:space="preserve">
+    <value>Delete event</value>
+  </data>
+  <data name="calendar.moveEarlier" xml:space="preserve">
+    <value>Move event 15 minutes earlier</value>
+  </data>
+  <data name="calendar.moveLater" xml:space="preserve">
+    <value>Move event 15 minutes later</value>
+  </data>
+  <data name="calendar.movePreviousDay" xml:space="preserve">
+    <value>Move event to the previous day</value>
+  </data>
+  <data name="calendar.moveNextDay" xml:space="preserve">
+    <value>Move event to the next day</value>
+  </data>
+  <data name="calendar.endEarlier" xml:space="preserve">
+    <value>End event earlier</value>
+  </data>
+  <data name="calendar.endLater" xml:space="preserve">
+    <value>End event later</value>
+  </data>
   <data name="ai.ask.open" xml:space="preserve">
     <value>Ask mailbox</value>
   </data>
@@ -275,6 +302,9 @@
   </data>
   <data name="edit.undo" xml:space="preserve">
     <value>Undo</value>
+  </data>
+  <data name="edit.redo" xml:space="preserve">
+    <value>Redo</value>
   </data>
   <data name="mail.compose" xml:space="preserve">
     <value>New mail</value>

@@ -118,6 +118,33 @@ public static class CommandIds
     /// <summary>立即同步行事曆（「重新整理」）。</summary>
     public const string CalendarRefresh = "calendar.refresh";
 
+    /// <summary>新增事件：在目前檢視所在的日子開啟新事件的編輯器。</summary>
+    public const string CalendarNewEvent = "calendar.newEvent";
+
+    /// <summary>以編輯器編輯選取的事件。</summary>
+    public const string CalendarEditEvent = "calendar.editEvent";
+
+    /// <summary>刪除選取的事件（重複的事件詢問範圍；來賓是從我的行事曆移除）。</summary>
+    public const string CalendarDeleteEvent = "calendar.deleteEvent";
+
+    /// <summary>選取的事件提早 15 分鐘。</summary>
+    public const string CalendarMoveEarlier = "calendar.moveEarlier";
+
+    /// <summary>選取的事件延後 15 分鐘。</summary>
+    public const string CalendarMoveLater = "calendar.moveLater";
+
+    /// <summary>選取的事件移到前一天。</summary>
+    public const string CalendarMovePreviousDay = "calendar.movePreviousDay";
+
+    /// <summary>選取的事件移到後一天。</summary>
+    public const string CalendarMoveNextDay = "calendar.moveNextDay";
+
+    /// <summary>選取的事件的結束提早 15 分鐘（全天的事件是一天）。</summary>
+    public const string CalendarEndEarlier = "calendar.endEarlier";
+
+    /// <summary>選取的事件的結束延後 15 分鐘（全天的事件是一天）。</summary>
+    public const string CalendarEndLater = "calendar.endLater";
+
     public const string ListSelectNext = "list.selectNext";
     public const string ListSelectPrevious = "list.selectPrevious";
     public const string ListExtendNext = "list.extendNext";
@@ -160,8 +187,11 @@ public static class CommandIds
     /// <summary>列印這一封郵件（郵件卡片的選單）；不需要郵件帳號，所以不是郵件操作。</summary>
     public const string ReadingPrintMessage = "reading.printMessage";
 
-    /// <summary>復原最近一個可以復原的批次。</summary>
+    /// <summary>復原：工作區是行事曆時復原行事曆的最近一個動作，否則復原郵件最近一個可以復原的批次。</summary>
     public const string Undo = "edit.undo";
+
+    /// <summary>重做行事曆的最近一個復原（郵件的復原沒有重做）。</summary>
+    public const string Redo = "edit.redo";
 
     public const string Compose = "mail.compose";
     public const string Sync = "mail.sync";

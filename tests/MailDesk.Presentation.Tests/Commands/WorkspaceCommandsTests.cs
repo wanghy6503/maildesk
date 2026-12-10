@@ -102,6 +102,7 @@ public sealed class WorkspaceCommandsTests
         ("reading.printMessage", "列印這封郵件", Read, CommandTargetKind.SingleMessage),
         ("ai.assistant.toggle", "AI 助手", Win, CommandTargetKind.None),
         ("edit.undo", "復原", Win, CommandTargetKind.None),
+        ("edit.redo", "重做", CommandScope.Calendar, CommandTargetKind.None),
         ("mail.compose", "新增郵件", Win, CommandTargetKind.None),
         ("mail.sync", "立即同步", Win, CommandTargetKind.None),
         ("mail.reply", "回覆", Win, CommandTargetKind.SingleMessage),
@@ -177,6 +178,15 @@ public sealed class WorkspaceCommandsTests
         ("calendar.view.month", "月檢視", CommandScope.Calendar, CommandTargetKind.None),
         ("calendar.view.agenda", "議程", CommandScope.Calendar, CommandTargetKind.None),
         ("calendar.refresh", "重新整理行事曆", CommandScope.Calendar, CommandTargetKind.None),
+        ("calendar.newEvent", "新增事件", CommandScope.Calendar, CommandTargetKind.None),
+        ("calendar.editEvent", "編輯事件", CommandScope.CalendarEvents, CommandTargetKind.None),
+        ("calendar.deleteEvent", "刪除事件", CommandScope.CalendarEvents, CommandTargetKind.None),
+        ("calendar.moveEarlier", "事件提早 15 分鐘", CommandScope.CalendarEvents, CommandTargetKind.None),
+        ("calendar.moveLater", "事件延後 15 分鐘", CommandScope.CalendarEvents, CommandTargetKind.None),
+        ("calendar.movePreviousDay", "事件移到前一天", CommandScope.CalendarEvents, CommandTargetKind.None),
+        ("calendar.moveNextDay", "事件移到後一天", CommandScope.CalendarEvents, CommandTargetKind.None),
+        ("calendar.endEarlier", "事件提早結束", CommandScope.CalendarEvents, CommandTargetKind.None),
+        ("calendar.endLater", "事件延後結束", CommandScope.CalendarEvents, CommandTargetKind.None),
     ];
 
     [Fact]

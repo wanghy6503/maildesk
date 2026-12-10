@@ -130,6 +130,9 @@ public static class WorkspaceCommands
 
             Define(CommandIds.Undo, edit, CommandScope.Window, "ArrowUndo24"),
 
+            // 重做只有行事曆有（郵件的復原沒有重做），按鍵只在行事曆中解析，郵件的區域中不會被吃掉
+            Define(CommandIds.Redo, edit, CommandScope.Calendar, "ArrowRedo24"),
+
             DefineMail(CommandIds.Compose, CommandTargetKind.None, "Compose24"),
             DefineMail(CommandIds.Sync, CommandTargetKind.None, "ArrowSync24"),
             DefineMail(CommandIds.Reply, CommandTargetKind.SingleMessage, "ArrowReply24"),
@@ -216,6 +219,17 @@ public static class WorkspaceCommands
             Define(CommandIds.CalendarViewMonth, calendar, CommandScope.Calendar, "CalendarMonth24"),
             Define(CommandIds.CalendarViewAgenda, calendar, CommandScope.Calendar, "CalendarAgenda24"),
             Define(CommandIds.CalendarRefresh, calendar, CommandScope.Calendar, "ArrowSync24"),
+            Define(CommandIds.CalendarNewEvent, calendar, CommandScope.Calendar, "CalendarAdd24"),
+
+            // 作用在選取的事件：按鍵只在中間的事件中解析，右側的編輯器與詳情中的同一個按鍵留給那裡的控制項
+            Define(CommandIds.CalendarEditEvent, calendar, CommandScope.CalendarEvents, "Edit24"),
+            Define(CommandIds.CalendarDeleteEvent, calendar, CommandScope.CalendarEvents, "Delete24"),
+            Define(CommandIds.CalendarMoveEarlier, calendar, CommandScope.CalendarEvents, "ArrowUp24"),
+            Define(CommandIds.CalendarMoveLater, calendar, CommandScope.CalendarEvents, "ArrowDown24"),
+            Define(CommandIds.CalendarMovePreviousDay, calendar, CommandScope.CalendarEvents, "ArrowLeft24"),
+            Define(CommandIds.CalendarMoveNextDay, calendar, CommandScope.CalendarEvents, "ArrowRight24"),
+            Define(CommandIds.CalendarEndEarlier, calendar, CommandScope.CalendarEvents, "ArrowMinimizeVertical24"),
+            Define(CommandIds.CalendarEndLater, calendar, CommandScope.CalendarEvents, "ArrowMaximizeVertical24"),
         ];
     }
 }

@@ -342,4 +342,118 @@
   <data name="Recurrence.Until" xml:space="preserve">
     <value>{0}，到 {1} 為止</value>
   </data>
+  <data name="Toolbar.NewEvent" xml:space="preserve">
+    <value>新增事件</value>
+  </data>
+  <data name="Details.Actions" xml:space="preserve">
+    <value>事件的動作</value>
+  </data>
+  <data name="Details.Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="Details.EditAlarms" xml:space="preserve">
+    <value>編輯提醒</value>
+  </data>
+  <data name="Details.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Details.Remove" xml:space="preserve">
+    <value>從我的行事曆移除</value>
+  </data>
+  <data name="Drag.AllDay" xml:space="preserve">
+    <value>{0}（全天）</value>
+  </data>
+  <data name="Drag.AllDayRange" xml:space="preserve">
+    <value>{0} – {1}（全天）</value>
+  </data>
+  <data name="Drag.Timed" xml:space="preserve">
+    <value>{0} {1} – {2}</value>
+  </data>
+  <data name="Drag.TimedRange" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Move.Confirm" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Move.GuestsUpdate" xml:space="preserve">
+    <value>來賓會收到更新。</value>
+  </data>
+  <data name="Move.Guest" xml:space="preserve">
+    <value>你是這個事件的來賓，不能移動它。要改時間時請提議新時間。</value>
+  </data>
+  <data name="Edit.ReadOnly" xml:space="preserve">
+    <value>這個事件是唯讀的，不能修改或刪除。</value>
+  </data>
+  <data name="Move.NotFound" xml:space="preserve">
+    <value>這個事件已經不在行事曆中。</value>
+  </data>
+  <data name="Move.Changed" xml:space="preserve">
+    <value>這個事件已在其他地方被修改或刪除。</value>
+  </data>
+  <data name="Move.AllDayByDay" xml:space="preserve">
+    <value>全天的事件以天移動，請用 Alt 加左右方向鍵。</value>
+  </data>
+  <data name="Move.TooShort" xml:space="preserve">
+    <value>結束不能早於或等於開始。</value>
+  </data>
+  <data name="Move.NotApplied" xml:space="preserve">
+    <value>沒有移動：{0}</value>
+  </data>
+  <data name="Delete.NotApplied" xml:space="preserve">
+    <value>沒有刪除：{0}</value>
+  </data>
+  <data name="Change.Failed" xml:space="preserve">
+    <value>無法完成這個修改，請再試一次。</value>
+  </data>
+  <data name="Toast.Moved" xml:space="preserve">
+    <value>已移動「{0}」</value>
+  </data>
+  <data name="Toast.Deleted" xml:space="preserve">
+    <value>已刪除「{0}」</value>
+  </data>
+  <data name="Toast.Removed" xml:space="preserve">
+    <value>已從你的行事曆移除「{0}」</value>
+  </data>
+  <data name="Toast.Created" xml:space="preserve">
+    <value>已建立「{0}」</value>
+  </data>
+  <data name="Toast.Saved" xml:space="preserve">
+    <value>已儲存「{0}」</value>
+  </data>
+  <data name="Toast.Undo" xml:space="preserve">
+    <value>復原</value>
+  </data>
+  <data name="Toast.Undone" xml:space="preserve">
+    <value>已復原</value>
+  </data>
+  <data name="Toast.Redone" xml:space="preserve">
+    <value>已重做</value>
+  </data>
+  <data name="Undo.Nothing" xml:space="preserve">
+    <value>沒有可以復原的行事曆動作</value>
+  </data>
+  <data name="Redo.Nothing" xml:space="preserve">
+    <value>沒有可以重做的行事曆動作</value>
+  </data>
+  <data name="Redo.CalendarOnly" xml:space="preserve">
+    <value>只有行事曆可以重做</value>
+  </data>
+  <data name="Undo.NotApplied" xml:space="preserve">
+    <value>沒有復原：{0}</value>
+  </data>
+  <data name="Redo.NotApplied" xml:space="preserve">
+    <value>沒有重做：{0}</value>
+  </data>
+  <data name="Unavailable.ViewOnly" xml:space="preserve">
+    <value>行事曆目前只能檢視</value>
+  </data>
+  <data name="Unavailable.SelectEvent" xml:space="preserve">
+    <value>請先選取事件</value>
+  </data>
+  <data name="Unavailable.EditorOpen" xml:space="preserve">
+    <value>請先關閉事件編輯器</value>
+  </data>
+  <data name="Unavailable.Busy" xml:space="preserve">
+    <value>上一個修改還在進行</value>
+  </data>
 </root>
