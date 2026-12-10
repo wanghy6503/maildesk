@@ -114,9 +114,8 @@
     <DataTemplate x:Key="Calendar.EventLine" DataType="{x:Type model:CalendarEventItemViewModel}">
       <TextBlock x:Name="Line"
                  Style="{DynamicResource Md.Text.BodySmall}"
-                 TextTrimming="CharacterEllipsis">
-        <Run Text="{Binding LineText, Mode=OneWay}" />
-      </TextBlock>
+                 Text="{Binding LineText}"
+                 TextTrimming="CharacterEllipsis" />
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding IsCancelled}" Value="True">
           <Setter TargetName="Line" Property="TextDecorations" Value="Strikethrough" />

@@ -107,6 +107,35 @@ internal sealed class CalendarScreen : IAsyncDisposable
             96 * dpi.DpiScaleY,
             PixelFormats.Pbgra32);
         bitmap.Render(View);
+        return Save(name, bitmap);
+    }
+
+    /// <summary>
+    /// 放大繪製檢視中包含這些元素的一塊（外加一點邊界），供審查文字的細節；同樣只繪製受測的檢視本身。
+    /// </summary>
+    public string CaptureAround(string name, IEnumerable<FrameworkElement> elements, double scale = 3)
+    {
+        Window.UpdateLayout();
+        Rect area = Rect.Empty;
+        foreach (FrameworkElement element in elements)
+        {
+            area.Union(element.TransformToAncestor(View).TransformBounds(new Rect(element.RenderSize)));
+        }
+
+        area.Inflate(8, 8);
+        area.Intersect(new Rect(View.RenderSize));
+        var bitmap = new RenderTargetBitmap(
+            (int)Math.Ceiling(View.ActualWidth * scale),
+            (int)Math.Ceiling(View.ActualHeight * scale),
+            96 * scale,
+            96 * scale,
+            PixelFormats.Pbgra32);
+        bitmap.Render(View);
+        return Save(name, new CroppedBitmap(bitmap, new Int32Rect((int)(area.X * scale), (int)(area.Y * scale), (int)(area.Width * scale), (int)(area.Height * scale))));
+    }
+
+    private static string Save(string name, BitmapSource bitmap)
+    {
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         string directory = Path.Combine(RepositoryRoot, "artifacts", "screenshots", "calendar");

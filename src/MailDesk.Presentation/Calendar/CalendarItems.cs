@@ -117,8 +117,11 @@ public sealed partial class CalendarEventItemViewModel : ObservableObject
     /// <summary>計時的事件的開始時刻（介面語言的時間格式）；全天的事件為 <see langword="null"/>。</summary>
     public string? StartText => _startText;
 
-    /// <summary>月檢視與全天列中的一行：計時的事件是開始時刻加上標題，全天的事件只有標題。</summary>
-    public string LineText => _startText is null ? _title : _startText + " " + _title;
+    /// <summary>
+    /// 月檢視與全天列中的一行：當天之內的計時事件是開始時刻加上標題；全天與跨日的事件只有標題（它們排在格子的最前面，
+    /// 跨日的事件在之後的日子顯示前一天的開始時刻反而容易誤會）。
+    /// </summary>
+    public string LineText => _startText is null || _lastDay > _firstDay ? _title : _startText + " " + _title;
 
     public string CalendarName => _calendarName;
 
