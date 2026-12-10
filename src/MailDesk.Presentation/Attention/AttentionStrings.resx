@@ -249,4 +249,10 @@
   <data name="CalendarEdit.Discard" xml:space="preserve">
     <value>放棄我的修改</value>
   </data>
+  <data name="CalendarWrite.AddAgain.Declined" xml:space="preserve">
+    <value>{0}。你對這個邀請的答案是拒絕，所以不會重新加入行事曆，只能放棄這次寫入。</value>
+  </data>
+  <data name="CalendarWrite.AddAgain.Unavailable" xml:space="preserve">
+    <value>{0}。讀不到原本的邀請，或你還沒有接受這個邀請，所以不能重新加入行事曆，只能放棄這次寫入。</value>
+  </data>
 </root>

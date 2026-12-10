@@ -249,4 +249,10 @@
   <data name="CalendarEdit.Discard" xml:space="preserve">
     <value>Discard my changes</value>
   </data>
+  <data name="CalendarWrite.AddAgain.Declined" xml:space="preserve">
+    <value>{0}. You declined this invitation, so it won&apos;t be added to the calendar again; this write can only be discarded.</value>
+  </data>
+  <data name="CalendarWrite.AddAgain.Unavailable" xml:space="preserve">
+    <value>{0}. The original invitation can&apos;t be read or you haven&apos;t accepted it, so it can&apos;t be added to the calendar again; this write can only be discarded.</value>
+  </data>
 </root>

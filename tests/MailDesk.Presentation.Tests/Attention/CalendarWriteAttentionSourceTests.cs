@@ -11,7 +11,7 @@ namespace MailDesk.Presentation.Tests.Attention;
 
 /// <summary>
 /// 行事曆寫入的需要處理項目：每筆一個不能略過的項目，標題是事件、說明是種類與原因；處理時選擇再試一次或放棄，
-/// 副本已刪除時改為以邀請郵件重新加入行事曆（成功後放棄原本的寫入），沒有郵件時只能放棄；寫入改變時重新讀取。
+/// 副本已刪除時改為以邀請郵件重新加入行事曆（成功後放棄原本的寫入），沒有郵件、答案是拒絕或還沒有答案時只能放棄；寫入改變時重新讀取。
 /// 事件的編輯：每種動作的說明、已分歧時列出欄位並可以以我的修改覆寫或放棄，事件或那一次已不存在時只能放棄；
 /// 每一種寫入與原因在兩種語言都有說明。
 /// </summary>
@@ -101,6 +101,48 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
         await resolving;
 
         Assert.Equal([new MessageId(42)], _invites.Added);
+        Assert.Empty(_writes.Calls);
+    }
+
+    [Fact]
+    public async Task A_deleted_copy_of_a_declined_invite_is_not_offered_again_and_can_only_be_discarded()
+    {
+        _invites.Answer = InviteAnswer.Declined;
+        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.CopyDeleted, CalendarWriteKind.WriteBackAnswer, "產品週會", new MessageId(42)));
+        using CalendarWriteAttentionSource source = Source();
+        source.Start();
+        await source.CurrentLoad;
+
+        Task resolving = Assert.Single(_attention.Items).PrimaryAction.Invoke();
+        (ConfirmationDialog dialog, TaskCompletionSource<ConfirmationResult> result) = Assert.Single(_confirmations.Shown);
+        Assert.Equal(("放棄這次寫入", null), (dialog.PrimaryText, dialog.SecondaryText));
+        Assert.Equal("無法把回覆狀態寫回行事曆：行事曆中的副本已在伺服器上刪除。你對這個邀請的答案是拒絕，所以不會重新加入行事曆，只能放棄這次寫入。", dialog.Message);
+        result.SetResult(new ConfirmationResult(ConfirmationChoice.Primary, false));
+        await resolving;
+
+        Assert.Empty(_invites.Added);
+        Assert.Equal(["discard"], _writes.Calls);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(null, false)]
+    public async Task A_deleted_copy_without_an_answer_or_a_readable_invite_can_only_be_discarded(InviteAnswer? answer, bool readable)
+    {
+        (_invites.Answer, _invites.Readable) = (answer, readable);
+        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.CopyDeleted, CalendarWriteKind.AddToCalendar, "產品週會", new MessageId(42)));
+        using CalendarWriteAttentionSource source = Source();
+        source.Start();
+        await source.CurrentLoad;
+
+        Task resolving = Assert.Single(_attention.Items).PrimaryAction.Invoke();
+        (ConfirmationDialog dialog, TaskCompletionSource<ConfirmationResult> result) = Assert.Single(_confirmations.Shown);
+        Assert.Equal(("放棄這次寫入", null), (dialog.PrimaryText, dialog.SecondaryText));
+        Assert.EndsWith("讀不到原本的邀請，或你還沒有接受這個邀請，所以不能重新加入行事曆，只能放棄這次寫入。", dialog.Message, StringComparison.Ordinal);
+        result.SetResult(new ConfirmationResult(ConfirmationChoice.Cancel, false));
+        await resolving;
+
+        Assert.Empty(_invites.Added);
         Assert.Empty(_writes.Calls);
     }
 
@@ -374,13 +416,32 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
 
         public CalendarWriteResult? Result { get; set; } = new(CalendarWriteOutcome.Queued, new CalendarChangeId(9));
 
+        /// <summary>郵件中的邀請與我的答案；<see langword="null"/> 是讀不到邀請。</summary>
+        public InviteAnswer? Answer { get; set; } = InviteAnswer.Accepted;
+
+        public bool Readable { get; set; } = true;
+
         public Task<CalendarWriteResult?> AddToCalendarAsync(MessageId message, CancellationToken cancellationToken = default)
         {
             Added.Add(message);
             return Task.FromResult(Result);
         }
 
-        public Task<MessageInvite?> GetAsync(MessageId message, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<MessageInvite?> GetAsync(MessageId message, CancellationToken cancellationToken = default) =>
+            Task.FromResult<MessageInvite?>(Readable
+                ? new MessageInvite(
+                    message,
+                    new CalendarInvite
+                    {
+                        Method = InviteMethod.Request,
+                        Uid = "weekly@example.com",
+                        Sequence = 0,
+                        Time = new InviteTime(FixedTimeProvider.Thursday, FixedTimeProvider.Thursday.AddHours(1), IsAllDay: false, TimeZone: null),
+                    })
+                {
+                    Answer = Answer,
+                }
+                : null);
 
         public Task<InviteReplyResult> ReplyAsync(InviteReplyRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

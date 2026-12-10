@@ -10,7 +10,8 @@ namespace MailDesk.Presentation.Attention;
 /// <summary>
 /// 行事曆的寫入（加入行事曆、寫回回覆狀態，以及事件的建立、修改、刪除、分割與復原）被放棄或暫停而需要使用者處理的項目：
 /// 每筆一個不能略過的項目，說明動作、事件的標題與原因，主要的動作以對話框讓使用者處理：連續衝突與伺服器拒絕可以再試一次或放棄；
-/// 副本已在伺服器刪除時以原本的邀請郵件重新加入行事曆或放棄；事件在其他地方被修改（已分歧）時列出衝突的欄位，可以以我的修改覆寫或放棄
+/// 副本已在伺服器刪除時以原本的邀請郵件重新加入行事曆或放棄（我對邀請的答案不是接受或暫定時只能放棄）；
+/// 事件在其他地方被修改（已分歧）時列出衝突的欄位，可以以我的修改覆寫或放棄
 /// （事件或那一次已在其他地方刪除或移動時只能放棄）；其他原因（行事曆已刪除或不可寫入、不再是與會者、副本已是另一個事件、
 /// 內容無法安全地修改）再試也不會成功，只能放棄。寫入完成或被放棄之後項目消失。
 /// </summary>
@@ -162,6 +163,8 @@ public sealed class CalendarWriteAttentionSource : IDisposable
 
     /// <summary>
     /// 讓使用者選擇處理方式（見類別的說明）。重新加入成功排入之後放棄原本的寫入；重新加入沒有排入時原本的項目保留。
+    /// 重新加入要有我接受或暫定的答案（拒絕的邀請不加入行事曆）：答案是拒絕、還沒有答案或讀不到原本的邀請時，
+    /// 對話框說明原因，只能放棄。
     /// </summary>
     private async Task ResolveAsync(CalendarWriteProblem problem)
     {
@@ -172,9 +175,20 @@ public sealed class CalendarWriteAttentionSource : IDisposable
         }
 
         bool addAgain = problem.Reason == CalendarWriteProblemReason.CopyDeleted && problem.SourceMessage is not null && _invites is not null;
+        string description = Description(problem);
+        if (addAgain)
+        {
+            MessageInvite? invite = await _invites!.GetAsync(problem.SourceMessage!.Value, CancellationToken.None);
+            if (invite?.Answer is not (InviteAnswer.Accepted or InviteAnswer.Tentative))
+            {
+                addAgain = false;
+                description = _edits.Format(invite?.Answer == InviteAnswer.Declined ? "CalendarWrite.AddAgain.Declined" : "CalendarWrite.AddAgain.Unavailable", description);
+            }
+        }
+
         bool retry = problem.Reason is CalendarWriteProblemReason.RepeatedConflicts or CalendarWriteProblemReason.Rejected;
         string primary = addAgain ? "AttentionAddAgain" : retry ? "AttentionRetry" : "AttentionDiscard";
-        var request = new ConfirmationRequest(_text["AttentionDialogTitle"], Description(problem), _text[primary])
+        var request = new ConfirmationRequest(_text["AttentionDialogTitle"], description, _text[primary])
         {
             SecondaryText = primary == "AttentionDiscard" ? null : _text["AttentionDiscard"],
         };
