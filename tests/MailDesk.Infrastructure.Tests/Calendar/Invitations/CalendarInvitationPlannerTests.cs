@@ -71,6 +71,10 @@ public sealed class CalendarInvitationPlannerTests
         Assert.Empty(_planner.Plan(Input(CalendarWriteKind.Create, null, theirs, AllFields, uid: "meeting@example.org")));
         Assert.Empty(_planner.Plan(Input(CalendarWriteKind.Create, null, personal, AllFields, uid: "single@example.org")));
         Assert.Empty(_planner.Plan(Input(CalendarWriteKind.Create, null, alone, AllFields, uid: "alone@example.org")));
+
+        // 來賓的副本：刪除與復原（重新加入被移除的事件）都不寄
+        Assert.Empty(_planner.Plan(Input(CalendarWriteKind.Delete, theirs, null, [], uid: "meeting@example.org", scope: CalendarEditScope.AllOccurrences)));
+        Assert.Empty(_planner.Plan(Input(CalendarWriteKind.Restore, null, theirs, AllFields, uid: "meeting@example.org")));
     }
 
     [Fact]

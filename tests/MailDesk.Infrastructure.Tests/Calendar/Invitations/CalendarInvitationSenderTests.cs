@@ -109,6 +109,7 @@ public sealed class CalendarInvitationSenderTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("awaiting_write")]
     [InlineData("done")]
     [InlineData("attention")]
     public async Task Invitations_in_other_states_are_not_processed(string state)
