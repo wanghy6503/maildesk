@@ -39,6 +39,14 @@ internal sealed partial class CalendarView : UserControl
         DataContextChanged += OnDataContextChanged;
         TimeScroll.SizeChanged += (_, _) => UpdateNowLine();
         IsVisibleChanged += (_, _) => UpdateDetails();
+
+        // 拖曳中與範圍的詢問中的 Esc 要在命令系統之前處理：只在檢視載入期間接上輸入的前置處理
+        Loaded += (_, _) => InputManager.Current.PreProcessInput += OnPreProcessInput;
+        Unloaded += (_, _) =>
+        {
+            InputManager.Current.PreProcessInput -= OnPreProcessInput;
+            CancelDrag();
+        };
     }
 
     private CalendarViewModel? Calendar => DataContext as CalendarViewModel;
@@ -95,12 +103,14 @@ internal sealed partial class CalendarView : UserControl
         {
             old.PropertyChanged -= OnViewModelChanged;
             old.ScrollRequested -= OnScrollRequested;
+            old.ScopePrompt.PropertyChanged -= OnScopePromptChanged;
         }
 
         if (e.NewValue is CalendarViewModel current)
         {
             current.PropertyChanged += OnViewModelChanged;
             current.ScrollRequested += OnScrollRequested;
+            current.ScopePrompt.PropertyChanged += OnScopePromptChanged;
         }
 
         UpdateDetails();
@@ -154,6 +164,13 @@ internal sealed partial class CalendarView : UserControl
     /// <summary>方向鍵在事件之間移動（上下依時間、左右依日子），Enter 開啟詳情。命令系統沒有處理這些按鍵，所以由檢視處理。</summary>
     private void OnViewKeyDown(object sender, KeyEventArgs e)
     {
+        // 拖曳中的 Esc 通常已在輸入的前置處理取消；沒有經過輸入管理員的按鍵在這裡取消
+        if (e.Key == Key.Escape && CancelDrag())
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (Calendar is not { } calendar || Keyboard.Modifiers != ModifierKeys.None)
         {
             return;

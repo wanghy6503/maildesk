@@ -219,6 +219,10 @@ public sealed partial class CalendarViewModel
     public (DateTime Start, DateTime End)? LocalWallOf(CalendarMoveTimes times) =>
         _services.TimeZones is { } zones ? CalendarMoves.LocalWall(times, zones) : null;
 
+    /// <summary>框選中的範圍（從時間格建立事件）；沒有時區的換算時為 <see langword="null"/>。</summary>
+    public CalendarMoveTimes? SelectionTimes(CalendarDropPoint from, CalendarDropPoint to) =>
+        _services.TimeZones is { } zones ? CalendarMoves.ForSelection(from, to, zones) : null;
+
     /// <summary>拖曳中（或放下之前）的時間：拖曳的那一次發生放在 <paramref name="drop"/> 的結果。</summary>
     public CalendarMoveTimes? DragTimes(CalendarEventItemViewModel item, CalendarDragKind kind, CalendarDropPoint grab, CalendarDropPoint drop, bool fine)
     {

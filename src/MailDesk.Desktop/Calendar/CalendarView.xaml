@@ -6,6 +6,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:calendar="clr-namespace:MailDesk.Desktop.Calendar"
              xmlns:editing="clr-namespace:MailDesk.Desktop.Calendar.Editing"
+             xmlns:editmodel="clr-namespace:MailDesk.Presentation.Calendar.Editing;assembly=MailDesk.Presentation"
              xmlns:model="clr-namespace:MailDesk.Presentation.Calendar;assembly=MailDesk.Presentation"
              xmlns:controls="clr-namespace:MailDesk.DesignSystem.Controls;assembly=MailDesk.DesignSystem"
              xmlns:input="clr-namespace:MailDesk.Desktop.Input"
@@ -379,6 +380,14 @@
               BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
               BorderThickness="0,0,0,1">
         <DockPanel>
+          <controls:Button x:Name="NewEventButton"
+                           Margin="0,0,12,0"
+                           AutomationProperties.AutomationId="MailDesk.Calendar.NewEvent"
+                           Command="{Binding NewEventCommand}"
+                           Content="{Binding NewEventLabel}"
+                           DockPanel.Dock="Left"
+                           Style="{DynamicResource Md.Button.Primary}"
+                           Visibility="{Binding CanEditEvents, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
           <controls:Button x:Name="TodayButton"
                            Margin="0,0,8,0"
                            AutomationProperties.AutomationId="MailDesk.Calendar.Today"
@@ -449,12 +458,22 @@
                    IsIndeterminate="{Binding IsLoading}"
                    Visibility="{Binding IsLoading, Converter={StaticResource MailDesk.BooleanToVisibility}}" />
 
-      <!-- 檢視：整個檢視是一個 Tab 停駐點，方向鍵在事件之間移動，Enter 開啟詳情 -->
+      <!--
+        檢視：整個檢視是一個 Tab 停駐點，方向鍵在事件之間移動，Enter 開啟詳情。移動、調整、編輯與刪除事件的按鍵只在這裡解析。
+        拖曳事件移動或調整它，在空白的時間格框選或按兩下建立事件（透明的底色讓空白處也收得到指標）
+      -->
       <Grid x:Name="ViewArea"
             AutomationProperties.AutomationId="MailDesk.Calendar.View"
             AutomationProperties.Name="{Binding ViewName}"
+            Background="Transparent"
             KeyboardNavigation.TabNavigation="Once"
-            PreviewKeyDown="OnViewKeyDown">
+            LostMouseCapture="OnViewLostMouseCapture"
+            PreviewKeyDown="OnViewKeyDown"
+            PreviewMouseLeftButtonDown="OnViewMouseDown"
+            PreviewMouseLeftButtonUp="OnViewMouseUp"
+            PreviewMouseMove="OnViewMouseMove"
+            QueryCursor="OnViewQueryCursor"
+            input:KeyboardScope.Scope="CalendarEvents">
 
         <!-- 日與週 -->
         <Grid x:Name="DayWeekView" Visibility="{Binding IsDayOrWeek, Converter={StaticResource MailDesk.BooleanToVisibility}}">
@@ -731,6 +750,23 @@
             </ListBox.ItemTemplate>
           </ListBox>
         </DockPanel>
+
+        <!-- 拖曳與框選的預覽：一個元素，位置與大小在拖曳中直接設定（不重新查詢、不重建事件的元素），內容是新的時間 -->
+        <Canvas x:Name="DragLayer" ClipToBounds="True" IsHitTestVisible="False">
+          <Border x:Name="DragPreview"
+                  Padding="6,2"
+                  Background="{DynamicResource Md.Brush.Surface.Selected}"
+                  BorderBrush="{DynamicResource Md.Brush.Selection.Indicator}"
+                  BorderThickness="2"
+                  CornerRadius="4"
+                  Opacity="0.92"
+                  Visibility="Collapsed">
+            <TextBlock x:Name="DragHint"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.Caption}"
+                       TextTrimming="CharacterEllipsis" />
+          </Border>
+        </Canvas>
       </Grid>
     </DockPanel>
 
@@ -760,6 +796,29 @@
                        Text="{Binding Details.Title}"
                        TextWrapping="Wrap" />
           </DockPanel>
+          <!-- 依我的角色的動作：主辦人是編輯與刪除，來賓是編輯提醒與從我的行事曆移除，唯讀沒有 -->
+          <shell:AutomationGroup Margin="16,8,16,0"
+                                 AutomationProperties.AutomationId="MailDesk.Calendar.Details.Actions"
+                                 AutomationProperties.Name="{Binding DetailsActionsName}"
+                                 DockPanel.Dock="Top"
+                                 Visibility="{Binding Details.HasActions, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}">
+            <WrapPanel>
+              <controls:Button x:Name="EditEvent"
+                               Margin="0,0,8,4"
+                               AutomationProperties.AutomationId="MailDesk.Calendar.Details.Edit"
+                               Command="{Binding EditSelectedCommand}"
+                               Content="{Binding Details.EditLabel}"
+                               Style="{DynamicResource Md.Button.Standard}"
+                               Visibility="{Binding Details.CanEdit, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
+              <controls:Button x:Name="DeleteEvent"
+                               Margin="0,0,8,4"
+                               AutomationProperties.AutomationId="MailDesk.Calendar.Details.Delete"
+                               Command="{Binding DeleteSelectedCommand}"
+                               Content="{Binding Details.DeleteLabel}"
+                               Style="{DynamicResource Md.Button.Standard}"
+                               Visibility="{Binding Details.CanDelete, Converter={StaticResource MailDesk.BooleanToVisibility}, FallbackValue=Collapsed}" />
+            </WrapPanel>
+          </shell:AutomationGroup>
           <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="16,8,16,16" DataContext="{Binding Details}">
               <calendar:CalendarItemsControl Focusable="False" IsTabStop="False" ItemsSource="{Binding Notices}">
@@ -873,5 +932,73 @@
         <editing:CalendarEventEditorView x:Name="EditorView" DataContext="{Binding Editor}" />
       </Border>
     </Grid>
+
+    <!--
+      拖曳、鍵盤的移動與刪除時，重複事件的範圍的詢問：蓋住檢視與右側，焦點只在詢問之中；Esc 等於取消（在命令系統之前攔下）。
+      取消時事件回到原位
+    -->
+    <Border x:Name="ScopeOverlay"
+            Grid.Column="1"
+            Grid.ColumnSpan="2"
+            Background="{DynamicResource Md.Brush.Surface.Scrim}"
+            DataContext="{Binding ScopePrompt}"
+            KeyboardNavigation.TabNavigation="Cycle"
+            PreviewKeyDown="OnScopeKeyDown"
+            Visibility="{Binding IsOpen, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+      <Border MaxWidth="420"
+              Margin="24"
+              Padding="16"
+              VerticalAlignment="Center"
+              Style="{DynamicResource Md.FloatingSurface}">
+        <shell:AutomationGroup AutomationProperties.AutomationId="MailDesk.Calendar.Scope" AutomationProperties.Name="{Binding Title}">
+          <StackPanel>
+            <TextBlock AutomationProperties.HeadingLevel="Level2"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.Subtitle}"
+                       Text="{Binding Title}"
+                       TextWrapping="Wrap" />
+            <TextBlock Margin="0,8,0,0"
+                       AutomationProperties.AutomationId="MailDesk.Calendar.ScopeReason"
+                       Foreground="{DynamicResource Md.Brush.Text.Primary}"
+                       Style="{DynamicResource Md.Text.Body}"
+                       Text="{Binding Reason}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding Reason, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            <shell:AutomationGroup Margin="0,8,0,0" AutomationProperties.AutomationId="MailDesk.Calendar.ScopeOptions" AutomationProperties.Name="{Binding OptionsLabel}">
+              <calendar:CalendarItemsControl x:Name="ScopeOptions" Focusable="False" IsTabStop="False" ItemsSource="{Binding Options}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type editmodel:CalendarScopeOption}">
+                    <RadioButton Margin="0,4,0,0"
+                                 AutomationProperties.AutomationId="{Binding Scope, StringFormat=MailDesk.Calendar.Scope.{0}}"
+                                 Content="{Binding Label}"
+                                 GroupName="CalendarViewScope"
+                                 IsChecked="{Binding IsSelected}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </calendar:CalendarItemsControl>
+            </shell:AutomationGroup>
+            <TextBlock Margin="0,8,0,0"
+                       Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                       Style="{DynamicResource Md.Text.Caption}"
+                       Text="{Binding Message}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding Message, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+            <WrapPanel Margin="0,16,0,0" HorizontalAlignment="Right">
+              <controls:Button x:Name="ScopeConfirm"
+                               Margin="0,0,8,0"
+                               AutomationProperties.AutomationId="MailDesk.Calendar.ScopeConfirm"
+                               Command="{Binding ConfirmCommand}"
+                               Content="{Binding ConfirmText}"
+                               Style="{DynamicResource Md.Button.Primary}" />
+              <controls:Button x:Name="ScopeCancel"
+                               AutomationProperties.AutomationId="MailDesk.Calendar.ScopeCancel"
+                               Command="{Binding CancelCommand}"
+                               Content="{Binding CancelText}"
+                               Style="{DynamicResource Md.Button.Standard}" />
+            </WrapPanel>
+          </StackPanel>
+        </shell:AutomationGroup>
+      </Border>
+    </Border>
   </Grid>
 </UserControl>
