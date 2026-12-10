@@ -11,7 +11,7 @@ namespace MailDesk.Infrastructure.Tests.Calendar.Writes;
 
 /// <summary>
 /// 修改的送出與衝突：以 <c>If-Match</c> 在最後確認的原文上寫入、只改動需要的行；同步先取回他人修改同一個欄位的新版本時沒有任何寫入送出、
-/// 意圖已分歧並記下欄位；他人修改其他欄位時兩邊都保留；寫入成功但讀不回來時下一輪是早已套用（不送出、序號不再遞增、不記錄邀請），
+/// 意圖已分歧並記下欄位；他人修改其他欄位時兩邊都保留；寫入成功但讀不回來時下一輪是早已套用（不送出、序號不再遞增、寄出寫入之前記的邀請），
 /// 同一個資源之後的意圖也等到下一輪；412 之後讀回並重新套用；403 時回到伺服器的版本；伺服器上已刪除時目標已不存在；還原後的暫停期間不送出。
 /// </summary>
 public sealed class CalendarEditSendTests
@@ -126,16 +126,18 @@ public sealed class CalendarEditSendTests
         CalendarSyncStatus first = await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
         Assert.Equal(CalendarSyncState.Waiting, first.State);
         Assert.Equal(1, fixture.Count("calendar_change"));
+        Assert.Equal("awaiting_write", fixture.Scalar<string>("SELECT state FROM calendar_invitation"));
         int sequence = Sequence(Content(work, "mine.ics"));
 
         await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
 
+        // 早已套用：不再寫入、序號不再遞增；寫入之前記的邀請改為待寄，只有一份
         Assert.Single(server.Server.Requests, request => request.Method == "PUT");
         Assert.Equal(1, sequence);
         Assert.Equal(sequence, Sequence(Content(work, "mine.ics")));
         Assert.Equal(0, fixture.Count("calendar_change"));
-        Assert.Empty(planner.Inputs);
-        Assert.Equal(0, fixture.Count("calendar_invitation"));
+        Assert.Single(planner.Inputs);
+        Assert.Equal("pending", fixture.Scalar<string>("SELECT group_concat(state) FROM calendar_invitation"));
         Assert.Equal("Mine", fixture.Scalar<string>("SELECT summary FROM calendar_event"));
     }
 

@@ -54,6 +54,9 @@ public static class CalendarIntentKinds
     /// <summary>復原或重做（內容是 <see cref="CalendarRestoreIntent"/>）。</summary>
     public const string Restore = "restore";
 
-    /// <summary>事件編輯的意圖（建立、修改、刪除、分割、復原）：投影與送出經過事件編輯的引擎。</summary>
-    public static bool IsEditing(string kind) => kind is Create or Edit or Delete or Split or Restore;
+    /// <summary>移除被取消的事件：來賓收到主辦人的取消之後（內容是 <see cref="CalendarCancelIntent"/>）。</summary>
+    public const string Cancel = "cancel";
+
+    /// <summary>事件編輯的意圖（建立、修改、刪除、分割、復原、移除被取消的事件）：投影與送出經過事件編輯的引擎。</summary>
+    public static bool IsEditing(string kind) => kind is Create or Edit or Delete or Split or Restore or Cancel;
 }

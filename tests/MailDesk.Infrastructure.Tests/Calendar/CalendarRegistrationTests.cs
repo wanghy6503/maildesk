@@ -50,9 +50,10 @@ public sealed class CalendarRegistrationTests
         Assert.NotNull(provider.GetRequiredService<ICalendarWrites>());
         Assert.NotNull(provider.GetRequiredService<ICalendarDisplaySettings>());
 
-        // 事件的編輯與復原是同一個實例；沒有其他規劃者時不記錄邀請
+        // 事件的編輯、移除被取消的事件與復原是同一個實例；沒有其他規劃者時不記錄邀請
         ICalendarEditing editing = provider.GetRequiredService<ICalendarEditing>();
         Assert.Same(editing, provider.GetRequiredService<ICalendarUndo>());
+        Assert.Same(editing, provider.GetRequiredService<ICalendarCancellations>());
         Assert.IsType<CalendarEditingService>(editing);
         Assert.IsType<NoCalendarInvitations>(provider.GetRequiredService<ICalendarInvitationPlanner>());
     }

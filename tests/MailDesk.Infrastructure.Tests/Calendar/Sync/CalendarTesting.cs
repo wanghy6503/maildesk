@@ -390,6 +390,24 @@ internal sealed class CalendarFixture : IAsyncDisposable
 
     public T Scalar<T>(string sql, object? parameters = null) => Storage.Connection.QuerySingle<T>(sql, parameters);
 
+    /// <summary>
+    /// 模擬重新啟動：在同一個資料庫上建立新的儲存、送出與同步（記憶體中的狀態都是新的，只有資料庫留下來），由呼叫端處置。
+    /// </summary>
+    public CalendarSyncService Restart(ICalendarInvitationPlanner? planner = null)
+    {
+        var store = new CalendarStore(Storage, Storage, new SimpleSeriesSpans(), Time, NullLogger<CalendarStore>.Instance);
+        return new CalendarSyncService(
+            store,
+            DavTesting.Connector(Server.Server, time: Time),
+            Access,
+            new CalendarChangeSender(store, NullLogger<CalendarChangeSender>.Instance, Hold, planner),
+            Time,
+            NullLogger<CalendarSyncService>.Instance,
+            Storage,
+            Hold,
+            () => 0.5);
+    }
+
     /// <summary>開啟同步並完成第一輪。</summary>
     public async Task<CalendarSyncStatus> EnableAndSyncAsync()
     {

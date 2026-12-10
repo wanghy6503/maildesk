@@ -69,6 +69,23 @@ public sealed record CalendarQueuedEdit(CalendarEditOutcome Outcome, CalendarRes
     public string? RemainderText { get; init; }
 }
 
+/// <summary>復原的一個資源：網址，以及預期的內容與目標的內容（不存在時為 <see langword="null"/>）。</summary>
+/// <param name="Href">資源的網址（重新建立時是原來的網址）。</param>
+/// <param name="Expected">預期本機目前顯示的內容。</param>
+/// <param name="Target">要寫入的內容；要刪除時為 <see langword="null"/>。</param>
+public sealed record CalendarRestoreTarget(Uri Href, string? Expected, string? Target);
+
+/// <summary>排入復原的結果：新的意圖，以及每個資源（依傳入的順序）的識別碼。</summary>
+/// <param name="Outcome">結果。</param>
+public sealed record CalendarQueuedRestore(CalendarEditOutcome Outcome)
+{
+    /// <summary>新的意圖；沒有排入時為 <see langword="null"/>。</summary>
+    public CalendarChangeId? Change { get; init; }
+
+    /// <summary>每個資源的識別碼（重新建立的是新的）。</summary>
+    public IReadOnlyList<CalendarResourceId> Resources { get; init; } = [];
+}
+
 /// <summary>一筆事件編輯的寫入在伺服器上確認：資源在伺服器上的內容（刪除時為 <see langword="null"/>），復原堆疊以它更新快照。</summary>
 public sealed class CalendarWriteConfirmedEventArgs(CalendarChangeId change, CalendarResourceId resource, Uri href, string? content) : EventArgs
 {
@@ -89,7 +106,10 @@ public sealed partial class CalendarStore
     /// <summary>事件編輯的寫入（或早已套用）在伺服器上確認時引發；可能在任何執行緒上引發。</summary>
     public event EventHandler<CalendarWriteConfirmedEventArgs>? WriteConfirmed;
 
-    /// <summary>確認寫入時記錄了要寄的邀請時引發（寄送服務據此處理待寄的記錄）；可能在任何執行緒上引發。</summary>
+    /// <summary>
+    /// 要寄的邀請改為待寄時引發（寫入確認，或已送出寫入的意圖之後是早已套用）；寄送服務據此處理待寄（<c>pending</c>）的記錄，
+    /// 等待寫入（<c>awaiting_write</c>）的不處理。可能在任何執行緒上引發。
+    /// </summary>
     public event EventHandler? InvitationsRecorded;
 
     /// <summary>行事曆的意圖情境；行事曆不存在時不可寫入。</summary>
@@ -239,21 +259,193 @@ public sealed partial class CalendarStore
     }
 
     /// <summary>
-    /// 事件編輯的寫入已在伺服器上完成：在一個交易中以伺服器確認的網址、版本與原文更新資源、刪除意圖，並記錄 <paramref name="plan"/> 決定的邀請
-    /// （在這個交易中呼叫），再重新投影其他待送出的意圖。意圖已不存在（例如同時被放棄）時不記錄邀請。
+    /// 新增一筆復原的意圖：<paramref name="parts"/> 是一個或兩個資源，依送出的順序（建設性的在前，破壞性的在後，第一個確認之後才送出第二個）。
+    /// <paramref name="decide"/> 在每個資源本機顯示的內容上（不在本機時為 <see langword="null"/>）決定要不要排入；排入時在一個交易中為不在本機的資源
+    /// 建立等待建立的列（以原來的網址重新建立）、新增意圖，並更新每個資源的本機內容。期間資源被其他寫入改變時重新決定（最多 3 次）。
     /// </summary>
-    public async Task ConfirmWrittenAsync(
-        CalendarChangeId change,
-        CalendarResourceId resource,
-        Uri href,
-        string etag,
-        string content,
-        Func<IReadOnlyList<CalendarInvitationPlan>>? plan,
+    public async Task<CalendarQueuedRestore> QueueRestoreAsync(
+        StoredCalendar calendar,
+        IReadOnlyList<CalendarRestoreTarget> parts,
+        string payload,
+        Func<IReadOnlyList<string?>, CalendarIntentContext, CalendarEditOutcome> decide,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(href);
+        ArgumentNullException.ThrowIfNull(calendar);
+        ArgumentNullException.ThrowIfNull(parts);
+        ArgumentNullException.ThrowIfNull(decide);
+        if (parts.Count is < 1 or > 2)
+        {
+            throw new ArgumentException("A restore covers one or two resources.", nameof(parts));
+        }
+
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            (List<(StoredResource? Row, List<StoredChange> Pending)> found, CalendarIntentContext context) = await _reader.ReadAsync(
+                (connection, transaction) =>
+                {
+                    var rows = new List<(StoredResource?, List<StoredChange>)>(parts.Count);
+                    foreach (CalendarRestoreTarget part in parts)
+                    {
+                        long? id = connection.ExecuteScalar<long?>(
+                            "SELECT id FROM calendar_resource WHERE calendar_id = @Calendar AND href = @Href",
+                            new { Calendar = calendar.Id.Value, Href = part.Href.AbsoluteUri },
+                            transaction);
+                        StoredResource? row = id is { } value ? ReadResource(connection, transaction, value) : null;
+                        rows.Add((row, row is null ? [] : PendingChanges(connection, transaction, row.Id.Value)));
+                    }
+
+                    return (rows, IntentContext(connection, transaction, calendar.Id.Value));
+                },
+                cancellationToken).ConfigureAwait(false);
+            CalendarEditOutcome outcome = decide([.. found.Select(item => item.Row?.Display)], context);
+            if (outcome != CalendarEditOutcome.Queued)
+            {
+                return new CalendarQueuedRestore(outcome);
+            }
+
+            // 不在本機的資源以暫時的識別碼投影（只用來分辨意圖的第一個與第二個資源）
+            long[] ids = [.. found.Select((item, index) => item.Row?.Id.Value ?? -10 - index)];
+            var added = new StoredChange(long.MaxValue, calendar.Account, calendar.Id, new CalendarResourceId(ids[0]), CalendarIntentKinds.Restore, payload, 0)
+            {
+                RelatedResource = ids.Length > 1 ? new CalendarResourceId(ids[1]) : null,
+            };
+            var shown = new List<(string? Local, bool Deleted, PreparedContent Display, ProjectedContent Projection)>(parts.Count);
+            for (int index = 0; index < parts.Count; index++)
+            {
+                (StoredResource? row, List<StoredChange> pending) = found[index];
+                ProjectedContent projection = CalendarResourceContent.Project(new CalendarResourceId(ids[index]), row?.Content, false, [.. pending, added], context, _spans);
+                (string? local, bool deleted, PreparedContent display) = row is null ? (projection.Local, projection.Deleted, projection.Display) : Displayed(row, projection, context);
+                if (row is null && local is null)
+                {
+                    // 要重新建立的內容無法產生；目標是不存在時是資源在決定之後才被刪除（事件已改變）
+                    return new CalendarQueuedRestore(parts[index].Target is null ? CalendarEditOutcome.EventNotFound : CalendarEditOutcome.UnsafeContent);
+                }
+
+                shown.Add((local, deleted, display, projection));
+            }
+
+            long now = Now();
+            (long Change, long[] Ids)? written = await _writer.ExecuteAsync(
+                WritePriority.Interactive,
+                ChangeOrigin.LocalAction,
+                transaction =>
+                {
+                    long[] actual = [.. ids];
+                    for (int index = 0; index < parts.Count; index++)
+                    {
+                        (StoredResource? row, List<StoredChange> pending) = found[index];
+                        long? current = transaction.Int64OrNull(
+                            "SELECT id FROM calendar_resource WHERE calendar_id = @Calendar AND href = @Href",
+                            ("@Calendar", calendar.Id.Value),
+                            ("@Href", parts[index].Href.AbsoluteUri));
+                        if (current != row?.Id.Value)
+                        {
+                            return ((long, long[])?)null;
+                        }
+
+                        if (row is not null
+                            && (transaction.Int64OrNull("SELECT revision FROM calendar_resource WHERE id = @Id", ("@Id", row.Id.Value)) != row.Revision
+                                || !PendingIds(transaction, row.Id.Value).SequenceEqual(shown[index].Projection.Pending.Take(pending.Count))))
+                        {
+                            return null;
+                        }
+                    }
+
+                    for (int index = 0; index < parts.Count; index++)
+                    {
+                        if (found[index].Row is null)
+                        {
+                            actual[index] = InsertUncreated(transaction, calendar.Id.Value, parts[index].Href.AbsoluteUri, shown[index].Local!, shown[index].Display, now);
+                        }
+                    }
+
+                    long change = InsertChange(
+                        transaction,
+                        calendar.Account,
+                        calendar.Id,
+                        new CalendarResourceId(actual[0]),
+                        CalendarIntentKinds.Restore,
+                        payload,
+                        found[0].Row?.ETag,
+                        null,
+                        now,
+                        actual.Length > 1 ? new CalendarResourceId(actual[1]) : null);
+                    for (int index = 0; index < parts.Count; index++)
+                    {
+                        if (found[index].Row is not null)
+                        {
+                            ReplaceDisplay(transaction, actual[index], calendar.Id.Value, shown[index].Local, shown[index].Deleted, shown[index].Display, now);
+                        }
+                    }
+
+                    return (change, actual);
+                },
+                cancellationToken).ConfigureAwait(false);
+            if (written is { } done)
+            {
+                IntentQueued(_logger, done.Change, calendar.Account.Value, CalendarIntentKinds.Restore);
+                RaiseResources([.. done.Ids.Select(id => new CalendarResourceId(id))]);
+                RaiseChanges();
+                return new CalendarQueuedRestore(CalendarEditOutcome.Queued)
+                {
+                    Change = new CalendarChangeId(done.Change),
+                    Resources = [.. done.Ids.Select(id => new CalendarResourceId(id))],
+                };
+            }
+        }
+
+        throw new InvalidOperationException("The calendar resources kept changing while the restore was queued.");
+    }
+
+    /// <summary>
+    /// 送出寫入之前（寫入前的記錄）：在一個交易中以 <paramref name="plan"/>（在這個交易中呼叫，以這次要寫入的內容）規劃要寄的邀請，
+    /// 記為等待寫入並取代這筆意圖之前記的，同時標示這一步已送出寫入。這樣寫入成功而確認之前中斷時，之後的早已套用仍然寄出這些邀請。
+    /// 意圖已不在待送出或已不是這一步（例如同時被放棄）時不記錄，傳回 <see langword="false"/>：不要寫入。
+    /// </summary>
+    public async Task<bool> PrepareWriteAsync(CalendarChangeId change, int step, Func<IReadOnlyList<CalendarInvitationPlan>>? plan, CancellationToken cancellationToken = default)
+    {
         long now = Now();
-        (long? related, bool relatedGone, int invitations) = await _writer.ExecuteAsync(
+        return await _writer.ExecuteAsync(
+            WritePriority.Sync,
+            ChangeOrigin.Sync,
+            transaction =>
+            {
+                long? account = transaction.Int64OrNull(
+                    "UPDATE calendar_change SET written = 1 WHERE id = @Id AND state = 'pending' AND step = @Step RETURNING account_id",
+                    ("@Id", change.Value),
+                    ("@Step", (long)step));
+                if (account is not { } owner)
+                {
+                    return false;
+                }
+
+                DropAwaiting(transaction, change);
+                RecordAwaiting(transaction, owner, change, step, plan, now);
+                return true;
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 這一次寫入確定沒有到達伺服器（版本衝突、被拒、帳密被拒）：已送出寫入的標示恢復為這一輪送出之前的值
+    /// （之前的一輪可能已經寫入，那個不確定的結果要保留）。等待寫入的邀請留著，由之後的結果決定。
+    /// </summary>
+    public Task RevertWriteAsync(CalendarChangeId change, bool written, CancellationToken cancellationToken = default) =>
+        _writer.ExecuteAsync(
+            WritePriority.Sync,
+            ChangeOrigin.Sync,
+            transaction => transaction.Execute("UPDATE calendar_change SET written = @Written WHERE id = @Id", ("@Written", written ? 1L : 0L), ("@Id", change.Value)),
+            cancellationToken);
+
+    /// <summary>
+    /// 事件編輯的寫入已在伺服器上完成：在一個交易中以伺服器確認的網址、版本與原文更新資源、刪除意圖，並把寫入之前記的邀請改為待寄，
+    /// 再重新投影其他待送出的意圖。意圖已不存在（例如同時被放棄）時沒有邀請可以改。<paramref name="written"/> 為 <see langword="false"/>
+    /// 時（伺服器上的資源不是這筆意圖寫入的）不寄，刪除寫入之前記的邀請。
+    /// </summary>
+    public async Task ConfirmWrittenAsync(CalendarChangeId change, CalendarResourceId resource, Uri href, string etag, string content, bool written, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(href);
+        Settled settled = await _writer.ExecuteAsync(
             WritePriority.Sync,
             ChangeOrigin.Sync,
             transaction =>
@@ -264,37 +456,42 @@ public sealed partial class CalendarStore
                     ("@ETag", etag),
                     ("@Content", content),
                     ("@Id", resource.Value));
-                return Settle(transaction, change, plan, now);
+                return Settle(transaction, change, written);
             },
             cancellationToken).ConfigureAwait(false);
         IntentSent(_logger, change.Value);
         await RecomputeAsync(resource, cancellationToken).ConfigureAwait(false);
-        await AfterResourceChangeAsync(related, relatedGone, cancellationToken).ConfigureAwait(false);
+        await AfterSettledAsync(settled, resource, cancellationToken).ConfigureAwait(false);
         RaiseChanges();
         WriteConfirmed?.Invoke(this, new CalendarWriteConfirmedEventArgs(change, resource, href, content));
-        RaiseInvitations(invitations);
+        RaiseInvitations(settled.Invitations);
     }
 
     /// <summary>
-    /// 早已套用：伺服器上的內容已經是這筆意圖的結果，不寫入、不記錄邀請，只刪除意圖並重新投影。
+    /// 早已套用：伺服器上的內容已經是這筆意圖的結果，不寫入，只刪除意圖並重新投影。<paramref name="written"/> 是這筆意圖曾經送出寫入
+    /// （寫入成功而確認之前中斷或讀不回來）：寫入之前記的邀請改為待寄；從未送出寫入（其他地方做了相同的修改）時刪除它們、不寄。
     /// </summary>
-    public async Task ConfirmUnchangedAsync(CalendarChangeId change, CalendarResourceId? resource, CancellationToken cancellationToken = default)
+    public async Task ConfirmUnchangedAsync(CalendarChangeId change, CalendarResourceId? resource, bool written, CancellationToken cancellationToken = default)
     {
-        (long? related, bool relatedGone, _) = await _writer.ExecuteAsync(
+        (Settled settled, bool gone) = await _writer.ExecuteAsync(
             WritePriority.Sync,
             ChangeOrigin.Sync,
-            transaction => Settle(transaction, change, null, Now()),
+            transaction =>
+            {
+                Settled done = Settle(transaction, change, written);
+                return (done, resource is { } target && (done.Gone(target.Value) || RemoveOrphan(transaction, target.Value)));
+            },
             cancellationToken).ConfigureAwait(false);
         IntentSent(_logger, change.Value);
+        RaiseInvitations(settled.Invitations);
         StoredResource? stored = null;
         if (resource is { } id)
         {
-            bool gone = await _writer.ExecuteAsync(WritePriority.Sync, ChangeOrigin.Sync, transaction => RemoveOrphan(transaction, id.Value), cancellationToken).ConfigureAwait(false);
             await AfterResourceChangeAsync(id.Value, gone, cancellationToken).ConfigureAwait(false);
             stored = gone ? null : await GetResourceAsync(id, cancellationToken).ConfigureAwait(false);
         }
 
-        await AfterResourceChangeAsync(related, relatedGone, cancellationToken).ConfigureAwait(false);
+        await AfterSettledAsync(settled, resource, cancellationToken).ConfigureAwait(false);
         RaiseChanges();
         if (stored is not null)
         {
@@ -303,19 +500,19 @@ public sealed partial class CalendarStore
     }
 
     /// <summary>
-    /// 刪除資源已在伺服器上完成（或伺服器上已經沒有它）：在一個交易中刪除意圖並記錄邀請；資源還有其他待送出的意圖時保留它、
-    /// 改為伺服器上沒有它（例如之後的復原要重新建立），否則刪除它。
+    /// 刪除資源已在伺服器上完成（或伺服器上已經沒有它）：在一個交易中刪除意圖；<paramref name="written"/> 時把寫入之前記的邀請改為待寄
+    /// （這筆意圖的刪除到達了伺服器），否則刪除它們。資源還有其他待送出的意圖時保留它、改為伺服器上沒有它（例如之後的復原要重新建立），
+    /// 否則刪除它。
     /// </summary>
-    public async Task ConfirmDeletedAsync(CalendarChangeId change, CalendarResourceId resource, Func<IReadOnlyList<CalendarInvitationPlan>>? plan, CancellationToken cancellationToken = default)
+    public async Task ConfirmDeletedAsync(CalendarChangeId change, CalendarResourceId resource, bool written, CancellationToken cancellationToken = default)
     {
-        long now = Now();
-        (Uri? href, bool removed, long? related, bool relatedGone, int invitations) = await _writer.ExecuteAsync(
+        (Uri? href, bool removed, Settled settled) = await _writer.ExecuteAsync(
             WritePriority.Sync,
             ChangeOrigin.Sync,
             transaction =>
             {
                 string? address = transaction.Query("SELECT href FROM calendar_resource WHERE id = @Id", reader => reader.GetString(0), ("@Id", resource.Value)).FirstOrDefault();
-                (long? other, bool otherGone, int recorded) = Settle(transaction, change, plan, now);
+                Settled done = Settle(transaction, change, written);
                 bool keep = transaction.Int64(
                     "SELECT EXISTS (SELECT 1 FROM calendar_change WHERE (resource_id = @Id OR related_resource_id = @Id) AND state = 'pending')",
                     ("@Id", resource.Value)) != 0;
@@ -328,54 +525,82 @@ public sealed partial class CalendarStore
                     transaction.Execute("DELETE FROM calendar_resource WHERE id = @Id", ("@Id", resource.Value));
                 }
 
-                return (address is null ? null : new Uri(address), !keep, other, otherGone, recorded);
+                return (address is null ? null : new Uri(address), !keep, done);
             },
             cancellationToken).ConfigureAwait(false);
         IntentSent(_logger, change.Value);
         await AfterResourceChangeAsync(resource.Value, removed, cancellationToken).ConfigureAwait(false);
-        await AfterResourceChangeAsync(related, relatedGone, cancellationToken).ConfigureAwait(false);
+        await AfterSettledAsync(settled, resource, cancellationToken).ConfigureAwait(false);
         RaiseChanges();
         if (href is not null)
         {
             WriteConfirmed?.Invoke(this, new CalendarWriteConfirmedEventArgs(change, resource, href, null));
         }
 
-        RaiseInvitations(invitations);
+        RaiseInvitations(settled.Invitations);
     }
 
     /// <summary>
-    /// 分割的第一步完成（剩下的部分已在伺服器上建立）：在一個交易中記錄步驟、以伺服器確認的網址、版本與原文更新剩下的部分並記錄它的邀請。
+    /// 兩步的意圖的第一步完成（分割的剩下的部分已建立、兩個資源的復原的建設性的那一個已寫入）：在一個交易中以伺服器確認的網址、版本與原文
+    /// 更新那個資源（<paramref name="content"/> 為 <see langword="null"/> 時是刪除了它：改為伺服器上沒有它），記錄進入第二步
+    /// （已送出寫入的標示歸零），並把第一步的邀請改為待寄（<paramref name="written"/> 為 <see langword="false"/> 時是從未送出寫入的早已套用，刪除它們）。
     /// </summary>
-    public async Task RecordSplitCreatedAsync(
+    public async Task RecordFirstStepAsync(
         CalendarChangeId change,
-        CalendarResourceId remainder,
+        CalendarResourceId resource,
         Uri href,
-        string etag,
-        string content,
-        Func<IReadOnlyList<CalendarInvitationPlan>>? plan,
+        string? etag,
+        string? content,
+        bool written,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(href);
-        long now = Now();
         int invitations = await _writer.ExecuteAsync(
             WritePriority.Sync,
             ChangeOrigin.Sync,
             transaction =>
             {
-                transaction.Execute(
-                    "UPDATE calendar_resource SET href = @Href, etag = @ETag, content = @Content WHERE id = @Id",
-                    ("@Href", href.AbsoluteUri),
-                    ("@ETag", etag),
-                    ("@Content", content),
-                    ("@Id", remainder.Value));
-                long? account = transaction.Int64OrNull("UPDATE calendar_change SET step = 1, attempts = 0 WHERE id = @Id RETURNING account_id", ("@Id", change.Value));
-                return account is { } owner ? RecordInvitations(transaction, owner, change, plan, now) : 0;
+                if (content is not null && etag is not null)
+                {
+                    transaction.Execute(
+                        "UPDATE calendar_resource SET href = @Href, etag = @ETag, content = @Content WHERE id = @Id",
+                        ("@Href", href.AbsoluteUri),
+                        ("@ETag", etag),
+                        ("@Content", content),
+                        ("@Id", resource.Value));
+                }
+                else
+                {
+                    LeaveServer(transaction, resource.Value);
+                }
+
+                if (transaction.Execute("UPDATE calendar_change SET step = 1, written = 0, attempts = 0 WHERE id = @Id AND step = 0", ("@Id", change.Value)) == 0)
+                {
+                    return 0;
+                }
+
+                // 兩個資源的復原：以我的修改覆寫只用於列入需要處理的那一步（第一個資源）；第二個資源照常比較預期的內容，
+                // 被其他地方修改時再列入需要處理，不會沒看到就覆寫或刪除它
+                string? restore = transaction.Query(
+                    "SELECT payload FROM calendar_change WHERE id = @Id AND kind = @Kind",
+                    reader => reader.GetString(0),
+                    ("@Id", change.Value),
+                    ("@Kind", CalendarIntentKinds.Restore)).FirstOrDefault();
+                if (restore is not null && CalendarEditIntents.ReadRestore(restore) is { Force: true } forced)
+                {
+                    transaction.Execute(
+                        "UPDATE calendar_change SET payload = @Payload WHERE id = @Id",
+                        ("@Payload", CalendarEditIntents.Write(forced with { Force = false })),
+                        ("@Id", change.Value));
+                }
+
+                return Release(transaction, change, written);
             },
             cancellationToken).ConfigureAwait(false);
-        SplitCreated(_logger, change.Value);
-        await RecomputeAsync(remainder, cancellationToken).ConfigureAwait(false);
+        FirstStepDone(_logger, change.Value);
+        await RecomputeAsync(resource, cancellationToken).ConfigureAwait(false);
         RaiseChanges();
-        WriteConfirmed?.Invoke(this, new CalendarWriteConfirmedEventArgs(change, remainder, href, content));
+        WriteConfirmed?.Invoke(this, new CalendarWriteConfirmedEventArgs(change, resource, href, content));
         RaiseInvitations(invitations);
     }
 
@@ -487,32 +712,85 @@ public sealed partial class CalendarStore
     internal static bool IsGoogle(Uri calendar) =>
         MailProviders.Google.CalendarServer is { } server && string.Equals(calendar.Host, server.Host, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>確認的共同部分：刪除意圖並記錄邀請，事件編輯的意圖的剩下的部分沒有人參照時刪除。</summary>
-    private static (long? Related, bool RelatedGone, int Invitations) Settle(IWriteTransaction transaction, CalendarChangeId change, Func<IReadOnlyList<CalendarInvitationPlan>>? plan, long now)
+    /// <summary>
+    /// 確認的共同部分：刪除意圖；<paramref name="promote"/> 時把這筆意圖等待寫入的邀請改為待寄（寫入在伺服器上），否則刪除它們；
+    /// 相關的資源（分割的剩下的部分、復原的第二個資源）沒有人參照時刪除。傳回改為待寄的數量。
+    /// </summary>
+    /// <summary>
+    /// 刪除確認的意圖，<paramref name="promote"/> 時把它寫入之前記的邀請改為待寄（否則刪除它們）；意圖涉及的資源不在伺服器上、
+    /// 也沒有其他意圖時一併刪除（例如復原時刪除了的資源）。
+    /// </summary>
+    private static Settled Settle(IWriteTransaction transaction, CalendarChangeId change, bool promote)
     {
-        (long Account, long? Related)? row = transaction.Query(
-            "SELECT account_id, related_resource_id FROM calendar_change WHERE id = @Id",
-            reader => ((long, long?)?)(reader.GetInt64(0), reader.Int64OrNull(1)),
+        (long? Resource, long? Related)? row = transaction.Query(
+            "SELECT resource_id, related_resource_id FROM calendar_change WHERE id = @Id",
+            reader => ((long?, long?)?)(reader.Int64OrNull(0), reader.Int64OrNull(1)),
             ("@Id", change.Value)).FirstOrDefault();
         if (row is not { } found)
         {
-            return (null, false, 0);
+            return new Settled(null, false, null, false, 0);
         }
 
         transaction.Execute("DELETE FROM calendar_change WHERE id = @Id", ("@Id", change.Value));
-        int invitations = RecordInvitations(transaction, found.Account, change, plan, now);
-        return (found.Related, found.Related is { } related && RemoveOrphan(transaction, related), invitations);
+        int invitations = Release(transaction, change, promote);
+        return new Settled(
+            found.Resource,
+            found.Resource is { } resource && RemoveOrphan(transaction, resource),
+            found.Related,
+            found.Related is { } related && RemoveOrphan(transaction, related),
+            invitations);
     }
 
-    /// <summary>在確認的交易中呼叫規劃者並記錄要寄的邀請（沒有收件者的略過）；傳回記錄的數量。</summary>
-    private static int RecordInvitations(IWriteTransaction transaction, long account, CalendarChangeId change, Func<IReadOnlyList<CalendarInvitationPlan>>? plan, long now)
+    /// <summary>
+    /// 確認之後重新投影意圖涉及的其他資源（<paramref name="handled"/> 由呼叫端處理）：兩步的意圖在第二步確認時，第一步的資源也不再有這筆意圖。
+    /// </summary>
+    private async Task AfterSettledAsync(Settled settled, CalendarResourceId? handled, CancellationToken cancellationToken)
     {
-        if (plan is null)
+        if (settled.Resource is { } first && first != handled?.Value)
         {
+            await AfterResourceChangeAsync(first, settled.ResourceGone, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (settled.Related is { } related && related != handled?.Value)
+        {
+            await AfterResourceChangeAsync(related, settled.RelatedGone, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// 這筆意圖等待寫入的邀請：寫入在伺服器上時改為待寄（寄送服務只處理待寄的），否則刪除。傳回改為待寄的數量。
+    /// </summary>
+    private static int Release(IWriteTransaction transaction, CalendarChangeId change, bool promote)
+    {
+        if (!promote)
+        {
+            DropAwaiting(transaction, change);
             return 0;
         }
 
-        int recorded = 0;
+        return transaction.Execute(
+            "UPDATE calendar_invitation SET state = 'pending' WHERE change_id = @Id AND state = 'awaiting_write'",
+            ("@Id", change.Value));
+    }
+
+    /// <summary>刪除這筆意圖等待寫入的邀請（沒有外鍵，意圖放棄、已分歧、被拒或重新規劃時明確刪除）。</summary>
+    private static void DropAwaiting(IWriteTransaction transaction, CalendarChangeId change) =>
+        transaction.Execute("DELETE FROM calendar_invitation WHERE change_id = @Id AND state = 'awaiting_write'", ("@Id", change.Value));
+
+    /// <summary>刪除一組意圖（以條件選出的待送出意圖）等待寫入的邀請。</summary>
+    private static void DropAwaitingOf(IWriteTransaction transaction, string pendingCondition, params (string Name, object? Value)[] parameters) =>
+        transaction.Execute(
+            "DELETE FROM calendar_invitation WHERE state = 'awaiting_write' AND change_id IN (SELECT id FROM calendar_change WHERE " + pendingCondition + ")",
+            parameters);
+
+    /// <summary>在寫入之前的交易中呼叫規劃者，把要寄的邀請記為等待寫入（沒有收件者的略過）。</summary>
+    private static void RecordAwaiting(IWriteTransaction transaction, long account, CalendarChangeId change, int step, Func<IReadOnlyList<CalendarInvitationPlan>>? plan, long now)
+    {
+        if (plan is null)
+        {
+            return;
+        }
+
         foreach (CalendarInvitationPlan invitation in plan())
         {
             if (invitation.Recipients.Count == 0)
@@ -522,21 +800,19 @@ public sealed partial class CalendarStore
 
             transaction.Execute(
                 """
-                INSERT INTO calendar_invitation (account_id, change_id, method, recipients, calendar_text, subject, summary, state, created_at)
-                VALUES (@Account, @Change, @Method, @Recipients, @Calendar, @Subject, @Summary, 'pending', @Now)
+                INSERT INTO calendar_invitation (account_id, change_id, step, method, recipients, calendar_text, subject, summary, state, created_at)
+                VALUES (@Account, @Change, @Step, @Method, @Recipients, @Calendar, @Subject, @Summary, 'awaiting_write', @Now)
                 """,
                 ("@Account", account),
                 ("@Change", change.Value),
+                ("@Step", (long)step),
                 ("@Method", MethodName(invitation.Method)),
                 ("@Recipients", JsonSerializer.Serialize(invitation.Recipients)),
                 ("@Calendar", invitation.CalendarText),
                 ("@Subject", invitation.Subject),
                 ("@Summary", invitation.Summary),
                 ("@Now", now));
-            recorded++;
         }
-
-        return recorded;
     }
 
     /// <summary>邀請的方法在資料表中的名稱。</summary>
@@ -612,11 +888,17 @@ public sealed partial class CalendarStore
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Calendar intent {ChangeId}: the remainder of the split was created")]
-    private static partial void SplitCreated(ILogger logger, long changeId);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Calendar intent {ChangeId}: the first step was written; the second follows")]
+    private static partial void FirstStepDone(ILogger logger, long changeId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Calendar intent {ChangeId} will overwrite the diverged event")]
     private static partial void IntentOverwriting(ILogger logger, long changeId);
+
+    /// <summary>確認之後：意圖涉及的兩個資源與它們是否已刪除，以及改為待寄的邀請數。</summary>
+    private sealed record Settled(long? Resource, bool ResourceGone, long? Related, bool RelatedGone, int Invitations)
+    {
+        public bool Gone(long resource) => (resource == Resource && ResourceGone) || (resource == Related && RelatedGone);
+    }
 
     // 以屬性對應欄位：有計算出來的欄位（主辦人的名稱），沒有任何一列時以建構函式對應會因型別不符而擲出例外
 #pragma warning disable CA1812 // 由 Dapper 以反射建立

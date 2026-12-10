@@ -84,15 +84,41 @@ public sealed record CalendarSplitIntent(
 
 /// <summary>
 /// 復原或重做的意圖：一個資源預期的內容（動作之後的快照）與要寫入的目標的內容（動作之前的快照），不存在時為 <see langword="null"/>，
-/// 以及預期不存在（要重新建立）時資源原來的網址。
+/// 以及預期不存在（要重新建立）時資源原來的網址。同一個項目涉及兩個資源時（分割的復原與重做），<see cref="Then"/> 是第二個資源：
+/// 第一個是建設性的（恢復、重新建立），第二個是破壞性的（刪除、截止），第一個確認之後才送出第二個（意圖的步驟），
+/// 第一個放棄或已分歧時第二個也不送出，以免之後的發生從伺服器消失。
 /// </summary>
 /// <param name="Expected">預期伺服器目前的內容；不存在時為 <see langword="null"/>。</param>
 /// <param name="Target">要寫入的內容；要刪除資源時為 <see langword="null"/>。</param>
 /// <param name="Href">重新建立時資源原來的網址；不需要重新建立時為 <see langword="null"/>。</param>
 /// <param name="Now">建立意圖的時刻。</param>
-/// <param name="Force">以我的修改覆寫：不比較預期的內容，直接寫入目標的內容。</param>
+/// <param name="Force">
+/// 以我的修改覆寫：不比較預期的內容，直接寫入目標的內容。兩個資源時只用於列入需要處理的那一步：第一步確認時清除，第二個資源照常比較。
+/// </param>
 /// <param name="Summary">事件的標題。</param>
-public sealed record CalendarRestoreIntent(string? Expected, string? Target, string? Href, DateTimeOffset Now, bool Force, string Summary);
+public sealed record CalendarRestoreIntent(string? Expected, string? Target, string? Href, DateTimeOffset Now, bool Force, string Summary)
+{
+    /// <summary>第二個資源（意圖的相關資源）的預期與目標；只有一個資源時為 <see langword="null"/>。</summary>
+    public CalendarRestorePart? Then { get; init; }
+
+    /// <summary>第一個資源的預期與目標。</summary>
+    public CalendarRestorePart First => new(Expected, Target, Href);
+}
+
+/// <summary>復原的一個資源：預期的內容、目標的內容，以及要重新建立時的網址（不存在時都是 <see langword="null"/>）。</summary>
+/// <param name="Expected">預期伺服器目前的內容。</param>
+/// <param name="Target">要寫入的內容；要刪除資源時為 <see langword="null"/>。</param>
+/// <param name="Href">重新建立時資源原來的網址。</param>
+public sealed record CalendarRestorePart(string? Expected, string? Target, string? Href);
+
+/// <summary>
+/// 移除被取消的事件（來賓收到主辦人的取消）：整個事件或某一次。不比較看到的值，也不改序號與時間戳記，不寄任何邀請。
+/// </summary>
+/// <param name="Uid">事件的 <c>UID</c>。</param>
+/// <param name="Occurrence">被取消的那一次；整個事件時為 <see langword="null"/>。</param>
+/// <param name="Now">建立意圖的時刻。</param>
+/// <param name="Summary">事件的標題。</param>
+public sealed record CalendarCancelIntent(string Uid, CalendarTime? Occurrence, DateTimeOffset Now, string Summary);
 
 /// <summary>
 /// 編輯的意圖內容在 <c>calendar_change.payload</c> 中的 JSON：每種意圖各自的形式，欄位值完整往返
@@ -151,7 +177,18 @@ public static class CalendarEditIntents
     public static string Write(CalendarRestoreIntent intent)
     {
         ArgumentNullException.ThrowIfNull(intent);
-        return JsonSerializer.Serialize(new RestoreDocument(intent.Expected, intent.Target, intent.Href, intent.Now, intent.Force, intent.Summary), Options);
+        return JsonSerializer.Serialize(
+            new RestoreDocument(intent.Expected, intent.Target, intent.Href, intent.Now, intent.Force, intent.Summary)
+            {
+                Then = intent.Then is { } then ? new PartDocument(then.Expected, then.Target, then.Href) : null,
+            },
+            Options);
+    }
+
+    public static string Write(CalendarCancelIntent intent)
+    {
+        ArgumentNullException.ThrowIfNull(intent);
+        return JsonSerializer.Serialize(new CancelDocument(intent.Uid, TimeText(intent.Occurrence), intent.Now, intent.Summary), Options);
     }
 
     /// <exception cref="JsonException">內容不是建立的意圖。</exception>
@@ -206,7 +243,17 @@ public static class CalendarEditIntents
     public static CalendarRestoreIntent ReadRestore(string json)
     {
         RestoreDocument document = Read<RestoreDocument>(json);
-        return new CalendarRestoreIntent(document.Expected, document.Target, document.Href, document.Now, document.Force, document.Summary ?? string.Empty);
+        return new CalendarRestoreIntent(document.Expected, document.Target, document.Href, document.Now, document.Force, document.Summary ?? string.Empty)
+        {
+            Then = document.Then is { } then ? new CalendarRestorePart(then.Expected, then.Target, then.Href) : null,
+        };
+    }
+
+    /// <exception cref="JsonException">內容不是移除被取消的事件的意圖。</exception>
+    public static CalendarCancelIntent ReadCancel(string json)
+    {
+        CancelDocument document = Read<CancelDocument>(json);
+        return new CalendarCancelIntent(Required(document.Uid), OptionalTime(document.Occurrence), document.Now, document.Summary ?? string.Empty);
     }
 
     /// <summary>
@@ -234,6 +281,7 @@ public static class CalendarEditIntents
                 CalendarIntentKinds.Delete => ReadDelete(json).Summary,
                 CalendarIntentKinds.Split => ReadSplit(json).Summary,
                 CalendarIntentKinds.Restore => ReadRestore(json).Summary,
+                CalendarIntentKinds.Cancel => ReadCancel(json).Summary,
                 _ => string.Empty,
             };
         }
@@ -370,7 +418,14 @@ public static class CalendarEditIntents
         string? NewResourceName,
         string? Remainder);
 
-    private sealed record RestoreDocument(string? Expected, string? Target, string? Href, DateTimeOffset Now, bool Force, string? Summary);
+    private sealed record RestoreDocument(string? Expected, string? Target, string? Href, DateTimeOffset Now, bool Force, string? Summary)
+    {
+        public PartDocument? Then { get; init; }
+    }
+
+    private sealed record PartDocument(string? Expected, string? Target, string? Href);
+
+    private sealed record CancelDocument(string? Uid, string? Occurrence, DateTimeOffset Now, string? Summary);
 
     private sealed record FieldsDocument(
         string? Summary,

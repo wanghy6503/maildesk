@@ -10,8 +10,8 @@ using static MailDesk.Infrastructure.Tests.Calendar.Writes.CalendarEditTesting;
 namespace MailDesk.Infrastructure.Tests.Calendar.Writes;
 
 /// <summary>
-/// 以我的修改覆寫已分歧的修改（改變的欄位寫成改成的值，其他欄位保留伺服器的值）；要寄的邀請在確認寫入的交易中記錄：
-/// 每次寫入呼叫規劃者一次、分割呼叫兩次（剩下的部分與截止的原系列）、早已套用不呼叫、規劃者擲出例外時確認照樣完成；
+/// 以我的修改覆寫已分歧的修改（改變的欄位寫成改成的值，其他欄位保留伺服器的值）；要寄的邀請在送出寫入之前記錄、確認時改為待寄：
+/// 每次寫入呼叫規劃者一次、分割呼叫兩次（剩下的部分與截止的原系列）、規劃者擲出例外時寫入照樣送出與確認；
 /// 關閉同步時刪除要寄的邀請；伺服器上消失的資源在刪除之後復原時重新建立。
 /// </summary>
 public sealed class CalendarOverwriteAndInvitationTests
