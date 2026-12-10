@@ -6,6 +6,7 @@ using MailDesk.Presentation.Accounts.Settings;
 using MailDesk.Presentation.Calendar;
 using MailDesk.Presentation.Calendar.Editing;
 using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Launch;
 using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Workspace;
@@ -68,16 +69,12 @@ internal static partial class CalendarServiceCollectionExtensions
             });
         });
 
-        // 「在行事曆中顯示某一次發生」（邀請卡片的「在行事曆中檢視」與衝突的標題）：在任何視窗呼叫都切換主視窗到行事曆；
+        // 「在行事曆中顯示某一次發生」（邀請卡片的「在行事曆中檢視」與衝突的標題）：在任何視窗呼叫都把主視窗帶到前面並切換到行事曆；
         // 沒有行事曆（以範例資料啟動）時不做任何事。後登錄的取代先前登錄的空實作
-        services.AddSingleton<ICalendarOccurrenceNavigator>(provider => new CalendarNavigator(() => provider.GetService<CalendarViewModel>()));
+        services.AddSingleton<ICalendarOccurrenceNavigator>(provider => new MainWindowCalendarNavigator(
+            () => provider.GetService<CalendarViewModel>(),
+            () => provider.GetService<ILaunchShell>()));
         return services;
-    }
-
-    /// <summary>行事曆的導覽：在使用時才取得行事曆（它與主視窗一起建立），沒有時不做任何事。</summary>
-    private sealed class CalendarNavigator(Func<CalendarViewModel?> calendar) : ICalendarOccurrenceNavigator
-    {
-        public void ShowOccurrence(CalendarOccurrenceTarget target) => calendar()?.ShowOccurrence(target);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Reading the calendar or running a calendar action failed unexpectedly")]
