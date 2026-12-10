@@ -98,6 +98,24 @@ public sealed class CalendarInvitationSenderTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_startup_draft_recovery_keeps_an_invitation_draft_so_it_is_still_sent_once()
+    {
+        long id = await InsertAsync();
+        using (CalendarInvitationSender crashed = Sender(new CrashingFreezer(_freeze.Freezer, beforeFreezing: true)))
+        {
+            await crashed.ProcessAsync(_token);
+        }
+
+        // 啟動時刪除的是開啟過撰寫檢視而未修改的草稿；邀請郵件的草稿從不開啟，所以保留下來由寄送服務凍結
+        await Compose.Service.RecoverAfterCrashAsync(_token);
+        Assert.Equal(1L, Drafts("editing"));
+        using CalendarInvitationSender restarted = Sender();
+        await restarted.ProcessAsync(_token);
+
+        Assert.Equal(("done", 1L), (State(id), Submissions()));
+    }
+
+    [Fact]
     public async Task A_drafted_invitation_whose_draft_is_gone_is_marked_done_without_sending()
     {
         long id = await InsertAsync(state: "drafted");

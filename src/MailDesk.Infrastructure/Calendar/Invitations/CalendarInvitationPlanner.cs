@@ -28,16 +28,18 @@ namespace MailDesk.Infrastructure.Calendar.Invitations;
 public sealed class CalendarInvitationPlanner : ICalendarInvitationPlanner
 {
     private readonly TimeProvider _time;
-    private readonly InvitationText _text;
+    private readonly CultureInfo? _culture;
 
     /// <param name="timeProvider">刪除整個事件時的 <c>DTSTAMP</c> 與摘要的本機時區。</param>
-    /// <param name="culture">主旨與摘要的語言；沒有時是目前的介面文化。</param>
+    /// <param name="culture">主旨與摘要的語言；沒有時是每次規劃時的介面文化（介面語言在啟動之後才套用）。</param>
     public CalendarInvitationPlanner(TimeProvider timeProvider, CultureInfo? culture = null)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         _time = timeProvider;
-        _text = new InvitationText(culture ?? CultureInfo.CurrentUICulture, timeProvider.LocalTimeZone);
+        _culture = culture;
     }
+
+    private InvitationText Text => new(_culture ?? CultureInfo.CurrentUICulture, _time.LocalTimeZone);
 
     public IReadOnlyList<CalendarInvitationPlan> Plan(CalendarInvitationInput input)
     {
@@ -193,7 +195,7 @@ public sealed class CalendarInvitationPlanner : ICalendarInvitationPlanner
             return null;
         }
 
-        (string subject, string summary) = Describe(before, components[0], InvitationSubject.Cancel, _text.Get("Cancelled"));
+        (string subject, string summary) = Describe(before, components[0], InvitationSubject.Cancel, Text.Get("Cancelled"));
         if (Detach(before, components.Select(component => component.Block)) is not { } detached)
         {
             return null;
@@ -264,8 +266,8 @@ public sealed class CalendarInvitationPlanner : ICalendarInvitationPlanner
             CalendarInvitationMethod.Cancel,
             recipients,
             ItipCalendar.Compose(detached.Document, [block], "CANCEL"),
-            _text.Subject(InvitationSubject.Cancel, title),
-            _text.Summary(_text.Get("Cancelled"), start, end, EventReader.Location(component), EventReader.Description(component)));
+            Text.Subject(InvitationSubject.Cancel, title),
+            Text.Summary(Text.Get("Cancelled"), start, end, EventReader.Location(component), EventReader.Description(component)));
     }
 
     /// <summary>
@@ -290,7 +292,7 @@ public sealed class CalendarInvitationPlanner : ICalendarInvitationPlanner
         var keep = new HashSet<string>(removed.Select(AddressEquivalence.Normalize), StringComparer.Ordinal);
         ItipCalendar.KeepAttendees(block, keep, earlier.SelectMany(component => component.All("ATTENDEE")));
         ItipCalendar.Set(block, "STATUS", "CANCELLED");
-        (string subject, string summary) = Describe(after, target, InvitationSubject.Cancel, _text.Get("Cancelled"));
+        (string subject, string summary) = Describe(after, target, InvitationSubject.Cancel, Text.Get("Cancelled"));
         return new CalendarInvitationPlan(CalendarInvitationMethod.Cancel, removed, ItipCalendar.Compose(detached.Document, [block], "CANCEL"), subject, summary);
     }
 
@@ -298,8 +300,8 @@ public sealed class CalendarInvitationPlanner : ICalendarInvitationPlanner
     {
         ComponentTimes times = resource.Times[component.Block];
         return (
-            _text.Subject(subject, EventReader.Summary(component)),
-            _text.Summary(lead, times.Start, times.End, EventReader.Location(component), EventReader.Description(component)));
+            Text.Subject(subject, EventReader.Summary(component)),
+            Text.Summary(lead, times.Start, times.End, EventReader.Location(component), EventReader.Description(component)));
     }
 
     /// <summary>這個 <c>UID</c> 的元件：系列在前，例外依原文的順序。</summary>

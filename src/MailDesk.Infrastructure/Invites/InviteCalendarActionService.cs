@@ -26,7 +26,7 @@ public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalen
     private readonly CalendarInvitationSender _outbox;
     private readonly ICalendarCancellations? _cancellations;
     private readonly TimeProvider _time;
-    private readonly ProposalItip _itip;
+    private readonly CultureInfo? _culture;
 
     /// <param name="invites">郵件中的邀請：卡片的狀態與行事曆檔的原文。</param>
     /// <param name="reader">郵件所在的帳號。</param>
@@ -34,7 +34,7 @@ public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalen
     /// <param name="editing">事件的讀取與修改（接受提議、判斷我的角色）。</param>
     /// <param name="outbox">寄送服務：記錄提議與拒絕。</param>
     /// <param name="timeProvider">時間戳記與摘要的本機時區。</param>
-    /// <param name="culture">主旨與摘要的語言；沒有時是目前的介面文化。</param>
+    /// <param name="culture">主旨與摘要的語言；沒有時是每次動作時的介面文化。</param>
     /// <param name="cancellations">移除被取消的事件；沒有時卡片不能移除。</param>
     public InviteCalendarActionService(
         IMessageInvites invites,
@@ -59,8 +59,10 @@ public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalen
         _outbox = outbox;
         _cancellations = cancellations;
         _time = timeProvider;
-        _itip = new ProposalItip(new InvitationText(culture ?? CultureInfo.CurrentUICulture, timeProvider.LocalTimeZone), timeProvider);
+        _culture = culture;
     }
+
+    private ProposalItip Itip => new(new InvitationText(_culture ?? CultureInfo.CurrentUICulture, _time.LocalTimeZone), _time);
 
     /// <inheritdoc/>
     public async Task<CalendarProposalOutcome> ProposeAsync(CalendarResourceId resource, CalendarTime? occurrence, CalendarProposal proposal, CancellationToken cancellationToken = default)
@@ -80,7 +82,7 @@ public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalen
         }
 
         IReadOnlyList<string> mine = await _store.GetMyAddressesAsync(calendar.Account, cancellationToken).ConfigureAwait(false);
-        return await RecordAsync(calendar.Account, () => _itip.Counter(text, target.Uid, target.IsRecurring ? target.Occurrence : null, mine, proposal), cancellationToken).ConfigureAwait(false);
+        return await RecordAsync(calendar.Account, () => Itip.Counter(text, target.Uid, target.IsRecurring ? target.Occurrence : null, mine, proposal), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -98,7 +100,7 @@ public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalen
         }
 
         IReadOnlyList<string> mine = await _store.GetMyAddressesAsync(loaded.Account, cancellationToken).ConfigureAwait(false);
-        return await RecordAsync(loaded.Account, () => _itip.Counter(loaded.Text, loaded.Invite.Invite.Uid, null, mine, proposal), cancellationToken).ConfigureAwait(false);
+        return await RecordAsync(loaded.Account, () => Itip.Counter(loaded.Text, loaded.Invite.Invite.Uid, null, mine, proposal), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -150,7 +152,7 @@ public sealed class InviteCalendarActionService : IInviteCalendarActions, ICalen
         }
 
         IReadOnlyList<string> mine = await _store.GetMyAddressesAsync(loaded.Account, cancellationToken).ConfigureAwait(false);
-        return await RecordAsync(loaded.Account, () => _itip.DeclineCounter(loaded.Text, mine), cancellationToken).ConfigureAwait(false);
+        return await RecordAsync(loaded.Account, () => Itip.DeclineCounter(loaded.Text, mine), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
