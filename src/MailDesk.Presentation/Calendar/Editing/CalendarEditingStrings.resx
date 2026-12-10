@@ -348,6 +348,12 @@
   <data name="Scope.NoOption" xml:space="preserve">
     <value>這個重複規則不能整體移到其他日期，改變重複規則也不能只套用到這一次。請分開修改日期與重複規則。</value>
   </data>
+  <data name="Scope.TimesLocked" xml:space="preserve">
+    <value>這個系列從某一次起另外改過時間，整個系列不能一起改時間，只能修改這一次。</value>
+  </data>
+  <data name="Scope.TimesLockedNoOption" xml:space="preserve">
+    <value>這個系列從某一次起另外改過時間，整個系列不能一起改時間，改變重複規則也不能只套用到這一次。請分開修改時間與重複規則。</value>
+  </data>
   <data name="Scope.GuestsCancel" xml:space="preserve">
     <value>來賓會收到取消。</value>
   </data>

@@ -142,12 +142,25 @@ internal static class EventUpdates
     }
 
     /// <summary>
-    /// 以「所有的發生」移動重複事件的時間時，規則可以跟著移動：日期改變時規則沒有不能輪轉的部分，時刻改變時規則沒有限定時刻的部分。
-    /// 同時改變規則時以新的規則為準，不需要檢查。
+    /// 以「所有的發生」（或分割的剩下的部分）改變重複事件的時間時，系列可以整體移動：沒有 <c>THISANDFUTURE</c> 的例外；
+    /// 日期改變時規則沒有不能輪轉的部分，時刻改變時規則沒有限定時刻的部分。同時改變規則時規則以新的為準，不需要檢查規則。
     /// </summary>
     public static bool CanMove(EditableResource resource, CalendarEventUpdate update, IReadOnlyCollection<CalendarFieldKind> kinds)
     {
-        if (!resource.IsRecurring || !kinds.Contains(CalendarFieldKind.Time) || kinds.Contains(CalendarFieldKind.Recurrence))
+        if (!resource.IsRecurring || !kinds.Contains(CalendarFieldKind.Time))
+        {
+            return true;
+        }
+
+        // THISANDFUTURE 的例外帶著自己的時間，那一次之後的發生都依它的位移與長度顯示。移動系列只平移它的識別，它與它涵蓋的發生
+        // 留在原處；在那些發生上移動時，目標的時間來自那個例外而不是系列，會回報已套用卻沒有移動。改長度也是同樣的情形。
+        // 採保守的做法：這種系列不整體改時間（同時改規則時也一樣），只能修改那一次
+        if (resource.HasThisAndFuture)
+        {
+            return false;
+        }
+
+        if (kinds.Contains(CalendarFieldKind.Recurrence))
         {
             return true;
         }

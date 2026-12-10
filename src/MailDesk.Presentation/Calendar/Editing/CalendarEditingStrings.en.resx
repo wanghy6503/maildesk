@@ -348,6 +348,12 @@
   <data name="Scope.NoOption" xml:space="preserve">
     <value>This repeat rule can't be moved to other dates as a whole, and a new repeat rule can't apply to this event alone. Change the date and the repeat rule separately.</value>
   </data>
+  <data name="Scope.TimesLocked" xml:space="preserve">
+    <value>Part of this series was rescheduled separately from one event onward, so the time of the whole series can't be changed. Only this event can be changed.</value>
+  </data>
+  <data name="Scope.TimesLockedNoOption" xml:space="preserve">
+    <value>Part of this series was rescheduled separately from one event onward, so the time of the whole series can't be changed, and a new repeat rule can't apply to this event alone. Change the time and the repeat rule separately.</value>
+  </data>
   <data name="Scope.GuestsCancel" xml:space="preserve">
     <value>Guests will get a cancellation.</value>
   </data>

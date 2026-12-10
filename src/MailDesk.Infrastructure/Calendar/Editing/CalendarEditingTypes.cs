@@ -158,4 +158,9 @@ public sealed record CalendarEventSnapshot(
 {
     /// <summary>系列的開始（<c>DTSTART</c>）；不重複的事件為 <see langword="null"/>。編輯時傳回 <see cref="CalendarEventUpdate.SeriesStart"/>。</summary>
     public CalendarTime? SeriesStart { get; init; }
+
+    /// <summary>
+    /// 系列有 <c>THISANDFUTURE</c> 的例外：以「所有的發生」或「這一次及之後」改時間（移動或改長度）都不可以，只能修改那一次。
+    /// </summary>
+    public bool SeriesTimesLocked { get; init; }
 }

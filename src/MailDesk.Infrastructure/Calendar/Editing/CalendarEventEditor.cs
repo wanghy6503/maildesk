@@ -160,6 +160,7 @@ public static class CalendarEventEditor
             !recurring || (!exrule && rules.All(line => RecurrenceRules.CanMoveDates(RuleValue.Parse(line.Value ?? string.Empty)))))
         {
             SeriesStart = recurring ? resource.MasterTimes!.Start : null,
+            SeriesTimesLocked = recurring && resource.HasThisAndFuture,
         };
     }
 
