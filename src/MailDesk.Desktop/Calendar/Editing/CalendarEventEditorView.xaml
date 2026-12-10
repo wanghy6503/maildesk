@@ -79,9 +79,14 @@
   </UserControl.Resources>
 
   <Grid>
-    <DockPanel x:Name="EditorContent">
+    <Grid x:Name="EditorContent">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
       <!-- 標題與關閉 -->
-      <DockPanel Margin="16,12,8,0" DockPanel.Dock="Top">
+      <DockPanel Margin="16,12,8,0">
         <controls:Button VerticalAlignment="Top"
                          AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Close"
                          AutomationProperties.Name="{Binding CloseLabel}"
@@ -99,47 +104,9 @@
                    TextWrapping="Wrap" />
       </DockPanel>
 
-      <!-- 動作：一行放不下時換行，英文較長的文字也不截斷 -->
-      <Border Padding="16,8,16,12"
-              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
-              BorderThickness="0,1,0,0"
-              DockPanel.Dock="Bottom">
-        <StackPanel>
-          <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.SaveHelp"
-                     Margin="0,0,0,8"
-                     Style="{StaticResource Note}"
-                     Text="{Binding SaveHelp}"
-                     Visibility="{Binding SaveHelp, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-          <WrapPanel>
-            <controls:Button x:Name="SaveButton"
-                             Margin="0,0,8,8"
-                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Save"
-                             AutomationProperties.HelpText="{Binding SaveHelp}"
-                             Command="{Binding SaveCommand}"
-                             Content="{Binding SaveText}"
-                             Style="{DynamicResource Md.Button.Primary}" />
-            <controls:Button Margin="0,0,8,8"
-                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Cancel"
-                             Command="{Binding CloseCommand}"
-                             Content="{Binding CloseText}"
-                             Style="{DynamicResource Md.Button.Standard}" />
-            <controls:Button Margin="0,0,8,8"
-                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Delete"
-                             Command="{Binding DeleteCommand}"
-                             Content="{Binding DeleteText}"
-                             Style="{DynamicResource Md.Button.Danger}"
-                             Visibility="{Binding CanDelete, Converter={StaticResource Visible}}" />
-            <controls:Button Margin="0,0,8,8"
-                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.ProposeTime"
-                             Command="{Binding ProposeNewTimeCommand}"
-                             Content="{Binding ProposeNewTimeText}"
-                             Style="{DynamicResource Md.Button.Standard}"
-                             Visibility="{Binding CanProposeNewTime, Converter={StaticResource Visible}}" />
-          </WrapPanel>
-        </StackPanel>
-      </Border>
 
       <ScrollViewer x:Name="Scroller"
+                    Grid.Row="1"
                     Focusable="False"
                     HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto">
@@ -575,7 +542,47 @@
                       VerticalScrollBarVisibility="Auto" />
         </StackPanel>
       </ScrollViewer>
-    </DockPanel>
+
+      <!-- 動作：一行放不下時換行，英文較長的文字也不截斷 -->
+      <Border Padding="16,8,16,12"
+              BorderBrush="{DynamicResource Md.Brush.Border.Subtle}"
+              BorderThickness="0,1,0,0"
+              Grid.Row="2">
+        <StackPanel>
+          <TextBlock AutomationProperties.AutomationId="MailDesk.Calendar.Editor.SaveHelp"
+                     Margin="0,0,0,8"
+                     Style="{StaticResource Note}"
+                     Text="{Binding SaveHelp}"
+                     Visibility="{Binding SaveHelp, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+          <WrapPanel>
+            <controls:Button x:Name="SaveButton"
+                             Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Save"
+                             AutomationProperties.HelpText="{Binding SaveHelp}"
+                             Command="{Binding SaveCommand}"
+                             Content="{Binding SaveText}"
+                             Style="{DynamicResource Md.Button.Primary}" />
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Cancel"
+                             Command="{Binding CloseCommand}"
+                             Content="{Binding CloseText}"
+                             Style="{DynamicResource Md.Button.Standard}" />
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.Delete"
+                             Command="{Binding DeleteCommand}"
+                             Content="{Binding DeleteText}"
+                             Style="{DynamicResource Md.Button.Danger}"
+                             Visibility="{Binding CanDelete, Converter={StaticResource Visible}}" />
+            <controls:Button Margin="0,0,8,8"
+                             AutomationProperties.AutomationId="MailDesk.Calendar.Editor.ProposeTime"
+                             Command="{Binding ProposeNewTimeCommand}"
+                             Content="{Binding ProposeNewTimeText}"
+                             Style="{DynamicResource Md.Button.Standard}"
+                             Visibility="{Binding CanProposeNewTime, Converter={StaticResource Visible}}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
 
     <!-- 範圍的詢問：蓋住表單，焦點只在詢問之中；Esc 等於取消 -->
     <Border x:Name="ScopeOverlay"

@@ -25,13 +25,17 @@ internal sealed class CalendarEditorScreen : IAsyncDisposable
 
     private readonly AuditHost _host;
 
-    private CalendarEditorScreen(AuditHost host, CalendarEventEditorViewModel editor, FrameworkElement view, Window window)
+    private CalendarEditorScreen(AuditHost host, Editing editing, CalendarEventEditorViewModel editor, FrameworkElement view, Window window)
     {
         _host = host;
+        Service = editing;
         Editor = editor;
         View = view;
         Window = window;
     }
+
+    /// <summary>編輯服務的替身（收到的修改）。</summary>
+    public Editing Service { get; }
 
     public CalendarEventEditorViewModel Editor { get; }
 
@@ -146,7 +150,7 @@ internal sealed class CalendarEditorScreen : IAsyncDisposable
         var host = AuditHost.ForWindowsOnly();
         Window window = await host.HostAsync(new Grid { Children = { view } }, "MailDesk.Audit.CalendarEditor");
         window.Height = 1600;
-        var screen = new CalendarEditorScreen(host, editor, view, window);
+        var screen = new CalendarEditorScreen(host, editing, editor, view, window);
         await screen.SettleAsync();
         return screen;
     }
@@ -179,7 +183,13 @@ internal sealed class CalendarEditorScreen : IAsyncDisposable
 
         public Task<CalendarEventEditResult> CreateAsync(CalendarCreateRequest request, CancellationToken cancellationToken = default) => Queued();
 
-        public Task<CalendarEventEditResult> UpdateAsync(CalendarUpdateRequest request, CancellationToken cancellationToken = default) => Queued();
+        public List<CalendarUpdateRequest> Updated { get; } = [];
+
+        public Task<CalendarEventEditResult> UpdateAsync(CalendarUpdateRequest request, CancellationToken cancellationToken = default)
+        {
+            Updated.Add(request);
+            return Queued();
+        }
 
         public Task<CalendarEventEditResult> DeleteAsync(CalendarDeleteRequest request, CancellationToken cancellationToken = default) => Queued();
 

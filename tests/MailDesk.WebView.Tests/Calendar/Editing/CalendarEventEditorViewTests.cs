@@ -99,13 +99,35 @@ public sealed class CalendarEventEditorViewTests
             RadioButton[] options = [.. AuditHost.Descendants((DependencyObject)screen.View.FindName("ScopeOptions")).OfType<RadioButton>()];
             Assert.Equal(3, options.Length);
 
-            Press(options[0], Key.Enter);
+            options[2].IsChecked = true;
+            Assert.False(options[0].IsChecked);
+            Press(options[2], Key.Enter);
             await save;
             await screen.SettleAsync();
+
+            Assert.Equal(CalendarEditScope.AllOccurrences, Assert.Single(screen.Service.Updated).Scope);
 
             Assert.False(screen.Editor.ScopePrompt.IsOpen);
             Assert.True(content.IsEnabled);
             Assert.True(screen.Editor.IsClosed);
+        });
+    }
+
+    [Fact]
+    public async Task The_fields_come_before_the_actions_in_the_keyboard_order_and_the_caller_can_focus_the_title()
+    {
+        await RegionApp.InvokeAsync(async _ =>
+        {
+            await using CalendarEditorScreen screen = await CalendarEditorScreen.EditAsync(CalendarEditorScreen.Meeting());
+            List<string> order = [.. AuditHost.Descendants(screen.View).OfType<Control>().Where(control => control.Focusable && control.IsVisible)
+                .Select(System.Windows.Automation.AutomationProperties.GetAutomationId)
+                .Where(id => id is "MailDesk.Calendar.Editor.Close" or "MailDesk.Calendar.Editor.Summary" or "MailDesk.Calendar.Editor.Description" or "MailDesk.Calendar.Editor.Save")];
+
+            Assert.Equal(["MailDesk.Calendar.Editor.Close", "MailDesk.Calendar.Editor.Summary", "MailDesk.Calendar.Editor.Description", "MailDesk.Calendar.Editor.Save"], order);
+
+            AuditHost.Call(screen.View, "FocusFirstField");
+            await screen.SettleAsync();
+            Assert.Same(screen.View.FindName("SummaryBox"), FocusManager.GetFocusedElement(screen.Window));
         });
     }
 

@@ -58,6 +58,12 @@ internal sealed partial class CalendarEventEditorView : UserControl
 
     private RecipientFieldViewModel? Guests => _editor?.Guests;
 
+    /// <summary>
+    /// 把鍵盤焦點移到第一個欄位（標題）。開啟編輯器（詳情的「編輯」、F2、新增事件）之後由呼叫端呼叫；檢視載入時不自行取得焦點，
+    /// 資料變動不搶走其他地方的焦點。
+    /// </summary>
+    public void FocusFirstField() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => SummaryBox.Focus());
+
     /// <summary>Esc（外殼沒有先處理時）：交給編輯器依序關閉。</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {

@@ -28,7 +28,7 @@ public sealed class CalendarRecurrenceAndScopeTests
         ["every 6 months on the last Tuesday"] = new() { Frequency = CalendarFrequency.Monthly, Interval = 6, NthWeekday = new CalendarNthWeekday(-1, DayOfWeek.Tuesday) },
         ["yearly in March on day 5"] = new() { Frequency = CalendarFrequency.Yearly, Month = 3, MonthDay = 5 },
         ["yearly on the first Monday of September"] = new() { Frequency = CalendarFrequency.Yearly, Month = 9, NthWeekday = new CalendarNthWeekday(1, DayOfWeek.Monday) },
-        ["weekly until a date"] = new() { Frequency = CalendarFrequency.Weekly, Until = CalendarTime.At(new DateTimeOffset(2027, 3, 31, 15, 59, 59, TimeSpan.Zero)) },
+        ["weekly until the last start"] = new() { Frequency = CalendarFrequency.Weekly, Until = CalendarTime.At(new DateTimeOffset(2027, 3, 30, 2, 0, 0, TimeSpan.Zero)) },
     };
 
     [Fact]

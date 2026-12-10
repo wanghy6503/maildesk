@@ -121,6 +121,7 @@ public sealed class CalendarRecurrenceEditorViewModel : ObservableObject
     private CalendarEditorOption<CalendarRecurrenceEnd> _end = null!;
     private string _countText = "10";
     private DateTime? _untilDateValue;
+    private CalendarTime? _loadedUntil;
 
     /// <param name="seen">看到的規則；不重複或不能表示時為 <see langword="null"/>。</param>
     /// <param name="editable">規則可以以介面表示。</param>
@@ -503,6 +504,7 @@ public sealed class CalendarRecurrenceEditorViewModel : ObservableObject
         _monthlyOption = _monthlyOptions.First(option => option.Value == (rule.NthWeekday is null ? CalendarMonthlyMode.MonthDay : CalendarMonthlyMode.NthWeekday));
         _end = Ends.First(option => option.Value == (rule.Count is not null ? CalendarRecurrenceEnd.Count : rule.Until is not null ? CalendarRecurrenceEnd.Until : CalendarRecurrenceEnd.Never));
         _countText = (rule.Count ?? 10).ToString(CultureInfo.CurrentCulture);
+        _loadedUntil = rule.Until;
         _untilDateValue = (rule.Until is { } until ? _untilDate(until) : start.AddMonths(3)).ToDateTime(TimeOnly.MinValue);
         IsCustomOpen = true;
         OnPropertyChanged(string.Empty);
@@ -605,7 +607,9 @@ public sealed class CalendarRecurrenceEditorViewModel : ObservableObject
                     return null;
                 }
 
-                rule = rule with { Until = _untilAt(DateOnly.FromDateTime(until)) };
+                // 截止日期沒有改變時保留原來的截止（伺服器常寫成最後一次的開始），不換成那一天的最後一刻
+                DateOnly date = DateOnly.FromDateTime(until);
+                rule = rule with { Until = _loadedUntil is { } loaded && _untilDate(loaded) == date ? loaded : _untilAt(date) };
                 break;
         }
 
