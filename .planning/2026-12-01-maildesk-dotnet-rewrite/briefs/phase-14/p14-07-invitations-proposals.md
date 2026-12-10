@@ -17,6 +17,8 @@
 - **R1 的回覆寄送**：`src/MailDesk.Infrastructure/Invites/StorageMessageInvites.cs` 的 `ReplyAsync`（行事曆檔寫入內容區、建立帶行事曆部分的草稿、`ISendFreezer.FreezeAsync` 交給提交狀態機）與 `InviteReplyCalendar`（iTIP `REPLY` 的組成）——邀請與取消的寄送沿用同樣的組裝方式與寄件身分的選擇。
 - **邀請卡片**：`src/MailDesk.Presentation/Reading/`（`ReadingInvite.cs`、`ReadingInviteCardBuilder.cs`、`ReadingViewModel.Invites.cs`、`InviteStrings`）、Core `src/MailDesk.Core/Invites/`（`InviteMethod` 目前把 `COUNTER` 歸為其他）、Infrastructure `Invites/CalendarInviteParser.cs`、`Invites/Calendar/InviteCalendarPlanner.cs`。
 - **編輯器的「提議新時間」入口**（P14-02）：`src/MailDesk.Presentation/Calendar/Editing/` 發出的要求；啟動訊息會寫明。
+- **移除被取消的事件**：Core `ICalendarCancellations.RemoveCancelledAsync(resource, occurrence?)`（`src/MailDesk.Core/Calendar/CalendarCancellationContracts.cs`，由 P14-05 的續做實作並登錄）；卡片的「從行事曆移除」使用它。
+- **沒有歸屬、交給你的兩件事**：詳情中來賓的「提議新時間」按鈕（規格 18.15 第 2 點，P14-04 沒有做）；桌面程式的 `AddCalendarEditorInterface(proposeNewTime)` 目前沒有傳入提議的入口（`src/MailDesk.Desktop/Shell/ShellServiceCollectionExtensions.cs` 的那一行由你修改）。
 
 ## 獨佔的範圍
 
@@ -38,7 +40,7 @@
 ## 驗收條件
 
 - 規劃者的表格化測試：伺服器代寄時不記錄；每種修改對應的方法與收件者；只改提醒不寄；分割；不是主辦人時不寄。
-- **恰好一次**：寫入確認後、凍結前當機，重新啟動後寄出一次；凍結後當機不再寄；早已套用的確認不寄（以 P14-05 的路徑）。
+- **恰好一次**：寫入確認後、凍結前當機，重新啟動後寄出一次；凍結後當機不再寄；從未送出寫入的意圖是早已套用時不寄，**已送出寫入、之後是早已套用（寫入與確認之間當機或讀不回來）時照常寄出**（規格 18.14 第 4 點：送出寫入之前記為「等待寫入」，確認時改為待寄；這個機制由 P14-05 的續做實作，你的寄送服務只處理待寄的記錄）。
 - 對 Radicale 加上行程內的 SMTP 伺服器（Integration）：建立有來賓的事件之後 SMTP 收到一封 `REQUEST`；移除一位來賓收到 `CANCEL`；刪除收到 `CANCEL`；伺服器代寄的能力描述下沒有郵件。
 - 提議：`COUNTER` 的組成與解析；接受提議後事件的時間改變並寄出更新；拒絕寄出 `DECLINECOUNTER`；取消的「從行事曆移除」。
 - Presentation：卡片的提議、取消的移除、提議新時間的對話框；無障礙稽核涵蓋新的卡片內容。

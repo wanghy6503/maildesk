@@ -177,7 +177,8 @@ internal sealed partial class AttentionShell : IDisposable
             shell.Add(new CalendarSyncAttentionSource(attention, calendarSync, directory, OpenAccount, time, ui, failed), source => source.Start);
         }
 
-        // 行事曆的寫入（加入行事曆、寫回回覆狀態）被放棄或暫停時：再試一次、放棄，或副本已刪除時以邀請郵件重新加入
+        // 行事曆的寫入（加入行事曆、寫回回覆狀態、事件的建立、修改、刪除、分割與復原）被放棄、暫停或已分歧時：再試一次、放棄、
+        // 以我的修改覆寫（已分歧時），或副本已刪除時以邀請郵件重新加入
         if (provider.GetService<ICalendarWrites>() is { } calendarWrites)
         {
             shell.Add(
@@ -187,7 +188,8 @@ internal sealed partial class AttentionShell : IDisposable
                     provider.GetService<IMessageInvites>(),
                     provider.GetRequiredService<ConfirmationService>(),
                     ui,
-                    failed),
+                    failed,
+                    provider.GetService<ICalendarEditing>()),
                 source => source.Start);
         }
 
