@@ -57,6 +57,7 @@ using MailDesk.Infrastructure.Ai.Search;
 using MailDesk.Infrastructure.Ai.Triage;
 using MailDesk.Infrastructure.Backup;
 using MailDesk.Infrastructure.Calendar.Expansion;
+using MailDesk.Infrastructure.Calendar.Invitations;
 using MailDesk.Infrastructure.Calendar.Sync;
 using MailDesk.Infrastructure.Calendar.TimeZones;
 using MailDesk.Infrastructure.Compose;
@@ -194,8 +195,9 @@ internal static class ShellServiceCollectionExtensions
             services.AddInvites();
 
             // 行事曆：帳號的 CalDAV 行事曆的同步（預設關閉，每個帳號分別開啟；同步迴圈是主機服務）、加入行事曆與寫回回覆狀態的意圖，
-            // 以及重複事件的展開與發生的查詢
+            // 伺服器不代寄時由 MailDesk 寄出的邀請，以及重複事件的展開與發生的查詢
             services.AddCalendarSync();
+            services.AddCalendarInvitations();
             services.AddCalendarExpansion();
             services.AddCalendarTimeZones();
             services.AddScheduling();
