@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SubjectRequest" xml:space="preserve">
+    <value>邀請：{0}</value>
+  </data>
+  <data name="SubjectUpdate" xml:space="preserve">
+    <value>已更新的邀請：{0}</value>
+  </data>
+  <data name="SubjectCancel" xml:space="preserve">
+    <value>已取消：{0}</value>
+  </data>
+  <data name="SubjectCounter" xml:space="preserve">
+    <value>提議新時間：{0}</value>
+  </data>
+  <data name="SubjectDeclineCounter" xml:space="preserve">
+    <value>已拒絕提議的時間：{0}</value>
+  </data>
+  <data name="NoTitle" xml:space="preserve">
+    <value>（沒有標題）</value>
+  </data>
+  <data name="When" xml:space="preserve">
+    <value>時間：{0}</value>
+  </data>
+  <data name="Where" xml:space="preserve">
+    <value>地點：{0}</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>這個事件已取消。</value>
+  </data>
+  <data name="Counter" xml:space="preserve">
+    <value>我提議把這個事件改到以下的時間。</value>
+  </data>
+  <data name="DeclineCounter" xml:space="preserve">
+    <value>提議的時間沒有被接受，事件維持原來的時間。</value>
+  </data>
+  <data name="Comment" xml:space="preserve">
+    <value>說明：{0}</value>
+  </data>
+  <data name="TimeRange" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+</root>
