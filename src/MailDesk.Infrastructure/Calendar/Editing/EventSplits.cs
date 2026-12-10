@@ -68,7 +68,7 @@ internal static class EventSplits
             count = remaining;
         }
 
-        if (Remainder(text, update, newUid, context, slot, count, comparison.Write) is not { } remainder)
+        if (Remainder(text, update, current, newUid, context, slot, count, comparison.Write) is not { } remainder)
         {
             return new CalendarSplitResult(CalendarApplyStatus.Unreadable, null, null);
         }
@@ -117,9 +117,9 @@ internal static class EventSplits
 
     /// <summary>
     /// 剩下的部分的原文：系列的複本從那一次開始、帶著之後的例外與排除，改用新的 <c>UID</c>、序號是 0、時間戳記與建立時間是現在，
-    /// 帶上用到的時區定義，再以「所有的發生」套用要寫入的欄位。
+    /// 帶上用到的時區定義，再以「所有的發生」套用要寫入的欄位（以目標目前的值 <paramref name="current"/> 為基準）。
     /// </summary>
-    private static string? Remainder(string text, CalendarEventUpdate update, string newUid, CalendarEditContext context, CalendarTime slot, int? count, IReadOnlyCollection<CalendarFieldKind> write)
+    private static string? Remainder(string text, CalendarEventUpdate update, CalendarEventFields current, string newUid, CalendarEditContext context, CalendarTime slot, int? count, IReadOnlyCollection<CalendarFieldKind> write)
     {
         (EditableResource? copy, _) = EditableResource.Load(text, update.Uid, context);
         if (copy is null)
@@ -177,7 +177,7 @@ internal static class EventSplits
         }
 
         CalendarFieldKind[] others = [.. write.Where(kind => kind is not (CalendarFieldKind.Time or CalendarFieldKind.Recurrence))];
-        EventUpdates.ApplyToSeries(writer, target, write, others, update.Seen, update.Changed, GuestDiff.Between(update.Seen.Guests, update.Changed.Guests));
+        EventUpdates.ApplyToSeries(writer, target, write, others, current, update.Changed, GuestDiff.Between(current.Guests, update.Changed.Guests));
         return writer.Finish(remainder.Role, stamp: false);
     }
 }

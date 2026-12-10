@@ -69,8 +69,9 @@ internal static class EventUpdates
             return new CalendarApplyResult(CalendarApplyStatus.AlreadyApplied);
         }
 
+        // 以目前的值為基準寫入：沒有強制時寫入的欄位的目前的值就是看到的值；強制覆寫時結果仍是改成的值（例如來賓的差異與時間的位移都從目前的值算起）
         var writer = new EventWriter(resource);
-        Apply(writer, target, scope, comparison.Write, update.Seen, update.Changed);
+        Apply(writer, target, scope, comparison.Write, current, update.Changed);
         return new CalendarApplyResult(CalendarApplyStatus.Applied, writer.Finish(resource.Role)) { ChangedFields = Ordered(comparison.Write) };
     }
 
@@ -157,7 +158,7 @@ internal static class EventUpdates
 
     /// <summary>
     /// 套用要寫入的欄位：不重複的事件（或只有例外的資源中的一個）寫入它自己；只有這一次寫入那一次的例外（沒有時新增）；
-    /// 所有的發生寫入系列並同步到例外。
+    /// 所有的發生寫入系列並同步到例外。<paramref name="seen"/> 是寫入的基準（目標目前的值）。
     /// </summary>
     public static void Apply(EventWriter writer, EventTarget target, CalendarEditScope scope, IReadOnlyCollection<CalendarFieldKind> write, CalendarEventFields seen, CalendarEventFields changed)
     {
@@ -228,11 +229,13 @@ internal static class EventUpdates
             }
         }
 
+        // 目標顯示的值來自它自己的例外，或涵蓋它的 THISANDFUTURE 例外：那個元件寫入每個改變的欄位，同一筆編輯重新套用時才會是早已套用
+        EventComponent? shown = target.Own ?? (ReferenceEquals(target.Source, master) ? null : target.Source);
         writer.Fields(master, others, changed, guests, changed.IsAllDay);
         foreach (EventComponent exception in resource.Exceptions.Where(item => resource.Root.Items.Contains(item.Block)))
         {
             bool exceptionAllDay = resource.Times[exception.Block].Start.Kind == CalendarTimeKind.Date;
-            IEnumerable<CalendarFieldKind> kinds = ReferenceEquals(exception, target.Own)
+            IEnumerable<CalendarFieldKind> kinds = ReferenceEquals(exception, shown)
                 ? others
                 : others.Where(kind => kind == CalendarFieldKind.Guests || SameAsSeries(exception, kind, before, exceptionAllDay, allDay));
             writer.Fields(exception, kinds, changed, guests, changed.IsAllDay);

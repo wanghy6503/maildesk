@@ -1,5 +1,4 @@
 using MailDesk.Core.Calendar;
-using MailDesk.Core.Invites;
 using MailDesk.Infrastructure.Calendar.Editing;
 using static MailDesk.Infrastructure.Tests.Calendar.Editing.EditingSamples;
 using static MailDesk.Infrastructure.Tests.Calendar.Editing.EditingTesting;
@@ -122,6 +121,22 @@ public sealed class CalendarEventOutcomeTests
 
         Assert.Equal(CalendarApplyStatus.Diverged, result.Status);
         Assert.Equal([CalendarFieldKind.Guests], result.DivergedFields);
+    }
+
+    [Fact]
+    public void Overwriting_the_guests_makes_them_exactly_my_list_even_after_someone_else_added_one()
+    {
+        string text = Single([.. Meeting, "ATTENDEE;CUTYPE=ROOM:urn:x-uid:room"]);
+        CalendarEventSnapshot snapshot = Read(text, Uid);
+        var update = new CalendarEventUpdate(Uid, null, CalendarEditScope.AllOccurrences, snapshot.Fields, snapshot.Fields with { Guests = [] });
+        string theirs = text.Replace("END:VEVENT", "ATTENDEE:mailto:eve@example.net\r\nEND:VEVENT", StringComparison.Ordinal);
+
+        CalendarApplyResult result = CalendarEventEditor.Update(theirs, update, Context(force: true));
+
+        Assert.Equal(CalendarApplyStatus.Applied, result.Status);
+        Assert.Empty(Read(result.Text!, Uid).Fields.Guests);
+        Assert.Contains("ATTENDEE;CUTYPE=ROOM:urn:x-uid:room", result.Text!, StringComparison.Ordinal);
+        Assert.Equal(CalendarApplyStatus.AlreadyApplied, CalendarEventEditor.Update(result.Text!, update, Context(force: true)).Status);
     }
 
     [Fact]

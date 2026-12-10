@@ -175,16 +175,7 @@ internal static class IcalValues
             return string.Empty;
         }
 
-        string address;
-        try
-        {
-            address = Uri.UnescapeDataString(text["mailto:".Length..]).Trim();
-        }
-        catch (UriFormatException)
-        {
-            return string.Empty;
-        }
-
+        string address = Uri.UnescapeDataString(text["mailto:".Length..]).Trim();
         return address.Contains('@', StringComparison.Ordinal) ? address : string.Empty;
     }
 
