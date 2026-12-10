@@ -21,7 +21,14 @@ public sealed class PrintStrings
 /// <summary>要列印的一封郵件：標頭取自郵件，內文是閱讀區目前顯示的框架內容（同一次內容管線的結果）。</summary>
 /// <param name="Message">郵件的標頭。</param>
 /// <param name="Rendered">閱讀區目前的框架內容：消毒、資源政策、台灣繁體顯示與遠端內容的放行都與畫面上相同。</param>
-public sealed record PrintableMessage(ThreadMessage Message, RenderedMessage Rendered);
+public sealed record PrintableMessage(ThreadMessage Message, RenderedMessage Rendered)
+{
+    /// <summary>
+    /// 末端引文在閱讀區此刻是否摺疊（含使用者在閱讀頁上暫時展開或摺疊的結果）；
+    /// 沒有指定時為 <see langword="null"/>，依內容管線的預設。
+    /// </summary>
+    public bool? QuoteCollapsed { get; init; }
+}
 
 /// <summary>一次列印的內容。</summary>
 /// <param name="Subject">討論串的主旨（畫面上顯示的文字）；沒有主旨時是空字串。</param>
@@ -43,7 +50,7 @@ public sealed record PrintableThread(string Subject, IReadOnlyList<PrintableMess
 /// </para>
 /// <para>
 /// 紙面一律是白底黑字的原色：閱讀區的深色主題與以主題配色顯示的處理不適用於紙張。宣告支援深色的郵件以淺色配色方案呈現。
-/// 預設摺疊的末端引文依閱讀區的預設狀態不印出；使用者在閱讀頁上暫時展開的引文主機無從得知。
+/// 末端引文與閱讀區此刻的狀態相同：摺疊的不印出，使用者在閱讀頁上展開的照常印出。
 /// </para>
 /// </remarks>
 public static class PrintDocument
@@ -114,7 +121,7 @@ public static class PrintDocument
             Field(html, text["Header.Date"], ThreadRowText.FullTime(message.Message.Date, zone));
             html.Append("</table></header><div class=\"md-print-content\"><template shadowrootmode=\"open\"><style>")
                 .Append(ContentStyle);
-            if (message.Rendered.HasQuote && message.Rendered.QuoteFoldedByDefault)
+            if (message.Rendered.HasQuote && (message.QuoteCollapsed ?? message.Rendered.QuoteFoldedByDefault))
             {
                 html.Append(HiddenQuoteStyle);
             }

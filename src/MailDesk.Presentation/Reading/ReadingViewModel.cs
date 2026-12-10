@@ -629,6 +629,22 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// 閱讀頁回報使用者切換了一封郵件的末端引文：記下切換之後是否展開，列印與之後重送的卡片都依它處理引文
+    /// （頁面重新載入或卡片重建時因此與畫面相同）。頁面已經是這個狀態，更新的卡片不會讓它重建框架。
+    /// 不在目前討論串中的郵件，或狀態沒有改變時不做任何事。
+    /// </summary>
+    public void SetQuoteExpanded(MessageId message, bool expanded)
+    {
+        if (Find(message) is not { } state || state.QuoteExpanded == expanded)
+        {
+            return;
+        }
+
+        state.QuoteExpanded = expanded;
+        RaiseCardChanged(state);
+    }
+
+    /// <summary>
     /// 重新計算每張卡片的動作與可用性，只通知有改變的卡片。命令的可用性改變時（選取、帳號、檢視、復原堆疊等）由外殼呼叫。
     /// </summary>
     public void RefreshCardActions()

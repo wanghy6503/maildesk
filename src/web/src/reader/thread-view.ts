@@ -888,13 +888,17 @@ class CardView implements ItemView {
     this.body.replaceChildren(...parts);
   }
 
-  /** 引文的切換只在頁面內進行：以新的樣式重建這封郵件的框架文件，不經過主機。 */
+  /**
+   * 引文的切換在頁面內進行：以新的樣式重建這封郵件的框架文件，不等主機。切換之後告知主機，
+   * 列印與之後送來的內文才會與畫面上相同。
+   */
   private toggleQuote(): void {
     const body = this.card.body;
     if (body?.kind !== 'frame') {
       return;
     }
     this.quoteHiddenByUser = !(this.quoteHiddenByUser ?? body.quoteCollapsed);
+    this.owner.post({ type: 'quoteToggled', messageId: this.card.messageId, expanded: !this.quoteHiddenByUser });
     // 只更新按鈕的狀態而不重建內文區，框架因此留在原處（已完成排版），可以直接重新指定框架文件
     this.rendered.body = JSON.stringify(this.bodyShape());
     const toggle = findDescendant(this.body, (element) => element.dataset.focusKey === 'quote');

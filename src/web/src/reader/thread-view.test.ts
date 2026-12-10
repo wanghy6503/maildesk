@@ -287,7 +287,7 @@ describe('ThreadView frames', () => {
     expect(frameOf(list, '1003')?.srcdoc).toContain('附上本週的會議紀錄');
   });
 
-  it('switches the trailing quote inside the page by rebuilding only that frame document', () => {
+  it('switches the trailing quote inside the page by rebuilding only that frame document and tells the host the new state', () => {
     const { list, view, runTasks, posted } = setup();
     showFixture(view);
     runTasks();
@@ -306,7 +306,12 @@ describe('ThreadView frames', () => {
     byFocusKey(card, 'quote').click();
     expect(frame?.srcdoc).toContain('.md-quote{display:none!important}');
     expect(frame?.srcdoc.startsWith('<!doctype html><html><head><meta http-equiv="Content-Security-Policy"')).toBe(true);
-    expect(posted).toEqual([]);
+
+    // 主機要知道畫面上的引文是展開還是摺疊，列印時才能與畫面相同
+    expect(posted).toEqual([
+      { type: 'quoteToggled', messageId: '1003', expanded: true },
+      { type: 'quoteToggled', messageId: '1003', expanded: false },
+    ]);
     expect(frameOf(list, '1006')?.srcdocAssignments).toHaveLength(1);
   });
 

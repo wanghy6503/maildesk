@@ -68,6 +68,15 @@ internal sealed class ReadingMessageState(ThreadMessage message)
     /// <summary>最近一次產生的框架；還沒有產生時為 <see langword="null"/>。</summary>
     public RenderedMessage? Rendered { get; set; }
 
+    /// <summary>
+    /// 使用者在閱讀頁上切換末端引文後的選擇（展開為 <see langword="true"/>）；沒有切換過時為 <see langword="null"/>，依內容管線的預設。
+    /// 只在這個閱讀區、這次顯示中有效。
+    /// </summary>
+    public bool? QuoteExpanded { get; set; }
+
+    /// <summary>末端引文此刻是否摺疊：使用者切換過時依他的選擇，否則依內容管線的預設。沒有框架時為 <see langword="false"/>。</summary>
+    public bool QuoteCollapsed => Rendered is { HasQuote: true } rendered && (QuoteExpanded is { } expanded ? !expanded : rendered.QuoteFoldedByDefault);
+
     /// <summary>這封郵件的內嵌部分；下載完成後重新產生框架時比對。</summary>
     public IReadOnlyList<InlinePartInfo> InlineParts { get; set; } = [];
 

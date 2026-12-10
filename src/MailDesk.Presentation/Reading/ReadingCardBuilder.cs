@@ -378,7 +378,7 @@ internal sealed class ReadingCardBuilder(StringTable text, TimeProvider time)
             FrameContent = rendered.FrameContent,
             FrameCsp = rendered.FrameCsp,
             HasQuote = rendered.HasQuote,
-            QuoteCollapsed = rendered.QuoteFoldedByDefault,
+            QuoteCollapsed = state.QuoteCollapsed,
             Colors = rendered.Colors,
         };
     }

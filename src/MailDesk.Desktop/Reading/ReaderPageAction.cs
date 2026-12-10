@@ -20,7 +20,7 @@ public sealed record ReaderPageAction(string Type)
     /// <summary>摺疊群組的識別（<c>expandGroup</c>）。</summary>
     public string GroupId { get; init; } = string.Empty;
 
-    /// <summary>展開與否（<c>toggleCard</c>），或詳細標頭是否展開（<c>detailsToggled</c>）。</summary>
+    /// <summary>展開與否（<c>toggleCard</c>）、詳細標頭是否展開（<c>detailsToggled</c>），或末端引文是否展開（<c>quoteToggled</c>）。</summary>
     public bool Expanded { get; init; }
 
     /// <summary>通知的種類（<c>noticeAction</c>）。</summary>
@@ -138,6 +138,14 @@ public static class ReaderPageActions
                 if (Message(fields, out MessageId detailed) && Flag(fields, "open", out bool open))
                 {
                     action = new ReaderPageAction(message.Type) { Message = detailed, Expanded = open };
+                }
+
+                break;
+
+            case ReaderPageMessages.QuoteToggled:
+                if (Message(fields, out MessageId quoted) && Flag(fields, "expanded", out bool quoteExpanded))
+                {
+                    action = new ReaderPageAction(message.Type) { Message = quoted, Expanded = quoteExpanded };
                 }
 
                 break;

@@ -29,7 +29,7 @@ public sealed class ReadingProtocolContractTests
     {
         string[] all = [.. Directory.GetFiles(Fixtures, "*.json").Select(Path.GetFileName).OfType<string>()];
 
-        Assert.Equal(28, all.Length);
+        Assert.Equal(29, all.Length);
         Assert.Equal([.. all.Order(StringComparer.Ordinal)], [.. Names("host.*.json").Concat(Names("page.*.json")).Order(StringComparer.Ordinal)]);
     }
 
@@ -158,6 +158,24 @@ public sealed class ReadingProtocolContractTests
             (string type, JsonObject fields) = Read(name);
             return new ReaderMessage(type, 2, fields);
         }
+    }
+
+    /// <summary>引文切換的範例讀出郵件與切換之後是否展開；展開與否不是布林值時被拒絕。</summary>
+    [Fact]
+    public void The_host_reads_which_message_had_its_quote_toggled_and_whether_it_is_now_expanded()
+    {
+        (string type, JsonObject fields) = Read("page.quoteToggled.json");
+
+        Assert.Equal(ReaderPageMessages.QuoteToggled, type);
+        Assert.True(ReaderPageActions.TryRead(new ReaderMessage(type, 2, fields), out ReaderPageAction? action));
+        Assert.Equal((new MessageId(1003), true), (action!.Message, action.Expanded));
+
+        var collapsed = new JsonObject { ["messageId"] = "1003", ["expanded"] = false };
+        Assert.True(ReaderPageActions.TryRead(new ReaderMessage(type, 2, collapsed), out ReaderPageAction? folded));
+        Assert.False(folded!.Expanded);
+
+        var text = new JsonObject { ["messageId"] = "1003", ["expanded"] = "true" };
+        Assert.False(ReaderPageActions.TryRead(new ReaderMessage(type, 2, text), out _));
     }
 
     /// <summary>邀請動作的範例讀出郵件與動作；不認得的動作被拒絕。</summary>

@@ -322,6 +322,11 @@ export type PageMessage =
   | { readonly type: 'attachmentAction'; readonly messageId: string; readonly attachmentId: string; readonly action: AttachmentAction }
   | { readonly type: 'saveAllAttachments'; readonly messageId: string }
   | { readonly type: 'detailsToggled'; readonly messageId: string; readonly open: boolean }
+  /**
+   * 使用者在頁面中切換了一封郵件的末端引文：expanded 是切換之後引文是否展開。主機依它保存這封郵件的選擇，
+   * 列印時以同樣的狀態處理引文，之後送來的內文也帶著這個選擇。
+   */
+  | { readonly type: 'quoteToggled'; readonly messageId: string; readonly expanded: boolean }
   /** 鍵盤焦點移到某一張卡片之內（點擊也會移動焦點）；移到卡片以外的頁面元素時 messageId 為 null。 */
   | { readonly type: 'cardFocused'; readonly messageId: string | null }
   | { readonly type: 'cardAction'; readonly messageId: string; readonly action: CardActionId }
@@ -359,6 +364,7 @@ const pageTypes: ReadonlySet<string> = new Set([
   'attachmentAction',
   'saveAllAttachments',
   'detailsToggled',
+  'quoteToggled',
   'cardFocused',
   'cardAction',
   'findResult',
@@ -812,6 +818,12 @@ function readPagePayload(message: JsonObject & { type: string }): void {
       const details = object(message, [...base, 'messageId', 'open']);
       identifier(required(details, 'messageId'));
       bool(required(details, 'open'));
+      return;
+    }
+    case 'quoteToggled': {
+      const quote = object(message, [...base, 'messageId', 'expanded']);
+      identifier(required(quote, 'messageId'));
+      bool(required(quote, 'expanded'));
       return;
     }
     case 'cardFocused': {
