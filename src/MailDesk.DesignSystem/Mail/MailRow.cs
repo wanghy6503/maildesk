@@ -318,7 +318,7 @@ public sealed class MailRow : Control
     public bool IsOnHighlight => (bool)GetValue(IsOnHighlightProperty);
 
     /// <summary>
-    /// 依規格的順序組成輔助名稱：未讀、寄件者摘要、主旨、時間、討論串數量、含草稿、有附件、已加星號、
+    /// 依固定的順序組成輔助名稱：未讀、寄件者摘要、主旨、時間、討論串數量、含草稿、有附件、已加星號、
     /// 待同步、需要處理、稍後處理中、智慧整理的提示與重點、帳號；只包含成立的項目。
     /// </summary>
     public string ComposeAccessibleName() => MailStrings.Join(

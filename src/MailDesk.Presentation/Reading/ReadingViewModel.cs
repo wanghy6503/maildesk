@@ -1045,7 +1045,7 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         ApplyDefaultExpansion(reload);
     }
 
-    /// <summary>5.3 第 1 點的順序：依日期由舊到新，草稿回覆排在它所回覆的郵件之後。</summary>
+    /// <summary>郵件的順序：依日期由舊到新，草稿回覆排在它所回覆的郵件之後。</summary>
     private static List<ReadingMessageState> Order(List<ReadingMessageState> messages)
     {
         var byDate = new List<ReadingMessageState>(messages);
@@ -1074,7 +1074,7 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 5.3 第 2 點：所有副本都在垃圾郵件或垃圾桶的郵件預設不顯示；目前的檢視是垃圾郵件或垃圾桶時反過來。
+    /// 所有副本都在垃圾郵件或垃圾桶的郵件預設不顯示；目前的檢視是垃圾郵件或垃圾桶時反過來。
     /// </summary>
     private void ApplyHiding()
     {
@@ -1093,7 +1093,7 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>5.3 第 3 點：未讀的郵件、最後一封顯示的郵件與最後一封草稿預設展開。</summary>
+    /// <summary>預設展開的郵件：未讀的郵件、最後一封顯示的郵件與最後一封草稿。</summary>
     private void ApplyDefaultExpansion(bool reload)
     {
         List<ReadingMessageState> displayed = [.. Displayed()];

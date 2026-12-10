@@ -15,7 +15,7 @@
         <ControlTemplate TargetType="mail:EmptyState">
           <!-- 文字寬度與對話框相同，長句也維持容易閱讀的行長 -->
           <StackPanel MaxWidth="{DynamicResource Md.Layout.DialogWidth.Min}" Margin="{DynamicResource Md.Inset.24}">
-            <!-- 空狀態的插圖圖示由規格定為 48 DIP -->
+            <!-- 空狀態的插圖圖示固定為 48 DIP -->
             <ui:SymbolIcon HorizontalAlignment="Center"
                            FontSize="48"
                            Foreground="{DynamicResource Md.Brush.Text.Tertiary}"

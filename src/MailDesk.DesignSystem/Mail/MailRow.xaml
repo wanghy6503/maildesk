@@ -486,7 +486,7 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
-          <!-- 寄件者摘要的欄寬由規格固定為 200 -->
+          <!-- 寄件者摘要的欄寬固定為 200，各列的主旨因此對齊 -->
           <ColumnDefinition Width="200" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
