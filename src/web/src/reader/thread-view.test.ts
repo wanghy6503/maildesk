@@ -315,6 +315,29 @@ describe('ThreadView frames', () => {
     expect(frameOf(list, '1006')?.srcdocAssignments).toHaveLength(1);
   });
 
+  it('keeps the frame document when the host echoes the quote state the reader chose', () => {
+    const { list, view, runTasks } = setup();
+    const show = showFixture(view);
+    runTasks();
+    const shown = show.items.find((item) => item.kind === 'card' && item.messageId === '1003');
+    if (shown?.kind !== 'card' || shown.body?.kind !== 'frame') {
+      throw new Error('The fixture has no frame body for message 1003.');
+    }
+    const card = cardElement(list, '1003');
+    byFocusKey(card, 'quote').click();
+    const frame = frameOf(list, '1003');
+    const assignments = frame?.srcdocAssignments.length;
+
+    // 主機記下使用者的選擇後重送這張卡片：內文帶著同樣的引文狀態，頁面不重建框架
+    view.update('1003', { body: { ...shown.body, quoteCollapsed: false } });
+    runTasks();
+
+    expect(frameOf(list, '1003')).toBe(frame);
+    expect(frame?.srcdocAssignments).toHaveLength(assignments ?? -1);
+    expect(frame?.srcdoc).not.toContain('.md-quote{display:none');
+    expect(byFocusKey(cardElement(list, '1003'), 'quote').getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('rebuilds frames whose width changed once the width settles', () => {
     const { document, list, view, runTasks, tasks } = setup();
     showFixture(view);

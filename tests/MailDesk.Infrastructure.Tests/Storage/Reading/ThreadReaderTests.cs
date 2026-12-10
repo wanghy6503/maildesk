@@ -102,10 +102,7 @@ public sealed class ThreadReaderTests : IDisposable
         ThreadContent content = Assert.IsType<ThreadContent>(await _reader.GetThreadAsync(first.Thread, Token));
 
         // 同一個標籤只出現一次；只在垃圾桶中的郵件的標籤不算（所有郵件看不到它）
-        Assert.Equal([inbox, work], content.Labels.Select(label => label.Id));
-        Assert.Equal([FolderRole.Inbox, FolderRole.General], content.Labels.Select(label => label.Role));
-        Assert.Equal("Work", content.Labels[1].Name);
-        Assert.False(string.IsNullOrWhiteSpace(content.Labels[0].Name));
+        Assert.Equal([inbox, work], content.Labels);
     }
 
     [Fact]

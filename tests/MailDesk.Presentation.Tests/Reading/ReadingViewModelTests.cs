@@ -796,15 +796,7 @@ public sealed class ReadingViewModelTests : IDisposable
             [new AccountFolders(Mail.WorkAccount, [inbox, work, travel]), new AccountFolders(Mail.PersonalAccount, [])],
             new Dictionary<MailboxViewKind, FolderCounts>());
         Thread(1, [Message(11, Alice)]);
-        _reader.Threads[T(1)] = _reader.Threads[T(1)] with
-        {
-            Labels =
-            [
-                new ThreadLabel(inbox.Id, "收件匣", FolderRole.Inbox),
-                new ThreadLabel(work.Id, "Work", FolderRole.General),
-                new ThreadLabel(travel.Id, "Travel", FolderRole.General),
-            ],
-        };
+        _reader.Threads[T(1)] = _reader.Threads[T(1)] with { Labels = [inbox.Id, work.Id, travel.Id] };
         Thread(2, [Message(21, Alice)]);
 
         // 目前的檢視是統一收件匣：收件匣標籤不顯示

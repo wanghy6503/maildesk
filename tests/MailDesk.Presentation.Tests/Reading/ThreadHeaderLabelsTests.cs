@@ -72,6 +72,5 @@ public sealed class ThreadHeaderLabelsTests : IDisposable
     private static MailFolder Label(long id, string name, FolderRole role, params MailFolder[] children) =>
         new(new FolderId(id), name, role, IsLabel: true, default, children);
 
-    private static IReadOnlyList<ThreadLabel> Carried(params long[] ids) =>
-        [.. ids.Select(id => new ThreadLabel(new FolderId(id), "label " + id, FolderRole.General))];
+    private static IReadOnlyList<FolderId> Carried(params long[] ids) => [.. ids.Select(id => new FolderId(id))];
 }

@@ -168,7 +168,7 @@ public sealed partial class StorageThreadReader : IThreadReader
         Dictionary<long, MessageLocations> locations = ReadLocations(connection, transaction, thread);
 
         var messages = new List<ThreadMessage>();
-        var labels = new SortedDictionary<long, ThreadLabel>();
+        var labels = new SortedSet<long>();
         using (SqliteCommand command = Command(connection, transaction, MessagesSql, "@thread", thread.Value))
         using (SqliteDataReader reader = command.ExecuteReader())
         {
@@ -177,10 +177,7 @@ public sealed partial class StorageThreadReader : IThreadReader
                 long id = reader.GetInt64(0);
                 MessageAddresses addresses = MailJson.All(reader.GetString(1));
                 MessageLocations placed = locations.GetValueOrDefault(id) ?? MessageLocations.None;
-                foreach (ThreadLabel label in placed.Labels)
-                {
-                    labels.TryAdd(label.Id.Value, label);
-                }
+                labels.UnionWith(placed.Labels.Select(label => label.Value));
 
                 messages.Add(new ThreadMessage(
                     new MessageId(id),
@@ -211,7 +208,7 @@ public sealed partial class StorageThreadReader : IThreadReader
 
         return messages.Count == 0
             ? null
-            : new ThreadContent(thread, new AccountId(account), subject, messages) { IsLocalArchive = localArchive, Labels = [.. labels.Values] };
+            : new ThreadContent(thread, new AccountId(account), subject, messages) { IsLocalArchive = localArchive, Labels = [.. labels.Select(label => new FolderId(label))] };
     }
 
     /// <summary>資料庫保存去掉角括號的識別；讀取契約的標頭值含角括號。</summary>
@@ -275,7 +272,7 @@ public sealed partial class StorageThreadReader : IThreadReader
             bool elsewhere = false;
             var names = new List<string>();
             var ids = new List<FolderId>();
-            var labels = new List<ThreadLabel>();
+            var labels = new List<FolderId>();
             bool inAllMail = state.Copies.Any(copy => copy.Role == MailSql.AllRole);
             foreach (long collection in state.Copies.Select(c => c.Folder).Concat(state.Labels.Order()))
             {
@@ -286,8 +283,7 @@ public sealed partial class StorageThreadReader : IThreadReader
 
                 if (inAllMail && found.IsLabel && state.Labels.Contains(collection))
                 {
-                    FolderRole role = MailboxDirectoryReader.Role(found.Role);
-                    labels.Add(new ThreadLabel(new FolderId(collection), LocationStrings.For(role, found.Name), role));
+                    labels.Add(new FolderId(collection));
                 }
 
                 if (!ids.Contains(new FolderId(collection)))
@@ -316,7 +312,7 @@ public sealed partial class StorageThreadReader : IThreadReader
         bool OnlyDiscarded,
         IReadOnlyList<string> Names,
         IReadOnlyList<FolderId> Collections,
-        IReadOnlyList<ThreadLabel> Labels)
+        IReadOnlyList<FolderId> Labels)
     {
         public static readonly MessageLocations None = new(false, false, [], [], []);
     }

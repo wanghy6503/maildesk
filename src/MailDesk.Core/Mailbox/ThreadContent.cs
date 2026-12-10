@@ -98,12 +98,6 @@ public sealed record ThreadMessage(
     public string? ListUnsubscribePost { get; init; }
 }
 
-/// <summary>討論串的郵件帶有的一個標籤（使用標籤的帳號）。</summary>
-/// <param name="Id">標籤的識別碼。</param>
-/// <param name="Name">顯示名稱；有角色的標籤是依介面語言的角色名稱。</param>
-/// <param name="Role">用途；使用者自建的標籤是 <see cref="FolderRole.General"/>。</param>
-public sealed record ThreadLabel(FolderId Id, string Name, FolderRole Role);
-
 /// <summary>一個討論串的內容。</summary>
 /// <param name="Id">識別碼。</param>
 /// <param name="Account">所屬帳號。</param>
@@ -117,11 +111,11 @@ public sealed record ThreadContent(ThreadId Id, AccountId Account, string Subjec
     public bool IsLocalArchive { get; init; }
 
     /// <summary>
-    /// 討論串的郵件帶有的標籤，不重複，依識別碼排列：只計有副本在所有郵件中的郵件（與成員關係的規則相同），
+    /// 討論串的郵件帶有的標籤的識別碼，不重複，依識別碼排列：只計有副本在所有郵件中的郵件（與成員關係的規則相同），
     /// 依套上未完成操作之後的有效標籤。不使用標籤的帳號、或讀取來源沒有提供時是空的。
-    /// 標頭要排除哪些（目前檢視的標籤、不顯示的系統標籤）由介面決定。
+    /// 名稱、順序與要排除哪些（目前檢視的標籤、不顯示的系統標籤）由介面依資料夾窗格的快照決定。
     /// </summary>
-    public IReadOnlyList<ThreadLabel> Labels { get; init; } = [];
+    public IReadOnlyList<FolderId> Labels { get; init; } = [];
 }
 
 /// <summary>內文的格式。</summary>

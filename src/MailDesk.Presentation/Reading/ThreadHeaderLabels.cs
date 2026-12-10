@@ -10,14 +10,14 @@ namespace MailDesk.Presentation.Reading;
 /// </summary>
 public static class ThreadHeaderLabels
 {
-    /// <param name="labels">討論串的郵件帶有的標籤。</param>
+    /// <param name="labels">討論串的郵件帶有的標籤的識別碼。</param>
     /// <param name="view">決定「目前檢視的標籤」的檢視。</param>
     /// <param name="folders">
     /// 討論串所屬帳號的資料夾樹（資料夾窗格的快照）。不顯示的系統標籤（例如 Gmail 的重要郵件）不在其中，
     /// 所以只顯示也在這裡的標籤。
     /// </param>
     /// <returns>要顯示的標籤名稱，依資料夾窗格的順序；沒有時是空的。</returns>
-    public static IReadOnlyList<string> Visible(IReadOnlyList<ThreadLabel> labels, MailboxView view, IReadOnlyList<MailFolder> folders)
+    public static IReadOnlyList<string> Visible(IReadOnlyList<FolderId> labels, MailboxView view, IReadOnlyList<MailFolder> folders)
     {
         ArgumentNullException.ThrowIfNull(labels);
         ArgumentNullException.ThrowIfNull(view);
@@ -27,7 +27,7 @@ public static class ThreadHeaderLabels
             return [];
         }
 
-        HashSet<FolderId> carried = [.. labels.Select(label => label.Id)];
+        HashSet<FolderId> carried = [.. labels];
         return
         [
             .. Flatten(folders)
