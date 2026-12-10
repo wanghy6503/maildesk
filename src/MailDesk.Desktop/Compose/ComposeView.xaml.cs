@@ -529,7 +529,7 @@ internal sealed partial class ComposeView : UserControl
             foreach (AiCustomAction action in assistant.CustomActions)
             {
                 custom.Items.Add(Item(
-                    action.Name.Replace("_", "__", StringComparison.Ordinal),
+                    MenuText.Literal(action.Name),
                     () => assistant.RunCustomAsync(action),
                     isChecked: false,
                     "MailDesk.Compose.Ai.Custom." + action.Id.Value));
@@ -581,10 +581,11 @@ internal sealed partial class ComposeView : UserControl
             return;
         }
 
+        // 範本的名稱是使用者取的，底線要重複一次才不會被當成快速鍵
         menu.Items.Clear();
         foreach (Core.Compose.Templates.TemplateSummary template in templates)
         {
-            menu.Items.Add(Item(template.Name, () => compose.InsertTemplateAsync(template.Id), isChecked: false));
+            menu.Items.Add(Item(MenuText.Literal(template.Name), () => compose.InsertTemplateAsync(template.Id), isChecked: false));
         }
 
         if (menu.Items[0] is MenuItem first)

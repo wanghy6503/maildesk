@@ -49,7 +49,14 @@ public static partial class CalendarInviteParser
         try
         {
             // 多值的日期清單先拆成單值的行：Ical.Net 載入一行的值的時間是數量的平方
-            return IcalCalendar.Load(IcalText.SingleValuedDates(text)) is { } calendar ? Read(calendar, local, HasStamp(text)) : null;
+            if (IcalCalendar.Load(IcalText.SingleValuedDates(text)) is not { } calendar)
+            {
+                return null;
+            }
+
+            // 沒有 UID 的事件不能成為代表的事件：與行事曆資源的讀法相同，一個檔案有多個事件時卡片、回覆與行事曆中的事件才會取同一組
+            IcalText.RemoveInventedEventUids(calendar, text);
+            return Read(calendar, local, HasStamp(text));
         }
         catch (Exception exception) when (IsParseFailure(exception))
         {

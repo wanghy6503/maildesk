@@ -64,7 +64,8 @@ public static partial class CalendarResourceParser
         List<string> order = [];
         foreach (CalendarEvent item in calendar.Events)
         {
-            if (string.IsNullOrEmpty(item.Uid) || item.DtStart is null)
+            // 只有空白的 UID 與沒有 UID 一樣：邀請卡片選代表的事件時也略過它，兩邊才會取同一組
+            if (string.IsNullOrWhiteSpace(item.Uid) || item.DtStart is null)
             {
                 continue;
             }

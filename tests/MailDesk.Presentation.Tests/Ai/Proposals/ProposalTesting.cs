@@ -342,6 +342,8 @@ internal sealed class FakeSnoozeService : ISnoozeService
         Calls.Add("clearWakeOrder");
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<ThreadSnooze>> ListLateWakesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ThreadSnooze>>([]);
 }
 
 /// <summary>

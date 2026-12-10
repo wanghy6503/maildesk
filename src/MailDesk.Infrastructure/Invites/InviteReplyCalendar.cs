@@ -42,7 +42,14 @@ public static class InviteReplyCalendar
         try
         {
             // 同一行的多個日期在載入時逐一比對是否重複（數量的平方），先拆成每行一個值；同名的屬性可以重複，回覆中仍是同樣的日期
-            return IcalCalendar.Load(IcalText.SingleValuedDates(original)) is { } calendar ? Reply(calendar, me, answer, now) : null;
+            if (IcalCalendar.Load(IcalText.SingleValuedDates(original)) is not { } calendar)
+            {
+                return null;
+            }
+
+            // 與邀請卡片取同一組事件：沒有 UID 的事件不帶著程式庫填入的亂數 UID 被當成代表的事件
+            IcalText.RemoveInventedEventUids(calendar, original);
+            return Reply(calendar, me, answer, now);
         }
         catch (Exception exception) when (CalendarInviteParser.IsParseFailure(exception))
         {

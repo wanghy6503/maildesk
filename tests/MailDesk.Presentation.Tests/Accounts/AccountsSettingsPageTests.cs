@@ -306,7 +306,7 @@ public sealed class AccountsSettingsPageTests : IDisposable
     }
 
     [Fact]
-    public async Task A_local_archive_offers_only_its_name_and_folders()
+    public async Task A_local_archive_offers_only_its_name_its_color_and_its_folders()
     {
         using AccountsSettingsPage page = await _harness.OpenAsync();
         page.Selected = page.Accounts[2];
@@ -326,13 +326,28 @@ public sealed class AccountsSettingsPageTests : IDisposable
         Assert.False(detail.RemoveCommand.CanExecute(null));
 
         detail.Enabled = false;
-        detail.SelectedColor = detail.ColorChoices[0];
         detail.Focus(AccountSettingsFocus.SignIn);
 
         Assert.True(detail.Enabled);
         Assert.Equal(5, detail.SelectedColor.Index);
         Assert.False(detail.IsSignInOpen);
         Assert.Empty(World.Calls);
+    }
+
+    [Fact]
+    public async Task The_local_archive_changes_its_identity_color_like_any_other_account()
+    {
+        using AccountsSettingsPage page = await _harness.OpenAsync();
+        page.Selected = page.Accounts[2];
+        AccountDetailViewModel detail = page.Detail!;
+
+        detail.SelectedColor = detail.ColorChoices[0];
+        await detail.CurrentWork;
+
+        Assert.Equal("color:3:1", World.Calls.Single());
+        Assert.Equal(1, detail.SelectedColor.Index);
+        Assert.Equal(1, page.Accounts[2].IdentityColor);
+        Assert.Null(detail.Message);
     }
 
     [Fact]

@@ -104,6 +104,14 @@ internal sealed class FakeSnoozeService(TimeProvider time) : ISnoozeService
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<ThreadSnooze>> ListLateWakesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ThreadSnooze>>(
+        [
+            .. States.Values
+                .Where(state => state is { State: SnoozeState.Woken, WakeReason: SnoozeWakeReason.Late, OrderedAt: not null })
+                .OrderByDescending(state => state.WokenAt),
+        ]);
+
     /// <summary>稍後處理中的紀錄。</summary>
     public ThreadSnooze Snooze(ThreadId thread, DateTimeOffset wakeAt) =>
         new(thread, Mail.Work, SnoozeState.Snoozed, wakeAt, time.GetUtcNow(), null, null, null);

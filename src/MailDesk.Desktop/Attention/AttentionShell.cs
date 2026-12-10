@@ -7,24 +7,28 @@ using MailDesk.Core.Mailbox;
 using MailDesk.Core.Restore;
 using MailDesk.Core.Rules;
 using MailDesk.Core.Settings;
+using MailDesk.Core.Snooze;
 using MailDesk.Core.Sync;
 using MailDesk.Core.Updates;
 using MailDesk.Presentation.Accounts.Settings;
+using MailDesk.Presentation.ActivityDetails;
 using MailDesk.Presentation.Ai;
 using MailDesk.Presentation.Attention;
 using MailDesk.Presentation.Feedback;
+using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Rules;
 using MailDesk.Presentation.Settings.Center;
 using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Tray;
 using MailDesk.Presentation.Updates;
+using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace MailDesk.Desktop.Attention;
 
 /// <summary>
-/// 需要處理中心的其他來源：帳號、健康檢查、還原後的暫停、被停用的規則、失敗的智慧整理、需要重建的全文索引、
+/// 需要處理中心的其他來源：帳號、健康檢查、還原後的暫停、被停用的規則、失敗的智慧整理、延遲喚回的稍後處理、需要重建的全文索引、
 /// 啟動時改用預設值的設定檔，以及通訊錄與行事曆的同步。寄送、待寄匣、提醒與活動明細的項目由它們自己登記，不在這裡。
 /// 容器中沒有某個來源需要的服務時（例如以範例資料啟動）那個來源不建立。
 /// </summary>
@@ -136,6 +140,21 @@ internal sealed partial class AttentionShell : IDisposable
         {
             shell.Add(
                 new SmartTriageAttentionSource(attention, triage, directory, () => aiSettings.Open(AiSettingsPageIds.SmartTriage), time, ui, failed),
+                source => source.Start);
+        }
+
+        // 延遲喚回的稍後處理：喚回的討論串回到收件匣，主要的動作切到統一收件匣並選取它
+        if (provider.GetService<ISnoozeService>() is { } snooze)
+        {
+            var navigation = new ActivityNavigation(provider.GetRequiredService<WorkspaceContext>(), provider.GetRequiredService<ThreadListViewModel>());
+            shell.Add(
+                new LateSnoozeAttentionSource(
+                    attention,
+                    snooze,
+                    thread => navigation.ShowAsync(new MailboxView(MailboxViewKind.UnifiedInbox), [thread], CancellationToken.None),
+                    time,
+                    ui,
+                    failed),
                 source => source.Start);
         }
 

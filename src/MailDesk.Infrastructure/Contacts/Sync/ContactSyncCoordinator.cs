@@ -195,6 +195,14 @@ public sealed partial class ContactSyncCoordinator : IContactSync, IAccountCrede
     {
         ArgumentNullException.ThrowIfNull(request);
         ContactAccountRow row = await _store.AccountAsync(account, cancellationToken).ConfigureAwait(false) ?? throw new KeyNotFoundException($"Account {account.Value} does not exist.");
+
+        // 還原後的暫停期間不連線：探索也會送出帳密與請求，所以在讀取連線設定之前就停下，設定維持原狀
+        if (_deps.RestoreHold?.IsHeld == true)
+        {
+            EnableHeld(_logger, account.Value);
+            return new ContactSyncEnableResult(ContactSyncEnableOutcome.PausedAfterRestore);
+        }
+
         ContactSyncSettings settings = row.Settings with { UserUrl = request.Url ?? row.Settings.UserUrl, ConfirmedHost = request.ConfirmedHost ?? row.Settings.ConfirmedHost };
         ContactSyncEnableRequest effective = request with { Url = settings.UserUrl, ConfirmedHost = settings.ConfirmedHost };
         (ContactSyncAccount? context, IAddressBookProvider? provider, ContactSyncFailure failure) = await ContextAsync(row, settings, cancellationToken).ConfigureAwait(false);
@@ -921,6 +929,9 @@ public sealed partial class ContactSyncCoordinator : IContactSync, IAccountCrede
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Contact sync for account {AccountId} could not be enabled: {Failure}")]
     private static partial void EnableFailed(ILogger logger, long accountId, ContactSyncFailure failure);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Contact sync for account {AccountId} was not enabled because the restored profile is paused")]
+    private static partial void EnableHeld(ILogger logger, long accountId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Contact sync for account {AccountId} was disabled and its address books were removed")]
     private static partial void Disabled(ILogger logger, long accountId);

@@ -111,6 +111,15 @@
   <data name="Reminder.Action" xml:space="preserve">
     <value>Open message</value>
   </data>
+  <data name="Snooze.Late.Title" xml:space="preserve">
+    <value>A snoozed message came back late</value>
+  </data>
+  <data name="Snooze.Late.Description" xml:space="preserve">
+    <value>It was due back {0}, but the computer was asleep or MailDesk wasn&apos;t running then, so it came back {1}.</value>
+  </data>
+  <data name="Snooze.Late.Action" xml:space="preserve">
+    <value>Open message</value>
+  </data>
   <data name="SettingsCenter.Unavailable" xml:space="preserve">
     <value>Settings can&apos;t be opened right now.</value>
   </data>
@@ -239,5 +248,11 @@
   </data>
   <data name="CalendarEdit.Discard" xml:space="preserve">
     <value>Discard my changes</value>
+  </data>
+  <data name="CalendarWrite.AddAgain.Declined" xml:space="preserve">
+    <value>{0}. You declined this invitation, so it won&apos;t be added to the calendar again; this write can only be discarded.</value>
+  </data>
+  <data name="CalendarWrite.AddAgain.Unavailable" xml:space="preserve">
+    <value>{0}. The original invitation can&apos;t be read or you haven&apos;t accepted it, so it can&apos;t be added to the calendar again; this write can only be discarded.</value>
   </data>
 </root>

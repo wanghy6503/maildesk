@@ -9,8 +9,8 @@ using MailDesk.Presentation.Tests.Mailbox;
 namespace MailDesk.Presentation.Tests.Accounts;
 
 /// <summary>
-/// 帳號設定的「通訊錄」與「行事曆」區段：開啟、探索失敗與輸入網址、主機的確認、OAuth 帳號的同意說明與授權（含取消）、
-/// 關閉的確認、同步狀態與立即同步，以及 Microsoft 行事曆不支援。
+/// 帳號設定的「通訊錄」與「行事曆」區段：開啟、探索失敗與輸入網址、還原後的暫停、主機的確認、OAuth 帳號的同意說明與授權
+/// （含取消，以及等待瀏覽器時複製授權網址）、關閉的確認、同步狀態與立即同步，以及 Microsoft 行事曆不支援。
 /// </summary>
 public sealed class AccountSyncSectionTests : IDisposable
 {
@@ -62,6 +62,21 @@ public sealed class AccountSyncSectionTests : IDisposable
         Assert.True(section.Enabled);
         Assert.Equal("Enable 1 https://dav.example.com/", _harness.ContactSync.Calls[^1]);
         Assert.False(section.ShowsUrlEntry);
+    }
+
+    [Fact]
+    public async Task Turning_contacts_sync_on_while_a_restored_profile_is_paused_says_so_and_stays_off()
+    {
+        _harness.ContactSync.Enable = (_, _) => new ContactSyncEnableResult(ContactSyncEnableOutcome.PausedAfterRestore);
+        ContactSyncSectionViewModel section = await ContactsOfAsync(AccountsWorld.Work);
+
+        section.Enabled = true;
+        await section.CurrentWork;
+
+        Assert.False(section.Enabled);
+        Assert.Equal("無法開啟，維持關閉：還原後暫停同步中，解除暫停之後再開啟。", section.Message);
+        Assert.False(section.ShowsUrlEntry);
+        Assert.False(section.NeedsAuthorization);
     }
 
     [Fact]
@@ -123,6 +138,68 @@ public sealed class AccountSyncSectionTests : IDisposable
         await section.AuthorizeCommand.ExecuteAsync(null);
         Assert.True(section.Enabled);
         Assert.False(section.NeedsAuthorization);
+    }
+
+    [Fact]
+    public async Task While_the_browser_authorizes_the_link_can_be_copied_and_the_waiting_ends_with_the_request()
+    {
+        _harness.ContactSync.Enable = (_, _) => _harness.Authorization.Requests.Count == 0
+            ? new ContactSyncEnableResult(ContactSyncEnableOutcome.Failed) { Failure = ContactSyncFailure.ScopeNotGranted }
+            : new ContactSyncEnableResult(ContactSyncEnableOutcome.Enabled);
+        ContactSyncSectionViewModel section = await ContactsOfAsync(AccountsWorld.Personal);
+        section.Enabled = true;
+        await section.CurrentWork;
+        Assert.True(section.NeedsAuthorization);
+        Assert.False(section.IsAuthorizing);
+        Assert.Null(section.AuthorizationWaitingText);
+
+        _harness.Authorization.Pending = new TaskCompletionSource<SyncAuthorizationOutcome>();
+        Task authorizing = section.AuthorizeCommand.ExecuteAsync(null);
+        Assert.True(section.IsAuthorizing);
+        Assert.Equal("正在準備授權…", section.AuthorizationWaitingText);
+        Assert.False(section.CopyAuthorizationAddressCommand.CanExecute(null));
+
+        var address = new Uri("https://accounts.example.com/authorize?state=fictional");
+        _harness.Authorization.Start(address, browserOpened: false);
+        Assert.Equal("瀏覽器沒有開啟。請複製授權網址，在瀏覽器中開啟並完成授權。", section.AuthorizationWaitingText);
+        section.CopyAuthorizationAddressCommand.Execute(null);
+        Assert.Equal([address.AbsoluteUri], _harness.Platform.Copied);
+        Assert.Equal("已複製授權網址。", section.Message);
+
+        _harness.Authorization.Pending.SetResult(SyncAuthorizationOutcome.Granted);
+        await authorizing;
+        Assert.True(section.Enabled);
+        Assert.False(section.IsAuthorizing);
+        Assert.Null(section.AuthorizationWaitingText);
+        Assert.False(section.CopyAuthorizationAddressCommand.CanExecute(null));
+
+        // 要求結束之後才送達的通知不再顯示等待
+        _harness.Authorization.Start(address, browserOpened: true);
+        Assert.False(section.IsAuthorizing);
+        Assert.Null(section.AuthorizationWaitingText);
+    }
+
+    [Fact]
+    public async Task The_calendar_section_also_says_when_the_browser_opened_for_the_authorization()
+    {
+        _harness.CalendarSync.Result = new CalendarEnableResult(CalendarEnableOutcome.AuthorizationRequired);
+        CalendarSyncSectionViewModel section = await CalendarOfAsync(AccountsWorld.Personal);
+        section.Enabled = true;
+        await section.CurrentWork;
+        Assert.True(section.NeedsAuthorization);
+
+        _harness.Authorization.Pending = new TaskCompletionSource<SyncAuthorizationOutcome>();
+        Task authorizing = section.AuthorizeCommand.ExecuteAsync(null);
+        _harness.Authorization.Start(new Uri("https://accounts.example.com/authorize"), browserOpened: true);
+
+        Assert.Equal("請在瀏覽器中完成授權。", section.AuthorizationWaitingText);
+        Assert.True(section.CopyAuthorizationAddressCommand.CanExecute(null));
+        Assert.Equal([(AccountsWorld.Personal, SyncAuthorizationScope.Calendar)], _harness.Authorization.Requests);
+
+        _harness.Authorization.Pending.SetResult(SyncAuthorizationOutcome.Cancelled);
+        await authorizing;
+        Assert.False(section.IsAuthorizing);
+        Assert.Equal("授權已取消，維持關閉。", section.Message);
     }
 
     [Fact]
@@ -273,16 +350,31 @@ internal sealed class FakeCalendarSync : ICalendarSync
     public IReadOnlyList<CalendarSyncStatus> GetStatuses() => [.. Statuses];
 }
 
-/// <summary>授權的替身：結果由測試指定，要求記在 <see cref="Requests"/>。</summary>
+/// <summary>
+/// 授權的替身：結果由測試指定，要求記在 <see cref="Requests"/>。設定 <see cref="Pending"/> 時要求等它完成才傳回，
+/// 期間可以以 <see cref="Start"/> 回報授權網址產生了。
+/// </summary>
 internal sealed class FakeSyncAuthorization : ISyncAuthorization
 {
+    private Action<OAuthAuthorizationStarted>? _started;
+
     public SyncAuthorizationOutcome Outcome { get; set; } = SyncAuthorizationOutcome.Granted;
 
     public List<(AccountId Account, SyncAuthorizationScope Scope)> Requests { get; } = [];
 
-    public Task<SyncAuthorizationOutcome> RequestAsync(AccountId account, SyncAuthorizationScope scope, CancellationToken cancellationToken)
+    public TaskCompletionSource<SyncAuthorizationOutcome>? Pending { get; set; }
+
+    /// <summary>回報授權網址產生了、瀏覽器是否開啟；最近一次要求的回呼，要求結束之後仍可以呼叫。</summary>
+    public void Start(Uri address, bool browserOpened) => _started?.Invoke(new OAuthAuthorizationStarted(address, browserOpened));
+
+    public Task<SyncAuthorizationOutcome> RequestAsync(
+        AccountId account,
+        SyncAuthorizationScope scope,
+        Action<OAuthAuthorizationStarted>? authorizationStarted,
+        CancellationToken cancellationToken)
     {
         Requests.Add((account, scope));
-        return Task.FromResult(Outcome);
+        _started = authorizationStarted;
+        return Pending?.Task ?? Task.FromResult(Outcome);
     }
 }

@@ -593,7 +593,7 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// 以建議原本的動作與參數，針對目前的草稿重新產生。自訂動作的建議以同一個自訂動作重新產生（設定中仍然列出它時使用最新的內容），
-    /// 不受面板目前選的動作影響。
+    /// 改寫的建議以原本的改寫方式（翻譯時連同目標語言）重新產生，都不受面板目前的選擇影響。
     /// </summary>
     public Task RegenerateAsync()
     {
@@ -602,6 +602,15 @@ public sealed class AiComposeAssistantViewModel : ObservableObject, IDisposable
             if (suggestion.CustomRequest is { } custom)
             {
                 UseCustom(_customActions.FirstOrDefault(action => action.Id == custom.Action.Id) ?? custom.Action);
+            }
+
+            if (suggestion.Request is { Style: { } style } request)
+            {
+                Style = Styles.First(option => option.Style == style);
+                if (request.TranslateTo is { } language)
+                {
+                    TranslateLanguage = TranslateLanguages.FirstOrDefault(option => option.Language == language) ?? TranslateLanguage;
+                }
             }
 
             Mode = suggestion.Mode;

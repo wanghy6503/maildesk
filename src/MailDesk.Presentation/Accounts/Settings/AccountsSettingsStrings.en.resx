@@ -456,6 +456,9 @@
   <data name="Calendar.Outcome.PausedAfterRestore" xml:space="preserve">
     <value>sync is paused after a restore; turn it on after the pause ends</value>
   </data>
+  <data name="Contacts.Outcome.PausedAfterRestore" xml:space="preserve">
+    <value>sync is paused after a restore; turn it on after the pause ends</value>
+  </data>
   <data name="Calendar.Outcome.AuthorizationRequired" xml:space="preserve">
     <value>the account's password can't be read; sign in again first</value>
   </data>
@@ -518,5 +521,20 @@
   </data>
   <data name="Sync.Authorization.Failed" xml:space="preserve">
     <value>Authorization wasn't granted (it was denied or couldn't finish), so sync stays off.</value>
+  </data>
+  <data name="Sync.Authorization.Waiting.Starting" xml:space="preserve">
+    <value>Getting ready to authorize…</value>
+  </data>
+  <data name="Sync.Authorization.Waiting.Opened" xml:space="preserve">
+    <value>Finish authorizing in your browser.</value>
+  </data>
+  <data name="Sync.Authorization.Waiting.NotOpened" xml:space="preserve">
+    <value>The browser did not open. Copy the authorization link, open it in your browser and finish authorizing.</value>
+  </data>
+  <data name="Sync.Authorization.Copy" xml:space="preserve">
+    <value>Copy authorization link</value>
+  </data>
+  <data name="Sync.Authorization.AddressCopied" xml:space="preserve">
+    <value>The authorization link is copied.</value>
   </data>
 </root>

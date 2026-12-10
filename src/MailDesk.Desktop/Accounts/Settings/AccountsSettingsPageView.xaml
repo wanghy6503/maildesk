@@ -81,6 +81,15 @@
                     AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.Authorize}"
                     Command="{Binding AuthorizeCommand}"
                     Content="{Binding AuthorizeLabel}" />
+            <!-- 等待瀏覽器完成授權：說明與複製授權網址（瀏覽器沒有開啟時以它自行開啟） -->
+            <StackPanel Visibility="{Binding IsAuthorizing, Converter={StaticResource Visible}}">
+              <TextBlock AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.AuthorizationWaiting}" Style="{StaticResource Note}" Text="{Binding AuthorizationWaitingText}" />
+              <Button Margin="0,8,0,0"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.AutomationId="{Binding AutomationPrefix, StringFormat={}{0}.CopyAuthorization}"
+                      Command="{Binding CopyAuthorizationAddressCommand}"
+                      Content="{Binding CopyAuthorizationAddressLabel}" />
+            </StackPanel>
           </StackPanel>
 
           <!-- 找不到服務：輸入 https 網址 -->
@@ -229,8 +238,8 @@
               </DockPanel>
             </StackPanel>
 
-            <!-- 識別色（本機封存只有名稱與資料夾） -->
-            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="color" Visibility="{Binding IsServerAccount, Converter={StaticResource Visible}}">
+            <!-- 識別色（本機封存也可以改） -->
+            <StackPanel Style="{StaticResource Section}" settings:SettingsCenter.ItemId="color">
               <TextBlock Style="{StaticResource Title}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Color.Title}" />
               <TextBlock Style="{StaticResource Description}" Text="{loc:Text {x:Type page:AccountsSettingsStrings}, Item.Color.Description}" />
               <ComboBox HorizontalAlignment="Left"

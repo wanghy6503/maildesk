@@ -124,4 +124,10 @@ public interface ISnoozeService
     /// 討論串不是已喚回、或已經清除時不做任何事。
     /// </summary>
     Task ClearWakeOrderAsync(ThreadId thread, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// 延遲喚回（<see cref="SnoozeWakeReason.Late"/>）而使用者還沒開啟的討論串（仍以喚回時刻排序），依喚回的時間由新到舊；
+    /// 已不存在的討論串不列出。開啟之後（<see cref="ClearWakeOrderAsync"/>）或再次稍後處理時就不再列出。
+    /// </summary>
+    Task<IReadOnlyList<ThreadSnooze>> ListLateWakesAsync(CancellationToken cancellationToken);
 }

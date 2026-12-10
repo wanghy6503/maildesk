@@ -30,6 +30,12 @@ public sealed partial class DefaultMailProgram : IDefaultMailProgram, ISystemReg
     /// <summary>使用者在系統中選擇的 <c>mailto:</c> 處理程式（系統保護的值，只讀取）。</summary>
     public const string UserChoiceKey = @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\mailto\UserChoice";
 
+    /// <summary>
+    /// 較新的 Windows 改用的使用者選擇：ProgID 在這個子鍵的 <c>ProgId</c> 值（系統保護的值，只讀取）。
+    /// 有這個值時系統以它為準，原本的 <see cref="UserChoiceKey"/> 可能還留著舊的選擇。
+    /// </summary>
+    public const string UserChoiceLatestKey = @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\mailto\UserChoiceLatest\ProgId";
+
     /// <summary>系統的預設應用程式設定，直接指向 MailDesk 的項目。</summary>
     public const string SystemSettingsUri = "ms-settings:defaultapps?registeredAppUser=" + ApplicationName;
 
@@ -68,7 +74,7 @@ public sealed partial class DefaultMailProgram : IDefaultMailProgram, ISystemReg
                 return new DefaultMailProgramStatus(DefaultMailProgramState.NotRegistered, IsCurrentProfile: false);
             }
 
-            bool isDefault = string.Equals(_registry.GetString(UserChoiceKey, "ProgId"), ProgId, StringComparison.OrdinalIgnoreCase);
+            bool isDefault = string.Equals(ChosenProgId(), ProgId, StringComparison.OrdinalIgnoreCase);
             return new DefaultMailProgramStatus(
                 isDefault ? DefaultMailProgramState.Default : DefaultMailProgramState.RegisteredNotDefault,
                 registered.IsCurrentProfile);
@@ -190,6 +196,10 @@ public sealed partial class DefaultMailProgram : IDefaultMailProgram, ISystemReg
             : AppIdentity.SameProfile(profile, _identity.ProfileRoot);
         return new Registration(arguments[0], isCurrentProfile);
     }
+
+    /// <summary>使用者選擇的 <c>mailto:</c> 處理程式：先讀較新的位置，沒有值（或是空的）時讀原本的位置。</summary>
+    private string? ChosenProgId() =>
+        _registry.GetString(UserChoiceLatestKey, "ProgId") is { Length: > 0 } latest ? latest : _registry.GetString(UserChoiceKey, "ProgId");
 
     private void WriteCommand()
     {

@@ -54,7 +54,7 @@ public sealed record FolderChoice(FolderId Folder, string Name)
 
 /// <summary>
 /// 一個帳號的詳細設定。有伺服器的帳號：顯示名稱、識別色、新郵件通知、中文顯示的覆寫、智慧整理、寄件暫停、資料夾用途、寄件身分、
-/// 停用與啟用、連線設定（重新設定）、重新登入、不受信任的憑證、狀態的說明、通訊錄與行事曆的同步，以及移除。本機封存：只有名稱與資料夾（它的移除在資料夾窗格的右鍵選單）。
+/// 停用與啟用、連線設定（重新設定）、重新登入、不受信任的憑證、狀態的說明、通訊錄與行事曆的同步，以及移除。本機封存：只有名稱、識別色與資料夾（它的移除在資料夾窗格的右鍵選單）。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -166,13 +166,13 @@ public sealed class AccountDetailViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<IdentityColorChoice> ColorChoices { get; }
 
-    /// <summary>目前的識別色；改變時立即保存。本機封存只有名稱與資料夾，不在這裡改變。</summary>
+    /// <summary>目前的識別色；改變時立即保存。本機封存與其他帳號一樣可以改變。</summary>
     public IdentityColorChoice SelectedColor
     {
         get => ColorChoices[Math.Clamp(_profile.IdentityColor, 1, 8) - 1];
         set
         {
-            if (value is null || IsLocalArchive || value.Index == _profile.IdentityColor)
+            if (value is null || value.Index == _profile.IdentityColor)
             {
                 return;
             }
