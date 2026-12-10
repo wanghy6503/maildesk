@@ -42,7 +42,7 @@ namespace MailDesk.Integration.Tests.Calendar;
 /// <summary>
 /// 郵件的部分以與桌面程式相同的註冊方法組合（郵件儲存、身分、草稿、MIME 組裝、寄送、凍結），行事曆的儲存、同步與編輯對 Radicale，
 /// 送出意圖時以 MailDesk 的規劃者記錄邀請，寄送服務以同一個資料庫寄出。邀請郵件的卡片（帶行事曆的部分）與卡片上的行事曆動作
-/// 也接在同一個資料庫，移除被取消的事件以記錄呼叫的替身代替。帳號的位址就是 Radicale 的使用者名稱。
+/// 也接在同一個資料庫，移除被取消的事件使用同一個編輯服務。帳號的位址就是 Radicale 的使用者名稱。
 /// </summary>
 internal sealed class CalendarInvitationEnvironment : IAsyncDisposable
 {
@@ -90,7 +90,7 @@ internal sealed class CalendarInvitationEnvironment : IAsyncDisposable
             RandomNumberGenerator.Fill,
             NullLogger<StorageMessageInvites>.Instance,
             new InviteCalendarPlanner(Sync, Writes, new NoOccurrences(), new MemorySettings(), TimeProvider.System, NullLogger<InviteCalendarPlanner>.Instance));
-        Actions = new InviteCalendarActionService(Invites, reader, Store, Editing, Invitations, TimeProvider.System, CultureInfo.GetCultureInfo("en"), Cancellations);
+        Actions = new InviteCalendarActionService(Invites, reader, Store, Editing, Invitations, TimeProvider.System, CultureInfo.GetCultureInfo("en"), Editing);
     }
 
     public DavTestAccount Dav { get; }
@@ -116,9 +116,6 @@ internal sealed class CalendarInvitationEnvironment : IAsyncDisposable
     public StorageMessageInvites Invites { get; }
 
     public InviteCalendarActionService Actions { get; }
-
-    /// <summary>移除被取消的事件的替身：記錄每次的資源與那一次。</summary>
-    public RecordingCancellations Cancellations { get; } = new();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -155,6 +152,17 @@ internal sealed class CalendarInvitationEnvironment : IAsyncDisposable
     {
         Assert.Equal(CalendarEnableOutcome.Enabled, (await Sync.EnableAsync(Account, null, null, Token)).Outcome);
         Assert.Equal(CalendarSyncState.Idle, (await Sync.RunOnceAsync(Account, Token)).State);
+    }
+
+    /// <summary>同步一輪：送出待送出的意圖並取回伺服器的變更。</summary>
+    public async Task SyncAsync() => Assert.Equal(CalendarSyncState.Idle, (await Sync.RunOnceAsync(Account, Token)).State);
+
+    /// <summary>以另一個連線同步行事曆的變更清單，列出伺服器上的資源名稱。</summary>
+    public async Task<IReadOnlyList<Uri>> ListAsync(Uri calendar)
+    {
+        using DavClient client = DavTestSupport.Connector().Open(DavServiceKind.CalDav, _server.BaseUri, DavTestSupport.Basic(Dav), _server.Trusted());
+        DavChanges changes = await client.GetChangesAsync(new DavCollectionState(calendar, null, null, SyncCollectionSupported: false), new Dictionary<Uri, string>(), Token);
+        return [.. changes.Changed.Select(member => member.Href)];
     }
 
     /// <summary>同步一輪（送出意圖、記錄邀請），寄送服務處理記錄，再把新的寄送經 SMTP 寄出。</summary>
@@ -339,17 +347,5 @@ internal sealed class CalendarInvitationEnvironment : IAsyncDisposable
 
         public Task<IReadOnlyList<CalendarOccurrence>> FindConflictsAsync(CalendarWindow slot, CalendarConflictCriteria criteria, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<CalendarOccurrence>>([]);
-    }
-}
-
-/// <summary>移除被取消的事件的替身：記錄呼叫，結果是已排入。</summary>
-internal sealed class RecordingCancellations : ICalendarCancellations
-{
-    public List<(CalendarResourceId Resource, CalendarTime? Occurrence)> Calls { get; } = [];
-
-    public Task<CalendarEventEditResult> RemoveCancelledAsync(CalendarResourceId resource, CalendarTime? occurrence, CancellationToken cancellationToken = default)
-    {
-        Calls.Add((resource, occurrence));
-        return Task.FromResult(new CalendarEventEditResult(CalendarEditOutcome.Queued, Resource: resource));
     }
 }

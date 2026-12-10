@@ -2,6 +2,7 @@ using System.Globalization;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Calendar.Editing;
 using MailDesk.Integration.Tests.Dav;
 using MailDesk.ProtocolTesting.Dav;
 using MailDesk.ProtocolTesting.Smtp;
@@ -133,7 +134,7 @@ public sealed class CalendarProposalRadicaleTests(RadicaleFixture fixture) : IDi
     }
 
     [Fact]
-    public async Task A_cancellation_removes_my_whole_copy_or_only_the_cancelled_occurrence()
+    public async Task A_cancellation_removes_my_whole_copy_or_only_the_cancelled_occurrence_and_the_server_matches_this_computer()
     {
         await using CalendarInvitationEnvironment environment = await CalendarInvitationEnvironment.CreateAsync(Server, _root);
         Uri work = await Server.CreateCalendarAsync(environment.Dav, "work", "Work", Token);
@@ -150,10 +151,18 @@ public sealed class CalendarProposalRadicaleTests(RadicaleFixture fixture) : IDi
         Assert.Equal(CalendarEditOutcome.Queued, (await environment.Actions.RemoveCancelledAsync(whole, Token))?.Outcome);
         Assert.Equal(CalendarEditOutcome.Queued, (await environment.Actions.RemoveCancelledAsync(once, Token))?.Outcome);
         Assert.Null(await environment.Actions.RemoveCancelledAsync(request, Token));
+        await environment.SyncAsync();
 
-        Assert.Equal(
-            [(await environment.ResourceAsync("review.ics"), (CalendarTime?)null), (await environment.ResourceAsync("weekly.ics"), At("2026-12-14T09:00:00Z"))],
-            environment.Cancellations.Calls);
+        // 伺服器上只剩系列，被取消的那一次以排除日期去掉；本機是同一個版本，沒有待送出的修改
+        Uri weekly = new(work, "weekly.ics");
+        Assert.Equal([weekly], await environment.ListAsync(work));
+        string server = await environment.ServerContentAsync(weekly);
+        Assert.Equal(["EXDATE:20261214T090000Z"], CalendarFiles.Lines(server, "EXDATE"));
+        LocalRow local = Assert.Single(await environment.QueryAsync<LocalRow>("SELECT href AS Href, content AS Content FROM calendar_resource WHERE local_deleted = 0"));
+        Assert.Equal(weekly.AbsoluteUri, local.Href);
+        CalendarEditContext context = new([environment.Me], null, DateTimeOffset.UtcNow, CalendarWritable: true);
+        Assert.Equal(CalendarApplyStatus.AlreadyApplied, CalendarEventEditor.Restore(server, local.Content, local.Content, context).Status);
+        Assert.Empty(await environment.QueryAsync<long>("SELECT id FROM calendar_change"));
     }
 
     private static CalendarTime At(string value) => CalendarTime.At(DateTimeOffset.Parse(value, CultureInfo.InvariantCulture));
@@ -181,4 +190,6 @@ public sealed class CalendarProposalRadicaleTests(RadicaleFixture fixture) : IDi
         Assert.Equal(method, part.ContentType.Parameters["method"]);
         return part.Text;
     }
+
+    private sealed record LocalRow(string Href, string? Content);
 }
