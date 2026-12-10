@@ -26,6 +26,9 @@ internal static class CalendarSeed
     public const string Holiday = "年終假期";
     public const string Maintenance = "伺服器維護";
 
+    /// <summary>今天 16:00 到 17:00 的個人事件（沒有主辦人與來賓）：我是主辦人，可以拖曳與以鍵盤移動。</summary>
+    public const string FocusTime = "專注時間";
+
     public static void Create(string profileDirectory)
     {
         SyntheticMailbox.Create(profileDirectory, messageCount: 30);
@@ -50,6 +53,7 @@ internal static class CalendarSeed
                 Resource(work, 2, Event("budget", Budget, today.AddHours(10.5), today.AddHours(12))),
                 Resource(work, 3, Event("weekly", WeeklySync, monday.AddDays(-14).AddHours(9), monday.AddDays(-14).AddHours(10), rule: "FREQ=WEEKLY;BYDAY=MO")),
                 Resource(work, 4, AllDay("holiday", Holiday, DateOnly.FromDateTime(today.AddDays(1)), 2)),
+                Resource(work, 5, Event("focus", FocusTime, today.AddHours(16), today.AddHours(17), personal: true)),
             ]).GetAwaiter().GetResult();
             store.WriteServerResourcesAsync(team.Id, account,
             [
@@ -84,8 +88,16 @@ internal static class CalendarSeed
     private static ServerResource Resource(StoredCalendar calendar, int index, string text) =>
         new(new Uri(calendar.Href, $"{index}.ics"), $"\"{index}\"", text);
 
-    private static string Event(string uid, string summary, DateTime start, DateTime end, string? location = null, string? description = null, string? rule = null)
+    private static string Event(string uid, string summary, DateTime start, DateTime end, string? location = null, string? description = null, string? rule = null, bool personal = false)
     {
+        if (personal)
+        {
+            return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MailDesk//E2E//ZH\r\nBEGIN:VEVENT\r\n"
+                + $"UID:{uid}@example.com\r\nDTSTAMP:20261201T000000Z\r\n"
+                + string.Create(CultureInfo.InvariantCulture, $"DTSTART:{start:yyyyMMdd'T'HHmmss}\r\nDTEND:{end:yyyyMMdd'T'HHmmss}\r\n")
+                + $"SUMMARY:{summary}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        }
+
         var text = new StringBuilder();
         text.Append("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MailDesk//E2E//ZH\r\nBEGIN:VEVENT\r\n");
         text.Append(CultureInfo.InvariantCulture, $"UID:{uid}@example.com\r\nDTSTAMP:20261201T000000Z\r\n");
