@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 14 進行中（2026-12-10 20:55 起）。** P14-01 完成（ADR-0025、規格第 18 章、Core 的編輯契約、`briefs/phase-14/`）。P14-02 已整合；編輯器已由 Main 接進右側（`66c45471`）。P14-01a 已整合（`a8edbd24`、續做 `aa94b1c3`，切換停頓 51～86 ms）；P14-03 已整合（`c961fc8b`）；P14-04、P14-05、P14-06 進行中（各自的 worktree）。下一步：P14-04 整合後接上 `ICalendarEditing`、`ICalendarUndo` 到行事曆的服務；P14-05 整合後接上 `ICalendarEditing` 的登錄並派 P14-07；P14-06 整合後接上提醒的登錄；移轉 `0025`、`0026` 與 `StorageSchemaTests` 的清單在整合時合併。完工時要交給使用者的清單草稿在 `handoffs/project-completion-user-items.md`。Phase 14 完成後做整個專案的完整性稽核；需要使用者的事全部留到專案開發完成後一次提出（含 Phase 12、13 的在場清單、驗證資料夾的副本）。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 14 進行中（2026-12-10 20:55 起）。** P14-01 完成（ADR-0025、規格第 18 章、Core 的編輯契約、`briefs/phase-14/`）。P14-02 已整合；編輯器已由 Main 接進右側（`66c45471`）。P14-01a 已整合（`a8edbd24`、續做 `aa94b1c3`，切換停頓 51～86 ms）；P14-03 已整合（`c961fc8b`）；P14-06 已整合並接線（`a402f7a7`）；P14-04、P14-05 進行中。下一步：P14-05 整合（刪除 `0025_placeholder.sql`、合併 `StorageSchemaTests` 的清單）後接上 `ICalendarEditing` 的登錄並派 P14-07；P14-04 整合後確認 `ICalendarEditing`、`ICalendarUndo` 接到行事曆的服務。完工時要交給使用者的清單草稿在 `handoffs/project-completion-user-items.md`。Phase 14 完成後做整個專案的完整性稽核；需要使用者的事全部留到專案開發完成後一次提出（含 Phase 12、13 的在場清單、驗證資料夾的副本）。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 14 in_progress（2026-12-10 20:55 開始）。
@@ -491,7 +491,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 - [ ] **P14-05 寫回、復原與衝突**（Sub·W2｜`max`｜依賴：P14-03；移轉 `0025`）
   - 內容：帶版本條件的寫回、衝突時重新讀取並提示、以完整快照實作的復原與重做。
   - AC：其他用戶端同時修改時不靜默覆寫；復原後伺服器狀態與本機一致。
-- [ ] **P14-06 提醒通知**（Sub·W2｜`high`｜依賴：P11-02、P14-03；移轉 `0026`）
+- [x] **P14-06 提醒通知**（Sub·W2｜`high`｜依賴：P11-02、P14-03；移轉 `0026`）
   - 內容：事件提醒的系統通知、已觸發紀錄、稍後提醒。
   - AC：應用程式重啟後不重複提醒；錯過的提醒有合理處理。
 - [ ] **P14-07 邀請寄送與提議新時間**（Sub·W3｜`high`｜依賴：P14-05、P07-11）
