@@ -45,15 +45,15 @@ internal static class EventSplits
         }
 
         CalendarEventFields current = resource.FieldsOf(target);
-        if (kinds.Contains(CalendarFieldKind.Alarms) && !EventAlarms.Read(target.Source.Block, current.IsAllDay).Editable)
-        {
-            return new CalendarSplitResult(CalendarApplyStatus.NotAllowed, null, null);
-        }
-
         Comparison comparison = EventUpdates.Compare(kinds, update.Seen, current, update.Changed, context.Force);
         if (comparison.Status != CalendarApplyStatus.Applied)
         {
             return new CalendarSplitResult(comparison.Status, null, null) { DivergedFields = EventUpdates.Ordered(comparison.Diverged) };
+        }
+
+        if (!EventUpdates.CanWriteAlarms(target, current, comparison.Write))
+        {
+            return new CalendarSplitResult(CalendarApplyStatus.NotAllowed, null, null);
         }
 
         CalendarTime slot = target.Occurrence!.Value;

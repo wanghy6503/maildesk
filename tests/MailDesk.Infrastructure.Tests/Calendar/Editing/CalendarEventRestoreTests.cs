@@ -27,7 +27,7 @@ public sealed class CalendarEventRestoreTests
         CalendarApplyResult result = CalendarEventEditor.Restore(after, after, before, Context());
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        Assert.Contains("SUMMARY:Review\r\n", result.Text!, StringComparison.Ordinal);
+        Assert.Contains("SUMMARY:Review\r\n", Readable(result.Text), StringComparison.Ordinal);
         Assert.Contains("SEQUENCE:6\r\n", result.Text!, StringComparison.Ordinal);
         Assert.Contains("DTSTAMP:" + NowStamp + "\r\n", result.Text!, StringComparison.Ordinal);
         Assert.Equal([CalendarFieldKind.Summary], result.ChangedFields);
@@ -47,7 +47,7 @@ public sealed class CalendarEventRestoreTests
         CalendarApplyResult result = CalendarEventEditor.Restore(server, after, before, Context());
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        Assert.Contains("SEQUENCE:10\r\n", result.Text!, StringComparison.Ordinal);
+        Assert.Contains("SEQUENCE:10\r\n", Readable(result.Text), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class CalendarEventRestoreTests
         Assert.True(delete.DeletesResource);
         Assert.Equal(CalendarApplyStatus.AlreadyApplied, gone.Status);
         Assert.Equal(CalendarApplyStatus.Applied, recreate.Status);
-        Assert.Contains("SEQUENCE:1\r\n", recreate.Text!, StringComparison.Ordinal);
+        Assert.Contains("SEQUENCE:1\r\n", Readable(recreate.Text), StringComparison.Ordinal);
         Assert.Equal(CalendarApplyStatus.Diverged, exists.Status);
         Assert.Equal(CalendarApplyStatus.AlreadyApplied, same.Status);
     }
@@ -94,11 +94,11 @@ public sealed class CalendarEventRestoreTests
         CalendarApplyResult organizer = CalendarEventEditor.Restore(after, after, before, Context());
         CalendarApplyResult guest = CalendarEventEditor.Restore(guestAfter, guestAfter, guestBefore, Context());
 
-        Assert.Contains("SEQUENCE:4\r\n", organizer.Text!, StringComparison.Ordinal);
+        Assert.Contains("SEQUENCE:4\r\n", Readable(organizer.Text), StringComparison.Ordinal);
         Assert.Contains("TRIGGER:-PT5M\r\n", organizer.Text!, StringComparison.Ordinal);
         Assert.Contains("DTSTAMP:" + NowStamp, organizer.Text!, StringComparison.Ordinal);
         Assert.Equal([CalendarFieldKind.Alarms], organizer.ChangedFields);
-        Assert.Contains("SEQUENCE:5\r\n", guest.Text!, StringComparison.Ordinal);
+        Assert.Contains("SEQUENCE:5\r\n", Readable(guest.Text), StringComparison.Ordinal);
         Assert.Contains("DTSTAMP:20261205T000000Z\r\n", guest.Text!, StringComparison.Ordinal);
     }
 
@@ -112,7 +112,7 @@ public sealed class CalendarEventRestoreTests
         CalendarApplyResult result = CalendarEventEditor.Restore(edited.Text!, edited.Text!, before, Context());
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        AssertChanged(before, result.Text!, [], []);
+        AssertChanged(before, Readable(result.Text), [], []);
         Assert.Equal(CalendarApplyStatus.Unreadable, CalendarEventEditor.Restore("BEGIN:VCALENDAR\r\n", edited.Text!, before, Context()).Status);
         Assert.Equal(CalendarApplyStatus.NotAllowed, CalendarEventEditor.Restore(edited.Text!, edited.Text!, before, Context(writable: false)).Status);
     }

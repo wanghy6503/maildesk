@@ -145,6 +145,29 @@ public sealed class CalendarEventReadTests
         Assert.Equal(plain.Start, plain.End);
     }
 
+    [Theory]
+    [InlineData("DTSTART:20261215T090000Z", "DTEND:20261215T080000Z")]
+    [InlineData("DTSTART;VALUE=DATE:20261215", "DTEND;VALUE=DATE:20261215")]
+    [InlineData("DTSTART;VALUE=DATE:20261215", "DTEND:20261217T030000Z")]
+    [InlineData("DTSTART;TZID=Asia/Taipei:20261215T090000", "DTEND;TZID=Europe/London:20261215T030000")]
+    [InlineData("DTSTART;TZID=UTC:20261215T090000", "DTEND;TZID=UTC:20261215T100000")]
+    [InlineData("DTSTART;TZID=America/New_York:20260308T023000", "DTEND;TZID=America/New_York:20260308T033000")]
+    [InlineData("DTSTART:20261215T090000", "DTEND:20261215T083000")]
+    [InlineData("DTSTART:20261215T090000Z", "DURATION:P1DT2H")]
+    [InlineData("DTSTART;TZID=America/New_York:20261031T090000", "DURATION:P1D")]
+    public void Times_are_read_exactly_as_the_resource_parser_reads_them(string start, string end)
+    {
+        string text = Text(Event("times@example.org", start, end));
+
+        CalendarEventFields fields = Read(text, "times@example.org").Fields;
+        CalendarEventComponent parsed = Assert.Single(Parsed(text, "times@example.org").Components);
+
+        Assert.Equal(parsed.Start, fields.Start);
+        Assert.Equal(parsed.End, fields.End);
+        Assert.Equal(parsed.Start.Instant?.Offset, fields.Start.Instant?.Offset);
+        Assert.Equal(parsed.End.Instant?.Offset, fields.End.Instant?.Offset);
+    }
+
     [Fact]
     public void An_all_day_event_has_dates_and_no_zone()
     {

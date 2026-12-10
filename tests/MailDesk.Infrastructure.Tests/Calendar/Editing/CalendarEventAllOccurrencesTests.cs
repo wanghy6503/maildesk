@@ -295,6 +295,71 @@ public sealed class CalendarEventAllOccurrencesTests
     }
 
     [Fact]
+    public void An_all_day_event_with_a_morning_alarm_becomes_timed_with_only_the_new_alarm()
+    {
+        string text = Text(Event("day@example.org", "DTSTART;VALUE=DATE:20261224", "DTEND;VALUE=DATE:20261225", "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT9H", "END:VALARM"));
+
+        (CalendarApplyResult result, CalendarEventUpdate update) = Edit(text, "day@example.org", null, CalendarEditScope.AllOccurrences, fields => fields with
+        {
+            Start = Zoned("Asia/Taipei", 2026, 12, 24, 9),
+            End = Zoned("Asia/Taipei", 2026, 12, 24, 10),
+            TimeZone = "Asia/Taipei",
+            Alarms = [new CalendarAlarm(TimeSpan.FromMinutes(-10))],
+        });
+
+        string output = Applied(result, update);
+        Assert.Equal(1, output.Split("BEGIN:VALARM").Length - 1);
+        Assert.Contains("TRIGGER:-PT10M\r\n", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("TRIGGER:PT9H", output, StringComparison.Ordinal);
+        Assert.Equal([new CalendarAlarm(TimeSpan.FromMinutes(-10))], Read(output, "day@example.org").Fields.Alarms);
+        Assert.True(Read(output, "day@example.org").AlarmsEditable);
+    }
+
+    [Fact]
+    public void An_all_day_series_becomes_timed_and_its_unmoved_exception_takes_the_new_alarm_too()
+    {
+        string[] morning = ["BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT9H", "END:VALARM"];
+        string text = Text(
+        [
+            .. Event("days@example.org", ["DTSTART;VALUE=DATE:20261201", "DTEND;VALUE=DATE:20261202", "RRULE:FREQ=WEEKLY;COUNT=4", .. morning]),
+            .. Event("days@example.org", ["RECURRENCE-ID;VALUE=DATE:20261208", "DTSTART;VALUE=DATE:20261208", "DTEND;VALUE=DATE:20261209", "SUMMARY:Second", .. morning]),
+        ]);
+
+        (CalendarApplyResult result, CalendarEventUpdate update) = Edit(text, "days@example.org", Day(2026, 12, 15), CalendarEditScope.AllOccurrences, fields => fields with
+        {
+            Start = Zoned("Asia/Taipei", 2026, 12, 15, 9),
+            End = Zoned("Asia/Taipei", 2026, 12, 15, 10),
+            TimeZone = "Asia/Taipei",
+            Alarms = [new CalendarAlarm(TimeSpan.FromMinutes(-10))],
+        });
+
+        string output = Applied(result, update);
+        Assert.DoesNotContain("TRIGGER:PT9H", output, StringComparison.Ordinal);
+        Assert.Equal(2, output.Split("TRIGGER:-PT10M").Length - 1);
+        CalendarEventSnapshot second = Read(output, "days@example.org", Zoned("Asia/Taipei", 2026, 12, 8, 9));
+        Assert.Equal("Second", second.Fields.Summary);
+        Assert.Equal([new CalendarAlarm(TimeSpan.FromMinutes(-10))], second.Fields.Alarms);
+    }
+
+    [Fact]
+    public void Moving_and_changing_the_rule_so_the_occurrence_no_longer_exists_is_already_applied_the_second_time()
+    {
+        string text = Weekly();
+
+        (CalendarApplyResult result, CalendarEventUpdate update) = Edit(text, WeeklyUid, November9, CalendarEditScope.AllOccurrences, fields => fields with
+        {
+            Start = Zoned("America/New_York", 2026, 11, 9, 10),
+            End = Zoned("America/New_York", 2026, 11, 9, 11),
+            Recurrence = fields.Recurrence! with { Weekdays = CalendarWeekdays.Wednesday },
+        });
+
+        string output = Applied(result, update);
+        Assert.Contains("RRULE:FREQ=WEEKLY;BYDAY=WE;UNTIL=20261231T235959Z\r\n", output, StringComparison.Ordinal);
+        Assert.Null(CalendarEventEditor.Read(output, WeeklyUid, Zoned("America/New_York", 2026, 11, 9, 10), Context()));
+        Assert.Equal(Zoned("America/New_York", 2026, 11, 11, 10), Read(output, WeeklyUid, Zoned("America/New_York", 2026, 11, 11, 10)).Fields.Start);
+    }
+
+    [Fact]
     public void A_timed_series_becomes_all_day_with_every_value_as_a_date()
     {
         string text = Weekly();

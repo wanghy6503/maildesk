@@ -54,11 +54,6 @@ internal static class EventUpdates
         }
 
         CalendarEventFields current = resource.FieldsOf(target);
-        if (kinds.Contains(CalendarFieldKind.Alarms) && !EventAlarms.Read(target.Source.Block, current.IsAllDay).Editable)
-        {
-            return new CalendarApplyResult(CalendarApplyStatus.NotAllowed);
-        }
-
         Comparison comparison = Compare(kinds, update.Seen, current, update.Changed, context.Force);
         if (timeDiverged && !context.Force && !comparison.Diverged.Contains(CalendarFieldKind.Time))
         {
@@ -74,6 +69,11 @@ internal static class EventUpdates
         if (comparison.Write.Count == 0)
         {
             return new CalendarApplyResult(CalendarApplyStatus.AlreadyApplied);
+        }
+
+        if (!CanWriteAlarms(target, current, comparison.Write))
+        {
+            return new CalendarApplyResult(CalendarApplyStatus.NotAllowed);
         }
 
         // 以目前的值為基準寫入：沒有強制時寫入的欄位的目前的值就是看到的值；強制覆寫時結果仍是改成的值（例如來賓的差異與時間的位移都從目前的值算起）
@@ -104,6 +104,13 @@ internal static class EventUpdates
             && (resource.Master ?? resource.Exceptions[0]).First("ORGANIZER") is null && update.Changed.Guests.Count > 0;
         return EditValidation.IsValid(update.Changed, kinds, update.Seen, resource.Context) && !organizerNeeded ? null : CalendarApplyStatus.InvalidFields;
     }
+
+    /// <summary>
+    /// 要寫入提醒時，目標的提醒都可以表示（有不能表示的提醒時唯讀，那些行逐字保留）；不寫入提醒時不檢查，
+    /// 他人之後加入的不能表示的提醒不會讓重新套用失敗。
+    /// </summary>
+    public static bool CanWriteAlarms(EventTarget target, CalendarEventFields current, IReadOnlyCollection<CalendarFieldKind> write) =>
+        !write.Contains(CalendarFieldKind.Alarms) || EventAlarms.Read(target.Source.Block, current.IsAllDay).Editable;
 
     /// <summary>
     /// 每個改變的欄位：目前的值已是改成的值時不寫入；是看到的值（或強制覆寫）時寫入；兩者都不是時分歧。
@@ -187,7 +194,7 @@ internal static class EventUpdates
                 writer.ReplaceRule(rule, form);
             }
 
-            writer.Fields(own, others, changed, guests, changed.IsAllDay);
+            writer.Fields(own, others, changed, guests, target.Start.Kind == CalendarTimeKind.Date);
             return;
         }
 
@@ -199,7 +206,7 @@ internal static class EventUpdates
                 writer.SetSpan(exception.Block, EventWriter.FormFor(changed, seen, target.Form), changed.Start, changed.End);
             }
 
-            writer.Fields(exception, others, changed, guests, changed.IsAllDay);
+            writer.Fields(exception, others, changed, guests, target.Start.Kind == CalendarTimeKind.Date);
             return;
         }
 
@@ -216,6 +223,13 @@ internal static class EventUpdates
         EventComponent master = resource.Master!;
         bool allDay = resource.MasterTimes!.Start.Kind == CalendarTimeKind.Date;
         CalendarEventFields before = resource.FieldsOf(new EventTarget { Own = master, Source = master, Form = resource.MasterTimes.Form, Start = resource.MasterTimes.Start, End = resource.MasterTimes.End });
+
+        // 每個元件在這次修改之前是否為全天：移動系列會改寫它們的開始，原有的提醒要以原本的種類判斷
+        Dictionary<ICalendar.IcalBlock, bool> allDayBefore = new(ReferenceEqualityComparer.Instance);
+        foreach (EventComponent exception in resource.Exceptions)
+        {
+            allDayBefore[exception.Block] = exception.First("DTSTART")?.Value?.Length == 8;
+        }
 
         TimeForm form = resource.MasterTimes.Form;
         if (write.Contains(CalendarFieldKind.Time))
@@ -238,15 +252,15 @@ internal static class EventUpdates
 
         // 目標顯示的值來自它自己的例外，或涵蓋它的 THISANDFUTURE 例外：那個元件寫入每個改變的欄位，同一筆編輯重新套用時才會是早已套用
         EventComponent? shown = target.Own ?? (ReferenceEquals(target.Source, master) ? null : target.Source);
-        writer.Fields(master, others, changed, guests, changed.IsAllDay);
+        writer.Fields(master, others, changed, guests, allDay);
         HashSet<ICalendar.IcalBlock> present = writer.PresentBlocks();
         foreach (EventComponent exception in resource.Exceptions.Where(item => present.Contains(item.Block)))
         {
-            bool exceptionAllDay = exception.First("DTSTART")?.Value?.Length == 8;
+            bool exceptionAllDay = allDayBefore[exception.Block];
             IEnumerable<CalendarFieldKind> kinds = ReferenceEquals(exception, shown)
                 ? others
                 : others.Where(kind => kind == CalendarFieldKind.Guests || SameAsSeries(exception, kind, before, exceptionAllDay, allDay));
-            writer.Fields(exception, kinds, changed, guests, changed.IsAllDay);
+            writer.Fields(exception, kinds, changed, guests, exceptionAllDay);
         }
 
         if (write.Contains(CalendarFieldKind.Recurrence) && changed.Recurrence is not null)

@@ -31,6 +31,8 @@ public sealed class CalendarEventSplitTests
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
         Assert.Equal([CalendarFieldKind.Summary], result.ChangedFields);
+        Readable(result.Original);
+        Readable(result.Remainder);
         AssertChanged(
             text,
             result.Original!,
@@ -71,7 +73,8 @@ public sealed class CalendarEventSplitTests
         (CalendarSplitResult result, _) = Split(text, "count@example.org", At("2026-10-10T13:00:00Z"), fields => fields with { Location = "Moved" });
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        Assert.Contains("RRULE:FREQ=DAILY;UNTIL=20261010T125959Z\r\n", result.Original!, StringComparison.Ordinal);
+        Assert.Contains("RRULE:FREQ=DAILY;UNTIL=20261010T125959Z\r\n", Readable(result.Original), StringComparison.Ordinal);
+        Readable(result.Remainder);
         Assert.Contains("RECURRENCE-ID:20261009T130000Z", result.Original!, StringComparison.Ordinal);
         Assert.DoesNotContain("RECURRENCE-ID:20261012T130000Z", result.Original!, StringComparison.Ordinal);
         Assert.Contains("RRULE:FREQ=DAILY;COUNT=5\r\n", result.Remainder!, StringComparison.Ordinal);
@@ -97,7 +100,8 @@ public sealed class CalendarEventSplitTests
         });
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        List<string> rest = [.. LogicalLines(result.Remainder!).Select(Unfold)];
+        List<string> rest = [.. LogicalLines(Readable(result.Remainder)).Select(Unfold)];
+        Readable(result.Original);
         Assert.Contains("DTSTART;TZID=America/New_York:20261027T140000", rest);
         Assert.Contains("RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20270102T045959Z", rest);
         Assert.Contains("EXDATE;TZID=America/New_York:20261117T140000", rest);
@@ -121,7 +125,8 @@ public sealed class CalendarEventSplitTests
         (CalendarSplitResult result, _) = Split(text, "custom@example.org", third, fields => fields with { Summary = "Later" });
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        Assert.Contains(string.Join("\r\n", CalendarSamples.CustomizedSouthern), result.Remainder!, StringComparison.Ordinal);
+        Assert.Contains(string.Join("\r\n", CalendarSamples.CustomizedSouthern), Readable(result.Remainder), StringComparison.Ordinal);
+        Readable(result.Original);
         Assert.Contains("DTSTART;TZID=Customized Time Zone:20261019T090000", result.Remainder!, StringComparison.Ordinal);
         Assert.Contains(string.Join("\r\n", CalendarSamples.CustomizedSouthern), result.Original!, StringComparison.Ordinal);
         Assert.Equal(third, Read(result.Remainder!, NewUid).Fields.Start);

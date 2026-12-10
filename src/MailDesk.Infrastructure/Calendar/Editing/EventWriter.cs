@@ -77,6 +77,7 @@ internal sealed class EventWriter(EditableResource resource)
 
     /// <summary>
     /// 寫入時間以外的欄位：標題、地點、描述（去掉 HTML 版本）、顯示為、提醒（可以表示的換掉）、來賓（差異）。
+    /// <paramref name="allDay"/> 是元件在這次修改之前是否為全天：原有的提醒以原本的種類判斷能不能表示（全天改成計時時，當天上午 9 點的提醒仍要換掉）。
     /// </summary>
     public void Fields(EventComponent component, IEnumerable<CalendarFieldKind> kinds, CalendarEventFields changed, GuestDiff guests, bool allDay)
     {

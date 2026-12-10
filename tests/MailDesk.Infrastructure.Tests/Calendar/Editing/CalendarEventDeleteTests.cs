@@ -33,7 +33,7 @@ public sealed class CalendarEventDeleteTests
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
         Assert.False(result.DeletesResource);
-        Assert.DoesNotContain(WeeklyUid, result.Text!, StringComparison.Ordinal);
+        Assert.DoesNotContain(WeeklyUid, Readable(result.Text), StringComparison.Ordinal);
         Assert.Contains("UID:other@example.org", result.Text!, StringComparison.Ordinal);
         Assert.Contains("X-WR-CALNAME;x-Lower-Case=Mixed:Work", result.Text!, StringComparison.Ordinal);
     }
@@ -47,7 +47,7 @@ public sealed class CalendarEventDeleteTests
         CalendarApplyResult result = Delete(text, WeeklyUid, occurrence, CalendarEditScope.ThisOccurrence);
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        AssertChanged(text, result.Text!, ["DTSTAMP:20261201T010000Z", "SEQUENCE:2"], ["EXDATE;TZID=America/New_York:20261109T090000", "DTSTAMP:" + NowStamp, "SEQUENCE:3"]);
+        AssertChanged(text, Readable(result.Text), ["DTSTAMP:20261201T010000Z", "SEQUENCE:2"], ["EXDATE;TZID=America/New_York:20261109T090000", "DTSTAMP:" + NowStamp, "SEQUENCE:3"]);
         Assert.DoesNotContain(Occurrences(result.Text!, "2026-11-01T00:00:00Z", "2026-11-20T00:00:00Z"), item => item.RecurrenceId == occurrence);
         Assert.Equal(CalendarApplyStatus.AlreadyApplied, CalendarEventEditor.Delete(result.Text!, WeeklyUid, occurrence, CalendarEditScope.ThisOccurrence, Read(text, WeeklyUid, occurrence).Fields, Context()).Status);
     }
@@ -61,7 +61,7 @@ public sealed class CalendarEventDeleteTests
         CalendarApplyResult result = Delete(text, WeeklyUid, occurrence, CalendarEditScope.ThisOccurrence);
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        Assert.DoesNotContain("RECURRENCE-ID;TZID=America/New_York:20261019T090000", result.Text!, StringComparison.Ordinal);
+        Assert.DoesNotContain("RECURRENCE-ID;TZID=America/New_York:20261019T090000", Readable(result.Text), StringComparison.Ordinal);
         Assert.Contains("\r\nEXDATE;TZID=America/New_York:20261019T090000\r\n", result.Text!, StringComparison.Ordinal);
         Assert.Contains("RECURRENCE-ID;TZID=America/New_York:20261102T090000", result.Text!, StringComparison.Ordinal);
         Assert.DoesNotContain(Occurrences(result.Text!, "2026-10-01T00:00:00Z", "2026-11-01T00:00:00Z"), item => item.Summary == "Moved sync");
@@ -75,7 +75,7 @@ public sealed class CalendarEventDeleteTests
         CalendarApplyResult result = Delete(text, "dates@example.org", At("2026-10-07T13:00:00Z"), CalendarEditScope.ThisOccurrence);
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        AssertChanged(text, result.Text!, ["RDATE:20261007T130000Z,20261009T130000Z", "DTSTAMP:20261201T010000Z"], ["RDATE:20261009T130000Z", "DTSTAMP:" + NowStamp, "SEQUENCE:1"]);
+        AssertChanged(text, Readable(result.Text), ["RDATE:20261007T130000Z,20261009T130000Z", "DTSTAMP:20261201T010000Z"], ["RDATE:20261009T130000Z", "DTSTAMP:" + NowStamp, "SEQUENCE:1"]);
         Assert.Equal([W(2026, 10, 5, 13), W(2026, 10, 9, 13), W(2026, 10, 12, 13), W(2026, 10, 19, 13)], Walls(Occurrences(result.Text!, "2026-10-01T00:00:00Z", "2026-11-01T00:00:00Z")));
     }
 
@@ -86,7 +86,7 @@ public sealed class CalendarEventDeleteTests
 
         CalendarApplyResult result = Delete(text, "dates@example.org", At("2026-10-12T13:00:00Z"), CalendarEditScope.ThisOccurrence);
 
-        Assert.DoesNotContain("RDATE", result.Text!, StringComparison.Ordinal);
+        Assert.DoesNotContain("RDATE", Readable(result.Text), StringComparison.Ordinal);
         Assert.Contains("EXDATE:20261012T130000Z", result.Text!, StringComparison.Ordinal);
         Assert.Equal([W(2026, 10, 5, 13), W(2026, 10, 19, 13)], Walls(Occurrences(result.Text!, "2026-10-01T00:00:00Z", "2026-11-01T00:00:00Z")));
     }
@@ -100,7 +100,7 @@ public sealed class CalendarEventDeleteTests
         CalendarApplyResult result = Delete(text, WeeklyUid, occurrence, CalendarEditScope.ThisAndFollowing);
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        Assert.Contains("RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261102T135959Z\r\n", result.Text!, StringComparison.Ordinal);
+        Assert.Contains("RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261102T135959Z\r\n", Readable(result.Text), StringComparison.Ordinal);
         Assert.DoesNotContain("RECURRENCE-ID;TZID=America/New_York:20261102T090000", result.Text!, StringComparison.Ordinal);
         Assert.DoesNotContain("20261116T090000", result.Text!, StringComparison.Ordinal);
         Assert.Contains("EXDATE;TZID=America/New_York:20261012T090000", result.Text!, StringComparison.Ordinal);
@@ -118,7 +118,7 @@ public sealed class CalendarEventDeleteTests
         CalendarApplyResult result = Delete(text, "count@example.org", Day(2026, 12, 4), CalendarEditScope.ThisAndFollowing);
         CalendarApplyResult first = Delete(text, "count@example.org", Day(2026, 12, 1), CalendarEditScope.ThisAndFollowing);
 
-        Assert.Contains("RRULE:FREQ=DAILY;INTERVAL=1;UNTIL=20261203\r\n", result.Text!, StringComparison.Ordinal);
+        Assert.Contains("RRULE:FREQ=DAILY;INTERVAL=1;UNTIL=20261203\r\n", Readable(result.Text), StringComparison.Ordinal);
         Assert.Equal(3, Occurrences(result.Text!, "2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z").Count);
         Assert.Equal(CalendarApplyStatus.ScopeNotAvailable, first.Status);
     }
@@ -172,10 +172,10 @@ public sealed class CalendarEventDeleteTests
         CalendarApplyResult again = CalendarEventEditor.ApplyCancellation(one.Text!, WeeklyUid, occurrence, Context());
 
         Assert.Equal(CalendarApplyStatus.Applied, one.Status);
-        AssertChanged(text, one.Text!, [], ["EXDATE;TZID=America/New_York:20261109T090000"]);
+        AssertChanged(text, Readable(one.Text), [], ["EXDATE;TZID=America/New_York:20261109T090000"]);
         Assert.Equal(CalendarApplyStatus.Applied, all.Status);
         Assert.False(all.DeletesResource);
-        Assert.DoesNotContain(WeeklyUid, all.Text!, StringComparison.Ordinal);
+        Assert.DoesNotContain(WeeklyUid, Readable(all.Text), StringComparison.Ordinal);
         Assert.Equal(CalendarApplyStatus.AlreadyApplied, again.Status);
         Assert.Equal(CalendarApplyStatus.NotAllowed, CalendarEventEditor.ApplyCancellation(Weekly(), WeeklyUid, occurrence, Context()).Status);
     }

@@ -45,7 +45,8 @@ public sealed class CalendarEventScopeTableTests
 
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
         Assert.Equal([KindOf(kind)], result.ChangedFields);
-        AssertKept(text, result.Original!);
+        AssertKept(text, Readable(result.Original));
+        Readable(result.Remainder);
         Assert.All(Unusual, line => Assert.Contains("\r\n" + line + "\r\n", result.Remainder!, StringComparison.Ordinal));
         CalendarTime first = kind == "time" ? Zoned("America/New_York", 2026, 11, 9, 10) : November9;
         CalendarEventFields rest = Read(result.Remainder!, "rest@maildesk", first).Fields;
