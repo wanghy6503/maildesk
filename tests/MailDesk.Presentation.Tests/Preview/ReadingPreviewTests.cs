@@ -100,7 +100,7 @@ public sealed class ReadingPreviewTests : IDisposable
     [Fact]
     public async Task An_attachment_of_an_opened_message_file_is_previewed_from_the_file()
     {
-        var thread = new ThreadContent(new ThreadId(-1), new AccountId(0), "檔案", [Message(-1, [Attachment("2", "notes.txt", "text/plain", 6)])]);
+        var thread = new ThreadContent(new ThreadId(-1), new AccountId(0), "檔案", [Message(-1, [Attachment("2", "notes.txt", "text/plain", 6) with { Charset = "big5" }])]);
         var file = new MessageFile
         {
             Name = "a.eml",
@@ -136,6 +136,9 @@ public sealed class ReadingPreviewTests : IDisposable
         using var stream = new MemoryStream();
         Assert.Equal(ContentOutcome.Completed, await request.Download("2", stream, new Progress<ContentDownloadProgress>(), _cancellationToken));
         Assert.Equal("附件", Encoding.UTF8.GetString(stream.ToArray()));
+
+        // 郵件檔不在郵件儲存中：附件宣告的字元集隨預覽的項目一起帶過去
+        Assert.Equal("big5", Assert.Single(request.Items).Charset);
     }
 
     private static AttachmentInfo Attachment(string section, string name, string type, long size) =>

@@ -26,6 +26,12 @@ public sealed record AttachmentInfo(string FileName, long Size, string ContentTy
 
     /// <summary>附件是另一封郵件（`message/rfc822` 或 `message/global`）。</summary>
     public bool IsMessage { get; init; }
+
+    /// <summary>
+    /// 附件部分宣告的字元集；沒有宣告、或讀取來源沒有提供時為 <see langword="null"/>（文字預覽改向郵件儲存查詢，再沒有時依內文的偵測規則）。
+    /// 開啟的郵件檔不在郵件儲存中，所以只能由它提供。
+    /// </summary>
+    public string? Charset { get; init; }
 }
 
 /// <summary>討論串中的一封郵件。</summary>

@@ -122,6 +122,19 @@ public sealed class AttachmentPreviewViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Text_uses_the_charset_the_attachment_carries_when_the_mail_storage_does_not_know_the_message()
+    {
+        // 開啟的郵件檔不在郵件儲存中：查詢沒有結果，宣告只能隨附件一起帶進來
+        _parts["2"] = [0xA4, 0xA4, 0xA4, 0xE5];
+        AttachmentPreviewViewModel preview = Preview(Item("2", "notes.txt", "text/plain") with { Charset = "big5" });
+
+        await preview.LoadAsync();
+
+        Assert.Equal("中文", preview.Text);
+        Assert.Equal(("2", "big5"), _text.Decoded.Single());
+    }
+
+    [Fact]
     public async Task Text_without_a_declared_charset_uses_the_body_detection_rules()
     {
         _parts["2"] = Encoding.UTF8.GetBytes("沒有宣告字元集的 UTF-8");
