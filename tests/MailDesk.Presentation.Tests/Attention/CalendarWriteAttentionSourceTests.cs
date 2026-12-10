@@ -146,6 +146,25 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
         Assert.Empty(_writes.Calls);
     }
 
+    [Fact]
+    public async Task A_deleted_copy_whose_invite_fails_to_load_can_still_be_discarded_and_the_failure_is_reported()
+    {
+        _invites.ReadFailure = new IOException("content store");
+        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.CopyDeleted, CalendarWriteKind.WriteBackAnswer, "產品週會", new MessageId(42)));
+        using CalendarWriteAttentionSource source = Source();
+        source.Start();
+        await source.CurrentLoad;
+
+        Task resolving = Assert.Single(_attention.Items).PrimaryAction.Invoke();
+        (ConfirmationDialog dialog, TaskCompletionSource<ConfirmationResult> result) = Assert.Single(_confirmations.Shown);
+        Assert.Equal(("放棄這次寫入", null), (dialog.PrimaryText, dialog.SecondaryText));
+        result.SetResult(new ConfirmationResult(ConfirmationChoice.Primary, false));
+        await resolving;
+
+        Assert.IsType<IOException>(Assert.Single(_failures));
+        Assert.Equal(["discard"], _writes.Calls);
+    }
+
     [Theory]
     [InlineData(CalendarWriteProblemReason.CopyDeleted)]
     [InlineData(CalendarWriteProblemReason.CalendarDeleted)]
@@ -421,6 +440,9 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
 
         public bool Readable { get; set; } = true;
 
+        /// <summary>讀取邀請時擲出的例外；沒有時正常讀取。</summary>
+        public Exception? ReadFailure { get; set; }
+
         public Task<CalendarWriteResult?> AddToCalendarAsync(MessageId message, CancellationToken cancellationToken = default)
         {
             Added.Add(message);
@@ -428,7 +450,7 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
         }
 
         public Task<MessageInvite?> GetAsync(MessageId message, CancellationToken cancellationToken = default) =>
-            Task.FromResult<MessageInvite?>(Readable
+            ReadFailure is { } failure ? Task.FromException<MessageInvite?>(failure) : Task.FromResult<MessageInvite?>(Readable
                 ? new MessageInvite(
                     message,
                     new CalendarInvite

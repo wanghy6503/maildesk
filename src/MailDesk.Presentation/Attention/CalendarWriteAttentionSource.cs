@@ -1,6 +1,7 @@
 using System.Globalization;
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
+using MailDesk.Core.Mailbox;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Localization;
 using MailDesk.Presentation.Reading;
@@ -178,7 +179,7 @@ public sealed class CalendarWriteAttentionSource : IDisposable
         string description = Description(problem);
         if (addAgain)
         {
-            MessageInvite? invite = await _invites!.GetAsync(problem.SourceMessage!.Value, CancellationToken.None);
+            MessageInvite? invite = await ReadInviteAsync(problem.SourceMessage!.Value);
             if (invite?.Answer is not (InviteAnswer.Accepted or InviteAnswer.Tentative))
             {
                 addAgain = false;
@@ -208,6 +209,28 @@ public sealed class CalendarWriteAttentionSource : IDisposable
         else if (result.Choice == ConfirmationChoice.Primary)
         {
             await _writes.RetryAsync(problem.Change, CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// 讀取原本的邀請（我的答案）；讀取失敗時交給呼叫端記錄並當作讀不到，項目仍然可以放棄。
+    /// </summary>
+    private async Task<MessageInvite?> ReadInviteAsync(MessageId message)
+    {
+        try
+        {
+            return await _invites!.GetAsync(message, CancellationToken.None);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // 讀不到邀請只讓「重新加入」不可用；不能讓處理的對話框因此不出現
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            _onFailure(exception);
+            return null;
         }
     }
 
