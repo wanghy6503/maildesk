@@ -170,8 +170,17 @@ internal class CalendarItemsPanel : Panel
         // 沒有同一種時才用另一種（要換範本），都沒有時才建立
         var taken = new HashSet<ContentPresenter>(assigned.OfType<ContentPresenter>());
         var freed = new Dictionary<object, Queue<ContentPresenter>>();
+        List<ContentPresenter> focused = [];
         foreach (ContentPresenter element in _shown.Concat(_spare).Where(element => !taken.Contains(element)))
         {
+            // 有鍵盤焦點的元素不拿來顯示另一個項目（焦點會停在一個換了內容的事件上，按 Enter 開啟的是另一個事件）；
+            // 它收起來備用，焦點跟著離開，與元素被拆除時相同
+            if (element.IsKeyboardFocusWithin)
+            {
+                focused.Add(element);
+                continue;
+            }
+
             object kind = element.Content is { } content ? KindOf(content) : string.Empty;
             if (!freed.TryGetValue(kind, out Queue<ContentPresenter>? queue))
             {
@@ -199,7 +208,7 @@ internal class CalendarItemsPanel : Panel
             _shown.Add(element);
         }
 
-        foreach (ContentPresenter element in freed.Values.SelectMany(queue => queue))
+        foreach (ContentPresenter element in freed.Values.SelectMany(queue => queue).Concat(focused))
         {
             if (element.Visibility != Visibility.Collapsed)
             {
