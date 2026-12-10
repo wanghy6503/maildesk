@@ -148,6 +148,31 @@ public sealed class CalendarSplitUndoOrderTests
     }
 
     [Fact]
+    public async Task When_another_event_took_the_remainders_address_redo_does_not_truncate_the_series()
+    {
+        (FakeCalDav server, FakeCalendar work, CalendarFixture fixture, long entry) = await SplitAsync();
+        await using (fixture)
+        {
+            string remainder = work.Resources.Keys.Single(name => name != "weekly.ics");
+            await fixture.Editing.UndoAsync(entry, _cancellationToken);
+            await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+            Assert.Equal(["weekly.ics"], work.Resources.Keys);
+            Assert.Equal(CalendarEditOutcome.Queued, (await fixture.Editing.RedoAsync(_cancellationToken))?.Outcome);
+            int before = server.Server.Requests.Count;
+
+            // 送出之前另一個用戶端在剩下的部分原來的網址放了另一個事件：重新建立已分歧，原系列也不截止
+            server.Put(work, remainder, Personal("other", "Other event"));
+            await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+            Assert.DoesNotContain(server.Server.Requests.Skip(before), request => request.Method == "DELETE" || (request.Method == "PUT" && request.Header("If-Match") is not null));
+            Assert.Equal(["RRULE:FREQ=WEEKLY;COUNT=4"], Lines(Content(work, "weekly.ics"), "RRULE"));
+            Assert.Equal(["SUMMARY:Other event"], Lines(Content(work, remainder), "SUMMARY"));
+            CalendarWriteProblem problem = Assert.Single(await fixture.Writes.GetProblemsAsync(_cancellationToken));
+            Assert.Equal((CalendarWriteKind.Restore, CalendarWriteProblemReason.Diverged), (problem.Kind, problem.Reason));
+        }
+    }
+
+    [Fact]
     public async Task Redoing_a_split_interrupted_after_the_remainder_was_created_truncates_the_series_once_after_a_restart()
     {
         (FakeCalDav server, FakeCalendar work, CalendarFixture fixture, long entry) = await SplitAsync();

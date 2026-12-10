@@ -9,7 +9,8 @@ namespace MailDesk.Infrastructure.Tests.Calendar.Writes;
 
 /// <summary>
 /// 要寄的邀請在送出寫入之前記錄（等待寫入），確認時改為待寄：寫入成功而確認之前中斷時，下一輪的早已套用寄出一份；
-/// 從未送出寫入的早已套用（其他地方做了相同的修改）不寄；412 之後重新套用時只留下新的規劃；已分歧、被拒、放棄時不留下等待寫入的列；
+/// 從未送出寫入的早已套用（其他地方做了相同的修改）不寄，確定沒有到達伺服器的寫入（412）也不算已送出寫入；
+/// 412 之後重新套用時只留下新的規劃；已分歧、被拒、放棄時不留下等待寫入的列；
 /// 分割的兩步各自記錄、各自改為待寄。
 /// </summary>
 public sealed class CalendarInvitationRecordingTests
@@ -64,6 +65,48 @@ public sealed class CalendarInvitationRecordingTests
 
         Assert.DoesNotContain(server.Server.Requests, request => request.Method == "PUT");
         Assert.Empty(planner.Inputs);
+        Assert.Equal(0, fixture.Count("calendar_invitation"));
+        Assert.Equal(0, fixture.Count("calendar_change"));
+    }
+
+    [Fact]
+    public async Task A_write_that_certainly_did_not_arrive_is_not_counted_as_written_when_a_later_round_finds_the_same_change()
+    {
+        (FakeCalDav server, FakeCalendar work) = Server();
+        var planner = new RecordingPlanner();
+        await using var fixture = new CalendarFixture(server, planner: planner);
+        await fixture.EnableAndSyncAsync();
+        EditableCalendarEvent target = await LoadAsync(fixture, Resource(fixture, "mine.ics"));
+        await fixture.Editing.UpdateAsync(Update(target, fields => fields with { Summary = "Mine" }), _cancellationToken);
+
+        // 寫入回 412（另一個用戶端先做了完全相同的修改），讀回又暫時失敗：這一輪結束時，這筆意圖不算已送出寫入
+        bool conflicted = false;
+        bool readFailed = false;
+        server.Intercept = request =>
+        {
+            if (request.Method == "PUT" && !conflicted)
+            {
+                conflicted = true;
+                server.Put(work, "mine.ics", Personal("mine", "Mine"));
+                return Replies.Status(412);
+            }
+
+            if (request.Method == "GET" && conflicted && !readFailed)
+            {
+                readFailed = true;
+                return Replies.Status(503);
+            }
+
+            return null;
+        };
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+        Assert.True(readFailed);
+        Assert.Equal(0, fixture.Scalar<long>("SELECT written FROM calendar_change"));
+
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+        Assert.Single(server.Server.Requests, request => request.Method == "PUT");
+        Assert.Single(planner.Inputs);
         Assert.Equal(0, fixture.Count("calendar_invitation"));
         Assert.Equal(0, fixture.Count("calendar_change"));
     }
