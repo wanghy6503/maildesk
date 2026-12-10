@@ -53,6 +53,30 @@ internal static class CalendarRecurrenceRules
         };
     }
 
+    /// <summary>日期在當月是第幾個星期幾（1 到 4；第五個寫成最後一個，-1）。</summary>
+    public static CalendarNthWeekday NthOf(DateOnly date)
+    {
+        int ordinal = ((date.Day - 1) / 7) + 1;
+        return new CalendarNthWeekday(ordinal == 5 ? -1 : ordinal, date.DayOfWeek);
+    }
+
+    /// <summary>
+    /// 開始日期由 <paramref name="previous"/> 改成 <paramref name="start"/> 時，規則中由舊的開始日期決定的部分跟著改：
+    /// 每週只有舊的開始那一天的星期、每月或每年的某日是舊的開始那一日、第幾個星期幾是舊的開始的那一個、每年的月份是舊的開始的月份。
+    /// 其他的值是使用者明確選的，保留；系列的第一次因此仍在開始的那一天。
+    /// </summary>
+    public static CalendarRecurrenceRule Follow(CalendarRecurrenceRule rule, DateOnly previous, DateOnly start)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        return rule with
+        {
+            Weekdays = rule.Frequency == CalendarFrequency.Weekly && rule.Weekdays == Flag(previous.DayOfWeek) ? Flag(start.DayOfWeek) : rule.Weekdays,
+            MonthDay = rule.MonthDay == previous.Day ? start.Day : rule.MonthDay,
+            NthWeekday = rule.NthWeekday == NthOf(previous) ? NthOf(start) : rule.NthWeekday,
+            Month = rule.Month == previous.Month ? start.Month : rule.Month,
+        };
+    }
+
     /// <summary>兩個規則（或不重複）的意思相同。</summary>
     public static bool Equivalent(CalendarRecurrenceRule? first, CalendarRecurrenceRule? second, DateOnly start) =>
         (first, second) switch

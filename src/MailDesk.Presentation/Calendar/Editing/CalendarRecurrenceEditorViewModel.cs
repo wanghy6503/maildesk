@@ -102,6 +102,7 @@ public sealed class CalendarRecurrenceEditorViewModel : ObservableObject
     private readonly Func<CalendarTime, DateOnly> _untilDate;
     private readonly string? _rawText;
     private CalendarRecurrenceRule? _result;
+    private DateOnly _lastStart;
     private IReadOnlyList<CalendarRecurrenceChoice> _choices = [];
     private CalendarRecurrenceChoice? _selectedChoice;
     private bool _isEnabled;
@@ -162,6 +163,7 @@ public sealed class CalendarRecurrenceEditorViewModel : ObservableObject
         ];
         CultureInfo culture = CultureInfo.CurrentCulture;
         Months = [.. Enumerable.Range(1, 12).Select(month => new CalendarEditorOption<int>(month, culture.DateTimeFormat.GetMonthName(month)))];
+        _lastStart = start();
         Rebuild();
     }
 
@@ -388,12 +390,28 @@ public sealed class CalendarRecurrenceEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(Explanation));
     }
 
-    /// <summary>開始日期改變之後重新產生選項的文字（每週的星期、每月的某日等由開始日期決定）。</summary>
+    /// <summary>
+    /// 開始日期改變之後重新產生選項的文字（每週的星期、每月的某日等由開始日期決定）。這次編輯中確定的規則與開著的自訂草稿中
+    /// 由舊的開始日期決定的值跟著新的開始日期改（使用者明確選的值保留）；看到的規則不改，整個系列移到其他日期時由編輯服務輪轉。
+    /// </summary>
     internal void StartChanged()
     {
+        DateOnly previous = _lastStart;
+        DateOnly start = _start();
+        _lastStart = start;
         if (!IsUnrepresentable)
         {
+            bool changed = false;
+            if (previous != start)
+            {
+                changed = FollowStart(previous, start);
+            }
+
             Rebuild();
+            if (changed)
+            {
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
         }
 
         OnPropertyChanged(nameof(ReadOnlySummary));
@@ -420,10 +438,44 @@ public sealed class CalendarRecurrenceEditorViewModel : ObservableObject
         _ => null,
     };
 
-    private static int OrdinalOf(DateOnly date)
+    /// <summary>
+    /// 開始日期改了：這次編輯中確定的規則（不是看到的規則）與開著的自訂草稿中由舊的開始日期決定的值換成新的開始日期的值。
+    /// 傳回規則是否改變。
+    /// </summary>
+    private bool FollowStart(DateOnly previous, DateOnly start)
     {
-        int ordinal = ((date.Day - 1) / 7) + 1;
-        return ordinal == 5 ? -1 : ordinal;
+        if (IsCustomOpen)
+        {
+            if (_weekdays.Where(day => day.IsChecked).Select(day => day.Day).ToList() is [var only] && only == previous.DayOfWeek)
+            {
+                foreach (CalendarWeekdayChoice day in _weekdays)
+                {
+                    day.Set(day.Day == start.DayOfWeek);
+                }
+            }
+
+            _draftMonthDay = _draftMonthDay == previous.Day ? start.Day : _draftMonthDay;
+            _draftNth = _draftNth == CalendarRecurrenceRules.NthOf(previous) ? CalendarRecurrenceRules.NthOf(start) : _draftNth;
+            _month = _month?.Value == previous.Month ? Months.First(option => option.Value == start.Month) : _month;
+            RebuildMonthlyOptions();
+            OnPropertyChanged(nameof(SelectedMonth));
+            DraftChanged();
+        }
+
+        if (!IsChanged || _result is not { } rule)
+        {
+            return false;
+        }
+
+        CalendarRecurrenceRule followed = CalendarRecurrenceRules.Follow(rule, previous, start);
+        if (followed == rule)
+        {
+            return false;
+        }
+
+        // 跟著改之後與看到的規則意思相同時用回看到的規則，不算改了規則
+        _result = CalendarRecurrenceRules.Equivalent(followed, _seen, start) ? _seen : followed;
+        return true;
     }
 
     private string Describe(CalendarRecurrenceRule rule) =>
@@ -498,7 +550,7 @@ public sealed class CalendarRecurrenceEditorViewModel : ObservableObject
         }
 
         _draftMonthDay = rule.MonthDay ?? start.Day;
-        _draftNth = rule.NthWeekday ?? new CalendarNthWeekday(OrdinalOf(start), start.DayOfWeek);
+        _draftNth = rule.NthWeekday ?? CalendarRecurrenceRules.NthOf(start);
         _month = Months.First(option => option.Value == (rule.Month ?? start.Month));
         RebuildMonthlyOptions();
         _monthlyOption = _monthlyOptions.First(option => option.Value == (rule.NthWeekday is null ? CalendarMonthlyMode.MonthDay : CalendarMonthlyMode.NthWeekday));
