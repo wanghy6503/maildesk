@@ -247,6 +247,29 @@ public sealed class AiComposeAssistantViewModelTests
     }
 
     [Fact]
+    public async Task Regenerating_a_rewrite_uses_its_original_style_and_target_language_whatever_the_panel_shows()
+    {
+        (_, _, AiComposeAssistantViewModel assistant) = await _harness.OpenAsync(State(1, identity: WorkAccount.Id));
+        await assistant.RewriteAsync(AiRewriteStyle.Translate, new AiOutputLanguage("ja"));
+
+        assistant.Style = assistant.Styles.First(option => option.Style == AiRewriteStyle.Shorten);
+        assistant.TranslateLanguage = assistant.TranslateLanguages.First(option => option.Language != new AiOutputLanguage("ja"));
+        assistant.Mode = AiComposeMode.Draft;
+        await assistant.RegenerateAsync();
+
+        PreparedCall again = _harness.Assistant.Prepared[^1];
+        Assert.Equal((AiAction.Rewrite, AiRewriteStyle.Translate, new AiOutputLanguage("ja")), (again.Action, again.Style, again.TranslateTo));
+        Assert.Equal(AiRewriteStyle.Translate, assistant.Style.Style);
+        Assert.Equal(new AiOutputLanguage("ja"), assistant.TranslateLanguage.Language);
+
+        await assistant.RewriteAsync(AiRewriteStyle.Polish);
+        assistant.Style = assistant.Styles.First(option => option.Style == AiRewriteStyle.Translate);
+        await assistant.RegenerateAsync();
+
+        Assert.Equal((AiRewriteStyle.Polish, (AiOutputLanguage?)null), (_harness.Assistant.Prepared[^1].Style, _harness.Assistant.Prepared[^1].TranslateTo));
+    }
+
+    [Fact]
     public async Task Failures_problems_and_stopping_are_explained_without_a_suggestion()
     {
         (_, _, AiComposeAssistantViewModel assistant) = await _harness.OpenAsync(State(1, identity: WorkAccount.Id));
