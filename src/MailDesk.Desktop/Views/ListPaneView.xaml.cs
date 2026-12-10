@@ -40,6 +40,7 @@ internal sealed partial class ListPaneView : UserControl
         InitializeComponent();
         AddHandler(MailRow.SelectionToggleRequestedEvent, new RoutedEventHandler(OnSelectionToggleRequested));
         AddHandler(MailRow.OpenRequestedEvent, new RoutedEventHandler(OnOpenRequested));
+        AddHandler(MailRow.SelectRequestedEvent, new RoutedEventHandler(OnSelectRequested));
         Rows.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnScrollChanged));
         Filters.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnFilterClick));
         DataContextChanged += OnDataContextChanged;
@@ -362,6 +363,16 @@ internal sealed partial class ListPaneView : UserControl
         if (e.OriginalSource is MailRow { DataContext: ThreadRowViewModel row } && Context is { } context)
         {
             context.Workspace.Toggle(row.Id);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>輔助技術要求只選取一列：取代原本的選取，不開啟。</summary>
+    private void OnSelectRequested(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is MailRow { DataContext: ThreadRowViewModel row } && Context is { } context)
+        {
+            context.Workspace.SelectOnly(row.Id);
             e.Handled = true;
         }
     }

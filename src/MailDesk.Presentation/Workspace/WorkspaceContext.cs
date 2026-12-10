@@ -324,6 +324,12 @@ public sealed class WorkspaceContext : ObservableObject
         }
     }
 
+    /// <summary>
+    /// 輔助技術的「選取」：只選取該項目（取代原本的選取），它同時成為錨點與前導項目。
+    /// 與點擊不同的是閱讀窗格不可見時也不開啟：選取不應該帶使用者離開清單。
+    /// </summary>
+    public void SelectOnly(ThreadId thread) => Change(selection => selection.Click(thread));
+
     /// <summary>Ctrl 加點擊、勾選方塊：切換該項目是否在選取中，它同時成為錨點與前導項目。</summary>
     public void Toggle(ThreadId thread) => Change(selection => selection.Toggle(thread));
 

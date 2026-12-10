@@ -138,6 +138,10 @@ public sealed class MailRow : Control
     public static readonly RoutedEvent OpenRequestedEvent = EventManager.RegisterRoutedEvent(
         nameof(OpenRequested), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(MailRow));
 
+    /// <summary>輔助技術要求「只選取這一列」（取代原本的選取，不是加入）；呼叫端只改變選取，不開啟。</summary>
+    public static readonly RoutedEvent SelectRequestedEvent = EventManager.RegisterRoutedEvent(
+        nameof(SelectRequested), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(MailRow));
+
     private static readonly DependencyPropertyKey LayoutKey = DependencyProperty.RegisterReadOnly(
         nameof(Layout), typeof(MailRowLayout), typeof(MailRow), new PropertyMetadata(MailRowLayout.ThreeLine));
 
@@ -216,6 +220,12 @@ public sealed class MailRow : Control
     {
         add => AddHandler(OpenRequestedEvent, value);
         remove => RemoveHandler(OpenRequestedEvent, value);
+    }
+
+    public event RoutedEventHandler SelectRequested
+    {
+        add => AddHandler(SelectRequestedEvent, value);
+        remove => RemoveHandler(SelectRequestedEvent, value);
     }
 
     public string? Sender { get => (string?)GetValue(SenderProperty); set => SetValue(SenderProperty, value); }
@@ -334,6 +344,8 @@ public sealed class MailRow : Control
 
     internal void RequestOpen() => RaiseEvent(new RoutedEventArgs(OpenRequestedEvent, this));
 
+    internal void RequestSelect() => RaiseEvent(new RoutedEventArgs(SelectRequestedEvent, this));
+
     protected override AutomationPeer OnCreateAutomationPeer() => new MailRowAutomationPeer(this);
 
     protected override Size MeasureOverride(Size constraint)
@@ -428,7 +440,7 @@ public sealed class MailRow : Control
 }
 
 /// <summary>
-/// 讓輔助技術把郵件列當成清單項目，名稱是列的輔助名稱，能讀到與切換選取狀態，
+/// 讓輔助技術把郵件列當成清單項目，名稱是列的輔助名稱，能讀到選取狀態、只選取這一列、把它加入或移出選取，
 /// 並能叫用它的預設動作「開啟」（與 Enter 相同）。
 /// </summary>
 public sealed class MailRowAutomationPeer(MailRow owner) : FrameworkElementAutomationPeer(owner), ISelectionItemProvider, IInvokeProvider
@@ -444,12 +456,13 @@ public sealed class MailRowAutomationPeer(MailRow owner) : FrameworkElementAutom
 
     void IInvokeProvider.Invoke() => Row.RequestOpen();
 
-    // 選取的結果由呼叫端的選取模型決定：三個操作都只在狀態需要改變時發出切換的請求
+    // 選取的結果由呼叫端的選取模型決定。加入與移除只在狀態需要改變時發出切換的請求；
+    // 「選取」是只選這一項（取代整個選取），即使這一列已在多選之中也要請求，否則多選會留下來
     void ISelectionItemProvider.AddToSelection() => RequestToggle(when: !Row.IsSelected);
 
     void ISelectionItemProvider.RemoveFromSelection() => RequestToggle(when: Row.IsSelected);
 
-    void ISelectionItemProvider.Select() => RequestToggle(when: !Row.IsSelected);
+    void ISelectionItemProvider.Select() => Row.RequestSelect();
 
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ListItem;
 
