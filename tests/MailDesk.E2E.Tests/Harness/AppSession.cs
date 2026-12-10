@@ -395,7 +395,7 @@ internal sealed class AppSession : IDisposable
 
     private static void DeleteDirectory(string path)
     {
-        // 行程剛結束時，系統可能還沒釋放它開啟的檔案，短暫重試
+        // 行程剛結束時，系統可能還沒釋放它開啟的檔案（網頁區的子行程在負載高時要幾秒才結束），短暫重試
         for (int attempt = 1; ; attempt++)
         {
             try
@@ -407,7 +407,7 @@ internal sealed class AppSession : IDisposable
 
                 return;
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < 10)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < 25)
             {
                 Thread.Sleep(200);
             }

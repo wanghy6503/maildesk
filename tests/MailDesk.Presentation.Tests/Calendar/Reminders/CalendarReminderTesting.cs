@@ -48,7 +48,7 @@ internal sealed class FakeCalendarReminderPresenter : ICalendarReminderPresenter
     public void RemoveAll() => RemovedAll++;
 
     /// <summary>模擬使用者按下通知或它的按鈕。</summary>
-    public void Activate(string tag, string action) => Activated?.Invoke(this, new CalendarReminderActivatedEventArgs(tag, action));
+    public void Activate(string tag, string action, string? choice = null) => Activated?.Invoke(this, new CalendarReminderActivatedEventArgs(tag, action, choice));
 }
 
 /// <summary>記錄「在行事曆中顯示某一次發生」。</summary>

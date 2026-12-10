@@ -416,11 +416,12 @@ internal static class ShellServiceCollectionExtensions
         // AI 管理視窗的「自訂動作」分頁（以範例資料啟動時沒有 AI 管理視窗）
         services.AddAiCustomActionsInterface(options);
 
-        // 新郵件通知：設定、Windows 的呈現與動作、設定中心的通知頁。
-        // 以範例資料啟動時沒有新到達的來源，整組不登錄；以無人值守啟動時登錄但不顯示通知
+        // 新郵件通知：設定、Windows 的呈現與動作、設定中心的通知頁；行事曆提醒的排程、記錄與通知（沿用通知設定與應用程式識別）。
+        // 以範例資料啟動時沒有新到達的來源也沒有行事曆，整組不登錄；以無人值守啟動時登錄但不顯示通知、不開始提醒的排程
         if (!options.SampleData)
         {
             services.AddNewMailNotifications(options);
+            services.AddCalendarReminderNotifications(options);
         }
 
         // 設定中心：「設定」命令、飛出視窗的「所有設定」與各功能的深連結開啟它；內建的頁面與其他功能登錄的頁面

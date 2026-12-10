@@ -18,10 +18,10 @@
     <value>（沒有標題）</value>
   </data>
   <data name="Time.AllDay" xml:space="preserve">
-    <value>整天</value>
+    <value>全天</value>
   </data>
   <data name="Time.AllDayOn" xml:space="preserve">
-    <value>{0}，整天</value>
+    <value>{0}，全天</value>
   </data>
   <data name="Time.Range" xml:space="preserve">
     <value>{0} – {1}</value>
@@ -34,5 +34,11 @@
   </data>
   <data name="Action.Snooze" xml:space="preserve">
     <value>稍後提醒</value>
+  </data>
+  <data name="Snooze.Minutes" xml:space="preserve">
+    <value>{0} 分鐘後</value>
+  </data>
+  <data name="Snooze.AtStart" xml:space="preserve">
+    <value>開始時</value>
   </data>
 </root>

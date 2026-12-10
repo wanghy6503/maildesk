@@ -28,7 +28,7 @@ public sealed record CalendarReminderNotifierServices(
 
 /// <summary>
 /// 行事曆提醒的通知，整個應用程式一個：訂閱到了的提醒，依政策顯示通知；按通知顯示主視窗並在行事曆中選取那一次發生，
-/// 「稍後提醒」在 5 分鐘之後再提醒；結束時移除通知中心裡行事曆提醒的通知。
+/// 「稍後提醒」依通知上選的選項（5、10、15 分鐘後或開始時，預設 5 分鐘）再提醒；結束時移除通知中心裡行事曆提醒的通知。
 /// </summary>
 /// <remarks>
 /// <see cref="Start"/> 與 <see cref="Dispose"/> 在介面執行緒上呼叫；到了的提醒在背景引發，呈現與導覽都轉回建立時指定的同步內容。
@@ -175,20 +175,21 @@ public sealed class CalendarReminderNotifier : IDisposable
                 _services.Navigator.ShowOccurrence(new CalendarOccurrenceTarget(first.Calendar, first.Resource, first.RecurrenceId, first.StartsAt));
                 break;
             case CalendarReminderActions.Snooze:
-                DateTimeOffset until = _services.TimeProvider.GetUtcNow() + CalendarReminderNotificationPolicy.SnoozeLength;
-                _ = SnoozeAsync(notification.Reminders, until);
+                DateTimeOffset now = _services.TimeProvider.GetUtcNow();
+                string? choice = e.Choice;
+                _ = SnoozeAsync(notification.Reminders, reminder => CalendarReminderNotificationPolicy.SnoozeUntil(choice, reminder, now));
                 break;
         }
     }
 
-    private async Task SnoozeAsync(IReadOnlyList<CalendarReminder> reminders, DateTimeOffset until)
+    private async Task SnoozeAsync(IReadOnlyList<CalendarReminder> reminders, Func<CalendarReminder, DateTimeOffset> until)
     {
         CancellationToken cancellationToken = _lifetime.Token;
         try
         {
             foreach (CalendarReminder reminder in reminders)
             {
-                await _services.Reminders.SnoozeAsync(reminder, until, cancellationToken).ConfigureAwait(false);
+                await _services.Reminders.SnoozeAsync(reminder, until(reminder), cancellationToken).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)

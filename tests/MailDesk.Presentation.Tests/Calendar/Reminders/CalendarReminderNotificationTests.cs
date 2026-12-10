@@ -143,6 +143,37 @@ public sealed class CalendarReminderNotificationTests
     }
 
     [Fact]
+    public void Snooze_offers_five_ten_and_fifteen_minutes_and_the_start_while_the_event_has_not_started()
+    {
+        CalendarReminderNotification upcoming = Assert.Single(Decide([Timed()]));
+        CalendarReminderNotification started = Assert.Single(Decide([Timed(start: "2026-12-10T09:30:00Z")]));
+
+        Assert.Equal(["5", "10", "15", CalendarReminderActions.SnoozeUntilStart], upcoming.SnoozeChoices.Select(choice => choice.Id));
+        Assert.Equal(
+            [CalendarReminderStrings.Format("Snooze.Minutes", 5), CalendarReminderStrings.Format("Snooze.Minutes", 10), CalendarReminderStrings.Format("Snooze.Minutes", 15), CalendarReminderStrings.Get("Snooze.AtStart")],
+            upcoming.SnoozeChoices.Select(choice => choice.Label));
+        Assert.Equal(["5", "10", "15"], started.SnoozeChoices.Select(choice => choice.Id));
+
+        XElement actions = XElement.Parse(CalendarReminderToastXml.Build(upcoming)).Element("actions")!;
+        Assert.Equal(["input", "action"], actions.Elements().Select(element => element.Name.LocalName));
+        XElement input = actions.Element("input")!;
+        Assert.Equal(CalendarReminderActions.SnoozeInput, (string?)input.Attribute("id"));
+        Assert.Equal("selection", (string?)input.Attribute("type"));
+        Assert.Equal("5", (string?)input.Attribute("defaultInput"));
+        Assert.Equal(["5", "10", "15", CalendarReminderActions.SnoozeUntilStart], input.Elements("selection").Select(selection => (string)selection.Attribute("id")!));
+    }
+
+    [Fact]
+    public void A_merged_notification_has_no_snooze_choices()
+    {
+        IReadOnlyList<CalendarReminderNotification> notifications = Decide([], missed: [Timed("One", uid: "1"), Timed("Two", uid: "2")]);
+
+        CalendarReminderNotification merged = Assert.Single(notifications);
+        Assert.Empty(merged.SnoozeChoices);
+        Assert.Null(XElement.Parse(CalendarReminderToastXml.Build(merged)).Element("actions"));
+    }
+
+    [Fact]
     public void A_silent_notification_says_so_in_its_xml()
     {
         CalendarReminderNotification notification = Assert.Single(Decide([Timed()], NotificationPreferences.Default with { Sound = false }));

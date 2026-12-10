@@ -24,6 +24,7 @@ using MailDesk.Infrastructure.Profiles;
 using MailDesk.Infrastructure.Settings;
 using MailDesk.Infrastructure.SingleInstance;
 using MailDesk.Infrastructure.Storage;
+using MailDesk.Presentation.Calendar.Reminders;
 using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Launch;
 using MailDesk.Presentation.Localization;
@@ -245,6 +246,11 @@ internal static class Program
         using NewMailNotifier? notifier = host.Services.GetService<NewMailNotifier>();
         notifier?.Start();
 
+        // 行事曆提醒：Windows 的呈現在建立時擷取介面執行緒，所以在同步內容裝上之後才取得並開始排程；
+        // 結束時釋放，只移除行事曆提醒的通知（以範例資料啟動時沒有提醒，以無人值守啟動時排程不開始）
+        using CalendarReminderNotifier? reminders = host.Services.GetService<CalendarReminderNotifier>();
+        reminders?.Start();
+
         // 需要處理中心的來源（帳號、健康檢查、還原後的暫停、規則、智慧整理、全文索引、設定檔）：訂閱與第一次讀取要在介面執行緒的同步內容裝上之後；
         // 訊息迴圈結束時停止，主機停止時的最後寫入不再更新中心（例外結束時由 using 釋放）
         using AttentionShell? attention = host.Services.GetService<AttentionShell>();
@@ -275,7 +281,8 @@ internal static class Program
         IContactSync? contacts = host.Services.GetService<IContactSync>();
         ICalendarSync? calendars = host.Services.GetService<ICalendarSync>();
         ILocalScheduler? scheduler = host.Services.GetService<ILocalScheduler>();
-        if (sync is not null || contacts is not null || calendars is not null || scheduler is not null)
+        ICalendarReminders? calendarReminders = reminders is null ? null : host.Services.GetService<ICalendarReminders>();
+        if (sync is not null || contacts is not null || calendars is not null || scheduler is not null || calendarReminders is not null)
         {
             resumed = (_, e) =>
             {
@@ -285,14 +292,21 @@ internal static class Program
                     contacts?.SystemResumed();
                     calendars?.ConnectivityRestored();
                     scheduler?.Reevaluate();
+                    calendarReminders?.Reevaluate();
                 }
             };
             SystemEvents.PowerModeChanged += resumed;
         }
 
-        if (scheduler is not null)
+        if (scheduler is not null || calendarReminders is not null)
         {
-            timeChanged = (_, _) => scheduler.Reevaluate();
+            // 時區改變也引發這個事件；.NET 快取本機時區，要先清除，提醒的觸發時間才以新的時區計算
+            timeChanged = (_, _) =>
+            {
+                TimeZoneInfo.ClearCachedData();
+                scheduler?.Reevaluate();
+                calendarReminders?.Reevaluate();
+            };
             SystemEvents.TimeChanged += timeChanged;
         }
 
@@ -314,6 +328,7 @@ internal static class Program
         // 訊息迴圈一結束就停止新郵件通知並移除通知中心裡的通知：主機停止時同步的最後寫入不該再觸發通知，
         // 按下留在通知中心的通知也不該在結束途中執行動作（例外結束時由上面的 using 釋放）
         notifier?.Dispose();
+        reminders?.Dispose();
         attention?.Dispose();
         if (resumed is not null)
         {

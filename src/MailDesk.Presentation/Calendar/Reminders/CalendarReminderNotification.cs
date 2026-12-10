@@ -15,7 +15,18 @@ public static class CalendarReminderActions
 
     /// <summary>稍後提醒。</summary>
     public const string Snooze = "snooze";
+
+    /// <summary>稍後提醒的選擇欄位的識別字：使用者選的選項（<see cref="CalendarReminderChoice.Id"/>）隨動作一起回報。</summary>
+    public const string SnoozeInput = "snoozeUntil";
+
+    /// <summary>稍後提醒的選項「開始時」；其他選項的識別字是分鐘數。</summary>
+    public const string SnoozeUntilStart = "start";
 }
+
+/// <summary>稍後提醒的一個選項。</summary>
+/// <param name="Id">選項的識別字：分鐘數，或 <see cref="CalendarReminderActions.SnoozeUntilStart"/>。</param>
+/// <param name="Label">顯示的文字（已在地化）。</param>
+public sealed record CalendarReminderChoice(string Id, string Label);
 
 /// <summary>
 /// 一則要顯示的行事曆提醒的通知。文字都已在地化並套用隱私選項，呈現層只負責顯示與回報動作。
@@ -34,6 +45,9 @@ public sealed record CalendarReminderNotification(
     IReadOnlyList<CalendarReminderAction> Actions,
     bool Sound)
 {
+    /// <summary>稍後提醒的選項，第一個是預設；沒有時「稍後提醒」是固定的長度。</summary>
+    public IReadOnlyList<CalendarReminderChoice> SnoozeChoices { get; init; } = [];
+
     /// <summary>合併的錯過提醒。</summary>
     public bool IsMerged => Reminders.Count > 1;
 }
@@ -43,12 +57,14 @@ public sealed class CalendarReminderActivatedEventArgs : EventArgs
 {
     /// <param name="tag">通知的識別字。</param>
     /// <param name="action">動作的識別字；按通知本身是 <see cref="CalendarReminderActions.Open"/>。</param>
-    public CalendarReminderActivatedEventArgs(string tag, string action)
+    /// <param name="choice">稍後提醒選的選項（<see cref="CalendarReminderChoice.Id"/>）；沒有選擇欄位時為 <see langword="null"/>。</param>
+    public CalendarReminderActivatedEventArgs(string tag, string action, string? choice = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(tag);
         ArgumentException.ThrowIfNullOrEmpty(action);
         Tag = tag;
         Action = action;
+        Choice = choice;
     }
 
     /// <summary>通知的識別字。</summary>
@@ -56,6 +72,9 @@ public sealed class CalendarReminderActivatedEventArgs : EventArgs
 
     /// <summary>動作的識別字。</summary>
     public string Action { get; }
+
+    /// <summary>稍後提醒選的選項；沒有時為 <see langword="null"/>。</summary>
+    public string? Choice { get; }
 }
 
 /// <summary>

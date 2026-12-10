@@ -35,4 +35,10 @@
   <data name="Action.Snooze" xml:space="preserve">
     <value>Snooze</value>
   </data>
+  <data name="Snooze.Minutes" xml:space="preserve">
+    <value>In {0} minutes</value>
+  </data>
+  <data name="Snooze.AtStart" xml:space="preserve">
+    <value>When it starts</value>
+  </data>
 </root>

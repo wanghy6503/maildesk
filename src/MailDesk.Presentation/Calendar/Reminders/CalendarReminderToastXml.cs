@@ -9,6 +9,7 @@ namespace MailDesk.Presentation.Calendar.Reminders;
 /// 與新郵件通知相同，以一般的通知顯示：不使用提醒的情境，因為那個情境可以穿過系統的勿擾（使用者的優先通知設定中「顯示提醒」），
 /// 勿擾要與新郵件通知一樣完全由 Windows 處理。
 /// 按通知本身與每個按鈕都帶回動作的識別字（<see cref="CalendarReminderActions"/>）；通知是哪一則由呈現層以識別字（<c>Tag</c>）判斷。
+/// 有稍後提醒的選項時，按鈕之前是一個選擇欄位（<see cref="CalendarReminderActions.SnoozeInput"/>），使用者選的選項隨動作一起回報。
 /// </remarks>
 public static class CalendarReminderToastXml
 {
@@ -30,13 +31,26 @@ public static class CalendarReminderToastXml
 
         if (notification.Actions.Count > 0)
         {
-            toast.Add(new XElement(
-                "actions",
-                notification.Actions.Select(action => new XElement(
-                    "action",
-                    new XAttribute("content", action.Label),
-                    new XAttribute("arguments", action.Id),
-                    new XAttribute("activationType", "foreground")))));
+            var actions = new XElement("actions");
+            if (notification.SnoozeChoices.Count > 0)
+            {
+                actions.Add(new XElement(
+                    "input",
+                    new XAttribute("id", CalendarReminderActions.SnoozeInput),
+                    new XAttribute("type", "selection"),
+                    new XAttribute("defaultInput", notification.SnoozeChoices[0].Id),
+                    notification.SnoozeChoices.Select(choice => new XElement(
+                        "selection",
+                        new XAttribute("id", choice.Id),
+                        new XAttribute("content", choice.Label)))));
+            }
+
+            actions.Add(notification.Actions.Select(action => new XElement(
+                "action",
+                new XAttribute("content", action.Label),
+                new XAttribute("arguments", action.Id),
+                new XAttribute("activationType", "foreground"))));
+            toast.Add(actions);
         }
 
         // 音效開啟時不寫 audio 元素，通知使用系統的預設音效

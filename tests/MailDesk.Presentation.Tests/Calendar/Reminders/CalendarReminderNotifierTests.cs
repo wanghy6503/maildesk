@@ -72,6 +72,39 @@ public sealed class CalendarReminderNotifierTests : IDisposable
         Assert.Equal(0, _shell.BroughtToFront);
     }
 
+    [Theory]
+    [InlineData("10", 10)]
+    [InlineData("15", 15)]
+    [InlineData("5", 5)]
+    [InlineData("99", 5)]
+    [InlineData("", 5)]
+    public void Snooze_waits_for_the_chosen_number_of_minutes_and_an_unknown_choice_waits_five(string choice, int minutes)
+    {
+        _notifier.Start();
+        CalendarReminder reminder = Timed();
+        _reminders.Raise([reminder]);
+
+        _presenter.Activate(_presenter.Shown.Single().Tag, CalendarReminderActions.Snooze, choice);
+
+        Assert.Equal([(reminder, Now + TimeSpan.FromMinutes(minutes))], _reminders.Snoozed);
+    }
+
+    [Fact]
+    public void Snoozing_until_the_start_waits_for_the_start_and_an_event_that_has_started_waits_five_minutes()
+    {
+        _notifier.Start();
+        CalendarReminder upcoming = Timed("Upcoming", uid: "upcoming");
+        CalendarReminder started = Timed("Started", start: "2026-12-10T09:30:00Z", uid: "started");
+        _reminders.Raise([upcoming, started]);
+
+        foreach (CalendarReminderNotification shown in _presenter.Shown.ToList())
+        {
+            _presenter.Activate(shown.Tag, CalendarReminderActions.Snooze, CalendarReminderActions.SnoozeUntilStart);
+        }
+
+        Assert.Equal([(upcoming, upcoming.StartsAt), (started, Now + TimeSpan.FromMinutes(5))], _reminders.Snoozed);
+    }
+
     [Fact]
     public void Clicking_a_merged_notification_opens_its_first_reminder()
     {

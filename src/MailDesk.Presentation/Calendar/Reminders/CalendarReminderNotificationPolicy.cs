@@ -10,16 +10,19 @@ namespace MailDesk.Presentation.Calendar.Reminders;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 單一提醒的通知：標題（沒有時是「（沒有標題）」）、時間（「10:00 – 11:00」，全天的是「整天」；不是今天的加上日期）、有地點時的地點，
-/// 以及「稍後提醒」。隱私選項不是完整顯示時（只顯示寄件者、只顯示帳號）只顯示「行事曆提醒」，合併的通知另外只有錯過的數量。
+/// 單一提醒的通知：標題（沒有時是「（沒有標題）」）、時間（「10:00 – 11:00」，全天的是「全天」；不是今天的加上日期）、有地點時的地點，
+/// 以及「稍後提醒」與它的選項（5、10、15 分鐘後；事件還沒開始時另有「開始時」）。隱私選項不是完整顯示時（只顯示寄件者、只顯示帳號）只顯示「行事曆提醒」，合併的通知另外只有錯過的數量。
 /// 音效沿用新郵件通知的設定；系統的勿擾由 Windows 處理。
 /// </para>
 /// <para>時間以本機時區與介面文化的格式顯示（與行事曆的檢視相同）。</para>
 /// </remarks>
 public static class CalendarReminderNotificationPolicy
 {
-    /// <summary>稍後提醒的長度。</summary>
+    /// <summary>稍後提醒的預設長度（沒有選擇或選擇無法辨識時）。</summary>
     public static readonly TimeSpan SnoozeLength = TimeSpan.FromMinutes(5);
+
+    /// <summary>稍後提醒可選的分鐘數，第一個是預設。</summary>
+    private static readonly int[] SnoozeMinutes = [5, 10, 15];
 
     /// <summary>合併的通知列出的提醒數。</summary>
     public const int MissedListed = 3;
@@ -54,7 +57,10 @@ public static class CalendarReminderNotificationPolicy
                 full ? TitleOf(reminder) : Text("Private"),
                 full ? [TimeText(reminder, today, zone, culture), .. reminder.Location.Trim() is { Length: > 0 } location ? [location] : Array.Empty<string>()] : [],
                 [new CalendarReminderAction(CalendarReminderActions.Snooze, Text("Action.Snooze"))],
-                preferences.Sound));
+                preferences.Sound)
+            {
+                SnoozeChoices = SnoozeChoicesFor(reminder, now),
+            });
         }
 
         if (due.Missed.Count > 1)
@@ -75,7 +81,24 @@ public static class CalendarReminderNotificationPolicy
     }
 
     /// <summary>
-    /// 提醒的時間：全天的是「整天」，計時的是「開始 – 結束」；開始不是今天時加上日期，結束在另一天時結束也加上日期。
+    /// 稍後提醒到哪一刻：選了分鐘數時是現在加上那麼多分鐘；選了「開始時」而事件還沒開始時是事件的開始；
+    /// 其他情形（沒有選擇、無法辨識、事件已開始）是現在加上預設的長度。
+    /// </summary>
+    public static DateTimeOffset SnoozeUntil(string? choice, CalendarReminder reminder, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(reminder);
+        if (choice == CalendarReminderActions.SnoozeUntilStart && reminder.StartsAt > now)
+        {
+            return reminder.StartsAt;
+        }
+
+        return int.TryParse(choice, NumberStyles.None, CultureInfo.InvariantCulture, out int minutes) && SnoozeMinutes.Contains(minutes)
+            ? now + TimeSpan.FromMinutes(minutes)
+            : now + SnoozeLength;
+    }
+
+    /// <summary>
+    /// 提醒的時間：全天的是「全天」，計時的是「開始 – 結束」；開始不是今天時加上日期，結束在另一天時結束也加上日期。
     /// </summary>
     public static string TimeText(CalendarReminder reminder, DateOnly today, TimeZoneInfo zone, CultureInfo culture)
     {
@@ -94,6 +117,20 @@ public static class CalendarReminderNotificationPolicy
         string from = dated ? start.ToString("m", culture) + " " + start.ToString("t", culture) : start.ToString("t", culture);
         string to = end.Date == start.Date ? end.ToString("t", culture) : end.ToString("m", culture) + " " + end.ToString("t", culture);
         return CalendarReminderStrings.Format("Time.Range", from, to);
+    }
+
+    /// <summary>稍後提醒的選項：5、10、15 分鐘後，事件還沒開始時另有「開始時」。</summary>
+    private static List<CalendarReminderChoice> SnoozeChoicesFor(CalendarReminder reminder, DateTimeOffset now)
+    {
+        List<CalendarReminderChoice> choices = [.. SnoozeMinutes.Select(minutes => new CalendarReminderChoice(
+            minutes.ToString(CultureInfo.InvariantCulture),
+            CalendarReminderStrings.Format("Snooze.Minutes", minutes)))];
+        if (reminder.StartsAt > now)
+        {
+            choices.Add(new CalendarReminderChoice(CalendarReminderActions.SnoozeUntilStart, Text("Snooze.AtStart")));
+        }
+
+        return choices;
     }
 
     private static string TitleOf(CalendarReminder reminder) =>

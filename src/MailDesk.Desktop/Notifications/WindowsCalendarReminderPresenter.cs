@@ -154,11 +154,16 @@ public sealed partial class WindowsCalendarReminderPresenter : ICalendarReminder
         string action = args is ToastActivatedEventArgs activated && !string.IsNullOrEmpty(activated.Arguments)
             ? activated.Arguments
             : CalendarReminderActions.Open;
+        string? choice = args is ToastActivatedEventArgs withInput
+            && withInput.UserInput is { } input
+            && input.TryGetValue(CalendarReminderActions.SnoozeInput, out object? selected)
+            ? selected as string
+            : null;
         _dispatcher.BeginInvoke(() =>
         {
             if (!_disposed)
             {
-                Activated?.Invoke(this, new CalendarReminderActivatedEventArgs(tag, action));
+                Activated?.Invoke(this, new CalendarReminderActivatedEventArgs(tag, action, choice));
             }
         });
     }
