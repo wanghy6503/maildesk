@@ -6,7 +6,6 @@ using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Reading.Safety;
-using MailDesk.Presentation.Windows;
 using MailDesk.WebView.Tests.Accessibility;
 using MailDesk.WebView.Tests.WebRegion;
 using Microsoft.Extensions.DependencyInjection;
