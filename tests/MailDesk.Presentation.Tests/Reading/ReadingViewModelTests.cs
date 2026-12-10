@@ -1,9 +1,13 @@
+using MailDesk.Core.Accounts;
 using MailDesk.Core.Content;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Reading;
+using MailDesk.Core.Sync;
+using MailDesk.Presentation.Commands;
 using MailDesk.Presentation.Feedback;
 using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
+using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Tests.Compose;
 using MailDesk.Presentation.Tests.Feedback;
 using MailDesk.Presentation.Tests.Mailbox;
@@ -32,6 +36,9 @@ public sealed class ReadingViewModelTests : IDisposable
     private readonly FakeAttachmentFiles _files = new();
     private readonly RecordingConfirmationPresenter _confirmations = new();
     private readonly ManualTimeProvider _time = new(FixedTimeProvider.Thursday);
+
+    // 帳號的同步狀態；需要它的測試在開啟討論串之前設定
+    private SyncStatusViewModel? _accountStatus;
 
     public void Dispose() => _culture.Dispose();
 
@@ -187,6 +194,74 @@ public sealed class ReadingViewModelTests : IDisposable
         ReadingNotice notice = Assert.Single(Card(opened, 11).Notices, note => note.Kind == ReadingNoticeKind.BodyUnavailable);
         Assert.Equal(expected, notice.Text);
         Assert.Equal(canRetry, notice.Actions.Any(action => action.Label == "重試"));
+    }
+
+    [Theory]
+    [InlineData(ContentOutcome.AccountNotSyncing)]
+    [InlineData(ContentOutcome.AccountError)]
+    public async Task An_account_problem_shows_the_status_of_the_account_and_its_actions_instead_of_a_retry(ContentOutcome outcome)
+    {
+        var sync = new FakeMailSyncService();
+        using SyncStatusViewModel status = Mail.Sync(sync);
+        sync.Publish(Mail.Work, AccountSyncState.NeedsReauthorization, new MailError(MailErrorReason.CredentialRejected));
+        var requested = new List<string>();
+        status.CommandRequested += (_, command) => requested.Add(command);
+        _accountStatus = status;
+        Thread(1, [Message(11, Alice, body: BodyAvailability.HeadersOnly)]);
+        _bodies.State(11, BodyReadState.NotDownloaded);
+        _content.BodyOutcome = outcome;
+
+        using Opened opened = await OpenAsync(1);
+
+        ReadingNotice notice = Assert.Single(Card(opened, 11).Notices, note => note.Kind == ReadingNoticeKind.BodyUnavailable);
+        Assert.Equal("這個帳號目前無法下載郵件", notice.Text);
+        Assert.Equal(["伺服器拒絕了密碼或權杖，請重新登入。"], notice.Details);
+        ReadingNoticeAction signIn = Assert.Single(notice.Actions);
+        Assert.Equal("重新登入", signIn.Label);
+
+        // 卡片沒有的動作不執行；卡片上的動作與資料夾窗格的帳號節點一樣以命令執行，作用在這個帳號
+        await opened.Reading.NoticeActionAsync(new MessageId(11), ReadingNoticeKind.BodyUnavailable, "account-Enable", _cancellationToken);
+        Assert.Empty(requested);
+        await opened.Reading.NoticeActionAsync(new MessageId(11), ReadingNoticeKind.BodyUnavailable, signIn.Id, _cancellationToken);
+        Assert.Equal([CommandIds.AccountSignInAgain], requested);
+        Assert.Equal(Mail.Work, status.ActionAccount);
+        Assert.Single(_content.BodyRequests);
+    }
+
+    [Fact]
+    public async Task The_card_follows_the_current_status_of_the_account_and_ignores_progress()
+    {
+        var sync = new FakeMailSyncService();
+        using SyncStatusViewModel status = Mail.Sync(sync);
+        sync.Publish(Mail.Work, AccountSyncState.Disabled);
+        _accountStatus = status;
+        Thread(1, [Message(11, Alice, body: BodyAvailability.HeadersOnly)]);
+        _bodies.State(11, BodyReadState.NotDownloaded);
+        _content.BodyOutcome = ContentOutcome.AccountNotSyncing;
+        var changes = new List<ReadingCard>();
+        using Opened opened = await OpenAsync(1);
+        opened.Reading.CardChanged += (_, e) => changes.Add(Card(opened, e.Message.Value));
+        ReadingNotice disabled = Assert.Single(Card(opened, 11).Notices, note => note.Kind == ReadingNoticeKind.BodyUnavailable);
+        Assert.Equal(["這個帳號已停用，不會收發郵件。"], disabled.Details);
+        Assert.Equal(["啟用"], disabled.Actions.Select(action => action.Label));
+
+        sync.Publish(Mail.Work, AccountSyncState.Offline, new MailError(MailErrorReason.Unreachable));
+
+        ReadingNotice offline = Assert.Single(Assert.Single(changes).Notices, note => note.Kind == ReadingNoticeKind.BodyUnavailable);
+        Assert.Equal(["無法連線到伺服器，稍後會自動重試。"], offline.Details);
+        await opened.Reading.NoticeActionAsync(new MessageId(11), ReadingNoticeKind.BodyUnavailable, Assert.Single(offline.Actions).Id, _cancellationToken);
+        Assert.Equal([Mail.Work], sync.RetryCalls);
+
+        // 同步中與已是最新不是帳號的問題：只說明帳號目前無法下載；同步的進度不重新產生卡片
+        sync.Publish(Mail.Work, AccountSyncState.Syncing, activity: new SyncActivity(SyncActivityKind.SyncingFolder, SyncPass.Full, null, null, 1, 10));
+        sync.Publish(Mail.Work, AccountSyncState.Syncing, activity: new SyncActivity(SyncActivityKind.SyncingFolder, SyncPass.Full, null, null, 5, 10));
+        sync.Publish(Mail.Work, AccountSyncState.Synced);
+
+        Assert.Equal(2, changes.Count);
+        ReadingNotice settled = Assert.Single(changes[1].Notices, note => note.Kind == ReadingNoticeKind.BodyUnavailable);
+        Assert.Equal("這個帳號目前無法下載郵件；請查看資料夾窗格中的帳號狀態", settled.Text);
+        Assert.Empty(settled.Details);
+        Assert.Empty(settled.Actions);
     }
 
     [Fact]
@@ -851,7 +926,8 @@ public sealed class ReadingViewModelTests : IDisposable
         _files,
         _time,
         new InlineSynchronizationContext(),
-        _content);
+        _content,
+        accountStatus: _accountStatus);
 
     private async Task<(ThreadListViewModel List, ReadingViewModel Reading)> Create(IReadOnlyList<ThreadSummary> threads)
     {

@@ -18,6 +18,7 @@ using MailDesk.Presentation.Mailbox;
 using MailDesk.Presentation.Reading;
 using MailDesk.Presentation.Reading.Links;
 using MailDesk.Presentation.Reading.Safety;
+using MailDesk.Presentation.Status;
 using MailDesk.Presentation.Windows;
 using MailDesk.Presentation.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -98,7 +99,8 @@ internal static class StandaloneReaderServiceCollectionExtensions
                     invites: services.GetService<IMessageInvites>(),
                     calendarNavigator: services.GetService<Presentation.Calendar.ICalendarOccurrenceNavigator>(),
                     inviteActions: services.GetService<IInviteCalendarActions>(),
-                    proposalDialog: services.GetService<ICalendarProposalDialog>()),
+                    proposalDialog: services.GetService<ICalendarProposalDialog>(),
+                    accountStatus: services.GetRequiredService<SyncStatusViewModel>()),
                 Links,
                 reading => services.GetRequiredService<MailOperationsShell>().CreateAutoMarkRead(reading),
                 reading => services.GetRequiredService<ActivityShell>().CreateStandaloneNotice(reading, CancellationToken.None),

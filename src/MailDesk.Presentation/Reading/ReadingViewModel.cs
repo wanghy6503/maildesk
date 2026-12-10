@@ -89,8 +89,11 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
     private readonly IMessageTextSource? _textSource;
     private readonly ITextClipboard? _clipboard;
     private readonly UnsubscribeActions? _unsubscribe;
+    private readonly Status.SyncStatusViewModel? _accountStatus;
 
     private CancellationTokenSource _loadCancellation = new();
+    // 內文因帳號問題無法下載的卡片目前顯示的帳號狀態（說明的資源鍵）；狀態改變而說明不同時才重新產生那些卡片
+    private string? _accountNoticeKey;
     private IDisposable? _watch;
     private ITimer? _refresh;
     private ThreadId? _thread;
@@ -126,6 +129,8 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
     /// <c>invites</c> 指定時，有會議邀請的郵件在卡片中、內文的上方顯示邀請卡片（回覆、匯出、較新版本的提示）；沒有指定時（以範例資料啟動）不顯示。
     /// <c>calendarNavigator</c> 指定時，邀請卡片的「在行事曆中檢視」與衝突的標題以它前往行事曆；沒有指定時不提供「在行事曆中檢視」。
     /// <c>inviteActions</c> 指定時，卡片提供接受與拒絕提議、從行事曆移除；再有 <c>proposalDialog</c> 時另有「提議新時間」。
+    /// <c>accountStatus</c> 指定時，內文因帳號問題無法下載的卡片顯示那個帳號目前狀態的說明與動作（與資料夾窗格的帳號節點相同），
+    /// 狀態改變時跟著更新；沒有指定時只說明帳號目前無法下載。
     /// </remarks>
     public ReadingViewModel(
         WorkspaceContext workspace,
@@ -149,7 +154,8 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         Core.Invites.IMessageInvites? invites = null,
         Calendar.ICalendarOccurrenceNavigator? calendarNavigator = null,
         Core.Invites.IInviteCalendarActions? inviteActions = null,
-        Calendar.Editing.ICalendarProposalDialog? proposalDialog = null)
+        Calendar.Editing.ICalendarProposalDialog? proposalDialog = null,
+        Status.SyncStatusViewModel? accountStatus = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(list);
@@ -184,9 +190,15 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         _calendarNavigator = calendarNavigator;
         _inviteActions = inviteActions;
         _proposalDialog = proposalDialog;
+        _accountStatus = accountStatus;
         if (_invites is not null)
         {
             _invites.CalendarChanged += OnInviteCalendarChanged;
+        }
+
+        if (_accountStatus is not null)
+        {
+            _accountStatus.StatusChanged += OnAccountStatusChanged;
         }
 
         _cards = new ReadingCardBuilder(_text, timeProvider) { CanCopyText = textSource is not null && clipboard is not null };
@@ -544,6 +556,15 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
                 await CopyTextAsync(state, original: action == ReadingActions.CopyOriginal, cancellationToken);
                 break;
             default:
+                // 帳號狀態的動作：只執行卡片上顯示的、帳號目前可以執行的動作（重試與立即同步直接交給同步服務，其餘以命令執行）
+                if (kind == ReadingNoticeKind.BodyUnavailable
+                    && IsAccountProblem(state)
+                    && _cards.AccountProblem is { } account
+                    && account.Actions.FirstOrDefault(item => ReadingActions.Account(item.Action) == action) is { } chosen)
+                {
+                    account.Execute(chosen.Action);
+                }
+
                 break;
         }
     }
@@ -705,6 +726,11 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         if (_invites is not null)
         {
             _invites.CalendarChanged -= OnInviteCalendarChanged;
+        }
+
+        if (_accountStatus is not null)
+        {
+            _accountStatus.StatusChanged -= OnAccountStatusChanged;
         }
 
         StopWatching();
@@ -928,6 +954,8 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
             }
 
             _account = content.Account;
+            _cards.AccountStatus = _accountStatus?.For(content.Account);
+            _accountNoticeKey = AccountNoticeKey();
             _rawSubject = content.Subject;
             string subject = await DisplayTextAsync(content.Subject, AccountMode(), cancellationToken);
             if (_thread != thread)
@@ -1148,6 +1176,31 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         CardChanged?.Invoke(this, new ReadingCardEventArgs(state.Id));
         OnPropertyChanged(nameof(CanExpandAll));
         OnPropertyChanged(nameof(CanCollapseAll));
+    }
+
+    /// <summary>內文因帳號層級的問題（帳號沒有在同步、帳號的錯誤）而無法下載。</summary>
+    private static bool IsAccountProblem(ReadingMessageState state) =>
+        state.Phase == BodyPhase.Unavailable && state.Outcome is ContentOutcome.AccountNotSyncing or ContentOutcome.AccountError;
+
+    private string? AccountNoticeKey() => _cards.AccountProblem?.Status?.MessageKey;
+
+    /// <summary>
+    /// 帳號的狀態改變（已在介面執行緒上）：內文因帳號問題無法下載的卡片改顯示目前的說明與動作。
+    /// 任何帳號的同步進度都會引發這個事件，顯示的說明沒有改變時不重新產生卡片。
+    /// </summary>
+    private void OnAccountStatusChanged(object? sender, EventArgs e)
+    {
+        string? key = AccountNoticeKey();
+        if (_disposed || key == _accountNoticeKey)
+        {
+            return;
+        }
+
+        _accountNoticeKey = key;
+        foreach (ReadingMessageState state in _messages.Where(IsAccountProblem).ToList())
+        {
+            RaiseCardChanged(state);
+        }
     }
 
     private async Task<string> SelfAddressAsync(AccountId account, CancellationToken cancellationToken)
