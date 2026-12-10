@@ -19,6 +19,10 @@ public sealed class ActivityViewModelTests : IDisposable
     public static readonly TheoryData<string> OperationReasons =
         ["FolderRecreated", "UnknownResultAfterFolderRecreated", "FolderReadOnly", "OverQuota", "NotSupported"];
 
+    private static readonly FolderId PersonalInbox = new(201);
+    private static readonly FolderId Trash = new(208);
+    private static readonly FolderId Junk = new(209);
+
     private readonly CultureScope _culture = CultureScope.Chinese();
     private readonly ActivityHarness _harness = new();
 
@@ -232,6 +236,63 @@ public sealed class ActivityViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Showing_mail_that_is_only_in_the_trash_opens_the_trash_and_selects_the_threads()
+    {
+        UseFoldersOfThePersonalAccount();
+        _harness.ThreadReader.Threads[new ThreadId(2)] = ThreadIn(2, Trash, onlyDiscarded: true);
+        _harness.ThreadReader.Threads[new ThreadId(4)] = ThreadIn(4, Trash, onlyDiscarded: true);
+        (WorkspaceContext workspace, ThreadListViewModel list) = await ShowingAsync(view => view.Folder == Trash ? [Mail.Thread(2, account: Mail.Personal), Mail.Thread(4, account: Mail.Personal)] : []);
+        using (list)
+        {
+            _harness.Log.Batches.Add(Failed(4, Mail.Personal, "FolderMissing", canRetry: false, threads: [2, 4, 99]));
+            await _harness.ActivateAsync();
+
+            await _harness.Rows[0].ShowMessagesCommand.ExecuteAsync(null);
+
+            Assert.Equal(new MailboxView(MailboxViewKind.Folder, Mail.Personal, Trash), workspace.CurrentView);
+            Assert.Equal(Ids(2, 4), workspace.SelectedThreads.OrderBy(thread => thread.Value));
+        }
+    }
+
+    [Fact]
+    public async Task Showing_mail_that_is_only_in_the_junk_folder_opens_the_junk_folder()
+    {
+        UseFoldersOfThePersonalAccount();
+        _harness.ThreadReader.Threads[new ThreadId(3)] = ThreadIn(3, Junk, onlyDiscarded: true);
+        (WorkspaceContext workspace, ThreadListViewModel list) = await ShowingAsync(view => view.Folder == Junk ? [Mail.Thread(3, account: Mail.Personal)] : []);
+        using (list)
+        {
+            _harness.Log.Batches.Add(Failed(4, Mail.Personal, "FolderMissing", canRetry: false, threads: [3]));
+            await _harness.ActivateAsync();
+
+            await _harness.Rows[0].ShowMessagesCommand.ExecuteAsync(null);
+
+            Assert.Equal(new MailboxView(MailboxViewKind.Folder, Mail.Personal, Junk), workspace.CurrentView);
+            Assert.Equal(Ids(3), workspace.SelectedThreads);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Showing_mail_that_all_mail_can_show_or_that_is_split_between_trash_and_junk_opens_all_mail(bool splitBetweenTrashAndJunk)
+    {
+        UseFoldersOfThePersonalAccount();
+        _harness.ThreadReader.Threads[new ThreadId(2)] = ThreadIn(2, Trash, onlyDiscarded: true);
+        _harness.ThreadReader.Threads[new ThreadId(4)] = splitBetweenTrashAndJunk ? ThreadIn(4, Junk, onlyDiscarded: true) : ThreadIn(4, PersonalInbox, onlyDiscarded: false);
+        (WorkspaceContext workspace, ThreadListViewModel list) = await ShowingAsync(_ => []);
+        using (list)
+        {
+            _harness.Log.Batches.Add(Failed(4, Mail.Personal, "FolderMissing", canRetry: false, threads: [2, 4]));
+            await _harness.ActivateAsync();
+
+            await _harness.Rows[0].ShowMessagesCommand.ExecuteAsync(null);
+
+            Assert.Equal(new MailboxView(MailboxViewKind.AllMail, Mail.Personal), workspace.CurrentView);
+        }
+    }
+
+    [Fact]
     public async Task Each_failed_batch_is_one_needs_attention_item_even_when_it_spans_accounts()
     {
         await _harness.ActivateAsync();
@@ -359,5 +420,53 @@ public sealed class ActivityViewModelTests : IDisposable
 
         _harness.ViewModel.IsOpen = false;
         Assert.False(_harness.ViewModel.IsOpen);
+    }
+
+    /// <summary>個人帳號有收件匣、垃圾桶與垃圾郵件三個資料夾。</summary>
+    private void UseFoldersOfThePersonalAccount() =>
+        _harness.Directory.Value = new MailboxDirectory(
+            [
+                new AccountFolders(Mail.WorkAccount, []),
+                new AccountFolders(
+                    Mail.PersonalAccount,
+                    [
+                        new MailFolder(PersonalInbox, "收件匣", FolderRole.Inbox, IsLabel: false, default, []),
+                        new MailFolder(Trash, "垃圾桶", FolderRole.Trash, IsLabel: false, default, []),
+                        new MailFolder(Junk, "垃圾郵件", FolderRole.Junk, IsLabel: false, default, []),
+                    ]),
+            ],
+            new Dictionary<MailboxViewKind, FolderCounts>());
+
+    /// <summary>一封郵件的討論串，郵件在指定的資料夾。</summary>
+    private static ThreadContent ThreadIn(long id, FolderId folder, bool onlyDiscarded) => new(
+        new ThreadId(id),
+        Mail.Personal,
+        "主旨",
+        [
+            new ThreadMessage(
+                new MessageId(id * 10),
+                new EmailAddress(null, "sender@example.com"),
+                [],
+                [],
+                FixedTimeProvider.Thursday,
+                IsUnread: false,
+                IsDraft: false,
+                [],
+                BodyAvailability.Available)
+            {
+                OnlyInJunkOrTrash = onlyDiscarded,
+                Collections = [folder],
+            },
+        ]);
+
+    /// <summary>以指定的資料決定每個檢視的內容，接好「顯示郵件」的清單與工作脈絡。</summary>
+    private async Task<(WorkspaceContext Workspace, ThreadListViewModel List)> ShowingAsync(Func<MailboxView, IReadOnlyList<ThreadSummary>> data)
+    {
+        var workspace = new WorkspaceContext(Inbox);
+        var source = new FakeThreadSource { Data = data };
+        var list = new ThreadListViewModel(workspace, source, _harness.Directory, Mail.NoSync(), _harness.Time, new InlineSynchronizationContext());
+        await list.ActivateAsync(TestContext.Current.CancellationToken);
+        _harness.ViewModel.ShowThreads = new ActivityNavigation(workspace, list).ShowAsync;
+        return (workspace, list);
     }
 }

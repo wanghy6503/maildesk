@@ -39,7 +39,8 @@ internal sealed partial class ActivityShell : IDisposable
         TimeProvider time,
         SynchronizationContext uiContext,
         ILogger<ActivityShell> logger,
-        IOperationActivity? operations)
+        IOperationActivity? operations,
+        IThreadReader? threads)
     {
         _operations = operations;
         _time = time;
@@ -49,6 +50,7 @@ internal sealed partial class ActivityShell : IDisposable
         ViewModel = new ActivityViewModel(operations, directory, sync, statusBar, attention, time, uiContext, ReportFailure)
         {
             ShowThreads = new ActivityNavigation(workspace, list).ShowAsync,
+            Threads = threads,
             ShowUnavailableReason = reason => toasts.Show(new Toast(reason)),
         };
         ReadingNotice = CreateReadingNotice(reading);
