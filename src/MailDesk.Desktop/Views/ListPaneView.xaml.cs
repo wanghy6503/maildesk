@@ -109,6 +109,12 @@ internal sealed partial class ListPaneView : UserControl
             UpdateEmptyAction();
         }
 
+        // 清單自己開始的載入（例如已載入的列全被移除之後的下一批）失敗時，與捲動觸發的載入一樣要讓使用者知道
+        if (e.PropertyName is nameof(ThreadListViewModel.CurrentLoad))
+        {
+            Context?.WatchCurrentLoads();
+        }
+
         // 已全部載入之後才到達、排在最後一列之後的討論串（例如日期較舊的新郵件）讓清單又有更多可以載入；
         // 清單填不滿畫面時沒有捲動可以觸發載入，所以在這裡檢查。等這一輪的版面做完，捲動範圍才反映新插入的列
         if (e.PropertyName is nameof(ThreadListViewModel.HasMore) && Context?.List.HasMore == true)

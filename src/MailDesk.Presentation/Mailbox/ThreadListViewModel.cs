@@ -69,6 +69,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
     private bool _hasMore;
     private ThreadListEmptyKind? _emptyKind;
     private SearchListStatus? _searchStatus;
+    private Task _currentLoad = Task.CompletedTask;
 
     /// <param name="workspace">工作脈絡。</param>
     /// <param name="source">討論串清單的讀取介面。</param>
@@ -183,8 +184,15 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _searchStatus, value);
     }
 
-    /// <summary>目前檢視的第一次載入；供呼叫端等待或觀察失敗。</summary>
-    public Task CurrentLoad { get; private set; } = Task.CompletedTask;
+    /// <summary>
+    /// 目前檢視的第一次載入，或清單自己開始的載入（已載入的列全被移除、而後面還有討論串時的下一批）；
+    /// 供呼叫端等待或觀察失敗。換成另一個載入時引發屬性變更的通知。
+    /// </summary>
+    public Task CurrentLoad
+    {
+        get => _currentLoad;
+        private set => SetProperty(ref _currentLoad, value);
+    }
 
     /// <summary>目前搜尋的遠端搜尋可以單獨取消（查詢實作 <see cref="IServerSearchCancellation"/>）。</summary>
     public bool CanCancelServerSearch => _query is IServerSearchCancellation;
@@ -227,6 +235,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         }
 
         IsLoadingMore = true;
+        UpdateEmptyState();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _loadCancellation.Token);
         try
         {
@@ -246,7 +255,9 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         {
             if (_query == query)
             {
+                // 清單是空的時，下一批沒有任何項目或載入失敗之後才顯示空狀態
                 IsLoadingMore = false;
+                UpdateEmptyState();
             }
         }
     }
@@ -463,6 +474,14 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         HasMore = change.HasMore;
         _pendingSync.Retain(_rowsById.Keys);
         _workspace.SetItems(ItemIds(), change.Removed);
+
+        // 已載入的列全被移除、而後面還有討論串：這裡不是「沒有郵件」，接著載入下一批。
+        // 清單變空時畫面不一定會捲動，不能只靠捲動到底部的載入
+        if (Rows.Count == 0 && HasMore && !IsLoading && !IsLoadingMore)
+        {
+            CurrentLoad = LoadMoreAsync(CancellationToken.None);
+        }
+
         UpdateEmptyState();
     }
 
@@ -560,7 +579,7 @@ public sealed class ThreadListViewModel : ObservableObject, IDisposable
         MailboxView view = _workspace.CurrentView;
         EmptyKind = Rows.Count > 0 ? null
             : _accountsLoaded && !HasAccounts ? ThreadListEmptyKind.NoAccounts
-            : IsLoading || !_accountsLoaded ? null
+            : IsLoading || IsLoadingMore || !_accountsLoaded ? null
             : view.IsSearch && SearchStatus?.State == SearchResultState.Invalid ? ThreadListEmptyKind.InvalidSearch
             : view.IsSearch && SearchStatus?.State == SearchResultState.Incomplete ? ThreadListEmptyKind.IncompleteSearch
 

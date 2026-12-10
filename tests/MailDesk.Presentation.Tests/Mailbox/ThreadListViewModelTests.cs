@@ -213,6 +213,86 @@ public sealed class ThreadListViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Removing_every_loaded_row_while_more_remain_loads_the_next_page_instead_of_showing_the_empty_state()
+    {
+        _source.Data = _ => Mail.Threads(5);
+        using ThreadListViewModel list = Create(pageSize: 2);
+        await list.ActivateAsync(_cancellationToken);
+        var kinds = new List<ThreadListEmptyKind?>();
+        list.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ThreadListViewModel.EmptyKind))
+            {
+                kinds.Add(list.EmptyKind);
+            }
+        };
+
+        _source.Last.Emit([], removed: [new ThreadRemoval(T(1), RemovalReason.OtherSource), new ThreadRemoval(T(2), RemovalReason.OtherSource)], hasMore: true);
+        await list.CurrentLoad;
+
+        Assert.Equal(Ids(3, 4), list.Rows.Select(row => row.Id));
+        Assert.Equal([2, 2], _source.Last.Requests);
+        Assert.Null(list.EmptyKind);
+        Assert.DoesNotContain(ThreadListEmptyKind.NoThreads, kinds);
+    }
+
+    [Fact]
+    public async Task While_the_next_page_is_loading_the_list_is_not_empty_and_does_not_ask_again()
+    {
+        _source.Data = _ => Mail.Threads(5);
+        using ThreadListViewModel list = Create(pageSize: 2);
+        await list.ActivateAsync(_cancellationToken);
+        _source.HoldLoads = true;
+
+        _source.Last.Emit([], removed: [new ThreadRemoval(T(1), RemovalReason.OtherSource), new ThreadRemoval(T(2), RemovalReason.OtherSource)], hasMore: true);
+        _source.Last.Emit([], hasMore: true);
+
+        Assert.Empty(list.Rows);
+        Assert.True(list.IsLoadingMore);
+        Assert.Null(list.EmptyKind);
+        Assert.Equal([2, 2], _source.Last.Requests);
+
+        _source.Last.Release();
+        await list.CurrentLoad;
+        Assert.Equal(Ids(3, 4), list.Rows.Select(row => row.Id));
+    }
+
+    [Fact]
+    public async Task When_the_next_page_turns_out_to_be_empty_the_empty_state_appears()
+    {
+        _source.Data = _ => Mail.Threads(2);
+        using ThreadListViewModel list = Create(pageSize: 2);
+        await list.ActivateAsync(_cancellationToken);
+
+        _source.Last.Emit([], removed: [new ThreadRemoval(T(1), RemovalReason.OtherSource), new ThreadRemoval(T(2), RemovalReason.OtherSource)], hasMore: true);
+        await list.CurrentLoad;
+
+        Assert.Empty(list.Rows);
+        Assert.False(list.HasMore);
+        Assert.Equal(ThreadListEmptyKind.NoThreads, list.EmptyKind);
+    }
+
+    [Fact]
+    public async Task A_next_page_that_fails_is_reported_through_the_current_load_and_does_not_leave_a_blank_list()
+    {
+        _source.Data = _ => Mail.Threads(5);
+        using ThreadListViewModel list = Create(pageSize: 2);
+        await list.ActivateAsync(_cancellationToken);
+        Task firstLoad = list.CurrentLoad;
+        var changed = new List<string?>();
+        list.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        _source.Data = _ => throw new InvalidOperationException("The mail database could not be read.");
+
+        _source.Last.Emit([], removed: [new ThreadRemoval(T(1), RemovalReason.OtherSource), new ThreadRemoval(T(2), RemovalReason.OtherSource)], hasMore: true);
+
+        Assert.NotSame(firstLoad, list.CurrentLoad);
+        Assert.Contains(nameof(ThreadListViewModel.CurrentLoad), changed);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => list.CurrentLoad);
+        Assert.False(list.IsLoadingMore);
+        Assert.Equal(ThreadListEmptyKind.NoThreads, list.EmptyKind);
+    }
+
+    [Fact]
     public async Task A_first_page_that_arrives_after_the_view_changed_is_discarded()
     {
         _source.Data = view => view.Kind == MailboxViewKind.Starred ? [Mail.Thread(50)] : Mail.Threads(5);
