@@ -183,6 +183,21 @@ public enum CalendarWriteKind
 
     /// <summary>把我的回覆狀態寫回我的副本。</summary>
     WriteBackAnswer,
+
+    /// <summary>建立事件。</summary>
+    Create,
+
+    /// <summary>修改事件的欄位（包括移動）。</summary>
+    Edit,
+
+    /// <summary>刪除事件、某一次或某一次及之後。</summary>
+    Delete,
+
+    /// <summary>「這一次及之後」的修改：分割系列。</summary>
+    Split,
+
+    /// <summary>復原或重做。</summary>
+    Restore,
 }
 
 /// <summary>新增寫入意圖的結果。</summary>
@@ -271,6 +286,11 @@ public enum CalendarWriteProblemReason
 
     /// <summary>連續 5 輪都遇到版本衝突；可以再試一次或放棄。</summary>
     RepeatedConflicts,
+
+    /// <summary>
+    /// 伺服器上的事件在其他地方被修改，而且使用者也修改的欄位已有不同的值；沒有寫入。可以以我的修改覆寫，或放棄。
+    /// </summary>
+    Diverged,
 }
 
 /// <summary>一個需要使用者處理的寫入。</summary>

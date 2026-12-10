@@ -39,6 +39,7 @@
 | [0022](0022-packaging-installation-and-updates.md) | 封裝、安裝與更新 | 已採納 |
 | [0023](0023-contacts-address-books-and-sync.md) | 聯絡人、通訊錄來源與同步 | 已採納 |
 | [0024](0024-calendar-model-time-zones-and-sync.md) | 行事曆的資料模型、時區、重複事件與同步 | 已採納 |
+| [0025](0025-calendar-editing-recurrence-scopes-and-invitations.md) | 行事曆的編輯、重複事件的編輯範圍、提醒與邀請 | 已採納 |
 
 ## 撰寫格式
 
