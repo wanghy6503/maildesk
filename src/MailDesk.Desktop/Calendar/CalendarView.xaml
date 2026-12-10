@@ -86,9 +86,9 @@
       <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     </Style>
 
-    <!-- 格線上與議程中的事件：標題、時間與標示 -->
+    <!-- 格線上與議程中的事件：標題、時間與標示；格線上只顯示完整放得下的行 -->
     <DataTemplate x:Key="Calendar.EventContent" DataType="{x:Type model:CalendarEventItemViewModel}">
-      <StackPanel>
+      <calendar:CalendarLinesPanel>
         <TextBlock x:Name="Title"
                    Style="{DynamicResource Md.Text.BodyStrong}"
                    Text="{Binding Title}"
@@ -102,7 +102,7 @@
                    Text="{Binding MarksText}"
                    TextTrimming="CharacterEllipsis"
                    Visibility="{Binding MarksText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-      </StackPanel>
+      </calendar:CalendarLinesPanel>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding IsCancelled}" Value="True">
           <Setter TargetName="Title" Property="TextDecorations" Value="Strikethrough" />
@@ -114,9 +114,8 @@
     <DataTemplate x:Key="Calendar.EventLine" DataType="{x:Type model:CalendarEventItemViewModel}">
       <TextBlock x:Name="Line"
                  Style="{DynamicResource Md.Text.BodySmall}"
-                 TextTrimming="CharacterEllipsis">
-        <Run Text="{Binding Title, Mode=OneWay}" />
-      </TextBlock>
+                 Text="{Binding LineText}"
+                 TextTrimming="CharacterEllipsis" />
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding IsCancelled}" Value="True">
           <Setter TargetName="Line" Property="TextDecorations" Value="Strikethrough" />
@@ -262,23 +261,17 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </calendar:CalendarItemsControl>
-          <calendar:CalendarItemsControl x:Name="MiniDays"
-                        Focusable="False"
-                        IsTabStop="False"
+          <calendar:CalendarUniformItemsPanel x:Name="MiniDays"
+                        Columns="7"
                         ItemsSource="{Binding MiniDays}"
                         KeyboardNavigation.DirectionalNavigation="Contained"
                         KeyboardNavigation.TabNavigation="Once">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Columns="7" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
+            <calendar:CalendarUniformItemsPanel.ItemTemplate>
               <DataTemplate DataType="{x:Type model:CalendarMiniDayViewModel}">
                 <Button Style="{StaticResource Calendar.MiniDay}" />
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </calendar:CalendarItemsControl>
+            </calendar:CalendarUniformItemsPanel.ItemTemplate>
+          </calendar:CalendarUniformItemsPanel>
 
           <TextBlock Margin="0,16,0,4"
                      AutomationProperties.HeadingLevel="Level2"
@@ -468,18 +461,12 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
 
-          <calendar:CalendarItemsControl x:Name="DayHeaders"
+          <calendar:CalendarUniformItemsPanel x:Name="DayHeaders"
                         Grid.Row="0"
                         Grid.Column="1"
-                        Focusable="False"
-                        IsTabStop="False"
-                        ItemsSource="{Binding Days}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Rows="1" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
+                        ItemsSource="{Binding Days}"
+                        Rows="1">
+            <calendar:CalendarUniformItemsPanel.ItemTemplate>
               <DataTemplate DataType="{x:Type model:CalendarDayViewModel}">
                 <Border Padding="6,6" BorderBrush="{DynamicResource Md.Brush.Border.Subtle}" BorderThickness="1,0,0,1">
                   <TextBlock x:Name="Header"
@@ -497,8 +484,8 @@
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </calendar:CalendarItemsControl>
+            </calendar:CalendarUniformItemsPanel.ItemTemplate>
+          </calendar:CalendarUniformItemsPanel>
 
           <TextBlock Grid.Row="1"
                      Margin="4,6"
@@ -506,33 +493,27 @@
                      Style="{DynamicResource Md.Text.Caption}"
                      Text="{Binding AllDayLabel}"
                      TextTrimming="CharacterEllipsis" />
-          <calendar:CalendarItemsControl x:Name="AllDay"
+          <calendar:CalendarUniformItemsPanel x:Name="AllDay"
                         Grid.Row="1"
                         Grid.Column="1"
                         AutomationProperties.AutomationId="MailDesk.Calendar.AllDay"
                         AutomationProperties.Name="{loc:Text {x:Type model:CalendarStrings}, View.AllDay.Name}"
-                        Focusable="False"
-                        IsTabStop="False"
-                        ItemsSource="{Binding Days}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Rows="1" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
+                        ItemsSource="{Binding Days}"
+                        Rows="1">
+            <calendar:CalendarUniformItemsPanel.ItemTemplate>
               <DataTemplate DataType="{x:Type model:CalendarDayViewModel}">
                 <Border MinHeight="8" Padding="2" BorderBrush="{DynamicResource Md.Brush.Border.Subtle}" BorderThickness="1,0,0,1">
                   <StackPanel>
-                  <calendar:CalendarItemsControl Focusable="False" IsTabStop="False" ItemsSource="{Binding AllDay}">
-                    <ItemsControl.ItemTemplate>
+                  <calendar:CalendarItemsPanel ItemsSource="{Binding AllDay}">
+                    <calendar:CalendarItemsPanel.ItemTemplate>
                       <DataTemplate DataType="{x:Type model:CalendarEventItemViewModel}">
                         <Button Margin="0,1"
                                 ContentTemplate="{StaticResource Calendar.EventLine}"
                                 Content="{Binding}"
                                 Style="{StaticResource Calendar.EventChip}" />
                       </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </calendar:CalendarItemsControl>
+                    </calendar:CalendarItemsPanel.ItemTemplate>
+                  </calendar:CalendarItemsPanel>
                   <Button AutomationProperties.AutomationId="MailDesk.Calendar.More"
                           Command="{Binding DataContext.OpenOverflowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           CommandParameter="{Binding Date}"
@@ -542,8 +523,8 @@
                   </StackPanel>
                 </Border>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </calendar:CalendarItemsControl>
+            </calendar:CalendarUniformItemsPanel.ItemTemplate>
+          </calendar:CalendarUniformItemsPanel>
 
           <ScrollViewer x:Name="TimeScroll"
                         Grid.Row="2"
@@ -573,38 +554,38 @@
                                           DayCount="{Binding Days.Count}"
                                           HourHeight="48"
                                           LineBrush="{DynamicResource Md.Brush.Border.Subtle}" />
-              <calendar:CalendarItemsControl x:Name="TimedEvents"
+              <calendar:CalendarTimeGridPanel x:Name="TimedEvents"
                             Grid.Column="1"
                             AutomationProperties.AutomationId="MailDesk.Calendar.Grid"
                             AutomationProperties.Name="{loc:Text {x:Type model:CalendarStrings}, View.Grid.Name}"
-                            Focusable="False"
-                            IsTabStop="False"
+                            DayCount="{Binding Days.Count}"
+                            HourHeight="48"
                             ItemsSource="{Binding Segments}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <calendar:CalendarTimeGridPanel DayCount="{Binding Days.Count}" HourHeight="48" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate DataType="{x:Type model:CalendarTimedSegment}">
-                    <Grid>
-                      <Button Content="{Binding}"
-                              ContentTemplate="{StaticResource Calendar.EventContent}"
-                              DataContext="{Binding Item}"
-                              Style="{StaticResource Calendar.EventChip}"
-                              VerticalContentAlignment="Top"
-                              Visibility="{Binding Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-                      <Button VerticalAlignment="Top"
-                              AutomationProperties.AutomationId="MailDesk.Calendar.More"
-                              Command="{Binding DataContext.OpenOverflowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                              CommandParameter="{Binding Date}"
-                              Content="{Binding MoreText}"
-                              Style="{StaticResource Calendar.CellButton}"
-                              Visibility="{Binding MoreText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </calendar:CalendarItemsControl>
+                <!-- 事件與「還有 N 個」各自的範本：事件的元素不必帶著一個隱藏的「還有 N 個」 -->
+                <calendar:CalendarTimeGridPanel.ItemTemplateSelector>
+                  <calendar:CalendarSegmentTemplateSelector>
+                    <calendar:CalendarSegmentTemplateSelector.Event>
+                      <DataTemplate DataType="{x:Type model:CalendarTimedSegment}">
+                        <Button Content="{Binding}"
+                                ContentTemplate="{StaticResource Calendar.EventContent}"
+                                DataContext="{Binding Item}"
+                                Style="{StaticResource Calendar.EventChip}"
+                                VerticalContentAlignment="Top" />
+                      </DataTemplate>
+                    </calendar:CalendarSegmentTemplateSelector.Event>
+                    <calendar:CalendarSegmentTemplateSelector.More>
+                      <DataTemplate DataType="{x:Type model:CalendarTimedSegment}">
+                        <Button VerticalAlignment="Top"
+                                AutomationProperties.AutomationId="MailDesk.Calendar.More"
+                                Command="{Binding DataContext.OpenOverflowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding Date}"
+                                Content="{Binding MoreText}"
+                                Style="{StaticResource Calendar.CellButton}" />
+                      </DataTemplate>
+                    </calendar:CalendarSegmentTemplateSelector.More>
+                  </calendar:CalendarSegmentTemplateSelector>
+                </calendar:CalendarTimeGridPanel.ItemTemplateSelector>
+              </calendar:CalendarTimeGridPanel>
               <Canvas x:Name="NowLayer" Grid.Column="1" IsHitTestVisible="False">
                 <Border x:Name="NowLine"
                         Height="2"
@@ -637,20 +618,15 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </calendar:CalendarItemsControl>
-          <calendar:CalendarItemsControl x:Name="MonthCells"
+          <calendar:CalendarUniformItemsPanel x:Name="MonthCells"
                         Grid.Row="1"
                         AutomationProperties.AutomationId="MailDesk.Calendar.Month"
                         AutomationProperties.Name="{loc:Text {x:Type model:CalendarStrings}, View.Month.Name}"
-                        Focusable="False"
-                        IsTabStop="False"
+                        Columns="7"
                         ItemsSource="{Binding MonthCells}"
+                        Rows="{Binding MonthWeeks}"
                         SizeChanged="OnMonthSizeChanged">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Columns="7" Rows="{Binding MonthWeeks}" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
+            <calendar:CalendarUniformItemsPanel.ItemTemplate>
               <DataTemplate DataType="{x:Type model:CalendarMonthCellViewModel}">
                 <Border x:Name="Cell" Padding="2" BorderBrush="{DynamicResource Md.Brush.Border.Subtle}" BorderThickness="1,1,0,0" ClipToBounds="True">
                   <DockPanel>
@@ -670,8 +646,8 @@
                             DockPanel.Dock="Bottom"
                             Style="{StaticResource Calendar.CellButton}"
                             Visibility="{Binding MoreText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-                    <calendar:CalendarItemsControl Focusable="False" IsTabStop="False" ItemsSource="{Binding Shown}">
-                      <ItemsControl.ItemTemplate>
+                    <calendar:CalendarItemsPanel ItemsSource="{Binding Shown}">
+                      <calendar:CalendarItemsPanel.ItemTemplate>
                         <DataTemplate DataType="{x:Type model:CalendarEventItemViewModel}">
                           <Button Height="22"
                                   Margin="0,0,0,2"
@@ -679,8 +655,8 @@
                                   ContentTemplate="{StaticResource Calendar.EventLine}"
                                   Style="{StaticResource Calendar.EventChip}" />
                         </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </calendar:CalendarItemsControl>
+                      </calendar:CalendarItemsPanel.ItemTemplate>
+                    </calendar:CalendarItemsPanel>
                   </DockPanel>
                 </Border>
                 <DataTemplate.Triggers>
@@ -694,8 +670,8 @@
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </calendar:CalendarItemsControl>
+            </calendar:CalendarUniformItemsPanel.ItemTemplate>
+          </calendar:CalendarUniformItemsPanel>
         </Grid>
 
         <!-- 議程 -->

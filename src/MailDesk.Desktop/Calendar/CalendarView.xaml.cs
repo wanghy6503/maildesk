@@ -58,7 +58,7 @@ internal sealed partial class CalendarView : UserControl
     {
         if (Calendar is { } calendar
             && (calendar.MiniDays.FirstOrDefault(day => day.IsToday) ?? calendar.MiniDays.FirstOrDefault(day => day.IsInPeriod)) is { } day
-            && MiniDays.ItemContainerGenerator.ContainerFromItem(day) is DependencyObject container
+            && MiniDays.ElementFor(day) is DependencyObject container
             && Descendant<Button>(container) is { } button)
         {
             return button.Focus();

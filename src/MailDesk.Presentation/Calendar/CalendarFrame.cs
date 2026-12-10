@@ -48,7 +48,28 @@ internal sealed class CalendarFrame
 
     public IReadOnlyList<CalendarAgendaRow> AgendaRows { get; private init; } = [];
 
-    /// <summary>建立畫面。只讀取參數，可以在任何執行緒上執行。</summary>
+    /// <summary>
+    /// 沿用的事件保留幾個畫面：不在畫面上的事件在之後這麼多個畫面中還可以被沿用（例如週、日、月、議程互換之後回到週，
+    /// 日檢視的畫面只有一天的事件，其他日子的事件仍然沿用原本的物件與元素）。
+    /// </summary>
+    public const int KnownFrames = 4;
+
+    /// <summary>
+    /// 最近幾個畫面中的事件依鍵查詢（同一個鍵出現不只一次時是第一個），以及它多少個畫面之前還在畫面上（這個畫面中的是 0）；
+    /// 下一次建立畫面時以它找出可以沿用的事件。
+    /// </summary>
+    public IReadOnlyDictionary<CalendarEventKey, CalendarKnownEvent> Known { get; private set; } = new Dictionary<CalendarEventKey, CalendarKnownEvent>();
+
+    /// <summary>
+    /// 沿用的事件與它的新內容：換上畫面之前在介面執行緒上以 <see cref="CalendarEventItemViewModel.Update"/> 套用。
+    /// </summary>
+    public IReadOnlyList<(CalendarEventItemViewModel Target, CalendarEventItemViewModel Source)> Updates { get; private set; } = [];
+
+    /// <summary>
+    /// 建立畫面。只讀取參數，可以在任何執行緒上執行。與 <paramref name="previous"/>（上一個畫面的 <see cref="Known"/>）中
+    /// 同一次發生的事件沿用原本的物件（只取用參考，不讀取它的內容；新的內容放在 <see cref="Updates"/>，由介面執行緒套用），
+    /// 畫面上的元素、選取與焦點因此不會因為重新查詢或切換而重建。
+    /// </summary>
     public static CalendarFrame Build(
         CalendarPeriod period,
         DayOfWeek firstDayOfWeek,
@@ -58,7 +79,8 @@ internal sealed class CalendarFrame
         TimeZoneInfo zone,
         DateOnly today,
         int monthCellCapacity,
-        CultureInfo culture)
+        CultureInfo culture,
+        IReadOnlyDictionary<CalendarEventKey, CalendarKnownEvent>? previous = null)
     {
         (DateOnly visibleStart, DateOnly visibleEnd) = CalendarPeriods.VisibleRange(period, firstDayOfWeek);
         List<CalendarEventItemViewModel> items = [];
@@ -79,6 +101,7 @@ internal sealed class CalendarFrame
                 occurrence,
                 occurrence.Summary.Trim().Length > 0 ? occurrence.Summary.Trim() : CalendarStrings.Get("Event.Untitled"),
                 ShortTime(occurrence, zone, first, last, culture),
+                occurrence.IsAllDay ? null : TimeZoneInfo.ConvertTime(occurrence.StartsAt, zone).ToString("t", culture),
                 calendar.Name,
                 accounts.GetValueOrDefault(calendar.Account, string.Empty),
                 CalendarColor.Of(calendar),
@@ -86,25 +109,55 @@ internal sealed class CalendarFrame
                 last));
         }
 
-        List<CalendarEventItemViewModel> ordered = [.. items
+        // 排序與排版都以新的內容計算；放進畫面的是沿用的物件（沒有可沿用的就是新的）
+        List<CalendarEventItemViewModel> fresh = [.. items
             .OrderBy(item => Max(item.FirstDay, visibleStart))
             .ThenBy(item => item.IsAllDayOrMultiDay ? 0 : 1)
             .ThenBy(item => item.Occurrence.StartsAt)
             .ThenByDescending(item => item.Occurrence.EndsAt)
             .ThenBy(item => item.Title, StringComparer.CurrentCulture)];
-        string title = TitleOf(period, culture);
-        return period.Mode switch
+        var reused = new Dictionary<CalendarEventItemViewModel, CalendarEventItemViewModel>(ReferenceEqualityComparer.Instance);
+        var claimed = new HashSet<CalendarEventItemViewModel>(ReferenceEqualityComparer.Instance);
+        var known = new Dictionary<CalendarEventKey, CalendarKnownEvent>();
+        List<(CalendarEventItemViewModel Target, CalendarEventItemViewModel Source)> updates = [];
+        foreach (CalendarEventItemViewModel item in fresh)
         {
-            CalendarViewMode.Day or CalendarViewMode.Week => DayOrWeek(period, visibleStart, visibleEnd, title, ordered, zone, today, culture),
-            CalendarViewMode.Month => new CalendarFrame(period, visibleStart, visibleEnd, title, ordered)
+            // 同一個鍵在同一個畫面中出現不只一次（資料不正常）時，只有第一個沿用
+            if (previous is not null && previous.TryGetValue(item.Key, out CalendarKnownEvent old) && claimed.Add(old.Item))
             {
-                MonthCells = BuildMonthCells(period, visibleStart, visibleEnd, ordered, today, monthCellCapacity, culture),
+                reused[item] = old.Item;
+                updates.Add((old.Item, item));
+            }
+
+            known.TryAdd(item.Key, new CalendarKnownEvent(reused.GetValueOrDefault(item, item), 0));
+        }
+
+        // 不在這個畫面上的事件再保留幾個畫面
+        foreach ((CalendarEventKey key, CalendarKnownEvent entry) in previous ?? new Dictionary<CalendarEventKey, CalendarKnownEvent>())
+        {
+            if (entry.Age + 1 < KnownFrames && !claimed.Contains(entry.Item))
+            {
+                known.TryAdd(key, entry with { Age = entry.Age + 1 });
+            }
+        }
+
+        CalendarEventItemViewModel Canonical(CalendarEventItemViewModel item) => reused.GetValueOrDefault(item, item);
+        string title = TitleOf(period, culture);
+        CalendarFrame frame = period.Mode switch
+        {
+            CalendarViewMode.Day or CalendarViewMode.Week => DayOrWeek(period, visibleStart, visibleEnd, title, fresh, zone, today, culture, Canonical),
+            CalendarViewMode.Month => new CalendarFrame(period, visibleStart, visibleEnd, title, [.. fresh.Select(Canonical)])
+            {
+                MonthCells = BuildMonthCells(period, visibleStart, visibleEnd, fresh, today, monthCellCapacity, culture, Canonical),
             },
-            _ => new CalendarFrame(period, visibleStart, visibleEnd, title, ordered)
+            _ => new CalendarFrame(period, visibleStart, visibleEnd, title, [.. fresh.Select(Canonical)])
             {
-                AgendaRows = BuildAgendaRows(period, ordered, today, culture),
+                AgendaRows = BuildAgendaRows(period, fresh, today, culture, Canonical),
             },
         };
+        frame.Known = known;
+        frame.Updates = updates;
+        return frame;
     }
 
     /// <summary>
@@ -172,20 +225,27 @@ internal sealed class CalendarFrame
         List<CalendarEventItemViewModel> ordered,
         TimeZoneInfo zone,
         DateOnly today,
-        CultureInfo culture)
+        CultureInfo culture,
+        Func<CalendarEventItemViewModel, CalendarEventItemViewModel> canonical)
     {
-        List<CalendarDayViewModel> days = BuildDays(period, ordered, today, culture);
+        List<CalendarDayViewModel> days = BuildDays(period, ordered, today, culture, canonical);
         int columns = period.Mode == CalendarViewMode.Day ? CalendarViewModel.MaxDayColumns : CalendarViewModel.MaxWeekColumns;
-        List<CalendarTimedSegment> segments = BuildSegments(period, ordered, zone, columns);
+        List<CalendarTimedSegment> segments = BuildSegments(period, ordered, zone, columns, canonical);
         HashSet<CalendarEventItemViewModel> shown = [.. days.SelectMany(day => day.AllDay), .. segments.Where(segment => segment.Item is not null).Select(segment => segment.Item!)];
-        return new CalendarFrame(period, visibleStart, visibleEnd, title, [.. ordered.Where(shown.Contains)], ordered)
+        List<CalendarEventItemViewModel> all = [.. ordered.Select(canonical)];
+        return new CalendarFrame(period, visibleStart, visibleEnd, title, [.. all.Where(shown.Contains)], all)
         {
             Days = days,
             Segments = segments,
         };
     }
 
-    private static List<CalendarDayViewModel> BuildDays(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, DateOnly today, CultureInfo culture)
+    private static List<CalendarDayViewModel> BuildDays(
+        CalendarPeriod period,
+        List<CalendarEventItemViewModel> ordered,
+        DateOnly today,
+        CultureInfo culture,
+        Func<CalendarEventItemViewModel, CalendarEventItemViewModel> canonical)
     {
         var days = new List<CalendarDayViewModel>();
         foreach (DateOnly day in period.Days())
@@ -197,7 +257,7 @@ internal sealed class CalendarFrame
                 CalendarStrings.Format("Day.Header", culture.DateTimeFormat.GetAbbreviatedDayName(day.DayOfWeek), day.Day),
                 day.ToString("D", culture),
                 day == today,
-                allDay[..shown],
+                [.. allDay[..shown].Select(canonical)],
                 allDay.Count - shown));
         }
 
@@ -208,7 +268,12 @@ internal sealed class CalendarFrame
     /// 計時事件在每一天的段落，與每一天各自的分欄排版。一群重疊的事件超過 <paramref name="maxColumns"/> 欄時，
     /// 前面的欄照常顯示，最後一欄是那一群中其餘事件的「還有 N 個」。
     /// </summary>
-    private static List<CalendarTimedSegment> BuildSegments(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, TimeZoneInfo zone, int maxColumns)
+    private static List<CalendarTimedSegment> BuildSegments(
+        CalendarPeriod period,
+        List<CalendarEventItemViewModel> ordered,
+        TimeZoneInfo zone,
+        int maxColumns,
+        Func<CalendarEventItemViewModel, CalendarEventItemViewModel> canonical)
     {
         var segments = new List<CalendarTimedSegment>();
         int index = 0;
@@ -238,7 +303,7 @@ internal sealed class CalendarFrame
                 if (slot.Columns <= maxColumns || slot.Column < maxColumns - 1)
                 {
                     OverlapSlot shown = slot.Columns <= maxColumns ? slot : slot with { Columns = maxColumns };
-                    segments.Add(new CalendarTimedSegment(pieces[i].Item, index, pieces[i].Start, pieces[i].End, shown) { Date = day });
+                    segments.Add(new CalendarTimedSegment(canonical(pieces[i].Item), index, pieces[i].Start, pieces[i].End, shown) { Date = day });
                 }
                 else
                 {
@@ -284,7 +349,8 @@ internal sealed class CalendarFrame
         List<CalendarEventItemViewModel> ordered,
         DateOnly today,
         int capacity,
-        CultureInfo culture)
+        CultureInfo culture,
+        Func<CalendarEventItemViewModel, CalendarEventItemViewModel> canonical)
     {
         var cells = new List<CalendarMonthCellViewModel>();
         for (DateOnly day = visibleStart; day < visibleEnd; day = day.AddDays(1))
@@ -298,13 +364,18 @@ internal sealed class CalendarFrame
             string name = entries.Count == 0
                 ? day.ToString("D", culture)
                 : CalendarStrings.Format("Month.DayName", day.ToString("D", culture), entries.Count);
-            cells.Add(new CalendarMonthCellViewModel(day, dayText, name, period.Contains(day), day == today, entries[..shown], entries.Count - shown));
+            cells.Add(new CalendarMonthCellViewModel(day, dayText, name, period.Contains(day), day == today, [.. entries[..shown].Select(canonical)], entries.Count - shown));
         }
 
         return cells;
     }
 
-    private static List<CalendarAgendaRow> BuildAgendaRows(CalendarPeriod period, List<CalendarEventItemViewModel> ordered, DateOnly today, CultureInfo culture)
+    private static List<CalendarAgendaRow> BuildAgendaRows(
+        CalendarPeriod period,
+        List<CalendarEventItemViewModel> ordered,
+        DateOnly today,
+        CultureInfo culture,
+        Func<CalendarEventItemViewModel, CalendarEventItemViewModel> canonical)
     {
         var rows = new List<CalendarAgendaRow>();
         foreach (DateOnly day in period.Days())
@@ -319,7 +390,7 @@ internal sealed class CalendarFrame
                     headed = true;
                 }
 
-                rows.Add(CalendarAgendaRow.ForItem(day, item));
+                rows.Add(CalendarAgendaRow.ForItem(day, canonical(item)));
             }
         }
 
@@ -328,3 +399,8 @@ internal sealed class CalendarFrame
 
     private static DateOnly Max(DateOnly first, DateOnly second) => first > second ? first : second;
 }
+
+/// <summary>最近的畫面中的一個事件，以及它多少個畫面之前還在畫面上（0 是最新的畫面）。</summary>
+/// <param name="Item">事件。</param>
+/// <param name="Age">離開畫面之後經過的畫面數。</param>
+internal readonly record struct CalendarKnownEvent(CalendarEventItemViewModel Item, int Age);

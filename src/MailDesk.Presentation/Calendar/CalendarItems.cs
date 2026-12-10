@@ -28,29 +28,59 @@ public sealed record CalendarColor(string? Hex, int Identity)
     private static readonly System.Buffers.SearchValues<char> HexDigits = System.Buffers.SearchValues.Create("0123456789ABCDEFabcdef");
 }
 
-/// <summary>畫面上的一次發生：標題、時間、行事曆與標示；選取的狀態由檢視模型維護。</summary>
+/// <summary>
+/// 一次發生的識別：行事曆、資源、<c>UID</c> 與那一次的識別（不重複的事件沒有）。重新查詢或切換期間之後，
+/// 鍵相同的事件沿用同一個 <see cref="CalendarEventItemViewModel"/>，畫面上的元素、選取與焦點因此保留。
+/// </summary>
+public readonly record struct CalendarEventKey(CalendarId Calendar, CalendarResourceId Resource, string Uid, CalendarTime? RecurrenceId)
+{
+    public static CalendarEventKey Of(CalendarOccurrence occurrence)
+    {
+        ArgumentNullException.ThrowIfNull(occurrence);
+        return new CalendarEventKey(occurrence.Calendar, occurrence.Resource, occurrence.Uid, occurrence.RecurrenceId);
+    }
+}
+
+/// <summary>
+/// 畫面上的一次發生：標題、時間、行事曆與標示；選取的狀態由檢視模型維護。重新查詢之後同一次發生（同一個 <see cref="Key"/>）
+/// 沿用同一個物件，以新的內容更新，只通知真正改變的屬性；不會被拿來代表另一次發生。
+/// </summary>
 public sealed partial class CalendarEventItemViewModel : ObservableObject
 {
+    private CalendarOccurrence _occurrence;
+    private string _title;
+    private string _timeText;
+    private string? _startText;
+    private string _calendarName;
+    private string _accountName;
+    private CalendarColor _color;
+    private DateOnly _firstDay;
+    private DateOnly _lastDay;
+    private string? _marksText;
+    private string _automationName;
     private bool _isSelected;
 
     internal CalendarEventItemViewModel(
         CalendarOccurrence occurrence,
         string title,
         string timeText,
+        string? startText,
         string calendarName,
         string accountName,
         CalendarColor color,
         DateOnly firstDay,
         DateOnly lastDay)
     {
-        Occurrence = occurrence;
-        Title = title;
-        TimeText = timeText;
-        CalendarName = calendarName;
-        AccountName = accountName;
-        Color = color;
-        FirstDay = firstDay;
-        LastDay = lastDay;
+        Key = CalendarEventKey.Of(occurrence);
+        _occurrence = occurrence;
+        _title = title;
+        _timeText = timeText;
+        _startText = startText;
+        _calendarName = calendarName;
+        _accountName = accountName;
+        _color = color;
+        _firstDay = firstDay;
+        _lastDay = lastDay;
         List<string> marks = [];
         if (occurrence.Status == CalendarEventStatus.Cancelled)
         {
@@ -67,30 +97,42 @@ public sealed partial class CalendarEventItemViewModel : ObservableObject
             marks.Add(CalendarStrings.Get("Mark.TooFrequent"));
         }
 
-        MarksText = marks.Count == 0 ? null : string.Join(CalendarStrings.Get("Recurrence.ListSeparator"), marks);
-        AutomationName = MarksText is null
-            ? CalendarStrings.Format("Event.Name", Title, TimeText, CalendarName)
-            : CalendarStrings.Format("Event.NameWithMarks", Title, TimeText, CalendarName, MarksText);
+        _marksText = marks.Count == 0 ? null : string.Join(CalendarStrings.Get("Recurrence.ListSeparator"), marks);
+        _automationName = _marksText is null
+            ? CalendarStrings.Format("Event.Name", title, timeText, calendarName)
+            : CalendarStrings.Format("Event.NameWithMarks", title, timeText, calendarName, _marksText);
     }
 
-    public CalendarOccurrence Occurrence { get; }
+    /// <summary>這一次發生的識別；同一個物件的鍵不會改變。</summary>
+    public CalendarEventKey Key { get; }
+
+    public CalendarOccurrence Occurrence => _occurrence;
 
     /// <summary>標題；事件沒有標題時是「（沒有標題）」。</summary>
-    public string Title { get; }
+    public string Title => _title;
 
     /// <summary>時間的簡短寫法（全天、時刻或日期的範圍）。</summary>
-    public string TimeText { get; }
+    public string TimeText => _timeText;
 
-    public string CalendarName { get; }
+    /// <summary>計時的事件的開始時刻（介面語言的時間格式）；全天的事件為 <see langword="null"/>。</summary>
+    public string? StartText => _startText;
 
-    public string AccountName { get; }
+    /// <summary>
+    /// 月檢視與全天列中的一行：當天之內的計時事件是開始時刻加上標題；全天與跨日的事件只有標題（它們排在格子的最前面，
+    /// 跨日的事件在之後的日子顯示前一天的開始時刻反而容易誤會）。
+    /// </summary>
+    public string LineText => _startText is null || _lastDay > _firstDay ? _title : _startText + " " + _title;
 
-    public CalendarColor Color { get; }
+    public string CalendarName => _calendarName;
+
+    public string AccountName => _accountName;
+
+    public CalendarColor Color => _color;
 
     /// <summary>事件在本機的第一天與最後一天（全天的結束日不含，計時的事件剛好在午夜結束時不算那一天）。</summary>
-    public DateOnly FirstDay { get; }
+    public DateOnly FirstDay => _firstDay;
 
-    public DateOnly LastDay { get; }
+    public DateOnly LastDay => _lastDay;
 
     public bool IsAllDay => Occurrence.IsAllDay;
 
@@ -107,15 +149,56 @@ public sealed partial class CalendarEventItemViewModel : ObservableObject
     public bool IsTooFrequent => Occurrence.Expansion != CalendarExpansion.Complete;
 
     /// <summary>標示（已取消、尚未同步、重複太頻繁）的文字；沒有時為 <see langword="null"/>。</summary>
-    public string? MarksText { get; }
+    public string? MarksText => _marksText;
 
     /// <summary>自動化名稱：標題、時間、行事曆，以及標示。</summary>
-    public string AutomationName { get; }
+    public string AutomationName => _automationName;
 
     public bool IsSelected
     {
         get => _isSelected;
         internal set => SetProperty(ref _isSelected, value);
+    }
+
+    /// <summary>
+    /// 以同一次發生的新內容（重新查詢的結果）更新，只通知值真正改變的屬性；選取的狀態不變。只能在介面執行緒上呼叫。
+    /// </summary>
+    internal void Update(CalendarEventItemViewModel source)
+    {
+        if (source.Key != Key)
+        {
+            throw new ArgumentException("The source is a different occurrence.", nameof(source));
+        }
+
+        (bool allDay, bool allDayOrMultiDay, bool cancelled, bool tentative, bool unsynced, bool tooFrequent) =
+            (IsAllDay, IsAllDayOrMultiDay, IsCancelled, IsTentative, HasUnsyncedChange, IsTooFrequent);
+        string line = LineText;
+        SetProperty(ref _occurrence, source._occurrence, nameof(Occurrence));
+        SetProperty(ref _title, source._title, nameof(Title));
+        SetProperty(ref _timeText, source._timeText, nameof(TimeText));
+        SetProperty(ref _startText, source._startText, nameof(StartText));
+        SetProperty(ref _calendarName, source._calendarName, nameof(CalendarName));
+        SetProperty(ref _accountName, source._accountName, nameof(AccountName));
+        SetProperty(ref _color, source._color, nameof(Color));
+        SetProperty(ref _firstDay, source._firstDay, nameof(FirstDay));
+        SetProperty(ref _lastDay, source._lastDay, nameof(LastDay));
+        SetProperty(ref _marksText, source._marksText, nameof(MarksText));
+        SetProperty(ref _automationName, source._automationName, nameof(AutomationName));
+        Notify(line != LineText, nameof(LineText));
+        Notify(allDay != IsAllDay, nameof(IsAllDay));
+        Notify(allDayOrMultiDay != IsAllDayOrMultiDay, nameof(IsAllDayOrMultiDay));
+        Notify(cancelled != IsCancelled, nameof(IsCancelled));
+        Notify(tentative != IsTentative, nameof(IsTentative));
+        Notify(unsynced != HasUnsyncedChange, nameof(HasUnsyncedChange));
+        Notify(tooFrequent != IsTooFrequent, nameof(IsTooFrequent));
+
+        void Notify(bool changed, string name)
+        {
+            if (changed)
+            {
+                OnPropertyChanged(name);
+            }
+        }
     }
 }
 
@@ -219,22 +302,14 @@ public sealed class CalendarAgendaRow
     internal static CalendarAgendaRow ForItem(DateOnly date, CalendarEventItemViewModel item) => new(date, null, item);
 }
 
-/// <summary>迷你月曆的一天。</summary>
-public sealed class CalendarMiniDayViewModel(DateOnly date, string text, string automationName, bool isInMonth, bool isToday, bool isInPeriod)
-{
-    public DateOnly Date { get; } = date;
-
-    public string Text { get; } = text;
-
-    public string AutomationName { get; } = automationName;
-
-    public bool IsInMonth { get; } = isInMonth;
-
-    public bool IsToday { get; } = isToday;
-
-    /// <summary>在目前檢視的期間中。</summary>
-    public bool IsInPeriod { get; } = isInPeriod;
-}
+/// <summary>迷你月曆的一天。以值比較：重新建立之後內容相同的一天與原本的相等，畫面不必更新它。</summary>
+/// <param name="Date">日期。</param>
+/// <param name="Text">顯示的日期數字。</param>
+/// <param name="AutomationName">完整的日期。</param>
+/// <param name="IsInMonth">在迷你月曆的月份中。</param>
+/// <param name="IsToday">是今天。</param>
+/// <param name="IsInPeriod">在目前檢視的期間中。</param>
+public sealed record CalendarMiniDayViewModel(DateOnly Date, string Text, string AutomationName, bool IsInMonth, bool IsToday, bool IsInPeriod);
 
 /// <summary>左側窗格中的一個行事曆：名稱、顏色與是否顯示；改變顯示時寫入本機的設定。</summary>
 public sealed partial class CalendarRowViewModel : ObservableObject
