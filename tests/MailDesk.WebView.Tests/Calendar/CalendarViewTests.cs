@@ -233,10 +233,11 @@ public sealed class CalendarViewTests
             Assert.Equal(3, lines.Count);
             Assert.Equal([true, true, false], lines.Select(line => !IsCutAway(line)));
 
-            // 每個事件中第一行之後的每一行不是完整顯示就是整行不顯示，沒有只露出一半的行（第一行在比一行還矮的事件中由外框裁切）
+            // 每個事件中的每一行不是完整顯示就是整行不顯示，沒有只露出一半的行；比一行還矮的事件（15 分鐘）改用精簡的一行
+            Assert.True((bool)EventButton(screen, "Daily stand-up").GetValue(CalendarTimeGridPanelIsCompact));
             foreach (Button chip in AllEventButtons(screen).Where(button => button.IsVisible))
             {
-                foreach (TextBlock line in AuditHost.Descendants(chip).OfType<TextBlock>().Where(text => text.IsVisible && !IsCutAway(text)).Skip(1))
+                foreach (TextBlock line in AuditHost.Descendants(chip).OfType<TextBlock>().Where(text => text.IsVisible && !IsCutAway(text)))
                 {
                     Rect bounds = line.TransformToAncestor(chip).TransformBounds(new Rect(line.RenderSize));
                     Assert.True(bounds.Bottom <= chip.ActualHeight + 0.5, $"\"{line.Text}\" in {((CalendarEventItemViewModel)chip.DataContext).Title} ends at {bounds.Bottom:0.#} of {chip.ActualHeight:0.#}");
@@ -256,6 +257,33 @@ public sealed class CalendarViewTests
     /// <summary>畫面上顯示某個事件的按鈕（同一個事件跨日時是第一個）。</summary>
     private static Button EventButton(CalendarScreen screen, string title) =>
         AllEventButtons(screen).First(button => button.IsVisible && button.DataContext is CalendarEventItemViewModel item && item.Title == title);
+
+    [Fact]
+    public async Task Switching_away_from_the_agenda_and_back_keeps_its_rows()
+    {
+        await RegionApp.InvokeAsync(async _ =>
+        {
+            await using CalendarScreen screen = await CalendarScreen.OpenAsync(CalendarScreen.SampleWeek());
+            screen.Calendar.Mode = CalendarViewMode.Agenda;
+            await screen.SettleAsync();
+            HashSet<Button> rows = [.. AllEventButtons(screen).Where(button => button.IsVisible)];
+            Assert.NotEmpty(rows);
+
+            screen.Calendar.Mode = CalendarViewMode.Week;
+            await screen.SettleAsync();
+            screen.Calendar.Mode = CalendarViewMode.Agenda;
+            await screen.SettleAsync();
+
+            HashSet<Button> again = [.. AllEventButtons(screen).Where(button => button.IsVisible)];
+            Assert.Equal(rows.Count, again.Count);
+            Assert.Subset(rows, again);
+            Assert.All(again, button => Assert.Contains((CalendarEventItemViewModel)button.DataContext, screen.Calendar.Items));
+        });
+    }
+
+    /// <summary>格線設定給事件的「比一行還矮」的標示。</summary>
+    private static DependencyProperty CalendarTimeGridPanelIsCompact =>
+        (DependencyProperty)AuditHost.DesktopType("MailDesk.Desktop.Calendar.CalendarTimeGridPanel").GetField("IsCompactProperty")!.GetValue(null)!;
 
     /// <summary>整行被版面裁掉（排成沒有大小）。</summary>
     private static bool IsCutAway(FrameworkElement element) =>

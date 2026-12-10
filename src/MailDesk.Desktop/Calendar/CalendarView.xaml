@@ -27,51 +27,55 @@
     中間是日、週、月或議程的檢視，選取事件時右側是唯讀的詳情。事件都是按鈕：按下開啟詳情，方向鍵在事件之間移動
   -->
   <UserControl.Resources>
-    <!-- 事件：行事曆顏色的淡底色加上左側的色條；選取時加上選取的外框，已取消的標題加刪除線 -->
-    <Style x:Key="Calendar.EventChip" TargetType="Button">
+    <!--
+      事件：行事曆顏色的淡底色加上左側的色條；選取時加上選取的外框，已取消的標題加刪除線。
+      元素在切換期間會被沿用來顯示另一個事件，範本中不用繫結：文字、顏色、名稱與選取由元素本身直接設定（見它的說明）
+    -->
+    <Style x:Key="Calendar.EventChipBase" TargetType="calendar:CalendarEventChip">
       <Setter Property="AutomationProperties.AutomationId" Value="MailDesk.Calendar.Event" />
-      <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
-      <Setter Property="ToolTip" Value="{Binding AutomationName}" />
+      <Setter Property="SurfaceBrush" Value="{DynamicResource Md.Brush.Surface.Content}" />
       <Setter Property="Foreground" Value="{DynamicResource Md.Brush.Text.Primary}" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Command" Value="{Binding DataContext.ActivateItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-      <Setter Property="CommandParameter" Value="{Binding}" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    </Style>
+
+    <!-- 格線上與議程中的事件：標題、時間與標示；格線上只顯示完整放得下的行，比一行還矮的事件改用精簡的一行 -->
+    <Style x:Key="Calendar.EventChip" BasedOn="{StaticResource Calendar.EventChipBase}" TargetType="calendar:CalendarEventChip">
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="Chip"
-                    BorderBrush="Transparent"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    SnapsToDevicePixels="True"
-                    Tag="{DynamicResource Md.Brush.Surface.Content}">
-              <Border.Background>
-                <MultiBinding Converter="{x:Static calendar:CalendarColorBrushConverter.Instance}" ConverterParameter="Fill">
-                  <Binding Path="Color" />
-                  <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
-                </MultiBinding>
-              </Border.Background>
+          <ControlTemplate TargetType="calendar:CalendarEventChip">
+            <Border x:Name="Chip" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" SnapsToDevicePixels="True">
               <DockPanel ClipToBounds="True">
-                <Border Width="4" CornerRadius="3,0,0,3" DockPanel.Dock="Left" Tag="{DynamicResource Md.Brush.Surface.Content}">
-                  <Border.Background>
-                    <MultiBinding Converter="{x:Static calendar:CalendarColorBrushConverter.Instance}">
-                      <Binding Path="Color" />
-                      <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
-                    </MultiBinding>
-                  </Border.Background>
-                </Border>
-                <ContentPresenter x:Name="Text" Margin="4,1,4,1" />
+                <Border x:Name="Bar" Width="4" CornerRadius="3,0,0,3" DockPanel.Dock="Left" />
+                <calendar:CalendarLinesPanel x:Name="Text" Margin="4,1,4,1">
+                  <TextBlock x:Name="Title" Style="{DynamicResource Md.Text.BodyStrong}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="Time"
+                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                             Style="{DynamicResource Md.Text.Caption}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="Marks"
+                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                             Style="{DynamicResource Md.Text.Caption}"
+                             TextTrimming="CharacterEllipsis"
+                             Visibility="Collapsed" />
+                </calendar:CalendarLinesPanel>
               </DockPanel>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="calendar:CalendarTimeGridPanel.IsNarrow" Value="True">
                 <Setter TargetName="Text" Property="Visibility" Value="Collapsed" />
               </Trigger>
-              <DataTrigger Binding="{Binding IsSelected}" Value="True">
+              <!-- 比一行還矮：不留上下的內距，標題以較小的字整行顯示 -->
+              <Trigger Property="calendar:CalendarTimeGridPanel.IsCompact" Value="True">
+                <Setter TargetName="Text" Property="Margin" Value="4,0,4,0" />
+                <Setter TargetName="Title" Property="FontSize" Value="11" />
+                <Setter TargetName="Title" Property="LineHeight" Value="13" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Md.Brush.Selection.Indicator}" />
                 <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
-              </DataTrigger>
+              </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Md.Brush.Focus.Ring}" />
                 <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
@@ -83,46 +87,36 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     </Style>
 
-    <!-- 格線上與議程中的事件：標題、時間與標示；格線上只顯示完整放得下的行 -->
-    <DataTemplate x:Key="Calendar.EventContent" DataType="{x:Type model:CalendarEventItemViewModel}">
-      <calendar:CalendarLinesPanel>
-        <TextBlock x:Name="Title"
-                   Style="{DynamicResource Md.Text.BodyStrong}"
-                   Text="{Binding Title}"
-                   TextTrimming="CharacterEllipsis" />
-        <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                   Style="{DynamicResource Md.Text.Caption}"
-                   Text="{Binding TimeText}"
-                   TextTrimming="CharacterEllipsis" />
-        <TextBlock Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                   Style="{DynamicResource Md.Text.Caption}"
-                   Text="{Binding MarksText}"
-                   TextTrimming="CharacterEllipsis"
-                   Visibility="{Binding MarksText, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-      </calendar:CalendarLinesPanel>
-      <DataTemplate.Triggers>
-        <DataTrigger Binding="{Binding IsCancelled}" Value="True">
-          <Setter TargetName="Title" Property="TextDecorations" Value="Strikethrough" />
-        </DataTrigger>
-      </DataTemplate.Triggers>
-    </DataTemplate>
-
-    <!-- 月檢視與全天列的事件：一行，計時的事件前面加上開始時間 -->
-    <DataTemplate x:Key="Calendar.EventLine" DataType="{x:Type model:CalendarEventItemViewModel}">
-      <TextBlock x:Name="Line"
-                 Style="{DynamicResource Md.Text.BodySmall}"
-                 Text="{Binding LineText}"
-                 TextTrimming="CharacterEllipsis" />
-      <DataTemplate.Triggers>
-        <DataTrigger Binding="{Binding IsCancelled}" Value="True">
-          <Setter TargetName="Line" Property="TextDecorations" Value="Strikethrough" />
-        </DataTrigger>
-      </DataTemplate.Triggers>
-    </DataTemplate>
-
+    <!-- 月檢視與全天列的事件：一行，當天之內的計時事件前面加上開始時間 -->
+    <Style x:Key="Calendar.EventLineChip" BasedOn="{StaticResource Calendar.EventChipBase}" TargetType="calendar:CalendarEventChip">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="calendar:CalendarEventChip">
+            <Border x:Name="Chip" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" SnapsToDevicePixels="True">
+              <DockPanel ClipToBounds="True">
+                <Border x:Name="Bar" Width="4" CornerRadius="3,0,0,3" DockPanel.Dock="Left" />
+                <TextBlock x:Name="Line" Margin="4,1,4,1" Style="{DynamicResource Md.Text.BodySmall}" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Md.Brush.Selection.Indicator}" />
+                <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Md.Brush.Focus.Ring}" />
+                <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <!-- 月檢視格子中的日期與「還有 N 個」：一行高，與事件的列同高，格子才算得出放得下幾列 -->
     <Style x:Key="Calendar.CellButton" TargetType="Button">
       <Setter Property="Height" Value="22" />
@@ -507,10 +501,7 @@
                   <calendar:CalendarItemsPanel ItemsSource="{Binding AllDay}">
                     <calendar:CalendarItemsPanel.ItemTemplate>
                       <DataTemplate DataType="{x:Type model:CalendarEventItemViewModel}">
-                        <Button Margin="0,1"
-                                ContentTemplate="{StaticResource Calendar.EventLine}"
-                                Content="{Binding}"
-                                Style="{StaticResource Calendar.EventChip}" />
+                        <calendar:CalendarEventChip Margin="0,1" Style="{StaticResource Calendar.EventLineChip}" />
                       </DataTemplate>
                     </calendar:CalendarItemsPanel.ItemTemplate>
                   </calendar:CalendarItemsPanel>
@@ -566,11 +557,7 @@
                   <calendar:CalendarSegmentTemplateSelector>
                     <calendar:CalendarSegmentTemplateSelector.Event>
                       <DataTemplate DataType="{x:Type model:CalendarTimedSegment}">
-                        <Button Content="{Binding}"
-                                ContentTemplate="{StaticResource Calendar.EventContent}"
-                                DataContext="{Binding Item}"
-                                Style="{StaticResource Calendar.EventChip}"
-                                VerticalContentAlignment="Top" />
+                        <calendar:CalendarEventChip DataContext="{Binding Item}" Style="{StaticResource Calendar.EventChip}" />
                       </DataTemplate>
                     </calendar:CalendarSegmentTemplateSelector.Event>
                     <calendar:CalendarSegmentTemplateSelector.More>
@@ -649,11 +636,7 @@
                     <calendar:CalendarItemsPanel ItemsSource="{Binding Shown}">
                       <calendar:CalendarItemsPanel.ItemTemplate>
                         <DataTemplate DataType="{x:Type model:CalendarEventItemViewModel}">
-                          <Button Height="22"
-                                  Margin="0,0,0,2"
-                                  Content="{Binding}"
-                                  ContentTemplate="{StaticResource Calendar.EventLine}"
-                                  Style="{StaticResource Calendar.EventChip}" />
+                          <calendar:CalendarEventChip Height="22" Margin="0,0,0,2" Style="{StaticResource Calendar.EventLineChip}" />
                         </DataTemplate>
                       </calendar:CalendarItemsPanel.ItemTemplate>
                     </calendar:CalendarItemsPanel>
@@ -697,7 +680,6 @@
                    Background="Transparent"
                    BorderThickness="0"
                    Focusable="False"
-                   ItemsSource="{Binding AgendaRows}"
                    ScrollViewer.CanContentScroll="True"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                    VirtualizingPanel.IsVirtualizing="True"
@@ -727,12 +709,10 @@
                              Style="{DynamicResource Md.Text.BodyStrong}"
                              Text="{Binding Header}"
                              Visibility="{Binding Header, Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
-                  <Button Margin="0,2"
-                          Content="{Binding}"
-                          ContentTemplate="{StaticResource Calendar.EventContent}"
-                          DataContext="{Binding Item}"
-                          Style="{StaticResource Calendar.EventChip}"
-                          Visibility="{Binding Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
+                  <calendar:CalendarEventChip Margin="0,2"
+                                              DataContext="{Binding Item}"
+                                              Style="{StaticResource Calendar.EventChip}"
+                                              Visibility="{Binding Converter={x:Static shell:PresenceVisibilityConverter.Instance}}" />
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
