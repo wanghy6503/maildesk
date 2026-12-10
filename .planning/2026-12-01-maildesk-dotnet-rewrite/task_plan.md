@@ -8,7 +8,7 @@
 
 ## Next Step
 
-**Phase 14 進行中（2026-12-10 20:55 起）。** P14-01 完成（ADR-0025、規格第 18 章、Core 的編輯契約、`briefs/phase-14/`）。P14-02 已整合；編輯器已由 Main 接進右側（`66c45471`）。P14-01a 已整合第一部分（`a8edbd24`），切換停頓未達 100 ms，同一個 Subagent 續做中；P14-03 進行中。下一步：P14-03 整合後派 P14-05（P14-06 等有空位）；P14-01a 續完成並整合後派 P14-04；P14-05 整合後派 P14-07。完工時要交給使用者的清單草稿在 `handoffs/project-completion-user-items.md`。Phase 14 完成後做整個專案的完整性稽核；需要使用者的事全部留到專案開發完成後一次提出（含 Phase 12、13 的在場清單、驗證資料夾的副本）。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
+**Phase 14 進行中（2026-12-10 20:55 起）。** P14-01 完成（ADR-0025、規格第 18 章、Core 的編輯契約、`briefs/phase-14/`）。P14-02 已整合；編輯器已由 Main 接進右側（`66c45471`）。P14-01a 已整合第一部分（`a8edbd24`），切換停頓未達 100 ms，同一個 Subagent 續做中；P14-03 已整合（`c961fc8b`）；P14-05、P14-06 進行中（各自的 worktree）。下一步：P14-01a 續完成並整合後派 P14-04；P14-05 整合後接上 `ICalendarEditing` 的登錄並派 P14-07；P14-06 整合後接上提醒的登錄；移轉 `0025`、`0026` 與 `StorageSchemaTests` 的清單在整合時合併。完工時要交給使用者的清單草稿在 `handoffs/project-completion-user-items.md`。Phase 14 完成後做整個專案的完整性稽核；需要使用者的事全部留到專案開發完成後一次提出（含 Phase 12、13 的在場清單、驗證資料夾的副本）。Gmail 驗證設定檔在 `%LOCALAPPDATA%\MailDesk.Verification\gmail\profile`；絕不複製進存放庫或 Planning Files。
 ## Current Phase
 
 Phase 14 in_progress（2026-12-10 20:55 開始）。
@@ -482,7 +482,7 @@ Phase 依編號順序執行。Phase 8 之後的順序可依使用者的優先需
 - [x] **P14-02 事件編輯器**（Sub·W1｜`high`｜依賴：P14-01）
   - 內容：標題、時間、全天、時區（完整清單與搜尋、在地化名稱）、地點、備註、來賓、狀態、提醒；暫存變更與送出確認。
   - AC：無法以介面表示的重複規則以唯讀呈現而不被覆寫。
-- [ ] **P14-03 重複事件編輯**（Sub·W1｜`max`｜依賴：P14-01、P13-07）
+- [x] **P14-03 重複事件編輯**（Sub·W1｜`max`｜依賴：P14-01、P13-07）
   - 內容：完整的重複規則編輯器；三種編輯範圍的原文變更；系列平移時同步調整排除日期與例外事件。
   - AC：刪除單次發生不刪除整個系列；編輯任一欄位不重設重複規則；回歸測試全數通過。
 - [ ] **P14-04 拖曳與鍵盤操作**（Sub·W1｜`high`｜依賴：P13-09、P14-01a）
