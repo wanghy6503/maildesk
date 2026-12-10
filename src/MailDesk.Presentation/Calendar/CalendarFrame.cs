@@ -49,10 +49,10 @@ internal sealed class CalendarFrame
     public IReadOnlyList<CalendarAgendaRow> AgendaRows { get; private init; } = [];
 
     /// <summary>
-    /// 沿用的事件保留幾個畫面：不在畫面上的事件在之後這麼多個畫面中還可以被沿用（例如週、日、月、議程互換之後回到週，
-    /// 日檢視的畫面只有一天的事件，其他日子的事件仍然沿用原本的物件與元素）。
+    /// 沿用的事件保留幾個畫面：不在畫面上的事件在之後這麼多個畫面中還可以被沿用（例如日、週、月、議程互換之後回到週或議程，
+    /// 日檢視的畫面只有一天的事件、議程還有月格線之後的日子，那些事件仍然沿用原本的物件與元素）。
     /// </summary>
-    public const int KnownFrames = 4;
+    public const int KnownFrames = 8;
 
     /// <summary>
     /// 最近幾個畫面中的事件依鍵查詢（同一個鍵出現不只一次時是第一個），以及它多少個畫面之前還在畫面上（這個畫面中的是 0）；

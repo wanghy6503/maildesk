@@ -49,16 +49,24 @@
               <DockPanel ClipToBounds="True">
                 <Border x:Name="Bar" Width="4" CornerRadius="3,0,0,3" DockPanel.Dock="Left" />
                 <calendar:CalendarLinesPanel x:Name="Text" Margin="4,1,4,1">
-                  <TextBlock x:Name="Title" Style="{DynamicResource Md.Text.BodyStrong}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="Time"
-                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                             Style="{DynamicResource Md.Text.Caption}"
-                             TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="Marks"
-                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
-                             Style="{DynamicResource Md.Text.Caption}"
-                             TextTrimming="CharacterEllipsis"
-                             Visibility="Collapsed" />
+                  <calendar:CalendarTextLine x:Name="Title"
+                                             FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                                             FontSize="{DynamicResource Md.Font.BodyStrong.Size}"
+                                             FontWeight="{DynamicResource Md.Font.BodyStrong.Weight}"
+                                             LineHeight="{DynamicResource Md.Font.BodyStrong.LineHeight}" />
+                  <calendar:CalendarTextLine x:Name="Time"
+                                             FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                                             FontSize="{DynamicResource Md.Font.Caption.Size}"
+                                             FontWeight="{DynamicResource Md.Font.Caption.Weight}"
+                                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                             LineHeight="{DynamicResource Md.Font.Caption.LineHeight}" />
+                  <calendar:CalendarTextLine x:Name="Marks"
+                                             FontFamily="{DynamicResource Md.Font.Family.Ui}"
+                                             FontSize="{DynamicResource Md.Font.Caption.Size}"
+                                             FontWeight="{DynamicResource Md.Font.Caption.Weight}"
+                                             Foreground="{DynamicResource Md.Brush.Text.Secondary}"
+                                             LineHeight="{DynamicResource Md.Font.Caption.LineHeight}"
+                                             Visibility="Collapsed" />
                 </calendar:CalendarLinesPanel>
               </DockPanel>
             </Border>
@@ -82,6 +90,10 @@
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Md.Brush.Border.ControlHover}" />
+              </Trigger>
+              <!-- 精簡的一行在選取或有焦點時外框仍是 1：加粗的外框會吃掉標題的高度（選取與焦點仍以外框的顏色表示） -->
+              <Trigger Property="calendar:CalendarTimeGridPanel.IsCompact" Value="True">
+                <Setter TargetName="Chip" Property="BorderThickness" Value="1" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>

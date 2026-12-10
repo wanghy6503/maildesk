@@ -229,18 +229,26 @@ public sealed class CalendarViewTests
 
             // 一小時、帶標示的事件放不下三行：標題與時間完整顯示，第三行整行不顯示（排成沒有大小，整行被裁掉）
             Button lunch = EventButton(screen, "Lunch with Alice");
-            List<TextBlock> lines = [.. AuditHost.Descendants(lunch).OfType<TextBlock>().Where(text => text.Visibility == Visibility.Visible && !string.IsNullOrEmpty(text.Text))];
-            Assert.Equal(3, lines.Count);
+            List<FrameworkElement> lines = [.. Lines(lunch).Where(line => line.Visibility == Visibility.Visible)];
+            var lunchItem = (CalendarEventItemViewModel)lunch.DataContext;
+            Assert.Equal([lunchItem.Title, lunchItem.TimeText, lunchItem.MarksText], lines.Select(TextOf));
             Assert.Equal([true, true, false], lines.Select(line => !IsCutAway(line)));
 
-            // 每個事件中的每一行不是完整顯示就是整行不顯示，沒有只露出一半的行；比一行還矮的事件（15 分鐘）改用精簡的一行
-            Assert.True((bool)EventButton(screen, "Daily stand-up").GetValue(CalendarTimeGridPanelIsCompact));
+            // 每個事件中的每一行不是完整顯示就是整行不顯示，沒有只露出一半的行；比一行還矮的事件（15 分鐘）改用精簡的一行，
+            // 選取時也是（選取的外框不吃掉標題的高度）
+            Button standUp = EventButton(screen, "Daily stand-up");
+            Assert.True((bool)standUp.GetValue(CalendarTimeGridPanelIsCompact));
+            screen.Calendar.Select((CalendarEventItemViewModel)standUp.DataContext);
+            await screen.SettleAsync();
             foreach (Button chip in AllEventButtons(screen).Where(button => button.IsVisible))
             {
-                foreach (TextBlock line in AuditHost.Descendants(chip).OfType<TextBlock>().Where(text => text.IsVisible && !IsCutAway(text)))
+                foreach (FrameworkElement line in Lines(chip).Where(line => line.IsVisible && !IsCutAway(line)))
                 {
+                    var border = (Border)chip.Template.FindName("Chip", chip);
                     Rect bounds = line.TransformToAncestor(chip).TransformBounds(new Rect(line.RenderSize));
-                    Assert.True(bounds.Bottom <= chip.ActualHeight + 0.5, $"\"{line.Text}\" in {((CalendarEventItemViewModel)chip.DataContext).Title} ends at {bounds.Bottom:0.#} of {chip.ActualHeight:0.#}");
+                    Assert.True(
+                        bounds.Top >= border.BorderThickness.Top - 0.5 && bounds.Bottom <= chip.ActualHeight - border.BorderThickness.Bottom + 0.5,
+                        $"\"{TextOf(line)}\" in {((CalendarEventItemViewModel)chip.DataContext).Title} spans {bounds.Top:0.#} to {bounds.Bottom:0.#} of {chip.ActualHeight:0.#}");
                 }
             }
 
@@ -253,6 +261,12 @@ public sealed class CalendarViewTests
             Assert.Equal("Year-end holiday", AuditHost.Descendants(holiday).OfType<TextBlock>().Single().Text);
         });
     }
+
+    /// <summary>格線與議程中的事件的文字行：標題、時間與標示（月檢視與全天列的事件只有一行，沒有這些）。</summary>
+    private static IEnumerable<FrameworkElement> Lines(Button chip) =>
+        new[] { "Title", "Time", "Marks" }.Select(name => chip.Template.FindName(name, chip)).OfType<FrameworkElement>();
+
+    private static string TextOf(FrameworkElement line) => (string)line.GetType().GetProperty("Text")!.GetValue(line)!;
 
     /// <summary>畫面上顯示某個事件的按鈕（同一個事件跨日時是第一個）。</summary>
     private static Button EventButton(CalendarScreen screen, string title) =>

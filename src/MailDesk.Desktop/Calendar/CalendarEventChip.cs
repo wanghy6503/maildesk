@@ -29,10 +29,10 @@ internal sealed class CalendarEventChip : Button
     private CalendarEventItemViewModel? _item;
     private Border? _chip;
     private Border? _bar;
-    private TextBlock? _title;
-    private TextBlock? _time;
-    private TextBlock? _marks;
-    private TextBlock? _line;
+    private FrameworkElement? _title;
+    private FrameworkElement? _time;
+    private FrameworkElement? _marks;
+    private FrameworkElement? _line;
 
     public CalendarEventChip() => DataContextChanged += OnDataContextChanged;
 
@@ -53,10 +53,10 @@ internal sealed class CalendarEventChip : Button
         base.OnApplyTemplate();
         _chip = GetTemplateChild("Chip") as Border;
         _bar = GetTemplateChild("Bar") as Border;
-        _title = GetTemplateChild("Title") as TextBlock;
-        _time = GetTemplateChild("Time") as TextBlock;
-        _marks = GetTemplateChild("Marks") as TextBlock;
-        _line = GetTemplateChild("Line") as TextBlock;
+        _title = GetTemplateChild("Title") as FrameworkElement;
+        _time = GetTemplateChild("Time") as FrameworkElement;
+        _marks = GetTemplateChild("Marks") as FrameworkElement;
+        _line = GetTemplateChild("Line") as FrameworkElement;
         Refresh();
     }
 
@@ -136,21 +136,35 @@ internal sealed class CalendarEventChip : Button
         }
     }
 
-    private static void SetText(TextBlock? block, string text, TextDecorationCollection? decorations)
+    /// <summary>設定一行文字（範本中的文字區塊或 <see cref="CalendarTextLine"/>）。</summary>
+    private static void SetText(FrameworkElement? part, string text, TextDecorationCollection? decorations)
     {
-        if (block is null)
+        switch (part)
         {
-            return;
-        }
+            case CalendarTextLine line:
+                if (!string.Equals(line.Text, text, StringComparison.Ordinal))
+                {
+                    line.Text = text;
+                }
 
-        if (!string.Equals(block.Text, text, StringComparison.Ordinal))
-        {
-            block.Text = text;
-        }
+                if (!ReferenceEquals(line.TextDecorations, decorations))
+                {
+                    line.TextDecorations = decorations;
+                }
 
-        if (!ReferenceEquals(block.TextDecorations, decorations))
-        {
-            block.TextDecorations = decorations;
+                break;
+            case TextBlock block:
+                if (!string.Equals(block.Text, text, StringComparison.Ordinal))
+                {
+                    block.Text = text;
+                }
+
+                if (!ReferenceEquals(block.TextDecorations, decorations))
+                {
+                    block.TextDecorations = decorations;
+                }
+
+                break;
         }
     }
 }
