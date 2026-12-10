@@ -198,6 +198,9 @@
   <data name="CalendarEdit.RestoreFailed" xml:space="preserve">
     <value>無法復原事件：{0}</value>
   </data>
+  <data name="CalendarEdit.SplitDivergedFailed" xml:space="preserve">
+    <value>無法修改這一次及之後的事件：{0}。已經建立的之後的事件在放棄時會保留，不需要時可以刪除它</value>
+  </data>
   <data name="CalendarEdit.Diverged" xml:space="preserve">
     <value>這個事件在其他地方被修改了（{0}），沒有寫入</value>
   </data>

@@ -22,7 +22,7 @@ public sealed partial class CalendarChangeSender
 {
     private async Task<Step> SendCreateAsync(CalendarChangeId id, StoredChange change, CalendarCreateIntent intent, StoredCalendar calendar, DavClient client, CancellationToken cancellationToken)
     {
-        StoredResource? resource = await ResourceAsync(change.Resource, cancellationToken).ConfigureAwait(false);
+        StoredResource? resource = await TargetAsync(change, cancellationToken).ConfigureAwait(false);
         if (resource is null)
         {
             return await AbandonAsync(id, CalendarAttentionReason.UnsafeContent, "no-resource", cancellationToken).ConfigureAwait(false);
@@ -71,7 +71,7 @@ public sealed partial class CalendarChangeSender
 
     private async Task<Step> SendEditAsync(CalendarChangeId id, StoredChange change, CalendarEditIntent intent, StoredCalendar calendar, DavClient client, CancellationToken cancellationToken)
     {
-        StoredResource? resource = await ResourceAsync(change.Resource, cancellationToken).ConfigureAwait(false);
+        StoredResource? resource = await TargetAsync(change, cancellationToken).ConfigureAwait(false);
         if (resource is null)
         {
             return await DivergedAsync(id, [], cancellationToken).ConfigureAwait(false);
@@ -139,7 +139,7 @@ public sealed partial class CalendarChangeSender
 
     private async Task<Step> SendDeleteAsync(CalendarChangeId id, StoredChange change, CalendarDeleteIntent intent, StoredCalendar calendar, DavClient client, CancellationToken cancellationToken)
     {
-        StoredResource? resource = await ResourceAsync(change.Resource, cancellationToken).ConfigureAwait(false);
+        StoredResource? resource = await TargetAsync(change, cancellationToken).ConfigureAwait(false);
         if (resource is null)
         {
             return await AlreadyAppliedAsync(id, null, cancellationToken).ConfigureAwait(false);
@@ -216,7 +216,7 @@ public sealed partial class CalendarChangeSender
     /// </summary>
     private async Task<Step> SendSplitAsync(CalendarChangeId id, StoredChange change, CalendarSplitIntent intent, StoredCalendar calendar, DavClient client, CancellationToken cancellationToken)
     {
-        StoredResource? resource = await ResourceAsync(change.Resource, cancellationToken).ConfigureAwait(false);
+        StoredResource? resource = await TargetAsync(change, cancellationToken).ConfigureAwait(false);
         if (resource is null)
         {
             return await DivergedAsync(id, [], cancellationToken).ConfigureAwait(false);
@@ -383,7 +383,7 @@ public sealed partial class CalendarChangeSender
     /// </summary>
     private async Task<Step> SendRestoreAsync(CalendarChangeId id, StoredChange change, CalendarRestoreIntent intent, StoredCalendar calendar, DavClient client, CancellationToken cancellationToken)
     {
-        StoredResource? resource = await ResourceAsync(change.Resource, cancellationToken).ConfigureAwait(false);
+        StoredResource? resource = await TargetAsync(change, cancellationToken).ConfigureAwait(false);
         if (resource is null)
         {
             return await AbandonAsync(id, CalendarAttentionReason.UnsafeContent, "no-resource", cancellationToken).ConfigureAwait(false);
@@ -543,6 +543,20 @@ public sealed partial class CalendarChangeSender
         resource is { } id ? await _store.GetResourceAsync(id, cancellationToken).ConfigureAwait(false) : null;
 
     /// <summary>
+    /// 意圖的資源。伺服器的版本已不是建立意圖時的版本時記錄（診斷用：之後的結果是在他人修改過的版本上判斷的）。
+    /// </summary>
+    private async Task<StoredResource?> TargetAsync(StoredChange change, CancellationToken cancellationToken)
+    {
+        StoredResource? resource = await ResourceAsync(change.Resource, cancellationToken).ConfigureAwait(false);
+        if (resource is not null && change.BaseETag is { } queuedOn && !string.Equals(resource.ETag, queuedOn, StringComparison.Ordinal))
+        {
+            ServerVersionChanged(_logger, change.Id);
+        }
+
+        return resource;
+    }
+
+    /// <summary>
     /// 確認寫入的交易中決定要寄的邀請；沒有規劃者時不記錄。規劃者擲出例外時記錄並不寄（寫入已經在伺服器上完成，確認不能因此失敗）。
     /// </summary>
     private IReadOnlyList<CalendarInvitationPlan> Plan(
@@ -579,6 +593,9 @@ public sealed partial class CalendarChangeSender
         CalendarResourceParser.Parse(text, []) is { Status: CalendarResourceStatus.Readable } parsed ? parsed.Groups.Select(group => group.Uid) : [];
 
     private static string? UidOf(string? text) => text is null ? null : UidsOf(text).FirstOrDefault();
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Calendar intent {ChangeId}: the server version changed since the intent was queued")]
+    private static partial void ServerVersionChanged(ILogger logger, long changeId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Calendar intent {ChangeId} was already applied on the server; confirmed without writing")]
     private static partial void IntentAlreadyApplied(ILogger logger, long changeId);

@@ -152,7 +152,7 @@ public sealed partial class CalendarEditingService : ICalendarEditing, ICalendar
         CalendarApplyResult created = CalendarEventEditor.Create(request.Fields, uid, context.For(now, force: false));
         if (created is not { Status: CalendarApplyStatus.Applied, Text: { } text })
         {
-            // 引擎拒絕新事件只會是行事曆不可寫入或欄位不合規格
+            // 引擎拒絕新事件只會是行事曆不可寫入或欄位的值不合法
             CalendarEditOutcome outcome = Outcome(created.Status);
             return Finish(CalendarEditKind.Create, new CalendarEventEditResult(outcome == CalendarEditOutcome.NotAllowed ? CalendarEditOutcome.CalendarNotWritable : outcome));
         }

@@ -135,11 +135,15 @@ public sealed class CalendarWriteAttentionSource : IDisposable
         AttentionPriority.Normal,
         new AttentionAction(_text["AttentionAction"], () => ResolveAsync(problem)));
 
-    /// <summary>說明：動作（加入行事曆、寫回回覆狀態，或事件的建立、修改、刪除、分割、復原）與原因。</summary>
+    /// <summary>
+    /// 說明：動作（加入行事曆、寫回回覆狀態，或事件的建立、修改、刪除、分割、復原）與原因。分割已分歧時另外說明：
+    /// 已經建立的之後的事件在放棄時保留，不需要時可以刪除它。
+    /// </summary>
     private string Description(CalendarWriteProblem problem) => problem.Kind switch
     {
         CalendarWriteKind.AddToCalendar => _text.Format("AttentionAddFailed", Reason(problem)),
         CalendarWriteKind.WriteBackAnswer => _text.Format("AttentionAnswerFailed", Reason(problem)),
+        CalendarWriteKind.Split when problem.Reason == CalendarWriteProblemReason.Diverged => _edits.Format("CalendarEdit.SplitDivergedFailed", Reason(problem)),
         _ => _edits.Format($"CalendarEdit.{problem.Kind}Failed", Reason(problem)),
     };
 

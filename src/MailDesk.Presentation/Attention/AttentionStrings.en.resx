@@ -198,6 +198,9 @@
   <data name="CalendarEdit.RestoreFailed" xml:space="preserve">
     <value>The event could not be restored: {0}</value>
   </data>
+  <data name="CalendarEdit.SplitDivergedFailed" xml:space="preserve">
+    <value>This and following events could not be changed: {0}. Following events that were already created are kept if you discard; delete them if you don't need them</value>
+  </data>
   <data name="CalendarEdit.Diverged" xml:space="preserve">
     <value>it was changed elsewhere ({0}), so nothing was written</value>
   </data>

@@ -187,6 +187,20 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_diverged_split_says_that_following_events_already_created_are_kept()
+    {
+        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.Diverged, CalendarWriteKind.Split, "產品週會") with { DivergedFields = [CalendarEditableField.Time] });
+        using CalendarWriteAttentionSource source = Source();
+
+        source.Start();
+        await source.CurrentLoad;
+
+        Assert.Equal(
+            "無法修改這一次及之後的事件：這個事件在其他地方被修改了（時間），沒有寫入。已經建立的之後的事件在放棄時會保留，不需要時可以刪除它",
+            Assert.Single(_attention.Items).Description);
+    }
+
+    [Fact]
     public async Task A_diverged_edit_can_be_discarded_instead()
     {
         _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.Diverged, CalendarWriteKind.Delete, "產品週會") with { DivergedFields = [CalendarEditableField.Location] });

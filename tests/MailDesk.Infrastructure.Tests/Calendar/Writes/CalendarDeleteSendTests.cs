@@ -88,6 +88,31 @@ public sealed class CalendarDeleteSendTests
     }
 
     [Fact]
+    public async Task An_event_created_and_deleted_before_anything_was_sent_is_created_and_then_deleted_in_order()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        CalendarInfo calendar = Assert.Single(await fixture.Editing.GetWritableCalendarsAsync(_cancellationToken));
+        CalendarEventEditResult created = await fixture.Editing.CreateAsync(new CalendarCreateRequest(calendar.Id, NewFields("Planning")), _cancellationToken);
+        EditableCalendarEvent target = await LoadAsync(fixture, created.Resource!.Value);
+
+        CalendarEventEditResult deleted = await fixture.Editing.DeleteAsync(Delete(target), _cancellationToken);
+
+        Assert.Equal(CalendarEditOutcome.Queued, deleted.Outcome);
+        Assert.Equal(0, fixture.Count("calendar_event"));
+        Assert.Equal("||1", fixture.Scalar<string>("SELECT ifnull(etag, '') || '|' || ifnull(local_content, '') || '|' || local_deleted FROM calendar_resource"));
+
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+        Assert.Equal(["PUT", "DELETE"], server.Server.Requests.Where(request => request.Method is "PUT" or "DELETE").Select(request => request.Method));
+        Assert.Empty(work.Resources);
+        Assert.Equal(0, fixture.Count("calendar_resource"));
+        Assert.Equal(0, fixture.Count("calendar_change"));
+    }
+
+    [Fact]
     public async Task Deleting_one_occurrence_writes_an_exclusion_and_keeps_the_series()
     {
         var server = new FakeCalDav();
