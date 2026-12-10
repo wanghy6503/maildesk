@@ -243,7 +243,20 @@ public sealed partial class CalendarInvitationSender : ICalendarInvitations, IHo
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            await SendAsync(row, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await SendAsync(row, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+#pragma warning disable CA1031 // 一封的非預期錯誤不擋住其他的：記錄之後維持原本的狀態，下一次處理時再試
+            catch (Exception exception)
+#pragma warning restore CA1031
+            {
+                InvitationFailed(row.Id, exception);
+            }
         }
     }
 
@@ -548,6 +561,9 @@ public sealed partial class CalendarInvitationSender : ICalendarInvitations, IHo
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Calendar invitation {InvitationId} was not sent: {Reason}")]
     private partial void InvitationNotSent(long invitationId, CalendarInvitationProblemReason reason);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Sending calendar invitation {InvitationId} failed unexpectedly; it stays queued")]
+    private partial void InvitationFailed(long invitationId, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Processing the calendar invitations failed; they stay queued")]
     private partial void ProcessingFailed(Exception exception);

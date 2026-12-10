@@ -500,6 +500,9 @@ public sealed class ReadingProtocolContractTests
             Newer = newer is null ? null : new ReadingInviteNewer((string)newer["text"]!, (string?)newer["actionLabel"]),
             ExportLabel = (string)invite["exportLabel"]!,
             Calendar = ReadInviteCalendar(invite["calendar"]),
+            Commands = [.. invite["commands"]!.AsArray().Select(command => new ReadingInviteCommand(
+                Enum.Parse<ReadingInviteAction>((string)command!["id"]!, ignoreCase: true),
+                (string)command["label"]!))],
         };
     }
 

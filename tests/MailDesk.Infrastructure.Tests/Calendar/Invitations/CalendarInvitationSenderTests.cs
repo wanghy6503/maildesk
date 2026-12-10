@@ -68,7 +68,7 @@ public sealed class CalendarInvitationSenderTests : IAsyncLifetime
         long id = await InsertAsync();
         using (CalendarInvitationSender crashed = Sender(new CrashingFreezer(_freeze.Freezer, beforeFreezing: true)))
         {
-            await Assert.ThrowsAsync<InvalidOperationException>(() => crashed.ProcessAsync(_token));
+            await crashed.ProcessAsync(_token);
         }
 
         Assert.Equal(("drafted", 0L, 1L), (State(id), Submissions(), Drafts("editing")));
@@ -85,7 +85,7 @@ public sealed class CalendarInvitationSenderTests : IAsyncLifetime
         long id = await InsertAsync();
         using (CalendarInvitationSender crashed = Sender(new CrashingFreezer(_freeze.Freezer, beforeFreezing: false)))
         {
-            await Assert.ThrowsAsync<InvalidOperationException>(() => crashed.ProcessAsync(_token));
+            await crashed.ProcessAsync(_token);
         }
 
         Assert.Equal(("drafted", 1L), (State(id), Submissions()));
