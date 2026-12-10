@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.New" xml:space="preserve">
+    <value>新增事件</value>
+  </data>
+  <data name="Title.Edit" xml:space="preserve">
+    <value>編輯事件</value>
+  </data>
+  <data name="Title.Guest" xml:space="preserve">
+    <value>編輯提醒</value>
+  </data>
+  <data name="Notice.Guest" xml:space="preserve">
+    <value>你是這個事件的來賓，只能修改提醒與顯示為。要改時間時請提議新時間。</value>
+  </data>
+  <data name="Notice.NoCalendars" xml:space="preserve">
+    <value>沒有可以建立事件的行事曆。請在帳號設定中開啟行事曆同步。</value>
+  </data>
+  <data name="Field.Summary" xml:space="preserve">
+    <value>標題</value>
+  </data>
+  <data name="Field.Summary.Placeholder" xml:space="preserve">
+    <value>（沒有標題）</value>
+  </data>
+  <data name="Field.Calendar" xml:space="preserve">
+    <value>行事曆</value>
+  </data>
+  <data name="Field.AllDay" xml:space="preserve">
+    <value>全天</value>
+  </data>
+  <data name="Field.StartDate" xml:space="preserve">
+    <value>開始日期</value>
+  </data>
+  <data name="Field.StartTime" xml:space="preserve">
+    <value>開始時間</value>
+  </data>
+  <data name="Field.EndDate" xml:space="preserve">
+    <value>結束日期</value>
+  </data>
+  <data name="Field.EndDay" xml:space="preserve">
+    <value>最後一天</value>
+  </data>
+  <data name="Field.EndTime" xml:space="preserve">
+    <value>結束時間</value>
+  </data>
+  <data name="Field.TimeHint" xml:space="preserve">
+    <value>時:分，例如 14:30</value>
+  </data>
+  <data name="Field.TimeZone" xml:space="preserve">
+    <value>時區</value>
+  </data>
+  <data name="Field.Recurrence" xml:space="preserve">
+    <value>重複</value>
+  </data>
+  <data name="Field.Location" xml:space="preserve">
+    <value>地點</value>
+  </data>
+  <data name="Field.Description" xml:space="preserve">
+    <value>描述</value>
+  </data>
+  <data name="Field.Guests" xml:space="preserve">
+    <value>來賓</value>
+  </data>
+  <data name="Field.ShowAs" xml:space="preserve">
+    <value>顯示為</value>
+  </data>
+  <data name="Field.Alarms" xml:space="preserve">
+    <value>提醒</value>
+  </data>
+  <data name="Time.Error.Date" xml:space="preserve">
+    <value>請選擇開始與結束的日期。</value>
+  </data>
+  <data name="Time.Error.Format" xml:space="preserve">
+    <value>請以「時:分」輸入時間，例如 14:30。</value>
+  </data>
+  <data name="Time.Error.EndBeforeStart" xml:space="preserve">
+    <value>結束不能早於開始。</value>
+  </data>
+  <data name="Time.Error.EndDayBeforeStart" xml:space="preserve">
+    <value>最後一天不能早於開始日期。</value>
+  </data>
+  <data name="TimeZone.Change" xml:space="preserve">
+    <value>變更時區</value>
+  </data>
+  <data name="TimeZone.Search" xml:space="preserve">
+    <value>搜尋時區（名稱、城市或位移）</value>
+  </data>
+  <data name="TimeZone.Results" xml:space="preserve">
+    <value>時區清單</value>
+  </data>
+  <data name="TimeZone.NoMatch" xml:space="preserve">
+    <value>找不到符合的時區。</value>
+  </data>
+  <data name="TimeZone.Detail" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="TimeZone.Name" xml:space="preserve">
+    <value>{0}，{1}</value>
+  </data>
+  <data name="TimeZone.Unrecognized" xml:space="preserve">
+    <value>原時區：{0}（無法辨識；不改時間時保留）</value>
+  </data>
+  <data name="TimeZone.Floating" xml:space="preserve">
+    <value>浮動時間（沒有時區）</value>
+  </data>
+  <data name="Recurrence.None" xml:space="preserve">
+    <value>不重複</value>
+  </data>
+  <data name="Recurrence.Custom" xml:space="preserve">
+    <value>自訂…</value>
+  </data>
+  <data name="Recurrence.CustomTitle" xml:space="preserve">
+    <value>自訂重複</value>
+  </data>
+  <data name="Recurrence.ReadOnly" xml:space="preserve">
+    <value>這個重複規則只能在其他應用程式中修改。</value>
+  </data>
+  <data name="Recurrence.ExceptionLocked" xml:space="preserve">
+    <value>這一次已與系列不同，重複規則只能從整個系列修改。</value>
+  </data>
+  <data name="Recurrence.RawRule" xml:space="preserve">
+    <value>規則：{0}</value>
+  </data>
+  <data name="Recurrence.Frequency" xml:space="preserve">
+    <value>頻率</value>
+  </data>
+  <data name="Recurrence.Interval" xml:space="preserve">
+    <value>間隔</value>
+  </data>
+  <data name="Recurrence.Unit.Daily" xml:space="preserve">
+    <value>天</value>
+  </data>
+  <data name="Recurrence.Unit.Weekly" xml:space="preserve">
+    <value>週</value>
+  </data>
+  <data name="Recurrence.Unit.Monthly" xml:space="preserve">
+    <value>月</value>
+  </data>
+  <data name="Recurrence.Unit.Yearly" xml:space="preserve">
+    <value>年</value>
+  </data>
+  <data name="Recurrence.Weekdays" xml:space="preserve">
+    <value>重複的星期</value>
+  </data>
+  <data name="Recurrence.MonthlyOn" xml:space="preserve">
+    <value>重複的日子</value>
+  </data>
+  <data name="Recurrence.Month" xml:space="preserve">
+    <value>月份</value>
+  </data>
+  <data name="Recurrence.Option.MonthDay" xml:space="preserve">
+    <value>每月的第 {0} 天</value>
+  </data>
+  <data name="Recurrence.Option.LastDay" xml:space="preserve">
+    <value>每月的最後一天</value>
+  </data>
+  <data name="Recurrence.Option.NthWeekday" xml:space="preserve">
+    <value>每月的{0}{1}</value>
+  </data>
+  <data name="Recurrence.Option.YearDay" xml:space="preserve">
+    <value>每年{0}的第 {1} 天</value>
+  </data>
+  <data name="Recurrence.Option.YearLastDay" xml:space="preserve">
+    <value>每年{0}的最後一天</value>
+  </data>
+  <data name="Recurrence.Option.YearNthWeekday" xml:space="preserve">
+    <value>每年{0}的{1}{2}</value>
+  </data>
+  <data name="Recurrence.End" xml:space="preserve">
+    <value>結束</value>
+  </data>
+  <data name="Recurrence.End.Never" xml:space="preserve">
+    <value>永不</value>
+  </data>
+  <data name="Recurrence.End.Count" xml:space="preserve">
+    <value>幾次之後</value>
+  </data>
+  <data name="Recurrence.End.Until" xml:space="preserve">
+    <value>某日之後</value>
+  </data>
+  <data name="Recurrence.CountField" xml:space="preserve">
+    <value>次數</value>
+  </data>
+  <data name="Recurrence.UntilField" xml:space="preserve">
+    <value>截止日期</value>
+  </data>
+  <data name="Recurrence.Apply" xml:space="preserve">
+    <value>套用</value>
+  </data>
+  <data name="Recurrence.IntervalError" xml:space="preserve">
+    <value>間隔必須是 1 到 999。</value>
+  </data>
+  <data name="Recurrence.CountError" xml:space="preserve">
+    <value>次數必須是 1 到 999。</value>
+  </data>
+  <data name="Recurrence.UntilError" xml:space="preserve">
+    <value>截止日期不能早於開始日期。</value>
+  </data>
+  <data name="Guests.Status" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Guests.Person" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="Guests.Invalid" xml:space="preserve">
+    <value>這些來賓的位址無效：{0}</value>
+  </data>
+  <data name="Guests.NonEmail" xml:space="preserve">
+    <value>{0}（不是電子郵件位址，保留不變）</value>
+  </data>
+  <data name="Guests.Unnamed" xml:space="preserve">
+    <value>沒有名稱的與會者</value>
+  </data>
+  <data name="ShowAs.Busy" xml:space="preserve">
+    <value>忙碌</value>
+  </data>
+  <data name="ShowAs.Free" xml:space="preserve">
+    <value>空閒</value>
+  </data>
+  <data name="Alarms.Add" xml:space="preserve">
+    <value>新增提醒</value>
+  </data>
+  <data name="Alarms.Item" xml:space="preserve">
+    <value>提醒 {0}</value>
+  </data>
+  <data name="Alarms.Remove" xml:space="preserve">
+    <value>移除{0}</value>
+  </data>
+  <data name="Alarms.CustomAmount" xml:space="preserve">
+    <value>{0}的數量</value>
+  </data>
+  <data name="Alarms.CustomUnit" xml:space="preserve">
+    <value>{0}的單位</value>
+  </data>
+  <data name="Alarms.Unit.Minutes" xml:space="preserve">
+    <value>分鐘前</value>
+  </data>
+  <data name="Alarms.Unit.Hours" xml:space="preserve">
+    <value>小時前</value>
+  </data>
+  <data name="Alarms.Unit.Days" xml:space="preserve">
+    <value>天前</value>
+  </data>
+  <data name="Alarms.Unit.Weeks" xml:space="preserve">
+    <value>週前</value>
+  </data>
+  <data name="Alarms.CustomError" xml:space="preserve">
+    <value>提醒必須在開始前 0 分鐘到 4 週之間。</value>
+  </data>
+  <data name="Alarms.Limit" xml:space="preserve">
+    <value>最多可以有 {0} 個提醒。</value>
+  </data>
+  <data name="Alarms.ReadOnly" xml:space="preserve">
+    <value>這個事件的提醒只能在其他應用程式中修改。</value>
+  </data>
+  <data name="Alarms.None" xml:space="preserve">
+    <value>沒有提醒</value>
+  </data>
+  <data name="Alarm.AtStart" xml:space="preserve">
+    <value>開始時</value>
+  </data>
+  <data name="Alarm.Minutes" xml:space="preserve">
+    <value>{0} 分鐘前</value>
+  </data>
+  <data name="Alarm.Hours" xml:space="preserve">
+    <value>{0} 小時前</value>
+  </data>
+  <data name="Alarm.Days" xml:space="preserve">
+    <value>{0} 天前</value>
+  </data>
+  <data name="Alarm.Weeks" xml:space="preserve">
+    <value>{0} 週前</value>
+  </data>
+  <data name="Alarm.SameDay" xml:space="preserve">
+    <value>當天 {0}</value>
+  </data>
+  <data name="Alarm.DayBefore" xml:space="preserve">
+    <value>前一天 {0}</value>
+  </data>
+  <data name="Alarm.DaysBefore" xml:space="preserve">
+    <value>{0} 天前的 {1}</value>
+  </data>
+  <data name="Alarm.DaysAfter" xml:space="preserve">
+    <value>{0} 天後的 {1}</value>
+  </data>
+  <data name="Alarm.Custom" xml:space="preserve">
+    <value>自訂…</value>
+  </data>
+  <data name="Action.Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Action.Send" xml:space="preserve">
+    <value>傳送</value>
+  </data>
+  <data name="Action.SendHelp" xml:space="preserve">
+    <value>來賓會收到更新。</value>
+  </data>
+  <data name="Action.SendHelp.New" xml:space="preserve">
+    <value>來賓會收到邀請。</value>
+  </data>
+  <data name="Action.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Action.Close" xml:space="preserve">
+    <value>關閉編輯器</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Action.Remove" xml:space="preserve">
+    <value>從我的行事曆移除</value>
+  </data>
+  <data name="Action.ProposeTime" xml:space="preserve">
+    <value>提議新時間</value>
+  </data>
+  <data name="Scope.SaveTitle" xml:space="preserve">
+    <value>要套用到哪些發生？</value>
+  </data>
+  <data name="Scope.DeleteTitle" xml:space="preserve">
+    <value>要刪除哪些發生？</value>
+  </data>
+  <data name="Scope.Options" xml:space="preserve">
+    <value>範圍</value>
+  </data>
+  <data name="Scope.ThisOccurrence" xml:space="preserve">
+    <value>只有這一次</value>
+  </data>
+  <data name="Scope.ThisAndFollowing" xml:space="preserve">
+    <value>這一次及之後</value>
+  </data>
+  <data name="Scope.AllOccurrences" xml:space="preserve">
+    <value>所有的發生</value>
+  </data>
+  <data name="Scope.DatesLocked" xml:space="preserve">
+    <value>這個重複規則不能整體移到其他日期，只能修改這一次。</value>
+  </data>
+  <data name="Scope.NoOption" xml:space="preserve">
+    <value>這個重複規則不能整體移到其他日期，改變重複規則也不能只套用到這一次。請分開修改日期與重複規則。</value>
+  </data>
+  <data name="Scope.GuestsCancel" xml:space="preserve">
+    <value>來賓會收到取消。</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>捨棄修改？</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>這個事件的修改還沒有儲存。</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>捨棄</value>
+  </data>
+  <data name="Discard.Cancel" xml:space="preserve">
+    <value>繼續編輯</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>刪除事件？</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>這個事件會從行事曆中刪除。</value>
+  </data>
+  <data name="Delete.MessageGuests" xml:space="preserve">
+    <value>這個事件會從行事曆中刪除，來賓會收到取消。</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Remove.Title" xml:space="preserve">
+    <value>從我的行事曆移除？</value>
+  </data>
+  <data name="Remove.Message" xml:space="preserve">
+    <value>這個事件會從你的行事曆中移除，主辦人的事件不受影響。</value>
+  </data>
+  <data name="Remove.Primary" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="Outcome.Queued" xml:space="preserve">
+    <value>已儲存，會在背景送到伺服器。</value>
+  </data>
+  <data name="Outcome.Deleted" xml:space="preserve">
+    <value>已刪除，會在背景送到伺服器。</value>
+  </data>
+  <data name="Outcome.NoChange" xml:space="preserve">
+    <value>沒有任何修改。</value>
+  </data>
+  <data name="Outcome.NotSyncing" xml:space="preserve">
+    <value>這個帳號沒有開啟行事曆同步。</value>
+  </data>
+  <data name="Outcome.CalendarNotWritable" xml:space="preserve">
+    <value>這個行事曆不能寫入。</value>
+  </data>
+  <data name="Outcome.NotAllowed" xml:space="preserve">
+    <value>你在這個事件的角色不允許這個修改。</value>
+  </data>
+  <data name="Outcome.EventNotFound" xml:space="preserve">
+    <value>這個事件已在其他地方被修改或刪除。請關閉編輯器後重新開啟。</value>
+  </data>
+  <data name="Outcome.InvalidFields" xml:space="preserve">
+    <value>有欄位不正確，請檢查後再試一次。</value>
+  </data>
+  <data name="Outcome.ScopeNotAvailable" xml:space="preserve">
+    <value>這個範圍不能用於這次修改，請選擇其他範圍。</value>
+  </data>
+  <data name="Outcome.UnsafeContent" xml:space="preserve">
+    <value>這個事件的內容無法安全地修改，已列入需要處理。</value>
+  </data>
+  <data name="Error.Failed" xml:space="preserve">
+    <value>無法完成，請再試一次。</value>
+  </data>
+</root>

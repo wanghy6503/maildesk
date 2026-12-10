@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.New" xml:space="preserve">
+    <value>New event</value>
+  </data>
+  <data name="Title.Edit" xml:space="preserve">
+    <value>Edit event</value>
+  </data>
+  <data name="Title.Guest" xml:space="preserve">
+    <value>Edit reminders</value>
+  </data>
+  <data name="Notice.Guest" xml:space="preserve">
+    <value>You're a guest of this event, so you can change only reminders and Show as. To change the time, propose a new time.</value>
+  </data>
+  <data name="Notice.NoCalendars" xml:space="preserve">
+    <value>There's no calendar you can add events to. Turn on calendar sync in account settings.</value>
+  </data>
+  <data name="Field.Summary" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Field.Summary.Placeholder" xml:space="preserve">
+    <value>(No title)</value>
+  </data>
+  <data name="Field.Calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="Field.AllDay" xml:space="preserve">
+    <value>All day</value>
+  </data>
+  <data name="Field.StartDate" xml:space="preserve">
+    <value>Start date</value>
+  </data>
+  <data name="Field.StartTime" xml:space="preserve">
+    <value>Start time</value>
+  </data>
+  <data name="Field.EndDate" xml:space="preserve">
+    <value>End date</value>
+  </data>
+  <data name="Field.EndDay" xml:space="preserve">
+    <value>Last day</value>
+  </data>
+  <data name="Field.EndTime" xml:space="preserve">
+    <value>End time</value>
+  </data>
+  <data name="Field.TimeHint" xml:space="preserve">
+    <value>hh:mm, for example 14:30</value>
+  </data>
+  <data name="Field.TimeZone" xml:space="preserve">
+    <value>Time zone</value>
+  </data>
+  <data name="Field.Recurrence" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="Field.Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Field.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Field.Guests" xml:space="preserve">
+    <value>Guests</value>
+  </data>
+  <data name="Field.ShowAs" xml:space="preserve">
+    <value>Show as</value>
+  </data>
+  <data name="Field.Alarms" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="Time.Error.Date" xml:space="preserve">
+    <value>Choose the start and end dates.</value>
+  </data>
+  <data name="Time.Error.Format" xml:space="preserve">
+    <value>Enter times as hh:mm, for example 14:30.</value>
+  </data>
+  <data name="Time.Error.EndBeforeStart" xml:space="preserve">
+    <value>The end can't be earlier than the start.</value>
+  </data>
+  <data name="Time.Error.EndDayBeforeStart" xml:space="preserve">
+    <value>The last day can't be earlier than the start date.</value>
+  </data>
+  <data name="TimeZone.Change" xml:space="preserve">
+    <value>Change time zone</value>
+  </data>
+  <data name="TimeZone.Search" xml:space="preserve">
+    <value>Search time zones (name, city or offset)</value>
+  </data>
+  <data name="TimeZone.Results" xml:space="preserve">
+    <value>Time zones</value>
+  </data>
+  <data name="TimeZone.NoMatch" xml:space="preserve">
+    <value>No time zones match.</value>
+  </data>
+  <data name="TimeZone.Detail" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="TimeZone.Name" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="TimeZone.Unrecognized" xml:space="preserve">
+    <value>Original time zone: {0} (not recognized; kept unless you change the time)</value>
+  </data>
+  <data name="TimeZone.Floating" xml:space="preserve">
+    <value>Floating time (no time zone)</value>
+  </data>
+  <data name="Recurrence.None" xml:space="preserve">
+    <value>Does not repeat</value>
+  </data>
+  <data name="Recurrence.Custom" xml:space="preserve">
+    <value>Custom…</value>
+  </data>
+  <data name="Recurrence.CustomTitle" xml:space="preserve">
+    <value>Custom repeat</value>
+  </data>
+  <data name="Recurrence.ReadOnly" xml:space="preserve">
+    <value>This repeat rule can only be changed in another app.</value>
+  </data>
+  <data name="Recurrence.ExceptionLocked" xml:space="preserve">
+    <value>This occurrence differs from the series, so the repeat rule can only be changed for the whole series.</value>
+  </data>
+  <data name="Recurrence.RawRule" xml:space="preserve">
+    <value>Rule: {0}</value>
+  </data>
+  <data name="Recurrence.Frequency" xml:space="preserve">
+    <value>Frequency</value>
+  </data>
+  <data name="Recurrence.Interval" xml:space="preserve">
+    <value>Repeat every</value>
+  </data>
+  <data name="Recurrence.Unit.Daily" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Recurrence.Unit.Weekly" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Recurrence.Unit.Monthly" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Recurrence.Unit.Yearly" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="Recurrence.Weekdays" xml:space="preserve">
+    <value>Repeat on</value>
+  </data>
+  <data name="Recurrence.MonthlyOn" xml:space="preserve">
+    <value>Repeat on</value>
+  </data>
+  <data name="Recurrence.Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Recurrence.Option.MonthDay" xml:space="preserve">
+    <value>On day {0}</value>
+  </data>
+  <data name="Recurrence.Option.LastDay" xml:space="preserve">
+    <value>On the last day</value>
+  </data>
+  <data name="Recurrence.Option.NthWeekday" xml:space="preserve">
+    <value>On the {0} {1}</value>
+  </data>
+  <data name="Recurrence.Option.YearDay" xml:space="preserve">
+    <value>On {0} {1}</value>
+  </data>
+  <data name="Recurrence.Option.YearLastDay" xml:space="preserve">
+    <value>On the last day of {0}</value>
+  </data>
+  <data name="Recurrence.Option.YearNthWeekday" xml:space="preserve">
+    <value>On the {1} {2} of {0}</value>
+  </data>
+  <data name="Recurrence.End" xml:space="preserve">
+    <value>Ends</value>
+  </data>
+  <data name="Recurrence.End.Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Recurrence.End.Count" xml:space="preserve">
+    <value>After a number of times</value>
+  </data>
+  <data name="Recurrence.End.Until" xml:space="preserve">
+    <value>After a date</value>
+  </data>
+  <data name="Recurrence.CountField" xml:space="preserve">
+    <value>Number of times</value>
+  </data>
+  <data name="Recurrence.UntilField" xml:space="preserve">
+    <value>End date</value>
+  </data>
+  <data name="Recurrence.Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Recurrence.IntervalError" xml:space="preserve">
+    <value>The interval must be from 1 to 999.</value>
+  </data>
+  <data name="Recurrence.CountError" xml:space="preserve">
+    <value>The number of times must be from 1 to 999.</value>
+  </data>
+  <data name="Recurrence.UntilError" xml:space="preserve">
+    <value>The end date can't be earlier than the start date.</value>
+  </data>
+  <data name="Guests.Status" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Guests.Person" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Guests.Invalid" xml:space="preserve">
+    <value>These guest addresses aren't valid: {0}</value>
+  </data>
+  <data name="Guests.NonEmail" xml:space="preserve">
+    <value>{0} (not an email address; kept as is)</value>
+  </data>
+  <data name="Guests.Unnamed" xml:space="preserve">
+    <value>Unnamed attendee</value>
+  </data>
+  <data name="ShowAs.Busy" xml:space="preserve">
+    <value>Busy</value>
+  </data>
+  <data name="ShowAs.Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Alarms.Add" xml:space="preserve">
+    <value>Add reminder</value>
+  </data>
+  <data name="Alarms.Item" xml:space="preserve">
+    <value>Reminder {0}</value>
+  </data>
+  <data name="Alarms.Remove" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Alarms.CustomAmount" xml:space="preserve">
+    <value>Amount for {0}</value>
+  </data>
+  <data name="Alarms.CustomUnit" xml:space="preserve">
+    <value>Unit for {0}</value>
+  </data>
+  <data name="Alarms.Unit.Minutes" xml:space="preserve">
+    <value>minutes before</value>
+  </data>
+  <data name="Alarms.Unit.Hours" xml:space="preserve">
+    <value>hours before</value>
+  </data>
+  <data name="Alarms.Unit.Days" xml:space="preserve">
+    <value>days before</value>
+  </data>
+  <data name="Alarms.Unit.Weeks" xml:space="preserve">
+    <value>weeks before</value>
+  </data>
+  <data name="Alarms.CustomError" xml:space="preserve">
+    <value>A reminder must be from 0 minutes to 4 weeks before the start.</value>
+  </data>
+  <data name="Alarms.Limit" xml:space="preserve">
+    <value>You can have up to {0} reminders.</value>
+  </data>
+  <data name="Alarms.ReadOnly" xml:space="preserve">
+    <value>The reminders of this event can only be changed in another app.</value>
+  </data>
+  <data name="Alarms.None" xml:space="preserve">
+    <value>No reminders</value>
+  </data>
+  <data name="Alarm.AtStart" xml:space="preserve">
+    <value>At the start</value>
+  </data>
+  <data name="Alarm.Minutes" xml:space="preserve">
+    <value>{0} minutes before</value>
+  </data>
+  <data name="Alarm.Hours" xml:space="preserve">
+    <value>{0} hours before</value>
+  </data>
+  <data name="Alarm.Days" xml:space="preserve">
+    <value>{0} days before</value>
+  </data>
+  <data name="Alarm.Weeks" xml:space="preserve">
+    <value>{0} weeks before</value>
+  </data>
+  <data name="Alarm.SameDay" xml:space="preserve">
+    <value>On the day at {0}</value>
+  </data>
+  <data name="Alarm.DayBefore" xml:space="preserve">
+    <value>The day before at {0}</value>
+  </data>
+  <data name="Alarm.DaysBefore" xml:space="preserve">
+    <value>{0} days before at {1}</value>
+  </data>
+  <data name="Alarm.DaysAfter" xml:space="preserve">
+    <value>{0} days after at {1}</value>
+  </data>
+  <data name="Alarm.Custom" xml:space="preserve">
+    <value>Custom…</value>
+  </data>
+  <data name="Action.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Action.Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Action.SendHelp" xml:space="preserve">
+    <value>Guests will get an update.</value>
+  </data>
+  <data name="Action.SendHelp.New" xml:space="preserve">
+    <value>Guests will get an invitation.</value>
+  </data>
+  <data name="Action.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Action.Close" xml:space="preserve">
+    <value>Close editor</value>
+  </data>
+  <data name="Action.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Action.Remove" xml:space="preserve">
+    <value>Remove from my calendar</value>
+  </data>
+  <data name="Action.ProposeTime" xml:space="preserve">
+    <value>Propose new time</value>
+  </data>
+  <data name="Scope.SaveTitle" xml:space="preserve">
+    <value>Apply the change to which events?</value>
+  </data>
+  <data name="Scope.DeleteTitle" xml:space="preserve">
+    <value>Delete which events?</value>
+  </data>
+  <data name="Scope.Options" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="Scope.ThisOccurrence" xml:space="preserve">
+    <value>This event</value>
+  </data>
+  <data name="Scope.ThisAndFollowing" xml:space="preserve">
+    <value>This and following events</value>
+  </data>
+  <data name="Scope.AllOccurrences" xml:space="preserve">
+    <value>All events</value>
+  </data>
+  <data name="Scope.DatesLocked" xml:space="preserve">
+    <value>This repeat rule can't be moved to other dates as a whole, so only this event can be changed.</value>
+  </data>
+  <data name="Scope.NoOption" xml:space="preserve">
+    <value>This repeat rule can't be moved to other dates as a whole, and a new repeat rule can't apply to this event alone. Change the date and the repeat rule separately.</value>
+  </data>
+  <data name="Scope.GuestsCancel" xml:space="preserve">
+    <value>Guests will get a cancellation.</value>
+  </data>
+  <data name="Discard.Title" xml:space="preserve">
+    <value>Discard changes?</value>
+  </data>
+  <data name="Discard.Message" xml:space="preserve">
+    <value>Your changes to this event haven't been saved.</value>
+  </data>
+  <data name="Discard.Primary" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Discard.Cancel" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>Delete event?</value>
+  </data>
+  <data name="Delete.Message" xml:space="preserve">
+    <value>This event will be deleted from the calendar.</value>
+  </data>
+  <data name="Delete.MessageGuests" xml:space="preserve">
+    <value>This event will be deleted from the calendar, and guests will get a cancellation.</value>
+  </data>
+  <data name="Delete.Primary" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Remove.Title" xml:space="preserve">
+    <value>Remove from my calendar?</value>
+  </data>
+  <data name="Remove.Message" xml:space="preserve">
+    <value>This event will be removed from your calendar. The organizer's event isn't affected.</value>
+  </data>
+  <data name="Remove.Primary" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Outcome.Queued" xml:space="preserve">
+    <value>Saved. It will be sent to the server in the background.</value>
+  </data>
+  <data name="Outcome.Deleted" xml:space="preserve">
+    <value>Deleted. It will be sent to the server in the background.</value>
+  </data>
+  <data name="Outcome.NoChange" xml:space="preserve">
+    <value>Nothing was changed.</value>
+  </data>
+  <data name="Outcome.NotSyncing" xml:space="preserve">
+    <value>Calendar sync is off for this account.</value>
+  </data>
+  <data name="Outcome.CalendarNotWritable" xml:space="preserve">
+    <value>This calendar can't be changed.</value>
+  </data>
+  <data name="Outcome.NotAllowed" xml:space="preserve">
+    <value>Your role in this event doesn't allow this change.</value>
+  </data>
+  <data name="Outcome.EventNotFound" xml:space="preserve">
+    <value>This event was changed or deleted elsewhere. Close the editor and open the event again.</value>
+  </data>
+  <data name="Outcome.InvalidFields" xml:space="preserve">
+    <value>Some fields aren't valid. Check them and try again.</value>
+  </data>
+  <data name="Outcome.ScopeNotAvailable" xml:space="preserve">
+    <value>That choice of events isn't available for this change. Choose another.</value>
+  </data>
+  <data name="Outcome.UnsafeContent" xml:space="preserve">
+    <value>This event can't be changed safely. It was added to Needs attention.</value>
+  </data>
+  <data name="Error.Failed" xml:space="preserve">
+    <value>That didn't work. Try again.</value>
+  </data>
+</root>
