@@ -316,6 +316,31 @@ public sealed partial class SnoozeService : ISnoozeService, IScheduleHandler, IH
         }
     }
 
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ThreadSnooze>> ListLateWakesAsync(CancellationToken cancellationToken) =>
+        _reader.ReadAsync<IReadOnlyList<ThreadSnooze>>(
+            (connection, transaction) =>
+            {
+                using SqliteCommand command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = $"""
+                    SELECT {SnoozeRows.Columns} FROM snooze
+                    WHERE state = '{SnoozeRows.Woken}' AND woken_reason = @reason AND sort_at IS NOT NULL
+                        AND thread_id IN (SELECT id FROM thread WHERE message_count > 0)
+                    ORDER BY woken_at DESC, thread_id
+                    """;
+                command.Parameters.AddWithValue("@reason", SnoozeRows.Name(SnoozeWakeReason.Late));
+                using SqliteDataReader reader = command.ExecuteReader();
+                var late = new List<ThreadSnooze>();
+                while (reader.Read())
+                {
+                    late.Add(SnoozeRows.Map(reader));
+                }
+
+                return late;
+            },
+            cancellationToken);
+
     /// <summary>喚回排程準時到期：喚回並標為未讀。</summary>
     void IScheduleHandler.OnFired(IWriteTransaction transaction, long ownerId) => WakeFromSchedule(transaction, ownerId, SnoozeWakeReason.Due);
 

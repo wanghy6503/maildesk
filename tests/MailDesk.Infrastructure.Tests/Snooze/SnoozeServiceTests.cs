@@ -65,6 +65,34 @@ public sealed class SnoozeServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Late_wake_ups_are_listed_until_the_conversation_is_opened_or_snoozed_again()
+    {
+        await _fixture.StartAsync();
+        SnoozeMailbox mailbox = await _fixture.MailboxAsync();
+        StoredMessage opened = await _fixture.DeliverAsync(mailbox, mailbox.Inbox, minute: 0);
+        StoredMessage again = await _fixture.DeliverAsync(mailbox, mailbox.Inbox, minute: 1);
+        StoredMessage onTime = await _fixture.DeliverAsync(mailbox, mailbox.Inbox, minute: 2);
+        await _fixture.Service.SnoozeAsync([onTime.Thread], SnoozeFixture.Start.AddMinutes(30), Token);
+        await _fixture.AdvanceAsync(TimeSpan.FromMinutes(30));
+        await _fixture.Service.SnoozeAsync([opened.Thread, again.Thread], SnoozeFixture.Start.AddHours(1), Token);
+        Assert.Empty(await _fixture.Service.ListLateWakesAsync(Token));
+
+        await _fixture.RestartAsync(downtime: TimeSpan.FromHours(10));
+
+        IReadOnlyList<ThreadSnooze> late = await _fixture.Service.ListLateWakesAsync(Token);
+        Assert.Equal(
+            new[] { opened.Thread.Value, again.Thread.Value }.Order(),
+            late.Select(snooze => snooze.Thread.Value).Order());
+        Assert.All(late, snooze => Assert.Equal((SnoozeWakeReason?)SnoozeWakeReason.Late, snooze.WakeReason));
+        Assert.All(late, snooze => Assert.Equal(SnoozeFixture.Start.AddHours(1), snooze.WakeAt));
+
+        await _fixture.Service.ClearWakeOrderAsync(opened.Thread, Token);
+        await _fixture.Service.SnoozeAsync([again.Thread], _fixture.Clock.GetUtcNow().AddDays(1), Token);
+
+        Assert.Empty(await _fixture.Service.ListLateWakesAsync(Token));
+    }
+
+    [Fact]
     public async Task A_wake_up_missed_while_the_computer_slept_happens_on_resume_and_is_marked_late()
     {
         await _fixture.StartAsync();
