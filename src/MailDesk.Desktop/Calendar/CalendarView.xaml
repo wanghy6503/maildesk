@@ -761,10 +761,11 @@
                   CornerRadius="4"
                   Opacity="0.92"
                   Visibility="Collapsed">
+            <!-- 一天的欄放不下一行時換行（不截斷時間）；預覽比文字矮時文字延伸到預覽之外 -->
             <TextBlock x:Name="DragHint"
                        Foreground="{DynamicResource Md.Brush.Text.Primary}"
                        Style="{DynamicResource Md.Text.Caption}"
-                       TextTrimming="CharacterEllipsis" />
+                       TextWrapping="Wrap" />
           </Border>
         </Canvas>
       </Grid>

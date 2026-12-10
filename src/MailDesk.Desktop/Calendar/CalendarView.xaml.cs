@@ -104,6 +104,7 @@ internal sealed partial class CalendarView : UserControl
             old.PropertyChanged -= OnViewModelChanged;
             old.ScrollRequested -= OnScrollRequested;
             old.ScopePrompt.PropertyChanged -= OnScopePromptChanged;
+            old.SelectionFocusRequested -= OnSelectionFocusRequested;
         }
 
         if (e.NewValue is CalendarViewModel current)
@@ -111,6 +112,7 @@ internal sealed partial class CalendarView : UserControl
             current.PropertyChanged += OnViewModelChanged;
             current.ScrollRequested += OnScrollRequested;
             current.ScopePrompt.PropertyChanged += OnScopePromptChanged;
+            current.SelectionFocusRequested += OnSelectionFocusRequested;
         }
 
         UpdateDetails();
@@ -269,6 +271,23 @@ internal sealed partial class CalendarView : UserControl
         {
             _agendaRows.Insert(prefix + index, rows[prefix + index]);
         }
+    }
+
+    /// <summary>以鍵盤移動之後焦點回到選取的事件（它可能已換到另一天的元素）；焦點已離開行事曆時不搶回。</summary>
+    private void OnSelectionFocusRequested(object? sender, EventArgs e)
+    {
+        if (Keyboard.FocusedElement is DependencyObject focused and not Window && !IsAncestorOf(focused))
+        {
+            return;
+        }
+
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (Calendar?.SelectedItem is { } item)
+            {
+                FocusItem(item);
+            }
+        });
     }
 
     private void OnScrollRequested(object? sender, double minute) =>

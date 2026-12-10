@@ -143,7 +143,23 @@ public sealed partial class CalendarViewModel
             return Task.FromResult(false);
         }
 
-        return MoveAsync(item, times);
+        return MoveByKeyAsync(item, times);
+    }
+
+    /// <summary>
+    /// 以鍵盤移動之後，選取的事件可能換到另一天的元素（原本有焦點的元素收起來）：外殼把焦點移回選取的事件，下一個按鍵仍作用在它。
+    /// </summary>
+    public event EventHandler? SelectionFocusRequested;
+
+    private async Task<bool> MoveByKeyAsync(CalendarEventItemViewModel item, CalendarMoveTimes times)
+    {
+        bool moved = await MoveAsync(item, times);
+        if (moved)
+        {
+            SelectionFocusRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        return moved;
     }
 
     /// <summary>
@@ -307,7 +323,7 @@ public sealed partial class CalendarViewModel
         }
 
         CalendarEventFields seen = target.Fields;
-        CalendarEventFields changed = CalendarMoves.Apply(seen, times, zones);
+        CalendarEventFields changed = CalendarMoves.Apply(seen, times, zones, target.AlarmsEditable);
         if (CalendarMoves.SameTimes(seen, changed))
         {
             return false;

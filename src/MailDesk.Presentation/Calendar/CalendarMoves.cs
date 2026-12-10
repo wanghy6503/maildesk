@@ -180,19 +180,30 @@ public static class CalendarMoves
     /// 移動或調整的結果換成要寫回的欄位：只改開始、結束與時區，其他欄位就是看到的值。計時的事件保留原本的時區
     /// （以那個時區在新時刻的位移表示，時區無法辨識時沿用原文的位移）；全天變成計時的事件使用本機時區；變成全天時沒有時區。
     /// </summary>
-    public static CalendarEventFields Apply(CalendarEventFields seen, CalendarMoveTimes times, ICalendarTimeZones zones)
+    /// <remarks>
+    /// 全天與計時互換時與編輯器切換全天相同：顯示為改成預設（全天是空閒、計時是忙碌），變成計時時去掉開始之後的提醒
+    /// （只有全天的事件可以有，例如當天上午 9 點；提醒不能編輯時不動）。
+    /// </remarks>
+    public static CalendarEventFields Apply(CalendarEventFields seen, CalendarMoveTimes times, ICalendarTimeZones zones, bool alarmsEditable = true)
     {
         ArgumentNullException.ThrowIfNull(seen);
         ArgumentNullException.ThrowIfNull(zones);
+        CalendarEventFields kind = seen.IsAllDay == times.IsAllDay ? seen
+            : times.IsAllDay ? seen with { Transparency = CalendarTransparency.Free }
+            : seen with
+            {
+                Transparency = CalendarTransparency.Busy,
+                Alarms = alarmsEditable ? [.. seen.Alarms.Where(alarm => alarm.Offset <= TimeSpan.Zero)] : seen.Alarms,
+            };
         if (times.Start.Instant is not { } start || times.End.Instant is not { } end)
         {
             // 全天的日期，或浮動的牆上時間（浮動的事件沒有時區）
-            return seen with { Start = times.Start, End = times.End, TimeZone = times.IsAllDay ? null : seen.TimeZone };
+            return kind with { Start = times.Start, End = times.End, TimeZone = times.IsAllDay ? null : seen.TimeZone };
         }
 
         string? zone = seen.IsAllDay ? zones.LocalZoneId : seen.TimeZone;
         TimeSpan? original = seen.Start.Instant?.Offset;
-        return seen with
+        return kind with
         {
             Start = CalendarTime.At(InZone(start, zone, original, zones)),
             End = CalendarTime.At(InZone(end, zone, seen.End.Instant?.Offset ?? original, zones)),

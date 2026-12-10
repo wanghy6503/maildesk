@@ -435,8 +435,9 @@ internal sealed partial class CalendarView
 
         Canvas.SetLeft(DragPreview, area.X);
         Canvas.SetTop(DragPreview, area.Y);
+        // 高度至少是新的時間的範圍，文字換行之後比它高時預覽跟著長高，時間提示不被裁掉
         DragPreview.Width = Math.Max(area.Width, 24);
-        DragPreview.Height = Math.Max(area.Height, 20);
+        DragPreview.MinHeight = Math.Max(area.Height, 20);
         DragPreview.Visibility = Visibility.Visible;
     }
 

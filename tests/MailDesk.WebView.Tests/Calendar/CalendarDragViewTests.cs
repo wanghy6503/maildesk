@@ -222,6 +222,19 @@ public sealed class CalendarDragViewTests
             await screen.SettleAsync();
             report.Add(TextFit.Inspect(screen.Window, "calendar/details-actions"));
 
+            // 拖曳中的時間提示放在一天的欄中（週檢視最窄）
+            Point start = CenterOf(screen, item);
+            await screen.Calendar.GetRoleAsync(item);
+            Press(screen, start);
+            Move(screen, start + new Vector(0, HourHeight * 1.5));
+            await screen.SettleAsync();
+            Assert.True(Named(screen, "DragHint").IsVisible);
+            report.Add(TextFit.Inspect(screen.Window, "calendar/drag-hint"));
+            await Release(screen, start);
+            screen.Calendar.ScopePrompt.Cancel();
+            await screen.Calendar.CurrentChange;
+            await screen.SettleAsync();
+
             Task<bool> moving = screen.Calendar.DeleteAsync(item);
             await WaitUntilAsync(() => screen.Calendar.ScopePrompt.IsOpen);
             await screen.SettleAsync();

@@ -19,6 +19,8 @@ public sealed class CalendarMoveJourneyTests
     private const ushort Alt = 0x12;
     private const ushort Control = 0x11;
     private const ushort Y = 0x59;
+    private const ushort Left = 0x25;
+    private const ushort Right = 0x27;
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ForegroundTimeout = TimeSpan.FromSeconds(3);
@@ -155,6 +157,12 @@ public sealed class CalendarMoveJourneyTests
 
             KeyboardInput.PressChord(window, Control, Y);
             Assert.True(Wait.UntilTrue(() => Events(session, CalendarSeed.FocusTime).First().Name.Contains(moved, StringComparison.Ordinal), Timeout), "Ctrl+Y did not redo the move.");
+
+            // 以天移動之後事件換到另一天的元素，焦點跟著它，下一個按鍵仍作用在同一個事件
+            KeyboardInput.PressChord(window, Alt, Right);
+            Assert.True(Wait.UntilTrue(() => session.FocusedElement()?.Name.StartsWith(CalendarSeed.FocusTime + "，", StringComparison.Ordinal) == true, Timeout), "The focus did not follow the event to the next day.");
+            KeyboardInput.PressChord(window, Alt, Left);
+            Assert.True(Wait.UntilTrue(() => session.FocusedElement()?.Name.StartsWith(CalendarSeed.FocusTime + "，", StringComparison.Ordinal) == true, Timeout), "The focus did not follow the event back.");
             Assert.Equal(0, session.Close());
         }
         catch (ForegroundLostException exception)

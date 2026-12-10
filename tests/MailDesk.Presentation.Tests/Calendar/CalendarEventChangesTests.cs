@@ -141,8 +141,12 @@ public sealed class CalendarEventChangesTests : IDisposable
         CalendarEventItemViewModel item = await OpenWithAsync(Meeting("Design review", 10));
         _editing.Load(item, Organizer(item));
 
+        int focusRequests = 0;
+        _harness.Calendar.SelectionFocusRequested += (_, _) => focusRequests++;
+
         Assert.True(await _harness.Calendar.MoveSelectedAsync(CalendarKeyMove.Later));
         Assert.Equal(new DateTimeOffset(2026, 12, 22, 10, 15, 0, Taipei), _editing.Updated[^1].Changed.Start.Instant);
+        Assert.Equal(1, focusRequests);
 
         _harness.Occurrences.Data.Add(CalendarData.AllDay(CalendarData.Work, "Holiday", new DateOnly(2026, 12, 23)));
         await _harness.Calendar.CurrentChange;

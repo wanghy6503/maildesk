@@ -57,12 +57,18 @@ public sealed class CalendarMovesTests
         CalendarOccurrence holiday = AllDay(Tuesday, 2);
 
         CalendarMoveTimes? moved = CalendarMoves.ForDrag(holiday, CalendarDragKind.Move, AllDayRow(Tuesday), Grid(Tuesday.AddDays(1), (13 * 60) + 5), fine: false, _newYork);
-        CalendarEventFields fields = CalendarMoves.Apply(AllDayFields(Tuesday, 2), moved!.Value, _newYork);
+        CalendarEventFields seen = AllDayFields(Tuesday, 2) with { Alarms = [new CalendarAlarm(TimeSpan.FromHours(9)), new CalendarAlarm(TimeSpan.FromHours(-15))] };
+        CalendarEventFields fields = CalendarMoves.Apply(seen, moved!.Value, _newYork);
 
         Assert.Equal(At(2026, 12, 23, 13, 0, Est), fields.Start.Instant);
         Assert.Equal(At(2026, 12, 23, 14, 0, Est), fields.End.Instant);
         Assert.Equal("America/New_York", fields.TimeZone);
         Assert.False(fields.IsAllDay);
+
+        // 與編輯器切換全天相同：計時的預設是忙碌，開始之後的提醒（當天上午 9 點）去掉，開始之前的保留
+        Assert.Equal(CalendarTransparency.Busy, fields.Transparency);
+        Assert.Equal([new CalendarAlarm(TimeSpan.FromHours(-15))], fields.Alarms);
+        Assert.Equal(seen.Alarms, CalendarMoves.Apply(seen, moved.Value, _newYork, alarmsEditable: false).Alarms);
     }
 
     [Fact]
@@ -76,6 +82,7 @@ public sealed class CalendarMovesTests
         Assert.Equal(CalendarTime.OnDate(Tuesday.AddDays(3)), fields.Start);
         Assert.Equal(CalendarTime.OnDate(Tuesday.AddDays(4)), fields.End);
         Assert.Null(fields.TimeZone);
+        Assert.Equal(CalendarTransparency.Free, fields.Transparency);
     }
 
     [Fact]
