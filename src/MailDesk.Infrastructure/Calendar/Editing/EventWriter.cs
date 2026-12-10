@@ -133,7 +133,7 @@ internal sealed class EventWriter(EditableResource resource)
         RewriteDates(master.Block, "RDATE", form, map);
         RewriteRules(master.Block, rule =>
         {
-            if (rule.Get("UNTIL") is { } until && RecurrenceRules.UntilOf(until, series.Form) is { } value)
+            if (rule.Get("UNTIL") is { } until && RecurrenceRules.UntilOf(until, series.Form, Context.LocalZone) is { } value)
             {
                 rule = rule.With("UNTIL", form.Until(move.MapWall(move.FromWall(value, TimeOnly.MaxValue))));
             }
@@ -308,7 +308,7 @@ internal sealed class EventWriter(EditableResource resource)
         IcalBlock probe = master.Block.Copy();
         probe.Items.RemoveAll(item => item is IcalLine line && line.Is("EXDATE"));
         var reader = new EventReader(EditableResource.ZonesOf(Root) ?? Resource.Reader.Zones);
-        if (reader.Times(new EventComponent(probe)) is not { } times || SeriesSlots.Create(Root.Blocks.Where(block => block.Is("VTIMEZONE")), probe) is not { } slots)
+        if (reader.Times(new EventComponent(probe)) is not { } times || SeriesSlots.Create(Root.Blocks.Where(block => block.Is("VTIMEZONE")), probe, untilZone: Context.LocalZone) is not { } slots)
         {
             return;
         }
@@ -500,7 +500,7 @@ internal sealed class EventWriter(EditableResource resource)
 
         IcalBlock probe = Resource.Master!.Block.Copy();
         probe.Items.RemoveAll(item => item is IcalLine line && (line.Is("RDATE") || line.Is("EXDATE")));
-        return SeriesSlots.Create(Resource.Zones, probe)?.Find(slot) is not null;
+        return SeriesSlots.Create(Resource.Zones, probe, untilZone: Context.LocalZone)?.Find(slot) is not null;
     }
 
     private void SetText(IcalBlock block, string name, string value)

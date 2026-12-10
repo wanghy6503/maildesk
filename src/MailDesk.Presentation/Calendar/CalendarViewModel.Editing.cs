@@ -231,6 +231,21 @@ public sealed partial class CalendarViewModel
     public string DescribeTimes(CalendarMoveTimes times) =>
         _services.TimeZones is { } zones ? CalendarMoves.Describe(times, zones, System.Globalization.CultureInfo.CurrentCulture) : string.Empty;
 
+    /// <summary>
+    /// 拖曳事件就要開始（指標已移動超過拖曳的距離）：編輯器開著時不拖曳，與鍵盤的移動相同（編輯器中可能有還沒儲存的修改，
+    /// 拖曳會讓兩者衝突），以短暫通知說明原因並傳回 <see langword="false"/>。
+    /// </summary>
+    public bool TryBeginDrag()
+    {
+        if (_editor is null)
+        {
+            return true;
+        }
+
+        _services.ShowNotice?.Invoke(CalendarStrings.Get("Unavailable.EditorOpen"));
+        return false;
+    }
+
     /// <summary>拖曳中的時間（本機的牆上時間），供預覽的位置；沒有時區的換算時為 <see langword="null"/>。</summary>
     public (DateTime Start, DateTime End)? LocalWallOf(CalendarMoveTimes times) =>
         _services.TimeZones is { } zones ? CalendarMoves.LocalWall(times, zones) : null;

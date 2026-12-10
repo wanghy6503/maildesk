@@ -47,6 +47,29 @@ public sealed partial class CalendarEditingServiceTests
     }
 
     [Fact]
+    public async Task An_all_day_series_ending_in_utc_ends_for_editing_on_the_local_day_the_view_shows_last()
+    {
+        // 截止 2026-12-10 16:00 UTC 是台北的 12 月 11 日 00:00：檢視列到 11 日，編輯也讀到 11 日、可以編輯那一次
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(
+            work,
+            "holiday.ics",
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Other//Client//EN\r\nBEGIN:VEVENT\r\nUID:holiday\r\nDTSTAMP:20261201T000000Z\r\n"
+            + "DTSTART;VALUE=DATE:20261201\r\nDTEND;VALUE=DATE:20261202\r\nRRULE:FREQ=DAILY;UNTIL=20261210T160000Z\r\nSUMMARY:Holiday\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+        await using var fixture = new CalendarFixture(server, time: new TaipeiTime());
+        await fixture.EnableAndSyncAsync();
+        var resource = new CalendarResourceId(fixture.Scalar<long>("SELECT id FROM calendar_resource"));
+        CalendarTime last = CalendarTime.OnDate(new DateOnly(2026, 12, 11));
+
+        EditableCalendarEvent? loaded = await fixture.Editing.LoadAsync(resource, last, _cancellationToken);
+
+        Assert.NotNull(loaded);
+        Assert.Equal(last, loaded.Fields.Recurrence!.Until);
+        Assert.Null(await fixture.Editing.LoadAsync(resource, CalendarTime.OnDate(new DateOnly(2026, 12, 12)), _cancellationToken));
+    }
+
+    [Fact]
     public async Task The_calendar_an_event_was_last_created_in_becomes_the_default()
     {
         var server = new FakeCalDav();
@@ -196,4 +219,10 @@ public sealed partial class CalendarEditingServiceTests
 
     [GeneratedRegex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@maildesk$")]
     private static partial Regex EventUid();
+
+    /// <summary>本機時區是台北的系統時間。</summary>
+    private sealed class TaipeiTime : TimeProvider
+    {
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.FindSystemTimeZoneById("Taipei Standard Time");
+    }
 }

@@ -601,6 +601,57 @@ public sealed class CalendarEventEditorTests
     }
 
     [Fact]
+    public async Task Escape_with_a_time_typed_but_not_applied_yet_asks_before_closing_and_keeps_the_typing()
+    {
+        CalendarEventEditorViewModel editor = await _fixture.OpenAsync(Event(Meeting()));
+        string applied = editor.EndTime;
+        editor.StartTimeInput = editor.StartTime;
+        editor.EndTimeInput = "11:4";
+        Assert.True(editor.IsDirty);
+        _fixture.Confirmations.Answers.Enqueue(ConfirmationChoice.Cancel);
+
+        editor.HandleEscape();
+        await editor.CurrentClose;
+
+        Assert.Single(_fixture.Confirmations.Shown);
+        Assert.False(editor.IsClosed);
+        Assert.Equal("11:4", editor.EndTimeInput);
+        Assert.Equal(applied, editor.EndTime);
+    }
+
+    [Fact]
+    public async Task A_typed_time_stops_counting_once_it_is_applied_typed_back_or_replaced_by_moving_the_start()
+    {
+        CalendarEventEditorViewModel editor = await _fixture.OpenAsync(Event(Meeting()));
+        string start = editor.StartTime;
+
+        editor.StartTimeInput = "08:15";
+        Assert.True(editor.IsDirty);
+        editor.StartTimeInput = " " + start;
+        Assert.False(editor.IsDirty);
+
+        // 移動開始時結束跟著移動，結束的文字框改顯示新的時間，之前打到一半的結束不再算
+        editor.EndTimeInput = "23:0";
+        editor.StartTimeInput = "08:15";
+        editor.StartTime = "08:15";
+        Assert.Null(editor.StartTimeInput);
+        Assert.Null(editor.EndTimeInput);
+        Assert.True(editor.IsDirty);
+        editor.StartTime = start;
+        Assert.False(editor.IsDirty);
+    }
+
+    [Fact]
+    public async Task A_guest_cannot_change_the_time_so_text_in_the_read_only_time_box_is_not_a_change()
+    {
+        CalendarEventEditorViewModel editor = await _fixture.OpenAsync(Occurrence(Meeting(), target => target with { Role = CalendarEventRole.Guest, CanSplit = false }));
+
+        editor.StartTimeInput = "08:15";
+
+        Assert.False(editor.IsDirty);
+    }
+
+    [Fact]
     public async Task Deleting_a_single_event_with_guests_confirms_that_guests_get_a_cancellation()
     {
         CalendarEventEditorViewModel editor = await _fixture.OpenAsync(Event(Meeting()));

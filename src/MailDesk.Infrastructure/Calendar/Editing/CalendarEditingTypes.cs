@@ -1,5 +1,6 @@
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Invites;
+using NodaTime;
 
 namespace MailDesk.Infrastructure.Calendar.Editing;
 
@@ -100,7 +101,14 @@ public sealed record CalendarEditContext(
     bool CalendarWritable,
     int MaxAlarms = 5,
     bool WriteNoAlarmPlaceholder = false,
-    bool Force = false);
+    bool Force = false)
+{
+    /// <summary>
+    /// 本機時區：浮動與全天的系列以 UTC 寫的 <c>UNTIL</c> 換到這個時區的牆上時間與日期，與檢視的展開相同（截止那一天附近不會差一天）。
+    /// 沒有時以 UTC 解讀。
+    /// </summary>
+    public DateTimeZone? LocalZone { get; init; }
+}
 
 /// <summary>一次編輯：目標、範圍、看到的值與改成的值。</summary>
 /// <param name="Uid">事件的 <c>UID</c>。</param>

@@ -19,6 +19,7 @@ namespace MailDesk.Desktop.Calendar;
 /// 指標的處理只是轉接：位置換成檢視中的座標之後交給 <see cref="DragPress"/>、<see cref="DragMove"/> 與 <see cref="DragRelease"/>，
 /// 點擊判斷與預覽都以座標計算，所以行程內的測試可以直接以座標呼叫它們（模擬的滑鼠事件沒有座標）。
 /// 只有主辦人的事件可以拖曳：角色在指標第一次經過事件或按下時讀取，讀到之前不開始拖曳，來賓與唯讀的事件游標不變。
+/// 編輯器開著時不開始拖曳事件（由檢視模型說明原因）。
 /// </remarks>
 internal sealed partial class CalendarView
 {
@@ -110,7 +111,7 @@ internal sealed partial class CalendarView
                     return;
                 }
 
-                if (role != CalendarEventRole.Organizer)
+                if (role != CalendarEventRole.Organizer || !calendar.TryBeginDrag())
                 {
                     _drag = null;
                     return;
@@ -503,18 +504,19 @@ internal sealed partial class CalendarView
 
     private Rect Transform(UIElement element, Rect rect) => element.TransformToVisual(DragLayer).TransformBounds(rect);
 
-    /// <summary>按下的位置在時間格中事件的上下緣時是調整，其他位置是移動。</summary>
+    /// <summary>
+    /// 按下的位置在時間格中事件的上下緣時是調整，其他位置是移動；跨午夜的事件只有含開始（或結束）的那一段的上緣（或下緣）可以調整。
+    /// </summary>
     private CalendarDragKind KindAt(CalendarEventChip chip, Point point)
     {
-        if (!chip.IsDescendantOf(TimedEvents) || chip.ActualHeight < ResizableHeight)
+        if (!chip.IsDescendantOf(TimedEvents) || chip.ActualHeight < ResizableHeight
+            || chip.DataContext is not CalendarEventItemViewModel item || DropPointAt(point) is not { } at)
         {
             return CalendarDragKind.Move;
         }
 
         double y = ViewArea.TranslatePoint(point, chip).Y;
-        return y <= ResizeEdge ? CalendarDragKind.ResizeStart
-            : y >= chip.ActualHeight - ResizeEdge ? CalendarDragKind.ResizeEnd
-            : CalendarDragKind.Move;
+        return CalendarMoves.EdgeKind(item, at.Date, topEdge: y <= ResizeEdge, bottomEdge: y >= chip.ActualHeight - ResizeEdge);
     }
 
     private DependencyObject? HitAt(Point point)

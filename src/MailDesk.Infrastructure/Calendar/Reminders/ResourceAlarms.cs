@@ -36,7 +36,7 @@ internal sealed record ComponentAlarms(IReadOnlyList<AlarmTrigger> Triggers, Dat
 /// </summary>
 /// <remarks>
 /// 例外以 <c>RECURRENCE-ID</c> 對應到那一次發生，其他的發生取系列的提醒（同一個 <c>UID</c> 有多個系列元件時取序號最大、序號相同取較後面的，
-/// 與編輯相同）。<c>RANGE=THISANDFUTURE</c> 的例外只套用到它自己那一次，之後的發生仍取系列的提醒。
+/// 與編輯相同）。<c>RANGE=THISANDFUTURE</c> 的例外與檢視的展開相同，也套用到之後的發生（直到下一個這種例外）。
 /// 不可變，可以在執行緒之間共用。
 /// </remarks>
 internal sealed class ResourceAlarms
@@ -88,12 +88,16 @@ internal sealed class ResourceAlarms
                 .Select((component, index) => (component, index))
                 .OrderBy(item => item.component.Sequence).ThenBy(item => item.index)
                 .LastOrDefault().component;
-            List<(CalendarTime Id, int Sequence, ComponentAlarms Alarms)> exceptions = [];
+            CalendarTimeKind? seriesKind = master?.First("DTSTART") is { } seriesStart ? reader.TimeOf(seriesStart)?.Kind : null;
+            List<ExceptionAlarms> exceptions = [];
             foreach (EventComponent exception in group.Where(component => component.HasRecurrenceId))
             {
-                if (reader.TimeOf(exception.First("RECURRENCE-ID")!) is { } id)
+                IcalLine identifier = exception.First("RECURRENCE-ID")!;
+                if (reader.TimeOf(identifier) is { } id)
                 {
-                    exceptions.Add((id, exception.Sequence, Of(exception, reader)));
+                    // 與展開相同：開始的種類（全天、浮動、確切的時刻）與系列相同的 THISANDFUTURE 才套用到之後的發生
+                    bool range = EventReader.IsThisAndFuture(identifier) && seriesKind is { } kind && reader.TimeOf(exception.First("DTSTART")!)?.Kind == kind;
+                    exceptions.Add(new ExceptionAlarms(id, exception.Sequence, Of(exception, reader), range));
                 }
             }
 
@@ -104,7 +108,8 @@ internal sealed class ResourceAlarms
     }
 
     /// <summary>
-    /// 一次發生適用的提醒：有對應的例外時取例外的（同一個識別有多個時取序號最大的），否則取系列的；這個 <c>UID</c> 不在原文中時為 <see langword="null"/>。
+    /// 一次發生適用的提醒：有對應的例外時取例外的（同一個識別有多個時取序號最大的）；沒有時取在它之前最近的 <c>THISANDFUTURE</c> 例外的
+    /// （那個例外沒有提醒時就是沒有提醒）；都沒有時取系列的。這個 <c>UID</c> 不在原文中時為 <see langword="null"/>。
     /// </summary>
     public ComponentAlarms? For(string uid, CalendarTime? recurrenceId)
     {
@@ -116,14 +121,14 @@ internal sealed class ResourceAlarms
 
         if (recurrenceId is { } wanted)
         {
-            (CalendarTime Id, int Sequence, ComponentAlarms Alarms)? exception = alarms.Exceptions
-                .Where(item => FieldComparison.SameOccurrence(item.Id, wanted))
-                .OrderBy(item => item.Sequence)
-                .Cast<(CalendarTime Id, int Sequence, ComponentAlarms Alarms)?>()
-                .LastOrDefault();
-            if (exception is { } found)
+            if (Latest(alarms.Exceptions.Where(item => FieldComparison.SameOccurrence(item.Id, wanted))) is { } found)
             {
                 return found.Alarms;
+            }
+
+            if (alarms.Master is not null && Covering(alarms.Exceptions, wanted) is { } range)
+            {
+                return range.Alarms;
             }
         }
 
@@ -177,6 +182,33 @@ internal sealed class ResourceAlarms
         {
             return null;
         }
+    }
+
+    /// <summary>同一個識別的例外中序號最大的（序號相同取原文中較後面的）；沒有時為 <see langword="null"/>。</summary>
+    private static ExceptionAlarms? Latest(IEnumerable<ExceptionAlarms> exceptions) =>
+        exceptions.OrderBy(item => item.Sequence).LastOrDefault();
+
+    /// <summary>
+    /// 涵蓋 <paramref name="wanted"/> 的 <c>THISANDFUTURE</c> 例外：每個識別取序號最大的例外，其中帶 <c>THISANDFUTURE</c>、識別與那一次是同一種時間
+    /// 而且早於它的，取最晚的一個（與展開相同，之後的發生取它的時間與內容）。沒有時為 <see langword="null"/>。
+    /// </summary>
+    private static ExceptionAlarms? Covering(List<ExceptionAlarms> exceptions, CalendarTime wanted)
+    {
+        DateTimeOffset key = SeriesSlots.Key(wanted);
+        ExceptionAlarms? covering = null;
+        foreach (ExceptionAlarms exception in exceptions)
+        {
+            if (!exception.IsThisAndFuture || exception.Id.Kind != wanted.Kind || SeriesSlots.Key(exception.Id) >= key
+                || (covering is { } best && SeriesSlots.Key(best.Id) >= SeriesSlots.Key(exception.Id))
+                || !ReferenceEquals(Latest(exceptions.Where(item => FieldComparison.SameOccurrence(item.Id, exception.Id))), exception))
+            {
+                continue;
+            }
+
+            covering = exception;
+        }
+
+        return covering;
     }
 
     private static ComponentAlarms Of(EventComponent component, EventReader reader)
@@ -239,6 +271,9 @@ internal sealed class ResourceAlarms
         return new AlarmTrigger(end ? AlarmAnchor.End : AlarmAnchor.Start, (int)days, TimeSpan.FromSeconds(seconds), default, false);
     }
 
-    /// <summary>一個 <c>UID</c> 的系列與例外的提醒。</summary>
-    private sealed record EventAlarms(ComponentAlarms? Master, List<(CalendarTime Id, int Sequence, ComponentAlarms Alarms)> Exceptions);
+    /// <summary>一個 <c>UID</c> 的系列與例外的提醒（例外依原文中的順序）。</summary>
+    private sealed record EventAlarms(ComponentAlarms? Master, List<ExceptionAlarms> Exceptions);
+
+    /// <summary>一個例外：識別、序號、提醒，以及它是否套用到之後的發生（開始的種類與系列相同的 <c>THISANDFUTURE</c>）。</summary>
+    private sealed record ExceptionAlarms(CalendarTime Id, int Sequence, ComponentAlarms Alarms, bool IsThisAndFuture);
 }

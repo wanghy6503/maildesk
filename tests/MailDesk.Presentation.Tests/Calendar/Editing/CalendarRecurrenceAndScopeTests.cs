@@ -161,6 +161,78 @@ public sealed class CalendarRecurrenceAndScopeTests
     }
 
     [Fact]
+    public async Task A_custom_rule_follows_a_new_start_date_where_it_came_from_the_old_one_and_keeps_explicit_choices()
+    {
+        CalendarEventEditorViewModel editor = await _fixture.CreateAsync(CalendarTime.At(Taipei(2026, 12, 22, 10)));
+        CalendarRecurrenceEditorViewModel recurrence = editor.Recurrence;
+
+        void Apply(Action<CalendarRecurrenceEditorViewModel> configure)
+        {
+            recurrence.SelectedChoice = recurrence.Choices.Single(choice => choice.Kind == CalendarRecurrenceChoiceKind.Custom);
+            configure(recurrence);
+            recurrence.ApplyCustomCommand.Execute(null);
+        }
+
+        // 每週的星期預設是開始那一天（星期二）：開始改到星期三時跟著改，系列的第一次仍在開始那一天
+        Apply(r => r.IntervalText = "2");
+        Assert.Equal(new CalendarRecurrenceRule { Frequency = CalendarFrequency.Weekly, Interval = 2, Weekdays = CalendarWeekdays.Tuesday }, editor.Build().Recurrence);
+        editor.StartDate = new DateTime(2026, 12, 23);
+        Assert.Equal(new CalendarRecurrenceRule { Frequency = CalendarFrequency.Weekly, Interval = 2, Weekdays = CalendarWeekdays.Wednesday }, editor.Build().Recurrence);
+
+        // 明確選的星期保留
+        Apply(r => r.Weekdays.Single(day => day.Day == DayOfWeek.Monday).IsChecked = true);
+        editor.StartDate = new DateTime(2026, 12, 24);
+        Assert.Equal(CalendarWeekdays.Monday | CalendarWeekdays.Wednesday, editor.Build().Recurrence!.Weekdays);
+
+        // 每年：開始的月份與第幾個星期幾跟著改
+        editor.StartDate = new DateTime(2026, 12, 22);
+        Apply(r =>
+        {
+            r.SelectedFrequency = r.Frequencies.Single(option => option.Value == CalendarFrequency.Yearly);
+            r.IntervalText = "1";
+            r.SelectedMonthlyOption = r.MonthlyOptions.Single(option => option.Value == CalendarMonthlyMode.NthWeekday);
+        });
+        Assert.Equal(new CalendarRecurrenceRule { Frequency = CalendarFrequency.Yearly, Month = 12, NthWeekday = new CalendarNthWeekday(4, DayOfWeek.Tuesday) }, editor.Build().Recurrence);
+        editor.StartDate = new DateTime(2027, 1, 5);
+        Assert.Equal(new CalendarRecurrenceRule { Frequency = CalendarFrequency.Yearly, Month = 1, NthWeekday = new CalendarNthWeekday(1, DayOfWeek.Tuesday) }, editor.Build().Recurrence);
+
+        // 每月的某日
+        Apply(r =>
+        {
+            r.SelectedFrequency = r.Frequencies.Single(option => option.Value == CalendarFrequency.Monthly);
+            r.SelectedMonthlyOption = r.MonthlyOptions.Single(option => option.Value == CalendarMonthlyMode.MonthDay);
+        });
+        editor.StartDate = new DateTime(2027, 1, 9);
+        Assert.Equal(new CalendarRecurrenceRule { Frequency = CalendarFrequency.Monthly, MonthDay = 9 }, editor.Build().Recurrence);
+    }
+
+    [Fact]
+    public async Task The_open_custom_editor_follows_a_new_start_date_before_it_is_applied()
+    {
+        CalendarEventEditorViewModel editor = await _fixture.CreateAsync(CalendarTime.At(Taipei(2026, 12, 22, 10)));
+        CalendarRecurrenceEditorViewModel recurrence = editor.Recurrence;
+        recurrence.SelectedChoice = recurrence.Choices.Single(choice => choice.Kind == CalendarRecurrenceChoiceKind.Custom);
+
+        editor.StartDate = new DateTime(2026, 12, 24);
+
+        Assert.Equal([DayOfWeek.Thursday], recurrence.Weekdays.Where(day => day.IsChecked).Select(day => day.Day));
+        recurrence.ApplyCustomCommand.Execute(null);
+        Assert.Equal(new CalendarRecurrenceRule { Frequency = CalendarFrequency.Weekly, Weekdays = CalendarWeekdays.Thursday }, editor.Build().Recurrence);
+    }
+
+    [Fact]
+    public async Task Moving_the_start_of_a_series_keeps_the_seen_rule_for_the_editing_service_to_rotate()
+    {
+        CalendarEventFields seen = Meeting(fields => fields with { Recurrence = new CalendarRecurrenceRule { Frequency = CalendarFrequency.Weekly, Weekdays = CalendarWeekdays.Tuesday } });
+        CalendarEventEditorViewModel editor = await _fixture.OpenAsync(Occurrence(seen));
+
+        editor.StartDate = new DateTime(2026, 12, 23);
+
+        Assert.Same(seen.Recurrence, editor.Build().Recurrence);
+        Assert.False(editor.Recurrence.IsChanged);
+    }
+
+    [Fact]
     public async Task An_all_day_rule_ends_on_a_date()
     {
         CalendarEventEditorViewModel editor = await _fixture.CreateAsync(CalendarTime.OnDate(new DateOnly(2026, 12, 22)));

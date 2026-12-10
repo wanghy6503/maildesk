@@ -19,7 +19,7 @@ public static class UnsubscribeServiceCollectionExtensions
     /// 容器中必須另有主視窗的 <see cref="ConfirmationService"/>、<see cref="ToastService"/> 與 <see cref="LinkConfirmation"/>（<c>AddReaderHost</c>）。
     /// <see cref="IOneClickUnsubscriber"/>（<c>AddOneClickUnsubscribe</c>）是選用的：沒有時不提供一鍵退訂，依其餘的優先序選擇；
     /// <see cref="IComposeLauncher"/> 在第一次以 <c>mailto:</c> 退訂時才取得，沒有時（以範例資料啟動）改交給連結確認。
-    /// 獨立閱讀視窗不使用這個註冊（它的卡片沒有逐封的動作）。
+    /// 獨立閱讀視窗不使用這個註冊：每個視窗以自己的確認服務與連結確認另建一份，確認顯示在那個視窗上。
     /// </remarks>
     public static IServiceCollection AddUnsubscribeInterface(this IServiceCollection services)
     {

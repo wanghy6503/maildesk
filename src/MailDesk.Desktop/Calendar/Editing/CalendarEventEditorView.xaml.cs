@@ -42,6 +42,22 @@ internal sealed partial class CalendarEventEditorView : UserControl
         GuestsInput.AddHandler(RecipientChip.RemoveRequestedEvent, new RoutedEventHandler(OnRemoveRequested));
         GuestsInput.AddHandler(RecipientChip.EditRequestedEvent, new RoutedEventHandler(OnEditRequested));
         ScopeOverlay.PreviewKeyDown += OnScopeKeyDown;
+
+        // 時刻的文字框失去焦點才生效；打到一半的文字也交給編輯器，Esc 與離開編輯器時才會先確認捨棄
+        StartTimeBox.TextChanged += (_, _) =>
+        {
+            if (_editor is { } editor)
+            {
+                editor.StartTimeInput = StartTimeBox.Text;
+            }
+        };
+        EndTimeBox.TextChanged += (_, _) =>
+        {
+            if (_editor is { } editor)
+            {
+                editor.EndTimeInput = EndTimeBox.Text;
+            }
+        };
         TimeZoneSearch.PreviewKeyDown += OnTimeZoneSearchKeyDown;
         TimeZoneList.KeyDown += OnTimeZoneListKeyDown;
         TimeZoneList.MouseLeftButtonUp += (_, e) =>

@@ -108,6 +108,36 @@ public sealed class CalendarEventChangesTests : IDisposable
     }
 
     [Fact]
+    public async Task Only_the_part_holding_the_start_or_the_end_of_an_event_past_midnight_resizes_that_end()
+    {
+        CalendarEventItemViewModel train = await OpenWithAsync(
+            CalendarData.Timed(CalendarData.Work, "Night train", new DateTime(2026, 12, 22, 22, 0, 0), new DateTime(2026, 12, 23, 3, 0, 0)));
+        DateOnly first = new(2026, 12, 22);
+        DateOnly second = first.AddDays(1);
+
+        Assert.Equal(CalendarDragKind.ResizeStart, CalendarMoves.EdgeKind(train, first, topEdge: true, bottomEdge: false));
+        Assert.Equal(CalendarDragKind.Move, CalendarMoves.EdgeKind(train, first, topEdge: false, bottomEdge: true));
+        Assert.Equal(CalendarDragKind.Move, CalendarMoves.EdgeKind(train, second, topEdge: true, bottomEdge: false));
+        Assert.Equal(CalendarDragKind.ResizeEnd, CalendarMoves.EdgeKind(train, second, topEdge: false, bottomEdge: true));
+        Assert.Equal(CalendarDragKind.Move, CalendarMoves.EdgeKind(train, second, topEdge: false, bottomEdge: false));
+    }
+
+    [Fact]
+    public async Task A_drag_does_not_start_while_the_editor_is_open_and_the_reason_is_explained()
+    {
+        using var harness = new CalendarHarness(editor: new EditorFixture().Factory);
+        harness.Occurrences.Data.Add(Meeting("Design review", 10));
+        await harness.OpenAsync();
+        Assert.True(harness.Calendar.TryBeginDrag());
+
+        Assert.True(await harness.Calendar.NewEventAsync());
+
+        Assert.False(harness.Calendar.TryBeginDrag());
+        Assert.Equal(CalendarStrings.Get("Unavailable.EditorOpen"), harness.Notices[^1]);
+        Assert.True(harness.Calendar.IsEditorOpen);
+    }
+
+    [Fact]
     public async Task Guests_and_read_only_events_are_not_moved_and_the_reason_is_explained()
     {
         CalendarEventItemViewModel item = await OpenWithAsync(Meeting("Board meeting", 9));

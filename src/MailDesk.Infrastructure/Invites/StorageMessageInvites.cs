@@ -290,6 +290,14 @@ public sealed partial class StorageMessageInvites : IMessageInvites, IDisposable
         return true;
     }
 
+    /// <summary>
+    /// 郵件中解析出邀請的那一份行事曆檔（與 <see cref="ExportAsync"/> 寫出的是同一份），以那個部分宣告的字元集解碼的原文；
+    /// 沒有可以解析的邀請或無法下載時為 <see langword="null"/>。卡片上與行事曆有關的動作以它組成要寄的內容，
+    /// 所以宣告 Big5 等字元集的邀請的標題與地點不會變成亂碼。
+    /// </summary>
+    internal async Task<string?> ReadCalendarTextAsync(MessageId message, CancellationToken cancellationToken = default) =>
+        (await LoadAsync(message, cancellationToken).ConfigureAwait(false))?.Text;
+
     private static string Name(InviteAnswer answer) => answer switch
     {
         InviteAnswer.Accepted => "accepted",

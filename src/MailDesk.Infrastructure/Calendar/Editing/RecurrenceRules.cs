@@ -102,9 +102,10 @@ internal static class RecurrenceRules
 
     /// <summary>
     /// 規則可以表示時的 <see cref="CalendarRecurrenceRule"/>；否則為 <see langword="null"/>。
-    /// <paramref name="form"/> 是系列開始的寫法，決定截止的表示（全天是日期，其他是確切的時刻或浮動的牆上時間）。
+    /// <paramref name="form"/> 是系列開始的寫法，決定截止的表示（全天是日期，其他是確切的時刻或浮動的牆上時間）；
+    /// <paramref name="local"/> 是解讀全天與浮動的系列以 UTC 寫的截止的本機時區（見 <see cref="UntilOf"/>）。
     /// </summary>
-    public static CalendarRecurrenceRule? Represent(RuleValue rule, TimeForm form)
+    public static CalendarRecurrenceRule? Represent(RuleValue rule, TimeForm form, DateTimeZone? local = null)
     {
         ArgumentNullException.ThrowIfNull(rule);
         if (rule.Parts.Any(part => !Allowed.Contains(part.Key.Trim().ToUpperInvariant()))
@@ -146,7 +147,7 @@ internal static class RecurrenceRules
         CalendarTime? until = null;
         if (rule.Get("UNTIL") is { } untilText)
         {
-            if (count is not null || UntilOf(untilText, form) is not { } value)
+            if (count is not null || UntilOf(untilText, form, local) is not { } value)
             {
                 return null;
             }
@@ -327,9 +328,10 @@ internal static class RecurrenceRules
 
     /// <summary>
     /// 截止的值換成 <see cref="CalendarTime"/>：全天的系列是日期；系列代表確切時刻時是時刻（只寫日期的截止包含那一整天，沒有 <c>Z</c> 的以系列的時區解讀）；
-    /// 浮動的系列是牆上時間。值無法讀取時為 <see langword="null"/>。
+    /// 浮動的系列是牆上時間。全天與浮動（包括無法辨識的時區）的系列以 UTC 寫的截止換到 <paramref name="local"/> 的日期或牆上時間，
+    /// 與檢視的展開相同；沒有時以 UTC 解讀。值無法讀取時為 <see langword="null"/>。
     /// </summary>
-    public static CalendarTime? UntilOf(string text, TimeForm form)
+    public static CalendarTime? UntilOf(string text, TimeForm form, DateTimeZone? local = null)
     {
         if (!IcalValues.TryParse(text, out DateTime wall, out bool hasTime, out bool isUtc))
         {
@@ -338,7 +340,7 @@ internal static class RecurrenceRules
 
         if (form.Kind == TimeFormKind.Date)
         {
-            return CalendarTime.OnDate(DateOnly.FromDateTime(wall));
+            return CalendarTime.OnDate(DateOnly.FromDateTime(isUtc && hasTime ? LocalWall(wall, local) : wall));
         }
 
         DateTime inclusive = hasTime ? wall : wall.Date.Add(new TimeSpan(23, 59, 59));
@@ -347,11 +349,17 @@ internal static class RecurrenceRules
             Instant instant = Instant.FromDateTimeUtc(DateTime.SpecifyKind(wall, DateTimeKind.Utc));
             return form.Zone is { } zone
                 ? CalendarTime.At(TimeZones.CalendarTimeZoneResolver.Moment(instant.InZone(zone)))
-                : CalendarTime.FloatingAt(wall);
+                : CalendarTime.FloatingAt(LocalWall(wall, local));
         }
 
         return form.Time(inclusive);
     }
+
+    /// <summary>UTC 的時間在本機時區的牆上時間；年份在可以表示的兩端時照原樣（換算會超出範圍）。</summary>
+    private static DateTime LocalWall(DateTime utc, DateTimeZone? local) =>
+        utc.Year is > 1 and < 9999
+            ? Instant.FromDateTimeUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).InZone(local ?? DateTimeZone.Utc).LocalDateTime.ToDateTimeUnspecified()
+            : utc;
 
     private static bool IsOrdinal(int ordinal) => ordinal is >= 1 and <= 5 || ordinal == -1;
 

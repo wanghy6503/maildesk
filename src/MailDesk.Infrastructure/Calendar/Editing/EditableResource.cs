@@ -125,7 +125,7 @@ internal sealed class EditableResource
             {
                 _ruleRead = true;
                 _rule = Master is not null && Rules is [{ Value: { } value }] && !Master.All("RDATE").Any() && !Master.All("EXRULE").Any()
-                    ? RecurrenceRules.Represent(RuleValue.Parse(value), MasterTimes!.Form)
+                    ? RecurrenceRules.Represent(RuleValue.Parse(value), MasterTimes!.Form, Context.LocalZone)
                     : null;
             }
 
@@ -269,7 +269,7 @@ internal sealed class EditableResource
     public SeriesOccurrence? Slot(CalendarTime slot) => Slots?.Find(slot) is { } found && !IsExcluded(slot) ? found : null;
 
     /// <summary>系列的位置的判斷（只含時區與系列元件的縮小原文）；只用於重複的系列，無法展開時為 <see langword="null"/>。</summary>
-    public SeriesSlots? Slots => _slots ??= SeriesSlots.Create(Zones, Master!.Block);
+    public SeriesSlots? Slots => _slots ??= SeriesSlots.Create(Zones, Master!.Block, untilZone: Context.LocalZone);
 
     /// <summary>
     /// 位置被 <c>EXDATE</c> 排除（以原文的每個值判斷；展開只採用前面一部分的值）。與展開相同，以系列的牆上時間比對：
@@ -363,7 +363,7 @@ internal sealed class EditableResource
         }
 
         TimeSpan reach = ranges.Select(item => Times[item.Block]).Select(times => (SeriesSlots.Key(times.Start) - SeriesSlots.Key(times.RecurrenceId!.Value)).Duration()).Max();
-        _displaySlots ??= SeriesSlots.Create(Zones, Master!.Block, ranges.Select(item => item.Block));
+        _displaySlots ??= SeriesSlots.Create(Zones, Master!.Block, ranges.Select(item => item.Block), Context.LocalZone);
         return _displaySlots?.Find(slot, reach);
     }
 

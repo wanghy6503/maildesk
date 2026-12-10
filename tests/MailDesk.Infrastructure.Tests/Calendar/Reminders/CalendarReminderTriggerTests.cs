@@ -132,6 +132,42 @@ public sealed class CalendarReminderTriggerTests
     }
 
     [Fact]
+    public async Task A_this_and_future_exception_gives_its_time_and_reminders_to_the_later_occurrences()
+    {
+        // 第二次起改到 12:00、提醒改成一小時前；之後的每一次都依它提醒，與檢視顯示的時間相同
+        const string future = "BEGIN:VEVENT\r\nUID:daily\r\nRECURRENCE-ID;RANGE=THISANDFUTURE:20261211T100000Z\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261211T120000Z\r\nDTEND:20261211T130000Z\r\nSUMMARY:Moved\r\n"
+            + "BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nTRIGGER:-PT1H\r\nEND:VALARM\r\nEND:VEVENT\r\n";
+        await using ReminderFixture fixture = await ReminderFixture.CreateAsync("2026-12-10T09:00:00Z");
+        await fixture.PutAsync(
+            "daily",
+            Event("daily", "DTSTART:20261210T100000Z", "DTEND:20261210T110000Z", "RRULE:FREQ=DAILY;COUNT=4\r\n" + Alarm("TRIGGER:-PT10M"))
+                .Replace("END:VCALENDAR", future + "END:VCALENDAR", StringComparison.Ordinal));
+        await fixture.StartAsync();
+
+        await fixture.RunUntilAsync("2026-12-14T00:00:00Z");
+
+        Assert.Equal(
+            [(At("2026-12-10T09:50:00Z"), "Review"), (At("2026-12-11T11:00:00Z"), "Moved"), (At("2026-12-12T11:00:00Z"), "Moved"), (At("2026-12-13T11:00:00Z"), "Moved")],
+            fixture.Notified.Select(reminder => (reminder.TriggerAt, reminder.Summary)));
+    }
+
+    [Fact]
+    public async Task A_this_and_future_exception_without_reminders_silences_the_later_occurrences()
+    {
+        const string future = "BEGIN:VEVENT\r\nUID:daily\r\nRECURRENCE-ID;RANGE=THISANDFUTURE:20261211T100000Z\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261211T100000Z\r\nDTEND:20261211T110000Z\r\nSUMMARY:Quiet\r\nEND:VEVENT\r\n";
+        await using ReminderFixture fixture = await ReminderFixture.CreateAsync("2026-12-10T09:00:00Z");
+        await fixture.PutAsync(
+            "daily",
+            Event("daily", "DTSTART:20261210T100000Z", "DTEND:20261210T110000Z", "RRULE:FREQ=DAILY;COUNT=3\r\n" + Alarm("TRIGGER:-PT10M"))
+                .Replace("END:VCALENDAR", future + "END:VCALENDAR", StringComparison.Ordinal));
+        await fixture.StartAsync();
+
+        await fixture.RunUntilAsync("2026-12-13T00:00:00Z");
+
+        Assert.Equal([At("2026-12-10T09:50:00Z")], fixture.Notified.Select(reminder => reminder.TriggerAt));
+    }
+
+    [Fact]
     public async Task Only_display_and_audio_reminders_count_and_a_repeating_reminder_fires_only_its_first_time()
     {
         await using ReminderFixture fixture = await ReminderFixture.CreateAsync("2026-12-10T09:00:00Z");

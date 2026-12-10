@@ -28,8 +28,11 @@ internal sealed class SeriesSlots
 
     private SeriesSlots(RecurrenceSeries series) => _series = series;
 
-    /// <summary>以縮小的原文建立；無法解讀時為 <see langword="null"/>。</summary>
-    public static SeriesSlots? Create(IEnumerable<IcalBlock> zones, IcalBlock series, IEnumerable<IcalBlock>? others = null)
+    /// <summary>
+    /// 以縮小的原文建立；無法解讀時為 <see langword="null"/>。<paramref name="untilZone"/> 是解讀浮動與全天的系列以 UTC 寫的截止的本機時區
+    /// （與檢視的展開相同，系列的最後一次一致）；沒有時是 UTC。位置的判斷本身仍以 UTC 解讀浮動與全天的時間。
+    /// </summary>
+    public static SeriesSlots? Create(IEnumerable<IcalBlock> zones, IcalBlock series, IEnumerable<IcalBlock>? others = null, DateTimeZone? untilZone = null)
     {
         var text = new StringBuilder("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:");
         text.Append(CalendarEventEditor.ProductId).Append("\r\n");
@@ -39,7 +42,8 @@ internal sealed class SeriesSlots
         }
 
         text.Append("END:VCALENDAR\r\n");
-        return CalendarResourceExpander.Load(text.ToString(), [], Local) is [var loaded, ..] ? new SeriesSlots(loaded) : null;
+        // 載入時的時區只用來解讀浮動與全天的系列以 UTC 寫的截止；展開的視窗與結果仍以 UTC 解讀
+        return CalendarResourceExpander.Load(text.ToString(), [], untilZone ?? Local) is [var loaded, ..] ? new SeriesSlots(loaded) : null;
     }
 
     /// <summary>位置在視窗中比較用的時刻：時刻照原樣，全天是那一天的 UTC 午夜，浮動是牆上時間當作 UTC。</summary>
