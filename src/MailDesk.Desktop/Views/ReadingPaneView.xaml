@@ -44,8 +44,13 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
           <!-- 閱讀檢視佔據清單的位置時（閱讀窗格關閉或視窗太窄），主旨前方是回到清單的按鈕 -->
           <Border x:Name="Leading"
+                  Grid.RowSpan="2"
                   Margin="0,0,8,0"
                   VerticalAlignment="Center"
                   Visibility="Collapsed" />
@@ -55,8 +60,33 @@
                      Style="{DynamicResource Md.Text.Title}"
                      Text="{Binding Reading.Subject}"
                      TextTrimming="CharacterEllipsis" />
+          <!--
+            主旨之下是討論串的標籤（只有使用標籤的帳號），以與清單中狀態標籤相同的中性標籤呈現；標籤沒有自己的顏色。
+            放在主旨之下而不是同一行，主旨才能照常以省略號截斷。整組以「標籤：…」為名，每個標籤再念出自己的名稱
+          -->
+          <ItemsControl x:Name="Labels"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Margin="0,4,0,0"
+                        AutomationProperties.AutomationId="MailDesk.ReadingPane.Labels"
+                        AutomationProperties.Name="{Binding Reading.HeaderLabelsName}"
+                        Focusable="False"
+                        ItemsSource="{Binding Reading.HeaderLabels}"
+                        Visibility="{Binding Reading.HasHeaderLabels, Converter={StaticResource MailDesk.BooleanToVisibility}}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <mail:StatusTag Margin="0,0,4,4" Text="{Binding Mode=OneTime}" ToolTip="{Binding Mode=OneTime}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <!-- 討論串有還沒送到伺服器的變更、而且已經過了一段時間：圖示與它的說明（含帳號的狀態） -->
           <mail:StatusIcon x:Name="PendingSync"
+                           Grid.RowSpan="2"
                            Grid.Column="2"
                            Margin="8,0,0,0"
                            VerticalAlignment="Center"
@@ -66,6 +96,7 @@
                            Symbol="ArrowSync20"
                            Visibility="Collapsed" />
           <StackPanel x:Name="Actions"
+                      Grid.RowSpan="2"
                       Grid.Column="3"
                       Margin="12,0,0,0"
                       VerticalAlignment="Center"

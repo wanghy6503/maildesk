@@ -98,6 +98,7 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
     private ReadingState _state;
     private string? _subject;
     private bool _hasSubject;
+    private IReadOnlyList<string> _headerLabels = [];
     private bool _isLoading;
     private bool _isRetained;
     private bool _showHidden;
@@ -259,6 +260,27 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         get => _hasSubject;
         private set => SetProperty(ref _hasSubject, value);
     }
+
+    /// <summary>討論串標頭的標籤名稱（排除規則見 <see cref="ThreadHeaderLabels"/>）；沒有時是空的。</summary>
+    public IReadOnlyList<string> HeaderLabels
+    {
+        get => _headerLabels;
+        private set
+        {
+            if (SetProperty(ref _headerLabels, value))
+            {
+                OnPropertyChanged(nameof(HasHeaderLabels));
+                OnPropertyChanged(nameof(HeaderLabelsName));
+            }
+        }
+    }
+
+    public bool HasHeaderLabels => _headerLabels.Count > 0;
+
+    /// <summary>標頭標籤區的輔助名稱，例如「標籤：工作、旅行」；沒有標籤時為 <see langword="null"/>。</summary>
+    public string? HeaderLabelsName => _headerLabels.Count > 0
+        ? _text.Format("HeaderLabels", string.Join(_text["LabelSeparator"], _headerLabels))
+        : null;
 
     /// <summary>閱讀頁上的卡片與摺疊群組，依顯示順序。</summary>
     public IReadOnlyList<ReadingItem> Items { get; private set; } = [];
@@ -917,6 +939,7 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
         _rawSubject = string.Empty;
         Subject = null;
         HasSubject = false;
+        HeaderLabels = [];
         IsLoading = false;
         IsRetained = false;
         if (had)
@@ -955,6 +978,13 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
             Subject = HasSubject ? subject : _text["NoSubject"];
             _cards.SelfAddress = await SelfAddressAsync(content.Account, cancellationToken);
             _viewingDiscarded = await ViewingDiscardedAsync(cancellationToken);
+            IReadOnlyList<string> labels = await HeaderLabelsAsync(content, cancellationToken);
+            if (_thread != thread)
+            {
+                return;
+            }
+
+            HeaderLabels = labels;
 
             MergeMessages(content.Messages, reload);
             await LoadConflictsAsync(cancellationToken);
@@ -1190,6 +1220,23 @@ public sealed partial class ReadingViewModel : ObservableObject, IDisposable
 
     private static IEnumerable<MailFolder> Flatten(IEnumerable<MailFolder> folders) =>
         folders.SelectMany(folder => Flatten(folder.Children).Prepend(folder));
+
+    /// <summary>
+    /// 標頭的標籤：目前檢視的標籤依 <see cref="ViewingDiscardedAsync"/> 同樣的檢視（獨立閱讀視窗以開啟當時的檢視為準）。
+    /// 討論串沒有標籤時不讀取帳號目錄。
+    /// </summary>
+    private async Task<IReadOnlyList<string>> HeaderLabelsAsync(ThreadContent content, CancellationToken cancellationToken)
+    {
+        if (content.Labels.Count == 0)
+        {
+            return [];
+        }
+
+        MailboxView view = _fixedThread is null ? _workspace.CurrentView : _fixedView;
+        MailboxDirectory directory = await _directory.GetAsync(cancellationToken);
+        IReadOnlyList<MailFolder> folders = directory.Accounts.FirstOrDefault(entry => entry.Account.Id == content.Account)?.Folders ?? [];
+        return ThreadHeaderLabels.Visible(content.Labels, view, folders);
+    }
 
     /// <summary>對展開而只有標頭的郵件請求內文與內嵌部分；最後一封展開的是被顯示的那一封。</summary>
     private async Task RequestBodiesAsync(CancellationToken cancellationToken)
