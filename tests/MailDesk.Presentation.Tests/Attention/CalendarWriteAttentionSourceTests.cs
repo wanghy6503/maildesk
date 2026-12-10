@@ -12,6 +12,8 @@ namespace MailDesk.Presentation.Tests.Attention;
 /// <summary>
 /// 行事曆寫入的需要處理項目：每筆一個不能略過的項目，標題是事件、說明是種類與原因；處理時選擇再試一次或放棄，
 /// 副本已刪除時改為以邀請郵件重新加入行事曆（成功後放棄原本的寫入），沒有郵件時只能放棄；寫入改變時重新讀取。
+/// 事件的編輯：每種動作的說明、已分歧時列出欄位並可以以我的修改覆寫或放棄，事件或那一次已不存在時只能放棄；
+/// 每一種寫入與原因在兩種語言都有說明。
 /// </summary>
 public sealed class CalendarWriteAttentionSourceTests : IDisposable
 {
@@ -19,6 +21,7 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
     private readonly AttentionService _attention = new(new InMemorySettingsStore(), new TestClock());
     private readonly FakeWrites _writes = new();
     private readonly FakeInvites _invites = new();
+    private readonly FakeEditing _editing = new();
     private readonly RecordingConfirmationPresenter _confirmations = new();
     private readonly List<Exception> _failures = [];
 
@@ -125,6 +128,117 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
         Assert.Equal(["discard"], _writes.Calls);
     }
 
+    [Theory]
+    [InlineData(CalendarWriteKind.Create, "無法建立事件：伺服器拒絕了這次寫入")]
+    [InlineData(CalendarWriteKind.Edit, "無法修改事件：伺服器拒絕了這次寫入")]
+    [InlineData(CalendarWriteKind.Delete, "無法刪除事件：伺服器拒絕了這次寫入")]
+    [InlineData(CalendarWriteKind.Split, "無法修改這一次及之後的事件：伺服器拒絕了這次寫入")]
+    [InlineData(CalendarWriteKind.Restore, "無法復原事件：伺服器拒絕了這次寫入")]
+    public async Task Editing_problems_say_which_action_failed(CalendarWriteKind kind, string description)
+    {
+        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.Rejected, kind, "產品週會"));
+        using CalendarWriteAttentionSource source = Source();
+
+        source.Start();
+        await source.CurrentLoad;
+
+        AttentionItem item = Assert.Single(_attention.Items);
+        Assert.Equal(("產品週會", description), (item.Title, item.Description));
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryKindAndReason))]
+    public async Task Every_kind_and_reason_has_a_description_in_both_languages(CalendarWriteKind kind, CalendarWriteProblemReason reason, string culture)
+    {
+        using CultureScope scope = culture == "en-US" ? CultureScope.English() : CultureScope.Chinese();
+        _writes.Problems.Add(Problem(1, reason, kind, "Review") with { DivergedFields = reason == CalendarWriteProblemReason.Diverged ? [CalendarEditableField.Time] : [] });
+        using CalendarWriteAttentionSource source = Source();
+
+        source.Start();
+        await source.CurrentLoad;
+
+        Assert.Empty(_failures);
+        AttentionItem item = Assert.Single(_attention.Items);
+        Assert.False(string.IsNullOrWhiteSpace(item.Description));
+        Assert.DoesNotContain("{", item.Description, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_diverged_edit_lists_the_fields_changed_elsewhere_and_can_be_overwritten_with_my_changes()
+    {
+        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.Diverged, CalendarWriteKind.Edit, "產品週會") with
+        {
+            DivergedFields = [CalendarEditableField.Summary, CalendarEditableField.Time],
+        });
+        using CalendarWriteAttentionSource source = Source();
+        source.Start();
+        await source.CurrentLoad;
+
+        AttentionItem item = Assert.Single(_attention.Items);
+        Assert.Equal("無法修改事件：這個事件在其他地方被修改了（標題、時間），沒有寫入", item.Description);
+        Task resolving = item.PrimaryAction.Invoke();
+        (ConfirmationDialog dialog, TaskCompletionSource<ConfirmationResult> result) = Assert.Single(_confirmations.Shown);
+        Assert.Equal(("以我的修改覆寫", "放棄我的修改"), (dialog.PrimaryText, dialog.SecondaryText));
+        result.SetResult(new ConfirmationResult(ConfirmationChoice.Primary, false));
+        await resolving;
+
+        Assert.Equal([new CalendarChangeId(1)], _editing.Overwritten);
+        Assert.Empty(_writes.Calls);
+    }
+
+    [Fact]
+    public async Task A_diverged_edit_can_be_discarded_instead()
+    {
+        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.Diverged, CalendarWriteKind.Delete, "產品週會") with { DivergedFields = [CalendarEditableField.Location] });
+        using CalendarWriteAttentionSource source = Source();
+        source.Start();
+        await source.CurrentLoad;
+
+        Task resolving = Assert.Single(_attention.Items).PrimaryAction.Invoke();
+        _confirmations.Shown[0].Result.SetResult(new ConfirmationResult(ConfirmationChoice.Secondary, false));
+        await resolving;
+
+        Assert.Empty(_editing.Overwritten);
+        Assert.Equal(["discard"], _writes.Calls);
+    }
+
+    [Fact]
+    public async Task An_edit_whose_event_was_deleted_elsewhere_can_only_be_discarded()
+    {
+        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.Diverged, CalendarWriteKind.Edit, "產品週會"));
+        using CalendarWriteAttentionSource source = Source();
+        source.Start();
+        await source.CurrentLoad;
+
+        AttentionItem item = Assert.Single(_attention.Items);
+        Assert.Equal("無法修改事件：這個事件或這一次已在其他地方刪除或移動，不能以你的修改覆寫", item.Description);
+        Task resolving = item.PrimaryAction.Invoke();
+        (ConfirmationDialog dialog, TaskCompletionSource<ConfirmationResult> result) = Assert.Single(_confirmations.Shown);
+        Assert.Equal(("放棄我的修改", null), (dialog.PrimaryText, dialog.SecondaryText));
+        result.SetResult(new ConfirmationResult(ConfirmationChoice.Primary, false));
+        await resolving;
+
+        Assert.Empty(_editing.Overwritten);
+        Assert.Equal(["discard"], _writes.Calls);
+    }
+
+    [Fact]
+    public async Task Without_event_editing_a_diverged_edit_can_only_be_discarded()
+    {
+        _writes.Problems.Add(Problem(1, CalendarWriteProblemReason.Diverged, CalendarWriteKind.Edit, "產品週會") with { DivergedFields = [CalendarEditableField.Summary] });
+        using var source = new CalendarWriteAttentionSource(_attention, _writes, _invites, new ConfirmationService(_confirmations), new InlineSynchronizationContext(), _failures.Add);
+        source.Start();
+        await source.CurrentLoad;
+
+        Task resolving = Assert.Single(_attention.Items).PrimaryAction.Invoke();
+        (ConfirmationDialog dialog, TaskCompletionSource<ConfirmationResult> result) = Assert.Single(_confirmations.Shown);
+        Assert.Equal(("放棄我的修改", null), (dialog.PrimaryText, dialog.SecondaryText));
+        result.SetResult(new ConfirmationResult(ConfirmationChoice.Primary, false));
+        await resolving;
+
+        Assert.Equal(["discard"], _writes.Calls);
+    }
+
     [Fact]
     public async Task Disposing_withdraws_the_items_and_a_failed_read_is_reported()
     {
@@ -144,6 +258,22 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
         Assert.Empty(_attention.Items);
     }
 
+    /// <summary>每一種寫入與每一種原因，在台灣繁體中文與英文。</summary>
+    public static TheoryData<CalendarWriteKind, CalendarWriteProblemReason, string> EveryKindAndReason()
+    {
+        var data = new TheoryData<CalendarWriteKind, CalendarWriteProblemReason, string>();
+        foreach (CalendarWriteKind kind in Enum.GetValues<CalendarWriteKind>())
+        {
+            foreach (CalendarWriteProblemReason reason in Enum.GetValues<CalendarWriteProblemReason>())
+            {
+                data.Add(kind, reason, "zh-TW");
+                data.Add(kind, reason, "en-US");
+            }
+        }
+
+        return data;
+    }
+
     private static CalendarWriteProblem Problem(long id, CalendarWriteProblemReason reason, CalendarWriteKind kind, string summary, MessageId? message = null) =>
         new(new CalendarChangeId(id), new AccountId(1), kind, reason, summary, FixedTimeProvider.Thursday, message);
 
@@ -153,7 +283,32 @@ public sealed class CalendarWriteAttentionSourceTests : IDisposable
         _invites,
         new ConfirmationService(_confirmations),
         new InlineSynchronizationContext(),
-        _failures.Add);
+        _failures.Add,
+        _editing);
+
+    /// <summary>只記錄以我的修改覆寫的事件編輯。</summary>
+    private sealed class FakeEditing : ICalendarEditing
+    {
+        public List<CalendarChangeId> Overwritten { get; } = [];
+
+        public Task OverwriteAsync(CalendarChangeId change, CancellationToken cancellationToken = default)
+        {
+            Overwritten.Add(change);
+            return Task.CompletedTask;
+        }
+
+        public Task<EditableCalendarEvent?> LoadAsync(CalendarResourceId resource, CalendarTime? occurrence, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<CalendarInfo>> GetWritableCalendarsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<CalendarId?> GetDefaultCalendarAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<CalendarEventEditResult> CreateAsync(CalendarCreateRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<CalendarEventEditResult> UpdateAsync(CalendarUpdateRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<CalendarEventEditResult> DeleteAsync(CalendarDeleteRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
 
     private sealed class FakeWrites : ICalendarWrites
     {

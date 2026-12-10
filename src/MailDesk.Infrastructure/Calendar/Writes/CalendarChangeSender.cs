@@ -318,10 +318,11 @@ public sealed partial class CalendarChangeSender
         DavResourceResult readBack = await client.GetAsync(result.Href, cancellationToken).ConfigureAwait(false);
         if (readBack.Outcome != DavResourceOutcome.Succeeded || readBack.ETag is null || readBack.Content is null)
         {
-            // 寫入已經成功，只是讀不回來：意圖保留，下一輪的同步會取得伺服器的版本，重新套用時內容不會改變
+            // 寫入已經成功，只是讀不回來：意圖保留，下一輪的同步會取得伺服器的版本，重新套用時內容不會改變。
+            // 同一個資源之後的意圖也留到下一輪（它們要以伺服器的新版本為基準），但這不是衝突，不累計衝突的輪數
             return (null, null, readBack.Outcome is DavResourceOutcome.Transient or DavResourceOutcome.CredentialRejected
                 ? Step.Stopped(readBack)
-                : Step.Done(sent: false));
+                : Step.Later());
         }
 
         return (readBack.ETag, readBack.Content, null);

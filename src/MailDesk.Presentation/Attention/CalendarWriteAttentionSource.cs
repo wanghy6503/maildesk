@@ -8,10 +8,11 @@ using MailDesk.Presentation.Reading;
 namespace MailDesk.Presentation.Attention;
 
 /// <summary>
-/// 行事曆的寫入（加入行事曆、寫回回覆狀態）被放棄或暫停而需要使用者處理的項目：每筆一個不能略過的項目，主要的動作以對話框
-/// 讓使用者處理：連續衝突與伺服器拒絕可以再試一次或放棄；副本已在伺服器刪除時以原本的邀請郵件重新加入行事曆或放棄；
-/// 其他原因（行事曆已刪除或不可寫入、不再是與會者、副本已是另一個事件、內容無法安全地修改）再試也不會成功，只能放棄。
-/// 寫入完成或被放棄之後項目消失。
+/// 行事曆的寫入（加入行事曆、寫回回覆狀態，以及事件的建立、修改、刪除、分割與復原）被放棄或暫停而需要使用者處理的項目：
+/// 每筆一個不能略過的項目，說明動作、事件的標題與原因，主要的動作以對話框讓使用者處理：連續衝突與伺服器拒絕可以再試一次或放棄；
+/// 副本已在伺服器刪除時以原本的邀請郵件重新加入行事曆或放棄；事件在其他地方被修改（已分歧）時列出衝突的欄位，可以以我的修改覆寫或放棄
+/// （事件或那一次已在其他地方刪除或移動時只能放棄）；其他原因（行事曆已刪除或不可寫入、不再是與會者、副本已是另一個事件、
+/// 內容無法安全地修改）再試也不會成功，只能放棄。寫入完成或被放棄之後項目消失。
 /// </summary>
 /// <remarks>
 /// 啟動時讀取一次（問題可能發生在上一次執行），之後每當待送出或需要處理的寫入改變再讀一次。
@@ -26,9 +27,11 @@ public sealed class CalendarWriteAttentionSource : IDisposable
     public const string Kind = "calendar.write";
 
     private readonly StringTable _text = InviteStrings.Table;
+    private readonly StringTable _edits = AttentionStrings.Table;
     private readonly AttentionService _attention;
     private readonly ICalendarWrites _writes;
     private readonly IMessageInvites? _invites;
+    private readonly ICalendarEditing? _editing;
     private readonly ConfirmationService _confirmations;
     private readonly SynchronizationContext _ui;
     private readonly Action<Exception> _onFailure;
@@ -42,13 +45,15 @@ public sealed class CalendarWriteAttentionSource : IDisposable
     /// <param name="confirmations">選擇處理方式的對話框。</param>
     /// <param name="ui">介面執行緒的同步內容。</param>
     /// <param name="onFailure">讀取失敗時呼叫（已在介面執行緒上）；項目維持原狀。</param>
+    /// <param name="editing">事件的編輯：已分歧的修改以我的修改覆寫；沒有時只能放棄。</param>
     public CalendarWriteAttentionSource(
         AttentionService attention,
         ICalendarWrites writes,
         IMessageInvites? invites,
         ConfirmationService confirmations,
         SynchronizationContext ui,
-        Action<Exception> onFailure)
+        Action<Exception> onFailure,
+        ICalendarEditing? editing = null)
     {
         ArgumentNullException.ThrowIfNull(attention);
         ArgumentNullException.ThrowIfNull(writes);
@@ -58,6 +63,7 @@ public sealed class CalendarWriteAttentionSource : IDisposable
         _attention = attention;
         _writes = writes;
         _invites = invites;
+        _editing = editing;
         _confirmations = confirmations;
         _ui = ui;
         _onFailure = onFailure;
@@ -129,15 +135,38 @@ public sealed class CalendarWriteAttentionSource : IDisposable
         AttentionPriority.Normal,
         new AttentionAction(_text["AttentionAction"], () => ResolveAsync(problem)));
 
-    private string Description(CalendarWriteProblem problem) => _text.Format(
-        problem.Kind == CalendarWriteKind.AddToCalendar ? "AttentionAddFailed" : "AttentionAnswerFailed",
-        _text[$"AttentionReason{problem.Reason}"]);
+    /// <summary>說明：動作（加入行事曆、寫回回覆狀態，或事件的建立、修改、刪除、分割、復原）與原因。</summary>
+    private string Description(CalendarWriteProblem problem) => problem.Kind switch
+    {
+        CalendarWriteKind.AddToCalendar => _text.Format("AttentionAddFailed", Reason(problem)),
+        CalendarWriteKind.WriteBackAnswer => _text.Format("AttentionAnswerFailed", Reason(problem)),
+        _ => _edits.Format($"CalendarEdit.{problem.Kind}Failed", Reason(problem)),
+    };
+
+    /// <summary>原因：已分歧時列出衝突的欄位，事件或那一次已不存在時說明不能覆寫。</summary>
+    private string Reason(CalendarWriteProblem problem)
+    {
+        if (problem.Reason != CalendarWriteProblemReason.Diverged)
+        {
+            return _text[$"AttentionReason{problem.Reason}"];
+        }
+
+        return problem.DivergedFields.Count == 0
+            ? _edits["CalendarEdit.Missing"]
+            : _edits.Format("CalendarEdit.Diverged", string.Join(_edits["CalendarEdit.FieldSeparator"], problem.DivergedFields.Select(field => _edits[$"CalendarEdit.Field.{field}"])));
+    }
 
     /// <summary>
     /// 讓使用者選擇處理方式（見類別的說明）。重新加入成功排入之後放棄原本的寫入；重新加入沒有排入時原本的項目保留。
     /// </summary>
     private async Task ResolveAsync(CalendarWriteProblem problem)
     {
+        if (problem.Reason == CalendarWriteProblemReason.Diverged)
+        {
+            await ResolveDivergedAsync(problem);
+            return;
+        }
+
         bool addAgain = problem.Reason == CalendarWriteProblemReason.CopyDeleted && problem.SourceMessage is not null && _invites is not null;
         bool retry = problem.Reason is CalendarWriteProblemReason.RepeatedConflicts or CalendarWriteProblemReason.Rejected;
         string primary = addAgain ? "AttentionAddAgain" : retry ? "AttentionRetry" : "AttentionDiscard";
@@ -161,6 +190,27 @@ public sealed class CalendarWriteAttentionSource : IDisposable
         else if (result.Choice == ConfirmationChoice.Primary)
         {
             await _writes.RetryAsync(problem.Change, CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// 已分歧：有衝突的欄位而且可以編輯事件時以我的修改覆寫或放棄；事件或那一次已不存在（沒有欄位）時只能放棄。
+    /// </summary>
+    private async Task ResolveDivergedAsync(CalendarWriteProblem problem)
+    {
+        bool overwrite = problem.DivergedFields.Count > 0 && _editing is not null;
+        var request = new ConfirmationRequest(_text["AttentionDialogTitle"], Description(problem), _edits[overwrite ? "CalendarEdit.Overwrite" : "CalendarEdit.Discard"])
+        {
+            SecondaryText = overwrite ? _edits["CalendarEdit.Discard"] : null,
+        };
+        ConfirmationResult result = await _confirmations.ConfirmAsync(request);
+        if (result.Choice == ConfirmationChoice.Primary && overwrite)
+        {
+            await _editing!.OverwriteAsync(problem.Change, CancellationToken.None);
+        }
+        else if (result.Choice == ConfirmationChoice.Secondary || result.Choice == ConfirmationChoice.Primary)
+        {
+            await _writes.DiscardAsync(problem.Change, CancellationToken.None);
         }
     }
 }
