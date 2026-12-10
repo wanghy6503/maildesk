@@ -22,8 +22,8 @@ public enum CalendarInvitationMethod
 }
 
 /// <summary>
-/// 一次確認的寫入：決定要寄的邀請需要的內容。分割確認兩次：先是剩下的部分建立（<see cref="Before"/> 為 <see langword="null"/>、
-/// <see cref="Uid"/> 是剩下的部分的新 <c>UID</c>），再是原系列截止。
+/// 一次要送出的寫入：決定要寄的邀請需要的內容。分割寫入兩次：先是剩下的部分建立（<see cref="Before"/> 為 <see langword="null"/>、
+/// <see cref="Uid"/> 是剩下的部分的新 <c>UID</c>），再是原系列截止；兩個資源的復原也是兩次，各是一個資源。
 /// </summary>
 /// <param name="Account">行事曆的帳號（寄件的帳號）。</param>
 /// <param name="Calendar">行事曆。</param>
@@ -58,9 +58,10 @@ public sealed record CalendarInvitationInput(
 public sealed record CalendarInvitationPlan(CalendarInvitationMethod Method, IReadOnlyList<string> Recipients, string CalendarText, string Subject, string Summary);
 
 /// <summary>
-/// 決定一次寫入要寄的邀請。在確認寫入的那個寫入交易中被呼叫（結果與確認一起寫入，所以每次寫入的邀請恰好記錄一次），
-/// 所以必須是快速、沒有輸入輸出的純函式：不讀取資料庫、不等待、不擲出例外（無法決定時傳回空的清單）。
-/// 早已套用的確認（同一筆寫入已經在伺服器上）不呼叫它。
+/// 決定一次寫入要寄的邀請。在送出寫入之前、標示意圖已送出寫入的那個寫入交易中被呼叫（<see cref="CalendarInvitationInput.After"/>
+/// 是要寫入的內容）：結果記為等待寫入，寫入確認時改為待寄，所以必須是快速、沒有輸入輸出的純函式：不讀取資料庫、不等待、
+/// 不擲出例外（無法決定時傳回空的清單）。版本衝突之後重新套用時再呼叫一次，取代之前的結果；早已套用時不呼叫，
+/// 移除被取消的事件也不呼叫。
 /// </summary>
 public interface ICalendarInvitationPlanner
 {

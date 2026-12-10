@@ -136,6 +136,7 @@ public sealed partial class CalendarChangeSender
                 CalendarIntentKinds.Delete => await SendDeleteAsync(id, change, CalendarEditIntents.ReadDelete(change.Payload), calendar, client, cancellationToken).ConfigureAwait(false),
                 CalendarIntentKinds.Split => await SendSplitAsync(id, change, CalendarEditIntents.ReadSplit(change.Payload), calendar, client, cancellationToken).ConfigureAwait(false),
                 CalendarIntentKinds.Restore => await SendRestoreAsync(id, change, CalendarEditIntents.ReadRestore(change.Payload), calendar, client, cancellationToken).ConfigureAwait(false),
+                CalendarIntentKinds.Cancel => await SendCancelAsync(id, change, CalendarEditIntents.ReadCancel(change.Payload), calendar, client, cancellationToken).ConfigureAwait(false),
                 _ => await AbandonAsync(id, CalendarAttentionReason.UnsafeContent, "kind", cancellationToken).ConfigureAwait(false),
             };
         }
@@ -209,7 +210,7 @@ public sealed partial class CalendarChangeSender
             switch (result.Outcome)
             {
                 case DavResourceOutcome.Succeeded:
-                    return await ConfirmAsync(id, resource.Id, result, text, client, null, cancellationToken).ConfigureAwait(false);
+                    return await ConfirmAsync(id, resource.Id, result, text, client, cancellationToken).ConfigureAwait(false);
                 case DavResourceOutcome.VersionConflict:
                     // 同名的資源已存在：可能是上一次建立成功而回應遺失，讀回確認是不是同一個事件；不是時換一個名稱
                     DavResourceResult current = await client.GetAsync(result.Href, cancellationToken).ConfigureAwait(false);
@@ -261,7 +262,7 @@ public sealed partial class CalendarChangeSender
             switch (result.Outcome)
             {
                 case DavResourceOutcome.Succeeded:
-                    return await ConfirmAsync(id, copy.Id, result, text, client, null, cancellationToken).ConfigureAwait(false);
+                    return await ConfirmAsync(id, copy.Id, result, text, client, cancellationToken).ConfigureAwait(false);
                 case DavResourceOutcome.VersionConflict when attempt == 0:
                     // 其他用戶端先修改了副本：讀回目前的版本，在它上面重新套用同一個意圖再送一次
                     DavResourceResult current = await client.GetAsync(copy.Href, cancellationToken).ConfigureAwait(false);
@@ -284,17 +285,11 @@ public sealed partial class CalendarChangeSender
     }
 
     /// <summary>
-    /// 寫入成功：以回應的版本與送出的內容更新資源，並在同一個交易中記錄 <paramref name="plan"/> 以確認的內容決定的邀請；
-    /// 回應沒有可用的版本時讀回伺服器改寫後的內容。讀不回來時意圖保留（下一輪同步取得伺服器的版本，重新套用時是早已套用）。
+    /// 寫入成功：以回應的版本與送出的內容更新資源，並在同一個交易中把寫入之前記的邀請改為待寄；
+    /// 回應沒有可用的版本時讀回伺服器改寫後的內容。讀不回來時意圖保留（已送出寫入的標示也保留：下一輪同步取得伺服器的版本，
+    /// 重新套用時是早已套用，寄出記錄的邀請）。
     /// </summary>
-    private async Task<Step> ConfirmAsync(
-        CalendarChangeId id,
-        CalendarResourceId resource,
-        DavResourceResult result,
-        string sent,
-        DavClient client,
-        Func<string, IReadOnlyList<CalendarInvitationPlan>>? plan,
-        CancellationToken cancellationToken)
+    private async Task<Step> ConfirmAsync(CalendarChangeId id, CalendarResourceId resource, DavResourceResult result, string sent, DavClient client, CancellationToken cancellationToken)
     {
         (string? etag, string? content, Step? stop) = await ConfirmedContentAsync(result, sent, client, cancellationToken).ConfigureAwait(false);
         if (stop is { } stopped)
@@ -302,7 +297,7 @@ public sealed partial class CalendarChangeSender
             return stopped;
         }
 
-        await _store.ConfirmWrittenAsync(id, resource, result.Href, etag!, content!, plan is null ? null : () => plan(content!), cancellationToken).ConfigureAwait(false);
+        await _store.ConfirmWrittenAsync(id, resource, result.Href, etag!, content!, written: true, cancellationToken).ConfigureAwait(false);
         IntentWritten(_logger, id.Value, result.StatusCode ?? 0);
         return Step.Done(sent: true);
     }

@@ -56,11 +56,18 @@ public sealed record StoredCalendar(
 /// <param name="Attempts">連續衝突的輪數。</param>
 public sealed record StoredChange(long Id, AccountId Account, CalendarId? Calendar, CalendarResourceId? Resource, string Kind, string Payload, int Attempts)
 {
-    /// <summary>分割的步驟：0 是剩下的部分還沒有建立，1 是已經建立；其他種類一律是 0。</summary>
+    /// <summary>
+    /// 步驟：分割是 0（剩下的部分還沒有建立）與 1（已經建立）；兩個資源的復原是 0（建設性的那一個）與 1（破壞性的那一個）；其他種類一律是 0。
+    /// </summary>
     public int Step { get; init; }
 
-    /// <summary>分割的剩下的部分；其他種類或剩下的部分已刪除時為 <see langword="null"/>。</summary>
+    /// <summary>相關的資源：分割的剩下的部分、兩個資源的復原的第二個；其他種類或資源已刪除時為 <see langword="null"/>。</summary>
     public CalendarResourceId? RelatedResource { get; init; }
+
+    /// <summary>
+    /// 這一步已送出寫入（寫入之前標示）：之後是早已套用時，這筆意圖的寫入可能已經在伺服器上完成，記錄的邀請照常寄出。
+    /// </summary>
+    public bool Written { get; init; }
 
     /// <summary>建立意圖時資源的版本（診斷用）；新資源沒有。</summary>
     public string? BaseETag { get; init; }

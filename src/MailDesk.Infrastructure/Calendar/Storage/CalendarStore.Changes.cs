@@ -47,7 +47,7 @@ public sealed partial class CalendarStore
     private const string ChangeColumns =
         """
         SELECT id AS Id, account_id AS Account, calendar_id AS Calendar, resource_id AS Resource, kind AS Kind, payload AS Payload, attempts AS Attempts,
-               step AS Step, related_resource_id AS Related, base_etag AS BaseETag
+               step AS Step, related_resource_id AS Related, base_etag AS BaseETag, written AS Written
         FROM calendar_change
         """;
 
@@ -271,9 +271,12 @@ public sealed partial class CalendarStore
                 }
 
                 (long? Resource, long? Related, long Account, string Kind) row = rows[0];
+
+                // 寫入之前記的邀請不寄（已分歧、被拒、行事曆已不可寫入等）；覆寫或再試一次時在下一次寫入之前重新規劃
                 transaction.Execute(
                     """
-                    UPDATE calendar_change SET state = 'attention', attention_reason = @Reason, attention_at = @Now, last_error = @Detail, diverged_fields = @Fields
+                    UPDATE calendar_change SET state = 'attention', attention_reason = @Reason, attention_at = @Now, last_error = @Detail, diverged_fields = @Fields,
+                                               written = 0
                     WHERE id = @Id
                     """,
                     ("@Reason", ReasonName(reason)),
@@ -281,6 +284,7 @@ public sealed partial class CalendarStore
                     ("@Detail", detail),
                     ("@Fields", reason == CalendarAttentionReason.Diverged ? FieldsJson(diverged ?? []) : null),
                     ("@Id", change.Value));
+                DropAwaiting(transaction, change);
                 bool deleted = !CalendarIntentKinds.IsEditing(row.Kind) && row.Resource is { } id && RemoveUncreated(transaction, id);
                 return (row.Resource, row.Related, deleted, row.Account);
             },
@@ -336,7 +340,7 @@ public sealed partial class CalendarStore
     /// 意圖已寫入伺服器：在一個交易中以伺服器確認的網址、版本與原文更新資源並刪除意圖，再重新投影其他待送出的意圖。
     /// </summary>
     public Task ConfirmAsync(CalendarChangeId change, CalendarResourceId resource, Uri href, string etag, string content, CancellationToken cancellationToken = default) =>
-        ConfirmWrittenAsync(change, resource, href, etag, content, null, cancellationToken);
+        ConfirmWrittenAsync(change, resource, href, etag, content, written: true, cancellationToken);
 
     /// <summary>
     /// 加入行事曆時發現行事曆中已有相同 <c>UID</c> 的副本：等待建立的新資源刪除，意圖改為寫回那份副本的回覆狀態。
@@ -380,9 +384,10 @@ public sealed partial class CalendarStore
             ChangeOrigin.Sync,
             transaction =>
             {
+                DropAwaitingOf(transaction, "resource_id = @Id AND state = 'pending'", ("@Id", resource.Value));
                 transaction.Execute(
                     """
-                    UPDATE calendar_change SET state = 'attention', attention_reason = 'copy_deleted', attention_at = @Now
+                    UPDATE calendar_change SET state = 'attention', attention_reason = 'copy_deleted', attention_at = @Now, written = 0
                     WHERE resource_id = @Id AND state = 'pending'
                     """,
                     ("@Now", now),
@@ -402,12 +407,12 @@ public sealed partial class CalendarStore
                 .. connection.Query<ProblemRow>(
                     """
                     SELECT id AS Id, account_id AS Account, calendar_id AS Calendar, resource_id AS Resource, kind AS Kind, payload AS Payload,
-                           attempts AS Attempts, step AS Step, related_resource_id AS Related, base_etag AS BaseETag,
+                           attempts AS Attempts, step AS Step, related_resource_id AS Related, base_etag AS BaseETag, written AS Written,
                            attention_reason AS Reason, attention_at AS At, last_error AS Detail, diverged_fields AS DivergedFields
                     FROM calendar_change WHERE state = 'attention' ORDER BY attention_at DESC, id DESC
                     """,
                     transaction: transaction).Select(row => new StoredProblem(
-                        new ChangeRow(row.Id, row.Account, row.Calendar, row.Resource, row.Kind, row.Payload, row.Attempts, row.Step, row.Related, row.BaseETag).ToStored(),
+                        new ChangeRow(row.Id, row.Account, row.Calendar, row.Resource, row.Kind, row.Payload, row.Attempts, row.Step, row.Related, row.BaseETag, row.Written).ToStored(),
                         ParseReason(row.Reason),
                         DateTimeOffset.FromUnixTimeMilliseconds(row.At),
                         row.Detail,
@@ -456,6 +461,7 @@ public sealed partial class CalendarStore
 
                 (long? Resource, long? Related, string Kind) row = rows[0];
                 transaction.Execute("DELETE FROM calendar_change WHERE id = @Id", ("@Id", change.Value));
+                DropAwaiting(transaction, change);
                 bool editing = CalendarIntentKinds.IsEditing(row.Kind);
                 bool gone = row.Resource is { } id && (editing ? RemoveOrphan(transaction, id) : RemoveUncreated(transaction, id));
                 bool relatedGone = row.Related is { } other && RemoveOrphan(transaction, other);
@@ -602,7 +608,7 @@ public sealed partial class CalendarStore
     [LoggerMessage(Level = LogLevel.Information, Message = "Calendar intent {ChangeId} written to the server")]
     private static partial void IntentSent(ILogger logger, long changeId);
 
-    private sealed record ChangeRow(long Id, long Account, long? Calendar, long? Resource, string Kind, string Payload, long Attempts, long Step, long? Related, string? BaseETag)
+    private sealed record ChangeRow(long Id, long Account, long? Calendar, long? Resource, string Kind, string Payload, long Attempts, long Step, long? Related, string? BaseETag, long Written)
     {
         public StoredChange ToStored() => new(
             Id,
@@ -614,6 +620,7 @@ public sealed partial class CalendarStore
             (int)Attempts)
         {
             Step = (int)Step,
+            Written = Written != 0,
             RelatedResource = Related is { } related ? new CalendarResourceId(related) : null,
             BaseETag = BaseETag,
         };
@@ -630,6 +637,7 @@ public sealed partial class CalendarStore
         long Step,
         long? Related,
         string? BaseETag,
+        long Written,
         string Reason,
         long At,
         string? Detail,

@@ -341,7 +341,7 @@ public sealed partial class CalendarStore
         transaction.Int64(
             """
             SELECT EXISTS (SELECT 1 FROM calendar_change WHERE (resource_id = @Id OR related_resource_id = @Id) AND state = 'pending'
-                                                         AND kind IN ('create', 'edit', 'delete', 'split', 'restore'))
+                                                         AND kind IN ('create', 'edit', 'delete', 'split', 'restore', 'cancel'))
             """,
             ("@Id", resource)) != 0;
 
@@ -366,7 +366,7 @@ public sealed partial class CalendarStore
                 foreach (PendingRow row in connection.Query<PendingRow>(
                     """
                     SELECT x.id AS Id, x.account_id AS Account, x.calendar_id AS Calendar, x.resource_id AS Resource, x.kind AS Kind, x.payload AS Payload,
-                           x.attempts AS Attempts, x.step AS Step, x.related_resource_id AS Related, x.base_etag AS BaseETag, r.id AS Target, r.href AS Href
+                           x.attempts AS Attempts, x.step AS Step, x.related_resource_id AS Related, x.base_etag AS BaseETag, x.written AS Written, r.id AS Target, r.href AS Href
                     FROM calendar_change x JOIN calendar_resource r ON r.id = x.resource_id OR r.id = x.related_resource_id
                     WHERE r.calendar_id = @Calendar AND x.state = 'pending'
                     ORDER BY x.id
@@ -380,7 +380,7 @@ public sealed partial class CalendarStore
                         result[row.Href] = entry;
                     }
 
-                    entry.Changes.Add(new ChangeRow(row.Id, row.Account, row.Calendar, row.Resource, row.Kind, row.Payload, row.Attempts, row.Step, row.Related, row.BaseETag).ToStored());
+                    entry.Changes.Add(new ChangeRow(row.Id, row.Account, row.Calendar, row.Resource, row.Kind, row.Payload, row.Attempts, row.Step, row.Related, row.BaseETag, row.Written).ToStored());
                 }
 
                 return result;
@@ -393,7 +393,7 @@ public sealed partial class CalendarStore
     [LoggerMessage(Level = LogLevel.Debug, Message = "Calendar {CalendarId}: wrote {Readable} readable, {Unreadable} unreadable and {TooLarge} too large resources")]
     private static partial void ResourcesWritten(ILogger logger, long calendarId, int readable, int unreadable, int tooLarge);
 
-    private sealed record PendingRow(long Id, long Account, long? Calendar, long? Resource, string Kind, string Payload, long Attempts, long Step, long? Related, string? BaseETag, long Target, string Href);
+    private sealed record PendingRow(long Id, long Account, long? Calendar, long? Resource, string Kind, string Payload, long Attempts, long Step, long? Related, string? BaseETag, long Written, long Target, string Href);
 
     private sealed record ResourceRow(long Id, long Calendar, string Href, string? ETag, string? Content, string? LocalContent, long Revision, long LocalDeleted)
     {

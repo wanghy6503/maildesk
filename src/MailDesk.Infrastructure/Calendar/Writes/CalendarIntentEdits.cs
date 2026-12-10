@@ -87,7 +87,8 @@ internal static class CalendarIntentEdits
                 CalendarIntentKinds.Edit => EditStep(CalendarEditIntents.ReadEdit(change.Payload), current, context),
                 CalendarIntentKinds.Delete => DeleteStep(CalendarEditIntents.ReadDelete(change.Payload), current, context),
                 CalendarIntentKinds.Split => SplitStep(change, CalendarEditIntents.ReadSplit(change.Payload), resource, current, context),
-                CalendarIntentKinds.Restore => RestoreStep(CalendarEditIntents.ReadRestore(change.Payload), current, context),
+                CalendarIntentKinds.Restore => RestoreStep(change, CalendarEditIntents.ReadRestore(change.Payload), resource, current, context),
+                CalendarIntentKinds.Cancel => CancelStep(CalendarEditIntents.ReadCancel(change.Payload), current, context),
                 _ => ProjectionStep.Unchanged,
             };
         }
@@ -137,9 +138,19 @@ internal static class CalendarIntentEdits
         return split is { Status: CalendarApplyStatus.Applied, Original: { } original } ? ProjectionStep.With(original) : ProjectionStep.Unchanged;
     }
 
-    /// <summary>復原：強制時不比較預期的內容（以目前的內容當作預期），直接寫入目標的內容。</summary>
-    private static ProjectionStep RestoreStep(CalendarRestoreIntent intent, string? current, CalendarIntentContext context) =>
-        Applied(CalendarEventEditor.Restore(current, intent.Force ? current : intent.Expected, intent.Target, context.For(intent.Now, intent.Force)));
+    /// <summary>
+    /// 復原：兩個資源的復原在相關的資源上是第二個資源的部分。強制時不比較預期的內容（以目前的內容當作預期），直接寫入目標的內容。
+    /// 兩個部分在送出之前都投影，所以本機同時看到恢復與刪除；列入需要處理時兩者都不投影，本機回到伺服器的版本。
+    /// </summary>
+    private static ProjectionStep RestoreStep(StoredChange change, CalendarRestoreIntent intent, CalendarResourceId resource, string? current, CalendarIntentContext context)
+    {
+        CalendarRestorePart part = change.RelatedResource == resource && intent.Then is { } then ? then : intent.First;
+        return Applied(CalendarEventEditor.Restore(current, intent.Force ? current : part.Expected, part.Target, context.For(intent.Now, intent.Force)));
+    }
+
+    /// <summary>移除被取消的事件：不比較、不改序號與時間戳記。</summary>
+    private static ProjectionStep CancelStep(CalendarCancelIntent intent, string? current, CalendarIntentContext context) =>
+        current is null ? ProjectionStep.Unchanged : Applied(CalendarEventEditor.ApplyCancellation(current, intent.Uid, intent.Occurrence, context.For(intent.Now, force: false)));
 
     private static ProjectionStep Applied(CalendarApplyResult result) => result switch
     {

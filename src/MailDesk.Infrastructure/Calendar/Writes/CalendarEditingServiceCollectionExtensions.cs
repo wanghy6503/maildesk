@@ -12,8 +12,8 @@ namespace MailDesk.Infrastructure.Calendar.Writes;
 public static class CalendarEditingServiceCollectionExtensions
 {
     /// <summary>
-    /// 註冊事件的建立、修改與刪除（<see cref="ICalendarEditing"/>）與行事曆的復原與重做（<see cref="ICalendarUndo"/>，同一個實例：
-    /// <see cref="CalendarEditingService"/>），以及邀請的規劃者（<see cref="ICalendarInvitationPlanner"/>；預設不記錄任何邀請，
+    /// 註冊事件的建立、修改與刪除（<see cref="ICalendarEditing"/>）、移除被取消的事件（<see cref="ICalendarCancellations"/>）與行事曆的復原與重做
+    /// （<see cref="ICalendarUndo"/>，同一個實例：<see cref="CalendarEditingService"/>），以及邀請的規劃者（<see cref="ICalendarInvitationPlanner"/>；預設不記錄任何邀請，
     /// 由用戶端寄出邀請的實作以 <c>Replace</c> 取代，或在這之前登錄）。已註冊過時不覆寫。
     /// </summary>
     /// <remarks>
@@ -34,6 +34,7 @@ public static class CalendarEditingServiceCollectionExtensions
             provider.GetService<ICalendarSyncTrigger>()));
         services.TryAddSingleton<ICalendarEditing>(provider => provider.GetRequiredService<CalendarEditingService>());
         services.TryAddSingleton<ICalendarUndo>(provider => provider.GetRequiredService<CalendarEditingService>());
+        services.TryAddSingleton<ICalendarCancellations>(provider => provider.GetRequiredService<CalendarEditingService>());
         return services;
     }
 }

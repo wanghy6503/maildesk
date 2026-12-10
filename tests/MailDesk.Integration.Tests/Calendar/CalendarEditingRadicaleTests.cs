@@ -9,8 +9,8 @@ namespace MailDesk.Integration.Tests.Calendar;
 
 /// <summary>
 /// 事件的編輯對真實的 CalDAV 伺服器（Radicale）：建立、修改（只有這一次、所有的發生、這一次及之後）、刪除（只有這一次、這一次及之後、整個事件）、
-/// 復原與重做之後，伺服器上的每個資源與本機保存的原文與版本一致（比較時忽略序號、時間戳記、產品識別、摺行與順序）；
-/// 另一個用戶端（直接對伺服器寫入）先修改同一個欄位時不覆寫，修改其他欄位時兩邊都保留。
+/// 移除被取消的事件（來賓的副本），以及復原與重做（包括分割的兩步）之後，伺服器上的每個資源與本機保存的原文與版本一致
+/// （比較時忽略序號、時間戳記、產品識別、摺行與順序）；另一個用戶端（直接對伺服器寫入）先修改同一個欄位時不覆寫，修改其他欄位時兩邊都保留。
 /// </summary>
 [Collection(RadicaleCollectionDefinition.Name)]
 public sealed class CalendarEditingRadicaleTests(RadicaleFixture fixture)
@@ -171,6 +171,64 @@ public sealed class CalendarEditingRadicaleTests(RadicaleFixture fixture)
     }
 
     [Fact]
+    public async Task Undoing_and_redoing_a_split_leave_the_server_matching_this_computer()
+    {
+        await using CalendarRadicaleEnvironment environment = await CalendarRadicaleEnvironment.CreateAsync(Server);
+        Uri work = await Server.CreateCalendarAsync(environment.Dav, "work", "Work", _cancellationToken);
+        await Server.PutAsync(environment.Dav, new Uri(work, "weekly.ics"), Weekly("weekly", "Standup"), "text/calendar", _cancellationToken);
+        await environment.EnableAndSyncAsync();
+        EditableCalendarEvent third = await LoadAsync(environment, await ResourceAsync(environment, "weekly.ics"), At("2026-12-21T09:00:00Z"));
+        CalendarEventEditResult split = await environment.Editing.UpdateAsync(Update(third, fields => fields with { Summary = "Standup (new)" }, CalendarEditScope.ThisAndFollowing), _cancellationToken);
+        await SyncAsync(environment);
+        Assert.Equal(2, (await environment.ListAsync(work)).Count);
+
+        // 復原：先恢復原系列、再刪除剩下的部分；重做：先建立剩下的部分、再截止原系列
+        await environment.Editing.UndoAsync(split.UndoEntry, _cancellationToken);
+        await SyncAsync(environment);
+        await AssertMatchesServerAsync(environment, work);
+        Assert.Single(await environment.ListAsync(work));
+        Assert.Equal(["RRULE:FREQ=WEEKLY;COUNT=4"], CalendarFiles.Lines((await environment.GetAsync(new Uri(work, "weekly.ics"))).Content!, "RRULE"));
+
+        Assert.Equal(CalendarEditOutcome.Queued, (await environment.Editing.RedoAsync(_cancellationToken))?.Outcome);
+        await SyncAsync(environment);
+        await AssertMatchesServerAsync(environment, work);
+        Assert.Equal(2, (await environment.ListAsync(work)).Count);
+        Assert.Equal(["RRULE:FREQ=WEEKLY;UNTIL=20261221T085959Z"], CalendarFiles.Lines((await environment.GetAsync(new Uri(work, "weekly.ics"))).Content!, "RRULE"));
+    }
+
+    [Fact]
+    public async Task Removing_a_cancelled_occurrence_and_a_cancelled_event_leaves_the_server_matching_this_computer()
+    {
+        await using CalendarRadicaleEnvironment environment = await CalendarRadicaleEnvironment.CreateAsync(Server);
+        Uri work = await Server.CreateCalendarAsync(environment.Dav, "work", "Work", _cancellationToken);
+        await Server.PutAsync(environment.Dav, new Uri(work, "series.ics"), Invited("series", "Review", environment.Me, "RRULE:FREQ=WEEKLY;COUNT=4\r\n"), "text/calendar", _cancellationToken);
+        await Server.PutAsync(environment.Dav, new Uri(work, "single.ics"), Invited("single", "Lunch", environment.Me, string.Empty), "text/calendar", _cancellationToken);
+        await environment.EnableAndSyncAsync();
+
+        // 來賓移除被取消的一次：加上排除，不改序號與時間戳記
+        CalendarEventEditResult occurrence = await environment.Editing.RemoveCancelledAsync(await ResourceAsync(environment, "series.ics"), At("2026-12-14T09:00:00Z"), _cancellationToken);
+        Assert.Equal(CalendarEditOutcome.Queued, occurrence.Outcome);
+        await SyncAsync(environment);
+        await AssertMatchesServerAsync(environment, work);
+        string series = (await environment.GetAsync(new Uri(work, "series.ics"))).Content!;
+        Assert.Equal(["EXDATE:20261214T090000Z"], CalendarFiles.Lines(series, "EXDATE"));
+        Assert.Equal(["SEQUENCE:2"], CalendarFiles.Lines(series, "SEQUENCE:"));
+        Assert.Equal(["DTSTAMP:20261201T000000Z"], CalendarFiles.Lines(series, "DTSTAMP:"));
+
+        // 整個事件被取消：刪除我的副本；復原以原來的網址重新建立
+        CalendarEventEditResult whole = await environment.Editing.RemoveCancelledAsync(await ResourceAsync(environment, "single.ics"), null, _cancellationToken);
+        Assert.Equal(CalendarEditOutcome.Queued, whole.Outcome);
+        await SyncAsync(environment);
+        await AssertMatchesServerAsync(environment, work);
+        Assert.Single(await environment.ListAsync(work));
+
+        await environment.Editing.UndoAsync(whole.UndoEntry, _cancellationToken);
+        await SyncAsync(environment);
+        await AssertMatchesServerAsync(environment, work);
+        Assert.Contains(await environment.ListAsync(work), href => href.AbsolutePath.EndsWith("/single.ics", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Another_client_changing_the_same_field_first_is_not_overwritten_and_its_other_changes_are_kept()
     {
         await using CalendarRadicaleEnvironment environment = await CalendarRadicaleEnvironment.CreateAsync(Server);
@@ -277,6 +335,12 @@ public sealed class CalendarEditingRadicaleTests(RadicaleFixture fixture)
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Other//Client//EN\r\nBEGIN:VEVENT\r\nUID:" + uid
         + "\r\nDTSTAMP:20261201T000000Z\r\nSEQUENCE:0\r\nDTSTART:20261210T090000Z\r\nDTEND:20261210T100000Z\r\nSUMMARY:" + summary
         + "\r\nLOCATION:" + location + "\r\nX-OTHER-CLIENT;KEEP=yes:keep me\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+
+    /// <summary>我是來賓的事件（主辦人是別人）：2026-12-07 09:00（UTC）開始，<paramref name="rule"/> 是重複規則的一行（沒有時是單一事件）。</summary>
+    private static string Invited(string uid, string summary, string me, string rule) =>
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Other//Client//EN\r\nBEGIN:VEVENT\r\nUID:" + uid
+        + "\r\nDTSTAMP:20261201T000000Z\r\nSEQUENCE:2\r\nDTSTART:20261207T090000Z\r\nDTEND:20261207T100000Z\r\n" + rule + "SUMMARY:" + summary
+        + "\r\nORGANIZER:mailto:boss@example.org\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:" + me + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
     /// <summary>每週一 09:00（UTC）的系列，從 2026-12-07 起共 4 次，沒有主辦人。</summary>
     private static string Weekly(string uid, string summary) =>
