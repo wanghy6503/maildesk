@@ -59,6 +59,31 @@ internal static class IcalText
     }
 
     /// <summary>
+    /// 去掉 Ical.Net 為原文中沒有 <c>UID</c> 的事件填入的亂數 <c>UID</c>，給不要求每個元件都對得上的讀法（郵件中的邀請）使用：
+    /// 程式庫把同名的元件放在一起（事件、待辦交錯時順序與原文不同），但事件之間維持原文的順序，所以原文中第 n 個事件就是載入的第 n 個事件。
+    /// 事件的數量對不上（不應該發生）時不改變。
+    /// </summary>
+    public static void RemoveInventedEventUids(IcalCalendar calendar, string text)
+    {
+        ArgumentNullException.ThrowIfNull(calendar);
+        ArgumentNullException.ThrowIfNull(text);
+        List<ComponentFacts> events = [.. Scan(text).Where(component => component.Name.Equals("VEVENT", StringComparison.OrdinalIgnoreCase))];
+        List<CalendarEvent> loaded = [.. calendar.Events];
+        if (events.Count != loaded.Count)
+        {
+            return;
+        }
+
+        for (int index = 0; index < loaded.Count; index++)
+        {
+            if (!events[index].HasUid)
+            {
+                loaded[index].Properties.Remove("UID");
+            }
+        }
+    }
+
+    /// <summary>
     /// 給 Ical.Net 載入的文字：多值的 <c>EXDATE</c> 與 <c>RDATE</c> 行（任何元件中，包括時區的觀測）拆成每行一個值，其他行照原樣；
     /// 沒有需要拆的行時就是原文。只用於判斷與解析，逐行的編輯寫出的內容仍取自原文。
     /// </summary>
