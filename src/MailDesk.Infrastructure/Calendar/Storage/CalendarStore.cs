@@ -68,9 +68,9 @@ public sealed partial class CalendarStore : ICalendarResourceSource
                     """
                     SELECT r.id AS Id, r.calendar_id AS Calendar, c.account_id AS Account, r.etag AS ETag, r.revision AS Revision,
                            coalesce(r.local_content, r.content) AS Text,
-                           EXISTS (SELECT 1 FROM calendar_change x WHERE x.resource_id = r.id AND x.state = 'pending') AS Unsynced
+                           EXISTS (SELECT 1 FROM calendar_change x WHERE (x.resource_id = r.id OR x.related_resource_id = r.id) AND x.state = 'pending') AS Unsynced
                     FROM calendar_resource r JOIN calendar c ON c.id = r.calendar_id
-                    WHERE r.status = 'readable'
+                    WHERE r.status = 'readable' AND r.local_deleted = 0
                       AND r.calendar_id IN (SELECT value FROM json_each(@Ids))
                       AND EXISTS (SELECT 1 FROM calendar_event e
                                   WHERE e.resource_id = r.id AND e.span_start < @End AND (e.span_end IS NULL OR e.span_end >= @Start))

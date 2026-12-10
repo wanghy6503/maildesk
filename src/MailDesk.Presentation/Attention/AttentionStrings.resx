@@ -183,4 +183,61 @@
   <data name="CalendarSync.UnknownReason" xml:space="preserve">
     <value>錯誤超過重試的上限</value>
   </data>
+  <data name="CalendarEdit.CreateFailed" xml:space="preserve">
+    <value>無法建立事件：{0}</value>
+  </data>
+  <data name="CalendarEdit.EditFailed" xml:space="preserve">
+    <value>無法修改事件：{0}</value>
+  </data>
+  <data name="CalendarEdit.DeleteFailed" xml:space="preserve">
+    <value>無法刪除事件：{0}</value>
+  </data>
+  <data name="CalendarEdit.SplitFailed" xml:space="preserve">
+    <value>無法修改這一次及之後的事件：{0}</value>
+  </data>
+  <data name="CalendarEdit.RestoreFailed" xml:space="preserve">
+    <value>無法復原事件：{0}</value>
+  </data>
+  <data name="CalendarEdit.SplitDivergedFailed" xml:space="preserve">
+    <value>無法修改這一次及之後的事件：{0}。已經建立的之後的事件在放棄時會保留，不需要時可以刪除它</value>
+  </data>
+  <data name="CalendarEdit.Diverged" xml:space="preserve">
+    <value>這個事件在其他地方被修改了（{0}），沒有寫入</value>
+  </data>
+  <data name="CalendarEdit.Missing" xml:space="preserve">
+    <value>這個事件或這一次已在其他地方刪除或移動，不能以你的修改覆寫</value>
+  </data>
+  <data name="CalendarEdit.FieldSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="CalendarEdit.Field.Summary" xml:space="preserve">
+    <value>標題</value>
+  </data>
+  <data name="CalendarEdit.Field.Location" xml:space="preserve">
+    <value>地點</value>
+  </data>
+  <data name="CalendarEdit.Field.Description" xml:space="preserve">
+    <value>描述</value>
+  </data>
+  <data name="CalendarEdit.Field.Time" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="CalendarEdit.Field.Transparency" xml:space="preserve">
+    <value>顯示為</value>
+  </data>
+  <data name="CalendarEdit.Field.Guests" xml:space="preserve">
+    <value>來賓</value>
+  </data>
+  <data name="CalendarEdit.Field.Alarms" xml:space="preserve">
+    <value>提醒</value>
+  </data>
+  <data name="CalendarEdit.Field.Recurrence" xml:space="preserve">
+    <value>重複</value>
+  </data>
+  <data name="CalendarEdit.Overwrite" xml:space="preserve">
+    <value>以我的修改覆寫</value>
+  </data>
+  <data name="CalendarEdit.Discard" xml:space="preserve">
+    <value>放棄我的修改</value>
+  </data>
 </root>

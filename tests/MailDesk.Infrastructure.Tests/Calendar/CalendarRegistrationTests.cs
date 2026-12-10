@@ -4,10 +4,12 @@ using MailDesk.Infrastructure.Calendar;
 using MailDesk.Infrastructure.Calendar.Expansion;
 using MailDesk.Infrastructure.Calendar.Storage;
 using MailDesk.Infrastructure.Calendar.Sync;
+using MailDesk.Infrastructure.Calendar.Writes;
 using MailDesk.Infrastructure.Storage;
 using MailDesk.Infrastructure.Tests.Contacts.Sync;
 using MailDesk.Infrastructure.Tests.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using CalendarSettingsStore = MailDesk.Infrastructure.Tests.Calendar.Sync.MemorySettingsStore;
 
@@ -47,6 +49,37 @@ public sealed class CalendarRegistrationTests
         Assert.Single(hosted, service => service is CalendarMailArrivals);
         Assert.NotNull(provider.GetRequiredService<ICalendarWrites>());
         Assert.NotNull(provider.GetRequiredService<ICalendarDisplaySettings>());
+
+        // 事件的編輯與復原是同一個實例；沒有其他規劃者時不記錄邀請
+        ICalendarEditing editing = provider.GetRequiredService<ICalendarEditing>();
+        Assert.Same(editing, provider.GetRequiredService<ICalendarUndo>());
+        Assert.IsType<CalendarEditingService>(editing);
+        Assert.IsType<NoCalendarInvitations>(provider.GetRequiredService<ICalendarInvitationPlanner>());
+    }
+
+    [Fact]
+    public async Task A_planner_registered_with_replace_after_calendar_sync_is_the_one_used()
+    {
+        using var storage = new TestStorage();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IStorageReader>(storage);
+        services.AddSingleton<IStorageWriter>(storage);
+        services.AddSingleton<IChangeSetFeed>(storage);
+        services.AddSingleton<MailDesk.Core.Settings.ISettingsStore>(new CalendarSettingsStore());
+        services.AddSingleton<IAccountSettingsStore>(new FixedAccountSettings());
+        services.AddSingleton<ISecretStore, UnusedSecrets>();
+
+        services.AddCalendarSync();
+        services.Replace(ServiceDescriptor.Singleton<ICalendarInvitationPlanner, OtherPlanner>());
+        await using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.IsType<OtherPlanner>(provider.GetRequiredService<ICalendarInvitationPlanner>());
+    }
+
+    private sealed class OtherPlanner : ICalendarInvitationPlanner
+    {
+        public IReadOnlyList<CalendarInvitationPlan> Plan(CalendarInvitationInput input) => [];
     }
 
     private sealed class UnusedSecrets : ISecretStore

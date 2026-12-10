@@ -20,7 +20,8 @@ public static class CalendarSyncServiceCollectionExtensions
     /// <summary>
     /// 註冊行事曆的儲存（<see cref="CalendarStore"/>，也是 <see cref="ICalendarResourceSource"/>）、行事曆清單與本機的顯示設定
     /// （<see cref="ICalendarDirectory"/>、<see cref="ICalendarDisplaySettings"/>）、同步（<see cref="ICalendarSync"/>，並登錄為主機服務：
-    /// 主機啟動時開始同步開啟的帳號）與寫入（<see cref="ICalendarWrites"/>），以及 DAV 核心。
+    /// 主機啟動時開始同步開啟的帳號）、寫入（<see cref="ICalendarWrites"/>）、事件的編輯與復原（<see cref="CalendarEditingServiceCollectionExtensions.AddCalendarEditing"/>），
+    /// 以及 DAV 核心。送出意圖時以容器中的 <see cref="ICalendarInvitationPlanner"/> 記錄要寄的邀請。
     /// </summary>
     /// <remarks>
     /// 容器中必須另有郵件儲存（寫入者、讀取端與變更集）、<see cref="ICalendarSeriesSpans"/>（展開引擎）、<see cref="ISettingsStore"/>、
@@ -49,7 +50,8 @@ public static class CalendarSyncServiceCollectionExtensions
         services.TryAddSingleton(provider => new CalendarChangeSender(
             provider.GetRequiredService<CalendarStore>(),
             provider.GetRequiredService<ILogger<CalendarChangeSender>>(),
-            provider.GetService<IRestoreHold>()));
+            provider.GetService<IRestoreHold>(),
+            provider.GetService<ICalendarInvitationPlanner>()));
         services.TryAddSingleton(provider => new CalendarSyncService(
             provider.GetRequiredService<CalendarStore>(),
             provider.GetRequiredService<DavConnector>(),
@@ -73,6 +75,7 @@ public static class CalendarSyncServiceCollectionExtensions
             provider.GetRequiredService<CalendarStore>(),
             provider.GetRequiredService<ICalendarDirectory>(),
             provider.GetRequiredService<ICalendarSyncTrigger>()));
+        services.AddCalendarEditing();
         return services;
     }
 }

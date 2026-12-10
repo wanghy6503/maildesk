@@ -147,11 +147,19 @@ internal static class SideEffectRules
         // 行事曆提醒：稍後提醒與提醒的記錄（讀取與重新計算可以使用）
         new(typeof(ICalendarReminders), [nameof(ICalendarReminders.SnoozeAsync)]),
         new(typeof(CalendarAlarmStore), [nameof(CalendarAlarmStore.RecordFiredAsync), nameof(CalendarAlarmStore.SnoozeAsync), nameof(CalendarAlarmStore.PurgeAsync)]),
+        // 事件的建立、修改、刪除、以我的修改覆寫，以及復原與重做（讀出事件與可寫入的行事曆可以使用）
+        new(
+            typeof(ICalendarEditing),
+            [nameof(ICalendarEditing.CreateAsync), nameof(ICalendarEditing.UpdateAsync), nameof(ICalendarEditing.DeleteAsync), nameof(ICalendarEditing.OverwriteAsync)]),
+        new(typeof(ICalendarUndo), [nameof(ICalendarUndo.UndoAsync), nameof(ICalendarUndo.RedoAsync)]),
         new(
             typeof(CalendarStore),
             [
                 nameof(CalendarStore.QueueAddAsync),
                 nameof(CalendarStore.QueueAnswerAsync),
+                nameof(CalendarStore.QueueNewResourceAsync),
+                nameof(CalendarStore.QueueEditAsync),
+                nameof(CalendarStore.OverwriteAsync),
                 nameof(CalendarStore.RecordProblemAsync),
                 nameof(CalendarStore.RetryAsync),
                 nameof(CalendarStore.DiscardAsync),

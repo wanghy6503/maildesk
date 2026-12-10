@@ -1,5 +1,6 @@
 using MailDesk.Core.Calendar;
 using MailDesk.Core.Mailbox;
+using MailDesk.Infrastructure.Calendar.Editing;
 using MailDesk.Infrastructure.Calendar.ICalendar;
 using MailDesk.Infrastructure.Calendar.Storage;
 using MailDesk.Infrastructure.Calendar.Sync;
@@ -161,19 +162,22 @@ public sealed class CalendarWriteService : ICalendarWrites, IDisposable
     public async Task<IReadOnlyList<CalendarWriteProblem>> GetProblemsAsync(CancellationToken cancellationToken = default)
     {
         var problems = new List<CalendarWriteProblem>();
-        foreach ((StoredChange change, CalendarAttentionReason reason, DateTimeOffset at, string? detail) in await _store.GetProblemsAsync(cancellationToken).ConfigureAwait(false))
+        foreach (StoredProblem problem in await _store.GetProblemsAsync(cancellationToken).ConfigureAwait(false))
         {
-            CalendarIntentPayload? payload = TryPayload(change.Payload);
+            StoredChange change = problem.Change;
+            bool editing = CalendarIntentKinds.IsEditing(change.Kind);
+            CalendarIntentPayload? payload = editing ? null : TryPayload(change.Payload);
             problems.Add(new CalendarWriteProblem(
                 new CalendarChangeId(change.Id),
                 change.Account,
-                change.Kind == CalendarIntentKinds.Add ? CalendarWriteKind.AddToCalendar : CalendarWriteKind.WriteBackAnswer,
-                Reason(reason),
-                payload?.Summary ?? string.Empty,
-                at,
+                KindOf(change.Kind),
+                Reason(problem.Reason),
+                editing ? CalendarEditIntents.SummaryOf(change.Kind, change.Payload) : payload?.Summary ?? string.Empty,
+                problem.At,
                 payload?.Message is { } message ? new MessageId(message) : null)
             {
-                ServerDetail = reason == CalendarAttentionReason.Rejected ? detail : null,
+                ServerDetail = problem.Reason == CalendarAttentionReason.Rejected ? problem.Detail : null,
+                DivergedFields = [.. (problem.DivergedFields ?? []).Select(Field)],
             });
         }
 
@@ -240,7 +244,34 @@ public sealed class CalendarWriteService : ICalendarWrites, IDisposable
         CalendarAttentionReason.CopyDeleted => CalendarWriteProblemReason.CopyDeleted,
         CalendarAttentionReason.CalendarDeleted => CalendarWriteProblemReason.CalendarDeleted,
         CalendarAttentionReason.Rejected => CalendarWriteProblemReason.Rejected,
+        CalendarAttentionReason.Diverged => CalendarWriteProblemReason.Diverged,
         _ => CalendarWriteProblemReason.RepeatedConflicts,
+    };
+
+    /// <summary>意圖的種類對應寫入的種類（以種類明確分派，不由內容推斷）。</summary>
+    internal static CalendarWriteKind KindOf(string kind) => kind switch
+    {
+        CalendarIntentKinds.Add => CalendarWriteKind.AddToCalendar,
+        CalendarIntentKinds.Create => CalendarWriteKind.Create,
+        CalendarIntentKinds.Edit => CalendarWriteKind.Edit,
+        CalendarIntentKinds.Delete => CalendarWriteKind.Delete,
+        CalendarIntentKinds.Split => CalendarWriteKind.Split,
+        CalendarIntentKinds.Restore => CalendarWriteKind.Restore,
+        _ => CalendarWriteKind.WriteBackAnswer,
+    };
+
+    /// <summary>引擎的欄位對應契約的欄位。</summary>
+    internal static CalendarEditableField Field(CalendarFieldKind field) => field switch
+    {
+        CalendarFieldKind.Summary => CalendarEditableField.Summary,
+        CalendarFieldKind.Location => CalendarEditableField.Location,
+        CalendarFieldKind.Description => CalendarEditableField.Description,
+        CalendarFieldKind.Time => CalendarEditableField.Time,
+        CalendarFieldKind.Transparency => CalendarEditableField.Transparency,
+        CalendarFieldKind.Guests => CalendarEditableField.Guests,
+        CalendarFieldKind.Alarms => CalendarEditableField.Alarms,
+        CalendarFieldKind.Recurrence => CalendarEditableField.Recurrence,
+        _ => throw new ArgumentOutOfRangeException(nameof(field), field, null),
     };
 
     private void OnChangesChanged(object? sender, EventArgs e) => Changed?.Invoke(this, EventArgs.Empty);

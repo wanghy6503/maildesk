@@ -298,7 +298,7 @@ public enum CalendarWriteProblemReason
 /// <param name="Account">帳號。</param>
 /// <param name="Kind">種類。</param>
 /// <param name="Reason">原因。</param>
-/// <param name="Summary">事件的標題（取自邀請）；沒有時是空字串。</param>
+/// <param name="Summary">事件的標題（加入行事曆與寫回回覆狀態取自邀請，事件的編輯取自看到的值）；沒有時是空字串。</param>
 /// <param name="OccurredAt">列入需要處理的時間。</param>
 /// <param name="SourceMessage">邀請的郵件；沒有時為 <see langword="null"/>。</param>
 public sealed record CalendarWriteProblem(
@@ -312,6 +312,12 @@ public sealed record CalendarWriteProblem(
 {
     /// <summary>伺服器拒絕時的狀態碼與條件（例如 <c>403</c>、<c>409 no-uid-conflict</c>），供診斷；沒有時為 <see langword="null"/>。</summary>
     public string? ServerDetail { get; init; }
+
+    /// <summary>
+    /// 已分歧時，他人已改成不同的值而與我的修改衝突的欄位，依固定的順序。事件或那一次已不存在（他人刪除或移走）時是空的：
+    /// 這時不能以我的修改覆寫，只能放棄。其他原因是空的。
+    /// </summary>
+    public IReadOnlyList<CalendarEditableField> DivergedFields { get; init; } = [];
 }
 
 /// <summary>

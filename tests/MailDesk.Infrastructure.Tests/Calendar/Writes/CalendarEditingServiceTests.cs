@@ -1,0 +1,199 @@
+using System.Text.RegularExpressions;
+using MailDesk.Core.Calendar;
+using MailDesk.Infrastructure.Tests.Calendar.Sync;
+using MailDesk.Infrastructure.Tests.Dav;
+using static MailDesk.Infrastructure.Tests.Calendar.Writes.CalendarEditRequests;
+using static MailDesk.Infrastructure.Tests.Calendar.Writes.CalendarEditTesting;
+
+namespace MailDesk.Infrastructure.Tests.Calendar.Writes;
+
+/// <summary>
+/// 事件的建立、讀出與檢查：新事件立即顯示、以亂數的資源名稱與 <c>UID</c> 用 <c>If-None-Match: *</c> 送出、記住上次建立的行事曆；
+/// 讀出的角色、上限與尚未同步；沒有開啟同步、唯讀的行事曆、本機的顯示已不是看到的值、看到的值與改成的值相同。
+/// </summary>
+public sealed partial class CalendarEditingServiceTests
+{
+    private readonly CancellationToken _cancellationToken = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task A_new_event_shows_here_at_once_and_is_sent_with_if_none_match_under_random_names()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        CalendarInfo calendar = Assert.Single(await fixture.Editing.GetWritableCalendarsAsync(_cancellationToken));
+
+        CalendarEventEditResult created = await fixture.Editing.CreateAsync(new CalendarCreateRequest(calendar.Id, NewFields("Planning")), _cancellationToken);
+
+        Assert.Equal(CalendarEditOutcome.Queued, created.Outcome);
+        Assert.NotNull(created.UndoEntry);
+        Assert.True(fixture.Editing.CanUndo);
+        Assert.Equal("Planning", fixture.Scalar<string>("SELECT summary FROM calendar_event"));
+        Assert.True(await fixture.Writes.HasUnsyncedChangesAsync(created.Resource!.Value, _cancellationToken));
+        Assert.Equal("create", fixture.Scalar<string>("SELECT kind FROM calendar_change"));
+
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+        FakeRequest put = Assert.Single(server.Server.Requests, request => request.Method == "PUT");
+        Assert.Equal("*", put.Header("If-None-Match"));
+        string name = OnlyName(work);
+        Assert.Matches(ResourceName(), name);
+        string uid = Assert.Single(Lines(Content(work, name), "UID:"))["UID:".Length..];
+        Assert.Matches(EventUid(), uid);
+        Assert.Equal(0, fixture.Count("calendar_change"));
+        Assert.Equal(work.Resources[name].ETag, fixture.Scalar<string>("SELECT etag FROM calendar_resource"));
+        Assert.False(await fixture.Writes.HasUnsyncedChangesAsync(created.Resource.Value, _cancellationToken));
+    }
+
+    [Fact]
+    public async Task The_calendar_an_event_was_last_created_in_becomes_the_default()
+    {
+        var server = new FakeCalDav();
+        server.AddCalendar("a-home");
+        server.AddCalendar("b-work");
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        IReadOnlyList<CalendarInfo> calendars = await fixture.Editing.GetWritableCalendarsAsync(_cancellationToken);
+        Assert.Equal(2, calendars.Count);
+        CalendarId first = (await fixture.Editing.GetDefaultCalendarAsync(_cancellationToken))!.Value;
+        CalendarId other = Assert.Single(calendars, calendar => calendar.Id != first).Id;
+
+        await fixture.Editing.CreateAsync(new CalendarCreateRequest(other, NewFields("Lunch")), _cancellationToken);
+
+        Assert.Equal(calendars[0].Id, first);
+        Assert.Equal(other, await fixture.Editing.GetDefaultCalendarAsync(_cancellationToken));
+    }
+
+    [Fact]
+    public async Task Loading_tells_the_role_the_limits_and_whether_the_event_has_unsynced_changes()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "mine.ics", Personal("mine", "Planning"));
+        server.Put(work, "invited.ics", CalendarTesting.Event("invited", "Review"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+
+        EditableCalendarEvent mine = await LoadAsync(fixture, Resource(fixture, "mine.ics"));
+        EditableCalendarEvent invited = await LoadAsync(fixture, Resource(fixture, "invited.ics"));
+
+        Assert.Equal((CalendarEventRole.Organizer, false, 5, false, "Planning"), (mine.Role, mine.IsRecurring, mine.MaxAlarms, mine.HasUnsyncedChange, mine.Fields.Summary));
+        Assert.Equal(CalendarEventRole.Guest, invited.Role);
+
+        await fixture.Editing.UpdateAsync(Update(mine, fields => fields with { Summary = "Planning (moved)" }), _cancellationToken);
+        Assert.True((await LoadAsync(fixture, mine.Resource)).HasUnsyncedChange);
+    }
+
+    [Fact]
+    public async Task An_edit_is_refused_when_the_display_here_no_longer_has_the_seen_value()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "mine.ics", Personal("mine", "Planning"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        EditableCalendarEvent target = await LoadAsync(fixture, Resource(fixture, "mine.ics"));
+
+        // 另一個用戶端改了標題，同步在使用者儲存之前取得它
+        server.Put(work, "mine.ics", Personal("mine", "Their title"));
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+        CalendarEventEditResult result = await fixture.Editing.UpdateAsync(Update(target, fields => fields with { Summary = "My title" }), _cancellationToken);
+
+        Assert.Equal(CalendarEditOutcome.EventNotFound, result.Outcome);
+        Assert.Equal(0, fixture.Count("calendar_change"));
+        Assert.False(fixture.Editing.CanUndo);
+    }
+
+    [Fact]
+    public async Task Seen_and_changed_values_that_are_the_same_change_nothing()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "mine.ics", Personal("mine", "Planning"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        EditableCalendarEvent target = await LoadAsync(fixture, Resource(fixture, "mine.ics"));
+
+        CalendarEventEditResult result = await fixture.Editing.UpdateAsync(Update(target, fields => fields), _cancellationToken);
+
+        Assert.Equal(CalendarEditOutcome.NoChange, result.Outcome);
+        Assert.Equal(0, fixture.Count("calendar_change"));
+    }
+
+    [Fact]
+    public async Task An_account_whose_calendar_sync_is_off_is_not_syncing()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "mine.ics", Personal("mine", "Planning"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        CalendarInfo calendar = Assert.Single(await fixture.Directory.GetCalendarsAsync(_cancellationToken));
+        EditableCalendarEvent target = await LoadAsync(fixture, Resource(fixture, "mine.ics"));
+
+        // 同步的設定是關閉的，行事曆還在（例如設定由較新的版本寫入而讀不懂）：不排入任何寫入
+        Dapper.SqlMapper.Execute(fixture.Storage.Connection, "UPDATE account SET calendar_sync = '{}'");
+
+        Assert.Equal(CalendarEditOutcome.NotSyncing, (await fixture.Editing.CreateAsync(new CalendarCreateRequest(calendar.Id, NewFields("New")), _cancellationToken)).Outcome);
+        Assert.Equal(CalendarEditOutcome.NotSyncing, (await fixture.Editing.UpdateAsync(Update(target, fields => fields with { Summary = "Changed" }), _cancellationToken)).Outcome);
+        Assert.Equal(CalendarEditOutcome.NotSyncing, (await fixture.Editing.DeleteAsync(Delete(target), _cancellationToken)).Outcome);
+        Assert.Empty(await fixture.Editing.GetWritableCalendarsAsync(_cancellationToken));
+        Assert.Equal(0, fixture.Count("calendar_change"));
+    }
+
+    [Fact]
+    public async Task Read_only_calendars_and_calendars_removed_by_turning_sync_off_are_refused()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar locked = server.AddCalendar("locked");
+        locked.ReadOnly = true;
+        server.Put(locked, "a.ics", Personal("a", "Locked"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        CalendarInfo calendar = Assert.Single(await fixture.Directory.GetCalendarsAsync(_cancellationToken));
+        EditableCalendarEvent target = await LoadAsync(fixture, Resource(fixture, "a.ics"));
+
+        CalendarEventEditResult create = await fixture.Editing.CreateAsync(new CalendarCreateRequest(calendar.Id, NewFields("New")), _cancellationToken);
+        CalendarEventEditResult update = await fixture.Editing.UpdateAsync(Update(target, fields => fields with { Summary = "Changed" }), _cancellationToken);
+
+        Assert.Equal(CalendarEventRole.ReadOnly, target.Role);
+        Assert.Equal(CalendarEditOutcome.CalendarNotWritable, create.Outcome);
+        Assert.Equal(CalendarEditOutcome.CalendarNotWritable, update.Outcome);
+        Assert.Empty(await fixture.Editing.GetWritableCalendarsAsync(_cancellationToken));
+        Assert.Null(await fixture.Editing.GetDefaultCalendarAsync(_cancellationToken));
+
+        // 關閉同步會刪除行事曆與資源：之後的要求找不到它們
+        await fixture.Sync.DisableAsync(fixture.Account, _cancellationToken);
+        Assert.Equal(CalendarEditOutcome.CalendarNotWritable, (await fixture.Editing.CreateAsync(new CalendarCreateRequest(calendar.Id, NewFields("New")), _cancellationToken)).Outcome);
+        Assert.Equal(CalendarEditOutcome.EventNotFound, (await fixture.Editing.UpdateAsync(Update(target, fields => fields with { Summary = "Changed" }), _cancellationToken)).Outcome);
+    }
+
+    [Fact]
+    public async Task A_guest_may_change_alarms_but_not_the_title()
+    {
+        var server = new FakeCalDav();
+        FakeCalendar work = server.AddCalendar("work");
+        server.Put(work, "invited.ics", CalendarTesting.Event("invited", "Review"));
+        await using var fixture = new CalendarFixture(server);
+        await fixture.EnableAndSyncAsync();
+        EditableCalendarEvent target = await LoadAsync(fixture, Resource(fixture, "invited.ics"));
+
+        CalendarEventEditResult title = await fixture.Editing.UpdateAsync(Update(target, fields => fields with { Summary = "Mine" }), _cancellationToken);
+        CalendarEventEditResult alarms = await fixture.Editing.UpdateAsync(Update(target, fields => fields with { Alarms = [new CalendarAlarm(TimeSpan.FromMinutes(-15))] }), _cancellationToken);
+        await fixture.Sync.RunOnceAsync(fixture.Account, _cancellationToken);
+
+        Assert.Equal(CalendarEditOutcome.NotAllowed, title.Outcome);
+        Assert.Equal(CalendarEditOutcome.Queued, alarms.Outcome);
+        string stored = Content(work, "invited.ics");
+        Assert.Single(Lines(stored, "TRIGGER"));
+        Assert.Equal(0, Sequence(stored));
+        Assert.Contains("DTSTAMP:20261201T000000Z", stored, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.ics$")]
+    private static partial Regex ResourceName();
+
+    [GeneratedRegex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@maildesk$")]
+    private static partial Regex EventUid();
+}

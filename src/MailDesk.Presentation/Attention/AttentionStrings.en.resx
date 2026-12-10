@@ -183,4 +183,61 @@
   <data name="CalendarSync.UnknownReason" xml:space="preserve">
     <value>too many failed attempts</value>
   </data>
+  <data name="CalendarEdit.CreateFailed" xml:space="preserve">
+    <value>The event could not be created: {0}</value>
+  </data>
+  <data name="CalendarEdit.EditFailed" xml:space="preserve">
+    <value>The event could not be changed: {0}</value>
+  </data>
+  <data name="CalendarEdit.DeleteFailed" xml:space="preserve">
+    <value>The event could not be deleted: {0}</value>
+  </data>
+  <data name="CalendarEdit.SplitFailed" xml:space="preserve">
+    <value>This and following events could not be changed: {0}</value>
+  </data>
+  <data name="CalendarEdit.RestoreFailed" xml:space="preserve">
+    <value>The event could not be restored: {0}</value>
+  </data>
+  <data name="CalendarEdit.SplitDivergedFailed" xml:space="preserve">
+    <value>This and following events could not be changed: {0}. Following events that were already created are kept if you discard; delete them if you don't need them</value>
+  </data>
+  <data name="CalendarEdit.Diverged" xml:space="preserve">
+    <value>it was changed elsewhere ({0}), so nothing was written</value>
+  </data>
+  <data name="CalendarEdit.Missing" xml:space="preserve">
+    <value>the event or this occurrence was deleted or moved elsewhere, so your change can't overwrite it</value>
+  </data>
+  <data name="CalendarEdit.FieldSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="CalendarEdit.Field.Summary" xml:space="preserve">
+    <value>title</value>
+  </data>
+  <data name="CalendarEdit.Field.Location" xml:space="preserve">
+    <value>location</value>
+  </data>
+  <data name="CalendarEdit.Field.Description" xml:space="preserve">
+    <value>description</value>
+  </data>
+  <data name="CalendarEdit.Field.Time" xml:space="preserve">
+    <value>time</value>
+  </data>
+  <data name="CalendarEdit.Field.Transparency" xml:space="preserve">
+    <value>show as</value>
+  </data>
+  <data name="CalendarEdit.Field.Guests" xml:space="preserve">
+    <value>guests</value>
+  </data>
+  <data name="CalendarEdit.Field.Alarms" xml:space="preserve">
+    <value>reminders</value>
+  </data>
+  <data name="CalendarEdit.Field.Recurrence" xml:space="preserve">
+    <value>repeat</value>
+  </data>
+  <data name="CalendarEdit.Overwrite" xml:space="preserve">
+    <value>Overwrite with my changes</value>
+  </data>
+  <data name="CalendarEdit.Discard" xml:space="preserve">
+    <value>Discard my changes</value>
+  </data>
 </root>
