@@ -150,6 +150,58 @@ public sealed class CalendarDragViewTests
     }
 
     [Fact]
+    public async Task The_top_edge_of_the_part_after_midnight_moves_the_event_instead_of_changing_its_start()
+    {
+        await RegionApp.InvokeAsync(async _ =>
+        {
+            var editing = new ViewEditing();
+            await using CalendarScreen screen = await OpenAsync(editing);
+            ((ScrollViewer)Named(screen, "TimeScroll")).ScrollToVerticalOffset(0);
+            await screen.SettleAsync();
+            CalendarEventItemViewModel train = Item(screen, "Night train");
+            Assert.Equal(CalendarEventRole.Organizer, await screen.Calendar.GetRoleAsync(train));
+
+            // 12 月 25 日 22:00 到隔天 03:00：隔天那一段的上緣是午夜，不是事件的開始
+            FrameworkElement grid = Named(screen, "TimedEvents");
+            Button afterMidnight = AuditHost.Descendants(grid).OfType<Button>()
+                .Single(button => button.IsVisible && ReferenceEquals(button.DataContext, train) && button.TranslatePoint(new Point(0, 0), grid).Y < 1);
+            Point top = afterMidnight.TranslatePoint(new Point(afterMidnight.ActualWidth / 2, 2), Named(screen, "ViewArea"));
+
+            Press(screen, top);
+            Move(screen, top + new Vector(0, HourHeight));
+            await Release(screen, top + new Vector(0, HourHeight));
+
+            CalendarUpdateRequest request = Assert.Single(editing.Updated);
+            Assert.Equal(new DateTimeOffset(2026, 12, 25, 23, 0, 0, TimeSpan.FromHours(8)), request.Changed.Start.Instant);
+            Assert.Equal(new DateTimeOffset(2026, 12, 26, 4, 0, 0, TimeSpan.FromHours(8)), request.Changed.End.Instant);
+        });
+    }
+
+    [Fact]
+    public async Task Dragging_an_event_while_the_editor_is_open_does_not_start_and_nothing_changes()
+    {
+        await RegionApp.InvokeAsync(async _ =>
+        {
+            var editing = new ViewEditing();
+            await using CalendarScreen screen = await OpenAsync(editing, editor: CalendarEditorScreen.CreateFactory(new CalendarEditorScreen.Editing()));
+            Assert.True(await screen.Calendar.NewEventAsync());
+            await screen.SettleAsync();
+            CalendarEventItemViewModel item = Item(screen, "Design review");
+            Point start = CenterOf(screen, item);
+            Assert.Equal(CalendarEventRole.Organizer, await screen.Calendar.GetRoleAsync(item));
+
+            Press(screen, start);
+            Move(screen, start + new Vector(0, 2 * HourHeight));
+
+            Assert.False(IsDragging(screen));
+            Assert.Equal(Visibility.Collapsed, Named(screen, "DragPreview").Visibility);
+            await Release(screen, start + new Vector(0, 2 * HourHeight));
+            Assert.Empty(editing.Updated);
+            Assert.True(screen.Calendar.IsEditorOpen);
+        });
+    }
+
+    [Fact]
     public async Task Selecting_empty_time_opens_a_new_event_for_that_range()
     {
         await RegionApp.InvokeAsync(async _ =>

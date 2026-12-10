@@ -129,6 +129,22 @@ public static class CalendarMoves
     }
 
     /// <summary>
+    /// 按在時間格中事件的一段的上緣或下緣時拖曳的部分：跨午夜的事件每天一段，只有含開始的那一段（事件的第一天）的上緣調整開始、
+    /// 只有含結束的那一段（事件的最後一天）的下緣調整結束；其他段的上下緣是那一天的午夜，與本體一樣是移動。
+    /// </summary>
+    /// <param name="item">事件。</param>
+    /// <param name="day">按下的那一段是哪一天。</param>
+    /// <param name="topEdge">按在這一段的上緣。</param>
+    /// <param name="bottomEdge">按在這一段的下緣。</param>
+    public static CalendarDragKind EdgeKind(CalendarEventItemViewModel item, DateOnly day, bool topEdge, bool bottomEdge)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return topEdge && day == item.FirstDay ? CalendarDragKind.ResizeStart
+            : bottomEdge && day == item.LastDay ? CalendarDragKind.ResizeEnd
+            : CalendarDragKind.Move;
+    }
+
+    /// <summary>
     /// 鍵盤的移動與調整：上下 15 分鐘、左右一天、調整結束 15 分鐘（全天的事件以天調整）。
     /// 全天的事件不能以 15 分鐘移動、結束不能早於或等於開始，這些情形為 <see langword="null"/>。
     /// </summary>
