@@ -84,6 +84,28 @@ public sealed class CalendarEventEditorViewTests
     }
 
     [Fact]
+    public async Task Escape_while_a_typed_time_is_still_in_its_box_asks_first_instead_of_dropping_it()
+    {
+        await RegionApp.InvokeAsync(async _ =>
+        {
+            await using CalendarEditorScreen screen = await CalendarEditorScreen.EditAsync(CalendarEditorScreen.Meeting());
+            var box = (TextBox)screen.View.FindName("StartTimeBox");
+            string applied = screen.Editor.StartTime;
+
+            // 焦點沒有離開文字框：繫結還沒有把文字交給編輯器的時間
+            box.Text = "11:30";
+            Assert.Equal(applied, screen.Editor.StartTime);
+
+            Press(screen.View, Key.Escape);
+            await screen.Editor.CurrentClose;
+
+            // 這個畫面的確認一律取消：編輯器保持開啟，打的字還在
+            Assert.False(screen.Editor.IsClosed);
+            Assert.Equal("11:30", box.Text);
+        });
+    }
+
+    [Fact]
     public async Task The_scope_question_disables_the_form_and_enter_on_an_option_confirms_it()
     {
         await RegionApp.InvokeAsync(async _ =>

@@ -55,6 +55,8 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
     private string _startTime;
     private DateTime? _endDate;
     private string _endTime;
+    private string? _startTimeInput;
+    private string? _endTimeInput;
     private string _summary;
     private string _location;
     private string _description;
@@ -296,6 +298,8 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
             {
                 _startTime = "09:00";
                 _endTime = "10:00";
+                _startTimeInput = null;
+                _endTimeInput = null;
                 _endDate = _startDate;
                 TimeZone.Reset(_services.TimeZones.LocalZoneId, null);
                 SelectedShowAs = ShowAsChoices.First(choice => choice.Value == CalendarTransparency.Busy);
@@ -335,7 +339,42 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
     public string StartTime
     {
         get => _startTime;
-        set => MoveStart(() => _startTime = value ?? string.Empty, nameof(StartTime));
+        set => MoveStart(
+            () =>
+            {
+                _startTime = value ?? string.Empty;
+                _startTimeInput = null;
+            },
+            nameof(StartTime));
+    }
+
+    /// <summary>
+    /// 開始時刻的文字框中目前的文字（檢視在文字改變時設定）。文字框失去焦點時才成為 <see cref="StartTime"/>，在那之前的輸入也算修改：
+    /// Esc 與離開編輯器時先確認捨棄，不會默默丟掉。沒有設定、或與 <see cref="StartTime"/> 相同時沒有還沒生效的輸入。
+    /// </summary>
+    public string? StartTimeInput
+    {
+        get => _startTimeInput;
+        set
+        {
+            if (SetProperty(ref _startTimeInput, value))
+            {
+                OnPropertyChanged(nameof(IsDirty));
+            }
+        }
+    }
+
+    /// <summary>結束時刻的文字框中目前的文字；規則同 <see cref="StartTimeInput"/>。</summary>
+    public string? EndTimeInput
+    {
+        get => _endTimeInput;
+        set
+        {
+            if (SetProperty(ref _endTimeInput, value))
+            {
+                OnPropertyChanged(nameof(IsDirty));
+            }
+        }
     }
 
     /// <summary>結束的日期（全天的事件是包含的最後一天）。</summary>
@@ -357,6 +396,7 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
         get => _endTime;
         set
         {
+            _endTimeInput = null;
             if (SetProperty(ref _endTime, value ?? string.Empty))
             {
                 TimeChanged();
@@ -463,12 +503,12 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
     /// <summary>範圍的詢問（重複的事件儲存與刪除時）。</summary>
     public CalendarScopePromptViewModel ScopePrompt { get; }
 
-    /// <summary>有尚未儲存的修改。</summary>
+    /// <summary>有尚未儲存的修改（包括時刻的文字框中還沒生效的輸入）。</summary>
     public bool IsDirty
     {
         get
         {
-            if (Guests.InputText.Trim().Length > 0 || (IsNew && _calendar?.Value != _initialCalendar))
+            if (Guests.InputText.Trim().Length > 0 || (IsNew && _calendar?.Value != _initialCalendar) || HasUnappliedTime)
             {
                 return true;
             }
@@ -551,6 +591,10 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
     public bool IsClosed => _isClosed;
 
     private DateTimeOffset Now => _services.Time.GetUtcNow();
+
+    /// <summary>計時的事件的時刻文字框中有與目前的值不同、還沒生效的輸入（主辦人才能改時間）。</summary>
+    private bool HasUnappliedTime =>
+        CanEditDetails && !_isAllDay && (Unapplied(_startTimeInput, _startTime) || Unapplied(_endTimeInput, _endTime));
 
     /// <summary>結果的說明：每個結果都有給使用者看的文字。</summary>
     /// <param name="outcome">結果。</param>
@@ -706,6 +750,9 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
     private static string PersonText(InvitePerson person) =>
         string.IsNullOrWhiteSpace(person.Name) ? person.Address : CalendarEditingStrings.Format("Guests.Person", person.Name, person.Address);
 
+    private static bool Unapplied(string? input, string applied) =>
+        input is not null && !string.Equals(input.Trim(), applied.Trim(), StringComparison.Ordinal);
+
     private static bool TryParseTime(string text, out TimeSpan time) =>
         TimeSpan.TryParseExact(text.Trim(), TimeFormats, CultureInfo.InvariantCulture, out time) && time < TimeSpan.FromDays(1);
 
@@ -817,7 +864,9 @@ public sealed partial class CalendarEventEditorViewModel : ObservableObject
             _endDate = moved.Date;
             if (!_isAllDay)
             {
+                // 結束的文字框改顯示移動之後的時間，之前還沒生效的輸入不再適用
                 _endTime = TimeText(moved);
+                _endTimeInput = null;
             }
 
             OnPropertyChanged(nameof(EndDate));

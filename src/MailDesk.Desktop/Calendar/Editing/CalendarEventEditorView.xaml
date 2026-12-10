@@ -180,7 +180,8 @@
                                  AutomationProperties.Name="{Binding StartDateLabel}"
                                  IsEnabled="{Binding CanEditDetails}"
                                  SelectedDate="{Binding StartDate, UpdateSourceTrigger=PropertyChanged}" />
-            <ui:TextBox Grid.Row="1"
+            <ui:TextBox x:Name="StartTimeBox"
+                        Grid.Row="1"
                         Grid.Column="2"
                         AutomationProperties.AutomationId="MailDesk.Calendar.Editor.StartTime"
                         AutomationProperties.HelpText="{Binding TimeHint}"
@@ -201,7 +202,8 @@
                                  AutomationProperties.Name="{Binding EndDateLabel}"
                                  IsEnabled="{Binding CanEditDetails}"
                                  SelectedDate="{Binding EndDate, UpdateSourceTrigger=PropertyChanged}" />
-            <ui:TextBox Grid.Row="3"
+            <ui:TextBox x:Name="EndTimeBox"
+                        Grid.Row="3"
                         Grid.Column="2"
                         AutomationProperties.AutomationId="MailDesk.Calendar.Editor.EndTime"
                         AutomationProperties.HelpText="{Binding TimeHint}"
