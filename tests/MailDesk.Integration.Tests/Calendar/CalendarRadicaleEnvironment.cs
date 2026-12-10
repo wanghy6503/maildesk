@@ -39,7 +39,11 @@ internal sealed class CalendarRadicaleEnvironment : IAsyncDisposable
         Sender = new CalendarChangeSender(Store, NullLogger<CalendarChangeSender>.Instance);
         Sync = new CalendarSyncService(Store, Connector, new Access(this), Sender, TimeProvider.System, NullLogger<CalendarSyncService>.Instance, writer, random: () => 0.5);
         Writes = new CalendarWriteService(Store, Directory, Sync);
+        Editing = new CalendarEditingService(Store, Directory, new MemorySettings(), TimeProvider.System, NullLogger<CalendarEditingService>.Instance, Sync);
     }
+
+    /// <summary>事件的編輯與復原。</summary>
+    public CalendarEditingService Editing { get; }
 
     public RadicaleServer Server { get; }
 
@@ -124,6 +128,7 @@ internal sealed class CalendarRadicaleEnvironment : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        Editing.Dispose();
         Writes.Dispose();
         Directory.Dispose();
         await Sync.DisposeAsync();
