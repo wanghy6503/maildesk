@@ -100,8 +100,18 @@ public sealed partial class WpfAttachmentFiles : IAttachmentFiles
                 await write(file, cancellationToken).ConfigureAwait(true);
             }
         }
-        catch
+        catch (Exception exception)
         {
+            // 只記錄例外的型別與錯誤碼：例外的訊息可能含有完整路徑。取消是使用者的選擇，不記成錯誤
+            if (exception is OperationCanceledException)
+            {
+                WriteCanceled(_logger);
+            }
+            else
+            {
+                WriteFailed(_logger, exception.GetType().Name, exception.HResult);
+            }
+
             Delete(path);
             throw;
         }
@@ -185,6 +195,12 @@ public sealed partial class WpfAttachmentFiles : IAttachmentFiles
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Handing an attachment to the system failed ({Reason})")]
     private static partial void OpenFailed(ILogger logger, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Writing an attachment to disk failed ({Reason}, HRESULT {HResult:X8}); the partial file was removed")]
+    private static partial void WriteFailed(ILogger logger, string reason, int hResult);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Writing an attachment to disk was canceled; the partial file was removed")]
+    private static partial void WriteCanceled(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Marking a saved attachment as coming from the internet failed ({Reason})")]
     private static partial void ZoneMarkFailed(ILogger logger, string reason);
