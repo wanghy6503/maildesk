@@ -103,6 +103,7 @@ public sealed partial class CalendarEditingService : ICalendarEditing, ICalendar
             CanSplit = snapshot.CanSplit,
             CanMoveSeriesDates = snapshot.CanMoveSeriesDates,
             SeriesTimesLocked = snapshot.SeriesTimesLocked,
+            ThisOccurrenceLocked = snapshot.ThisOccurrenceLocked,
             MaxAlarms = view.Context.Editing.MaxAlarms,
             ServerSendsInvitations = view.Calendar.Capabilities.ServerSendsInvitations,
             HasUnsyncedChange = view.HasUnsyncedChange,

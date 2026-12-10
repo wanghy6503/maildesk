@@ -354,6 +354,15 @@
   <data name="Scope.TimesLockedNoOption" xml:space="preserve">
     <value>這個系列從某一次起另外改過時間，整個系列不能一起改時間，改變重複規則也不能只套用到這一次。請分開修改時間與重複規則。</value>
   </data>
+  <data name="Scope.RangeStart" xml:space="preserve">
+    <value>這一次是系列從這裡起另外改過時間的起點，只修改這一次也會改到之後的發生，所以只能修改所有的發生。</value>
+  </data>
+  <data name="Scope.RangeStartNoOption" xml:space="preserve">
+    <value>這一次是系列從這裡起另外改過時間的起點：只修改這一次也會改到之後的發生，整個系列也不能一起改時間。請在建立它的應用程式中修改時間。</value>
+  </data>
+  <data name="Scope.RangeStartDelete" xml:space="preserve">
+    <value>這一次是系列從這裡起另外改過時間的起點，只刪除這一次會讓之後的發生回到原本的時間，所以不能只刪除這一次。</value>
+  </data>
   <data name="Scope.GuestsCancel" xml:space="preserve">
     <value>來賓會收到取消。</value>
   </data>

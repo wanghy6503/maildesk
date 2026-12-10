@@ -34,6 +34,13 @@ internal static class EventSplits
             return new CalendarSplitResult(CalendarApplyStatus.ScopeNotAvailable, null, null);
         }
 
+        // 有 THISANDFUTURE 的例外時不分割（不論改的是什麼欄位）：剩下的部分去掉了較早的範圍例外，那些發生會回到系列原本的時間與欄位；
+        // 範圍在目標之後時，它在剩下的部分中也不會跟著時間的改變移動
+        if (resource.HasThisAndFuture)
+        {
+            return new CalendarSplitResult(CalendarApplyStatus.ScopeNotAvailable, null, null);
+        }
+
         if (resource.Target(occurrence) is not { } target)
         {
             return new CalendarSplitResult(IsTruncated(resource, occurrence) ? CalendarApplyStatus.AlreadyApplied : CalendarApplyStatus.NotFound, null, null);

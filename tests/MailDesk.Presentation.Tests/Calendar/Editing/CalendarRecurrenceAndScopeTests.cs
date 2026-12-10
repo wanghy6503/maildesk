@@ -441,7 +441,7 @@ public sealed class CalendarRecurrenceAndScopeTests
     }
 
     [Fact]
-    public async Task Other_fields_of_such_a_series_still_offer_every_scope()
+    public async Task Other_fields_of_such_a_series_offer_this_occurrence_and_all_occurrences_but_never_this_and_following()
     {
         CalendarEventEditorViewModel editor = await _fixture.OpenAsync(Occurrence(
             Meeting(fields => fields with { Recurrence = Rules["daily"] }),
@@ -450,10 +450,52 @@ public sealed class CalendarRecurrenceAndScopeTests
         editor.Location = "Room 9";
         Task save = editor.SaveCommand.ExecuteAsync(null);
 
-        Assert.Equal(3, editor.ScopePrompt.Options.Count);
+        Assert.Equal([CalendarEditScope.ThisOccurrence, CalendarEditScope.AllOccurrences], editor.ScopePrompt.Options.Select(option => option.Scope));
         Assert.Null(editor.ScopePrompt.Reason);
         editor.ScopePrompt.Cancel();
         await save;
+    }
+
+    [Fact]
+    public async Task The_occurrence_where_such_a_reschedule_starts_changes_only_with_all_occurrences_and_not_its_time()
+    {
+        CalendarEventEditorViewModel editor = await _fixture.OpenAsync(Occurrence(
+            Meeting(fields => fields with { Recurrence = Rules["daily"] }),
+            target => target with { IsException = true, SeriesTimesLocked = true, ThisOccurrenceLocked = true }));
+
+        editor.Location = "Room 9";
+        Task save = editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal([CalendarEditScope.AllOccurrences], editor.ScopePrompt.Options.Select(option => option.Scope));
+        Assert.Equal(CalendarEditingStrings.Get("Scope.RangeStart"), editor.ScopePrompt.Reason);
+        editor.ScopePrompt.Cancel();
+        await save;
+
+        editor.StartTime = "11:00";
+        save = editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Empty(editor.ScopePrompt.Options);
+        Assert.False(editor.ScopePrompt.ConfirmCommand.CanExecute(null));
+        Assert.Equal(CalendarEditingStrings.Get("Scope.RangeStartNoOption"), editor.ScopePrompt.Reason);
+        editor.ScopePrompt.Cancel();
+        await save;
+        Assert.Empty(_fixture.Editing.Updated);
+    }
+
+    [Fact]
+    public async Task Deleting_the_occurrence_where_such_a_reschedule_starts_does_not_offer_this_occurrence_only()
+    {
+        CalendarEventEditorViewModel editor = await _fixture.OpenAsync(Occurrence(
+            Meeting(fields => fields with { Recurrence = Rules["daily"] }),
+            target => target with { IsException = true, SeriesTimesLocked = true, ThisOccurrenceLocked = true }));
+
+        Task delete = editor.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Equal([CalendarEditScope.ThisAndFollowing, CalendarEditScope.AllOccurrences], editor.ScopePrompt.Options.Select(option => option.Scope));
+        Assert.Equal(CalendarEditingStrings.Get("Scope.RangeStartDelete"), editor.ScopePrompt.Reason);
+        editor.ScopePrompt.Cancel();
+        await delete;
+        Assert.Empty(_fixture.Editing.Deleted);
     }
 
     [Fact]
@@ -495,11 +537,30 @@ public sealed class CalendarRecurrenceAndScopeTests
         Assert.Empty(timesAndRule.Options);
         Assert.Equal(CalendarEditingStrings.Get("Scope.TimesLockedNoOption"), timesAndRule.Reason);
         Assert.Equal(
-            [CalendarEditScope.ThisOccurrence, CalendarEditScope.ThisAndFollowing, CalendarEditScope.AllOccurrences],
+            [CalendarEditScope.ThisOccurrence, CalendarEditScope.AllOccurrences],
             CalendarScopeChoices.ForSave(rescheduled, ruleChanged: false, dateChanged: false).Options);
+        Assert.Equal([CalendarEditScope.AllOccurrences], CalendarScopeChoices.ForSave(rescheduled, ruleChanged: true, dateChanged: false).Options);
         Assert.Equal(
-            [CalendarEditScope.ThisAndFollowing, CalendarEditScope.AllOccurrences],
-            CalendarScopeChoices.ForSave(rescheduled, ruleChanged: true, dateChanged: false).Options);
+            [CalendarEditScope.ThisOccurrence, CalendarEditScope.ThisAndFollowing, CalendarEditScope.AllOccurrences],
+            CalendarScopeChoices.ForDelete(rescheduled).Options);
+
+        // 範圍的起點：只有這一次的修改（任何欄位）與刪除都沒有；改時間時沒有任何範圍
+        EditableCalendarEvent rangeStart = rescheduled with { IsException = true, ThisOccurrenceLocked = true };
+        CalendarScopeChoice startFields = CalendarScopeChoices.ForSave(rangeStart, ruleChanged: false, dateChanged: false);
+        Assert.Equal([CalendarEditScope.AllOccurrences], startFields.Options);
+        Assert.Equal(CalendarEditingStrings.Get("Scope.RangeStart"), startFields.Reason);
+        Assert.Equal([CalendarEditScope.AllOccurrences], CalendarScopeChoices.ForSave(rangeStart, ruleChanged: true, dateChanged: false).Options);
+        foreach ((bool date, bool time) in new[] { (false, true), (true, true) })
+        {
+            CalendarScopeChoice startTime = CalendarScopeChoices.ForSave(rangeStart, ruleChanged: false, dateChanged: date, timeChanged: time);
+            Assert.Empty(startTime.Options);
+            Assert.Equal(CalendarEditingStrings.Get("Scope.RangeStartNoOption"), startTime.Reason);
+        }
+
+        CalendarScopeChoice startDelete = CalendarScopeChoices.ForDelete(rangeStart);
+        Assert.Equal([CalendarEditScope.ThisAndFollowing, CalendarEditScope.AllOccurrences], startDelete.Options);
+        Assert.Equal(CalendarEditingStrings.Get("Scope.RangeStartDelete"), startDelete.Reason);
+        Assert.Equal([CalendarEditScope.AllOccurrences], CalendarScopeChoices.ForDelete(rangeStart with { Role = CalendarEventRole.Guest }).Options);
 
         Assert.Equal(
             [CalendarEditScope.ThisOccurrence, CalendarEditScope.ThisAndFollowing, CalendarEditScope.AllOccurrences],

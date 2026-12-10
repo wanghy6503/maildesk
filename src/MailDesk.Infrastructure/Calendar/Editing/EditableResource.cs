@@ -111,7 +111,16 @@ internal sealed class EditableResource
     public bool IsRecurring => Master?.IsRecurring == true;
 
     /// <summary>有涵蓋那一次及之後所有發生的例外（<c>RANGE=THISANDFUTURE</c>）。</summary>
-    public bool HasThisAndFuture => Exceptions.Any(item => item.First("RECURRENCE-ID") is { } line && EventReader.IsThisAndFuture(line));
+    public bool HasThisAndFuture => Exceptions.Any(IsThisAndFuture);
+
+    /// <summary>
+    /// 目標自己的元件是 <c>THISANDFUTURE</c> 的例外（範圍的起點）：它的時間與欄位也是之後每一次的時間與欄位，
+    /// 寫入或去掉它都會改到之後的發生。
+    /// </summary>
+    public static bool StartsRange(EventTarget target) => target.Own is { } own && IsThisAndFuture(own);
+
+    private static bool IsThisAndFuture(EventComponent component) =>
+        component.First("RECURRENCE-ID") is { } line && EventReader.IsThisAndFuture(line);
 
     /// <summary>檔案中的時區定義。</summary>
     public IEnumerable<IcalBlock> Zones => Root.Blocks.Where(block => block.Is("VTIMEZONE"));

@@ -161,23 +161,113 @@ public sealed class CalendarEventScopeTableTests
         Assert.Null(result.Text);
     }
 
-    [Fact]
-    public void This_and_following_cannot_change_the_time_of_a_series_with_a_this_and_future_exception()
+    [Theory]
+    [InlineData("2026-12-08T10:00:00Z", "time")]
+    [InlineData("2026-12-08T10:00:00Z", "location")]
+    [InlineData("2026-12-09T10:00:00Z", "location")]
+    [InlineData("2026-12-11T10:00:00Z", "time")]
+    [InlineData("2026-12-11T10:00:00Z", "location")]
+    [InlineData("2026-12-11T10:00:00Z", "summary")]
+    public void This_and_following_changes_nothing_in_a_series_with_a_this_and_future_exception(string occurrence, string change)
     {
+        // 分割會去掉較早的範圍例外，剩下的部分回到 10:00；範圍在目標之後時也不跟著時間的改變移動
         string text = DailyWithRange();
-        CalendarEventSnapshot snapshot = Read(text, "daily@example.org", At("2026-12-11T10:00:00Z"));
+        CalendarEventSnapshot snapshot = Read(text, "daily@example.org", At(occurrence));
         var update = new CalendarEventUpdate(
             "daily@example.org",
             snapshot.Occurrence,
             CalendarEditScope.ThisAndFollowing,
             snapshot.Fields,
-            snapshot.Fields with { Start = Later(snapshot.Fields.Start, 1), End = Later(snapshot.Fields.End, 1) },
+            change switch
+            {
+                "time" => snapshot.Fields with { Start = Later(snapshot.Fields.Start, 1), End = Later(snapshot.Fields.End, 1) },
+                "location" => snapshot.Fields with { Location = "Room 9" },
+                _ => snapshot.Fields with { Summary = "Later" },
+            },
             snapshot.SeriesStart);
 
         CalendarSplitResult result = CalendarEventEditor.Split(text, update, "rest@example.org", Context());
 
         Assert.Equal(CalendarApplyStatus.ScopeNotAvailable, result.Status);
+        Assert.Null(result.Original);
+        Assert.Null(result.Remainder);
         Assert.False(Read(Weekly(), WeeklyUid, November9).SeriesTimesLocked);
+    }
+
+    [Theory]
+    [InlineData("time")]
+    [InlineData("length")]
+    [InlineData("summary")]
+    [InlineData("location")]
+    [InlineData("transparency")]
+    [InlineData("alarms")]
+    public void Only_this_occurrence_cannot_change_the_occurrence_holding_a_this_and_future_exception(string change)
+    {
+        // 寫入的是範圍本身：時間與每個欄位都會帶到之後的發生
+        string text = DailyWithRange();
+        CalendarTime third = At("2026-12-09T10:00:00Z");
+        CalendarEventSnapshot snapshot = Read(text, "daily@example.org", third);
+        Assert.True(snapshot.ThisOccurrenceLocked);
+        Assert.False(Read(text, "daily@example.org", At("2026-12-10T10:00:00Z")).ThisOccurrenceLocked);
+
+        (CalendarApplyResult result, _) = Edit(text, "daily@example.org", third, CalendarEditScope.ThisOccurrence, fields => change switch
+        {
+            "time" => fields with { Start = Later(fields.Start, 1), End = Later(fields.End, 1) },
+            "length" => fields with { End = Later(fields.End, 0.5) },
+            "summary" => fields with { Summary = "Only this" },
+            "location" => fields with { Location = "Room 9" },
+            "transparency" => fields with { Transparency = CalendarTransparency.Free },
+            _ => fields with { Alarms = [new CalendarAlarm(TimeSpan.FromMinutes(-15))] },
+        });
+
+        Assert.Equal(CalendarApplyStatus.ScopeNotAvailable, result.Status);
+        Assert.Null(result.Text);
+    }
+
+    [Fact]
+    public void Other_fields_of_the_occurrence_holding_a_this_and_future_exception_change_for_all_occurrences()
+    {
+        string text = DailyWithRange();
+
+        (CalendarApplyResult result, CalendarEventUpdate update) = Edit(text, "daily@example.org", At("2026-12-09T10:00:00Z"), CalendarEditScope.AllOccurrences, fields => fields with { Location = "Room 9" });
+
+        string output = Applied(result, update);
+        Assert.All(Occurrences(output, "2026-12-07T00:00:00Z", "2026-12-14T00:00:00Z"), occurrence => Assert.Equal("Room 9", occurrence.Location));
+        Assert.Equal(DailyWalls(10, 10, 12, 12, 12, 12, 12), Walls(Occurrences(output, "2026-12-07T00:00:00Z", "2026-12-14T00:00:00Z")));
+    }
+
+    [Fact]
+    public void Only_this_occurrence_cannot_delete_the_occurrence_holding_a_this_and_future_exception_but_one_after_it_can()
+    {
+        string text = DailyWithRange();
+        CalendarEventSnapshot third = Read(text, "daily@example.org", At("2026-12-09T10:00:00Z"));
+        CalendarEventSnapshot fourth = Read(text, "daily@example.org", At("2026-12-10T10:00:00Z"));
+
+        CalendarApplyResult refused = CalendarEventEditor.Delete(text, "daily@example.org", third.Occurrence, CalendarEditScope.ThisOccurrence, third.Fields, Context());
+        CalendarApplyResult deleted = CalendarEventEditor.Delete(text, "daily@example.org", fourth.Occurrence, CalendarEditScope.ThisOccurrence, fourth.Fields, Context());
+
+        Assert.Equal(CalendarApplyStatus.ScopeNotAvailable, refused.Status);
+        Assert.Null(refused.Text);
+        Assert.Equal(CalendarApplyStatus.Applied, deleted.Status);
+        Assert.Equal(
+            [W(2026, 12, 7, 10), W(2026, 12, 8, 10), W(2026, 12, 9, 12), W(2026, 12, 11, 12), W(2026, 12, 12, 12), W(2026, 12, 13, 12)],
+            Walls(Occurrences(deleted.Text!, "2026-12-07T00:00:00Z", "2026-12-14T00:00:00Z")));
+    }
+
+    [Theory]
+    [InlineData("2026-12-08T10:00:00Z", new[] { 10 })]
+    [InlineData("2026-12-09T10:00:00Z", new[] { 10, 10 })]
+    [InlineData("2026-12-11T10:00:00Z", new[] { 10, 10, 12, 12 })]
+    public void This_and_following_still_deletes_around_a_this_and_future_exception(string occurrence, int[] kept)
+    {
+        // 截止連同不早於它的範圍一起去掉，留下的發生維持原本顯示的時間
+        string text = DailyWithRange();
+        CalendarEventSnapshot snapshot = Read(text, "daily@example.org", At(occurrence));
+
+        CalendarApplyResult result = CalendarEventEditor.Delete(text, "daily@example.org", snapshot.Occurrence, CalendarEditScope.ThisAndFollowing, snapshot.Fields, Context());
+
+        Assert.Equal(CalendarApplyStatus.Applied, result.Status);
+        Assert.Equal(DailyWalls(kept), Walls(Occurrences(result.Text!, "2026-12-07T00:00:00Z", "2026-12-14T00:00:00Z")));
     }
 
     [Fact]

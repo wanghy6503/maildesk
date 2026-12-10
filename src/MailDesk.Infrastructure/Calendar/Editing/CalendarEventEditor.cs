@@ -161,6 +161,7 @@ public static class CalendarEventEditor
         {
             SeriesStart = recurring ? resource.MasterTimes!.Start : null,
             SeriesTimesLocked = recurring && resource.HasThisAndFuture,
+            ThisOccurrenceLocked = recurring && EditableResource.StartsRange(target),
         };
     }
 
