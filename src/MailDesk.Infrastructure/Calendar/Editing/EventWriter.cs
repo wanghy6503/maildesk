@@ -175,11 +175,7 @@ internal sealed class EventWriter(EditableResource resource)
             Changes.RemoveAll(block, name, visible: true);
         }
 
-        foreach (EventComponent exception in Resource.Exceptions)
-        {
-            Root.Items.Remove(exception.Block);
-        }
-
+        RemoveBlocks(Resource.Exceptions.Select(exception => exception.Block));
         SetSpan(block, form, changed.Start, changed.End);
     }
 
@@ -221,11 +217,7 @@ internal sealed class EventWriter(EditableResource resource)
             Changes.Insert(block, anchor + 1, IcalLine.Compose(["EXDATE", .. parameters], value), visible: true);
         }
 
-        foreach (EventComponent exception in Resource.Exceptions.Where(item => FieldComparison.SameOccurrence(Resource.Times[item.Block].RecurrenceId!.Value, slot)))
-        {
-            Root.Items.Remove(exception.Block);
-        }
-
+        RemoveBlocks(Resource.Exceptions.Where(item => FieldComparison.SameOccurrence(Resource.Times[item.Block].RecurrenceId!.Value, slot)).Select(item => item.Block));
         Changes.Mark(block, visible: true);
     }
 
@@ -243,11 +235,7 @@ internal sealed class EventWriter(EditableResource resource)
         RewriteRules(block, rule => rule.With("COUNT", null).With("UNTIL", until));
         FilterDates(block, "EXDATE", value => form.Wall(value, seriesTime) < wall);
         FilterDates(block, "RDATE", value => form.Wall(value, seriesTime) < wall);
-        foreach (EventComponent exception in Resource.Exceptions.Where(item => form.Wall(Resource.Times[item.Block].RecurrenceId!.Value, seriesTime) >= wall))
-        {
-            Root.Items.Remove(exception.Block);
-        }
-
+        RemoveBlocks(Resource.Exceptions.Where(item => form.Wall(Resource.Times[item.Block].RecurrenceId!.Value, seriesTime) >= wall).Select(item => item.Block));
         Changes.Mark(block, visible: true);
     }
 
@@ -263,10 +251,7 @@ internal sealed class EventWriter(EditableResource resource)
         DateTime wall = form.Wall(slot, seriesTime);
         FilterDates(master.Block, "EXDATE", value => form.Wall(value, seriesTime) >= wall);
         FilterDates(master.Block, "RDATE", value => form.Wall(value, seriesTime) >= wall);
-        foreach (EventComponent exception in Resource.Exceptions.Where(item => form.Wall(Resource.Times[item.Block].RecurrenceId!.Value, seriesTime) < wall))
-        {
-            Root.Items.Remove(exception.Block);
-        }
+        RemoveBlocks(Resource.Exceptions.Where(item => form.Wall(Resource.Times[item.Block].RecurrenceId!.Value, seriesTime) < wall).Select(item => item.Block));
 
         CalendarTime start = form.Time(wall);
         SetSpan(master.Block, form, start, EventLength.Between(series.Start, series.End).After(start, form));
@@ -328,7 +313,8 @@ internal sealed class EventWriter(EditableResource resource)
         }
 
         List<(EventComponent Exception, CalendarTime Id)> exceptions = [];
-        foreach (EventComponent exception in Resource.Exceptions.Where(item => Root.Items.Contains(item.Block)))
+        HashSet<IcalBlock> present = PresentBlocks();
+        foreach (EventComponent exception in Resource.Exceptions.Where(item => present.Contains(item.Block)))
         {
             if (exception.First("RECURRENCE-ID") is { } line && reader.TimeOf(line) is { } id)
             {
@@ -355,9 +341,10 @@ internal sealed class EventWriter(EditableResource resource)
             ? days.Contains(value.Date!.Value)
             : walls.Contains(times.Form.Wall(value, seriesTime));
 
-        foreach ((EventComponent exception, _) in exceptions.Where(item => !Matches(item.Id)))
+        List<IcalBlock> stale = [.. exceptions.Where(item => !Matches(item.Id)).Select(item => item.Exception.Block)];
+        if (stale.Count > 0)
         {
-            Root.Items.Remove(exception.Block);
+            RemoveBlocks(stale);
             Changes.Mark(master.Block, visible: true);
         }
 
@@ -384,6 +371,9 @@ internal sealed class EventWriter(EditableResource resource)
         return Resource.Document.ToText();
     }
 
+    /// <summary>原文中目前的元件區塊（以參考比對）。</summary>
+    public HashSet<IcalBlock> PresentBlocks() => new(Root.Blocks, ReferenceEqualityComparer.Instance);
+
     /// <summary>記下寫入的時區與年份，寫出時補上定義。</summary>
     public void Track(TimeForm form, DateTime wall)
     {
@@ -394,6 +384,16 @@ internal sealed class EventWriter(EditableResource resource)
 
         _fromYear = Math.Min(_fromYear, wall.Year);
         _toYear = Math.Max(_toYear, wall.Year);
+    }
+
+    /// <summary>一次去掉多個元件區塊（逐一去掉在有數千個例外時是平方的時間）。</summary>
+    private void RemoveBlocks(IEnumerable<IcalBlock> blocks)
+    {
+        HashSet<IcalBlock> removed = new(blocks, ReferenceEqualityComparer.Instance);
+        if (removed.Count > 0)
+        {
+            Root.Items.RemoveAll(item => item is IcalBlock block && removed.Contains(block));
+        }
     }
 
     /// <summary>寫入的 <c>RECURRENCE-ID</c>：寫成系列開始的形式，<c>RANGE</c> 等其他參數保留。</summary>

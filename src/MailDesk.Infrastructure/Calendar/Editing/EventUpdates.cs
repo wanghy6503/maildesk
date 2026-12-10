@@ -35,6 +35,13 @@ internal static class EventUpdates
             return new CalendarApplyResult(CalendarApplyStatus.ScopeNotAvailable);
         }
 
+        // 以「所有的發生」移動系列的某一次時，只有讀出時的系列開始能分辨系列是否已經被這筆編輯移動過（移動剛好是重複的間隔時，
+        // 同一個識別仍在系列中、時間也仍是看到的值）；沒有它時無法保證重新套用不會再移動一次，所以不套用
+        if (scope == CalendarEditScope.AllOccurrences && recurring && update.Occurrence is not null && kinds.Contains(CalendarFieldKind.Time) && update.SeriesStart is null)
+        {
+            return new CalendarApplyResult(CalendarApplyStatus.InvalidFields);
+        }
+
         if (scope == CalendarEditScope.AllOccurrences && !CanMove(resource, update, kinds))
         {
             return new CalendarApplyResult(CalendarApplyStatus.ScopeNotAvailable);
@@ -232,7 +239,8 @@ internal static class EventUpdates
         // 目標顯示的值來自它自己的例外，或涵蓋它的 THISANDFUTURE 例外：那個元件寫入每個改變的欄位，同一筆編輯重新套用時才會是早已套用
         EventComponent? shown = target.Own ?? (ReferenceEquals(target.Source, master) ? null : target.Source);
         writer.Fields(master, others, changed, guests, changed.IsAllDay);
-        foreach (EventComponent exception in resource.Exceptions.Where(item => resource.Root.Items.Contains(item.Block)))
+        HashSet<ICalendar.IcalBlock> present = writer.PresentBlocks();
+        foreach (EventComponent exception in resource.Exceptions.Where(item => present.Contains(item.Block)))
         {
             bool exceptionAllDay = resource.Times[exception.Block].Start.Kind == CalendarTimeKind.Date;
             IEnumerable<CalendarFieldKind> kinds = ReferenceEquals(exception, shown)
@@ -248,44 +256,37 @@ internal static class EventUpdates
     }
 
     /// <summary>
-    /// 找到編輯的目標。以「所有的發生」移動重複事件時，系列可能已經被這筆編輯移動過（目標的識別也跟著移動）：
-    /// 有讀出時的系列開始時以它判斷（系列的開始是看到的就是還沒移動、是移動之後的就是已經移動，都不是時時間已分歧），
-    /// 沒有時只在原來的識別找不到時改找移動之後的識別。
+    /// 找到編輯的目標。以「所有的發生」移動重複事件的某一次時，系列可能已經被這筆編輯移動過（目標的識別也跟著移動），
+    /// 以讀出時的系列開始判斷：系列的開始是看到的就是還沒移動；是移動之後的就是已經移動，目標改找移動之後的識別；都不是時時間已分歧。
     /// </summary>
     public static (EventTarget? Target, bool TimeDiverged) Locate(EditableResource resource, CalendarEventUpdate update, CalendarEditScope scope, IReadOnlyCollection<CalendarFieldKind> kinds)
     {
         EventTarget? target = resource.Target(update.Occurrence);
-        if (scope != CalendarEditScope.AllOccurrences || !resource.IsRecurring || update.Occurrence is not { } occurrence || !kinds.Contains(CalendarFieldKind.Time))
+        if (scope != CalendarEditScope.AllOccurrences || !resource.IsRecurring || update.Occurrence is not { } occurrence
+            || !kinds.Contains(CalendarFieldKind.Time) || update.SeriesStart is not { } anchor)
+        {
+            return (target, false);
+        }
+
+        ComponentTimes series = resource.MasterTimes!;
+        string? zone = series.Form.DisplayZone is { } name ? TimeForm.CanonicalZone(name) ?? name : null;
+        if (FieldComparison.SameMoment(series.Start, anchor) && string.Equals(zone, FieldComparison.ZoneKey(update.Seen), StringComparison.Ordinal))
         {
             return (target, false);
         }
 
         SeriesMove move = Move(resource, update);
-        CalendarTime moved = move.Map(occurrence, TimeOnly.MinValue);
-        if (update.SeriesStart is { } anchor)
+        if (FieldComparison.SameMoment(series.Start, move.Map(anchor, TimeOnly.MinValue)) && string.Equals(zone, FieldComparison.ZoneKey(update.Changed), StringComparison.Ordinal))
         {
-            ComponentTimes series = resource.MasterTimes!;
-            string? zone = series.Form.DisplayZone is { } name ? TimeForm.CanonicalZone(name) ?? name : null;
-            if (FieldComparison.SameMoment(series.Start, anchor) && string.Equals(zone, FieldComparison.ZoneKey(update.Seen), StringComparison.Ordinal))
-            {
-                return (target, false);
-            }
-
-            CalendarTime movedAnchor = move.Map(anchor, TimeOnly.MinValue);
-            if (FieldComparison.SameMoment(series.Start, movedAnchor) && string.Equals(zone, FieldComparison.ZoneKey(update.Changed), StringComparison.Ordinal))
-            {
-                return (resource.Target(moved), false);
-            }
-
-            return (target, true);
+            return (resource.Target(move.Map(occurrence, TimeOnly.MinValue)), false);
         }
 
-        return (target ?? resource.Target(moved), false);
+        return (target, true);
     }
 
     /// <summary>
-    /// 目標已不存在時，這筆編輯是否已經完整地在系列中（規則已改成新的、已改成不重複而時間是改成的時間、其他欄位是改成的值）：
-    /// 是時早已套用，否則目標不存在。
+    /// 目標已不存在時，這筆編輯是否已經完整地在系列中（規則已改成新的、已改成不重複而時間是改成的時間、系列的開始已移到移動之後的位置、
+    /// 其他欄位是改成的值）：是時早已套用，否則目標不存在。
     /// </summary>
     public static bool IsPresentInSeries(EditableResource resource, CalendarEventUpdate update, IReadOnlyCollection<CalendarFieldKind> kinds)
     {
@@ -294,14 +295,25 @@ internal static class EventUpdates
             return false;
         }
 
+        ComponentTimes times = resource.MasterTimes!;
+        IEnumerable<CalendarFieldKind> remaining = kinds;
         if (kinds.Contains(CalendarFieldKind.Time) && resource.IsRecurring)
         {
-            return false;
+            // 系列的時間就是它的開始與長度：開始在讀出時的開始移動之後的位置、長度是改成的長度時，時間已經寫入
+            string? zone = times.Form.DisplayZone is { } name ? TimeForm.CanonicalZone(name) ?? name : null;
+            if (update.SeriesStart is not { } anchor
+                || !FieldComparison.SameMoment(times.Start, Move(resource, update).Map(anchor, TimeOnly.MinValue))
+                || !string.Equals(zone, FieldComparison.ZoneKey(update.Changed), StringComparison.Ordinal)
+                || EventLength.Between(times.Start, times.End) != EventLength.Between(update.Changed.Start, update.Changed.End))
+            {
+                return false;
+            }
+
+            remaining = kinds.Where(kind => kind != CalendarFieldKind.Time);
         }
 
-        ComponentTimes times = resource.MasterTimes!;
         CalendarEventFields series = resource.FieldsOf(new EventTarget { Own = master, Source = master, Form = times.Form, Start = times.Start, End = times.End });
-        return kinds.All(kind => FieldComparison.Same(kind, series, update.Changed));
+        return remaining.All(kind => FieldComparison.Same(kind, series, update.Changed));
     }
 
     /// <summary>欄位依固定的順序。</summary>

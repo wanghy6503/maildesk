@@ -65,6 +65,7 @@ public static class CalendarEventEditor
             return new CalendarApplyResult(CalendarApplyStatus.NotAllowed);
         }
 
+        fields = EditValidation.Normalize(fields);
         if (!EditValidation.IsValid(fields, FieldComparison.All, null, context) || (fields.Guests.Count > 0 && context.Organizer is null))
         {
             return new CalendarApplyResult(CalendarApplyStatus.InvalidFields);
@@ -82,7 +83,7 @@ public static class CalendarEventEditor
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(update);
         ArgumentNullException.ThrowIfNull(context);
-        return Guard(() => EventUpdates.Update(text, update, context), new CalendarApplyResult(CalendarApplyStatus.Unreadable));
+        return Guard(() => EventUpdates.Update(text, Normalized(update), context), new CalendarApplyResult(CalendarApplyStatus.Unreadable));
     }
 
     /// <summary>
@@ -110,7 +111,7 @@ public static class CalendarEventEditor
         ArgumentNullException.ThrowIfNull(update);
         ArgumentNullException.ThrowIfNull(newUid);
         ArgumentNullException.ThrowIfNull(context);
-        return Guard(() => EventSplits.Split(text, update, newUid, context), new CalendarSplitResult(CalendarApplyStatus.Unreadable, null, null));
+        return Guard(() => EventSplits.Split(text, Normalized(update), newUid, context), new CalendarSplitResult(CalendarApplyStatus.Unreadable, null, null));
     }
 
     /// <summary>
@@ -162,6 +163,9 @@ public static class CalendarEventEditor
         };
     }
 
+    private static CalendarEventUpdate Normalized(CalendarEventUpdate update) =>
+        update with { Seen = EditValidation.Normalize(update.Seen), Changed = EditValidation.Normalize(update.Changed) };
+
     /// <summary>不可信的原文讓程式庫或時間的運算擲出的例外都只代表「無法解讀」。</summary>
     private static T Guard<T>(Func<T> action, T unreadable)
     {
@@ -176,12 +180,36 @@ public static class CalendarEventEditor
     }
 }
 
-/// <summary>改成的值的檢查。</summary>
+/// <summary>改成的值的檢查與整理。</summary>
 internal static class EditValidation
 {
     /// <summary>
+    /// 欄位的整理：每年的規則有某日或第幾個星期幾而沒有月份時，月份是開始的月份（沒有月份時依開始日期的月份）；
+    /// 沒有某日也沒有第幾個星期幾而月份就是開始的月份時，月份只是重述開始日期，去掉它。看到的值與改成的值都先整理，比較與寫出才一致。
+    /// </summary>
+    public static CalendarEventFields Normalize(CalendarEventFields fields)
+    {
+        if (fields.Recurrence is not { Frequency: CalendarFrequency.Yearly } rule)
+        {
+            return fields;
+        }
+
+        int month = fields.Start.Kind switch
+        {
+            CalendarTimeKind.Date => fields.Start.Date!.Value.Month,
+            CalendarTimeKind.Instant => fields.Start.Instant!.Value.Month,
+            _ => fields.Start.Floating!.Value.Month,
+        };
+        bool hasDay = rule.MonthDay is not null || rule.NthWeekday is not null;
+        return hasDay && rule.Month is null ? fields with { Recurrence = rule with { Month = month } }
+            : !hasDay && rule.Month == month ? fields with { Recurrence = rule with { Month = null } }
+            : fields;
+    }
+
+    /// <summary>
     /// 改變的欄位的值合法：時間的種類一致、結束不早於開始（全天的結束日晚於開始日）、計時的時區是資料庫的時區（或沒有改變的原時區）；
-    /// 來賓的位址有效；提醒不超過上限而且可以表示；規則的值在範圍內、截止不早於開始。<paramref name="seen"/> 為 <see langword="null"/> 時是新事件。
+    /// 新增的來賓的位址有效（原有的與會者不檢查，讓其他用戶端寫入的位址不阻擋修改）；提醒不超過上限而且可以表示；規則的值在範圍內、截止不早於開始。
+    /// <paramref name="seen"/> 為 <see langword="null"/> 時是新事件，每位來賓都檢查。
     /// </summary>
     public static bool IsValid(CalendarEventFields changed, IReadOnlyCollection<CalendarFieldKind> kinds, CalendarEventFields? seen, CalendarEditContext context)
     {
@@ -190,7 +218,8 @@ internal static class EditValidation
             return false;
         }
 
-        if (kinds.Contains(CalendarFieldKind.Guests) && changed.Guests.Any(guest => !AddressValidation.IsValid(guest.Person.Address.Trim())))
+        IReadOnlyList<CalendarAttendee> added = seen is null ? changed.Guests : GuestDiff.Between(seen.Guests, changed.Guests).Added;
+        if (kinds.Contains(CalendarFieldKind.Guests) && added.Any(guest => !AddressValidation.IsValid(guest.Person.Address.Trim())))
         {
             return false;
         }

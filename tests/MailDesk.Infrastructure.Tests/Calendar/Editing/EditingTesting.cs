@@ -57,11 +57,23 @@ internal static class EditingTesting
     public static string Applied(CalendarApplyResult result, CalendarEventUpdate update, CalendarEditContext? context = null)
     {
         Assert.Equal(CalendarApplyStatus.Applied, result.Status);
-        Assert.NotNull(result.Text);
-        CalendarApplyResult again = CalendarEventEditor.Update(result.Text, update, context ?? Context());
+        string text = Readable(result.Text);
+        CalendarApplyResult again = CalendarEventEditor.Update(text, update, context ?? Context());
         Assert.Equal(CalendarApplyStatus.AlreadyApplied, again.Status);
         Assert.Null(again.Text);
-        return result.Text;
+        return text;
+    }
+
+    /// <summary>輸出可以由既有的解析讀取（CRLF 分行、結尾有 CRLF）；傳回輸出。</summary>
+    public static string Readable(string? text)
+    {
+        Assert.NotNull(text);
+        Assert.Equal(CalendarResourceStatus.Readable, CalendarResourceParser.Parse(text, Me).Status);
+        Assert.EndsWith("END:VCALENDAR\r\n", text, StringComparison.Ordinal);
+        string unbroken = text.Replace("\r\n", string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain('\n', unbroken);
+        Assert.DoesNotContain('\r', unbroken);
+        return text;
     }
 
     /// <summary>原文的每一個邏輯行，保留它的實體行（摺行的 CRLF 與續行開頭的空白都在其中）。</summary>

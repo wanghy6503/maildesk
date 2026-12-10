@@ -39,15 +39,27 @@ public sealed class CalendarEventLimitTests
             second.Fields with { Start = Zoned("Europe/Paris", 2015, 1, 5, 10), End = Zoned("Europe/Paris", 2015, 1, 5, 11) },
             second.SeriesStart);
 
+        var weekly = new CalendarEventUpdate("big@example.org", plain, CalendarEditScope.AllOccurrences, second.Fields, second.Fields with { Recurrence = new CalendarRecurrenceRule { Frequency = CalendarFrequency.Weekly } }, second.SeriesStart);
+        var single = new CalendarEventUpdate("big@example.org", plain, CalendarEditScope.AllOccurrences, second.Fields, second.Fields with { Recurrence = null }, second.SeriesStart);
+        var cut = new CalendarEventUpdate("big@example.org", plain, CalendarEditScope.ThisAndFollowing, second.Fields, second.Fields with { Summary = "Later" }, second.SeriesStart);
+
         CalendarApplyResult changed = await Timed(() => CalendarEventEditor.Update(text, one, Context()), cancellation);
         CalendarApplyResult everywhere = await Timed(() => CalendarEventEditor.Update(text, all, Context()), cancellation);
         CalendarApplyResult shifted = await Timed(() => CalendarEventEditor.Update(text, moved, Context()), cancellation);
+        CalendarApplyResult pruned = await Timed(() => CalendarEventEditor.Update(text, weekly, Context()), cancellation);
+        CalendarApplyResult alone = await Timed(() => CalendarEventEditor.Update(text, single, Context()), cancellation);
+        CalendarSplitResult split = await Timed(() => CalendarEventEditor.Split(text, cut, "rest@maildesk", Context()), cancellation);
 
         Assert.True(snapshot.IsException);
         Assert.Equal(CalendarApplyStatus.Applied, changed.Status);
         Assert.Equal(CalendarApplyStatus.Applied, everywhere.Status);
         Assert.Equal(CalendarApplyStatus.Applied, shifted.Status);
         Assert.Contains("RECURRENCE-ID;TZID=Europe/Paris:20130910T100000", shifted.Text!, StringComparison.Ordinal);
+        Assert.Equal(CalendarApplyStatus.Applied, pruned.Status);
+        Assert.Equal(715, pruned.Text!.Split("RECURRENCE-ID").Length - 1);
+        Assert.Equal(CalendarApplyStatus.Applied, alone.Status);
+        Assert.DoesNotContain("RECURRENCE-ID", alone.Text!, StringComparison.Ordinal);
+        Assert.Equal(CalendarApplyStatus.Applied, split.Status);
     }
 
     [Fact(Timeout = 60_000)]

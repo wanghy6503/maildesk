@@ -93,12 +93,11 @@ public sealed class CalendarEventAllOccurrencesTests
             End = Zoned("America/New_York", 2026, 10, 16, 9, 30),
         });
 
-        // 移動一天之後同一個識別仍在系列中、時間也仍是看到的值：只有讀出時的系列開始能分辨已經移動過
+        // 移動一天之後同一個識別仍在系列中、時間也仍是看到的值：只有讀出時的系列開始能分辨已經移動過，沒有它時不套用
         string output = Applied(result, update);
         Assert.Contains("EXDATE;TZID=America/New_York:20261021T090000", Diff(text, output).Added);
-        CalendarApplyResult withoutStart = CalendarEventEditor.Update(output, update with { SeriesStart = null }, Context());
-        Assert.Equal(CalendarApplyStatus.Applied, withoutStart.Status);
-        Assert.Contains("EXDATE;TZID=America/New_York:20261022T090000", withoutStart.Text!, StringComparison.Ordinal);
+        Assert.Equal(CalendarApplyStatus.InvalidFields, CalendarEventEditor.Update(output, update with { SeriesStart = null }, Context()).Status);
+        Assert.Equal(CalendarApplyStatus.InvalidFields, CalendarEventEditor.Update(text, update with { SeriesStart = null }, Context()).Status);
     }
 
     [Fact]
