@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using MailDesk.Core.Invites;
 using MailDesk.Core.Mailbox;
 using MailDesk.Core.Settings;
@@ -87,6 +88,40 @@ public sealed class StandaloneReaderActionsTests
                 AutoMarkReadDelay changed = owner.Setting == AutoMarkReadDelay.TwoSeconds ? AutoMarkReadDelay.Immediate : AutoMarkReadDelay.TwoSeconds;
                 owner.Setting = changed;
                 Assert.Equal(changed, follower.Setting);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+    [Fact]
+    public async Task The_standalone_reader_shows_the_thread_labels_under_the_subject_like_the_reading_pane()
+    {
+        await RegionApp.InvokeAsync(async theme =>
+        {
+            await using AuditHost host = await AuditHost.CreateAsync(theme, sampleData: false, shellPresenters: true);
+            await host.ShowMainWindowAsync(theme);
+
+            var window = (Window)host.Provider.GetRequiredService<IStandaloneReaderPlatform>().Create(new ThreadId(1), fullContent: null);
+            try
+            {
+                ReadingViewModel reading = AuditHost.Field<ReadingViewModel>(window, "_reading");
+                // 視窗不顯示，視覺樹沒有建立：以標頭中具名的元素檢查
+                var labels = AuditHost.Field<System.Windows.Controls.ItemsControl>(window, "Labels");
+                Assert.Equal("MailDesk.ReaderWindow.Labels", AutomationProperties.GetAutomationId(labels));
+                Assert.Equal(Visibility.Collapsed, labels.Visibility);
+
+                typeof(ReadingViewModel).GetProperty(nameof(ReadingViewModel.HeaderLabels))!.SetValue(reading, new[] { "Work", "Travel" });
+                await AuditHost.SettleAsync();
+
+                Assert.Equal(Visibility.Visible, labels.Visibility);
+                Assert.Equal(reading.HeaderLabelsName, AutomationProperties.GetName(labels));
+                Assert.Equal(["Work", "Travel"], labels.ItemsSource.Cast<string>());
+
+                typeof(ReadingViewModel).GetProperty(nameof(ReadingViewModel.HeaderLabels))!.SetValue(reading, Array.Empty<string>());
+                await AuditHost.SettleAsync();
+                Assert.Equal(Visibility.Collapsed, labels.Visibility);
             }
             finally
             {

@@ -248,7 +248,7 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
 
     private void OnReadingChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ReadingViewModel.Subject) or nameof(ReadingViewModel.IsThreadGone) or null or "")
+        if (e.PropertyName is nameof(ReadingViewModel.Subject) or nameof(ReadingViewModel.IsThreadGone) or nameof(ReadingViewModel.HeaderLabels) or null or "")
         {
             UpdateState();
         }
@@ -265,6 +265,9 @@ internal sealed partial class StandaloneReaderWindow : IStandaloneReaderWindow, 
         Title = reading.Subject is { Length: > 0 } subject ? subject : _appName;
         TitleBar.Title = Title;
         Gone.Visibility = reading.IsThreadGone ? Visibility.Visible : Visibility.Collapsed;
+        Labels.ItemsSource = reading.HeaderLabels;
+        AutomationProperties.SetName(Labels, reading.HeaderLabelsName ?? string.Empty);
+        Labels.Visibility = reading.HasHeaderLabels ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>閱讀區自己不等待的工作在這裡觀察；失敗只記錄，不讓應用程式結束。</summary>
