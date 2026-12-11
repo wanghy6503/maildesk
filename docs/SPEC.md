@@ -1336,6 +1336,7 @@ Legacy 研究報告 02 第 10b 節列出的 21 項資料正確性風險與技術
 | 5.19 資料夾窗格、清單與同步狀態 | Presentation 的 `Mailbox/FolderTreeViewModelTests`、`Mailbox/ThreadListViewModelTests`、`Mailbox/ThreadRowTests`、`Status/AccountStatusTests`、`Status/SyncStatusViewModelTests`；Infrastructure 的 `Storage/Reading/MailboxDirectoryTests`（Gmail 的重要郵件不顯示）、`Sync/FolderListingWriterTests`；Integration 的 `Mailbox/MailboxPaneCompositionTests`；E2E 的 `FolderPaneStatusTests`、`MailDatabaseTests` |
 | 開信時間（p95 目標 300 毫秒） | WebView 的 `ReadingPane/OpenTimeTests`（明確執行） |
 | 讀信旅程（J01 的閱讀部分） | E2E 的 `ReadingJourneyTests` |
+| 5.2 標頭的標籤、5.5 帳號問題時的狀態說明、5.15 獨立閱讀視窗與閱讀窗格相同、郵件列的輔助技術選取（Phase 15 的修正） | Presentation 的 `Reading/ThreadHeaderLabelsTests`、`ReadingViewModelTests`（標頭的標籤、帳號狀態的卡片）；WebView 的 `Accessibility/ReadingHeaderLabelsTests`、`Accessibility/MailRowSelectionTests`、`ReaderHosting/StandaloneReaderActionsTests`；DesignSystem 的 `Mail/MailRowTests` |
 
 ## 6. 郵件操作、操作日誌與復原
 
@@ -2647,6 +2648,7 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 | 10.9 介面 | Presentation 的 `Rules/RulesViewModelTests`、`RuleEditorTests`、`RulesCommandsTests`；端對端 `RuleJourneyTests` |
 | 10.11 移轉 | Infrastructure 的 `Contacts/ContactSchemaTests`、`Invites/InviteSchemaTests` |
 | 睡眠跨過排程（M16） | 見[測試與驗證](TESTING.md)的高風險情境對照表 |
+| 10.4 延遲喚回的需要處理項目、10.8 回覆地址的警示（Phase 15 的修正） | Infrastructure 的 `Snooze/SnoozeServiceTests`；Presentation 的 `Attention/LateSnoozeAttentionSourceTests`、`Compose/ComposeReplyAddressTests` |
 
 ## 11. AI
 
@@ -3206,6 +3208,7 @@ Legacy 研究報告 04 第 10.1 節的規則 R1 ～ R21，逐條的處置：
 | 13.11 附件預覽 | Presentation 的 `Preview/AttachmentPreviewViewModelTests`、`ReadingPreviewTests`；WebView 的 `Preview/PdfPreviewTests`、`AttachmentTextReaderTests`、`PreviewDesktopTests` |
 | 13.12 原始郵件、匯出與本機封存；D37 | Presentation 的 `RawMessage/RawMessageViewModelTests`、`LocalArchive/*`；Core 的 `LocalArchive/ExportFileNamesTests`（含雙向格式字元與裝置名稱）、`LocalArchiveActionsTests`；Infrastructure 的 `Export/MessageExportTests`、`MboxWriterTests`、`LocalArchive/*`；Integration 的 `LocalArchive/LocalArchiveSyncDovecotTests`、`LocalArchiveOperationsDovecotTests`、`ArchiveUploadDovecotTests` |
 | M20、U03、U04 | 逐項的測試名稱與狀態見[測試與驗證](TESTING.md)的高風險情境對照表 |
+| 13.4 預設郵件程式的偵測、13.10 列印依展開的引文、13.11 郵件檔的附件字元集（Phase 15 的修正） | WebView 的 `Integration/DefaultMailProgramChoiceTests`（記憶體中的登錄）；Presentation 的 `Printing/PrintDocumentTests`、`Printing/ReadingPrintingTests`、`Preview/AttachmentPreviewViewModelTests`；Infrastructure 的 `LocalArchive/MessageFilesTests` |
 
 ## 14. 設定、診斷與備份還原
 
@@ -3339,6 +3342,7 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 | 14.7 備份；D39 | Infrastructure 的 `Backup/BackupRoundTripTests`、`BackupIntegrityTests`（每個項目都沒有已知的測試機密）、`Diagnostics/DiagnosticsExportTests`；Presentation 的 `Backup/BackupPageTests`、`BackupSettingsPagesTests` |
 | 14.8 還原；D40 | Infrastructure 的 `Backup/RestoreStagingTests`、`Restore/RestoredDatabasePreparationTests`、`StoredRestoreHoldTests`、`RestoreReviewServiceTests`、`SyncSupervisorRestoreGateTests`、`SendingWorkerRestoreGateTests`、`RuleRestoreGateTests`、`SmartTriageRestoreGateTests`、`McpServerRestoreGateTests`；Integration 的 `Restore/RestoreHoldDovecotTests`、`RestoreTwiceDovecotTests`（同一份備份還原兩次，伺服器沒有變化、SMTP 收到 0 封）；Presentation 的 `Backup/RestorePageTests`、`Restore/RestoreReviewPageViewModelTests` |
 | M18、M19、U06 | 逐項的測試名稱與狀態見[測試與驗證](TESTING.md)的高風險情境對照表 |
+| 14.4 延遲喚回、14.6 預設寄件身分的清理、14.8 暫停中的通訊錄（Phase 15 的修正） | Presentation 的 `Attention/LateSnoozeAttentionSourceTests`、`Maintenance/InterfaceSettingsCleanerTests`；Infrastructure 的 `Contacts/Sync/ContactSyncTests` |
 
 ## 15. 封裝、安裝與更新
 
@@ -3634,6 +3638,7 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 | 對 Radicale 的探索、多本通訊錄、初次與增量同步、新增、修改、刪除、衝突、群組、伺服器接受的卡片 | Integration `Dav/CardDavDiscoveryTests`、`CardDavSyncTests`、`CardDavWriteTests`、`Contacts/RadicaleContactSyncTests`、`RadicaleCardAcceptanceTests` |
 | 介面：三欄、表單的能力限制、唯讀的說明、合併、匯入的目的地、命令、帳號設定的同步區段、需要處理、收件者的群組 | Presentation `Contacts/*`、`Accounts/AccountSyncSectionTests`、`Attention/SyncAttentionSourceTests`、`Compose/Recipients/RecipientGroupTests`；WebView `Accessibility/ContactsAuditTests`、`Localization/TruncationTests`；E2E `ContactsJourneyTests`（F6 的三欄是明確執行） |
 | 副作用規則（AI 與 MCP 不能參考寫入服務） | Architecture `SideEffectRules` |
+| 漸進同意的複製授權網址、還原後暫停時不開啟同步（Phase 15 的修正） | Presentation 的 `Accounts/AccountSyncSectionTests`；Infrastructure 的 `Contacts/Sync/ContactSyncTests` |
 
 ## 17. 行事曆
 
@@ -3815,6 +3820,7 @@ Legacy 的設定 schema 鍵、schema 以外實際被讀寫的鍵、設定檔以�
 | 邀請卡片的行事曆部分、收到含行事曆部分的新郵件 | Infrastructure `Invites/InviteCalendarPlannerTests`、`InviteCalendarReplyTests`、`CalendarMailArrivalsTests`；Presentation `Reading/ReadingInviteTests`、`Attention/CalendarWriteAttentionSourceTests` |
 | 對 Radicale 的探索、多個行事曆、初次與增量同步、權杖失效、加入行事曆、寫回回覆狀態、衝突時重新套用、邀請的端對端 | Integration `Dav/CalDavSmokeTests`、`Calendar/CalendarRadicaleTests`、`Invites/InviteCalendarRadicaleTests`、`InviteCalendarCompositionTests` |
 | 檢視：期間、重疊排版、文字、命令、工作區、檢視模型；稽核與截斷；端對端旅程（純鍵盤是明確執行）；停頓量測（明確執行） | Presentation `Calendar/*`；WebView `Calendar/CalendarViewTests`、`CalendarStallMeasurements`；E2E `Calendar/CalendarJourneyTests` |
+| 重新加入行事曆的條件、在行事曆中檢視時帶主視窗到前面、一個檔案中多個 `UID` 的一致（Phase 15 的修正） | Presentation 的 `Attention/CalendarWriteAttentionSourceTests`、`Calendar/MainWindowCalendarNavigatorTests`；Infrastructure 的 `Invites/InviteResourceUidTests` |
 
 ## 18. 行事曆編輯
 
